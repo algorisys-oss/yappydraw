@@ -168,7 +168,8 @@ export function refreshBoundLine(
     const endEl = line.endBinding ? elements.find(e => e.id === line.endBinding?.elementId) : null;
 
     // Dynamic Anchor Switching: Snap to the closest cardinal anchor
-    if (startEl && endEl) {
+    // Skip when both endpoints bind to the same element (e.g., partition lines inside a shape)
+    if (startEl && endEl && startEl.id !== endEl.id) {
         const startCenterX = startEl.x + startEl.width / 2;
         const startCenterY = startEl.y + startEl.height / 2;
         const endCenterX = endEl.x + endEl.width / 2;

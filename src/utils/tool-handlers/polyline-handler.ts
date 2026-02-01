@@ -2,6 +2,7 @@
  * Polyline Handler
  * Multi-click tool: click to place points, double-click to finish.
  * Creates a line element with curveType: 'elbow' and a points array.
+ * Polylines are free-form (no shape binding) — use arrows for connectors.
  */
 
 import type { DrawingElement } from '../../types';
@@ -17,7 +18,7 @@ export function polylineOnDown(
     x: number,
     y: number,
     pState: PointerState,
-    helpers: PointerHelpers
+    _helpers: PointerHelpers
 ): void {
     let px = x;
     let py = y;
@@ -37,22 +38,6 @@ export function polylineOnDown(
         pState.currentId = generateId('line');
         pState.polylinePoints = [{ x: 0, y: 0 }];
 
-        // Check for start binding (magnetic snap)
-        let startBindingData: { elementId: string; focus: number; gap: number; position?: string } | undefined;
-        const match = helpers.checkBinding(px, py, pState.currentId);
-        if (match) {
-            startBindingData = {
-                elementId: match.element.id,
-                focus: 0,
-                gap: 5,
-                position: match.position
-            };
-            px = match.snapPoint.x;
-            py = match.snapPoint.y;
-            pState.startX = px;
-            pState.startY = py;
-        }
-
         const newElement = {
             ...store.defaultElementStyles,
             id: pState.currentId,
@@ -65,21 +50,11 @@ export function polylineOnDown(
             layerId: store.activeLayerId,
             curveType: 'elbow' as const,
             points: [{ x: 0, y: 0 }],
-            startBinding: startBindingData,
             startArrowhead: null,
             endArrowhead: null,
         } as DrawingElement;
 
         addElement(newElement);
-
-        // Update target's boundElements if we have a start binding
-        if (startBindingData) {
-            const target = store.elements.find(e => e.id === startBindingData!.elementId);
-            if (target) {
-                const existing = target.boundElements || [];
-                updateElement(target.id, { boundElements: [...existing, { id: pState.currentId, type: 'line' as any }] });
-            }
-        }
     } else if (pState.currentId) {
         // Check if clicking near the start point to close the shape
         const closeThreshold = 15 / store.viewState.scale;
@@ -119,7 +94,7 @@ export function polylineOnMove(
     x: number,
     y: number,
     pState: PointerState,
-    helpers: PointerHelpers,
+    _helpers: PointerHelpers,
     signals: PointerSignals
 ): void {
     if (!pState.isPolylineBuilding || !pState.currentId) return;
@@ -136,23 +111,15 @@ export function polylineOnMove(
         // Snap to start point
         px = pState.startX;
         py = pState.startY;
-        signals.setSuggestedBinding(null);
     } else {
-        // Check for binding near cursor (magnetic snap preview)
-        const match = helpers.checkBinding(px, py, pState.currentId);
-        if (match) {
-            signals.setSuggestedBinding({ elementId: match.element.id, px: match.snapPoint.x, py: match.snapPoint.y, position: match.position });
-            px = match.snapPoint.x;
-            py = match.snapPoint.y;
-        } else {
-            signals.setSuggestedBinding(null);
-            if (store.gridSettings.snapToGrid) {
-                const snapped = snapPoint(x, y, store.gridSettings.gridSize);
-                px = snapped.x;
-                py = snapped.y;
-            }
+        // Grid snap only (no shape binding for polylines)
+        if (store.gridSettings.snapToGrid) {
+            const snapped = snapPoint(x, y, store.gridSettings.gridSize);
+            px = snapped.x;
+            py = snapped.y;
         }
     }
+    signals.setSuggestedBinding(null);
 
     const relX = px - pState.startX;
     const relY = py - pState.startY;
@@ -187,7 +154,7 @@ export function polylineOnUp(_pState: PointerState): void {
 export function polylineFinalize(
     pState: PointerState,
     _helpers?: PointerHelpers,
-    signals?: PointerSignals
+    _signals?: PointerSignals
 ): void {
     if (!pState.isPolylineBuilding || !pState.currentId) return;
 
@@ -199,43 +166,10 @@ export function polylineFinalize(
             setStore('elements', els => els.filter(e => e.id !== pState.currentId));
         }
     } else {
-        // Check for end binding at the last point
-        if (signals && signals.suggestedBinding()) {
-            const binding = signals.suggestedBinding()!;
-            const bindingData = {
-                elementId: binding.elementId,
-                focus: 0,
-                gap: 5,
-                position: binding.position
-            };
-            // Snap the last point to the binding position
-            const snappedRelX = binding.px - pState.startX;
-            const snappedRelY = binding.py - pState.startY;
-            const finalPoints = [...pState.polylinePoints];
-            // Replace or append the last point with the snapped position
-            if (finalPoints.length >= 2) {
-                finalPoints[finalPoints.length - 1] = { x: snappedRelX, y: snappedRelY };
-            } else {
-                finalPoints.push({ x: snappedRelX, y: snappedRelY });
-            }
-            updateElement(pState.currentId, {
-                points: finalPoints,
-                endBinding: bindingData,
-            });
-
-            // Update target's boundElements
-            const target = store.elements.find(e => e.id === binding.elementId);
-            if (target) {
-                const existing = target.boundElements || [];
-                updateElement(target.id, { boundElements: [...existing, { id: pState.currentId!, type: 'line' as any }] });
-            }
-            signals.setSuggestedBinding(null);
-        } else {
-            // Commit final points
-            updateElement(pState.currentId, {
-                points: [...pState.polylinePoints],
-            });
-        }
+        // Commit final points (no binding for polylines)
+        updateElement(pState.currentId, {
+            points: [...pState.polylinePoints],
+        });
     }
 
     // Select the created element

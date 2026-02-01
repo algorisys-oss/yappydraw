@@ -70,12 +70,12 @@ export function drawOnDown(
         ? 'bezier'
         : (store.defaultElementStyles.curveType || 'straight');
 
-    // Check for start binding at creation time
+    // Check for start binding at creation time (connectors only — not plain lines)
     let startBindingData: { elementId: string; focus: number; gap: number; position?: string } | undefined;
     let snappedStartX = creationX;
     let snappedStartY = creationY;
 
-    if (tool === 'line' || tool === 'arrow' || tool === 'bezier' || tool === 'organicBranch') {
+    if (tool === 'arrow' || tool === 'bezier' || tool === 'organicBranch') {
         const match = helpers.checkBinding(creationX, creationY, pState.currentId);
         if (match) {
             startBindingData = {
@@ -141,8 +141,8 @@ export function drawOnMove(
     let finalX = x;
     let finalY = y;
 
-    // Check binding for line/arrow tools
-    if (store.selectedTool === 'line' || store.selectedTool === 'arrow' || store.selectedTool === 'bezier' || store.selectedTool === 'organicBranch' || pState.draggingFromConnector) {
+    // Check binding for connector tools only (not plain lines)
+    if (store.selectedTool === 'arrow' || store.selectedTool === 'bezier' || store.selectedTool === 'organicBranch' || pState.draggingFromConnector) {
         if (pState.currentId) {
             const match = helpers.checkBinding(x, y, pState.currentId);
             if (match) {
@@ -197,8 +197,8 @@ export function drawOnUp(
 
     const el = store.elements.find(e => e.id === pState.currentId);
     if (el) {
-        // Binding for new lines/arrows/bezier/organicBranch
-        if ((el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') && signals.suggestedBinding()) {
+        // Binding for connectors (arrows/bezier/organicBranch) — not plain lines
+        if ((el.type === 'arrow' || el.type === 'organicBranch' || (el.type === 'line' && el.curveType === 'bezier')) && signals.suggestedBinding()) {
             const binding = signals.suggestedBinding()!;
             const bindingData = {
                 elementId: binding.elementId,

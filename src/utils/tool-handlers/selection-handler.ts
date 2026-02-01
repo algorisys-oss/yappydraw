@@ -388,6 +388,9 @@ export function selectionOnMove(
         if (pState.draggingHandle) {
             handleResize(e, x, y, id, el, pState, helpers, signals);
         } else {
+            // Minimum drag threshold to prevent accidental moves on click
+            const dragDist = Math.hypot(x - pState.startX, y - pState.startY);
+            if (dragDist < 3 / store.viewState.scale) return;
             handleMove(e, x, y, pState, helpers, signals, SNAPPING_THROTTLE_MS);
         }
     }
@@ -405,8 +408,8 @@ function handleResize(
     helpers: PointerHelpers,
     signals: PointerSignals
 ): void {
-    // Binding Logic for Lines/Arrows/OrganicBranch
-    if ((el.type === 'line' || el.type === 'arrow' || el.type === 'organicBranch') && (pState.draggingHandle === 'tl' || pState.draggingHandle === 'br')) {
+    // Binding Logic for connectors only (arrows/organicBranch) — not plain lines
+    if ((el.type === 'arrow' || el.type === 'organicBranch') && (pState.draggingHandle === 'tl' || pState.draggingHandle === 'br')) {
         const match = helpers.checkBinding(x, y, el.id);
         if (match) {
             signals.setSuggestedBinding({ elementId: match.element.id, px: match.snapPoint.x, py: match.snapPoint.y, position: match.position });
@@ -960,7 +963,8 @@ export function selectionOnUp(
         if (binding && store.selection.length === 1 && pState.draggingHandle) {
             const elId = store.selection[0];
             const el = store.elements.find(e => e.id === elId);
-            if (el && (el.type === 'line' || el.type === 'arrow' || el.type === 'organicBranch')) {
+            // Binding only for connectors (arrows/organicBranch) — not plain lines
+            if (el && (el.type === 'arrow' || el.type === 'organicBranch')) {
                 const isStart = pState.draggingHandle === 'tl';
                 const bindingData = {
                     elementId: binding.elementId,
