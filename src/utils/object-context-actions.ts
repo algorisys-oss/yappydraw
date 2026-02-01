@@ -243,66 +243,70 @@ export const flipSelected = (direction: 'horizontal' | 'vertical') => {
     if (store.selection.length === 0) return;
     pushToHistory();
 
-    // Determine flip axis (center of selection)
-    let min = Infinity, max = -Infinity;
-    store.elements.forEach(el => {
-        if (store.selection.includes(el.id)) {
-            if (direction === 'horizontal') {
-                min = Math.min(min, el.x);
-                max = Math.max(max, el.x + el.width);
-            } else {
-                min = Math.min(min, el.y);
-                max = Math.max(max, el.y + el.height);
-            }
-        }
-    });
+    const isMulti = store.selection.length > 1;
 
+    // For multi-selection, determine flip axis (center of selection bounding box)
+    let min = Infinity, max = -Infinity;
+    if (isMulti) {
+        store.elements.forEach(el => {
+            if (store.selection.includes(el.id)) {
+                if (direction === 'horizontal') {
+                    min = Math.min(min, el.x);
+                    max = Math.max(max, el.x + el.width);
+                } else {
+                    min = Math.min(min, el.y);
+                    max = Math.max(max, el.y + el.height);
+                }
+            }
+        });
+    }
     const center = min + (max - min) / 2;
 
     store.selection.forEach(id => {
         const el = store.elements.find(e => e.id === id);
         if (!el) return;
 
+        const updates: Record<string, any> = { seed: el.seed + 1 };
+
         if (direction === 'horizontal') {
-            const elCenterX = el.x + el.width / 2;
-            const dist = elCenterX - center;
-            const newX = center - dist - el.width / 2;
+            // Reposition for multi-selection
+            if (isMulti) {
+                const elCenterX = el.x + el.width / 2;
+                const dist = elCenterX - center;
+                updates.x = center - dist - el.width / 2;
+            }
 
             if (el.points) {
+                // Point-based elements: flip the points directly
                 const pts = normalizePoints(el.points);
                 if (pts.length > 0) {
-                    // For horizontal flip: x = width - x
-                    const newPoints = pts.map(p => ({ x: el.width - p.x, y: p.y }));
-                    // Always save as objects or flatten? Let's respect encoding if possible but for simplicity saving as flat if originally flat is good.
-                    // Actually, let's keep it simple and just save as object array unless we write a re-flattener.
-                    // Or better: write a helper 'denormalizePoints' or just save as Object Point[] and let saveDrawing flatten it later.
-                    // The saveDrawing logic handles flattening! So we can save as Object Point[] safely.
-                    updateElement(id, { x: newX, points: newPoints, pointsEncoding: undefined, seed: el.seed + 1 }, false);
-                } else if (!el.points || el.points.length === 0) {
-                    // Should imply standard shape?
-                    updateElement(id, { x: newX, seed: el.seed + 1 }, false);
+                    updates.points = pts.map(p => ({ x: el.width - p.x, y: p.y }));
+                    updates.pointsEncoding = undefined;
                 }
             } else {
-                updateElement(id, { x: newX, seed: el.seed + 1 }, false);
+                // Shape elements: toggle flipX for canvas-level mirroring
+                updates.flipX = !el.flipX;
             }
         } else {
-            const elCenterY = el.y + el.height / 2;
-            const dist = elCenterY - center;
-            const newY = center - dist - el.height / 2;
+            // Reposition for multi-selection
+            if (isMulti) {
+                const elCenterY = el.y + el.height / 2;
+                const dist = elCenterY - center;
+                updates.y = center - dist - el.height / 2;
+            }
 
             if (el.points) {
                 const pts = normalizePoints(el.points);
                 if (pts.length > 0) {
-                    // For vertical flip: y = height - y
-                    const newPoints = pts.map(p => ({ x: p.x, y: el.height - p.y }));
-                    updateElement(id, { y: newY, points: newPoints, pointsEncoding: undefined, seed: el.seed + 1 }, false);
-                } else {
-                    updateElement(id, { y: newY, seed: el.seed + 1 }, false);
+                    updates.points = pts.map(p => ({ x: p.x, y: el.height - p.y }));
+                    updates.pointsEncoding = undefined;
                 }
             } else {
-                updateElement(id, { y: newY, seed: el.seed + 1 }, false);
+                updates.flipY = !el.flipY;
             }
         }
+
+        updateElement(id, updates, false);
     });
 };
 

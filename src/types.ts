@@ -179,6 +179,8 @@ export interface DrawingElement {
     curveType?: 'straight' | 'bezier' | 'elbow';
     constrained?: boolean; // Keep proportions
     autoResize?: boolean; // Auto-resize based on text
+    flipX?: boolean; // Mirror horizontally
+    flipY?: boolean; // Mirror vertically
     parentId?: string | null;
     isCollapsed?: boolean;
     starPoints?: number; // Number of points for star shapes (3-12, default: 5)

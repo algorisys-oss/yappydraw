@@ -89,9 +89,10 @@ export class RenderPipeline {
         const cx = finalX + el.width / 2;
         const cy = finalY + el.height / 2;
 
-        if (finalAngle) {
+        if (finalAngle || el.flipX || el.flipY) {
             ctx.translate(cx, cy);
-            ctx.rotate(finalAngle);
+            if (finalAngle) ctx.rotate(finalAngle);
+            if (el.flipX || el.flipY) ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
             ctx.translate(-cx, -cy);
         }
 
