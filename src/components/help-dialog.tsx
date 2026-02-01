@@ -1,6 +1,120 @@
-import { Show, onCleanup, createEffect } from "solid-js";
+import { Show, For, onCleanup, createEffect } from "solid-js";
 import { X, ExternalLink, Github, Youtube, Bug } from "lucide-solid";
 import "./help-dialog.css";
+
+interface ShortcutEntry {
+    label: string;
+    keys: string; // e.g. "Ctrl+Z", "V or 1", "Shift+Drag"
+}
+
+interface ShortcutCategory {
+    title: string;
+    shortcuts: ShortcutEntry[];
+}
+
+const SHORTCUT_DATA: ShortcutCategory[] = [
+    {
+        title: 'File',
+        shortcuts: [
+            { label: 'Open Drawing', keys: 'Ctrl+Alt+O' },
+            { label: 'Save Drawing', keys: 'Ctrl+Alt+S' },
+            { label: 'Export / Share', keys: 'Ctrl+Shift+E' },
+            { label: 'Command Palette', keys: 'Ctrl+K' },
+            { label: 'New Sketch', keys: 'Alt+N' },
+        ]
+    },
+    {
+        title: 'Tools',
+        shortcuts: [
+            { label: 'Selection', keys: 'V or 1' },
+            { label: 'Rectangle', keys: 'R or 2' },
+            { label: 'Circle', keys: 'O or 3' },
+            { label: 'Diamond', keys: 'D' },
+            { label: 'Line', keys: 'L or 4' },
+            { label: 'Arrow', keys: 'A or 5' },
+            { label: 'Text', keys: 'T or 6' },
+            { label: 'Eraser', keys: 'E or 7' },
+            { label: 'Pencil', keys: 'P or 8' },
+            { label: 'Insert Image', keys: 'I or 9' },
+            { label: 'Bezier Curve', keys: 'B or 0' },
+            { label: 'Pan Mode', keys: 'H' },
+            { label: 'Laser Pointer', keys: 'Shift+P' },
+            { label: 'Ink Overlay', keys: 'Alt+I' },
+        ]
+    },
+    {
+        title: 'Editor',
+        shortcuts: [
+            { label: 'Undo', keys: 'Ctrl+Z' },
+            { label: 'Redo', keys: 'Ctrl+Y' },
+            { label: 'Delete', keys: 'Del' },
+            { label: 'Duplicate', keys: 'Ctrl+D' },
+            { label: 'Select All', keys: 'Ctrl+A' },
+            { label: 'Copy / Paste', keys: 'Ctrl+C / Ctrl+V' },
+            { label: 'Cut', keys: 'Ctrl+X' },
+            { label: 'Bring to Front', keys: 'Ctrl+]' },
+            { label: 'Send to Back', keys: 'Ctrl+[' },
+            { label: 'Group / Ungroup', keys: 'Ctrl+G / Ctrl+Shift+G' },
+            { label: 'Copy / Paste Style', keys: 'Ctrl+Alt+C / V' },
+            { label: 'Unlock Aspect Ratio', keys: 'Shift+Drag' },
+            { label: 'Add Child Node', keys: 'Tab' },
+            { label: 'Add Sibling Node', keys: 'Enter' },
+            { label: 'Toggle Collapse', keys: 'Space' },
+        ]
+    },
+    {
+        title: 'View & Zoom',
+        shortcuts: [
+            { label: 'Zoom In', keys: 'Ctrl+=' },
+            { label: 'Zoom Out', keys: 'Ctrl+-' },
+            { label: 'Reset Zoom (100%)', keys: 'Ctrl+0' },
+            { label: 'Zoom to Fit', keys: 'Ctrl+1' },
+            { label: 'Toggle Properties', keys: 'Alt+Enter' },
+            { label: 'Toggle Layers', keys: 'Alt+L' },
+            { label: 'Toggle Minimap', keys: 'Alt+M' },
+            { label: 'Toggle Panels', keys: 'Alt+\\' },
+            { label: 'Zen Mode', keys: 'Alt+Z' },
+            { label: 'Toggle Grid', keys: "Shift+'" },
+            { label: 'Snap to Grid', keys: 'Shift+;' },
+            { label: 'Help Dialog', keys: 'Shift+?' },
+            { label: 'Preview Mode', keys: 'F5' },
+            { label: 'Exit Preview', keys: 'Esc' },
+        ]
+    },
+    {
+        title: 'Layers & Slides',
+        shortcuts: [
+            { label: 'Switch Layer', keys: 'Alt+1-9' },
+            { label: 'New Layer', keys: 'Ctrl+Shift+N' },
+            { label: 'Reorder Layer', keys: 'Alt+[ / Alt+]' },
+            { label: 'New Slide', keys: 'Ctrl+M' },
+            { label: 'Next State / Slide', keys: 'Alt+Right' },
+            { label: 'Prev State / Slide', keys: 'Alt+Left' },
+            { label: 'Cycle Stroke Style', keys: 'S' },
+            { label: 'Cycle Fill Style', keys: 'F' },
+        ]
+    },
+];
+
+/** Parse a key string like "Ctrl+Shift+E" into individual key caps */
+function parseKeys(keys: string): { segments: { type: 'key' | 'separator'; value: string }[] } {
+    const segments: { type: 'key' | 'separator'; value: string }[] = [];
+    // Split on " or " and " / " separators
+    const parts = keys.split(/( or | \/ )/);
+    for (const part of parts) {
+        if (part === ' or ' || part === ' / ') {
+            segments.push({ type: 'separator', value: part.trim() });
+        } else {
+            // Split on + for modifier combos
+            const combo = part.split('+');
+            for (let i = 0; i < combo.length; i++) {
+                if (i > 0) segments.push({ type: 'separator', value: '+' });
+                segments.push({ type: 'key', value: combo[i] });
+            }
+        }
+    }
+    return { segments };
+}
 
 interface Props {
     isOpen: boolean;
@@ -8,7 +122,6 @@ interface Props {
 }
 
 export default function HelpDialog(props: Props) {
-    // Handle Escape key to close dialog
     createEffect(() => {
         if (props.isOpen) {
             const handleKeyDown = (e: KeyboardEvent) => {
@@ -34,7 +147,6 @@ export default function HelpDialog(props: Props) {
                     </div>
 
                     <div class="help-modal-body">
-                        {/* Social / External Links */}
                         <div class="social-links">
                             <a href="#" class="social-btn">
                                 <ExternalLink size={16} />
@@ -56,381 +168,35 @@ export default function HelpDialog(props: Props) {
 
                         <div class="shortcuts-section">
                             <h3>Keyboard shortcuts</h3>
-
                             <div class="shortcuts-grid">
-                                {/* File Shortcuts */}
-                                <div class="shortcut-column">
-                                    <h4>File</h4>
-                                    <div class="shortcut-list">
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Open Drawing</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">O</span>
+                                <For each={SHORTCUT_DATA}>
+                                    {(category) => (
+                                        <div class="shortcut-column">
+                                            <h4>{category.title}</h4>
+                                            <div class="shortcut-list">
+                                                <For each={category.shortcuts}>
+                                                    {(sc) => {
+                                                        const parsed = parseKeys(sc.keys);
+                                                        return (
+                                                            <div class="shortcut-item">
+                                                                <span class="shortcut-label">{sc.label}</span>
+                                                                <div class="shortcut-keys">
+                                                                    <For each={parsed.segments}>
+                                                                        {(seg) =>
+                                                                            seg.type === 'key'
+                                                                                ? <span class="keycap">{seg.value}</span>
+                                                                                : <span class="key-or">{seg.value}</span>
+                                                                        }
+                                                                    </For>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    }}
+                                                </For>
                                             </div>
                                         </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Save Drawing</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">S</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Export / Share</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">E</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Command Palette</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">K</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Tools Shortcuts */}
-                                <div class="shortcut-column">
-                                    <h4>Tools</h4>
-                                    <div class="shortcut-list">
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Hand (pan)</span>
-                                            <div class="shortcut-keys"><span class="keycap">H</span></div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Selection</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">V</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">1</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Rectangle</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">R</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">2</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Circle</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">O</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">3</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Diamond</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">D</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Line</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">L</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">4</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Arrow</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">A</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">5</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Pencil</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">P</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">8</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Insert Image</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">I</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">9</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Bezier Curve</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">B</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">0</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Text</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">T</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">6</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Eraser</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">E</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">7</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Laser Pointer</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">P</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Ink Overlay</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">I</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Pan Mode</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">H</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Editor Shortcuts */}
-                                <div class="shortcut-column">
-                                    <h4>Editor</h4>
-                                    <div class="shortcut-list">
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Undo</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">Z</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Redo</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">Y</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Delete</span>
-                                            <div class="shortcut-keys"><span class="keycap">Del</span></div>
-                                        </div>
-                                        {/* Mindmap Shortcuts */}
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Add Child Node</span>
-                                            <div class="shortcut-keys"><span class="keycap">Tab</span></div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Add Sibling Node</span>
-                                            <div class="shortcut-keys"><span class="keycap">Enter</span></div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Toggle Collapse</span>
-                                            <div class="shortcut-keys"><span class="keycap">Space</span></div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Duplicate</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">D</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Select All</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">A</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Bring to Front</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">]</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Send to Back</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">[</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Group / Ungroup</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">G</span>
-                                                <span class="key-or">/</span>
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">G</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Copy / Paste Style</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">C</span>
-                                                <span class="key-or">/</span>
-                                                <span class="keycap">V</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Unlock Aspect Ratio (Text)</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">Drag</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Design & Layers Shortcuts */}
-                                <div class="shortcut-column">
-                                    <h4>Design & Layers</h4>
-                                    <div class="shortcut-list">
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Switch Layer</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">1-9</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Cycle Stroke Style</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">S</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Cycle Fill Style</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">F</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Toggle Properties</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">Enter</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Toggle Layers</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">L</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">New Layer</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">N</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Reorder Layer</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">[</span>
-                                                <span class="key-or">/</span>
-                                                <span class="keycap">]</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">New Slide</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Ctrl</span>
-                                                <span class="keycap">M</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Next State / Slide</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">→</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">PgDn</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Prev State / Slide</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">←</span>
-                                                <span class="key-or">or</span>
-                                                <span class="keycap">PgUp</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Zen Mode</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">Z</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Toggle Grid</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">'</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Toggle Minimap</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">M</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Toggle Panels</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Alt</span>
-                                                <span class="keycap">\</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Help Dialog</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Shift</span>
-                                                <span class="keycap">?</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Preview Mode</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">F5</span>
-                                            </div>
-                                        </div>
-                                        <div class="shortcut-item">
-                                            <span class="shortcut-label">Exit Preview</span>
-                                            <div class="shortcut-keys">
-                                                <span class="keycap">Esc</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                    )}
+                                </For>
                             </div>
                         </div>
                     </div>
@@ -438,5 +204,4 @@ export default function HelpDialog(props: Props) {
             </div>
         </Show>
     );
-};
-
+}
