@@ -13,7 +13,7 @@ import Canvas from './components/canvas';
 import Toolbar from './components/toolbar';
 import {
   copyToClipboard, cutToClipboard, pasteFromClipboard,
-  copyStyle, pasteStyle,
+  copyStyle, pasteStyle, lockSelected, flipSelected,
   pasteImageFromBlob, pasteAsTextElement
 } from './utils/object-context-actions';
 const PropertyPanel = lazy(() => import('./components/property-panel'));
@@ -250,6 +250,12 @@ const App: Component = () => {
             setStore('elements', [...store.elements, ...newElements]);
             setStore('selection', newElements.map(el => el.id));
           }
+        } else if (key === 'l' && e.shiftKey) {
+          e.preventDefault();
+          if (store.selection.length > 0) {
+            const isLocked = store.selection.some(id => store.elements.find(e => e.id === id)?.locked);
+            lockSelected(!isLocked);
+          }
         }
         return;
       }
@@ -330,6 +336,12 @@ const App: Component = () => {
         } else if (e.shiftKey && key === 'p') {
           e.preventDefault();
           setSelectedTool('laser');
+        } else if (e.shiftKey && key === 'h') {
+          e.preventDefault();
+          if (store.selection.length > 0) flipSelected('horizontal');
+        } else if (e.shiftKey && key === 'v') {
+          e.preventDefault();
+          if (store.selection.length > 0) flipSelected('vertical');
         }
         else {
           if (key === 'v' || key === '1') setSelectedTool('selection');
