@@ -452,7 +452,7 @@ export const WelcomeScreen: Component = () => {
                         "opacity": "0",
                         "animation": "welcomeFadeIn 0.5s ease-out 0.3s forwards"
                     }}>
-                        All your data is saved locally in your browser.
+                        All your data stays on your machine. Nothing is sent to the cloud.
                     </p>
 
                     <div style={{
