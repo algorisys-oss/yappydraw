@@ -86,3 +86,8 @@
     font-size: 10px;
     letter-spacing: -0.3px;
 }
+
+.status-bar .present-btn:hover:not(:disabled) {
+    background: var(--primary-color, #3b82f6);
+    color: white;
+}

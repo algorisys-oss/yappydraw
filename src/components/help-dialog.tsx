@@ -81,8 +81,9 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { label: 'Toggle Grid', keys: "Shift+'" },
             { label: 'Snap to Grid', keys: 'Shift+;' },
             { label: 'Help Dialog', keys: 'Shift+?' },
-            { label: 'Preview Mode', keys: 'F5' },
-            { label: 'Exit Preview', keys: 'Esc' },
+            { label: 'Present from Start', keys: 'F5' },
+            { label: 'Present from Current', keys: 'Shift+F5' },
+            { label: 'Exit Presentation', keys: 'Esc' },
         ]
     },
     {

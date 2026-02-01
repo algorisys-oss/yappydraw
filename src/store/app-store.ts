@@ -1872,20 +1872,25 @@ export const zoomToFitSlide = () => {
     });
 };
 
-export const togglePresentationMode = (visible?: boolean) => {
+export const togglePresentationMode = async (visible?: boolean, fromSlide?: number) => {
     const isPresentation = store.appMode === 'presentation';
     const newState = visible ?? !isPresentation;
 
+    if (newState) {
+        // Navigate to requested slide before entering presentation
+        if (fromSlide !== undefined && fromSlide >= 0 && fromSlide < store.slides.length && fromSlide !== store.activeSlideIndex) {
+            await setActiveSlide(fromSlide, true);
+        }
+    }
+
     batch(() => {
         setStore('appMode', newState ? 'presentation' : 'design');
-        // Also toggle animations based on mode?
-        // animationEngine.setForceTicker(newState); - Handled by createEffect in Canvas
 
         if (newState) {
             setStore('selection', []); // Clear selection
 
-            // Auto fit on enter - we delay this slightly to allow the appMode transition 
-            // and fullscreen state to begin initiating. The resize/fullscreen listeners 
+            // Auto fit on enter - we delay this slightly to allow the appMode transition
+            // and fullscreen state to begin initiating. The resize/fullscreen listeners
             // will catch the final dimensions.
             setTimeout(() => {
                 zoomToFitSlide();

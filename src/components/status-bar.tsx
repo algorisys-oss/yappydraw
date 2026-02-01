@@ -1,6 +1,6 @@
 import { type Component, Show } from "solid-js";
-import { store, setViewState, undo, redo } from "../store/app-store";
-import { Plus, Minus, Undo2, Redo2 } from "lucide-solid";
+import { store, setViewState, undo, redo, togglePresentationMode } from "../store/app-store";
+import { Plus, Minus, Undo2, Redo2, Play } from "lucide-solid";
 import pkg from '../../package.json';
 import "./status-bar.css";
 
@@ -136,6 +136,17 @@ const StatusBar: Component = () => {
                     title="Redo (Ctrl+Y)"
                 >
                     <Redo2 size={14} />
+                </button>
+            </div>
+
+            {/* Present */}
+            <div class="status-section" style={{ gap: '2px' }}>
+                <button
+                    class="status-btn present-btn"
+                    onClick={() => togglePresentationMode(true, 0)}
+                    title="Present from beginning (F5)"
+                >
+                    <Play size={14} />
                 </button>
             </div>
 

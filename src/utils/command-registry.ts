@@ -3,7 +3,7 @@ import {
     togglePropertyPanel, toggleLayerPanel, toggleMinimap, zoomToFit, zoomToSelection,
     groupSelected, ungroupSelected, bringToFront, sendToBack,
     moveElementZIndex, undo, redo, deleteElements, toggleTheme,
-    setActiveLayer, clearHistory, addLayer, setViewState
+    setActiveLayer, clearHistory, addLayer, setViewState, togglePresentationMode
 } from "../store/app-store";
 import { flipSelected, lockSelected } from "./object-context-actions";
 
@@ -71,6 +71,8 @@ export const getCommands = (): Command[] => {
         { id: 'view-zoom-fit', label: 'Zoom to Fit', category: 'View', action: () => zoomToFit(), shortcut: 'Ctrl+1' },
         { id: 'view-zoom-selection', label: 'Zoom to Selection', category: 'View', action: () => zoomToSelection(), shortcut: 'Ctrl+2' },
         { id: 'view-theme', label: 'Toggle Theme', category: 'View', action: () => toggleTheme() },
+        { id: 'view-present-start', label: 'Present from Beginning', category: 'View', action: () => togglePresentationMode(true, 0), shortcut: 'F5' },
+        { id: 'view-present-current', label: 'Present from Current Slide', category: 'View', action: () => togglePresentationMode(true), shortcut: 'Shift+F5' },
 
         // File
         {

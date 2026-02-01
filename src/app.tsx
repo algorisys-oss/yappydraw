@@ -62,7 +62,13 @@ const App: Component = () => {
       // Presentation Mode shortcuts (highest priority)
       if (e.key === 'F5') {
         e.preventDefault();
-        togglePresentationMode(true);
+        if (e.shiftKey) {
+          // Shift+F5: Present from current slide
+          togglePresentationMode(true);
+        } else {
+          // F5: Present from beginning
+          togglePresentationMode(true, 0);
+        }
         return;
       }
       if (e.key === 'Escape' && store.appMode === 'presentation') {
