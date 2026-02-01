@@ -160,7 +160,7 @@ const initialState: AppState = {
         animationEnabled: true,
         reducedMotion: false,
         renderStyle: 'sketch',
-        showMindmapToolbar: true // Default to showing the toolbar
+        showQuickToolbar: true // Default to showing the toolbar
     },
     showCanvasProperties: false,
     undoStackLength: 0,
@@ -1022,7 +1022,13 @@ export const loadDocument = (doc: any) => {
         setStore("states", JSON.parse(JSON.stringify(states)));
         setStore("gridSettings", JSON.parse(JSON.stringify(gridSettings)));
 
-        setStore("globalSettings", doc.globalSettings || initialState.globalSettings);
+        // Migrate old showMindmapToolbar -> showQuickToolbar
+        const gs = doc.globalSettings || initialState.globalSettings;
+        if (gs.showMindmapToolbar !== undefined && gs.showQuickToolbar === undefined) {
+            gs.showQuickToolbar = gs.showMindmapToolbar;
+            delete gs.showMindmapToolbar;
+        }
+        setStore("globalSettings", gs);
         // Determine docType with version-aware defaults:
         // - v4: use stored docType
         // - v3: default to 'slides' (v3 is inherently slide-based)

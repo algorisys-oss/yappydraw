@@ -573,7 +573,7 @@ const PropertyPanel: Component = () => {
             else if (key === 'maxLayers') setMaxLayers(parseInt(value));
             else if (key === 'canvasTexture') setCanvasTexture(value);
             else if (key === 'renderStyle') updateGlobalSettings({ renderStyle: value });
-            else if (key === 'showMindmapToolbar') updateGlobalSettings({ showMindmapToolbar: value });
+            else if (key === 'showQuickToolbar') updateGlobalSettings({ showQuickToolbar: value });
             else if (key === 'docType') setDocType(value);
         } else if (target.type === 'slide') {
             const slideIndex = store.activeSlideIndex;
@@ -604,7 +604,7 @@ const PropertyPanel: Component = () => {
             }
             if (prop.key === 'maxLayers') return store.maxLayers;
             if (prop.key === 'renderStyle') return store.globalSettings.renderStyle;
-            if (prop.key === 'showMindmapToolbar') return store.globalSettings.showMindmapToolbar;
+            if (prop.key === 'showQuickToolbar') return store.globalSettings.showQuickToolbar;
             if (prop.key === 'docType') return store.docType;
             return (store as any)[prop.key];
         }

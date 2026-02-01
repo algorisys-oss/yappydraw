@@ -144,19 +144,19 @@ export const WelcomeScreen: Component = () => {
         "Cloud infrastructure shapes",
         "Freehand drawing tools",
         "Smart connectors & arrows",
-        "20+ preset animations",
-        "Path & morph animations",
+        "40+ animation presets",
+        "Keyframe & morph animations",
     ];
 
     const rightFeatures = [
         "P3 wide-gamut colors",
         "Gradient & pattern fills",
-        "Dark mode support",
+        "Quick toolbar & status bar",
         "100% local & private",
         "Slide transitions & builds",
-        "Spin, orbit & flow physics",
+        "Dark mode support",
         "Presentation mode",
-        "Export PNG, SVG, JSON",
+        "Export PNG, SVG, HTML",
     ];
 
     const shapeCategories = [
@@ -164,7 +164,7 @@ export const WelcomeScreen: Component = () => {
         { label: "UML", icon: "class", color: "color(display-p3 0.6 0.3 0.9)" },
         { label: "Cloud Infra", icon: "cloud", color: "color(display-p3 0.2 0.7 0.9)" },
         { label: "Wireframes", icon: "browser", color: "color(display-p3 0.5 0.5 0.6)" },
-        { label: "Sketchnotes", icon: "sketch", color: "color(display-p3 0.9 0.6 0.1)" },
+        { label: "Mindmaps", icon: "mindmap", color: "color(display-p3 0.2 0.8 0.6)" },
         { label: "People", icon: "people", color: "color(display-p3 0.8 0.4 0.5)" },
         { label: "Annotations", icon: "status", color: "color(display-p3 0.2 0.75 0.5)" },
         { label: "Animations", icon: "motion", color: "color(display-p3 1 0.4 0.3)" },
@@ -201,13 +201,22 @@ export const WelcomeScreen: Component = () => {
                     <circle cx="5" cy="3.5" r="0.5" fill="currentColor" />
                 </svg>
             );
+            case 'mindmap': return (
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="7" cy="7" r="2" fill="currentColor" stroke="none" />
+                    <line x1="9" y1="7" x2="13" y2="4" />
+                    <line x1="9" y1="7" x2="13" y2="10" />
+                    <line x1="5" y1="7" x2="1" y2="5" />
+                    <line x1="5" y1="7" x2="1" y2="9" />
+                </svg>
+            );
             case 'sketch': return (
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M3 11 L7 2 L11 11" />
                     <line x1="4.5" y1="8" x2="9.5" y2="8" />
                     <circle cx="7" cy="2" r="1" fill="currentColor" />
                 </svg>
-            );
+            ); /* kept for future use */
             case 'people': return (
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
                     <circle cx="7" cy="4" r="2.5" />
@@ -310,7 +319,7 @@ export const WelcomeScreen: Component = () => {
                         "text-align": "right",
                         "max-width": "150px"
                     }}>
-                        New! P3 Color Picker
+                        P3 Wide-Gamut Colors
                     </div>
 
                     {/* Toolbar Label */}

@@ -16,8 +16,8 @@ export interface PropertyConfig {
 
 export const properties: PropertyConfig[] = [
     {
-        key: 'showMindmapToolbar',
-        label: 'Mindmap Toolbar',
+        key: 'showQuickToolbar',
+        label: 'Quick Toolbar',
         type: 'toggle',
         group: 'canvas',
         applicableTo: ['canvas'],

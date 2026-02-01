@@ -21,7 +21,7 @@ const LayerPanel = lazy(() => import('./components/layer-panel'));
 const CommandPalette = lazy(() => import('./components/command-palette'));
 const StatePanel = lazy(() => import('./components/state-panel').then(m => ({ default: m.StatePanel })));
 const Toast = lazy(() => import('./components/toast'));
-const MindmapActionToolbar = lazy(() => import('./components/mindmap-action-toolbar').then(m => ({ default: m.MindmapActionToolbar })));
+const QuickToolbar = lazy(() => import('./components/quick-toolbar').then(m => ({ default: m.QuickToolbar })));
 const SlideNavigator = lazy(() => import('./components/slide-navigator').then(m => ({ default: m.SlideNavigator })));
 const SlideControlToolbar = lazy(() => import('./components/slide-control-toolbar').then(m => ({ default: m.SlideControlToolbar })));
 const PresentationControls = lazy(() => import('./components/presentation-controls').then(m => ({ default: m.PresentationControls })));
@@ -523,7 +523,7 @@ const App: Component = () => {
             ?
           </button>
           <SlideControlToolbar />
-          <MindmapActionToolbar />
+          <QuickToolbar />
         </Show>
         <Toast />
       </Suspense>
