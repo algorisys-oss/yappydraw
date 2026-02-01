@@ -13,6 +13,7 @@ import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition, getSelectionBoundingBox } from '../handle-detection';
 import { getDescendants } from '../hierarchy';
 import { snapPoint } from '../snap-helpers';
+import { isPointInPolygon } from '../geometry';
 import { getSnappingGuides } from '../object-snapping';
 import { getSpacingGuides } from '../spacing';
 import { calculateAllAnimatedStates } from '../animation-utils';
@@ -291,11 +292,16 @@ export function selectionOnDown(
             setStore('selection', []);
             setShowCanvasProperties(false);
         }
-        // Start Selection Box
+        // Start Selection Box or Lasso
         pState.isSelecting = true;
         pState.startX = x;
         pState.startY = y;
-        signals.setSelectionBox({ x, y, w: 0, h: 0 });
+        if (store.selectedTool === 'lasso') {
+            pState.lassoPoints = [{ x, y }];
+            signals.setLassoPoints([{ x, y }]);
+        } else {
+            signals.setSelectionBox({ x, y, w: 0, h: 0 });
+        }
     }
 }
 
@@ -348,16 +354,25 @@ export function selectionOnMove(
         }
     }
 
-    // Selection box drag
+    // Selection box / lasso drag
     if (pState.isSelecting) {
-        const w = x - pState.startX;
-        const h = y - pState.startY;
-        signals.setSelectionBox({
-            x: w > 0 ? pState.startX : pState.startX + w,
-            y: h > 0 ? pState.startY : pState.startY + h,
-            w: Math.abs(w),
-            h: Math.abs(h)
-        });
+        if (store.selectedTool === 'lasso') {
+            const pts = pState.lassoPoints;
+            const last = pts[pts.length - 1];
+            if (Math.hypot(x - last.x, y - last.y) > 3 / store.viewState.scale) {
+                pts.push({ x, y });
+                signals.setLassoPoints([...pts]);
+            }
+        } else {
+            const w = x - pState.startX;
+            const h = y - pState.startY;
+            signals.setSelectionBox({
+                x: w > 0 ? pState.startX : pState.startX + w,
+                y: h > 0 ? pState.startY : pState.startY + h,
+                w: Math.abs(w),
+                h: Math.abs(h)
+            });
+        }
         return;
     }
 
@@ -878,41 +893,66 @@ export function selectionOnUp(
     signals: PointerSignals
 ): void {
     if (pState.isSelecting) {
-        const box = signals.selectionBox();
-        if (box) {
-            const selectedIds: string[] = [];
-            const bx = box.x;
-            const by = box.y;
-            const bw = box.w;
-            const bh = box.h;
-
-            store.elements.forEach(el => {
-                const elX = el.x;
-                const elY = el.y;
-                const elW = el.width;
-                const elH = el.height;
-
-                const ex1 = Math.min(elX, elX + elW);
-                const ex2 = Math.max(elX, elX + elW);
-                const ey1 = Math.min(elY, elY + elH);
-                const ey2 = Math.max(elY, elY + elH);
-
-                if (bx < ex2 && bx + bw > ex1 &&
-                    by < ey2 && by + bh > ey1) {
-                    selectedIds.push(el.id);
+        if (store.selectedTool === 'lasso') {
+            // Lasso selection: point-in-polygon test on element centers
+            const pts = pState.lassoPoints;
+            if (pts.length >= 3) {
+                const selectedIds: string[] = [];
+                store.elements.forEach(el => {
+                    const cx = el.x + el.width / 2;
+                    const cy = el.y + el.height / 2;
+                    if (isPointInPolygon({ x: cx, y: cy }, pts)) {
+                        selectedIds.push(el.id);
+                    }
+                });
+                if (e.shiftKey || e.ctrlKey || e.metaKey) {
+                    const existing = new Set(store.selection);
+                    selectedIds.forEach(id => existing.add(id));
+                    setStore('selection', Array.from(existing));
+                } else {
+                    setStore('selection', selectedIds);
                 }
-            });
-
-            if (e.shiftKey || e.ctrlKey || e.metaKey) {
-                const existing = new Set(store.selection);
-                selectedIds.forEach(id => existing.add(id));
-                setStore('selection', Array.from(existing));
-            } else {
-                setStore('selection', selectedIds);
             }
+            pState.lassoPoints = [];
+            signals.setLassoPoints(null);
+        } else {
+            // Rectangle selection: AABB intersection test
+            const box = signals.selectionBox();
+            if (box) {
+                const selectedIds: string[] = [];
+                const bx = box.x;
+                const by = box.y;
+                const bw = box.w;
+                const bh = box.h;
+
+                store.elements.forEach(el => {
+                    const elX = el.x;
+                    const elY = el.y;
+                    const elW = el.width;
+                    const elH = el.height;
+
+                    const ex1 = Math.min(elX, elX + elW);
+                    const ex2 = Math.max(elX, elX + elW);
+                    const ey1 = Math.min(elY, elY + elH);
+                    const ey2 = Math.max(elY, elY + elH);
+
+                    if (bx < ex2 && bx + bw > ex1 &&
+                        by < ey2 && by + bh > ey1) {
+                        selectedIds.push(el.id);
+                    }
+                });
+
+                if (e.shiftKey || e.ctrlKey || e.metaKey) {
+                    const existing = new Set(store.selection);
+                    selectedIds.forEach(id => existing.add(id));
+                    setStore('selection', Array.from(existing));
+                } else {
+                    setStore('selection', selectedIds);
+                }
+            }
+            signals.setSelectionBox(null);
         }
         pState.isSelecting = false;
-        signals.setSelectionBox(null);
     }
 
     if (pState.isDragging) {

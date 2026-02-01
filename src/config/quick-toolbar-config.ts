@@ -31,7 +31,7 @@ export const QUICK_COLORS = [
 
 const CONNECTOR_TYPES: ElementType[] = ['line', 'arrow', 'bezier', 'organicBranch', 'polyline'];
 const DRAWING_TYPES: ElementType[] = ['fineliner', 'inkbrush', 'marker'];
-const TOOL_TYPES: ElementType[] = ['eraser', 'pan', 'selection', 'laser', 'ink'];
+const TOOL_TYPES: (ElementType | 'lasso')[] = ['eraser', 'pan', 'selection', 'laser', 'ink', 'lasso'];
 
 /** Classify an element type into its family */
 export function getElementFamily(type: ElementType): ElementFamily | null {

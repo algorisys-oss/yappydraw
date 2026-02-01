@@ -342,6 +342,9 @@ const App: Component = () => {
         } else if (e.shiftKey && key === 'p') {
           e.preventDefault();
           setSelectedTool('laser');
+        } else if (e.shiftKey && key === 'l') {
+          e.preventDefault();
+          setSelectedTool('lasso');
         } else if (e.shiftKey && key === 'h') {
           e.preventDefault();
           if (store.selection.length > 0) flipSelected('horizontal');

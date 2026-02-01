@@ -9,6 +9,8 @@ export type ElementType = 'rectangle' | 'circle' | 'line' | 'arrow' | 'text' | '
 | 'puzzlePiece' | 'chainLink' | 'bridge' | 'magnet' | 'scale' | 'seedling' | 'tree' | 'mountain'
 | 'polyline';
 
+export type ToolType = ElementType | 'lasso';
+
 export type AppMode = 'design' | 'presentation' | 'prototype';
 export type FillStyle = 'hachure' | 'solid' | 'cross-hatch' | 'zigzag' | 'dots' | 'dashed' | 'zigzag-line' | 'linear' | 'radial' | 'conic' | 'image';
 export type StrokeStyle = 'solid' | 'dashed' | 'dotted';

@@ -35,6 +35,8 @@ export interface PointerSignals {
     setEditText: (v: string) => void;
     selectionBox: () => { x: number; y: number; w: number; h: number } | null;
     setSelectionBox: (v: { x: number; y: number; w: number; h: number } | null) => void;
+    lassoPoints: () => { x: number; y: number }[] | null;
+    setLassoPoints: (v: { x: number; y: number }[] | null) => void;
     suggestedBinding: () => { elementId: string; px: number; py: number; position?: string } | null;
     setSuggestedBinding: (v: { elementId: string; px: number; py: number; position?: string } | null) => void;
     snappingGuides: () => SnappingGuide[];

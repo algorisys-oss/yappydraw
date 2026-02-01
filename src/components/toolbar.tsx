@@ -1,7 +1,7 @@
 import { type Component, For, createSignal, onMount, onCleanup } from "solid-js";
 import { store, setSelectedTool, addElement, setStore } from "../store/app-store";
-import type { ElementType } from "../types";
-import { MousePointer2, Square, Circle, Type, Eraser, Hand, Image as ImageIcon, Diamond, Zap, Highlighter } from "lucide-solid";
+import type { ToolType } from "../types";
+import { MousePointer2, Square, Circle, Type, Eraser, Hand, Image as ImageIcon, Diamond, Zap, Highlighter, Lasso } from "lucide-solid";
 import PenToolGroup from "./pen-tool-group";
 import ShapeToolGroup from "./shape-tool-group";
 import SketchnoteToolGroup from "./sketchnote-tool-group";
@@ -20,9 +20,10 @@ import ConnectorToolGroup from "./connector-tool-group";
 import "./toolbar.css";
 
 // Tools that are NOT pens or grouped shapes
-const tools: { type: ElementType | 'selection'; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
+const tools: { type: ToolType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'pan', icon: Hand, label: 'Pan Tool (H)' },
     { type: 'selection', icon: MousePointer2, label: 'Selection (V or 1)' },
+    { type: 'lasso', icon: Lasso, label: 'Lasso Select (Shift+L)' },
     { type: 'rectangle', icon: Square, label: 'Rectangle (R or 2)' },
     { type: 'circle', icon: Circle, label: 'Circle (O or 3)' },
     { type: 'diamond', icon: Diamond, label: 'Diamond (D)' },
@@ -74,11 +75,11 @@ const Toolbar: Component = () => {
         });
     });
 
-    const handleToolClick = (type: ElementType | 'selection') => {
+    const handleToolClick = (type: ToolType) => {
         if (type === 'image') {
             fileInputRef?.click();
         } else {
-            setSelectedTool(type as ElementType);
+            setSelectedTool(type);
         }
     };
 
@@ -194,8 +195,8 @@ const Toolbar: Component = () => {
                 accept="image/*"
                 style={{ display: 'none' }}
             />
-            {/* Pan, Selection */}
-            <For each={tools.slice(0, 2)}>
+            {/* Pan, Selection, Lasso */}
+            <For each={tools.slice(0, 3)}>
                 {(tool) => (
                     <button
                         class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
@@ -215,7 +216,7 @@ const Toolbar: Component = () => {
             <ConnectorToolGroup />
 
             {/* Rectangle, Circle, Diamond */}
-            <For each={tools.slice(2, diamondIndex + 1)}>
+            <For each={tools.slice(3, diamondIndex + 1)}>
                 {(tool) => (
                     <button
                         class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}

@@ -11,7 +11,7 @@ import { isLayerVisible } from '../store/app-store';
 import { isElementHiddenByHierarchy } from './hierarchy';
 import { renderElement } from './render-element';
 import { beginElement, endElement, computeElementHash, createCachedRc } from './rough-cache';
-import { renderElementOverlays, renderMultiSelectionBox, renderSelectionBox, renderBindingHighlight } from './selection-renderer';
+import { renderElementOverlays, renderMultiSelectionBox, renderSelectionBox, renderLassoPath, renderBindingHighlight } from './selection-renderer';
 import { renderSnappingGuides, renderSpacingGuides } from './snap-renderer';
 import { getSelectionBoundingBox } from './handle-detection';
 import { getAnchorPoints } from './anchor-points';
@@ -53,6 +53,7 @@ export interface SelectionOverlayParams {
     selection: string[];
     scale: number;
     selectionBox: { x: number; y: number; w: number; h: number } | null;
+    lassoPoints: { x: number; y: number }[] | null;
     suggestedBinding: { elementId: string; px: number; py: number; position?: string } | null;
     snappingGuides: SnappingGuide[];
     spacingGuides: SpacingGuide[];
@@ -662,6 +663,11 @@ export function renderSelectionOverlays(
 
     // Selection drag rectangle
     if (selectionBox) renderSelectionBox(ctx, selectionBox, scale);
+
+    // Lasso selection path
+    if (params.lassoPoints && params.lassoPoints.length >= 2) {
+        renderLassoPath(ctx, params.lassoPoints, scale);
+    }
 
     // Binding highlight
     if (suggestedBinding) {

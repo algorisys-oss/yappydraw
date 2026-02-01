@@ -29,6 +29,7 @@ export interface PointerState {
     penUpdatePending: boolean;
     isPolylineBuilding: boolean;
     polylinePoints: { x: number; y: number }[];
+    lassoPoints: { x: number; y: number }[];
 }
 
 export function createPointerState(): PointerState {
@@ -57,5 +58,6 @@ export function createPointerState(): PointerState {
         penUpdatePending: false,
         isPolylineBuilding: false,
         polylinePoints: [],
+        lassoPoints: [],
     };
 }

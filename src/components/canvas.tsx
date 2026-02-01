@@ -130,6 +130,7 @@ const Canvas: Component = () => {
 
     // Selection/Move State
     const [selectionBox, setSelectionBox] = createSignal<{ x: number, y: number, w: number, h: number } | null>(null);
+    const [lassoPoints, setLassoPoints] = createSignal<{ x: number; y: number }[] | null>(null);
     const [suggestedBinding, setSuggestedBinding] = createSignal<{ elementId: string; px: number; py: number; position?: string } | null>(null);
     const [snappingGuides, setSnappingGuides] = createSignal<SnappingGuide[]>([]);
     const [spacingGuides, setSpacingGuides] = createSignal<SpacingGuide[]>([]);
@@ -235,7 +236,8 @@ const Canvas: Component = () => {
         // 6. Overlays
         renderSelectionOverlays(ctx, {
             elements: store.elements, selection: store.selection, scale,
-            selectionBox: selectionBox(), suggestedBinding: suggestedBinding(),
+            selectionBox: selectionBox(), lassoPoints: lassoPoints(),
+            suggestedBinding: suggestedBinding(),
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
         });
 
@@ -310,6 +312,7 @@ const Canvas: Component = () => {
         store.viewState.panY;
         store.selection.length;
         selectionBox();
+        lassoPoints();
         // Note: pState.laserTrailData is mutable (not reactive) for performance
         // Track layer changes
         store.layers.length;
@@ -436,6 +439,7 @@ const Canvas: Component = () => {
     const pSignals: import("../utils/pointer-helpers").PointerSignals = {
         editingId, setEditingId, setEditText,
         selectionBox, setSelectionBox,
+        lassoPoints, setLassoPoints,
         suggestedBinding, setSuggestedBinding,
         snappingGuides, setSnappingGuides,
         spacingGuides, setSpacingGuides,
@@ -454,7 +458,7 @@ const Canvas: Component = () => {
 
 
 
-        if (store.selectedTool === 'selection') {
+        if (store.selectedTool === 'selection' || store.selectedTool === 'lasso') {
             selectionOnDown(e, x, y, pState, pHelpers, pSignals);
             return;
         }
@@ -488,7 +492,7 @@ const Canvas: Component = () => {
 
         if (store.selectedTool === 'pan') { panOnMove(e, pState, pHelpers); return; }
 
-        if (store.selectedTool === 'selection' && !pState.draggingFromConnector) {
+        if ((store.selectedTool === 'selection' || store.selectedTool === 'lasso') && !pState.draggingFromConnector) {
             selectionOnMove(e, x, y, pState, pHelpers, pSignals, SNAPPING_THROTTLE_MS);
             return;
         }
@@ -543,7 +547,7 @@ const Canvas: Component = () => {
             return;
         }
 
-        if (store.selectedTool === 'selection') {
+        if (store.selectedTool === 'selection' || store.selectedTool === 'lasso') {
             selectionOnUp(e, pState, pHelpers, pSignals);
             return;
         }

@@ -1,6 +1,6 @@
 import { batch } from "solid-js";
 import { createStore } from "solid-js/store";
-import type { DrawingElement, ViewState, ElementType, Layer, GridSettings, AppMode } from "../types";
+import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode } from "../types";
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
 import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-types';
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
@@ -27,7 +27,7 @@ interface AppState {
     docType: 'infinite' | 'slides';
 
     // Remaining Global State
-    selectedTool: ElementType | 'selection';
+    selectedTool: ToolType;
     selection: string[]; // IDs of selected elements
     defaultElementStyles: Partial<DrawingElement>; // Styles for new elements
     theme: 'light' | 'dark';
@@ -548,22 +548,22 @@ export const setCursorPosition = (pos: { x: number; y: number }) => {
     setStore("cursorPosition", pos);
 };
 
-export const setSelectedTool = (tool: ElementType | 'selection') => {
+export const setSelectedTool = (tool: ToolType) => {
     // 1. Save current tool's styles
     const currentTool = store.selectedTool;
-    if (currentTool !== 'selection') {
+    if (currentTool !== 'selection' && currentTool !== 'lasso') {
         const currentStyles = JSON.parse(JSON.stringify(store.defaultElementStyles));
         setStore('toolStyles', currentTool, currentStyles);
     }
 
     // 2. Switch tool
     setStore('selectedTool', tool);
-    if (tool !== 'selection' && tool !== 'pan' && tool !== 'eraser') {
+    if (tool !== 'selection' && tool !== 'lasso' && tool !== 'pan' && tool !== 'eraser') {
         setStore('selection', []);
     }
 
     // 3. Restore new tool's styles (if they exist)
-    if (tool !== 'selection') {
+    if (tool !== 'selection' && tool !== 'lasso') {
         const savedStyles = store.toolStyles[tool];
         if (savedStyles) {
             updateDefaultStyles(savedStyles);

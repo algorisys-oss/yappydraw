@@ -491,6 +491,32 @@ export function renderSelectionBox(
 }
 
 /**
+ * Draw the freeform lasso selection path.
+ */
+export function renderLassoPath(
+    ctx: CanvasRenderingContext2D,
+    points: { x: number; y: number }[],
+    scale: number
+): void {
+    if (points.length < 2) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.1)';
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1.5 / scale;
+    ctx.setLineDash([4 / scale, 4 / scale]);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+}
+
+/**
  * Draw the suggested binding highlight and snap point indicator.
  */
 export function renderBindingHighlight(

@@ -6,6 +6,7 @@ import "./status-bar.css";
 
 const TOOL_LABELS: Record<string, string> = {
     selection: 'Select',
+    lasso: 'Lasso',
     pan: 'Pan',
     rectangle: 'Rectangle',
     circle: 'Circle',

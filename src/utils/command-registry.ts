@@ -28,6 +28,7 @@ export const getCommands = (): Command[] => {
         { id: 'tool-bezier', label: 'Bezier Tool', category: 'Tools', action: () => setSelectedTool('bezier'), shortcut: 'B' },
         { id: 'tool-diamond', label: 'Diamond Tool', category: 'Tools', action: () => setSelectedTool('diamond'), shortcut: 'D' },
         { id: 'tool-pan', label: 'Pan Tool', category: 'Tools', action: () => setSelectedTool('pan'), shortcut: 'H' },
+        { id: 'tool-lasso', label: 'Lasso Selection Tool', category: 'Tools', action: () => setSelectedTool('lasso'), shortcut: 'Shift+L' },
 
         // Actions
         { id: 'action-undo', label: 'Undo', category: 'Actions', action: () => undo(), shortcut: 'Ctrl+Z' },
