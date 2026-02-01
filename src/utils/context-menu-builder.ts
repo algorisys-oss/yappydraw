@@ -309,7 +309,7 @@ export function getContextMenuItems(redrawFn: () => void): MenuItem[] {
             { label: 'Paste', shortcut: 'Ctrl+V', onClick: pasteFromClipboard },
             { separator: true },
             { label: 'Select all', shortcut: 'Ctrl+A', onClick: () => setStore('selection', store.elements.map(e => e.id)) },
-            { label: 'Zoom to Fit', shortcut: 'Shift+1', onClick: store.docType === 'slides' ? zoomToFitSlide : zoomToFit },
+            { label: 'Zoom to Fit', shortcut: 'Ctrl+1', onClick: store.docType === 'slides' ? zoomToFitSlide : zoomToFit },
             { separator: true },
             { label: 'Show Grid', checked: store.gridSettings.enabled, onClick: toggleGrid },
             { label: 'Snap to Grid', checked: store.gridSettings.snapToGrid, onClick: toggleSnapToGrid },

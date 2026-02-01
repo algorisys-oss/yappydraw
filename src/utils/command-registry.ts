@@ -3,7 +3,7 @@ import {
     togglePropertyPanel, toggleLayerPanel, toggleMinimap, zoomToFit, zoomToSelection,
     groupSelected, ungroupSelected, bringToFront, sendToBack,
     moveElementZIndex, undo, redo, deleteElements, toggleTheme,
-    setActiveLayer, clearHistory, addLayer
+    setActiveLayer, clearHistory, addLayer, setViewState
 } from "../store/app-store";
 
 export interface Command {
@@ -46,6 +46,21 @@ export const getCommands = (): Command[] => {
         { id: 'view-properties', label: 'Toggle Properties Panel', category: 'View', action: () => togglePropertyPanel(), shortcut: 'Alt+Enter' },
         { id: 'view-layers', label: 'Toggle Layers Panel', category: 'View', action: () => toggleLayerPanel(), shortcut: 'Alt+L' },
         { id: 'view-minimap', label: 'Toggle Minimap', category: 'View', action: () => toggleMinimap(), shortcut: 'Alt+M' },
+        { id: 'view-zoom-in', label: 'Zoom In', category: 'View', action: () => {
+            const s = store.viewState;
+            const newScale = Math.min(s.scale * 1.1, 10);
+            const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
+            setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
+        }, shortcut: 'Ctrl+=' },
+        { id: 'view-zoom-out', label: 'Zoom Out', category: 'View', action: () => {
+            const s = store.viewState;
+            const newScale = Math.max(s.scale * 0.9, 0.1);
+            const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
+            setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
+        }, shortcut: 'Ctrl+-' },
+        { id: 'view-zoom-reset', label: 'Reset Zoom (100%)', category: 'View', action: () => setViewState({ scale: 1 }), shortcut: 'Ctrl+0' },
         { id: 'view-zoom-fit', label: 'Zoom to Fit', category: 'View', action: () => zoomToFit(), shortcut: 'Ctrl+1' },
         { id: 'view-zoom-selection', label: 'Zoom to Selection', category: 'View', action: () => zoomToSelection(), shortcut: 'Ctrl+2' },
         { id: 'view-theme', label: 'Toggle Theme', category: 'View', action: () => toggleTheme() },

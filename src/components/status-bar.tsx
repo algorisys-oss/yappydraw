@@ -108,13 +108,13 @@ const StatusBar: Component = () => {
 
             {/* Zoom Controls */}
             <div class="status-section" style={{ gap: '2px' }}>
-                <button class="status-btn" onClick={handleZoomOut} title="Zoom Out">
+                <button class="status-btn" onClick={handleZoomOut} title="Zoom Out (Ctrl+-)">
                     <Minus size={14} />
                 </button>
-                <button class="status-btn text-btn" onClick={resetZoom} title="Reset Zoom">
+                <button class="status-btn text-btn" onClick={resetZoom} title="Reset Zoom (Ctrl+0)">
                     {Math.round(store.viewState.scale * 100)}%
                 </button>
-                <button class="status-btn" onClick={handleZoomIn} title="Zoom In">
+                <button class="status-btn" onClick={handleZoomIn} title="Zoom In (Ctrl+=)">
                     <Plus size={14} />
                 </button>
             </div>

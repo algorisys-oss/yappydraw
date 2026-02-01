@@ -447,10 +447,16 @@ const Menu: Component = () => {
                                     <button class="menu-item" onClick={() => { setLoadExportInitialTab('load'); setIsLoadExportOpen(true); setIsMenuOpen(false); }}>
                                         <FolderOpen size={16} />
                                         <span class="label">Load Sketch...</span>
+                                        <div class="menu-item-right">
+                                            <span class="shortcut">Ctrl+Alt+O</span>
+                                        </div>
                                     </button>
                                     <button class="menu-item" onClick={() => { setLoadExportInitialTab('save'); setIsLoadExportOpen(true); setIsMenuOpen(false); }}>
                                         <Download size={16} />
                                         <span class="label">Export / Save...</span>
+                                        <div class="menu-item-right">
+                                            <span class="shortcut">Ctrl+Alt+S</span>
+                                        </div>
                                     </button>
                                     <button class="menu-item" onClick={() => { setIsExportOpen(true); setIsMenuOpen(false); }}>
                                         <Video size={16} />
@@ -538,11 +544,11 @@ const Menu: Component = () => {
                             </Show>
 
                             <div style={{ width: '1px', height: '24px', background: 'var(--border-color)', margin: '0 4px' }}></div>
-                            <button class="menu-btn" onClick={() => deleteElements(store.selection)} title="Delete" disabled={store.selection.length === 0}>
+                            <button class="menu-btn" onClick={() => deleteElements(store.selection)} title="Delete (Del)" disabled={store.selection.length === 0}>
                                 <Trash2 size={18} />
                             </button>
                             <div style={{ width: '1px', height: '24px', background: 'var(--border-color)', margin: '0 4px' }}></div>
-                            <button class="menu-btn" onClick={handleResetView} title="Zoom to Fit">
+                            <button class="menu-btn" onClick={handleResetView} title="Zoom to Fit (Ctrl+1)">
                                 <Maximize size={18} />
                             </button>
                         </div>
@@ -613,7 +619,7 @@ const Menu: Component = () => {
                                     </Show>
                                 </div>
                                 <div style={{ width: '1px', height: '24px', background: 'var(--border-color)', margin: '0 4px' }}></div>
-                                <button class="menu-btn" onClick={toggleTheme} title="Toggle Theme">
+                                <button class="menu-btn" onClick={toggleTheme} title="Toggle Dark/Light Theme">
                                     {store.theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                                 </button>
 
