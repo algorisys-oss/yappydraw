@@ -271,7 +271,9 @@ export interface DrawingElement {
     tableSortCol?: number;        // column index currently sorted (-1 = none)
     tableSortDir?: 'asc' | 'desc'; // sort direction
     tableHeaderColor?: string;    // header row background
-    tableAltRowColor?: string;    // alternating row color
+    tableHeaderTextColor?: string; // header text color
+    tableRowColor?: string;       // body row base color (even rows, or all if no alt)
+    tableAltRowColor?: string;    // alternating (odd) row color
 }
 
 

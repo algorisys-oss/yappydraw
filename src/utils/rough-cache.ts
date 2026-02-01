@@ -136,5 +136,16 @@ export function computeElementHash(el: DrawingElement): string {
     // Draw progress (changes during draw-in animation)
     if (el.drawProgress !== undefined) h += `|dprog${el.drawProgress}`;
 
+    // Table properties
+    if (el.type === 'table') {
+        h += `|tr${el.tableRows}|tc${el.tableCols}|th${el.tableHeaders}`;
+        if (el.tableColWidths) h += `|tcw${el.tableColWidths.join(',')}`;
+        if (el.tableRowHeights) h += `|trh${el.tableRowHeights.join(',')}`;
+        if (el.tableColOrder) h += `|tco${el.tableColOrder.join(',')}`;
+        h += `|thc${el.tableHeaderColor || ''}|trc${el.tableRowColor || ''}|tarc${el.tableAltRowColor || ''}`;
+        h += `|thtc${el.tableHeaderTextColor || ''}|tsc${el.tableSortCol}|tsd${el.tableSortDir}`;
+        if (el.tableData) h += `|td${el.tableData.map(r => r.join('\t')).join('\n')}`;
+    }
+
     return h;
 }

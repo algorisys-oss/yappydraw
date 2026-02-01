@@ -299,6 +299,11 @@ const Canvas: Component = () => {
             e.shadowEnabled; e.shadowColor; e.shadowBlur; e.shadowOffsetX; e.shadowOffsetY;
             // Effects
             e.blendMode;
+            // Table properties
+            e.tableRows; e.tableCols; e.tableHeaders; e.tableData;
+            e.tableColWidths; e.tableRowHeights; e.tableColOrder;
+            e.tableSortCol; e.tableSortDir;
+            e.tableHeaderColor; e.tableHeaderTextColor; e.tableRowColor; e.tableAltRowColor;
             // Animations
             e.spinEnabled; e.spinSpeed;
             e.orbitEnabled; e.orbitCenterId; e.orbitRadius; e.orbitSpeed; e.orbitDirection;

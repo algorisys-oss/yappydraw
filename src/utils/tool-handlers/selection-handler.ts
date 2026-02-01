@@ -1169,43 +1169,58 @@ export function selectionOnUp(
                     }
                 }
             } else {
-                // Short click on header cell — toggle sort
+                // Short click on header cell — only sort if click was on the sort icon area
                 const cols = el.tableCols ?? 3;
                 const rows = el.tableRows ?? 3;
                 const hasHeader = el.tableHeaders !== false;
                 if (hasHeader) {
-                    const currentSortCol = el.tableSortCol ?? -1;
-                    const currentSortDir = el.tableSortDir ?? 'asc';
-                    const data = el.tableData ?? [Array.from({ length: cols }, (_, i) => `Col ${i + 1}`), ...defaultTableData(rows, cols)];
-                    const sortCol = pState.tableDragCol;
+                    const totalVisualRows2 = hasHeader ? rows + 1 : rows;
+                    const colWidths2 = el.tableColWidths ?? defaultColWidths(cols);
+                    const rowHeights2 = el.tableRowHeights ?? defaultRowHeights(totalVisualRows2);
+                    const cellRects2 = computeCellRects(el.x, el.y, el.width, el.height, colWidths2, rowHeights2, el.tableColOrder, hasHeader);
+                    const clickedCell = cellRects2.find(c => c.row === 0 && c.dataCol === pState.tableDragCol);
 
-                    let newSortCol: number;
-                    let newSortDir: 'asc' | 'desc';
+                    // Check if click is within the sort icon area (right side of header cell)
+                    const iconPadding = 6;
+                    const iconFontSize = el.fontSize ?? 14;
+                    const indicatorSize = clickedCell ? Math.min(iconFontSize * 0.6, clickedCell.h * 0.3) : 0;
+                    const iconHitWidth = indicatorSize + iconPadding * 2;
+                    const isOnSortIcon = clickedCell && x >= (clickedCell.x + clickedCell.w - iconHitWidth);
 
-                    if (currentSortCol === sortCol) {
-                        if (currentSortDir === 'asc') {
-                            newSortCol = sortCol;
-                            newSortDir = 'desc';
+                    if (isOnSortIcon) {
+                        const currentSortCol = el.tableSortCol ?? -1;
+                        const currentSortDir = el.tableSortDir ?? 'asc';
+                        const data = el.tableData ?? [Array.from({ length: cols }, (_, i) => `Col ${i + 1}`), ...defaultTableData(rows, cols)];
+                        const sortCol = pState.tableDragCol;
+
+                        let newSortCol: number;
+                        let newSortDir: 'asc' | 'desc';
+
+                        if (currentSortCol === sortCol) {
+                            if (currentSortDir === 'asc') {
+                                newSortCol = sortCol;
+                                newSortDir = 'desc';
+                            } else {
+                                newSortCol = -1;
+                                newSortDir = 'asc';
+                            }
                         } else {
-                            newSortCol = -1;
+                            newSortCol = sortCol;
                             newSortDir = 'asc';
                         }
-                    } else {
-                        newSortCol = sortCol;
-                        newSortDir = 'asc';
+
+                        pushToHistory();
+                        const updates: any = { tableSortCol: newSortCol, tableSortDir: newSortDir };
+
+                        if (newSortCol >= 0 && data.length > 1) {
+                            const headerRow = data[0];
+                            const bodyRows = data.slice(1);
+                            const sorted = sortTableData(bodyRows, newSortCol, newSortDir);
+                            updates.tableData = [headerRow, ...sorted];
+                        }
+
+                        updateElement(el.id, updates);
                     }
-
-                    pushToHistory();
-                    const updates: any = { tableSortCol: newSortCol, tableSortDir: newSortDir };
-
-                    if (newSortCol >= 0 && data.length > 1) {
-                        const headerRow = data[0];
-                        const bodyRows = data.slice(1);
-                        const sorted = sortTableData(bodyRows, newSortCol, newSortDir);
-                        updates.tableData = [headerRow, ...sorted];
-                    }
-
-                    updateElement(el.id, updates);
                 }
             }
         }

@@ -136,8 +136,11 @@ export function drawOnDown(
         newElement.tableColWidths = defaultColWidths(tableCols);
         newElement.tableRowHeights = defaultRowHeights(totalVisualRows);
         newElement.tableHeaderColor = '#e2e8f0';
-        newElement.fillStyle = 'solid';
-        newElement.backgroundColor = '#ffffff';
+        newElement.tableHeaderTextColor = '';
+        newElement.tableRowColor = '';
+        newElement.tableAltRowColor = '';
+        newElement.tableSortCol = -1;
+        newElement.tableSortDir = 'asc';
     }
 
     addElement(newElement);

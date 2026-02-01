@@ -44,6 +44,7 @@ export class TableRenderer extends ShapeRenderer {
         const data = el.tableData ?? defaultTableData(rows, cols);
 
         const headerColor = el.tableHeaderColor || null;
+        const rowColor = el.tableRowColor || null;
         const altRowColor = el.tableAltRowColor || null;
         const sortCol = el.tableSortCol ?? -1;
         const sortDir = el.tableSortDir ?? 'asc';
@@ -57,34 +58,31 @@ export class TableRenderer extends ShapeRenderer {
         for (const cell of cellRects) {
             const isHeader = hasHeader && cell.row === 0;
             const bodyRowIndex = hasHeader ? cell.row - 1 : cell.row;
-            const isAltRow = !isHeader && bodyRowIndex % 2 === 1;
+            const isOddRow = !isHeader && bodyRowIndex % 2 === 1;
+            const isBodyRow = !isHeader;
 
             let bgColor: string | null = null;
 
             if (isHeader && headerColor) {
                 bgColor = headerColor;
-            } else if (isAltRow && altRowColor) {
-                bgColor = altRowColor;
-            } else if (el.backgroundColor && el.backgroundColor !== 'transparent' && el.backgroundColor !== 'none') {
-                bgColor = el.backgroundColor;
+            } else if (isBodyRow) {
+                if (isOddRow && altRowColor) {
+                    bgColor = altRowColor;
+                } else {
+                    bgColor = rowColor || altRowColor || null;
+                }
             }
 
             if (bgColor) {
-                if (isHeader || isAltRow) {
-                    // Always solid fill for header/alt colors
-                    ctx.fillStyle = RenderPipeline.adjustColor(bgColor, isDarkMode);
-                    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
-                } else if (style === 'architectural') {
-                    ctx.fillStyle = RenderPipeline.adjustColor(bgColor, isDarkMode);
-                    ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
-                }
+                ctx.fillStyle = RenderPipeline.adjustColor(bgColor, isDarkMode);
+                ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
             }
         }
 
         // --- 2. Draw grid lines ---
         if (style === 'sketch' && rc && options) {
             // Outer border
-            rc.rectangle(x, y, w, h, { ...options, fill: 'none' });
+            rc.rectangle(x, y, w, h, { ...options, fill: undefined });
 
             // Row lines
             const rowYs: number[] = [0];
@@ -93,7 +91,7 @@ export class TableRenderer extends ShapeRenderer {
             }
             for (let r = 1; r < rowHeights.length; r++) {
                 const ry = y + rowYs[r];
-                rc.line(x, ry, x + w, ry, { ...options, fill: 'none' });
+                rc.line(x, ry, x + w, ry, { ...options, fill: undefined });
             }
 
             // Column lines
@@ -104,7 +102,7 @@ export class TableRenderer extends ShapeRenderer {
             }
             for (let c = 1; c < cols; c++) {
                 const cx2 = x + colXs[c];
-                rc.line(cx2, y, cx2, y + h, { ...options, fill: 'none' });
+                rc.line(cx2, y, cx2, y + h, { ...options, fill: undefined });
             }
         } else {
             // Architectural style
@@ -146,6 +144,9 @@ export class TableRenderer extends ShapeRenderer {
         const fontSize = el.fontSize ?? 14;
         ctx.font = getFontString(el);
         const textColor = RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', isDarkMode);
+        const headerTextColor = el.tableHeaderTextColor
+            ? RenderPipeline.adjustColor(el.tableHeaderTextColor, isDarkMode)
+            : textColor;
         ctx.fillStyle = textColor;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -182,34 +183,58 @@ export class TableRenderer extends ShapeRenderer {
                     if (!parts.includes('bold')) {
                         ctx.font = 'bold ' + getFontString(el);
                     }
+                    ctx.fillStyle = headerTextColor;
+                } else {
+                    ctx.fillStyle = textColor;
                 }
 
                 ctx.fillText(cellText, textX, textY, cell.w - padding * 2);
                 ctx.restore();
             }
 
-            // --- Sort indicator for header cells ---
-            if (isHeader && sortCol === cell.dataCol && sortCol >= 0) {
+            // --- Sort indicator for ALL header cells ---
+            if (isHeader) {
                 const indicatorSize = Math.min(fontSize * 0.6, cell.h * 0.3);
                 const ix = cell.x + cell.w - padding - indicatorSize / 2;
                 const iy = cell.y + cell.h / 2;
+                const isSorted = sortCol === cell.dataCol && sortCol >= 0;
 
                 ctx.save();
-                ctx.fillStyle = textColor;
-                ctx.beginPath();
-                if (sortDir === 'asc') {
-                    // Up triangle
-                    ctx.moveTo(ix, iy - indicatorSize / 2);
-                    ctx.lineTo(ix - indicatorSize / 2, iy + indicatorSize / 2);
-                    ctx.lineTo(ix + indicatorSize / 2, iy + indicatorSize / 2);
+                if (isSorted) {
+                    // Active sort: bold single triangle
+                    ctx.fillStyle = headerTextColor;
+                    ctx.beginPath();
+                    if (sortDir === 'asc') {
+                        ctx.moveTo(ix, iy - indicatorSize / 2);
+                        ctx.lineTo(ix - indicatorSize / 2, iy + indicatorSize / 2);
+                        ctx.lineTo(ix + indicatorSize / 2, iy + indicatorSize / 2);
+                    } else {
+                        ctx.moveTo(ix, iy + indicatorSize / 2);
+                        ctx.lineTo(ix - indicatorSize / 2, iy - indicatorSize / 2);
+                        ctx.lineTo(ix + indicatorSize / 2, iy - indicatorSize / 2);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
                 } else {
-                    // Down triangle
-                    ctx.moveTo(ix, iy + indicatorSize / 2);
-                    ctx.lineTo(ix - indicatorSize / 2, iy - indicatorSize / 2);
-                    ctx.lineTo(ix + indicatorSize / 2, iy - indicatorSize / 2);
+                    // Unsorted: dimmed up/down chevron pair
+                    ctx.globalAlpha = 0.3;
+                    ctx.fillStyle = headerTextColor;
+                    const half = indicatorSize * 0.4;
+                    // Up chevron
+                    ctx.beginPath();
+                    ctx.moveTo(ix, iy - half);
+                    ctx.lineTo(ix - half, iy - half + half * 0.7);
+                    ctx.lineTo(ix + half, iy - half + half * 0.7);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Down chevron
+                    ctx.beginPath();
+                    ctx.moveTo(ix, iy + half);
+                    ctx.lineTo(ix - half, iy + half - half * 0.7);
+                    ctx.lineTo(ix + half, iy + half - half * 0.7);
+                    ctx.closePath();
+                    ctx.fill();
                 }
-                ctx.closePath();
-                ctx.fill();
                 ctx.restore();
             }
         }
