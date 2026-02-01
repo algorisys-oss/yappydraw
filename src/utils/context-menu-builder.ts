@@ -25,8 +25,12 @@ import {
     changeElementType, getCurveTypeOptions, getCurveTypeIcon, getCurveTypeTooltip
 } from './element-transforms';
 import { exportToPng, exportToSvg } from './export';
+import {
+    computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData,
+    hitTestTableCell, insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn
+} from './table-utils';
 
-export function getContextMenuItems(redrawFn: () => void): MenuItem[] {
+export function getContextMenuItems(redrawFn: () => void, worldX?: number, worldY?: number): MenuItem[] {
     const selectionCount = store.selection.length;
     const hasSelection = selectionCount > 0;
     const items: MenuItem[] = [];
@@ -103,6 +107,122 @@ export function getContextMenuItems(redrawFn: () => void): MenuItem[] {
 
             if (hierarchyItems.length > 0) {
                 items.push({ label: 'Hierarchy', submenu: hierarchyItems });
+            }
+        }
+
+        // Table Row/Column Operations
+        if (selectionCount === 1 && firstEl && firstEl.type === 'table' && worldX !== undefined && worldY !== undefined) {
+            const el = firstEl;
+            const cols = el.tableCols ?? 3;
+            const rows = el.tableRows ?? 3;
+            const hasHeader = el.tableHeaders !== false;
+            const totalVisualRows = hasHeader ? rows + 1 : rows;
+            const colWidths = el.tableColWidths ?? defaultColWidths(cols);
+            const rowHeights = el.tableRowHeights ?? defaultRowHeights(totalVisualRows);
+            const data = el.tableData ?? defaultTableData(rows, cols);
+            const cellRects = computeCellRects(el.x, el.y, el.width, el.height, colWidths, rowHeights, el.tableColOrder, hasHeader);
+            const hitCell = hitTestTableCell(worldX, worldY, cellRects);
+
+            if (hitCell) {
+                const tableItems: MenuItem[] = [];
+                // Determine the data row index for insert/delete
+                // hitCell.dataRow is -1 for header, 0+ for body
+                const dataRowIndex = hasHeader ? (hitCell.dataRow === -1 ? 0 : hitCell.dataRow + 1) : hitCell.dataRow;
+
+                // Row operations
+                tableItems.push({
+                    label: 'Insert Row Above',
+                    onClick: () => {
+                        pushToHistory();
+                        const insertAt = dataRowIndex;
+                        const result = insertTableRow(data, rowHeights, insertAt);
+                        updateElement(el.id!, {
+                            tableData: result.data,
+                            tableRowHeights: result.rowHeights,
+                            tableRows: hasHeader ? result.data.length - 1 : result.data.length,
+                        }, false);
+                        requestAnimationFrame(redrawFn);
+                    }
+                });
+                tableItems.push({
+                    label: 'Insert Row Below',
+                    onClick: () => {
+                        pushToHistory();
+                        const insertAt = dataRowIndex + 1;
+                        const result = insertTableRow(data, rowHeights, insertAt);
+                        updateElement(el.id!, {
+                            tableData: result.data,
+                            tableRowHeights: result.rowHeights,
+                            tableRows: hasHeader ? result.data.length - 1 : result.data.length,
+                        }, false);
+                        requestAnimationFrame(redrawFn);
+                    }
+                });
+                // Only allow delete if there's more than just the header row (or 1 body row)
+                const minRows = hasHeader ? 2 : 1; // need at least header + 1 body row, or 1 row if no header
+                if (data.length > minRows && hitCell.dataRow !== -1) {
+                    tableItems.push({
+                        label: 'Delete Row',
+                        onClick: () => {
+                            pushToHistory();
+                            const result = deleteTableRow(data, rowHeights, dataRowIndex);
+                            updateElement(el.id!, {
+                                tableData: result.data,
+                                tableRowHeights: result.rowHeights,
+                                tableRows: hasHeader ? result.data.length - 1 : result.data.length,
+                            }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    });
+                }
+
+                tableItems.push({ separator: true });
+
+                // Column operations
+                tableItems.push({
+                    label: 'Insert Column Left',
+                    onClick: () => {
+                        pushToHistory();
+                        const result = insertTableColumn(data, colWidths, hitCell.dataCol, hasHeader);
+                        updateElement(el.id!, {
+                            tableData: result.data,
+                            tableColWidths: result.colWidths,
+                            tableCols: result.colWidths.length,
+                        }, false);
+                        requestAnimationFrame(redrawFn);
+                    }
+                });
+                tableItems.push({
+                    label: 'Insert Column Right',
+                    onClick: () => {
+                        pushToHistory();
+                        const result = insertTableColumn(data, colWidths, hitCell.dataCol + 1, hasHeader);
+                        updateElement(el.id!, {
+                            tableData: result.data,
+                            tableColWidths: result.colWidths,
+                            tableCols: result.colWidths.length,
+                        }, false);
+                        requestAnimationFrame(redrawFn);
+                    }
+                });
+                if (cols > 1) {
+                    tableItems.push({
+                        label: 'Delete Column',
+                        onClick: () => {
+                            pushToHistory();
+                            const result = deleteTableColumn(data, colWidths, hitCell.dataCol);
+                            updateElement(el.id!, {
+                                tableData: result.data,
+                                tableColWidths: result.colWidths,
+                                tableCols: result.colWidths.length,
+                            }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    });
+                }
+
+                items.push({ label: 'Table', submenu: tableItems });
+                items.push({ separator: true });
             }
         }
 

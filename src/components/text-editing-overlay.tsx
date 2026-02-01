@@ -1,7 +1,7 @@
 /**
  * Text Editing Overlay
  * Renders the floating textarea for editing text on canvas elements.
- * Handles UML class section positioning, auto-resize, and blur/escape commits.
+ * Handles UML class section positioning, table cell editing, auto-resize, and blur/escape commits.
  * Extracted from canvas.tsx.
  */
 
@@ -9,13 +9,15 @@ import { type Component, createEffect, Show } from "solid-js";
 import { store, setSelectedTool } from "../store/app-store";
 import { measureContainerText } from "../utils/text-utils";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
+import type { TableEditingCell } from "../utils/tool-handlers/text-editing-handler";
 
 interface TextEditingOverlayProps {
     editingId: () => string | null;
     setEditingId: (v: string | null) => void;
     editText: () => string;
     setEditText: (v: string) => void;
-    editingProperty: () => 'text' | 'containerText' | 'attributesText' | 'methodsText';
+    editingProperty: () => 'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell';
+    tableEditingCell?: () => TableEditingCell | null;
     canvasRef?: HTMLCanvasElement;
     onCommitText: () => void;
     onTextInputRef: (ref: HTMLTextAreaElement) => void;
@@ -40,11 +42,27 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
         }
     };
 
-    // Auto-resize textarea to fit content
+    // Auto-resize textarea to fit content (skip for table cells which have fixed height)
     createEffect(() => {
+        void props.editText(); // track text changes for re-run
         if (props.editingId() && textInputRef) {
+            if (props.editingProperty() === 'tableCell') {
+                // Table cells have a fixed height — don't auto-resize
+                return;
+            }
             textInputRef.style.height = 'auto';
             textInputRef.style.height = textInputRef.scrollHeight + 'px';
+        }
+    });
+
+    // Focus textarea when editing starts
+    createEffect(() => {
+        if (props.editingId()) {
+            // Use rAF to ensure the textarea has been rendered by the <Show> block
+            requestAnimationFrame(() => {
+                textInputRef?.focus();
+                textInputRef?.select();
+            });
         }
     });
 
@@ -66,7 +84,20 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 let fontSizeVal = el.fontSize || 28;
                 let textareaWidth = elW * scale;
 
-                if (el.type === 'umlClass') {
+                // Table cell positioning — anchor to top-left of cell
+                let isTableCell = false;
+                let cellHeight = 0;
+                if (props.editingProperty() === 'tableCell' && props.tableEditingCell) {
+                    const cell = props.tableEditingCell();
+                    if (cell) {
+                        isTableCell = true;
+                        centerX = cell.cellX * scale + panX;
+                        centerY = cell.cellY * scale + panY;
+                        textareaWidth = cell.cellW * scale;
+                        cellHeight = cell.cellH * scale;
+                        fontSizeVal = el.fontSize ?? 14;
+                    }
+                } else if (el.type === 'umlClass') {
                     const prop = props.editingProperty();
                     if (prop === 'attributesText' || prop === 'methodsText') {
                         textAlign = 'left';
@@ -120,25 +151,32 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                                 props.onCommitText();
                                 setSelectedTool('selection');
                             }
+                            // Tab to move to next cell for table editing
+                            if (e.key === 'Tab' && props.editingProperty() === 'tableCell') {
+                                e.preventDefault();
+                                props.onCommitText();
+                            }
                         }}
                         style={{
                             position: 'absolute',
                             top: `${centerY}px`,
                             left: `${centerX}px`,
-                            transform: 'translate(-50%, -50%)',
+                            transform: isTableCell ? 'none' : 'translate(-50%, -50%)',
                             width: `${Math.max(50, textareaWidth)}px`,
+                            height: isTableCell ? `${cellHeight}px` : undefined,
                             'box-sizing': 'border-box',
                             font: `${fontStyle} ${fontWeight} ${fontSizeVal * scale}px ${fontFamily}`,
-                            color: el.strokeColor,
-                            background: 'transparent',
+                            color: el.textColor || el.strokeColor,
+                            background: isTableCell ? 'rgba(255,255,255,0.95)' : 'transparent',
                             border: '1px dashed #007acc',
                             outline: 'none',
                             margin: 0,
                             padding: '4px',
                             resize: 'none',
                             overflow: 'hidden',
-                            'min-height': '1em',
-                            'text-align': textAlign as any
+                            'min-height': isTableCell ? undefined : '1em',
+                            'text-align': textAlign as any,
+                            'line-height': isTableCell ? `${cellHeight - 8}px` : undefined
                         }}
                     />
                 );

@@ -124,8 +124,9 @@ const Canvas: Component = () => {
 
     // Text Editing State
     const [editingId, setEditingId] = createSignal<string | null>(null);
-    const [editingProperty, setEditingProperty] = createSignal<'text' | 'containerText' | 'attributesText' | 'methodsText'>('containerText');
+    const [editingProperty, setEditingProperty] = createSignal<'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell'>('containerText');
     const [editText, setEditText] = createSignal("");
+    const [tableEditingCell, setTableEditingCell] = createSignal<import("../utils/tool-handlers/text-editing-handler").TableEditingCell | null>(null);
     let textInputRef: HTMLTextAreaElement | undefined;
 
     // Selection/Move State
@@ -418,6 +419,7 @@ const Canvas: Component = () => {
     const textEditCtx: TextEditingContext = {
         editingId, setEditingId, editingProperty, setEditingProperty,
         editText, setEditText,
+        tableEditingCell, setTableEditingCell,
         get textInputRef() { return textInputRef; },
         get canvasRef() { return canvasRef; },
         getWorldCoordinates, canInteractWithElement, applyMasterProjection,
@@ -548,7 +550,8 @@ const Canvas: Component = () => {
         }
 
         if (store.selectedTool === 'selection' || store.selectedTool === 'lasso') {
-            selectionOnUp(e, pState, pHelpers, pSignals);
+            const { x: upX, y: upY } = getWorldCoordinates(e.clientX, e.clientY);
+            selectionOnUp(e, upX, upY, pState, pHelpers, pSignals);
             return;
         }
 
@@ -648,6 +651,7 @@ const Canvas: Component = () => {
                 editText={editText}
                 setEditText={setEditText}
                 editingProperty={editingProperty}
+                tableEditingCell={tableEditingCell}
                 canvasRef={canvasRef}
                 onCommitText={commitText}
                 onTextInputRef={(ref) => { textInputRef = ref; }}
@@ -658,7 +662,7 @@ const Canvas: Component = () => {
                 <ContextMenu
                     x={contextMenuPos().x}
                     y={contextMenuPos().y}
-                    items={getContextMenuItems(draw)}
+                    items={(() => { const w = getWorldCoordinates(contextMenuPos().x, contextMenuPos().y); return getContextMenuItems(draw, w.x, w.y); })()}
                     onClose={() => setContextMenuOpen(false)}
                 />
             </Show>

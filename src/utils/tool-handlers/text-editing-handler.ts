@@ -9,17 +9,29 @@ import { store, updateElement, deleteElements, isLayerVisible } from '../../stor
 import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition } from '../handle-detection';
 import { fitShapeToText, measureContainerText } from '../text-utils';
+import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestTableCell } from '../table-utils';
 
 /**
  * Context needed by text editing functions from canvas component closures.
  */
+export interface TableEditingCell {
+    dataRow: number;  // row index in tableData
+    dataCol: number;  // col index in tableData
+    cellX: number;    // cell pixel x (absolute)
+    cellY: number;    // cell pixel y (absolute)
+    cellW: number;    // cell pixel width
+    cellH: number;    // cell pixel height
+}
+
 export interface TextEditingContext {
     editingId: () => string | null;
     setEditingId: (v: string | null) => void;
-    editingProperty: () => 'text' | 'containerText' | 'attributesText' | 'methodsText';
-    setEditingProperty: (v: 'text' | 'containerText' | 'attributesText' | 'methodsText') => void;
+    editingProperty: () => 'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell';
+    setEditingProperty: (v: 'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell') => void;
     editText: () => string;
     setEditText: (v: string) => void;
+    tableEditingCell: () => TableEditingCell | null;
+    setTableEditingCell: (v: TableEditingCell | null) => void;
     textInputRef?: HTMLTextAreaElement;
     canvasRef?: HTMLCanvasElement;
     getWorldCoordinates: (cx: number, cy: number) => { x: number; y: number };
@@ -37,6 +49,23 @@ export function commitText(ctx: TextEditingContext): void {
     if (!el) return;
 
     const newText = ctx.editText().trim();
+
+    // Table cell editing
+    if (ctx.editingProperty() === 'tableCell') {
+        const cell = ctx.tableEditingCell();
+        if (cell && el.tableData) {
+            const newData = el.tableData.map(row => [...row]);
+            if (newData[cell.dataRow]) {
+                newData[cell.dataRow][cell.dataCol] = newText;
+                updateElement(id, { tableData: newData }, true);
+            }
+        }
+        ctx.setEditingId(null);
+        ctx.setEditText("");
+        ctx.setTableEditingCell(null);
+        requestAnimationFrame(ctx.redrawFn);
+        return;
+    }
 
     // For standalone text elements, update text property and calculate dimensions
     if (el.type === 'text') {
@@ -141,6 +170,45 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
             const shapeTypes = ['rectangle', 'circle', 'diamond', 'line', 'arrow', 'text', 'triangle', 'hexagon', 'octagon', 'parallelogram', 'polygon', 'star', 'cloud', 'heart', 'cross', 'checkmark', 'capsule', 'stickyNote', 'callout', 'burst', 'speechBubble', 'ribbon', 'bracketLeft', 'bracketRight', 'database', 'document', 'predefinedProcess', 'internalStorage', 'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda', 'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon', 'starPerson', 'scroll', 'wavyDivider', 'doubleBanner', 'lightbulb', 'signpost', 'burstBlob', 'browserWindow', 'mobilePhone', 'ghostButton', 'inputField', 'trophy', 'clock', 'gear', 'target', 'rocket', 'flag', 'dfdProcess', 'dfdDataStore', 'isometricCube', 'solidBlock', 'perspectiveBlock', 'cylinder', 'stateStart', 'stateEnd', 'stateSync', 'activationBar', 'externalEntity', 'umlClass', 'umlInterface', 'umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlState', 'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive', 'umlProvidedInterface', 'umlRequiredInterface', 'key', 'magnifyingGlass', 'book', 'megaphone', 'eye', 'thoughtBubble', 'stickFigure', 'sittingPerson', 'presentingPerson', 'handPointRight', 'thumbsUp', 'faceHappy', 'faceSad', 'faceConfused', 'checkbox', 'checkboxChecked', 'numberedBadge', 'questionMark', 'exclamationMark', 'tag', 'pin', 'stamp', 'kubernetes', 'container', 'apiGateway', 'cdn', 'storageBlob', 'eventBus', 'microservice', 'shield', 'barChart', 'pieChart', 'trendUp', 'trendDown', 'funnel', 'gauge', 'table', 'puzzlePiece', 'chainLink', 'bridge', 'magnet', 'scale', 'seedling', 'tree', 'mountain'];
             if (shapeTypes.includes(el.type)) {
                 ctx.setEditingId(el.id);
+
+                // Table cell editing
+                if (el.type === 'table') {
+                    const cols = el.tableCols ?? 3;
+                    const rows = el.tableRows ?? 3;
+                    const hasHeader = el.tableHeaders !== false;
+                    const totalVisualRows = hasHeader ? rows + 1 : rows;
+                    const colWidths = el.tableColWidths ?? defaultColWidths(cols);
+                    const rowHeights = el.tableRowHeights ?? defaultRowHeights(totalVisualRows);
+                    const data = el.tableData ?? defaultTableData(rows, cols);
+                    const cellRects = computeCellRects(el.x, el.y, el.width, el.height, colWidths, rowHeights, el.tableColOrder, hasHeader);
+                    const hitCell = hitTestTableCell(x, y, cellRects);
+
+                    if (hitCell) {
+                        // hitCell.dataRow is -1 for header, 0+ for body
+                        // In tableData: row 0 = header (when hasHeader), row 1+ = body
+                        const tableDataRow = hasHeader ? (hitCell.dataRow === -1 ? 0 : hitCell.dataRow + 1) : hitCell.dataRow;
+
+                        ctx.setEditingProperty('tableCell');
+                        ctx.setEditText(data[tableDataRow]?.[hitCell.dataCol] ?? '');
+                        ctx.setTableEditingCell({
+                            dataRow: tableDataRow,
+                            dataCol: hitCell.dataCol,
+                            cellX: hitCell.x,
+                            cellY: hitCell.y,
+                            cellW: hitCell.w,
+                            cellH: hitCell.h,
+                        });
+                    } else {
+                        ctx.setEditingId(null);
+                        return;
+                    }
+
+                    setTimeout(() => {
+                        ctx.textInputRef?.focus();
+                        ctx.textInputRef?.select();
+                    }, 0);
+                    return;
+                }
 
                 if (el.type === 'umlClass') {
                     // Determine which section was clicked

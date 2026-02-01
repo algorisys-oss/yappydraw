@@ -1007,6 +1007,52 @@ export const properties: PropertyConfig[] = [
         group: 'dimensions',
         applicableTo: ['perspectiveBlock'],
         defaultValue: 0
+    },
+    // Table Properties
+    {
+        key: 'tableRows',
+        label: 'Rows',
+        type: 'number',
+        min: 1,
+        max: 50,
+        group: 'dimensions',
+        applicableTo: ['table'],
+        defaultValue: 3
+    },
+    {
+        key: 'tableCols',
+        label: 'Columns',
+        type: 'number',
+        min: 1,
+        max: 20,
+        group: 'dimensions',
+        applicableTo: ['table'],
+        defaultValue: 3
+    },
+    {
+        key: 'tableHeaders',
+        label: 'Header Row',
+        type: 'toggle',
+        group: 'dimensions',
+        applicableTo: ['table'],
+        defaultValue: true
+    },
+    {
+        key: 'tableHeaderColor',
+        label: 'Header Color',
+        type: 'color',
+        group: 'style',
+        applicableTo: ['table'],
+        defaultValue: '#e2e8f0',
+        dependsOn: 'tableHeaders'
+    },
+    {
+        key: 'tableAltRowColor',
+        label: 'Alt Row Color',
+        type: 'color',
+        group: 'style',
+        applicableTo: ['table'],
+        defaultValue: undefined
     }
 ];
 

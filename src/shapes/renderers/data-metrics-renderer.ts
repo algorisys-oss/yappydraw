@@ -264,43 +264,6 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 ctx.fill();
                 break;
             }
-            case 'table': {
-                // Grid table (3 cols x 3 rows with header)
-                const cols = 3, rows = 3;
-                const headerH = h * 0.28;
-                const rowH = (h - headerH) / rows;
-
-                if (options.fill && options.fill !== 'transparent' && options.fill !== 'none') {
-                    ctx.fillStyle = options.fill;
-                    ctx.fillRect(x, y, w, headerH);
-                }
-                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-                // Outer border
-                ctx.strokeRect(x, y, w, h);
-                // Header line
-                ctx.beginPath();
-                ctx.moveTo(x, y + headerH);
-                ctx.lineTo(x + w, y + headerH);
-                ctx.stroke();
-                // Row lines
-                for (let r = 1; r < rows; r++) {
-                    const ry = y + headerH + rowH * r;
-                    ctx.beginPath();
-                    ctx.moveTo(x, ry);
-                    ctx.lineTo(x + w, ry);
-                    ctx.stroke();
-                }
-                // Column lines
-                const colW = w / cols;
-                for (let c = 1; c < cols; c++) {
-                    const cx2 = x + colW * c;
-                    ctx.beginPath();
-                    ctx.moveTo(cx2, y);
-                    ctx.lineTo(cx2, y + h);
-                    ctx.stroke();
-                }
-                break;
-            }
         }
 
         RenderPipeline.renderText(context, cx, cy);
@@ -438,27 +401,6 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 // Center dot
                 const dotR = Math.min(w, h) * 0.04;
                 rc.circle(ccx, ccy, dotR * 2, { ...options });
-                break;
-            }
-            case 'table': {
-                const cols = 3, rows = 3;
-                const headerH = h * 0.28;
-                const rowH = (h - headerH) / rows;
-                // Header with fill
-                rc.rectangle(x, y, w, headerH, options);
-                // Body
-                rc.rectangle(x, y + headerH, w, h - headerH, { ...options, fill: 'none' });
-                // Row lines
-                for (let r = 1; r < rows; r++) {
-                    const ry = y + headerH + rowH * r;
-                    rc.line(x, ry, x + w, ry, { ...options, fill: 'none' });
-                }
-                // Column lines
-                const colW = w / cols;
-                for (let c = 1; c < cols; c++) {
-                    const cx2 = x + colW * c;
-                    rc.line(cx2, y, cx2, y + h, { ...options, fill: 'none' });
-                }
                 break;
             }
         }

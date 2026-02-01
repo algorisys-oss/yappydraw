@@ -259,6 +259,19 @@ export interface DrawingElement {
     smoothing?: number;
     taperAmount?: number;
     velocitySensitivity?: number;
+
+    // Table Specific
+    tableRows?: number;           // number of data rows (default 3)
+    tableCols?: number;           // number of columns (default 3)
+    tableHeaders?: boolean;       // whether header row is shown (default true)
+    tableData?: string[][];       // row-major cell data [row][col]
+    tableColWidths?: number[];    // fractional widths per column (sum ≈ 1.0)
+    tableRowHeights?: number[];   // fractional heights per row (sum ≈ 1.0, includes header)
+    tableColOrder?: number[];     // column display order
+    tableSortCol?: number;        // column index currently sorted (-1 = none)
+    tableSortDir?: 'asc' | 'desc'; // sort direction
+    tableHeaderColor?: string;    // header row background
+    tableAltRowColor?: string;    // alternating row color
 }
 
 

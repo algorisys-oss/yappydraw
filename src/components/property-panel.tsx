@@ -15,6 +15,7 @@ import { properties, type PropertyConfig } from "../config/properties";
 import { showToast } from "./toast";
 import { playSequence } from "../utils/animation/orchestrator";
 import { AnimationPanel } from "./animation-panel";
+import { resizeTableData, defaultColWidths, defaultRowHeights, defaultTableData } from "../utils/table-utils";
 
 const MindmapActions: Component<{ elementId: string }> = (props) => {
     const el = () => store.elements.find(e => e.id === props.elementId);
@@ -560,6 +561,53 @@ const PropertyPanel: Component = () => {
         let finalValue = value;
         if (key === 'roundness') {
             finalValue = value ? { type: 1 } : null;
+        }
+
+        // Table resize: when rows or cols change, resize data/widths/heights arrays
+        if (target.type === 'element' && target.data.type === 'table' && (key === 'tableRows' || key === 'tableCols' || key === 'tableHeaders')) {
+            const el = target.data;
+            const id = targetId || el.id!;
+            const oldRows = el.tableRows ?? 3;
+            const oldCols = el.tableCols ?? 3;
+            const oldHasHeader = el.tableHeaders !== false;
+            const newRows = key === 'tableRows' ? Number(finalValue) : oldRows;
+            const newCols = key === 'tableCols' ? Number(finalValue) : oldCols;
+            const newHasHeader = key === 'tableHeaders' ? !!finalValue : oldHasHeader;
+            const totalVisualRows = newHasHeader ? newRows + 1 : newRows;
+
+            const updates: any = { [key]: key === 'tableHeaders' ? finalValue : Number(finalValue) };
+
+            if (key === 'tableRows' || key === 'tableCols') {
+                const oldData = el.tableData ?? (oldHasHeader
+                    ? [Array.from({ length: oldCols }, (_, i) => `Col ${i + 1}`), ...defaultTableData(oldRows, oldCols)]
+                    : defaultTableData(oldRows, oldCols));
+                const totalNewDataRows = newHasHeader ? newRows + 1 : newRows;
+                updates.tableData = resizeTableData(oldData, totalNewDataRows, newCols);
+                // Fill new header cells if expanding cols
+                if (newHasHeader && newCols > oldCols) {
+                    for (let c = oldCols; c < newCols; c++) {
+                        updates.tableData[0][c] = `Col ${c + 1}`;
+                    }
+                }
+                updates.tableColWidths = defaultColWidths(newCols);
+                updates.tableRowHeights = defaultRowHeights(totalVisualRows);
+            }
+
+            if (key === 'tableHeaders') {
+                const oldData = el.tableData ?? defaultTableData(oldRows, oldCols);
+                if (newHasHeader && !oldHasHeader) {
+                    // Adding header: prepend header row
+                    const headerRow = Array.from({ length: newCols }, (_, i) => `Col ${i + 1}`);
+                    updates.tableData = [headerRow, ...oldData];
+                } else if (!newHasHeader && oldHasHeader) {
+                    // Removing header: strip first row
+                    updates.tableData = oldData.slice(1);
+                }
+                updates.tableRowHeights = defaultRowHeights(totalVisualRows);
+            }
+
+            updateElement(id, updates, history);
+            return;
         }
 
         if (target.type === 'element') {

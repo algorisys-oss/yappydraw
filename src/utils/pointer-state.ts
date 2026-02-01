@@ -30,6 +30,17 @@ export interface PointerState {
     isPolylineBuilding: boolean;
     polylinePoints: { x: number; y: number }[];
     lassoPoints: { x: number; y: number }[];
+
+    // Table interaction state
+    tableResizeCol: number;       // column index being resized (-1 = none)
+    tableResizeRow: number;       // row index being resized (-1 = none)
+    tableResizeElementId: string | null;
+    tableResizeStartX: number;
+    tableResizeStartY: number;
+    tableResizeInitialWidths: number[] | null;
+    tableResizeInitialHeights: number[] | null;
+    tableDragCol: number;         // column being dragged for reorder (-1 = none)
+    tableDragElementId: string | null;
 }
 
 export function createPointerState(): PointerState {
@@ -59,5 +70,14 @@ export function createPointerState(): PointerState {
         isPolylineBuilding: false,
         polylinePoints: [],
         lassoPoints: [],
+        tableResizeCol: -1,
+        tableResizeRow: -1,
+        tableResizeElementId: null,
+        tableResizeStartX: 0,
+        tableResizeStartY: 0,
+        tableResizeInitialWidths: null,
+        tableResizeInitialHeights: null,
+        tableDragCol: -1,
+        tableDragElementId: null,
     };
 }

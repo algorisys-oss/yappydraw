@@ -22,6 +22,7 @@ import { PeopleRenderer } from "./renderers/people-renderer";
 import { StatusRenderer } from "./renderers/status-renderer";
 import { CloudInfraRenderer } from "./renderers/cloud-infra-renderer";
 import { DataMetricsRenderer } from "./renderers/data-metrics-renderer";
+import { TableRenderer } from "./renderers/table-renderer";
 import { ConnectionRelRenderer } from "./renderers/connection-rel-renderer";
 
 export function registerShapes() {
@@ -108,8 +109,10 @@ export function registerShapes() {
     cloudInfraTypes.forEach(type => shapeRegistry.register(type, cloudInfraRenderer));
 
     const dataMetricsRenderer = new DataMetricsRenderer();
-    const dataMetricsTypes = ['barChart', 'pieChart', 'trendUp', 'trendDown', 'funnel', 'gauge', 'table'] as const;
+    const dataMetricsTypes = ['barChart', 'pieChart', 'trendUp', 'trendDown', 'funnel', 'gauge'] as const;
     dataMetricsTypes.forEach(type => shapeRegistry.register(type, dataMetricsRenderer));
+
+    shapeRegistry.register('table', new TableRenderer());
 
     const connectionRelRenderer = new ConnectionRelRenderer();
     const connectionRelTypes = ['puzzlePiece', 'chainLink', 'bridge', 'magnet', 'scale', 'seedling', 'tree', 'mountain'] as const;

@@ -11,6 +11,7 @@ import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
 import { store, addElement, updateElement, setStore, setSelectedTool } from '../../store/app-store';
 import { snapPoint } from '../snap-helpers';
 import { generateId } from '../id-generator';
+import { defaultTableData, defaultColWidths, defaultRowHeights } from '../table-utils';
 
 // Shapes that default to solid stroke
 const SOLID_STROKE_SHAPES = [
@@ -19,7 +20,8 @@ const SOLID_STROKE_SHAPES = [
     'callout', 'speechBubble', 'database', 'document', 'cylinder',
     'isometricCube', 'solidBlock', 'perspectiveBlock',
     'umlClass', 'umlInterface', 'umlActor', 'umlComponent', 'umlState',
-    'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive'
+    'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive',
+    'table'
 ];
 
 // Shapes that need negative-dimension normalization on finish
@@ -30,7 +32,8 @@ const NORMALIZABLE_SHAPES = [
     'database', 'document', 'predefinedProcess', 'internalStorage',
     'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda',
     'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon',
-    'browserWindow', 'mobilePhone', 'ghostButton', 'inputField'
+    'browserWindow', 'mobilePhone', 'ghostButton', 'inputField',
+    'table'
 ];
 
 // Tools that stay active after drawing (don't switch to selection)
@@ -115,6 +118,26 @@ export function drawOnDown(
         newElement.backgroundColor = '#fef08a';
         newElement.fillStyle = 'solid';
         newElement.strokeColor = '#000000';
+    }
+
+    // Apply specific defaults for Table
+    if (actualType === 'table') {
+        const tableRows = 3;
+        const tableCols = 3;
+        const hasHeader = true;
+        const totalVisualRows = hasHeader ? tableRows + 1 : tableRows;
+        // tableData row 0 = header labels, rows 1..N = body data
+        const headerRow = Array.from({ length: tableCols }, (_, i) => `Col ${i + 1}`);
+        const bodyData = defaultTableData(tableRows, tableCols);
+        newElement.tableRows = tableRows;
+        newElement.tableCols = tableCols;
+        newElement.tableHeaders = hasHeader;
+        newElement.tableData = [headerRow, ...bodyData];
+        newElement.tableColWidths = defaultColWidths(tableCols);
+        newElement.tableRowHeights = defaultRowHeights(totalVisualRows);
+        newElement.tableHeaderColor = '#e2e8f0';
+        newElement.fillStyle = 'solid';
+        newElement.backgroundColor = '#ffffff';
     }
 
     addElement(newElement);

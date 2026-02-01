@@ -20,6 +20,7 @@ import { calculateAllAnimatedStates } from '../animation-utils';
 import { getGroupsSortedByPriority, isPointInGroupBounds } from '../group-utils';
 import { normalizePoints } from '../render-element';
 import { connectorHandleOnDown } from './minor-handlers';
+import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, hitTestRowEdge, hitTestTableCell, sortTableData, reorderColumns } from '../table-utils';
 
 // ─── Helper: Capture initial positions for move/resize ──────────────
 
@@ -147,6 +148,64 @@ export function selectionOnDown(
             }
         }
         return;
+    }
+
+    // Table column/row resize and header sort detection (on already-selected table)
+    if (store.selection.length === 1) {
+        const selEl = store.elements.find(e => e.id === store.selection[0]);
+        if (selEl && selEl.type === 'table') {
+            const cols = selEl.tableCols ?? 3;
+            const rows = selEl.tableRows ?? 3;
+            const hasHeader = selEl.tableHeaders !== false;
+            const totalVisualRows = hasHeader ? rows + 1 : rows;
+            const colWidths = selEl.tableColWidths ?? defaultColWidths(cols);
+            const rowHeights = selEl.tableRowHeights ?? defaultRowHeights(totalVisualRows);
+            const cellRects = computeCellRects(selEl.x, selEl.y, selEl.width, selEl.height, colWidths, rowHeights, selEl.tableColOrder, hasHeader);
+            const edgeThreshold = 6 / store.viewState.scale;
+
+            // Check column edge
+            const colEdge = hitTestColEdge(x, y, cellRects, edgeThreshold);
+            if (colEdge) {
+                pushToHistory();
+                pState.tableResizeCol = colEdge.colIndex;
+                pState.tableResizeRow = -1;
+                pState.tableResizeElementId = selEl.id;
+                pState.tableResizeStartX = x;
+                pState.tableResizeInitialWidths = [...colWidths];
+                pState.tableResizeInitialHeights = null;
+                pState.isDragging = true;
+                return;
+            }
+
+            // Check row edge
+            const rowEdge = hitTestRowEdge(x, y, cellRects, edgeThreshold);
+            if (rowEdge) {
+                pushToHistory();
+                pState.tableResizeRow = rowEdge.rowIndex;
+                pState.tableResizeCol = -1;
+                pState.tableResizeElementId = selEl.id;
+                pState.tableResizeStartY = y;
+                pState.tableResizeInitialHeights = [...rowHeights];
+                pState.tableResizeInitialWidths = null;
+                pState.isDragging = true;
+                return;
+            }
+
+            // Check header cell for sort or column reorder drag
+            if (hasHeader) {
+                const hitCell = hitTestTableCell(x, y, cellRects);
+                if (hitCell && hitCell.row === 0) {
+                    // Start potential column drag — will decide sort vs drag on up/move
+                    pState.tableDragCol = hitCell.dataCol;
+                    pState.tableDragElementId = selEl.id;
+                    pState.tableResizeElementId = selEl.id;
+                    pState.startX = x;
+                    pState.startY = y;
+                    pState.isDragging = true;
+                    return;
+                }
+            }
+        }
     }
 
     // Hit Test Body
@@ -374,6 +433,89 @@ export function selectionOnMove(
             });
         }
         return;
+    }
+
+    // Table column/row resize drag
+    if (pState.isDragging && pState.tableResizeElementId) {
+        const el = store.elements.find(e => e.id === pState.tableResizeElementId);
+        if (!el) return;
+
+        if (pState.tableResizeCol >= 0 && pState.tableResizeInitialWidths) {
+            // Column resize: adjust fractional widths of col and col+1
+            const dx = x - pState.tableResizeStartX;
+            const fracDx = dx / el.width;
+            const ci = pState.tableResizeCol;
+            const order = el.tableColOrder ?? Array.from({ length: (el.tableCols ?? 3) }, (_, i) => i);
+            const dataCi = order[ci];
+            const dataNext = order[ci + 1];
+            if (dataCi === undefined || dataNext === undefined) return;
+
+            const newWidths = [...pState.tableResizeInitialWidths];
+            const minFrac = 30 / el.width; // minimum ~30px
+            const total = newWidths[dataCi] + newWidths[dataNext];
+            let w1 = pState.tableResizeInitialWidths[dataCi] + fracDx;
+            let w2 = total - w1;
+            if (w1 < minFrac) { w1 = minFrac; w2 = total - w1; }
+            if (w2 < minFrac) { w2 = minFrac; w1 = total - w2; }
+            newWidths[dataCi] = w1;
+            newWidths[dataNext] = w2;
+            updateElement(el.id, { tableColWidths: newWidths });
+            requestAnimationFrame(helpers.draw);
+            return;
+        }
+
+        if (pState.tableResizeRow >= 0 && pState.tableResizeInitialHeights) {
+            // Row resize: adjust fractional heights of row and row+1
+            const dy = y - pState.tableResizeStartY;
+            const fracDy = dy / el.height;
+            const ri = pState.tableResizeRow;
+            const heights = pState.tableResizeInitialHeights;
+            if (ri + 1 >= heights.length) return;
+
+            const newHeights = [...heights];
+            const minFrac = 20 / el.height; // minimum ~20px
+            const total = newHeights[ri] + newHeights[ri + 1];
+            let h1 = heights[ri] + fracDy;
+            let h2 = total - h1;
+            if (h1 < minFrac) { h1 = minFrac; h2 = total - h1; }
+            if (h2 < minFrac) { h2 = minFrac; h1 = total - h2; }
+            newHeights[ri] = h1;
+            newHeights[ri + 1] = h2;
+            updateElement(el.id, { tableRowHeights: newHeights });
+            requestAnimationFrame(helpers.draw);
+            return;
+        }
+    }
+
+    // Table column drag-and-drop reorder
+    if (pState.isDragging && pState.tableDragCol >= 0 && pState.tableDragElementId) {
+        // If dragging significantly horizontally, it's a column reorder — cursor feedback
+        const dragDist = Math.abs(x - pState.startX);
+        if (dragDist > 5 / store.viewState.scale) {
+            helpers.setCursor('grabbing');
+        }
+        return;
+    }
+
+    // Table column/row edge cursor on hover (non-dragging)
+    if (!pState.isDragging && store.selection.length === 1) {
+        const selEl = store.elements.find(e => e.id === store.selection[0]);
+        if (selEl && selEl.type === 'table') {
+            const cols = selEl.tableCols ?? 3;
+            const rows = selEl.tableRows ?? 3;
+            const hasHeader = selEl.tableHeaders !== false;
+            const totalVisualRows = hasHeader ? rows + 1 : rows;
+            const colWidths = selEl.tableColWidths ?? defaultColWidths(cols);
+            const rowHeights = selEl.tableRowHeights ?? defaultRowHeights(totalVisualRows);
+            const cellRects = computeCellRects(selEl.x, selEl.y, selEl.width, selEl.height, colWidths, rowHeights, selEl.tableColOrder, hasHeader);
+            const edgeThreshold = 6 / store.viewState.scale;
+
+            if (hitTestColEdge(x, y, cellRects, edgeThreshold)) {
+                helpers.setCursor('col-resize');
+            } else if (hitTestRowEdge(x, y, cellRects, edgeThreshold)) {
+                helpers.setCursor('row-resize');
+            }
+        }
     }
 
     if (pState.isDragging && store.selection.length > 0) {
@@ -891,6 +1033,8 @@ function handleMove(
 
 export function selectionOnUp(
     e: PointerEvent,
+    x: number,
+    y: number,
     pState: PointerState,
     _helpers: PointerHelpers,
     signals: PointerSignals
@@ -985,6 +1129,97 @@ export function selectionOnUp(
             }
         }
         signals.setSuggestedBinding(null);
+    }
+
+    // Table column drag-and-drop reorder or sort on up
+    if (pState.tableDragCol >= 0 && pState.tableDragElementId) {
+        const el = store.elements.find(e => e.id === pState.tableDragElementId);
+        if (el) {
+            const dragDist = Math.abs(x - pState.startX);
+            if (dragDist > 5 / store.viewState.scale) {
+                // Column reorder: determine drop target column
+                const cols = el.tableCols ?? 3;
+                const rows = el.tableRows ?? 3;
+                const hasHeader = el.tableHeaders !== false;
+                const totalVisualRows = hasHeader ? rows + 1 : rows;
+                const colWidths = el.tableColWidths ?? defaultColWidths(cols);
+                const rowHeights = el.tableRowHeights ?? defaultRowHeights(totalVisualRows);
+                const cellRects = computeCellRects(el.x, el.y, el.width, el.height, colWidths, rowHeights, el.tableColOrder, hasHeader);
+                const dropCell = hitTestTableCell(x, y, cellRects);
+                const sourceCol = pState.tableDragCol;
+
+                if (dropCell && dropCell.dataCol !== sourceCol) {
+                    pushToHistory();
+                    const data = el.tableData ?? defaultTableData(rows + (hasHeader ? 1 : 0), cols);
+                    // Build new column order
+                    const order = Array.from({ length: cols }, (_, i) => i);
+                    const srcIdx = order.indexOf(sourceCol);
+                    const dstIdx = order.indexOf(dropCell.dataCol);
+                    if (srcIdx >= 0 && dstIdx >= 0) {
+                        order.splice(srcIdx, 1);
+                        order.splice(dstIdx, 0, sourceCol);
+                        // Reorder data and widths
+                        const reordered = reorderColumns(data, colWidths, order);
+                        updateElement(el.id, {
+                            tableData: reordered.data,
+                            tableColWidths: reordered.colWidths,
+                            tableColOrder: undefined, // reset order since data is now reordered
+                            tableSortCol: -1, // reset sort after reorder
+                        });
+                    }
+                }
+            } else {
+                // Short click on header cell — toggle sort
+                const cols = el.tableCols ?? 3;
+                const rows = el.tableRows ?? 3;
+                const hasHeader = el.tableHeaders !== false;
+                if (hasHeader) {
+                    const currentSortCol = el.tableSortCol ?? -1;
+                    const currentSortDir = el.tableSortDir ?? 'asc';
+                    const data = el.tableData ?? [Array.from({ length: cols }, (_, i) => `Col ${i + 1}`), ...defaultTableData(rows, cols)];
+                    const sortCol = pState.tableDragCol;
+
+                    let newSortCol: number;
+                    let newSortDir: 'asc' | 'desc';
+
+                    if (currentSortCol === sortCol) {
+                        if (currentSortDir === 'asc') {
+                            newSortCol = sortCol;
+                            newSortDir = 'desc';
+                        } else {
+                            newSortCol = -1;
+                            newSortDir = 'asc';
+                        }
+                    } else {
+                        newSortCol = sortCol;
+                        newSortDir = 'asc';
+                    }
+
+                    pushToHistory();
+                    const updates: any = { tableSortCol: newSortCol, tableSortDir: newSortDir };
+
+                    if (newSortCol >= 0 && data.length > 1) {
+                        const headerRow = data[0];
+                        const bodyRows = data.slice(1);
+                        const sorted = sortTableData(bodyRows, newSortCol, newSortDir);
+                        updates.tableData = [headerRow, ...sorted];
+                    }
+
+                    updateElement(el.id, updates);
+                }
+            }
+        }
+        pState.tableDragCol = -1;
+        pState.tableDragElementId = null;
+    }
+
+    // Table resize cleanup
+    if (pState.tableResizeElementId) {
+        pState.tableResizeCol = -1;
+        pState.tableResizeRow = -1;
+        pState.tableResizeElementId = null;
+        pState.tableResizeInitialWidths = null;
+        pState.tableResizeInitialHeights = null;
     }
 
     pState.isDragging = false;
