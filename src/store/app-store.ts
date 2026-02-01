@@ -1314,13 +1314,8 @@ export const toggleTheme = () => {
         }
     }
 
-    // Swap slide backgrounds that are at the old theme default
-    const oldBg = newTheme === 'dark' ? '#ffffff' : '#121212';
-    store.slides.forEach((slide, i) => {
-        if (!slide.backgroundColor || slide.backgroundColor === oldBg) {
-            setStore('slides', i, 'backgroundColor', '');
-        }
-    });
+    // Note: slide/canvas backgrounds are NOT swapped — theme only affects UI chrome,
+    // not the actual canvas content, so slides remain WYSIWYG.
 };
 
 export const zoomToFit = () => {
@@ -1702,6 +1697,14 @@ export const updateGridSettings = (updates: Partial<GridSettings>) => {
 
 export const setCanvasBackgroundColor = (color: string) => {
     setStore('canvasBackgroundColor', color);
+    // In infinite mode, sync to the active slide so the renderer picks it up.
+    // In slides mode, each slide manages its own backgroundColor independently.
+    if (store.docType === 'infinite') {
+        const idx = store.activeSlideIndex;
+        if (idx >= 0 && idx < store.slides.length) {
+            setStore('slides', idx, 'backgroundColor', color);
+        }
+    }
 };
 
 export const setCanvasTexture = (texture: 'none' | 'dots' | 'grid' | 'graph' | 'paper') => {

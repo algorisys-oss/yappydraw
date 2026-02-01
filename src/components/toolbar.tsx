@@ -1,8 +1,7 @@
 import { type Component, For, createSignal, onMount, onCleanup } from "solid-js";
 import { store, setSelectedTool, addElement, setStore } from "../store/app-store";
 import type { ElementType } from "../types";
-import { MousePointer2, Square, Circle, Type, Eraser, Hand, Image as ImageIcon, Diamond, CaseUpper, Zap, Highlighter } from "lucide-solid";
-import { generateBlockText } from "../utils/block-alphabet";
+import { MousePointer2, Square, Circle, Type, Eraser, Hand, Image as ImageIcon, Diamond, Zap, Highlighter } from "lucide-solid";
 import PenToolGroup from "./pen-tool-group";
 import ShapeToolGroup from "./shape-tool-group";
 import SketchnoteToolGroup from "./sketchnote-tool-group";
@@ -21,7 +20,7 @@ import ConnectorToolGroup from "./connector-tool-group";
 import "./toolbar.css";
 
 // Tools that are NOT pens or grouped shapes
-const tools: { type: ElementType | 'selection' | 'block-text'; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
+const tools: { type: ElementType | 'selection'; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'pan', icon: Hand, label: 'Pan Tool (H)' },
     { type: 'selection', icon: MousePointer2, label: 'Selection (V or 1)' },
     { type: 'rectangle', icon: Square, label: 'Rectangle (R or 2)' },
@@ -29,7 +28,6 @@ const tools: { type: ElementType | 'selection' | 'block-text'; icon: Component<{
     { type: 'diamond', icon: Diamond, label: 'Diamond (D)' },
     // Arrow, Line, Bezier, Polyline are grouped in ConnectorToolGroup
     { type: 'text', icon: Type, label: 'Text (T or 6)' },
-    { type: 'block-text', icon: CaseUpper, label: 'Block Text (Sketchnote)' },
     { type: 'image', icon: ImageIcon, label: 'Insert Image (I or 9)' },
     { type: 'eraser', icon: Eraser, label: 'Eraser (E or 7)' },
     { type: 'laser', icon: Zap, label: 'Laser Pointer (Shift+P)' },
@@ -76,32 +74,9 @@ const Toolbar: Component = () => {
         });
     });
 
-    const handleToolClick = (type: ElementType | 'selection' | 'block-text') => {
+    const handleToolClick = (type: ElementType | 'selection') => {
         if (type === 'image') {
             fileInputRef?.click();
-        } else if (type === 'block-text') {
-            const text = prompt("Enter text to generate (A-Z):");
-            if (text) {
-                // Determine center of view
-                const cx = (window.innerWidth / 2) - store.viewState.panX;
-                const cy = (window.innerHeight / 2) - store.viewState.panY;
-
-                const newElements = generateBlockText(
-                    text,
-                    cx - (text.length * 30), // Simple centering offset
-                    cy,
-                    80, // fontSize
-                    '#000000'
-                );
-
-                // Batch add
-                setStore('elements', [...store.elements, ...newElements]);
-
-                // Select them
-                setStore('selection', newElements.map(e => e.id));
-
-                setSelectedTool('selection');
-            }
         } else {
             setSelectedTool(type as ElementType);
         }

@@ -15,7 +15,6 @@ const TOOL_LABELS: Record<string, string> = {
     bezier: 'Bezier',
     polyline: 'Polyline',
     text: 'Text',
-    'block-text': 'Block Text',
     image: 'Image',
     eraser: 'Eraser',
     fineliner: 'Pencil',

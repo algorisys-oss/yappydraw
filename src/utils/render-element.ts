@@ -119,9 +119,8 @@ export const renderElement = (
  * Exported helper for color adjustment (used in many places)
  * Forwarding to strategy if possible, or keeping here if it's a general utility.
  */
-export const adjustColor = (color: string, isDarkMode: boolean = false) => {
-    if (!isDarkMode) return color;
-    if (color === '#000000' || color === 'black' || color === '#000') return '#ffffff';
-    if (color === '#ffffff' || color === 'white' || color === '#fff') return '#000000';
+export const adjustColor = (color: string, _isDarkMode: boolean = false) => {
+    // Theme only affects UI chrome, not canvas content.
+    // Shape colors are always rendered as stored — WYSIWYG.
     return color;
 };

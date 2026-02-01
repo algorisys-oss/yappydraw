@@ -157,10 +157,17 @@ export function decayLaserTrail(
 export function renderWorkspaceBackground(
     ctx: CanvasRenderingContext2D,
     canvas: HTMLCanvasElement,
-    isDarkMode: boolean
+    _isDarkMode: boolean,
+    docType?: string,
+    canvasBackgroundColor?: string
 ): void {
-    const bg = isDarkMode ? "#1a1a1b" : "#e2e8f0";
-    ctx.fillStyle = bg;
+    if (docType === 'infinite' && canvasBackgroundColor) {
+        // Infinite canvas: user's background color fills the entire viewport
+        ctx.fillStyle = canvasBackgroundColor;
+    } else {
+        // Slides mode: neutral workspace behind the slide rectangle
+        ctx.fillStyle = "#e2e8f0";
+    }
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
@@ -174,12 +181,13 @@ export function renderSlideBackground(
     y: number,
     w: number,
     h: number,
-    isDarkMode: boolean
+    _isDarkMode: boolean
 ): void {
     const type = slide.fillStyle || 'solid';
 
-    // User-set colors render as stored (WYSIWYG). Only the fallback defaults change with theme.
-    const defaultBg = isDarkMode ? "#121212" : "#ffffff";
+    // Slide backgrounds always use their actual stored color (WYSIWYG).
+    // Theme only affects UI chrome, not canvas/slide content.
+    const defaultBg = "#ffffff";
 
     if (type === 'solid') {
         let color = slide.backgroundColor || defaultBg;
@@ -227,7 +235,7 @@ export function renderSlideBackground(
         ctx.fillStyle = bgColor;
         ctx.fillRect(x, y, w, h);
 
-        const strokeColor = slide.strokeColor || (isDarkMode ? "#ffffff" : "#000000");
+        const strokeColor = slide.strokeColor || "#000000";
 
         rc.rectangle(x, y, w, h, {
             fill: strokeColor,
@@ -255,7 +263,7 @@ export function renderSlideBackground(
             ctx.drawImage(img, dx, dy, dw, dh);
             ctx.restore();
         } else {
-            ctx.fillStyle = isDarkMode ? "#1a1a1a" : "#f0f0f0";
+            ctx.fillStyle = "#f0f0f0";
             ctx.fillRect(x, y, w, h);
         }
     }
@@ -272,7 +280,7 @@ export function renderSlideBoundaries(
     scale: number,
     panX: number,
     panY: number,
-    isDarkMode: boolean
+    _isDarkMode: boolean
 ): void {
     ctx.save();
     ctx.translate(panX, panY);
@@ -286,7 +294,7 @@ export function renderSlideBoundaries(
 
             // Slide shadow
             ctx.save();
-            ctx.shadowColor = isDarkMode ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.15)";
+            ctx.shadowColor = "rgba(0,0,0,0.15)";
             ctx.shadowBlur = 40;
             ctx.shadowOffsetY = 10;
             ctx.fillStyle = "black";
@@ -294,48 +302,50 @@ export function renderSlideBoundaries(
             ctx.restore();
 
             // Slide surface
-            renderSlideBackground(ctx, rc, activeSlide, sX, sY, sW, sH, isDarkMode);
+            renderSlideBackground(ctx, rc, activeSlide, sX, sY, sW, sH, false);
         }
-    } else if (docType === 'infinite' && slides.length > 1) {
-        slides.forEach((slide, index) => {
-            const { width: sW, height: sH } = slide.dimensions;
-            const { x: sX, y: sY } = slide.spatialPosition;
+    } else if (docType === 'infinite') {
+        // Background is handled by renderWorkspaceBackground for infinite mode
+        // (fills entire viewport with the user's canvas background color)
 
-            // Dashed frame
-            ctx.save();
-            ctx.strokeStyle = isDarkMode ? "rgba(100,149,237,0.4)" : "rgba(70,130,180,0.3)";
-            ctx.lineWidth = 2;
-            ctx.setLineDash([10, 5]);
-            ctx.strokeRect(sX, sY, sW, sH);
-            ctx.setLineDash([]);
-            ctx.restore();
+        // Dashed frames and labels for multiple slides
+        if (slides.length > 1) {
+            slides.forEach((slide, index) => {
+                const { width: sW, height: sH } = slide.dimensions;
+                const { x: sX, y: sY } = slide.spatialPosition;
 
-            // Light background tint
-            ctx.fillStyle = isDarkMode ? "rgba(100,149,237,0.03)" : "rgba(70,130,180,0.02)";
-            ctx.fillRect(sX, sY, sW, sH);
+                // Dashed frame
+                ctx.save();
+                ctx.strokeStyle = "rgba(70,130,180,0.3)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([10, 5]);
+                ctx.strokeRect(sX, sY, sW, sH);
+                ctx.setLineDash([]);
+                ctx.restore();
 
-            // Slide number label
-            ctx.save();
-            const labelText = `Slide ${index + 1}`;
-            const fontSize = Math.max(14, 16 / scale);
-            ctx.font = `${fontSize}px Inter, sans-serif`;
+                // Slide number label
+                ctx.save();
+                const labelText = `Slide ${index + 1}`;
+                const fontSize = Math.max(14, 16 / scale);
+                ctx.font = `${fontSize}px Inter, sans-serif`;
 
-            const padding = 8;
-            const textMetrics = ctx.measureText(labelText);
-            const labelHeight = fontSize + padding * 2;
-            const labelWidth = textMetrics.width + padding * 2;
+                const padding = 8;
+                const textMetrics = ctx.measureText(labelText);
+                const labelHeight = fontSize + padding * 2;
+                const labelWidth = textMetrics.width + padding * 2;
 
-            ctx.fillStyle = isDarkMode ? "rgba(30,30,30,0.8)" : "rgba(255,255,255,0.9)";
-            ctx.fillRect(sX, sY, labelWidth, labelHeight);
+                ctx.fillStyle = "rgba(255,255,255,0.9)";
+                ctx.fillRect(sX, sY, labelWidth, labelHeight);
 
-            ctx.strokeStyle = isDarkMode ? "rgba(100,149,237,0.4)" : "rgba(70,130,180,0.3)";
-            ctx.lineWidth = 1;
-            ctx.strokeRect(sX, sY, labelWidth, labelHeight);
+                ctx.strokeStyle = "rgba(70,130,180,0.3)";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(sX, sY, labelWidth, labelHeight);
 
-            ctx.fillStyle = isDarkMode ? "rgba(100,149,237,0.8)" : "rgba(70,130,180,0.7)";
-            ctx.fillText(labelText, sX + padding, sY + fontSize + padding / 2);
-            ctx.restore();
-        });
+                ctx.fillStyle = "rgba(70,130,180,0.7)";
+                ctx.fillText(labelText, sX + padding, sY + fontSize + padding / 2);
+                ctx.restore();
+            });
+        }
     }
 
     ctx.restore();
@@ -350,7 +360,7 @@ export function renderCanvasTexture(
     scale: number,
     panX: number,
     panY: number,
-    isDarkMode: boolean
+    _isDarkMode: boolean
 ): void {
     if (texture === 'none') return;
 
@@ -360,9 +370,10 @@ export function renderCanvasTexture(
     if (texture === 'dots' || texture === 'grid' || texture === 'graph') {
         const spacing = texture === 'graph' ? 40 : 20;
         const subSpacing = spacing / 4;
-        const dotColor = isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
-        const lineColor = isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.03)';
-        const majorLineColor = isDarkMode ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.07)';
+        // Canvas textures use fixed subtle colors so content isn't affected by UI theme
+        const dotColor = 'rgba(0,0,0,0.08)';
+        const lineColor = 'rgba(0,0,0,0.05)';
+        const majorLineColor = 'rgba(0,0,0,0.1)';
 
         const gridStartX = (panX % (spacing * scale));
         const gridStartY = (panY % (spacing * scale));
@@ -425,13 +436,12 @@ export function renderGrid(
     scale: number,
     panX: number,
     panY: number,
-    isDarkMode: boolean
+    _isDarkMode: boolean
 ): void {
     if (!gridSettings.enabled) return;
 
     const gridSize = gridSettings.gridSize;
-    let gridColor = gridSettings.gridColor;
-    if (isDarkMode && gridColor === '#e0e0e0') gridColor = '#333333';
+    const gridColor = gridSettings.gridColor;
 
     const gridOpacity = gridSettings.gridOpacity;
     const gridStyle = gridSettings.style || 'lines';
@@ -463,7 +473,7 @@ export function renderGrid(
         ctx.stroke();
     } else {
         const dotSize = 3;
-        if (!isDarkMode && gridStyle === 'dots' && (gridColor === '#e0e0e0' || gridColor === '#fafafa')) {
+        if (gridStyle === 'dots' && (gridColor === '#e0e0e0' || gridColor === '#fafafa')) {
             ctx.fillStyle = '#b0b0b0';
         }
         for (let x = gridStartX; x <= endX; x += gridSize) {

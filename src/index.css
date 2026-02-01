@@ -8,7 +8,7 @@
   font-weight: 400;
 
   /* Theme Variables - Light Mode (Default) */
-  --bg-canvas: #ffffff;
+  --bg-canvas: #e2e8f0; /* Neutral workspace background, same in both themes */
   --bg-panel: #ffffff;
   /* Panels, Toolbars */
   --bg-secondary: #f9fafb;
@@ -33,9 +33,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Dark Mode Overrides */
+/* Dark Mode Overrides — only UI chrome, not canvas/slide content */
 [data-theme="dark"] {
-  --bg-canvas: #121212;
+  --bg-canvas: #e2e8f0; /* Canvas area stays neutral regardless of theme */
   --bg-panel: #1e1e1e;
   --bg-secondary: #2d2d2d;
   --text-primary: #e5e7eb;

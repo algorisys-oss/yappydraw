@@ -72,11 +72,10 @@ export const Minimap = (props: MinimapProps) => {
         // Clear canvas
         ctx.clearRect(0, 0, MINIMAP_WIDTH, MINIMAP_HEIGHT);
 
-        // Fill background
-        const isDarkMode = store.theme === 'dark';
+        // Fill background — use actual stored color, not theme-dependent
         let bgColor = store.canvasBackgroundColor;
         if (!bgColor) {
-            bgColor = isDarkMode ? "#121212" : "#fafafa";
+            bgColor = "#fafafa";
         }
         ctx.fillStyle = bgColor;
         ctx.fillRect(0, 0, MINIMAP_WIDTH, MINIMAP_HEIGHT);

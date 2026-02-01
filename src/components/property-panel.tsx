@@ -473,6 +473,12 @@ const PropertyPanel: Component = () => {
                 if (['locked', 'link', 'tag', 'angle', 'containerText', 'text', 'shadowOffsetX', 'shadowOffsetY'].includes(p.key)) return false;
             }
 
+            // In slides mode, hide canvasBackgroundColor from canvas settings —
+            // each slide has its own backgroundColor via slide properties
+            if (target.type === 'canvas' && p.key === 'canvasBackgroundColor' && store.docType === 'slides') {
+                return false;
+            }
+
             // Slides and canvas require explicit applicableTo - don't inherit from 'all'
             // Only dibujo elements (rectangle, circle, etc) inherit from 'all'
             if ((p.applicableTo as any) === 'all') {

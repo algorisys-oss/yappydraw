@@ -208,7 +208,7 @@ const Canvas: Component = () => {
         decayLaserTrail(pState.laserTrailData, LASER_DECAY_MS);
 
         // 3. Render backgrounds & grids
-        renderWorkspaceBackground(ctx, canvasRef, isDarkMode);
+        renderWorkspaceBackground(ctx, canvasRef, isDarkMode, store.docType, store.canvasBackgroundColor);
         renderSlideBoundaries(ctx, rc, store.slides, store.docType, store.activeSlideIndex, scale, panX, panY, isDarkMode);
         renderCanvasTexture(ctx, canvasRef, store.canvasTexture, scale, panX, panY, isDarkMode);
 
@@ -626,11 +626,11 @@ const Canvas: Component = () => {
                         height: '100%',
                         "pointer-events": "none",
                         "z-index": 0,
-                        opacity: store.theme === 'dark' ? 0.1 : 0.4,
+                        opacity: 0.4,
                         "background-image": store.canvasTexture === 'paper'
                             ? `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opactiy='0.5'/%3E%3C/svg%3E")`
                             : store.canvasTexture === 'dots'
-                                ? `radial-gradient(${store.theme === 'dark' ? '#ffffff' : '#000000'} 1px, transparent 1px)`
+                                ? `radial-gradient(#000000 1px, transparent 1px)`
                                 : 'none',
                         "background-size": store.canvasTexture === 'dots' ? '20px 20px' : 'auto'
                     }}
