@@ -32,12 +32,12 @@ import Menu, {
   handleNew, handleSaveRequest, setIsDialogOpen, setShowHelp,
   isDialogOpen, isSaveOpen, isLoadExportOpen, showHelp
 } from './components/menu';
-import ZoomControls from './components/zoom-controls';
+import StatusBar from './components/status-bar';
 import { initAPI } from './api';
 import { Settings } from 'lucide-solid';
 import { registerShapes } from './shapes/register-shapes';
 import { addSlide } from './store/app-store';
-import pkg from '../package.json';
+
 
 const App: Component = () => {
   // Removed showHelp state as it is now in Menu.tsx
@@ -402,7 +402,7 @@ const App: Component = () => {
           <Show when={!store.zenMode}>
             <PropertyPanel />
             <LayerPanel />
-            <ZoomControls />
+            <StatusBar />
           </Show>
           <Menu />
         </Show>
@@ -424,7 +424,7 @@ const App: Component = () => {
           <WelcomeScreen />
         </Show>
 
-        {/* Floating Property Panel Toggle (bottom-left, next to ZoomControls) */}
+        {/* Floating buttons (above status bar) */}
         <Show when={store.appMode !== 'presentation'}>
           <button
             class="floating-settings-btn"
@@ -433,15 +433,15 @@ const App: Component = () => {
             title="Toggle Properties (Alt+Enter)"
             style={{
               position: 'fixed',
-              bottom: '5px',
-              left: '230px', /* Shifted right to clear ZoomControls */
-              width: '48px',
-              height: '48px',
+              bottom: '34px',
+              left: '12px',
+              width: '36px',
+              height: '36px',
               'border-radius': '50%',
               border: 'none',
-              background: '#ffffff',
-              color: '#4b5563',
-              'box-shadow': '0 4px 12px rgba(0, 0, 0, 0.15)',
+              background: 'var(--bg-panel, #ffffff)',
+              color: 'var(--text-secondary, #4b5563)',
+              'box-shadow': '0 2px 8px rgba(0, 0, 0, 0.12)',
               cursor: 'pointer',
               display: 'flex',
               'align-items': 'center',
@@ -450,7 +450,7 @@ const App: Component = () => {
               transition: 'all 0.2s ease'
             }}
           >
-            <Settings size={24} />
+            <Settings size={18} />
           </button>
           <button
             class="floating-settings-btn"
@@ -458,15 +458,15 @@ const App: Component = () => {
             title="Shortcuts & Help (?)"
             style={{
               position: 'fixed',
-              bottom: '5px',
-              left: '290px',
-              width: '48px',
-              height: '48px',
+              bottom: '34px',
+              left: '56px',
+              width: '36px',
+              height: '36px',
               'border-radius': '50%',
               border: 'none',
-              background: '#ffffff',
-              color: '#4b5563',
-              'box-shadow': '0 4px 12px rgba(0, 0, 0, 0.15)',
+              background: 'var(--bg-panel, #ffffff)',
+              color: 'var(--text-secondary, #4b5563)',
+              'box-shadow': '0 2px 8px rgba(0, 0, 0, 0.12)',
               cursor: 'pointer',
               display: 'flex',
               'align-items': 'center',
@@ -474,7 +474,7 @@ const App: Component = () => {
               'z-index': '1000',
               transition: 'all 0.2s ease',
               'font-weight': 'bold',
-              'font-size': '20px'
+              'font-size': '16px'
             }}
           >
             ?
@@ -483,22 +483,6 @@ const App: Component = () => {
           <MindmapActionToolbar />
         </Show>
         <Toast />
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '8px',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            'font-size': '11px',
-            color: 'var(--text-secondary, #6b7280)',
-            'pointer-events': 'none',
-            'user-select': 'none',
-            'z-index': '999',
-            opacity: '0.9'
-          }}
-        >
-          v{pkg.version}
-        </div>
       </Suspense>
     </div >
   );

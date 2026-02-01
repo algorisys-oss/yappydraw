@@ -225,7 +225,7 @@ button:focus-visible {
 /* Minimap Styles */
 .minimap-container {
   position: fixed;
-  bottom: 20px;
+  bottom: 48px;
   right: 20px;
   z-index: 1000;
   background: var(--bg-panel);

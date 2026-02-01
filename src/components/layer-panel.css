@@ -1,7 +1,7 @@
 .layer-panel {
     position: absolute;
     right: 0;
-    bottom: 0;
+    bottom: 28px;
     width: 280px;
     background: var(--bg-panel);
     border-left: 1px solid var(--border-color);

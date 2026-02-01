@@ -3,7 +3,7 @@ import { calculateAllAnimatedStates } from "../utils/animation-utils";
 import { projectMasterPosition } from "../utils/slide-utils";
 import { animationEngine } from "../utils/animation/animation-engine";
 import rough from 'roughjs'; // Hand-drawn style
-import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked } from "../store/app-store";
+import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition } from "../store/app-store";
 import { normalizePoints } from "../utils/render-element";
 import type { DrawingElement } from "../types";
 import ContextMenu from "./context-menu";
@@ -484,7 +484,7 @@ const Canvas: Component = () => {
     const handlePointerMove = (e: PointerEvent) => {
         if (presentationOnMove(e, pState)) return;
         let { x, y } = getWorldCoordinates(e.clientX, e.clientY);
-        // console.log('Move', { tool: store.selectedTool, isDragging: pState.isDragging, selection: store.selection.length });
+        setCursorPosition({ x: Math.round(x), y: Math.round(y) });
 
         if (store.selectedTool === 'pan') { panOnMove(e, pState, pHelpers); return; }
 

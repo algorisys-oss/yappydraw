@@ -2,7 +2,7 @@
     position: fixed;
     top: 0;
     left: 0;
-    height: 100vh;
+    height: calc(100vh - 28px);
     width: 240px;
     z-index: 1000;
     pointer-events: none;

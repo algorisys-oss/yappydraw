@@ -88,6 +88,7 @@ interface AppState {
     };
 
     readOnly: boolean;
+    cursorPosition: { x: number; y: number };
 }
 
 const initialDoc = createSlideDocument();
@@ -112,6 +113,7 @@ const initialState: AppState = {
     flowTick: 0,
     isRecording: false,
     readOnly: false,
+    cursorPosition: { x: 0, y: 0 },
     defaultElementStyles: {
         strokeColor: (localStorage.getItem('theme') === 'dark') ? '#ffffff' : '#000000',
         backgroundColor: 'transparent',
@@ -540,6 +542,10 @@ export const moveSelectedElements = (dx: number, dy: number, recordHistory = fal
 
 export const setViewState = (updates: Partial<ViewState>) => {
     setStore("viewState", (vs) => ({ ...vs, ...updates }));
+};
+
+export const setCursorPosition = (pos: { x: number; y: number }) => {
+    setStore("cursorPosition", pos);
 };
 
 export const setSelectedTool = (tool: ElementType | 'selection') => {
