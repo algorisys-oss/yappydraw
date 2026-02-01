@@ -69,6 +69,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { label: 'Zoom Out', keys: 'Ctrl+-' },
             { label: 'Reset Zoom (100%)', keys: 'Ctrl+0' },
             { label: 'Zoom to Fit', keys: 'Ctrl+1' },
+            { label: 'Zoom to Selection', keys: 'Ctrl+2' },
             { label: 'Toggle Properties', keys: 'Alt+Enter' },
             { label: 'Toggle Layers', keys: 'Alt+L' },
             { label: 'Toggle Minimap', keys: 'Alt+M' },

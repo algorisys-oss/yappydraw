@@ -1374,6 +1374,47 @@ export const zoomToFit = () => {
     });
 };
 
+export const zoomToSelection = () => {
+    if (store.selection.length === 0) return;
+
+    const selected = store.elements.filter(el => store.selection.includes(el.id));
+    if (selected.length === 0) return;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    selected.forEach(el => {
+        minX = Math.min(minX, el.x);
+        maxX = Math.max(maxX, el.x + el.width);
+        minY = Math.min(minY, el.y);
+        maxY = Math.max(maxY, el.y + el.height);
+    });
+
+    const contentW = maxX - minX;
+    const contentH = maxY - minY;
+
+    if (contentW === 0 && contentH === 0) {
+        const screenCX = window.innerWidth / 2;
+        const screenCY = window.innerHeight / 2;
+        setStore("viewState", { scale: 1, panX: -minX + screenCX, panY: -minY + screenCY });
+        return;
+    }
+
+    const margin = 80;
+    const screenW = window.innerWidth;
+    const screenH = window.innerHeight;
+    const scaleX = (screenW - margin * 2) / contentW;
+    const scaleY = (screenH - margin * 2) / contentH;
+    let newScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.1), 5);
+
+    const contentCX = minX + contentW / 2;
+    const contentCY = minY + contentH / 2;
+
+    setStore("viewState", {
+        scale: newScale,
+        panX: -contentCX * newScale + screenW / 2,
+        panY: -contentCY * newScale + screenH / 2
+    });
+};
+
 // Layer Management Functions
 export const addLayer = (name?: string, parentId?: string) => {
     if (store.layers.length >= store.maxLayers) {

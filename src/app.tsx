@@ -7,7 +7,7 @@ import {
   applyNextState, applyPreviousState, applyDisplayState, advancePresentation, retreatPresentation,
   setSelectedTool, setStore, groupSelected, ungroupSelected,
   bringToFront, sendToBack, reorderLayers, toggleGrid, toggleSnapToGrid, addLayer, toggleSlideNavigator,
-  setIsExportOpen, setActiveSlide, setViewState, zoomToFit
+  setIsExportOpen, setActiveSlide, setViewState, zoomToFit, zoomToSelection
 } from './store/app-store';
 import Canvas from './components/canvas';
 import Toolbar from './components/toolbar';
@@ -116,6 +116,10 @@ const App: Component = () => {
         } else if (key === '1' && !e.shiftKey && !e.altKey) {
           e.preventDefault();
           zoomToFit();
+          return;
+        } else if (key === '2' && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          zoomToSelection();
           return;
         }
       }

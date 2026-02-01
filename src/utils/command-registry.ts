@@ -1,6 +1,6 @@
 import {
     store, setStore, setSelectedTool, toggleGrid, toggleSnapToGrid, toggleZenMode,
-    togglePropertyPanel, toggleLayerPanel, toggleMinimap, zoomToFit,
+    togglePropertyPanel, toggleLayerPanel, toggleMinimap, zoomToFit, zoomToSelection,
     groupSelected, ungroupSelected, bringToFront, sendToBack,
     moveElementZIndex, undo, redo, deleteElements, toggleTheme,
     setActiveLayer, clearHistory, addLayer
@@ -46,7 +46,8 @@ export const getCommands = (): Command[] => {
         { id: 'view-properties', label: 'Toggle Properties Panel', category: 'View', action: () => togglePropertyPanel(), shortcut: 'Alt+Enter' },
         { id: 'view-layers', label: 'Toggle Layers Panel', category: 'View', action: () => toggleLayerPanel(), shortcut: 'Alt+L' },
         { id: 'view-minimap', label: 'Toggle Minimap', category: 'View', action: () => toggleMinimap(), shortcut: 'Alt+M' },
-        { id: 'view-zoom-fit', label: 'Zoom to Fit', category: 'View', action: () => zoomToFit() },
+        { id: 'view-zoom-fit', label: 'Zoom to Fit', category: 'View', action: () => zoomToFit(), shortcut: 'Ctrl+1' },
+        { id: 'view-zoom-selection', label: 'Zoom to Selection', category: 'View', action: () => zoomToSelection(), shortcut: 'Ctrl+2' },
         { id: 'view-theme', label: 'Toggle Theme', category: 'View', action: () => toggleTheme() },
 
         // File
