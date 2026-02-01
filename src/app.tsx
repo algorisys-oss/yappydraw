@@ -7,7 +7,7 @@ import {
   applyNextState, applyPreviousState, applyDisplayState, advancePresentation, retreatPresentation,
   setSelectedTool, setStore, groupSelected, ungroupSelected,
   bringToFront, sendToBack, reorderLayers, toggleGrid, toggleSnapToGrid, addLayer, toggleSlideNavigator,
-  setIsExportOpen, setActiveSlide
+  setIsExportOpen, setActiveSlide, setViewState, zoomToFit
 } from './store/app-store';
 import Canvas from './components/canvas';
 import Toolbar from './components/toolbar';
@@ -92,6 +92,30 @@ const App: Component = () => {
         } else if (key === 'e' && e.shiftKey) {
           e.preventDefault();
           setIsExportOpen(true);
+          return;
+        } else if (key === '=' || key === '+') {
+          e.preventDefault();
+          const s = store.viewState;
+          const newScale = Math.min(s.scale * 1.1, 10);
+          const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
+          setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
+          return;
+        } else if (key === '-') {
+          e.preventDefault();
+          const s = store.viewState;
+          const newScale = Math.max(s.scale * 0.9, 0.1);
+          const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
+          setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
+          return;
+        } else if (key === '0') {
+          e.preventDefault();
+          setViewState({ scale: 1 });
+          return;
+        } else if (key === '1' && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          zoomToFit();
           return;
         }
       }
