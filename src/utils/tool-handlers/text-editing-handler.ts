@@ -4,6 +4,7 @@
  * Extracted from canvas.tsx commitText/handleDoubleClick.
  */
 
+import { batch } from 'solid-js';
 import type { DrawingElement } from '../../types';
 import { store, updateElement, deleteElements, isLayerVisible } from '../../store/app-store';
 import { hitTestElement } from '../hit-testing';
@@ -169,8 +170,6 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
             // Only allow editing containerText for shapes and lines
             const shapeTypes = ['rectangle', 'circle', 'diamond', 'line', 'arrow', 'text', 'triangle', 'hexagon', 'octagon', 'parallelogram', 'polygon', 'star', 'cloud', 'heart', 'cross', 'checkmark', 'capsule', 'stickyNote', 'callout', 'burst', 'speechBubble', 'ribbon', 'bracketLeft', 'bracketRight', 'database', 'document', 'predefinedProcess', 'internalStorage', 'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda', 'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon', 'starPerson', 'scroll', 'wavyDivider', 'doubleBanner', 'lightbulb', 'signpost', 'burstBlob', 'browserWindow', 'mobilePhone', 'ghostButton', 'inputField', 'trophy', 'clock', 'gear', 'target', 'rocket', 'flag', 'dfdProcess', 'dfdDataStore', 'isometricCube', 'solidBlock', 'perspectiveBlock', 'cylinder', 'stateStart', 'stateEnd', 'stateSync', 'activationBar', 'externalEntity', 'umlClass', 'umlInterface', 'umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlState', 'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive', 'umlProvidedInterface', 'umlRequiredInterface', 'key', 'magnifyingGlass', 'book', 'megaphone', 'eye', 'thoughtBubble', 'stickFigure', 'sittingPerson', 'presentingPerson', 'handPointRight', 'thumbsUp', 'faceHappy', 'faceSad', 'faceConfused', 'checkbox', 'checkboxChecked', 'numberedBadge', 'questionMark', 'exclamationMark', 'tag', 'pin', 'stamp', 'kubernetes', 'container', 'apiGateway', 'cdn', 'storageBlob', 'eventBus', 'microservice', 'shield', 'barChart', 'pieChart', 'trendUp', 'trendDown', 'funnel', 'gauge', 'table', 'puzzlePiece', 'chainLink', 'bridge', 'magnet', 'scale', 'seedling', 'tree', 'mountain'];
             if (shapeTypes.includes(el.type)) {
-                ctx.setEditingId(el.id);
-
                 // Table cell editing
                 if (el.type === 'table') {
                     const cols = el.tableCols ?? 3;
@@ -183,11 +182,14 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                     const cellRects = computeCellRects(el.x, el.y, el.width, el.height, colWidths, rowHeights, el.tableColOrder, hasHeader);
                     const hitCell = hitTestTableCell(x, y, cellRects);
 
-                    if (hitCell) {
-                        // hitCell.dataRow is -1 for header, 0+ for body
-                        // In tableData: row 0 = header (when hasHeader), row 1+ = body
-                        const tableDataRow = hasHeader ? (hitCell.dataRow === -1 ? 0 : hitCell.dataRow + 1) : hitCell.dataRow;
+                    if (!hitCell) return;
 
+                    // hitCell.dataRow is -1 for header, 0+ for body
+                    // In tableData: row 0 = header (when hasHeader), row 1+ = body
+                    const tableDataRow = hasHeader ? (hitCell.dataRow === -1 ? 0 : hitCell.dataRow + 1) : hitCell.dataRow;
+
+                    // batch() ensures all signals update atomically before the <Show> renders
+                    batch(() => {
                         ctx.setEditingProperty('tableCell');
                         ctx.setEditText(data[tableDataRow]?.[hitCell.dataCol] ?? '');
                         ctx.setTableEditingCell({
@@ -198,10 +200,8 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                             cellW: hitCell.w,
                             cellH: hitCell.h,
                         });
-                    } else {
-                        ctx.setEditingId(null);
-                        return;
-                    }
+                        ctx.setEditingId(el.id); // must be last — triggers <Show> render
+                    });
 
                     setTimeout(() => {
                         ctx.textInputRef?.focus();
@@ -210,8 +210,12 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                     return;
                 }
 
+                // Determine editing property and text before setting editingId
+                // (editingId triggers the overlay render, so property must be set first)
+                let prop: 'text' | 'containerText' | 'attributesText' | 'methodsText' = 'containerText';
+                let text = el.containerText || '';
+
                 if (el.type === 'umlClass') {
-                    // Determine which section was clicked
                     const clickYRelativeToShape = y - el.y;
                     const canvasCtx = ctx.canvasRef?.getContext("2d");
                     let headerHeight = 30;
@@ -227,14 +231,14 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                     }
 
                     if (clickYRelativeToShape < headerHeight) {
-                        ctx.setEditingProperty('containerText');
-                        ctx.setEditText(el.containerText || '');
+                        prop = 'containerText';
+                        text = el.containerText || '';
                     } else if (clickYRelativeToShape < headerHeight + attrHeight) {
-                        ctx.setEditingProperty('attributesText');
-                        ctx.setEditText(el.attributesText || '');
+                        prop = 'attributesText';
+                        text = el.attributesText || '';
                     } else {
-                        ctx.setEditingProperty('methodsText');
-                        ctx.setEditText(el.methodsText || '');
+                        prop = 'methodsText';
+                        text = el.methodsText || '';
                     }
                 } else if (el.type === 'umlState') {
                     const clickYRelativeToShape = y - el.y;
@@ -245,11 +249,11 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                         headerHeight = Math.max(35, metrics.textHeight + 15);
                     }
                     if (clickYRelativeToShape < headerHeight) {
-                        ctx.setEditingProperty('containerText');
-                        ctx.setEditText(el.containerText || '');
+                        prop = 'containerText';
+                        text = el.containerText || '';
                     } else {
-                        ctx.setEditingProperty('attributesText');
-                        ctx.setEditText(el.attributesText || '');
+                        prop = 'attributesText';
+                        text = el.attributesText || '';
                     }
                 } else if (el.type === 'umlFragment') {
                     const clickYRelativeToShape = y - el.y;
@@ -258,19 +262,22 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                     const tabH = Math.min(el.height * 0.12, 22) + 5;
 
                     if (clickXRelativeToShape < tabW && clickYRelativeToShape < tabH) {
-                        ctx.setEditingProperty('containerText');
-                        ctx.setEditText(el.containerText || '');
+                        prop = 'containerText';
+                        text = el.containerText || '';
                     } else {
-                        ctx.setEditingProperty('attributesText');
-                        ctx.setEditText(el.attributesText || '');
+                        prop = 'attributesText';
+                        text = el.attributesText || '';
                     }
                 } else if (el.type === 'text') {
-                    ctx.setEditingProperty('text');
-                    ctx.setEditText(el.text || '');
-                } else {
-                    ctx.setEditingProperty('containerText');
-                    ctx.setEditText(el.containerText || '');
+                    prop = 'text';
+                    text = el.text || '';
                 }
+
+                batch(() => {
+                    ctx.setEditingProperty(prop);
+                    ctx.setEditText(text);
+                    ctx.setEditingId(el.id); // must be last — triggers <Show> render
+                });
 
                 setTimeout(() => {
                     ctx.textInputRef?.focus();
