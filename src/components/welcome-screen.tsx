@@ -169,6 +169,7 @@ export const WelcomeScreen: Component = () => {
         { label: "Annotations", icon: "status", color: "color(display-p3 0.2 0.75 0.5)" },
         { label: "Animations", icon: "motion", color: "color(display-p3 1 0.4 0.3)" },
         { label: "Connectors", icon: "arrow", color: "color(display-p3 0.6 0.6 0.7)" },
+        { label: "Tables", icon: "table", color: "color(display-p3 0.4 0.6 0.8)" },
     ];
 
     // Small SVG icons for each category
@@ -242,6 +243,15 @@ export const WelcomeScreen: Component = () => {
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M2 12 Q4 4 12 2" />
                     <path d="M8 2 L12 2 L12 6" />
+                </svg>
+            );
+            case 'table': return (
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="1" y="1" width="12" height="12" rx="1" />
+                    <line x1="1" y1="5" x2="13" y2="5" />
+                    <line x1="5" y1="1" x2="5" y2="13" />
+                    <line x1="9" y1="1" x2="9" y2="13" />
+                    <line x1="1" y1="9" x2="13" y2="9" />
                 </svg>
             );
             default: return null;
