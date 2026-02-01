@@ -5,6 +5,7 @@ import {
     moveElementZIndex, undo, redo, deleteElements, toggleTheme,
     setActiveLayer, clearHistory, addLayer, setViewState
 } from "../store/app-store";
+import { flipSelected, lockSelected } from "./object-context-actions";
 
 export interface Command {
     id: string;
@@ -38,6 +39,12 @@ export const getCommands = (): Command[] => {
         { id: 'action-forward', label: 'Bring Forward', category: 'Actions', action: () => moveElementZIndex(store.selection[0], 'forward') },
         { id: 'action-backward', label: 'Send Backward', category: 'Actions', action: () => moveElementZIndex(store.selection[0], 'backward') },
         { id: 'action-delete', label: 'Delete Selected', category: 'Actions', action: () => deleteElements(store.selection), shortcut: 'Del' },
+        { id: 'action-flip-h', label: 'Flip Horizontal', category: 'Actions', action: () => flipSelected('horizontal'), shortcut: 'Shift+H' },
+        { id: 'action-flip-v', label: 'Flip Vertical', category: 'Actions', action: () => flipSelected('vertical'), shortcut: 'Shift+V' },
+        { id: 'action-lock', label: 'Lock / Unlock', category: 'Actions', action: () => {
+            const isLocked = store.selection.some(id => store.elements.find(e => e.id === id)?.locked);
+            lockSelected(!isLocked);
+        }, shortcut: 'Ctrl+Shift+L' },
 
         // View
         { id: 'view-grid', label: 'Toggle Grid', category: 'View', action: () => toggleGrid(), shortcut: 'Shift+\'' },
