@@ -55,7 +55,7 @@ export class FreehandRenderer extends ShapeRenderer {
         } else if (el.type === 'inkbrush') {
             this.renderInkbrush(ctx, absPoints, el.strokeWidth, el.taperAmount, el.velocitySensitivity);
         } else if (el.type === 'marker') {
-            this.renderMarker(ctx, absPoints, el.strokeWidth, el.opacity, layerOpacity);
+            this.renderMarker(ctx, absPoints, el.strokeWidth, el.opacity, layerOpacity, isDarkMode);
         } else if (el.type === 'ink') {
             this.renderFineliner(ctx, absPoints, el.strokeWidth);
         }
@@ -285,9 +285,9 @@ export class FreehandRenderer extends ShapeRenderer {
         ctx.fill();
     }
 
-    private renderMarker(ctx: CanvasRenderingContext2D, pts: any[], width: number, opacity: number | undefined, layerOpacity: number) {
+    private renderMarker(ctx: CanvasRenderingContext2D, pts: any[], width: number, opacity: number | undefined, layerOpacity: number, isDarkMode: boolean) {
         ctx.globalAlpha = ((opacity ?? 100) / 100) * layerOpacity * 0.5;
-        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalCompositeOperation = isDarkMode ? 'screen' : 'multiply';
         this.renderFineliner(ctx, pts, width * 4);
     }
 

@@ -148,8 +148,11 @@ const initialState: AppState = {
         taperAmount: 0.15,
         velocitySensitivity: 0.5
     },
-    // Initialize empty toolStyles
-    toolStyles: {},
+    // Initialize per-tool default styles
+    toolStyles: {
+        fineliner: { strokeWidth: 4 },
+        inkbrush: { strokeWidth: 6 },
+    } as Record<string, Partial<any>>,
     theme: (localStorage.getItem('theme') as 'light' | 'dark') || 'dark',
     globalSettings: {
         animationEnabled: true,
