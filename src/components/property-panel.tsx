@@ -220,13 +220,13 @@ const ColorControl: Component<{ prop: PropertyConfig, value: any, onChange: (val
                         <input
                             type="text"
                             class="hex-input"
-                            value={props.value?.replace('#', '') || ''}
+                            value={String(props.value ?? '').replace('#', '')}
                             onInput={(e) => props.onChange('#' + e.currentTarget.value)}
                         />
                         <div class="system-picker-wrapper">
                             <input
                                 type="color"
-                                value={props.value?.startsWith('#') ? props.value : '#000000'}
+                                value={typeof props.value === 'string' && props.value.startsWith('#') ? props.value : '#000000'}
                                 onFocus={() => pushToHistory()}
                                 onInput={(e) => props.onChange(e.currentTarget.value)}
                             />

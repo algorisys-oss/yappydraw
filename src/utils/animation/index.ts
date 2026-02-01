@@ -50,6 +50,9 @@ export {
     slideOutRight,
     slideOutUp,
     slideOutDown,
+    // Keyframe animation
+    interpolateKeyframes,
+    animateElementKeyframes,
     // Play configured animation
     playEntranceAnimation,
     playExitAnimation

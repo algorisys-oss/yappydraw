@@ -11,6 +11,7 @@ export type AnimationTrigger =
 export type AnimationAction =
     | 'preset'          // Use a predefined effect (fade, bounce)
     | 'property'        // Animate specific property (frame-based)
+    | 'keyframe'        // Multi-waypoint property animation
     | 'rotate'          // Specialized rotation (angle)
     | 'path'            // Move along a path
     | 'transition'      // Morph to a new state
@@ -76,7 +77,20 @@ export interface MorphAnimation extends BaseAnimation {
     // In future: targetElementId?: string;
 }
 
-export type ElementAnimation = PresetAnimation | PropertyAnimation | PathAnimation | RotateAnimation | AutoSpinAnimation | MorphAnimation;
+// 7. Keyframe Animation (Multi-waypoint property animation)
+export interface AnimationKeyframe {
+    offset: number;          // 0.0–1.0 position in timeline
+    value: number | string;  // target value at this point
+    easing?: EasingName;     // easing from previous keyframe TO this one
+}
+
+export interface KeyframeAnimation extends BaseAnimation {
+    type: 'keyframe';
+    property: string;              // 'x', 'y', 'opacity', 'angle', 'strokeColor', etc.
+    keyframes: AnimationKeyframe[]; // sorted by offset, minimum 2
+}
+
+export type ElementAnimation = PresetAnimation | PropertyAnimation | PathAnimation | RotateAnimation | AutoSpinAnimation | MorphAnimation | KeyframeAnimation;
 
 
 // Defines what properties can be overridden in a state

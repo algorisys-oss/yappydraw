@@ -6,8 +6,9 @@
 import { animationEngine, generateAnimationId } from './animation-engine';
 import { PathUtils } from '../math/path-utils';
 import { MorphUtils } from '../math/morph-utils';
-import type { AnimationConfig } from './animation-types';
-import { lerp, lerpColor } from './animation-types';
+import type { AnimationConfig, EasingFunction } from './animation-types';
+import { lerp, lerpColor, getEasing } from './animation-types';
+import type { AnimationKeyframe } from '../../types/motion-types';
 import { store, updateElement, setStore } from '../../store/app-store';
 import type { DrawingElement } from '../../types';
 
@@ -271,6 +272,136 @@ export function animateElements(
             delay: (config.delay ?? 0) + (stagger * index)
         });
     });
+}
+
+/**
+ * Interpolate a value from a sorted keyframe array given a progress (0–1).
+ * Each keyframe can specify its own easing (applied within that segment).
+ */
+export function interpolateKeyframes(
+    keyframes: AnimationKeyframe[],
+    progress: number
+): number | string {
+    if (keyframes.length === 0) return 0;
+    if (keyframes.length === 1) return keyframes[0].value;
+
+    // Clamp
+    if (progress <= keyframes[0].offset) return keyframes[0].value;
+    if (progress >= keyframes[keyframes.length - 1].offset) return keyframes[keyframes.length - 1].value;
+
+    // Find the segment
+    for (let i = 0; i < keyframes.length - 1; i++) {
+        const curr = keyframes[i];
+        const next = keyframes[i + 1];
+        if (progress >= curr.offset && progress <= next.offset) {
+            const segmentLength = next.offset - curr.offset;
+            if (segmentLength === 0) return next.value;
+
+            const localProgress = (progress - curr.offset) / segmentLength;
+            const easingFn: EasingFunction = getEasing(next.easing);
+            const eased = easingFn(localProgress);
+
+            if (typeof curr.value === 'number' && typeof next.value === 'number') {
+                return lerp(curr.value, next.value, eased);
+            }
+            if (typeof curr.value === 'string' && typeof next.value === 'string') {
+                return lerpColor(curr.value, next.value, eased);
+            }
+            // Mismatched types — snap at midpoint
+            return eased < 0.5 ? curr.value : next.value;
+        }
+    }
+    return keyframes[keyframes.length - 1].value;
+}
+
+/**
+ * Animate a single property of an element using keyframes.
+ *
+ * @param elementId - The element to animate
+ * @param property  - The property name ('x', 'y', 'opacity', 'strokeColor', etc.)
+ * @param keyframes - Array of { offset, value, easing? } sorted by offset
+ * @param config    - Duration, delay, easing (global easing is ignored — per-segment easings are used)
+ * @returns Animation ID for control
+ *
+ * @example
+ * animateElementKeyframes('rect-1', 'x', [
+ *     { offset: 0, value: 100 },
+ *     { offset: 0.5, value: 400, easing: 'easeOutBounce' },
+ *     { offset: 1, value: 200, easing: 'easeInOutCubic' }
+ * ], { duration: 2000 });
+ */
+export function animateElementKeyframes(
+    elementId: string,
+    property: string,
+    keyframes: AnimationKeyframe[],
+    config: ElementAnimationConfig
+): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn(`animateElementKeyframes: Element ${elementId} not found`);
+        return '';
+    }
+
+    if (keyframes.length < 2) {
+        console.warn('animateElementKeyframes: Need at least 2 keyframes');
+        return '';
+    }
+
+    // Sort by offset
+    const sorted = [...keyframes].sort((a, b) => a.offset - b.offset);
+
+    // Auto-fill offset=0 from current element value if missing
+    if (sorted[0].offset > 0) {
+        const currentVal = (element as any)[property];
+        if (currentVal !== undefined) {
+            sorted.unshift({ offset: 0, value: currentVal });
+        }
+    }
+    // Auto-fill offset=1 if missing
+    if (sorted[sorted.length - 1].offset < 1) {
+        sorted.push({ offset: 1, value: sorted[sorted.length - 1].value });
+    }
+
+    const animId = generateAnimationId('kf');
+    const targetProps = new Set<string>([property]);
+
+    // Stop conflicting animations on this property
+    stopConflictingAnimations(elementId, targetProps);
+
+    // Register
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const value = interpolateKeyframes(sorted, progress);
+            updateElement(elementId, { [property]: value } as Partial<DrawingElement>, false);
+            config.onUpdate?.({ [property]: value } as Partial<ElementAnimationTarget>);
+        },
+        {
+            duration: config.duration,
+            easing: 'linear', // Global easing is linear — per-segment easings do the work
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
 }
 
 /**

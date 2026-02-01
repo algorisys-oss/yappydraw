@@ -1,6 +1,6 @@
 import { animateElement, type ElementAnimationTarget, type ElementAnimationConfig } from './element-animator';
 import * as animator from './element-animator';
-import type { ElementAnimation, PropertyAnimation } from '../../types/motion-types';
+import type { ElementAnimation, PropertyAnimation, KeyframeAnimation } from '../../types/motion-types';
 import { store, updateElement, setIsPreviewing } from '../../store/app-store';
 import { animationEngine } from './animation-engine';
 
@@ -264,6 +264,9 @@ export class SequenceAnimator {
             });
         } else if (anim.type === 'morph') {
             animator.animateMorph(elementId, (anim as any).targetShape, config);
+        } else if (anim.type === 'keyframe') {
+            const kfAnim = anim as KeyframeAnimation;
+            animator.animateElementKeyframes(elementId, kfAnim.property, kfAnim.keyframes, config);
         }
     }
 

@@ -2,7 +2,7 @@ import { type Component, For, Show, createSignal, createMemo } from 'solid-js';
 import { store, updateElement, updateAnimation, reorderAnimation, setPathEditing } from '../store/app-store';
 import { sequenceAnimator } from '../utils/animation/sequence-animator';
 import { Play, Square, Plus, Trash2, ChevronDown, ChevronRight, ChevronUp, Edit3 } from 'lucide-solid';
-import type { ElementAnimation, PresetAnimation, RotateAnimation, AutoSpinAnimation } from '../types/motion-types';
+import type { ElementAnimation, PresetAnimation, RotateAnimation, AutoSpinAnimation, KeyframeAnimation, AnimationKeyframe } from '../types/motion-types';
 
 const PRESETS = [
     'drawIn', 'drawOut',
@@ -12,12 +12,47 @@ const PRESETS = [
     'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve'
 ];
 
+const KEYFRAME_PROPERTIES = [
+    { value: 'x', label: 'X Position' },
+    { value: 'y', label: 'Y Position' },
+    { value: 'width', label: 'Width' },
+    { value: 'height', label: 'Height' },
+    { value: 'opacity', label: 'Opacity' },
+    { value: 'angle', label: 'Rotation' },
+    { value: 'strokeWidth', label: 'Stroke Width' },
+    { value: 'strokeColor', label: 'Stroke Color' },
+    { value: 'backgroundColor', label: 'Background Color' },
+];
+
 const EASINGS = [
     'linear', 'easeInQuad', 'easeOutQuad', 'easeInOutQuad',
     'easeInCubic', 'easeOutCubic', 'easeInOutCubic',
     'easeInElastic', 'easeOutElastic', 'easeInOutElastic',
     'easeInBounce', 'easeOutBounce', 'easeInOutBounce'
 ];
+
+const getKeyframeDefaults = (el: any, property: string): AnimationKeyframe[] => {
+    const current = (el as any)[property];
+    const isColor = ['strokeColor', 'backgroundColor'].includes(property);
+    if (isColor) {
+        const c = typeof current === 'string' ? current : '#000000';
+        return [
+            { offset: 0, value: c },
+            { offset: 0.5, value: '#3b82f6', easing: 'easeOutCubic' },
+            { offset: 1, value: c, easing: 'easeInOutQuad' }
+        ];
+    }
+    const v = typeof current === 'number' ? current : 0;
+    const delta = property === 'opacity' ? -50
+        : property === 'angle' ? Math.PI / 2
+        : property === 'strokeWidth' ? 3
+        : 200; // x, y, width, height
+    return [
+        { offset: 0, value: v },
+        { offset: 0.5, value: v + delta, easing: 'easeOutCubic' },
+        { offset: 1, value: v, easing: 'easeInOutQuad' }
+    ];
+};
 
 export const AnimationPanel: Component = () => {
     const selectedId = createMemo(() => store.selection.length === 1 ? store.selection[0] : null);
@@ -129,6 +164,27 @@ export const AnimationPanel: Component = () => {
             direction: 'clockwise',
             iterations: 1,
             duration: 1000,
+            delay: 0,
+            easing: 'linear',
+            trigger: el.animations?.length ? 'after-prev' : 'on-load'
+        };
+
+        const currentAnims = el.animations || [];
+        updateElement(el.id, { animations: [...currentAnims, newAnim] }, true);
+        setIsAdding(false);
+    };
+
+    const addKeyframeAnimation = () => {
+        const el = element();
+        if (!el) return;
+
+        const property = 'x';
+        const newAnim: KeyframeAnimation = {
+            id: crypto.randomUUID(),
+            type: 'keyframe',
+            property,
+            keyframes: getKeyframeDefaults(el, property),
+            duration: 2000,
             delay: 0,
             easing: 'linear',
             trigger: el.animations?.length ? 'after-prev' : 'on-load'
@@ -403,14 +459,14 @@ export const AnimationPanel: Component = () => {
                             + Add Path
                         </button>
                     </div>
-                    <div style={{ 'margin-top': '4px', 'display': 'flex' }}>
+                    <div style={{ 'margin-top': '4px', 'display': 'flex', 'gap': '4px' }}>
                         <button
                             onClick={addMorphAnimation}
                             style={{
                                 'flex': 1,
                                 'padding': '6px',
                                 'border': 'none',
-                                'background': '#ec4899', // Pink for Magic
+                                'background': '#ec4899',
                                 'color': 'white',
                                 'border-radius': '4px',
                                 'cursor': 'pointer',
@@ -419,6 +475,22 @@ export const AnimationPanel: Component = () => {
                             }}
                         >
                             ✨ Magic Morph
+                        </button>
+                        <button
+                            onClick={addKeyframeAnimation}
+                            style={{
+                                'flex': 1,
+                                'padding': '6px',
+                                'border': 'none',
+                                'background': '#f59e0b',
+                                'color': 'white',
+                                'border-radius': '4px',
+                                'cursor': 'pointer',
+                                'font-size': '11px',
+                                'font-weight': 600
+                            }}
+                        >
+                            Keyframe
                         </button>
                     </div>
 
@@ -471,7 +543,8 @@ const AnimationItem: Component<{
                         props.animation.type === 'rotate' ? 'Rotate' :
                             props.animation.type === 'autoSpin' ? 'Auto Spin' :
                                 props.animation.type === 'path' ? 'Motion Path' :
-                                    props.animation.type === 'morph' ? 'Magic Morph' : 'Property'}
+                                    props.animation.type === 'morph' ? 'Magic Morph' :
+                                        props.animation.type === 'keyframe' ? `Keyframe: ${(props.animation as KeyframeAnimation).property}` : 'Property'}
                     <span style={{ 'margin-left': '6px', 'opacity': 0.5, 'font-size': '10px' }}>
                         {props.animation.duration}ms
                     </span>
@@ -759,6 +832,194 @@ const AnimationItem: Component<{
                         </div>
                     </Show>
 
+
+                    {/* Specialized Keyframe Settings */}
+                    <Show when={props.animation.type === 'keyframe'}>
+                        {(() => {
+                            const kfAnim = () => props.animation as KeyframeAnimation;
+                            const keyframes = () => kfAnim().keyframes || [];
+
+                            const updateKeyframe = (idx: number, updates: Partial<AnimationKeyframe>) => {
+                                const updated = [...keyframes()];
+                                updated[idx] = { ...updated[idx], ...updates };
+                                props.onUpdate({ keyframes: updated } as any);
+                            };
+
+                            const addKeyframe = () => {
+                                const kfs = keyframes();
+                                // Insert at midpoint of last two keyframes
+                                const lastOffset = kfs.length > 0 ? kfs[kfs.length - 1].offset : 0;
+                                const newOffset = Math.min(lastOffset + 0.1, 1);
+                                const lastValue = kfs.length > 0 ? kfs[kfs.length - 1].value : 0;
+                                const updated = [...kfs, { offset: Math.round(newOffset * 100) / 100, value: lastValue, easing: 'easeOutQuad' as any }];
+                                updated.sort((a, b) => a.offset - b.offset);
+                                props.onUpdate({ keyframes: updated } as any);
+                            };
+
+                            const removeKeyframe = (idx: number) => {
+                                const updated = keyframes().filter((_, i) => i !== idx);
+                                if (updated.length >= 2) {
+                                    props.onUpdate({ keyframes: updated } as any);
+                                }
+                            };
+
+                            const isColorProp = () => ['strokeColor', 'backgroundColor'].includes(kfAnim().property);
+
+                            const propStep = () => {
+                                const p = kfAnim().property;
+                                if (p === 'opacity') return 1;
+                                if (p === 'strokeWidth') return 0.5;
+                                if (p === 'angle') return 0.1;
+                                return 1; // x, y, width, height
+                            };
+
+                            const propHint = () => {
+                                const p = kfAnim().property;
+                                if (p === 'opacity') return '0-100';
+                                if (p === 'angle') return 'rad';
+                                if (p === 'strokeWidth') return 'px';
+                                return 'px';
+                            };
+
+                            return (
+                                <div style={{ 'display': 'flex', 'flex-direction': 'column', 'gap': '6px' }}>
+                                    {/* Property Selector */}
+                                    <div style={{ 'display': 'flex', 'align-items': 'center', 'justify-content': 'space-between' }}>
+                                        <label style={{ 'font-size': '11px', 'opacity': 0.7 }}>Property</label>
+                                        <select
+                                            value={kfAnim().property}
+                                            onChange={(e) => {
+                                                const newProp = e.currentTarget.value;
+                                                const el = store.elements.find(el => el.id === store.selection[0]);
+                                                if (el) {
+                                                    props.onUpdate({ property: newProp, keyframes: getKeyframeDefaults(el, newProp) } as any);
+                                                } else {
+                                                    props.onUpdate({ property: newProp } as any);
+                                                }
+                                            }}
+                                            style={{ 'font-size': '11px', 'padding': '2px 4px', 'width': '120px' }}
+                                        >
+                                            <For each={KEYFRAME_PROPERTIES}>
+                                                {p => <option value={p.value}>{p.label}</option>}
+                                            </For>
+                                        </select>
+                                    </div>
+
+                                    {/* Keyframe Timeline Visual */}
+                                    <div style={{
+                                        'position': 'relative',
+                                        'height': '20px',
+                                        'background': 'var(--bg-panel)',
+                                        'border-radius': '4px',
+                                        'border': '1px solid var(--border-color)',
+                                        'margin': '4px 0'
+                                    }}>
+                                        <For each={keyframes()}>
+                                            {(kf, idx) => (
+                                                <div
+                                                    style={{
+                                                        'position': 'absolute',
+                                                        'left': `${kf.offset * 100}%`,
+                                                        'top': '50%',
+                                                        'transform': 'translate(-50%, -50%)',
+                                                        'width': '10px',
+                                                        'height': '10px',
+                                                        'background': idx() === 0 || idx() === keyframes().length - 1 ? '#f59e0b' : '#3b82f6',
+                                                        'border-radius': '50%',
+                                                        'border': '2px solid var(--bg-secondary)',
+                                                        'cursor': 'default'
+                                                    }}
+                                                    title={`${Math.round(kf.offset * 100)}% = ${kf.value}`}
+                                                />
+                                            )}
+                                        </For>
+                                    </div>
+
+                                    {/* Keyframe List */}
+                                    <div style={{ 'font-size': '11px', 'font-weight': 600, 'opacity': 0.7 }}>
+                                        Keyframes ({keyframes().length})
+                                    </div>
+                                    <For each={keyframes()}>
+                                        {(kf, idx) => (
+                                            <div style={{
+                                                'display': 'flex',
+                                                'align-items': 'center',
+                                                'gap': '4px',
+                                                'padding': '4px',
+                                                'background': 'var(--bg-panel)',
+                                                'border-radius': '4px',
+                                                'border': '1px solid var(--border-color)'
+                                            }}>
+                                                {/* Offset */}
+                                                <div style={{ 'display': 'flex', 'flex-direction': 'column', 'gap': '2px', 'width': '36px', 'flex-shrink': 0 }}>
+                                                    <label style={{ 'font-size': '9px', 'opacity': 0.5 }}>%</label>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="5"
+                                                        value={Math.round(kf.offset * 100)}
+                                                        onInput={(e) => updateKeyframe(idx(), { offset: Number(e.currentTarget.value) / 100 })}
+                                                        style={{ 'width': '36px', 'font-size': '10px', 'padding': '2px' }}
+                                                    />
+                                                </div>
+                                                {/* Value */}
+                                                <div style={{ 'display': 'flex', 'flex-direction': 'column', 'gap': '2px', 'flex': 1, 'min-width': 0 }}>
+                                                    <label style={{ 'font-size': '9px', 'opacity': 0.5 }}>Value{!isColorProp() && ` (${propHint()})`}</label>
+                                                    <input
+                                                        type={isColorProp() ? 'color' : 'number'}
+                                                        step={isColorProp() ? undefined : propStep()}
+                                                        value={isColorProp() ? String(kf.value) : Number(kf.value)}
+                                                        onInput={(e) => {
+                                                            const val = isColorProp() ? e.currentTarget.value : Number(e.currentTarget.value);
+                                                            updateKeyframe(idx(), { value: val });
+                                                        }}
+                                                        style={{ 'width': '100%', 'font-size': '10px', 'padding': '2px' }}
+                                                    />
+                                                </div>
+                                                {/* Per-segment easing */}
+                                                <Show when={idx() > 0}>
+                                                    <div style={{ 'display': 'flex', 'flex-direction': 'column', 'gap': '2px', 'width': '56px', 'flex-shrink': 0 }}>
+                                                        <label style={{ 'font-size': '9px', 'opacity': 0.5 }}>Ease</label>
+                                                        <select
+                                                            value={kf.easing || 'linear'}
+                                                            onChange={(e) => updateKeyframe(idx(), { easing: e.currentTarget.value as any })}
+                                                            style={{ 'font-size': '9px', 'padding': '1px', 'width': '56px' }}
+                                                        >
+                                                            <For each={EASINGS}>{e => <option value={e}>{e.replace('ease', '')}</option>}</For>
+                                                        </select>
+                                                    </div>
+                                                </Show>
+                                                {/* Remove (only if >2 keyframes) */}
+                                                <Show when={keyframes().length > 2}>
+                                                    <button
+                                                        onClick={() => removeKeyframe(idx())}
+                                                        style={{ 'border': 'none', 'background': 'none', 'cursor': 'pointer', 'opacity': 0.5, 'padding': '2px', 'align-self': 'flex-end' }}
+                                                        title="Remove keyframe"
+                                                    >
+                                                        <Trash2 size={12} />
+                                                    </button>
+                                                </Show>
+                                            </div>
+                                        )}
+                                    </For>
+                                    <button
+                                        onClick={addKeyframe}
+                                        style={{
+                                            'padding': '4px 8px',
+                                            'font-size': '10px',
+                                            'border': '1px dashed var(--border-color)',
+                                            'background': 'transparent',
+                                            'border-radius': '4px',
+                                            'cursor': 'pointer'
+                                        }}
+                                    >
+                                        + Add Keyframe
+                                    </button>
+                                </div>
+                            );
+                        })()}
+                    </Show>
 
                     {/* Restore State */}
                     <div style={{ 'display': 'flex', 'align-items': 'center', 'gap': '8px', 'margin-top': '4px' }}>
