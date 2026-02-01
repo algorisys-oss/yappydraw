@@ -1197,7 +1197,7 @@ export const duplicateElement = (id: string) => {
 
     pushToHistory();
     const newId = generateId(el.type);
-    const offset = 10 / store.viewState.scale;
+    const offset = 20 / store.viewState.scale;
 
     // Deep copy objects
     const newElement: DrawingElement = {

@@ -7,7 +7,7 @@ import {
   applyNextState, applyPreviousState, applyDisplayState, advancePresentation, retreatPresentation,
   setSelectedTool, setStore, groupSelected, ungroupSelected,
   bringToFront, sendToBack, reorderLayers, toggleGrid, toggleSnapToGrid, addLayer, toggleSlideNavigator,
-  setIsExportOpen, setActiveSlide, setViewState, zoomToFit, zoomToSelection
+  setIsExportOpen, setActiveSlide, setViewState, zoomToFit, zoomToSelection, pushToHistory
 } from './store/app-store';
 import Canvas from './components/canvas';
 import Toolbar from './components/toolbar';
@@ -230,19 +230,22 @@ const App: Component = () => {
           e.preventDefault();
           const selectedElements = store.elements.filter(el => store.selection.includes(el.id));
           if (selectedElements.length > 0) {
+            pushToHistory();
             const groupMapping = new Map<string, string>();
             selectedElements.forEach(el => {
               el.groupIds?.forEach((gid: string) => {
                 if (!groupMapping.has(gid)) groupMapping.set(gid, crypto.randomUUID());
               });
             });
-            const offset = 20;
+            const offset = 20 / store.viewState.scale;
             const newElements = selectedElements.map(el => ({
               ...el,
               id: crypto.randomUUID(),
               x: el.x + offset,
               y: el.y + offset,
-              groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!)
+              groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!),
+              boundElements: null,
+              seed: Math.floor(Math.random() * 2147483647)
             }));
             setStore('elements', [...store.elements, ...newElements]);
             setStore('selection', newElements.map(el => el.id));
