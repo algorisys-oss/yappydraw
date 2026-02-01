@@ -6,7 +6,7 @@
  */
 
 import { type Component, createEffect, Show } from "solid-js";
-import { store } from "../store/app-store";
+import { store, setSelectedTool } from "../store/app-store";
 import { measureContainerText } from "../utils/text-utils";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 
@@ -33,6 +33,10 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
     const handleTextBlur = () => {
         if (props.editingId()) {
             props.onCommitText();
+            // After creating a new text element, switch back to selection
+            if (store.selectedTool === 'text') {
+                setSelectedTool('selection');
+            }
         }
     };
 
@@ -113,8 +117,8 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                         onKeyDown={(e) => {
                             if (e.key === 'Escape') {
                                 e.preventDefault();
-                                props.setEditingId(null);
-                                props.setEditText("");
+                                props.onCommitText();
+                                setSelectedTool('selection');
                             }
                         }}
                         style={{

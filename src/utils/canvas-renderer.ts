@@ -619,6 +619,11 @@ export function renderLayersAndElements(
             }
 
             if (renderedEl.type !== 'text' || editingId !== renderedEl.id) {
+                // For non-text elements being edited, set isEditing so the
+                // render pipeline skips text drawing (the textarea overlay shows it instead)
+                if (editingId === renderedEl.id) {
+                    renderedEl.isEditing = true;
+                }
                 const layerOpacity = (layer?.opacity ?? 1);
                 const shouldCache = !animState;
                 if (shouldCache) beginElement(renderedEl.id, computeElementHash(renderedEl));

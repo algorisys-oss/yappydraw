@@ -57,7 +57,7 @@ export class PathRenderer extends ShapeRenderer {
             const cp1 = controls[0];
             const cp2 = controls[1];
 
-            this.drawOrganicBranch(ctx, start, end, cp1, cp2, color, el.strokeWidth, el.text || "", color);
+            this.drawOrganicBranch(ctx, start, end, cp1, cp2, color, el.strokeWidth, el.isEditing ? "" : (el.text || ""), color);
             this.renderFlow(context, start, end, cp1, cp2);
         }
     }

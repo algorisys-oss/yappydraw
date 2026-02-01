@@ -321,7 +321,13 @@ export function selectionOnMove(
             else if (hit.handle === 'tr' || hit.handle === 'bl') helpers.setCursor('nesw-resize');
             else if (hit.handle === 'tm' || hit.handle === 'bm') helpers.setCursor('ns-resize');
             else if (hit.handle === 'lm' || hit.handle === 'rm') helpers.setCursor('ew-resize');
-            else if (hit.handle.startsWith('connector-')) {
+            else if (hit.handle.startsWith('polypoint-')) {
+                helpers.setCursor('move');
+                pState.hoveredConnector = null;
+            } else if (hit.handle.startsWith('control-')) {
+                helpers.setCursor('move');
+                pState.hoveredConnector = null;
+            } else if (hit.handle.startsWith('connector-')) {
                 helpers.setCursor('crosshair');
                 pState.hoveredConnector = { elementId: hit.id, handle: hit.handle };
             } else {
@@ -486,7 +492,9 @@ function handleResize(
         }
     }
 
-    if (pState.draggingHandle && pState.draggingHandle.startsWith('control-')) {
+    if (pState.draggingHandle && pState.draggingHandle.startsWith('polypoint-')) {
+        handlePolypointDrag(x, y, id, pState);
+    } else if (pState.draggingHandle && pState.draggingHandle.startsWith('control-')) {
         handleControlPointDrag(x, y, id, pState, helpers);
     } else {
         // APPLY RESIZE (Single or Group)
@@ -644,6 +652,26 @@ function handlePerspectiveBlockControl(
 
         updateElement(el.id, { frontTaper: newTaper, frontSkewX: newSkewX, frontSkewY: newSkewY }, false);
     }
+}
+
+// ─── Polyline Point Dragging ─────────────────────────────────────────
+
+function handlePolypointDrag(
+    x: number,
+    y: number,
+    id: string,
+    pState: PointerState,
+): void {
+    const index = parseInt(pState.draggingHandle!.replace('polypoint-', ''), 10);
+    const element = store.elements.find(e => e.id === id);
+    if (!element || !element.points) return;
+
+    const pts = normalizePoints(element.points);
+    if (index < 0 || index >= pts.length) return;
+
+    const newPoints = [...pts];
+    newPoints[index] = { x: x - element.x, y: y - element.y };
+    updateElement(id, { points: newPoints }, false);
 }
 
 // ─── Apply Resize (Single or Group) ─────────────────────────────────

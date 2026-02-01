@@ -117,6 +117,7 @@ export class UmlClassRenderer extends ShapeRenderer {
     }
 
     private renderTexts(context: RenderContext, el: DrawingElement, layout: any) {
+        if (el.isEditing) return;
         const { ctx, isDarkMode } = context;
 
         // 1. Header (Centered, bold usually)

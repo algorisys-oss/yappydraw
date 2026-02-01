@@ -270,8 +270,21 @@ export function getHandleAtPosition(
             }
         }
 
-        // Check Connector Handles (only for non-line/arrow shapes, plus polyline shapes)
+        // Check Polyline intermediate point handles
         const isPolylineShape = el.type === 'line' && el.curveType === 'elbow' && !el.startBinding && !el.endBinding;
+        if (isPolylineShape && el.points && Array.isArray(el.points)) {
+            const pts = normalizePoints(el.points);
+            // Skip first and last (those are start/end handles tl/br)
+            for (let pi = 1; pi < pts.length - 1; pi++) {
+                const px = el.x + pts[pi].x;
+                const py = el.y + pts[pi].y;
+                if (Math.abs(x - px) <= handleSize / 2 && Math.abs(y - py) <= handleSize / 2) {
+                    return { id: el.id, handle: `polypoint-${pi}` };
+                }
+            }
+        }
+
+        // Check Connector Handles (only for non-line/arrow shapes, plus polyline shapes)
         if ((el.type !== 'line' && el.type !== 'arrow') || isPolylineShape) {
             const connectorSize = 14 / scale;
             const connectorOffset = 32 / scale;

@@ -113,6 +113,24 @@ export function renderElementOverlays(
                     ctx.stroke();
                 });
 
+                // Draw intermediate point handles for polylines
+                const isPolyline = el.type === 'line' && el.curveType === 'elbow' && !el.startBinding && !el.endBinding;
+                if (isPolyline && el.points && Array.isArray(el.points)) {
+                    const pts = normalizePoints(el.points);
+                    ctx.fillStyle = '#e0f2fe';
+                    ctx.strokeStyle = '#0ea5e9';
+                    for (let pi = 1; pi < pts.length - 1; pi++) {
+                        const px = el.x + pts[pi].x;
+                        const py = el.y + pts[pi].y;
+                        ctx.beginPath();
+                        ctx.arc(px, py, handleSize / 1.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#3b82f6';
+                }
+
             } else {
                 // Standard Box Handles
                 const handles = [

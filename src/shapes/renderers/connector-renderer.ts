@@ -32,8 +32,150 @@ export class ConnectorRenderer extends ShapeRenderer {
         // 4. Flow Animation (Marching Ants) - handled in renderArchitectural/renderSketch
         // (already called via renderFlow in those methods)
 
-        // 5. Restore transformations
+        // 5. Render text label at the path midpoint
+        this.renderConnectorText(context);
+
+        // 6. Restore transformations
         RenderPipeline.restoreTransformations(ctx);
+    }
+
+    /**
+     * Render containerText at the midpoint of the connector path.
+     */
+    private renderConnectorText(context: RenderContext): void {
+        const { ctx, element: el, isDarkMode } = context;
+        const text = el.containerText;
+        if (!text || el.isEditing) return;
+
+        const pts = normalizePoints(el.points);
+        let midX: number, midY: number;
+
+        if (el.curveType === 'bezier') {
+            let start, end;
+            if (pts.length >= 2) {
+                start = { x: el.x + pts[0].x, y: el.y + pts[0].y };
+                end = { x: el.x + pts[pts.length - 1].x, y: el.y + pts[pts.length - 1].y };
+            } else {
+                start = { x: el.x, y: el.y };
+                end = { x: el.x + el.width, y: el.y + el.height };
+            }
+            let cp1, cp2;
+            if (el.controlPoints && el.controlPoints.length > 0) {
+                cp1 = el.controlPoints[0];
+                cp2 = el.controlPoints.length > 1 ? el.controlPoints[1] : cp1;
+            } else {
+                const w = el.width, h = el.height;
+                if (Math.abs(w) > Math.abs(h)) {
+                    cp1 = { x: start.x + w / 2, y: start.y };
+                    cp2 = { x: end.x - w / 2, y: end.y };
+                } else {
+                    cp1 = { x: start.x, y: start.y + h / 2 };
+                    cp2 = { x: end.x, y: end.y - h / 2 };
+                }
+            }
+            midX = cubicBezier(start.x, cp1.x, cp2.x, end.x, 0.5);
+            midY = cubicBezier(start.y, cp1.y, cp2.y, end.y, 0.5);
+        } else if (el.curveType === 'elbow' && pts.length >= 2) {
+            const isPolyline = !el.startBinding && !el.endBinding;
+            if (isPolyline) {
+                // Standalone polyline: center text at bounding box center
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                for (const p of pts) {
+                    const px = el.x + p.x, py = el.y + p.y;
+                    if (px < minX) minX = px;
+                    if (py < minY) minY = py;
+                    if (px > maxX) maxX = px;
+                    if (py > maxY) maxY = py;
+                }
+                midX = (minX + maxX) / 2;
+                midY = (minY + maxY) / 2;
+            } else {
+                // Connected elbow: walk segments to find the midpoint by path length
+                const segs: { x1: number; y1: number; x2: number; y2: number; len: number }[] = [];
+                let totalLen = 0;
+                for (let i = 0; i < pts.length - 1; i++) {
+                    const x1 = el.x + pts[i].x, y1 = el.y + pts[i].y;
+                    const x2 = el.x + pts[i + 1].x, y2 = el.y + pts[i + 1].y;
+                    const len = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+                    segs.push({ x1, y1, x2, y2, len });
+                    totalLen += len;
+                }
+                const halfLen = totalLen / 2;
+                let acc = 0;
+                midX = el.x + pts[0].x;
+                midY = el.y + pts[0].y;
+                for (const seg of segs) {
+                    if (acc + seg.len >= halfLen) {
+                        const t = (halfLen - acc) / seg.len;
+                        midX = seg.x1 + (seg.x2 - seg.x1) * t;
+                        midY = seg.y1 + (seg.y2 - seg.y1) * t;
+                        break;
+                    }
+                    acc += seg.len;
+                }
+            }
+        } else {
+            // Straight line
+            let start, end;
+            if (pts.length >= 2) {
+                start = { x: el.x + pts[0].x, y: el.y + pts[0].y };
+                end = { x: el.x + pts[pts.length - 1].x, y: el.y + pts[pts.length - 1].y };
+            } else {
+                start = { x: el.x, y: el.y };
+                end = { x: el.x + el.width, y: el.y + el.height };
+            }
+            midX = (start.x + end.x) / 2;
+            midY = (start.y + end.y) / 2;
+        }
+
+        // Draw text with background for readability
+        const fontSize = el.fontSize || 14;
+        const fontFamily = el.fontFamily === 'sans-serif' ? 'Inter, sans-serif' :
+            el.fontFamily === 'monospace' ? 'Source Code Pro, monospace' :
+                'Handlee, cursive';
+        ctx.save();
+        ctx.font = `${el.fontWeight || 'normal'} ${el.fontStyle || 'normal'} ${fontSize}px ${fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const lines = text.split('\n');
+        const lineHeight = fontSize * 1.3;
+        const totalHeight = lines.length * lineHeight;
+        const maxLineWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
+
+        // Background highlight
+        const padX = el.textHighlightPadding ?? 6;
+        const padY = Math.max(padX / 2, 3);
+        const radius = el.textHighlightRadius ?? 3;
+
+        if (el.textHighlightEnabled) {
+            const highlightColor = el.textHighlightColor || 'rgba(255, 255, 0, 0.4)';
+            ctx.fillStyle = RenderPipeline.adjustColor(highlightColor, isDarkMode);
+        } else {
+            // Default semi-transparent background for readability
+            ctx.fillStyle = isDarkMode ? 'rgba(30,30,30,0.85)' : 'rgba(255,255,255,0.85)';
+        }
+        ctx.beginPath();
+        const rx = midX - maxLineWidth / 2 - padX;
+        const ry = midY - totalHeight / 2 - padY;
+        const rw = maxLineWidth + padX * 2;
+        const rh = totalHeight + padY * 2;
+        ctx.moveTo(rx + radius, ry);
+        ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, radius);
+        ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, radius);
+        ctx.arcTo(rx, ry + rh, rx, ry, radius);
+        ctx.arcTo(rx, ry, rx + rw, ry, radius);
+        ctx.fill();
+
+        // Text color: use textColor if set, fall back to strokeColor
+        const textColorRaw = el.textColor || el.strokeColor || '#000000';
+        const color = RenderPipeline.adjustColor(textColorRaw, isDarkMode);
+        ctx.fillStyle = color;
+        const startY = midY - totalHeight / 2 + lineHeight / 2;
+        for (let i = 0; i < lines.length; i++) {
+            ctx.fillText(lines[i], midX, startY + i * lineHeight);
+        }
+        ctx.restore();
     }
 
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {

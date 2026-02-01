@@ -99,6 +99,7 @@ export class UmlStateRenderer extends ShapeRenderer {
     }
 
     private renderTexts(context: RenderContext, el: DrawingElement, layout: any) {
+        if (el.isEditing) return;
         const { ctx, isDarkMode } = context;
 
         // Name (Header)
