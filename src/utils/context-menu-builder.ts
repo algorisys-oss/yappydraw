@@ -53,12 +53,6 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
             if (firstEl) {
                 const hierarchyItems: MenuItem[] = [];
 
-                hierarchyItems.push({
-                    label: store.globalSettings.showQuickToolbar ? 'Hide Mindmap Toolbar' : 'Show Mindmap Toolbar',
-                    onClick: () => updateGlobalSettings({ showQuickToolbar: !store.globalSettings.showQuickToolbar })
-                });
-                hierarchyItems.push({ separator: true });
-
                 if (selectionCount === 1) {
                     hierarchyItems.push({ label: 'Add Child', onClick: () => addChildNode(firstId) });
                     if (firstEl.parentId) {
@@ -161,6 +155,14 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
                 }
             }
         }
+
+        // Show/Hide Shape Toolbar (root level)
+        if (items.length > 0) items.push({ separator: true });
+        items.push({
+            label: store.globalSettings.showQuickToolbar ? 'Hide Shape Toolbar' : 'Show Shape Toolbar',
+            onClick: () => updateGlobalSettings({ showQuickToolbar: !store.globalSettings.showQuickToolbar })
+        });
+
         return items;
     }
 
@@ -178,12 +180,6 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
         const firstEl = store.elements.find(e => e.id === firstId);
         if (firstEl) {
             const hierarchyItems: MenuItem[] = [];
-
-            hierarchyItems.push({
-                label: store.globalSettings.showQuickToolbar ? 'Hide Mindmap Toolbar' : 'Show Mindmap Toolbar',
-                onClick: () => updateGlobalSettings({ showQuickToolbar: !store.globalSettings.showQuickToolbar })
-            });
-            hierarchyItems.push({ separator: true });
 
             if (selectionCount === 1) {
                 hierarchyItems.push({ label: 'Add Child', onClick: () => addChildNode(firstId) });
@@ -542,6 +538,11 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
             {
                 label: 'Show Properties',
                 onClick: () => togglePropertyPanel(true)
+            },
+            { separator: true },
+            {
+                label: store.globalSettings.showQuickToolbar ? 'Hide Shape Toolbar' : 'Show Shape Toolbar',
+                onClick: () => updateGlobalSettings({ showQuickToolbar: !store.globalSettings.showQuickToolbar })
             }
         );
     } else {
