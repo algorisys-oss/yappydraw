@@ -25,6 +25,7 @@ const QuickToolbar = lazy(() => import('./components/quick-toolbar').then(m => (
 const SlideNavigator = lazy(() => import('./components/slide-navigator').then(m => ({ default: m.SlideNavigator })));
 const SlideControlToolbar = lazy(() => import('./components/slide-control-toolbar').then(m => ({ default: m.SlideControlToolbar })));
 const PresentationControls = lazy(() => import('./components/presentation-controls').then(m => ({ default: m.PresentationControls })));
+const CanvasToolbar = lazy(() => import('./components/canvas-toolbar').then(m => ({ default: m.CanvasToolbar })));
 import { WelcomeScreen } from './components/welcome-screen';
 import { features } from './config/features';
 
@@ -34,7 +35,7 @@ import Menu, {
 } from './components/menu';
 import StatusBar from './components/status-bar';
 import { initAPI } from './api';
-import { Settings } from 'lucide-solid';
+import { SlidersHorizontal } from 'lucide-solid';
 import { registerShapes } from './shapes/register-shapes';
 import { addSlide } from './store/app-store';
 
@@ -468,6 +469,7 @@ const App: Component = () => {
             <SlideNavigator />
           </Show>
         </Show>
+        <CanvasToolbar />
 
         {/* Panels hidden in Presentation Mode */}
         <Show when={store.appMode !== 'presentation'}>
@@ -489,20 +491,23 @@ const App: Component = () => {
               left: '12px',
               width: '36px',
               height: '36px',
+              padding: '0',
+              'box-sizing': 'border-box',
               'border-radius': '50%',
               border: 'none',
               background: 'var(--bg-panel, #ffffff)',
-              color: 'var(--text-secondary, #4b5563)',
+              color: 'var(--text-primary, #111827)',
               'box-shadow': '0 2px 8px rgba(0, 0, 0, 0.12)',
               cursor: 'pointer',
               display: 'flex',
               'align-items': 'center',
               'justify-content': 'center',
               'z-index': '1000',
-              transition: 'all 0.2s ease'
+              transition: 'all 0.2s ease',
+              overflow: 'visible'
             }}
           >
-            <Settings size={18} />
+            <SlidersHorizontal size={20} />
           </button>
           <button
             class="floating-settings-btn"

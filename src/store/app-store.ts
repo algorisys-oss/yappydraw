@@ -73,6 +73,7 @@ interface AppState {
     slideToolbarPosition: { x: number, y: number };
     showExportDialog: boolean;
     showUtilityToolbar: boolean;
+    showCanvasToolbar: boolean;
     selectedUmlType: 'umlClass' | 'umlInterface' | 'umlActor' | 'umlUseCase' | 'umlNote' | 'umlPackage' | 'umlComponent' | 'umlState' | 'umlLifeline' | 'umlFragment' | 'umlSignalSend' | 'umlSignalReceive' | 'umlProvidedInterface' | 'umlRequiredInterface';
 
     // Tool-specific styles persistence
@@ -196,6 +197,7 @@ const initialState: AppState = {
     slideToolbarPosition: { x: window.innerWidth / 2 - 150, y: window.innerHeight - 80 },
     showExportDialog: false,
     showUtilityToolbar: true,
+    showCanvasToolbar: true,
     pathEditState: {
         isActive: false,
         elementId: null,
@@ -1795,6 +1797,10 @@ export const setIsExportOpen = (open: boolean) => {
 
 export const toggleUtilityToolbar = (visible?: boolean) => {
     setStore('showUtilityToolbar', (v) => visible ?? !v);
+};
+
+export const toggleCanvasToolbar = (visible?: boolean) => {
+    setStore('showCanvasToolbar', (v) => visible ?? !v);
 };
 
 export const minimizePropertyPanel = (minimized?: boolean) => {

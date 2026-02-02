@@ -5,7 +5,7 @@ import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleMinimap, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, resetToNewDocument, saveActiveSlide, setIsExportOpen,
-    toggleMainToolbar, toggleSlideNavigator
+    toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar
 } from "../store/app-store";
 import {
     Menu as MenuIcon, FolderOpen, FilePlus, Trash2, Maximize,
@@ -510,6 +510,15 @@ const Menu: Component = () => {
                                             <span class="label">Slide Toolbar</span>
                                             <div class="menu-item-right">
                                                 <Show when={store.showSlideToolbar}><Check size={14} class="check-icon" /></Show>
+                                            </div>
+                                        </div>
+                                    </Show>
+                                    <Show when={store.docType === 'infinite'}>
+                                        <div class="menu-item" onClick={() => { toggleCanvasToolbar(); setIsMenuOpen(false); }}>
+                                            <Play size={16} />
+                                            <span class="label">Canvas Toolbar</span>
+                                            <div class="menu-item-right">
+                                                <Show when={store.showCanvasToolbar}><Check size={14} class="check-icon" /></Show>
                                             </div>
                                         </div>
                                     </Show>
