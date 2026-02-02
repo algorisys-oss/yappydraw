@@ -151,7 +151,8 @@ The script:
 2. Removes paths listed in `.ossignore` (server, docs, data, tests, scripts, internal config)
 3. Patches `package.json` — removes `express`, `cors`, server-related deps and scripts
 4. Patches `vite.config.ts` — removes the dev server proxy
-5. Force-pushes to the OSS remote's `main` branch
+5. Clones the existing OSS repo and commits on top (preserving history)
+6. Skips the push if nothing changed
 
 ### What Gets Published
 
@@ -169,6 +170,14 @@ The script:
 ### Configuration
 
 Edit `.ossignore` at the repo root to add or remove paths from the exclusion list.
+
+Custom commit message:
+
+```bash
+OSS_MESSAGE="feat: add table shape" OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
+```
+
+If `OSS_MESSAGE` is not set, defaults to `chore: sync from upstream YYYY-MM-DD`. The source commit SHA is always appended.
 
 Override the target branch:
 
