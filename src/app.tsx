@@ -30,7 +30,7 @@ import { WelcomeScreen } from './components/welcome-screen';
 import { features } from './config/features';
 
 import Menu, {
-  handleNew, handleSaveRequest, setIsDialogOpen, setShowHelp,
+  handleNew, handleSaveRequest, setShowHelp,
   isDialogOpen, isSaveOpen, isLoadExportOpen, showHelp,
   setIsLoadExportOpen, setLoadExportInitialTab
 } from './components/menu';
