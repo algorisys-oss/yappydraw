@@ -2,6 +2,83 @@
 
 **Yappy** is an infinite canvas drawing and diagramming application built with SolidJS. Create hand-drawn style diagrams, architecture sketches, mindmaps, wireframes, presentations, and whiteboard illustrations with 100+ shape types and a full-featured toolset.
 
+## How YappyDraw Is Developed
+
+YappyDraw is **vibe-architected** by **Rajesh Pillai**, with every major architectural decision, abstraction, and convention consciously designed and reviewed by an experienced engineer.
+
+This is **not** a prompt-generated demo or a throwaway experiment.
+
+The first working version was built over **~100 focused engineering hours across ~15 days**, with continuous iteration, refactoring, and manual review of *every* critical code path. While AI was used as an accelerator, **all structure, boundaries, and correctness decisions were human-driven**.
+
+---
+
+### Architecture First, Code Second
+
+YappyDraw was approached as a **real software system**, not a canvas toy.
+
+Key architectural goals included:
+
+- Clean separation between rendering, interaction, state, tools, and persistence
+- Predictable and debuggable data flows (no hidden magic)
+- Long-term extensibility for connectors, layers, API-driven drawing, and DSLs
+- Performance-aware design suitable for large canvases and complex drawings
+- Readable code that a human can reason about months later
+
+Every module, folder structure, naming convention, and pattern was **intentionally chosen**, not auto-accepted.
+
+---
+
+### AI as a Tool, Not the Architect
+
+This project is also a deliberate experiment in evaluating how effective AI-assisted coding can be **when guided by an experienced architect**.
+
+AI was used to:
+
+- Explore implementation options
+- Speed up boilerplate and repetitive logic
+- Validate ideas and generate alternatives
+
+AI was *not* allowed to:
+
+- Define system boundaries
+- Choose core patterns
+- Decide state ownership or data models
+- Introduce clever abstractions without justification
+
+All generated code was **reviewed, rewritten, simplified, or rejected** where necessary.
+
+> The architecture is human.  
+> AI is a power tool, not the brain.
+
+---
+
+### Complexity Hidden Behind Simplicity
+
+What appears visually simple in YappyDraw is backed by:
+
+- Non-trivial canvas math and coordinate transformations
+- Interaction systems that balance responsiveness with correctness
+- Careful state management to avoid redraw storms and lag
+- Forward-compatible design for API-based drawing and automation
+
+The goal was **quiet complexity** — software that feels simple *because* the hard thinking is already done.
+
+---
+
+### Open Source, With Standards
+
+YappyDraw is currently in testing and review by the **Open Source Team at Algorisys**.
+
+The intent is not just to ship features, but to demonstrate how **modern, AI-assisted software should be built**:
+
+- With ownership
+- With taste
+- With architectural discipline
+- With respect for future maintainers
+
+This project stands as proof that **beautiful, complex software still requires experienced engineers** — AI simply helps them move faster, not think for them.
+
+
 ## Features
 
 ### Drawing & Shape Tools
