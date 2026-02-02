@@ -104,10 +104,11 @@ const ScrollBackButton: Component<ScrollBackButtonProps> = (props) => {
         <Show when={showScrollBack()}>
             <div style={{
                 position: 'fixed',
-                bottom: '30px',
+                bottom: store.appMode === 'presentation' && store.docType === 'infinite' && store.showCanvasToolbar ? '100px' : '30px',
                 left: '50%',
                 transform: 'translateX(-50%)',
-                "z-index": 100
+                "z-index": 100,
+                transition: 'bottom 0.3s ease'
             }}>
                 <button
                     onClick={handleScrollBack}

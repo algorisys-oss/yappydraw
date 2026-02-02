@@ -17,6 +17,7 @@ export interface ElementOverlayOptions {
     elements: DrawingElement[];
     selectedTool: string;
     hoveredConnector: { elementId: string; handle: string } | null;
+    appMode?: string;
 }
 
 /**
@@ -29,7 +30,7 @@ export function renderElementOverlays(
     renderedEl: DrawingElement,
     opts: ElementOverlayOptions
 ): void {
-    const { scale, isSelected, selectionLength, isDarkMode, elements, selectedTool, hoveredConnector } = opts;
+    const { scale, isSelected, selectionLength, isDarkMode, elements, selectedTool, hoveredConnector, appMode } = opts;
     const padding = 2 / scale;
 
     // --- Selection highlight & Handles ---
@@ -163,13 +164,18 @@ export function renderElementOverlays(
             }
         }
 
-        // Mindmap Toggle Handle (+) / (-)
+        ctx.restore();
+    }
+
+    // --- Mindmap Toggle Handle (+) / (-) — visible when selected OR in presentation mode ---
+    if (isSelected || appMode === 'presentation') {
         const hasChildren = elements.some(e => e.parentId === el.id);
         if (hasChildren && el.type !== 'line' && el.type !== 'arrow') {
             const toggleSize = 14 / scale;
             const centerX = el.x + el.width + 15 / scale;
             const centerY = el.y + el.height / 2;
 
+            ctx.save();
             ctx.beginPath();
             ctx.arc(centerX, centerY, toggleSize / 2, 0, Math.PI * 2);
             ctx.fillStyle = el.isCollapsed ? '#10b981' : (isDarkMode ? '#333' : '#fff');
@@ -191,8 +197,8 @@ export function renderElementOverlays(
                 ctx.lineTo(centerX, centerY + toggleSize / 4);
             }
             ctx.stroke();
+            ctx.restore();
         }
-        ctx.restore();
     }
 
     // --- Visual Indicator for Collapsed Nodes (Subtle glow) ---

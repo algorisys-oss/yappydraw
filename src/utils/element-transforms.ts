@@ -48,22 +48,27 @@ export const changeElementType = (elementId: string, newType: ElementType, pushH
         if (newType === 'bezier' || newType === 'organicBranch') {
             updates.curveType = 'bezier'; // Force curve rendering
 
-            // Need control points
-            if (!element.controlPoints || element.controlPoints.length !== 2) {
-                // ... (existing control point logic) ...
-                const startX = element.x;
-                const startY = element.y;
-                const endX = element.x + element.width;
-                const endY = element.y + element.height;
+            const startX = element.x;
+            const startY = element.y;
+            const endX = element.x + element.width;
+            const endY = element.y + element.height;
 
-                // Simple S-curve: CP1 = Start + (dx/2, 0), CP2 = End - (dx/2, 0)
+            // OrganicBranch requires clean start/end points and fresh control points
+            if (newType === 'organicBranch') {
+                updates.points = [0, 0, element.width, element.height];
+                const dx = endX - startX;
+                updates.controlPoints = [
+                    { x: startX + dx * 0.5, y: startY },
+                    { x: endX - dx * 0.5, y: endY }
+                ];
+            } else if (!element.controlPoints || element.controlPoints.length !== 2) {
+                // Bezier: generate control points only if missing
                 const dx = endX - startX;
                 const dy = endY - startY;
-
-                const cp1 = { x: startX + dx * 0.25, y: startY + dy * 0.1 };
-                const cp2 = { x: endX - dx * 0.25, y: endY - dy * 0.1 };
-
-                updates.controlPoints = [cp1, cp2];
+                updates.controlPoints = [
+                    { x: startX + dx * 0.25, y: startY + dy * 0.1 },
+                    { x: endX - dx * 0.25, y: endY - dy * 0.1 }
+                ];
             }
         } else {
             // Straight line/arrow

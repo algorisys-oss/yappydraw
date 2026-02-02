@@ -8,8 +8,8 @@ export const isElementHiddenByHierarchy = (
     elements: readonly DrawingElement[],
     elementMap?: Map<string, DrawingElement>
 ): boolean => {
-    // If it's a bound line/arrow, hide it if its target node is hidden
-    if ((el.type === 'line' || el.type === 'arrow') && el.endBinding) {
+    // If it's a bound connector, hide it if its target node is hidden
+    if ((el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') && el.endBinding) {
         const targetId = el.endBinding.elementId;
         const target = elementMap ? elementMap.get(targetId) : elements.find(e => e.id === targetId);
         if (target && isElementHiddenByHierarchy(target, elements, elementMap)) return true;

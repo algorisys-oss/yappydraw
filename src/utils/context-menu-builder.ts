@@ -14,7 +14,7 @@ import {
     setViewState, setShowCanvasProperties, deleteElements,
     togglePropertyPanel, toggleCollapse, setParent, clearParent,
     addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling,
-    zoomToFit, zoomToFitSlide
+    zoomToFit, zoomToFitSlide, updateGlobalSettings
 } from '../store/app-store';
 import {
     copyToClipboard, cutToClipboard, pasteFromClipboard,
@@ -35,15 +35,130 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
     const hasSelection = selectionCount > 0;
     const items: MenuItem[] = [];
 
-    // In presentation mode, only show "Open Link" if element has one
+    // In presentation mode, show interactive menu: Open Link, Hierarchy, Transforms
     if (store.appMode === 'presentation') {
-        if (selectionCount === 1) {
-            const selectedEl = store.elements.find(e => e.id === store.selection[0]);
-            if (selectedEl?.link) {
+        if (hasSelection) {
+            const firstId = store.selection[0];
+            const firstEl = store.elements.find(e => e.id === firstId);
+
+            // Open Link (single selection only)
+            if (selectionCount === 1 && firstEl?.link) {
                 items.push({
                     label: 'Open Link',
-                    onClick: () => window.open(selectedEl.link!, '_blank', 'noopener')
+                    onClick: () => window.open(firstEl.link!, '_blank', 'noopener')
                 });
+            }
+
+            // Hierarchy submenu
+            if (firstEl) {
+                const hierarchyItems: MenuItem[] = [];
+
+                hierarchyItems.push({
+                    label: store.globalSettings.showQuickToolbar ? 'Hide Mindmap Toolbar' : 'Show Mindmap Toolbar',
+                    onClick: () => updateGlobalSettings({ showQuickToolbar: !store.globalSettings.showQuickToolbar })
+                });
+                hierarchyItems.push({ separator: true });
+
+                if (selectionCount === 1) {
+                    hierarchyItems.push({ label: 'Add Child', onClick: () => addChildNode(firstId) });
+                    if (firstEl.parentId) {
+                        hierarchyItems.push({ label: 'Add Sibling', onClick: () => addSiblingNode(firstId) });
+                    }
+                    hierarchyItems.push({ separator: true });
+                }
+
+                if (firstEl.parentId) {
+                    hierarchyItems.push({ label: 'Clear Parent', onClick: () => clearParent(firstId) });
+                }
+
+                const hasChildren = store.elements.some(e => e.parentId === firstId);
+                if (hasChildren) {
+                    hierarchyItems.push({
+                        label: firstEl.isCollapsed ? 'Expand Subtree' : 'Collapse Subtree',
+                        onClick: () => toggleCollapse(firstId)
+                    });
+                }
+
+                if (selectionCount === 2) {
+                    const childId = store.selection[0];
+                    const parentId = store.selection[1];
+                    hierarchyItems.push({
+                        label: 'Set as Child of Selected',
+                        onClick: () => setParent(childId, parentId)
+                    });
+                }
+
+                const autoLayoutItems: MenuItem[] = [
+                    { label: 'Horizontal (Right)', icon: '➡️', onClick: () => reorderMindmap(firstId, 'horizontal-right') },
+                    { label: 'Horizontal (Left)', icon: '⬅️', onClick: () => reorderMindmap(firstId, 'horizontal-left') },
+                    { label: 'Vertical (Down)', icon: '⬇️', onClick: () => reorderMindmap(firstId, 'vertical-down') },
+                    { label: 'Vertical (Up)', icon: '⬆️', onClick: () => reorderMindmap(firstId, 'vertical-up') },
+                    { label: 'Radial (Neuron)', icon: '🕸️', onClick: () => reorderMindmap(firstId, 'radial') },
+                ];
+                hierarchyItems.push({ separator: true });
+                hierarchyItems.push({ label: 'Auto Layout', submenu: autoLayoutItems, icon: '🪄' });
+                hierarchyItems.push({ label: 'Auto Style Branch', icon: '🎨', onClick: () => applyMindmapStyling(firstId) });
+
+                if (hierarchyItems.length > 0) {
+                    if (items.length > 0) items.push({ separator: true });
+                    items.push({ label: 'Hierarchy', submenu: hierarchyItems });
+                }
+            }
+
+            // Transform options
+            const allSelectedElements = store.selection.map(id => store.elements.find(e => e.id === id)).filter(Boolean) as DrawingElement[];
+            const isPolylineShapeEl = (el: DrawingElement) =>
+                el.type === 'line' && el.curveType === 'elbow' && !el.startBinding && !el.endBinding;
+
+            const shapesInSelection = allSelectedElements.filter(el => {
+                if (isPolylineShapeEl(el)) return true;
+                const type = el.type;
+                return type !== 'line' && type !== 'arrow' && type !== 'bezier' && type !== 'organicBranch' && type !== 'text' && type !== 'image';
+            });
+
+            const connectorsInSelection = allSelectedElements.filter(el => {
+                if (isPolylineShapeEl(el)) return false;
+                const type = el.type;
+                return type === 'line' || type === 'arrow' || type === 'bezier' || type === 'organicBranch';
+            });
+
+            if (shapesInSelection.length > 0) {
+                const firstShapeEl = shapesInSelection[0];
+                const transformOptions = getTransformOptions(firstShapeEl.type, isPolylineShapeEl(firstShapeEl));
+                if (transformOptions.length > 0) {
+                    items.push({
+                        label: shapesInSelection.length > 1 ? `Transform ${shapesInSelection.length} Shapes` : 'Transform Shape',
+                        submenu: transformOptions.map(t => ({
+                            icon: getShapeIcon(t),
+                            tooltip: getShapeTooltip(t),
+                            onClick: () => {
+                                pushToHistory();
+                                shapesInSelection.forEach(el => changeElementType(el.id, t, false));
+                                requestAnimationFrame(redrawFn);
+                            }
+                        })),
+                        gridColumns: 3
+                    });
+                }
+            }
+
+            if (connectorsInSelection.length > 0) {
+                const transformOptions = getTransformOptions(connectorsInSelection[0].type);
+                if (transformOptions.length > 0) {
+                    items.push({
+                        label: connectorsInSelection.length > 1 ? `Transform ${connectorsInSelection.length} Connectors` : 'Transform Connector',
+                        submenu: transformOptions.map(t => ({
+                            icon: getShapeIcon(t),
+                            tooltip: getShapeTooltip(t),
+                            onClick: () => {
+                                pushToHistory();
+                                connectorsInSelection.forEach(el => changeElementType(el.id, t, false));
+                                requestAnimationFrame(redrawFn);
+                            }
+                        })),
+                        gridColumns: 3
+                    });
+                }
             }
         }
         return items;
@@ -63,6 +178,12 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
         const firstEl = store.elements.find(e => e.id === firstId);
         if (firstEl) {
             const hierarchyItems: MenuItem[] = [];
+
+            hierarchyItems.push({
+                label: store.globalSettings.showQuickToolbar ? 'Hide Mindmap Toolbar' : 'Show Mindmap Toolbar',
+                onClick: () => updateGlobalSettings({ showQuickToolbar: !store.globalSettings.showQuickToolbar })
+            });
+            hierarchyItems.push({ separator: true });
 
             if (selectionCount === 1) {
                 hierarchyItems.push({ label: 'Add Child', onClick: () => addChildNode(firstId) });

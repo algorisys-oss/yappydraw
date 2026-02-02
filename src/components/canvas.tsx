@@ -232,6 +232,7 @@ const Canvas: Component = () => {
             hoveredConnector: pState.hoveredConnector,
             editingId: editingId(),
             canInteractWithElement,
+            appMode: store.appMode,
         });
 
         // 6. Overlays

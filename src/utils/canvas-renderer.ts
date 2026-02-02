@@ -46,6 +46,7 @@ export interface RenderElementsParams {
     hoveredConnector: { elementId: string; handle: string } | null;
     editingId: string | null;
     canInteractWithElement: (el: DrawingElement) => boolean;
+    appMode?: string;
 }
 
 export interface SelectionOverlayParams {
@@ -504,7 +505,7 @@ export function renderLayersAndElements(
     const {
         elements, layers, slides, docType, activeSlideIndex,
         selection, selectedTool, animatedStates, viewportBounds: vp,
-        scale, isDarkMode, currentDrawingId, hoveredConnector, editingId
+        scale, isDarkMode, currentDrawingId, hoveredConnector, editingId, appMode
     } = params;
 
     const cachedRc = createCachedRc(rc);
@@ -542,7 +543,7 @@ export function renderLayersAndElements(
             if (isElementHiddenByHierarchy(el, elements, elementMap)) return false;
 
             // Hide connectors if their bound elements are hidden
-            if (el.type === 'line' || el.type === 'arrow' || el.type === 'bezier') {
+            if (el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') {
                 if (el.startBinding) {
                     const startEl = elementMap.get(el.startBinding.elementId);
                     if (startEl && isElementHiddenByHierarchy(startEl, elements, elementMap)) return false;
@@ -639,7 +640,8 @@ export function renderLayersAndElements(
                 isDarkMode,
                 elements,
                 selectedTool,
-                hoveredConnector
+                hoveredConnector,
+                appMode
             });
         });
     });

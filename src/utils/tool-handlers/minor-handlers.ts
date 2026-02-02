@@ -7,8 +7,9 @@
 import type { DrawingElement } from '../../types';
 import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
-import { store, setViewState, addElement, updateElement, setStore, deleteElements, advancePresentation, isLayerVisible } from '../../store/app-store';
+import { store, setViewState, addElement, updateElement, setStore, deleteElements, advancePresentation, isLayerVisible, toggleCollapse } from '../../store/app-store';
 import { hitTestElement } from '../hit-testing';
+import { getHandleAtPosition } from '../handle-detection';
 import { generateId } from '../id-generator';
 
 // ─── Presentation Mode ──────────────────────────────────────────────
@@ -20,11 +21,38 @@ import { generateId } from '../id-generator';
 export function presentationOnDown(
     e: PointerEvent,
     pState: PointerState,
-    _helpers: PointerHelpers
+    helpers: PointerHelpers
 ): boolean {
     if (store.appMode !== 'presentation') return false;
 
+    const { x, y } = helpers.getWorldCoordinates(e.clientX, e.clientY);
+
+    // Allow mindmap toggle clicks in presentation mode
+    const hitHandle = getHandleAtPosition(x, y, store.elements, store.selection, store.viewState.scale);
+    if (hitHandle && hitHandle.handle === 'mindmap-toggle') {
+        toggleCollapse(hitHandle.id);
+        return true;
+    }
+
     const isNavTool = store.selectedTool === 'selection' || store.selectedTool === 'pan';
+
+    // Allow element interaction (select & move) in presentation mode
+    if (isNavTool && e.button === 0) {
+        const threshold = 5 / store.viewState.scale;
+        const elementMap = new Map<string, DrawingElement>();
+        for (const el of store.elements) elementMap.set(el.id, el);
+        for (let i = store.elements.length - 1; i >= 0; i--) {
+            const el = store.elements[i];
+            if (hitTestElement(helpers.applyMasterProjection(el), x, y, threshold, store.elements, elementMap)) {
+                // Element hit — fall through to selectionOnDown for select/move
+                return false;
+            }
+        }
+        // Clicked empty space — deselect if anything is selected
+        if (store.selection.length > 0) {
+            setStore('selection', []);
+        }
+    }
 
     if (store.docType === 'slides') {
         if (isNavTool) {
@@ -61,6 +89,10 @@ export function presentationOnMove(
     if (store.appMode !== 'presentation') return false;
 
     const isNavTool = store.selectedTool === 'selection' || store.selectedTool === 'pan';
+
+    // If elements are selected and being dragged, let selectionOnMove handle it
+    if (isNavTool && store.selection.length > 0) return false;
+
     if (store.docType === 'slides' && isNavTool) return true;
 
     if (store.docType === 'slides') {
@@ -88,6 +120,10 @@ export function presentationOnUp(
     if (store.appMode !== 'presentation') return false;
 
     const isNavTool = store.selectedTool === 'selection' || store.selectedTool === 'pan';
+
+    // If elements are selected, let selectionOnUp handle it
+    if (isNavTool && store.selection.length > 0) return false;
+
     if (store.docType === 'slides' && isNavTool) return true;
 
     if (store.docType !== 'slides' && isNavTool) {

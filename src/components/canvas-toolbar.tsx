@@ -1,5 +1,5 @@
 import { type Component, Show, createSignal, onMount, onCleanup } from 'solid-js';
-import { store, togglePresentationMode, setSelectedTool, toggleCanvasToolbar } from '../store/app-store';
+import { store, togglePresentationMode, setSelectedTool } from '../store/app-store';
 import { MousePointer2, Zap, Highlighter, Brush, X } from 'lucide-solid';
 
 export const CanvasToolbar: Component = () => {
