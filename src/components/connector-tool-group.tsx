@@ -8,8 +8,8 @@ import "./connector-tool-group.css";
 export type ConnectorType = 'arrow' | 'line' | 'bezier' | 'polyline';
 
 const connectorTools: { type: ConnectorType; icon: Component<{ size?: number }>; label: string }[] = [
-    { type: 'arrow', icon: MoveUpRight, label: 'Arrow (A or 5)' },
     { type: 'line', icon: Minus, label: 'Line (L or 4)' },
+    { type: 'arrow', icon: MoveUpRight, label: 'Arrow (A or 5)' },
     { type: 'bezier', icon: Spline, label: 'Bezier Curve (B or 0)' },
     { type: 'polyline', icon: Waypoints, label: 'Polyline (click to place points)' },
 ];

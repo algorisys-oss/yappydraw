@@ -135,5 +135,9 @@ const familyConfigs: Record<ElementFamily, QuickPropertyDef[]> = {
 export function getQuickPropertiesForType(type: ElementType): QuickPropertyDef[] {
     const family = getElementFamily(type);
     if (!family) return [];
-    return familyConfigs[family];
+    const props = familyConfigs[family];
+    if (type === 'table') {
+        return props.filter(p => p.key !== 'backgroundColor');
+    }
+    return props;
 }
