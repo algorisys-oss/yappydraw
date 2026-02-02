@@ -159,7 +159,97 @@ const ThoughtBubbleIcon: Component<{ size?: number; color?: string }> = (props) 
     </svg>
 );
 
+// Custom SVG Icons for People & Expressions (merged from PeopleToolGroup)
+const StickFigureIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="4" r="3" />
+        <line x1="12" y1="7" x2="12" y2="15" />
+        <line x1="5" y1="10" x2="19" y2="10" />
+        <line x1="8" y1="22" x2="12" y2="15" />
+        <line x1="12" y1="15" x2="16" y2="22" />
+    </svg>
+);
+
+const SittingPersonIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="4" r="3" />
+        <line x1="12" y1="7" x2="12" y2="14" />
+        <line x1="6" y1="10" x2="18" y2="10" />
+        <line x1="12" y1="14" x2="18" y2="14" />
+        <line x1="18" y1="14" x2="18" y2="22" />
+    </svg>
+);
+
+const PresentingPersonIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="8" cy="4" r="3" />
+        <line x1="8" y1="7" x2="8" y2="15" />
+        <line x1="8" y1="9" x2="3" y2="14" />
+        <line x1="8" y1="9" x2="18" y2="3" />
+        <line x1="5" y1="22" x2="8" y2="15" />
+        <line x1="8" y1="15" x2="11" y2="22" />
+        <rect x="14" y="1" width="9" height="11" rx="1" />
+    </svg>
+);
+
+const HandPointRightIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 2,10 L 2,16 Q 2,18 4,18 L 8,18 L 8,16" />
+        <path d="M 8,16 Q 6,17 6,15 Q 6,13 8,14" />
+        <path d="M 8,14 Q 6,14.5 6,12.5 Q 6,11 8,11.5" />
+        <path d="M 8,11.5 L 8,9 Q 8,7 10,7 L 20,7 Q 22,7 22,9 L 22,11 Q 22,13 20,13 L 10,13 L 8,13" />
+        <path d="M 6,10 L 4,8 Q 3,6 5,5 Q 7,5 7,7 L 8,9" />
+    </svg>
+);
+
+const ThumbsUpIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 10,12 L 10,4 Q 10,2 12,2 Q 14,2 14,4 L 14,12" />
+        <path d="M 7,12 L 19,12 Q 20,12 20,13 L 20,21 Q 20,22 19,22 L 7,22 Q 6,22 6,21 L 6,13 Q 6,12 7,12 Z" />
+        <line x1="10" y1="15" x2="18" y2="15" />
+        <line x1="10" y1="18" x2="18" y2="18" />
+    </svg>
+);
+
+const FaceHappyIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="9" cy="10" r="1" fill="currentColor" />
+        <circle cx="15" cy="10" r="1" fill="currentColor" />
+        <path d="M 8,15 Q 12,19 16,15" />
+    </svg>
+);
+
+const FaceSadIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="9" cy="10" r="1" fill="currentColor" />
+        <circle cx="15" cy="10" r="1" fill="currentColor" />
+        <path d="M 8,18 Q 12,14 16,18" />
+    </svg>
+);
+
+const FaceConfusedIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="9" cy="10" r="1" fill="currentColor" />
+        <circle cx="15" cy="10" r="1" fill="currentColor" />
+        <line x1="14" y1="8" x2="16" y2="7" />
+        <path d="M 8,16 Q 10,15 12,16 Q 14,17 16,16" />
+    </svg>
+);
+
 const sketchnoteTools: { type: ElementType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
+    // People & Expressions
+    { type: 'stickFigure', icon: StickFigureIcon, label: 'Stick Figure (Person)' },
+    { type: 'sittingPerson', icon: SittingPersonIcon, label: 'Sitting Person' },
+    { type: 'presentingPerson', icon: PresentingPersonIcon, label: 'Presenting Person' },
+    { type: 'handPointRight', icon: HandPointRightIcon, label: 'Pointing Hand (Right)' },
+    { type: 'thumbsUp', icon: ThumbsUpIcon, label: 'Thumbs Up (Approval)' },
+    { type: 'faceHappy', icon: FaceHappyIcon, label: 'Happy Face (Positive)' },
+    { type: 'faceSad', icon: FaceSadIcon, label: 'Sad Face (Negative)' },
+    { type: 'faceConfused', icon: FaceConfusedIcon, label: 'Confused Face (Question)' },
+    // Sketchnote Essentials
     { type: 'starPerson', icon: StarPersonIcon, label: 'Star Person (Character)' },
     { type: 'lightbulb', icon: LightbulbIcon, label: 'Lightbulb (Idea)' },
     { type: 'signpost', icon: SignpostIcon, label: 'Signpost (Direction)' },
@@ -199,6 +289,9 @@ const SketchnoteToolGroup: Component = () => {
     });
 
     const getActiveTool = () => {
+        // Prefer the currently active tool's icon when it's in this group
+        const fromActiveTool = sketchnoteTools.find(t => t.type === store.selectedTool);
+        if (fromActiveTool) return fromActiveTool;
         const found = sketchnoteTools.find(t => t.type === store.selectedSketchnoteType);
         return found || sketchnoteTools[0];
     };

@@ -3,27 +3,67 @@ import { Portal } from "solid-js/web";
 import { store, setSelectedTool, setSelectedShapeType, setStore } from "../store/app-store";
 import type { ElementType } from "../types";
 import {
-    Triangle, Hexagon, Octagon, Square, Star, Cloud, Heart, X, Check,
+    Square, Circle, Diamond,
+    Triangle, Hexagon, Octagon, Star, Cloud, Heart, X, Check,
     ArrowLeft, ArrowRight, ArrowUp, ArrowDown, ChevronDown,
     Pill, StickyNote, MessageSquare, MessageCircle, Zap, Bookmark, ChevronLeft, ChevronRight,
     Database, FileText, Columns, Layers, Pentagon
 } from "lucide-solid";
 import "./pen-tool-group.css"; // Reuse the same CSS
 
-// Shape tools to group
+// Custom SVG icons for geometric shapes (from former MathToolGroup)
+const TrapezoidIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg
+        width={props.size || 20}
+        height={props.size || 20}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M 4,18 L 8,6 L 16,6 L 20,18 Z" />
+    </svg>
+);
+
+const RightTriangleIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg
+        width={props.size || 20}
+        height={props.size || 20}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M 6,6 L 6,18 L 18,18 Z" />
+    </svg>
+);
+
+const SeptagonIcon: Component<{ size?: number; color?: string }> = (props) => (
+    <svg
+        width={props.size || 20}
+        height={props.size || 20}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M 12,2 L 19,5 L 22,12 L 19,19 L 12,22 L 5,19 L 2,12 L 5,5 Z" />
+    </svg>
+);
+
+// Unified shape tools: basic shapes, geometric, specialized
 const shapeTools: { type: ElementType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
-    { type: 'database', icon: Database, label: 'Database' },
-    { type: 'document', icon: FileText, label: 'Document' },
-    { type: 'predefinedProcess', icon: Columns, label: 'Predefined Process' },
-    { type: 'internalStorage', icon: Layers, label: 'Internal Storage' },
-    { type: 'capsule', icon: Pill, label: 'Capsule (Node)' },
-    { type: 'stickyNote', icon: StickyNote, label: 'Sticky Note' },
-    { type: 'callout', icon: MessageSquare, label: 'Callout (Thought)' },
-    { type: 'speechBubble', icon: MessageCircle, label: 'Speech Bubble' },
-    { type: 'burst', icon: Zap, label: 'Burst (Impact)' },
-    { type: 'ribbon', icon: Bookmark, label: 'Ribbon (Title)' },
-    { type: 'bracketLeft', icon: ChevronLeft, label: 'Left Bracket' },
-    { type: 'bracketRight', icon: ChevronRight, label: 'Right Bracket' },
+    // Basic shapes (formerly standalone toolbar buttons)
+    { type: 'rectangle', icon: Square, label: 'Rectangle (R or 2)' },
+    { type: 'circle', icon: Circle, label: 'Circle (O or 3)' },
+    { type: 'diamond', icon: Diamond, label: 'Diamond (D)' },
+    // Geometric shapes
     { type: 'triangle', icon: Triangle, label: 'Triangle' },
     { type: 'hexagon', icon: Hexagon, label: 'Hexagon' },
     { type: 'octagon', icon: Octagon, label: 'Octagon' },
@@ -38,6 +78,24 @@ const shapeTools: { type: ElementType; icon: Component<{ size?: number; color?: 
     { type: 'arrowRight', icon: ArrowRight, label: 'Arrow Right' },
     { type: 'arrowUp', icon: ArrowUp, label: 'Arrow Up' },
     { type: 'arrowDown', icon: ArrowDown, label: 'Arrow Down' },
+    // Math/geometry shapes (formerly MathToolGroup)
+    { type: 'trapezoid', icon: TrapezoidIcon, label: 'Trapezoid' },
+    { type: 'rightTriangle', icon: RightTriangleIcon, label: 'Right-Angle Triangle' },
+    { type: 'pentagon', icon: Pentagon, label: 'Pentagon' },
+    { type: 'septagon', icon: SeptagonIcon, label: 'Septagon (Heptagon)' },
+    // Specialized shapes
+    { type: 'database', icon: Database, label: 'Database' },
+    { type: 'document', icon: FileText, label: 'Document' },
+    { type: 'predefinedProcess', icon: Columns, label: 'Predefined Process' },
+    { type: 'internalStorage', icon: Layers, label: 'Internal Storage' },
+    { type: 'capsule', icon: Pill, label: 'Capsule (Node)' },
+    { type: 'stickyNote', icon: StickyNote, label: 'Sticky Note' },
+    { type: 'callout', icon: MessageSquare, label: 'Callout (Thought)' },
+    { type: 'speechBubble', icon: MessageCircle, label: 'Speech Bubble' },
+    { type: 'burst', icon: Zap, label: 'Burst (Impact)' },
+    { type: 'ribbon', icon: Bookmark, label: 'Ribbon (Title)' },
+    { type: 'bracketLeft', icon: ChevronLeft, label: 'Left Bracket' },
+    { type: 'bracketRight', icon: ChevronRight, label: 'Right Bracket' },
 ];
 
 const ShapeToolGroup: Component = () => {
@@ -57,14 +115,17 @@ const ShapeToolGroup: Component = () => {
         }
     });
 
-    // Use selectedShapeType from store instead of checking selectedTool
     const getActiveShapeTool = () => {
+        // Prefer the currently active tool's icon when it's a shape in this group
+        const fromActiveTool = shapeTools.find(t => t.type === store.selectedTool);
+        if (fromActiveTool) return fromActiveTool;
+        // Otherwise show the last remembered shape type
         const found = shapeTools.find(t => t.type === store.selectedShapeType);
-        return found || shapeTools[0]; // Default to triangle
+        return found || shapeTools[0];
     };
 
     const handleToolClick = (type: ElementType) => {
-        setSelectedShapeType(type as any); // Update the stored shape type
+        setSelectedShapeType(type as any);
         setSelectedTool(type);
         setIsOpen(false);
     };

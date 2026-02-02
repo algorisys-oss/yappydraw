@@ -47,11 +47,9 @@ interface AppState {
     showCommandPalette: boolean;
     selectedPenType: 'fineliner' | 'inkbrush' | 'marker';
     selectedConnectorType: 'arrow' | 'line' | 'bezier' | 'polyline';
-    selectedShapeType: 'triangle' | 'hexagon' | 'octagon' | 'parallelogram' | 'star' | 'cloud' | 'heart' | 'cross' | 'checkmark' | 'arrowLeft' | 'arrowRight' | 'arrowUp' | 'arrowDown' | 'capsule' | 'stickyNote' | 'callout' | 'burst' | 'speechBubble' | 'ribbon' | 'bracketLeft' | 'bracketRight' | 'database' | 'document' | 'predefinedProcess' | 'internalStorage';
+    selectedShapeType: 'rectangle' | 'circle' | 'diamond' | 'triangle' | 'hexagon' | 'octagon' | 'parallelogram' | 'star' | 'cloud' | 'heart' | 'cross' | 'checkmark' | 'arrowLeft' | 'arrowRight' | 'arrowUp' | 'arrowDown' | 'capsule' | 'stickyNote' | 'callout' | 'burst' | 'speechBubble' | 'ribbon' | 'bracketLeft' | 'bracketRight' | 'database' | 'document' | 'predefinedProcess' | 'internalStorage' | 'trapezoid' | 'rightTriangle' | 'pentagon' | 'septagon' | 'polygon';
     selectedInfraType: 'server' | 'loadBalancer' | 'firewall' | 'user' | 'messageQueue' | 'lambda' | 'router' | 'browser';
-    selectedMathType: 'trapezoid' | 'rightTriangle' | 'pentagon' | 'septagon';
-    selectedSketchnoteType: 'starPerson' | 'scroll' | 'wavyDivider' | 'doubleBanner' | 'trophy' | 'clock' | 'gear' | 'target' | 'rocket' | 'flag' | 'key' | 'magnifyingGlass' | 'book' | 'megaphone' | 'eye' | 'thoughtBubble';
-    selectedPeopleType: 'stickFigure' | 'sittingPerson' | 'presentingPerson' | 'handPointRight' | 'thumbsUp' | 'faceHappy' | 'faceSad' | 'faceConfused';
+    selectedSketchnoteType: 'starPerson' | 'scroll' | 'wavyDivider' | 'doubleBanner' | 'trophy' | 'clock' | 'gear' | 'target' | 'rocket' | 'flag' | 'key' | 'magnifyingGlass' | 'book' | 'megaphone' | 'eye' | 'thoughtBubble' | 'stickFigure' | 'sittingPerson' | 'presentingPerson' | 'handPointRight' | 'thumbsUp' | 'faceHappy' | 'faceSad' | 'faceConfused';
     selectedStatusType: 'checkbox' | 'checkboxChecked' | 'numberedBadge' | 'questionMark' | 'exclamationMark' | 'tag' | 'pin' | 'stamp';
     selectedCloudInfraType: 'kubernetes' | 'container' | 'apiGateway' | 'cdn' | 'storageBlob' | 'eventBus' | 'microservice' | 'shield';
     selectedDataMetricsType: 'barChart' | 'pieChart' | 'trendUp' | 'trendDown' | 'funnel' | 'gauge' | 'table';
@@ -176,11 +174,9 @@ const initialState: AppState = {
     showCommandPalette: false,
     selectedPenType: 'fineliner',
     selectedConnectorType: 'arrow',
-    selectedShapeType: 'triangle',
+    selectedShapeType: 'rectangle',
     selectedInfraType: 'server',
-    selectedMathType: 'trapezoid',
     selectedSketchnoteType: 'starPerson',
-    selectedPeopleType: 'stickFigure',
     selectedStatusType: 'checkbox',
     selectedCloudInfraType: 'kubernetes',
     selectedDataMetricsType: 'barChart',
@@ -1721,7 +1717,7 @@ export const setSelectedConnectorType = (connectorType: 'arrow' | 'line' | 'bezi
     setStore('selectedConnectorType', connectorType);
 };
 
-export const setSelectedShapeType = (shapeType: 'triangle' | 'hexagon' | 'octagon' | 'parallelogram' | 'star' | 'cloud' | 'heart' | 'cross' | 'checkmark' | 'arrowLeft' | 'arrowRight' | 'arrowUp' | 'arrowDown' | 'capsule' | 'stickyNote' | 'callout' | 'burst' | 'speechBubble' | 'ribbon' | 'bracketLeft' | 'bracketRight' | 'database' | 'document' | 'predefinedProcess' | 'internalStorage') => {
+export const setSelectedShapeType = (shapeType: AppState['selectedShapeType']) => {
     setStore('selectedShapeType', shapeType);
 };
 
@@ -1729,16 +1725,8 @@ export const setSelectedInfraType = (infraType: 'server' | 'loadBalancer' | 'fir
     setStore('selectedInfraType', infraType);
 };
 
-export const setSelectedMathType = (mathType: 'trapezoid' | 'rightTriangle' | 'pentagon' | 'septagon') => {
-    setStore('selectedMathType', mathType);
-};
-
-export const setSelectedSketchnoteType = (sketchnoteType: 'starPerson' | 'scroll' | 'wavyDivider' | 'doubleBanner' | 'trophy' | 'clock' | 'gear' | 'target' | 'rocket' | 'flag' | 'key' | 'magnifyingGlass' | 'book' | 'megaphone' | 'eye' | 'thoughtBubble') => {
+export const setSelectedSketchnoteType = (sketchnoteType: AppState['selectedSketchnoteType']) => {
     setStore('selectedSketchnoteType', sketchnoteType);
-};
-
-export const setSelectedPeopleType = (peopleType: 'stickFigure' | 'sittingPerson' | 'presentingPerson' | 'handPointRight' | 'thumbsUp' | 'faceHappy' | 'faceSad' | 'faceConfused') => {
-    setStore('selectedPeopleType', peopleType);
 };
 
 export const setSelectedStatusType = (statusType: 'checkbox' | 'checkboxChecked' | 'numberedBadge' | 'questionMark' | 'exclamationMark' | 'tag' | 'pin' | 'stamp') => {

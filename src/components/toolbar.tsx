@@ -1,17 +1,17 @@
 import { type Component, For, createSignal, onMount, onCleanup } from "solid-js";
 import { store, setSelectedTool, addElement, setStore } from "../store/app-store";
 import type { ToolType } from "../types";
-import { MousePointer2, Square, Circle, Type, Eraser, Hand, Image as ImageIcon, Diamond, Zap, Highlighter, Lasso } from "lucide-solid";
+import { MousePointer2, Type, Eraser, Hand, Image as ImageIcon, Zap, Highlighter, Lasso } from "lucide-solid";
 import PenToolGroup from "./pen-tool-group";
 import ShapeToolGroup from "./shape-tool-group";
 import SketchnoteToolGroup from "./sketchnote-tool-group";
 import InfraToolGroup from "./infra-tool-group";
-import MathToolGroup from "./math-tool-group";
+
 import WireframeToolGroup from "./wireframe-tool-group";
 import MindmapToolGroup from "./mindmap-tool-group";
 import TechnicalToolGroup from "./technical-tool-group";
 import UmlToolGroup from "./uml-tool-group";
-import PeopleToolGroup from "./people-tool-group";
+
 import StatusToolGroup from "./status-tool-group";
 import CloudInfraToolGroup from "./cloud-infra-tool-group";
 import DataMetricsToolGroup from "./data-metrics-tool-group";
@@ -19,15 +19,15 @@ import ConnectionRelToolGroup from "./connection-rel-tool-group";
 import ConnectorToolGroup from "./connector-tool-group";
 import "./toolbar.css";
 
-// Tools that are NOT pens or grouped shapes
-const tools: { type: ToolType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
+// Navigation tools (rendered before grouped tools)
+const navTools: { type: ToolType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'pan', icon: Hand, label: 'Pan Tool (H)' },
     { type: 'selection', icon: MousePointer2, label: 'Selection (V or 1)' },
     { type: 'lasso', icon: Lasso, label: 'Lasso Select (Shift+L)' },
-    { type: 'rectangle', icon: Square, label: 'Rectangle (R or 2)' },
-    { type: 'circle', icon: Circle, label: 'Circle (O or 3)' },
-    { type: 'diamond', icon: Diamond, label: 'Diamond (D)' },
-    // Arrow, Line, Bezier, Polyline are grouped in ConnectorToolGroup
+];
+
+// Utility tools (rendered after grouped tools)
+const utilityTools: { type: ToolType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'text', icon: Type, label: 'Text (T or 6)' },
     { type: 'image', icon: ImageIcon, label: 'Insert Image (I or 9)' },
     { type: 'eraser', icon: Eraser, label: 'Eraser (E or 7)' },
@@ -172,9 +172,6 @@ const Toolbar: Component = () => {
         (e.target as HTMLInputElement).value = '';
     };
 
-    // Find indices for inserting grouped tools
-    const diamondIndex = tools.findIndex(t => t.type === 'diamond');
-
     return (
         <div
             class="toolbar-container"
@@ -196,7 +193,7 @@ const Toolbar: Component = () => {
                 style={{ display: 'none' }}
             />
             {/* Pan, Selection, Lasso */}
-            <For each={tools.slice(0, 3)}>
+            <For each={navTools}>
                 {(tool) => (
                     <button
                         class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
@@ -209,37 +206,20 @@ const Toolbar: Component = () => {
                 )}
             </For>
 
-            {/* Pen Tool Group (Pencil, Calligraphy, Fine Liner, Ink Brush) */}
+            {/* Pen Tool Group (Fine Liner, Ink Brush, Marker) */}
             <PenToolGroup />
 
             {/* Connector Tool Group (Arrow, Line, Bezier, Polyline) */}
             <ConnectorToolGroup />
 
-            {/* Rectangle, Circle, Diamond */}
-            <For each={tools.slice(3, diamondIndex + 1)}>
-                {(tool) => (
-                    <button
-                        class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
-                        onClick={() => handleToolClick(tool.type)}
-                        onContextMenu={handleRightClick}
-                        title={tool.label}
-                    >
-                        <tool.icon size={20} />
-                    </button>
-                )}
-            </For>
-
-            {/* Shape Tool Group (Triangle, Hexagon, Star, Hearts, Arrows, etc.) */}
+            {/* Shape Tool Group (Rectangle, Circle, Diamond, Triangle, Hexagon, etc.) */}
             <ShapeToolGroup />
 
             {/* Mindmap Tool Group (Organic Branch, Central Topic) */}
             <MindmapToolGroup />
 
-            {/* Sketchnote Essentials Group (Star Person, Scroll, Divider, Banner) */}
+            {/* Sketchnote & People Group (Stick Figure, Star Person, Lightbulb, etc.) */}
             <SketchnoteToolGroup />
-
-            {/* People & Expressions Group (Stick Figure, Faces, Hands) */}
-            <PeopleToolGroup />
 
             {/* Status & Annotation Group (Checkbox, Badge, Tag, Pin, etc.) */}
             <StatusToolGroup />
@@ -259,17 +239,14 @@ const Toolbar: Component = () => {
             {/* Wireframing Essentials (Browser Window, Mobile, Input, Button) */}
             <WireframeToolGroup />
 
-            {/* Geometric & Math Tool Group (Trapezoid, Pentagon, etc.) */}
-            <MathToolGroup />
-
             {/* Technical Diagramming Group (DFD, Isometric Cube, Cylinder) */}
             <TechnicalToolGroup />
 
             {/* UML Tool Group (Class, Actor, UseCase) */}
             <UmlToolGroup />
 
-            {/* Text, Image, Eraser */}
-            <For each={tools.slice(diamondIndex + 1)}>
+            {/* Text, Image, Eraser, Laser, Ink */}
+            <For each={utilityTools}>
                 {(tool) => (
                     <button
                         class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
