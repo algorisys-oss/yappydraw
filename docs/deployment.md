@@ -130,7 +130,7 @@ No config needed — connect the repo and set:
 
 ## Publishing to the OSS Repo
 
-A separate open-source repo contains only the client-side code, stripped of internal docs, server, tests, and data.
+The open-source version lives at [github.com/algorisys-oss/yappydraw](https://github.com/algorisys-oss/yappydraw). It contains only the client-side code, stripped of internal docs, server, tests, and data.
 
 ### Dry Run (Preview)
 
@@ -143,7 +143,7 @@ Shows exactly what the OSS repo will contain — no changes are pushed.
 ### Push to OSS Remote
 
 ```bash
-OSS_REMOTE=git@github.com:your-org/yappydraw.git ./scripts/publish-oss.sh --push
+OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
 ```
 
 The script:
@@ -173,7 +173,7 @@ Edit `.ossignore` at the repo root to add or remove paths from the exclusion lis
 Override the target branch:
 
 ```bash
-OSS_BRANCH=release OSS_REMOTE=git@github.com:org/yappy.git ./scripts/publish-oss.sh --push
+OSS_BRANCH=release OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
 ```
 
 ## Enterprise Server Deployment
