@@ -45,6 +45,14 @@ export const changeElementType = (elementId: string, newType: ElementType, pushH
 
     // Connector-specific logic
     if (newIsConnector) {
+        // Set arrowheads based on target type
+        if (newType === 'arrow') {
+            if (!element.endArrowhead) updates.endArrowhead = 'arrow';
+        } else if (newType === 'line') {
+            updates.endArrowhead = null;
+            updates.startArrowhead = null;
+        }
+
         if (newType === 'bezier' || newType === 'organicBranch') {
             updates.curveType = 'bezier'; // Force curve rendering
 

@@ -2,6 +2,7 @@ import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
 import { normalizePoints, cubicBezier } from "../../utils/render-element";
+import { resolveFontFamily } from "../../utils/text-utils";
 
 export class ConnectorRenderer extends ShapeRenderer {
     /**
@@ -130,9 +131,7 @@ export class ConnectorRenderer extends ShapeRenderer {
 
         // Draw text with background for readability
         const fontSize = el.fontSize || 14;
-        const fontFamily = el.fontFamily === 'sans-serif' ? 'Inter, sans-serif' :
-            el.fontFamily === 'monospace' ? 'Source Code Pro, monospace' :
-                'Handlee, cursive';
+        const fontFamily = resolveFontFamily(el.fontFamily);
         ctx.save();
         ctx.font = `${el.fontWeight || 'normal'} ${el.fontStyle || 'normal'} ${fontSize}px ${fontFamily}`;
         ctx.textAlign = 'center';

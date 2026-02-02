@@ -5,11 +5,10 @@
  */
 
 import { type Component, Show, For, createSignal, createMemo, createEffect, onCleanup } from "solid-js";
-import { store, updateElement, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse } from "../store/app-store";
+import { store, updateElement, pushToHistory, applyMindmapStyling } from "../store/app-store";
 import { getElementPreviewBaseState, isElementAnimating } from "../utils/animation/element-animator";
 import {
-    Plus, ArrowDown, Wand2, Palette, ChevronUp, ChevronDown,
-    LayoutGrid, LayoutList, Target,
+    Palette,
     Bold, Italic, AlignLeft, AlignCenter, AlignRight
 } from "lucide-solid";
 import { getElementFamily, getQuickPropertiesForType, QUICK_COLORS, type QuickPropertyDef } from "../config/quick-toolbar-config";
@@ -135,9 +134,14 @@ const IconSelectControl: Component<{
         if (icon === 'alignCenter') return <AlignCenter size={14} />;
         if (icon === 'alignRight') return <AlignRight size={14} />;
         // Font family
-        if (icon === 'fontHand') return <span style={{ "font-family": "'Virgil', cursive", "font-size": "13px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontHand') return <span style={{ "font-family": "Handlee, cursive", "font-size": "13px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontCaveat') return <span style={{ "font-family": "Caveat, cursive", "font-size": "14px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontMarker') return <span style={{ "font-family": "'Permanent Marker', cursive", "font-size": "11px", "line-height": "1" }}>Aa</span>;
         if (icon === 'fontSans') return <span style={{ "font-family": "Inter, sans-serif", "font-size": "12px", "font-weight": "500", "line-height": "1" }}>Aa</span>;
-        if (icon === 'fontMono') return <span style={{ "font-family": "'Cascadia Code', monospace", "font-size": "11px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontPoppins') return <span style={{ "font-family": "Poppins, sans-serif", "font-size": "12px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontSerif') return <span style={{ "font-family": "Merriweather, serif", "font-size": "11px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontMono') return <span style={{ "font-family": "'Source Code Pro', monospace", "font-size": "11px", "line-height": "1" }}>Aa</span>;
+        if (icon === 'fontCode') return <span style={{ "font-family": "'JetBrains Mono', monospace", "font-size": "11px", "line-height": "1" }}>Aa</span>;
         return null;
     };
 
@@ -223,17 +227,10 @@ const MiniSliderControl: Component<{
 
 export const QuickToolbar: Component = () => {
     const [activePopover, setActivePopover] = createSignal<string | null>(null);
-    const [isLayoutOpen, setIsLayoutOpen] = createSignal(false);
 
     const selectedElement = () => {
         if (store.selection.length !== 1) return null;
         return store.elements.find(e => e.id === store.selection[0]);
-    };
-
-    const hasChildren = () => {
-        const el = selectedElement();
-        if (!el) return false;
-        return store.elements.some(e => e.parentId === el.id);
     };
 
     const isMindmapNode = createMemo(() => {
@@ -274,9 +271,6 @@ export const QuickToolbar: Component = () => {
             <ToolbarContent
                 quickProps={quickProps}
                 isMindmapNode={isMindmapNode}
-                hasChildren={hasChildren}
-                isLayoutOpen={isLayoutOpen}
-                setIsLayoutOpen={setIsLayoutOpen}
                 activePopover={activePopover}
                 setActivePopover={setActivePopover}
             />
@@ -287,9 +281,6 @@ export const QuickToolbar: Component = () => {
 const ToolbarContent: Component<{
     quickProps: () => QuickPropertyDef[];
     isMindmapNode: () => boolean;
-    hasChildren: () => boolean;
-    isLayoutOpen: () => boolean;
-    setIsLayoutOpen: (value: boolean) => void;
     activePopover: () => string | null;
     setActivePopover: (key: string | null) => void;
 }> = (props) => {
@@ -299,22 +290,6 @@ const ToolbarContent: Component<{
     });
 
     let containerRef: HTMLDivElement | undefined;
-
-    // Close layout dropdown on outside click
-    createEffect(() => {
-        if (props.isLayoutOpen() && containerRef) {
-            const onClick = (e: MouseEvent) => {
-                if (!containerRef?.contains(e.target as Node)) {
-                    props.setIsLayoutOpen(false);
-                }
-            };
-            const timer = setTimeout(() => document.addEventListener('click', onClick), 0);
-            onCleanup(() => {
-                clearTimeout(timer);
-                document.removeEventListener('click', onClick);
-            });
-        }
-    });
 
     const handlePropertyChange = (key: string, value: any) => {
         const el = element();
@@ -448,76 +423,11 @@ const ToolbarContent: Component<{
 
                                 <button
                                     class="qt-action-btn"
-                                    onClick={() => addChildNode(el().id)}
-                                    title="Add Child (Tab)"
-                                >
-                                    <Plus size={18} />
-                                </button>
-
-                                <Show when={el().parentId}>
-                                    <button
-                                        class="qt-action-btn"
-                                        onClick={() => addSiblingNode(el().id)}
-                                        title="Add Sibling (Enter)"
-                                    >
-                                        <ArrowDown size={18} />
-                                    </button>
-                                </Show>
-
-                                <div class="qt-divider" />
-
-                                <button
-                                    class={`qt-action-btn ${props.isLayoutOpen() ? 'active' : ''}`}
-                                    onClick={() => props.setIsLayoutOpen(!props.isLayoutOpen())}
-                                    title="Auto Layout"
-                                >
-                                    <Wand2 size={18} />
-                                </button>
-
-                                <Show when={props.isLayoutOpen()}>
-                                    <div class="qt-layout-dropdown">
-                                        <button
-                                            class="qt-layout-btn"
-                                            onClick={() => { reorderMindmap(el().id, 'horizontal-right'); props.setIsLayoutOpen(false); }}
-                                            title="Horizontal Right"
-                                        >
-                                            <LayoutList size={16} />
-                                        </button>
-                                        <button
-                                            class="qt-layout-btn"
-                                            onClick={() => { reorderMindmap(el().id, 'vertical-down'); props.setIsLayoutOpen(false); }}
-                                            title="Vertical Down"
-                                        >
-                                            <LayoutGrid size={16} />
-                                        </button>
-                                        <button
-                                            class="qt-layout-btn"
-                                            onClick={() => { reorderMindmap(el().id, 'radial'); props.setIsLayoutOpen(false); }}
-                                            title="Radial"
-                                        >
-                                            <Target size={16} />
-                                        </button>
-                                    </div>
-                                </Show>
-
-                                <button
-                                    class="qt-action-btn"
                                     onClick={() => applyMindmapStyling(el().id)}
                                     title="Auto Style Branch"
                                 >
                                     <Palette size={18} />
                                 </button>
-
-                                <Show when={props.hasChildren()}>
-                                    <div class="qt-divider" />
-                                    <button
-                                        class="qt-action-btn"
-                                        onClick={() => toggleCollapse(el().id)}
-                                        title={el().isCollapsed ? 'Expand' : 'Collapse'}
-                                    >
-                                        {el().isCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
-                                    </button>
-                                </Show>
                             </Show>
                         </div>
                     </div>

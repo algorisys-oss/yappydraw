@@ -43,6 +43,18 @@ export function getElementFamily(type: ElementType): ElementFamily | null {
     return 'shape';
 }
 
+/** All font options shared across shape and text toolbars */
+const fontFamilyOptions = [
+    { value: 'hand-drawn', icon: 'fontHand', label: 'Virgil' },
+    { value: 'caveat', icon: 'fontCaveat', label: 'Caveat' },
+    { value: 'marker', icon: 'fontMarker', label: 'Marker' },
+    { value: 'sans-serif', icon: 'fontSans', label: 'Inter' },
+    { value: 'poppins', icon: 'fontPoppins', label: 'Poppins' },
+    { value: 'serif', icon: 'fontSerif', label: 'Merriweather' },
+    { value: 'monospace', icon: 'fontMono', label: 'Source Code Pro' },
+    { value: 'code', icon: 'fontCode', label: 'JetBrains Mono' },
+];
+
 /** Quick properties for shapes (rectangle, circle, diamond, star, etc.) */
 const shapeProperties: QuickPropertyDef[] = [
     { key: 'strokeColor', controlType: 'color-dot', label: 'Stroke Color' },
@@ -56,6 +68,18 @@ const shapeProperties: QuickPropertyDef[] = [
         ]
     },
     { key: 'opacity', controlType: 'mini-slider', label: 'Opacity', min: 0, max: 100, step: 5 },
+    {
+        key: 'fontFamily', controlType: 'icon-select', label: 'Font',
+        options: fontFamilyOptions
+    },
+    {
+        key: 'textAlign', controlType: 'icon-select', label: 'Text Align',
+        options: [
+            { value: 'left', icon: 'alignLeft', label: 'Left' },
+            { value: 'center', icon: 'alignCenter', label: 'Center' },
+            { value: 'right', icon: 'alignRight', label: 'Right' },
+        ]
+    },
 ];
 
 /** Quick properties for connectors (line, arrow, bezier) */
@@ -93,11 +117,7 @@ const textProperties: QuickPropertyDef[] = [
     { key: 'strokeColor', controlType: 'color-dot', label: 'Text Color' },
     {
         key: 'fontFamily', controlType: 'icon-select', label: 'Font',
-        options: [
-            { value: 'hand-drawn', icon: 'fontHand', label: 'Hand-drawn' },
-            { value: 'sans-serif', icon: 'fontSans', label: 'Sans-serif' },
-            { value: 'monospace', icon: 'fontMono', label: 'Monospace' },
-        ]
+        options: fontFamilyOptions
     },
     { key: 'fontSize', controlType: 'mini-slider', label: 'Font Size', min: 8, max: 200, step: 2 },
     { key: 'fontWeight', controlType: 'icon-toggle', label: 'Bold' },

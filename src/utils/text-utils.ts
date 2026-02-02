@@ -7,11 +7,24 @@ export interface TextMetrics {
     lineHeight: number;
 }
 
+const fontFamilyMap: Record<string, string> = {
+    'hand-drawn': 'Handlee, cursive',
+    'sans-serif': 'Inter, sans-serif',
+    'monospace': 'Source Code Pro, monospace',
+    'caveat': 'Caveat, cursive',
+    'poppins': 'Poppins, sans-serif',
+    'serif': 'Merriweather, serif',
+    'marker': 'Permanent Marker, cursive',
+    'code': 'JetBrains Mono, monospace',
+};
+
+export const resolveFontFamily = (fontFamily?: string): string => {
+    return fontFamilyMap[fontFamily || 'hand-drawn'] || fontFamilyMap['hand-drawn'];
+};
+
 export const getFontString = (el: Partial<DrawingElement>) => {
     const fontSize = el.fontSize || 28;
-    const fontFamily = el.fontFamily === 'sans-serif' ? 'Inter, sans-serif' :
-        el.fontFamily === 'monospace' ? 'Source Code Pro, monospace' :
-            'Handlee, cursive';
+    const fontFamily = resolveFontFamily(el.fontFamily);
     const fontWeight = el.fontWeight ? (typeof el.fontWeight === 'string' ? el.fontWeight + ' ' : 'bold ') : '';
     const fontStyle = el.fontStyle ? (typeof el.fontStyle === 'string' ? el.fontStyle + ' ' : 'italic ') : '';
     return `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`;

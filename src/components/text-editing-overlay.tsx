@@ -7,7 +7,7 @@
 
 import { type Component, createEffect, Show } from "solid-js";
 import { store, setSelectedTool } from "../store/app-store";
-import { measureContainerText } from "../utils/text-utils";
+import { measureContainerText, resolveFontFamily } from "../utils/text-utils";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 import type { TableEditingCell } from "../utils/tool-handlers/text-editing-handler";
 
@@ -130,9 +130,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     }
                 }
 
-                const fontFamily = el.fontFamily === 'sans-serif' ? 'Inter, sans-serif' :
-                    el.fontFamily === 'monospace' ? 'Source Code Pro, monospace' :
-                        'Handlee, cursive';
+                const fontFamily = resolveFontFamily(el.fontFamily);
                 const fontWeight = el.fontWeight || 'normal';
                 const fontStyle = el.fontStyle || 'normal';
 

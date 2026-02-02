@@ -2,6 +2,11 @@
   --font-hand: 'Handlee', 'Comic Sans MS', cursive;
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-mono: 'Source Code Pro', 'Cascadia Code', monospace;
+  --font-caveat: 'Caveat', cursive;
+  --font-poppins: 'Poppins', sans-serif;
+  --font-serif: 'Merriweather', serif;
+  --font-marker: 'Permanent Marker', cursive;
+  --font-code: 'JetBrains Mono', monospace;
 
   font-family: var(--font-sans);
   line-height: 1.5;

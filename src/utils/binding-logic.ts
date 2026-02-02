@@ -244,17 +244,41 @@ export function refreshBoundLine(
                 points
             };
 
-            // For organicBranch or bezier, update control points to follow the start/end moves
+            // For organicBranch or bezier, update control points
             const hasControlPoints = line.controlPoints && line.controlPoints.length === 2;
             if (hasControlPoints) {
-                const dSX = sX - line.x;
-                const dSY = sY - line.y;
-                const dEX = eX - (line.x + line.width);
-                const dEY = eY - (line.y + line.height);
+                const newWidth = eX - sX;
+                const newHeight = eY - sY;
 
-                const cp1 = { x: line.controlPoints![0].x + dSX, y: line.controlPoints![0].y + dSY };
-                const cp2 = { x: line.controlPoints![1].x + dEX, y: line.controlPoints![1].y + dEY };
-                updates.controlPoints = [cp1, cp2];
+                // Detect if primary direction reversed (sign flip)
+                const directionReversed =
+                    (Math.sign(line.width) !== Math.sign(newWidth) && Math.abs(newWidth) > 1) ||
+                    (Math.sign(line.height) !== Math.sign(newHeight) && Math.abs(newHeight) > 1);
+
+                if (directionReversed) {
+                    // Regenerate S-curve control points for the new direction
+                    if (Math.abs(newWidth) > Math.abs(newHeight)) {
+                        updates.controlPoints = [
+                            { x: sX + newWidth * 0.4, y: sY },
+                            { x: eX - newWidth * 0.4, y: eY }
+                        ];
+                    } else {
+                        updates.controlPoints = [
+                            { x: sX, y: sY + newHeight * 0.4 },
+                            { x: eX, y: eY - newHeight * 0.4 }
+                        ];
+                    }
+                } else {
+                    // Translate control points with start/end deltas
+                    const dSX = sX - line.x;
+                    const dSY = sY - line.y;
+                    const dEX = eX - (line.x + line.width);
+                    const dEY = eY - (line.y + line.height);
+                    updates.controlPoints = [
+                        { x: line.controlPoints![0].x + dSX, y: line.controlPoints![0].y + dSY },
+                        { x: line.controlPoints![1].x + dEX, y: line.controlPoints![1].y + dEY }
+                    ];
+                }
             }
 
             updateElementFn(line.id, updates, false);

@@ -1,6 +1,7 @@
 import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
+import { resolveFontFamily } from "../../utils/text-utils";
 
 export class TextRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
@@ -16,9 +17,7 @@ export class TextRenderer extends ShapeRenderer {
         if (!el.text) return;
 
         const fontSize = el.fontSize || 20;
-        const fontFamily = el.fontFamily === 'sans-serif' ? 'Inter, sans-serif' :
-            el.fontFamily === 'monospace' ? 'Source Code Pro, monospace' :
-                'Handlee, cursive';
+        const fontFamily = resolveFontFamily(el.fontFamily);
         const fontWeight = (el.fontWeight === true || el.fontWeight === 'bold') ? 'bold ' : '';
         const fontStyle = (el.fontStyle === true || el.fontStyle === 'italic') ? 'italic ' : '';
 
