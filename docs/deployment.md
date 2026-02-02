@@ -174,7 +174,7 @@ Edit `.ossignore` at the repo root to add or remove paths from the exclusion lis
 Custom commit message:
 
 ```bash
-OSS_MESSAGE="feat: add table shape" OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
+OSS_MESSAGE="feat: fixes and updates" OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
 ```
 
 If `OSS_MESSAGE` is not set, defaults to `chore: sync from upstream YYYY-MM-DD`. The source commit SHA is always appended.
