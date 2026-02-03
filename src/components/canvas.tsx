@@ -308,6 +308,7 @@ const Canvas: Component = () => {
             e.tableColWidths; e.tableRowHeights; e.tableColOrder;
             e.tableSortCol; e.tableSortDir;
             e.tableHeaderColor; e.tableHeaderTextColor; e.tableRowColor; e.tableAltRowColor;
+            e.tableColAlignments; e.tableMergedCells; e.tableCellFormats; e.tableCellBorders;
             // Animations
             e.spinEnabled; e.spinSpeed;
             e.orbitEnabled; e.orbitCenterId; e.orbitRadius; e.orbitSpeed; e.orbitDirection;
