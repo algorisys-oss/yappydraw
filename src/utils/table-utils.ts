@@ -207,7 +207,6 @@ export function reorderColumns(
  */
 export function insertTableRow(
     data: string[][],
-    _rowHeights: number[],
     atIndex: number
 ): { data: string[][]; rowHeights: number[] } {
     const cols = data[0]?.length ?? 0;

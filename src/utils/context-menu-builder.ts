@@ -252,7 +252,7 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
                     onClick: () => {
                         pushToHistory();
                         const insertAt = dataRowIndex;
-                        const result = insertTableRow(data, rowHeights, insertAt);
+                        const result = insertTableRow(data, insertAt);
                         updateElement(el.id!, {
                             tableData: result.data,
                             tableRowHeights: result.rowHeights,
@@ -266,7 +266,7 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
                     onClick: () => {
                         pushToHistory();
                         const insertAt = dataRowIndex + 1;
-                        const result = insertTableRow(data, rowHeights, insertAt);
+                        const result = insertTableRow(data, insertAt);
                         updateElement(el.id!, {
                             tableData: result.data,
                             tableRowHeights: result.rowHeights,
