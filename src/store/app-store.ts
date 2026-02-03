@@ -1,6 +1,6 @@
 import { batch } from "solid-js";
 import { createStore } from "solid-js/store";
-import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode } from "../types";
+import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode, TableCellSelection } from "../types";
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
 import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-types';
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
@@ -89,6 +89,10 @@ interface AppState {
     readOnly: boolean;
     cursorPosition: { x: number; y: number };
     welcomeDismissed: boolean;
+
+    // Table cell selection for property panel
+    tableCellSelection: TableCellSelection | null;
+    tableCellSelectionElementId: string | null;
 }
 
 const initialDoc = createSlideDocument();
@@ -201,7 +205,11 @@ const initialState: AppState = {
         isActive: false,
         elementId: null,
         animationId: null
-    }
+    },
+
+    // Table cell selection
+    tableCellSelection: null,
+    tableCellSelectionElementId: null
 };
 
 export const [store, setStore] = createStore<AppState>(initialState);
@@ -210,6 +218,17 @@ export const [store, setStore] = createStore<AppState>(initialState);
 // For now, we update call sites. But let's add the export helper I forgot.
 export const setAppMode = (mode: AppMode) => {
     setStore('appMode', mode);
+};
+
+// Table cell selection for property panel
+export const setTableCellSelectionStore = (
+    selection: TableCellSelection | null,
+    elementId: string | null
+) => {
+    batch(() => {
+        setStore('tableCellSelection', selection);
+        setStore('tableCellSelectionElementId', elementId);
+    });
 };
 
 // History Stacks - Now include layers
