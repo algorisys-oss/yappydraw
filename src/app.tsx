@@ -14,7 +14,7 @@ import Toolbar from './components/toolbar';
 import {
   copyToClipboard, cutToClipboard, pasteFromClipboard,
   copyStyle, pasteStyle, lockSelected, flipSelected,
-  pasteImageFromBlob, pasteAsTextElement
+  pasteImageFromBlob, pasteAsTextElement, remapElementBindings
 } from './utils/object-context-actions';
 import { parseClipboardTableData, defaultColWidths, defaultRowHeights } from './utils/table-utils';
 import { updateElement } from './store/app-store';
@@ -242,22 +242,35 @@ const App: Component = () => {
           const selectedElements = store.elements.filter(el => store.selection.includes(el.id));
           if (selectedElements.length > 0) {
             pushToHistory();
+
+            // Build ID mapping for elements and groups
+            const idMap = new Map<string, string>();
             const groupMapping = new Map<string, string>();
+
             selectedElements.forEach(el => {
+              idMap.set(el.id, crypto.randomUUID());
               el.groupIds?.forEach((gid: string) => {
                 if (!groupMapping.has(gid)) groupMapping.set(gid, crypto.randomUUID());
               });
             });
+
+            // Merge group mappings into idMap for unified remapping
+            groupMapping.forEach((newId, oldId) => idMap.set(oldId, newId));
+
             const offset = 20 / store.viewState.scale;
-            const newElements = selectedElements.map(el => ({
+            let newElements = selectedElements.map(el => ({
               ...el,
-              id: crypto.randomUUID(),
+              id: idMap.get(el.id)!,
               x: el.x + offset,
               y: el.y + offset,
-              groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!),
-              boundElements: null,
+              groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!) ?? [],
+              boundElements: el.boundElements ?? null,
               seed: Math.floor(Math.random() * 2147483647)
             }));
+
+            // Remap bindings (connectors) and parent relationships (mindmap)
+            newElements = remapElementBindings(newElements as any, idMap) as typeof newElements;
+
             setStore('elements', [...store.elements, ...newElements]);
             setStore('selection', newElements.map(el => el.id));
           }
