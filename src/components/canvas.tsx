@@ -3,7 +3,7 @@ import { calculateAllAnimatedStates } from "../utils/animation-utils";
 import { projectMasterPosition } from "../utils/slide-utils";
 import { animationEngine } from "../utils/animation/animation-engine";
 import rough from 'roughjs'; // Hand-drawn style
-import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setTableCellSelectionStore } from "../store/app-store";
+import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory } from "../store/app-store";
 import { normalizePoints } from "../utils/render-element";
 import type { DrawingElement } from "../types";
 import ContextMenu from "./context-menu";
@@ -128,15 +128,8 @@ const Canvas: Component = () => {
     const [editingProperty, setEditingProperty] = createSignal<'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell'>('containerText');
     const [editText, setEditText] = createSignal("");
     const [tableEditingCell, setTableEditingCell] = createSignal<import("../utils/tool-handlers/text-editing-handler").TableEditingCell | null>(null);
-    const [tableCellSelectionSignal, setTableCellSelectionSignal] = createSignal<import("../types").TableCellSelection | null>(null);
+    const [tableCellSelectionSignal, setTableCellSelection] = createSignal<import("../types").TableCellSelection | null>(null);
     let textInputRef: HTMLTextAreaElement | undefined;
-
-    // Wrapper to sync table cell selection to both local signal and store
-    const setTableCellSelection = (sel: import("../types").TableCellSelection | null) => {
-        setTableCellSelectionSignal(sel);
-        // pState.tableCellSelectionElementId is set by the selection handler before calling this
-        setTableCellSelectionStore(sel, pState.tableCellSelectionElementId);
-    };
 
     // Selection/Move State
     const [selectionBox, setSelectionBox] = createSignal<{ x: number, y: number, w: number, h: number } | null>(null);
