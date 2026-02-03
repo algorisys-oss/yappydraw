@@ -228,6 +228,10 @@ export const AnimationDoc: Component = () => {
                             <td><strong>textDelete</strong></td>
                             <td>Exit animation - erases text character by character from the end</td>
                         </tr>
+                        <tr>
+                            <td><strong>charByChar</strong></td>
+                            <td>Per-character reveal with stagger - like GSAP's SplitText</td>
+                        </tr>
                     </tbody>
                 </table>
 
@@ -251,13 +255,134 @@ wordByWord(textElementId, 3000);
 // Hacker decode effect
 textScramble(textElementId, 1500);
 
+// Per-character reveal with stagger (GSAP-like)
+charByChar(textElementId, 1500, { each: 50, from: 'center' });
+
 // Count up animation (for numbers)
 textCountUp(textElementId, 0, 1000, 2000, {
     params: { suffix: '+', useCommas: true }
+});`}
+                </div>
+            </section>
+
+            {/* GSAP-like Stagger Features */}
+            <section class="doc-section">
+                <h2>Advanced Stagger (GSAP-like)</h2>
+                <p>
+                    Yappy includes GSAP-inspired stagger utilities for animating multiple elements
+                    with sophisticated timing patterns.
+                </p>
+
+                <h3>Using Stagger from the UI</h3>
+                <p>Select multiple elements to access stagger animations in the Animation Panel:</p>
+                <ol>
+                    <li><strong>Select multiple elements</strong> - Use Shift+click or drag a selection box</li>
+                    <li><strong>Open Animation Panel</strong> - Located in the right sidebar Properties panel</li>
+                    <li><strong>Configure stagger settings:</strong>
+                        <ul>
+                            <li><strong>Effect</strong> - Choose animation preset (fadeIn, slideInLeft, etc.)</li>
+                            <li><strong>Distribution</strong> - How elements animate (From Start, Center, Edges, Random)</li>
+                            <li><strong>Stagger (ms)</strong> - Delay between each element starting</li>
+                            <li><strong>Duration (ms)</strong> - How long each animation lasts</li>
+                            <li><strong>Easing</strong> - Animation timing curve</li>
+                        </ul>
+                    </li>
+                    <li><strong>Preview</strong> - Test the animation without saving</li>
+                    <li><strong>Apply</strong> - Save animations to elements (works in presentations)</li>
+                </ol>
+
+                <div class="tip-box">
+                    <h5>Tip</h5>
+                    <p>
+                        The <strong>Apply</strong> button saves animations to each element with calculated delays,
+                        so they'll play correctly in presentation mode. Use <strong>Clear All Animations</strong>
+                        to remove animations from all selected elements.
+                    </p>
+                </div>
+
+                <h3>Stagger Distribution Modes</h3>
+                <table class="api-table">
+                    <thead>
+                        <tr>
+                            <th>Mode</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>start</strong></td>
+                            <td>Sequential from first to last element (default)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>end</strong></td>
+                            <td>Sequential from last to first element</td>
+                        </tr>
+                        <tr>
+                            <td><strong>center</strong></td>
+                            <td>Start from center, expand outward</td>
+                        </tr>
+                        <tr>
+                            <td><strong>edges</strong></td>
+                            <td>Start from edges, converge to center</td>
+                        </tr>
+                        <tr>
+                            <td><strong>random</strong></td>
+                            <td>Random order for organic feel</td>
+                        </tr>
+                        <tr>
+                            <td><strong>number</strong></td>
+                            <td>Start from specific index</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>Stagger Configuration</h3>
+                <div class="code-block">
+{`// Stagger from center with easing
+animateElementsStagger(elementIds, { opacity: 100 }, { duration: 500 }, {
+    each: 100,        // 100ms between each element
+    from: 'center',   // Start from center
+    ease: 'easeOutQuad'  // Ease the stagger timing
 });
 
-// Text replacement animation
-textReplace(textElementId, 'New text here', 1500);`}
+// Grid-based stagger (for elements in a grid layout)
+animateElementsStagger(elementIds, { y: 0 }, { duration: 300 }, {
+    amount: 800,      // Total stagger time
+    grid: [4, 3],     // 4 columns, 3 rows
+    from: 'center'    // Radial from center
+});
+
+// animateFrom - animate FROM a state TO current
+animateFrom(elementId, { opacity: 0, y: 50 }, { duration: 500 });
+
+// animateFromTo - full control
+animateFromTo(elementId,
+    { x: -200, opacity: 0 },
+    { x: 100, opacity: 100 },
+    { duration: 500 }
+);
+
+// Staggered "from" animation
+animateElementsFrom(elementIds,
+    { y: 50, opacity: 0 },
+    { duration: 400 },
+    { each: 100, from: 'start' }
+);`}
+                </div>
+
+                <h3>Random Utilities</h3>
+                <div class="code-block">
+{`// Random value in range
+const delay = random(100, 500);  // 100-500ms
+
+// Random integer
+const count = randomInt(1, 10);  // 1-10
+
+// Pick random from array
+const easing = randomPick(['easeOutQuad', 'easeOutCubic', 'easeOutElastic']);
+
+// Shuffle array
+const shuffledIds = shuffle(elementIds);`}
                 </div>
             </section>
 
@@ -665,6 +790,30 @@ Yappy.animateElementKeyframes(elementId, 'opacity', [
                         <tr>
                             <td><code>lineByLine(id, duration, config)</code></td>
                             <td>Line-by-line text reveal</td>
+                        </tr>
+                        <tr>
+                            <td><code>charByChar(id, duration, stagger, config)</code></td>
+                            <td>Per-character reveal with stagger</td>
+                        </tr>
+                        <tr>
+                            <td><code>animateElementsStagger(ids, target, config, stagger)</code></td>
+                            <td>Animate multiple elements with advanced stagger</td>
+                        </tr>
+                        <tr>
+                            <td><code>animateFrom(id, fromValues, config)</code></td>
+                            <td>Animate from specified values to current</td>
+                        </tr>
+                        <tr>
+                            <td><code>animateFromTo(id, from, to, config)</code></td>
+                            <td>Animate between two specified states</td>
+                        </tr>
+                        <tr>
+                            <td><code>animateElementsFrom(ids, from, config, stagger)</code></td>
+                            <td>Staggered "from" animation for multiple elements</td>
+                        </tr>
+                        <tr>
+                            <td><code>random(min, max)</code></td>
+                            <td>Generate random value in range</td>
                         </tr>
                     </tbody>
                 </table>

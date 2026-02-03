@@ -6,7 +6,7 @@
 import { animationEngine, generateAnimationId } from './animation-engine';
 import { PathUtils } from '../math/path-utils';
 import { MorphUtils } from '../math/morph-utils';
-import type { AnimationConfig, EasingFunction } from './animation-types';
+import type { AnimationConfig, EasingFunction, EasingName } from './animation-types';
 import { lerp, lerpColor, getEasing } from './animation-types';
 import type { AnimationKeyframe } from '../../types/motion-types';
 import { store, updateElement, setStore } from '../../store/app-store';
@@ -270,6 +270,444 @@ export function animateElements(
         return animateElement(id, target, {
             ...config,
             delay: (config.delay ?? 0) + (stagger * index)
+        });
+    });
+}
+
+// ============================================
+// GSAP-like Advanced Stagger Utilities
+// ============================================
+
+/**
+ * Stagger configuration for advanced animations
+ * Inspired by GSAP's stagger options
+ */
+export interface StaggerConfig {
+    /** Total stagger duration or per-element delay */
+    each?: number;
+    /** Total amount of stagger time (alternative to each) */
+    amount?: number;
+    /** Distribution mode: where to start the stagger from */
+    from?: 'start' | 'end' | 'center' | 'edges' | 'random' | number;
+    /** Grid dimensions for 2D stagger [columns, rows] */
+    grid?: [number, number];
+    /** Axis for grid stagger: 'x', 'y', or undefined for radial */
+    axis?: 'x' | 'y';
+    /** Easing for the stagger timing itself */
+    ease?: EasingName | EasingFunction;
+}
+
+/**
+ * Calculate stagger delays based on configuration
+ * Returns an array of delay multipliers (0-1) for each element
+ */
+export function calculateStaggerDelays(count: number, config: StaggerConfig): number[] {
+    if (count === 0) return [];
+    if (count === 1) return [0];
+
+    const { from = 'start', grid, axis, ease } = config;
+    let delays: number[] = [];
+
+    if (grid) {
+        // 2D grid-based stagger
+        const [cols, rows] = grid;
+        const centerX = (cols - 1) / 2;
+        const centerY = (rows - 1) / 2;
+
+        for (let i = 0; i < count; i++) {
+            const x = i % cols;
+            const y = Math.floor(i / cols);
+
+            let distance: number;
+            if (axis === 'x') {
+                distance = typeof from === 'number' ? Math.abs(x - from) : Math.abs(x - centerX);
+            } else if (axis === 'y') {
+                distance = typeof from === 'number' ? Math.abs(y - from) : Math.abs(y - centerY);
+            } else {
+                // Radial distance from center
+                const dx = x - centerX;
+                const dy = y - centerY;
+                distance = Math.sqrt(dx * dx + dy * dy);
+            }
+            delays.push(distance);
+        }
+    } else {
+        // Linear stagger
+        switch (from) {
+            case 'end':
+                delays = Array.from({ length: count }, (_, i) => count - 1 - i);
+                break;
+            case 'center': {
+                const center = (count - 1) / 2;
+                delays = Array.from({ length: count }, (_, i) => Math.abs(i - center));
+                break;
+            }
+            case 'edges': {
+                const center = (count - 1) / 2;
+                delays = Array.from({ length: count }, (_, i) => center - Math.abs(i - center));
+                break;
+            }
+            case 'random':
+                delays = Array.from({ length: count }, () => Math.random());
+                break;
+            default:
+                if (typeof from === 'number') {
+                    delays = Array.from({ length: count }, (_, i) => Math.abs(i - from));
+                } else {
+                    // 'start' - default linear
+                    delays = Array.from({ length: count }, (_, i) => i);
+                }
+        }
+    }
+
+    // Normalize to 0-1 range
+    const maxDelay = Math.max(...delays);
+    if (maxDelay > 0) {
+        delays = delays.map(d => d / maxDelay);
+    }
+
+    // Apply easing to stagger timing
+    if (ease) {
+        const easingFn = getEasing(ease);
+        delays = delays.map(d => easingFn(d));
+    }
+
+    return delays;
+}
+
+/**
+ * Animate multiple elements with advanced GSAP-like stagger options
+ *
+ * @param elementIds - Array of element IDs to animate
+ * @param target - Target property values
+ * @param config - Animation configuration
+ * @param stagger - Stagger configuration or simple delay number
+ * @returns Array of animation IDs
+ *
+ * @example
+ * // Stagger from center
+ * animateElementsStagger(ids, { opacity: 100 }, { duration: 500 }, {
+ *     each: 100,
+ *     from: 'center',
+ *     ease: 'easeOutQuad'
+ * });
+ *
+ * @example
+ * // Grid stagger
+ * animateElementsStagger(ids, { y: 0 }, { duration: 300 }, {
+ *     amount: 800,
+ *     grid: [4, 3],
+ *     from: 'center'
+ * });
+ */
+export function animateElementsStagger(
+    elementIds: string[],
+    target: ElementAnimationTarget,
+    config: ElementAnimationConfig,
+    stagger: StaggerConfig | number = 0
+): string[] {
+    if (elementIds.length === 0) return [];
+
+    // Simple number stagger - use basic implementation
+    if (typeof stagger === 'number') {
+        return animateElements(elementIds, target, config, stagger);
+    }
+
+    const { each, amount } = stagger;
+    const delays = calculateStaggerDelays(elementIds.length, stagger);
+
+    // Calculate per-element delay
+    let totalStagger: number;
+    if (amount !== undefined) {
+        totalStagger = amount;
+    } else if (each !== undefined) {
+        totalStagger = each * (elementIds.length - 1);
+    } else {
+        totalStagger = 0;
+    }
+
+    return elementIds.map((id, index) => {
+        const staggerDelay = delays[index] * totalStagger;
+        return animateElement(id, target, {
+            ...config,
+            delay: (config.delay ?? 0) + staggerDelay
+        });
+    });
+}
+
+/**
+ * Animate from a starting state TO current state (reverse of normal animation)
+ * Useful for entrance animations where you want to specify the "from" position
+ *
+ * @example
+ * // Fade in from opacity 0
+ * animateFrom(elementId, { opacity: 0 }, { duration: 500 });
+ *
+ * @example
+ * // Slide in from left
+ * animateFrom(elementId, { x: -100 }, { duration: 300, easing: 'easeOutQuad' });
+ */
+export function animateFrom(
+    elementId: string,
+    fromValues: ElementAnimationTarget,
+    config: ElementAnimationConfig = {}
+): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) return '';
+
+    // Store the current "to" values
+    const toValues: ElementAnimationTarget = {};
+    for (const key of Object.keys(fromValues) as (keyof ElementAnimationTarget)[]) {
+        toValues[key] = (element as any)[key];
+    }
+
+    // Set element to "from" state immediately
+    updateElement(elementId, fromValues as any, false);
+
+    // Animate to original state
+    return animateElement(elementId, toValues, config);
+}
+
+/**
+ * Animate from a specific state TO another specific state
+ * Full control over both start and end values
+ *
+ * @example
+ * // Animate from off-screen to centered
+ * animateFromTo(elementId,
+ *     { x: -200, opacity: 0 },
+ *     { x: 100, opacity: 100 },
+ *     { duration: 500 }
+ * );
+ */
+export function animateFromTo(
+    elementId: string,
+    fromValues: ElementAnimationTarget,
+    toValues: ElementAnimationTarget,
+    config: ElementAnimationConfig = {}
+): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) return '';
+
+    // Set element to "from" state immediately
+    updateElement(elementId, fromValues as any, false);
+
+    // Animate to "to" state
+    return animateElement(elementId, toValues, config);
+}
+
+/**
+ * Generate a random value within a range
+ * Useful for creating variation in animations
+ *
+ * @example
+ * random(100, 500) // Random number between 100 and 500
+ * random(0.5, 1.5) // Random decimal
+ */
+export function random(min: number, max: number): number {
+    return min + Math.random() * (max - min);
+}
+
+/**
+ * Generate a random integer within a range (inclusive)
+ */
+export function randomInt(min: number, max: number): number {
+    return Math.floor(random(min, max + 1));
+}
+
+/**
+ * Pick a random item from an array
+ */
+export function randomPick<T>(array: T[]): T {
+    return array[Math.floor(Math.random() * array.length)];
+}
+
+/**
+ * Shuffle an array (Fisher-Yates)
+ */
+export function shuffle<T>(array: T[]): T[] {
+    const result = [...array];
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+}
+
+/**
+ * Per-character text animation - animates each character individually
+ * Like GSAP's SplitText but for canvas text elements
+ *
+ * @param elementId - The text element to animate
+ * @param duration - Total duration for all characters
+ * @param stagger - Stagger configuration for characters
+ * @param config - Animation configuration
+ *
+ * @example
+ * // Wave effect from center
+ * charByChar(textId, 1500, { each: 50, from: 'center' });
+ *
+ * @example
+ * // Random character reveal
+ * charByChar(textId, 2000, { each: 30, from: 'random' });
+ */
+export function charByChar(
+    elementId: string,
+    duration: number = 1000,
+    stagger: StaggerConfig = { each: 50 },
+    config: ElementAnimationConfig = {}
+): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('charByChar: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('charByChar: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+    if (!fullText) return '';
+
+    // Get character count (excluding spaces for delay calculation, but include in reveal)
+    const chars = fullText.split('');
+    const nonSpaceIndices = chars.map((c, i) => c !== ' ' ? i : -1).filter(i => i >= 0);
+    const charCount = nonSpaceIndices.length;
+
+    if (charCount === 0) return '';
+
+    const animId = generateAnimationId('charByChar');
+    const targetProps = new Set<string>([textProperty]);
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Calculate delays for each non-space character
+    const delays = calculateStaggerDelays(charCount, stagger);
+
+    // Calculate total stagger time
+    const { each, amount } = stagger;
+    let totalStagger: number;
+    if (amount !== undefined) {
+        totalStagger = amount;
+    } else if (each !== undefined) {
+        totalStagger = each * (charCount - 1);
+    } else {
+        totalStagger = duration * 0.5; // Default: stagger takes half the duration
+    }
+
+    // Map delays back to all characters (spaces get delay of previous char)
+    const charDelays: number[] = [];
+    let delayIndex = 0;
+    let lastDelay = 0;
+    for (let i = 0; i < chars.length; i++) {
+        if (chars[i] !== ' ') {
+            lastDelay = delays[delayIndex++] * totalStagger;
+        }
+        charDelays.push(lastDelay);
+    }
+
+    // Start with empty text
+    updateElement(elementId, { [textProperty]: '', opacity: 100 }, false);
+
+    // Track which characters are revealed
+    const revealed = new Array(chars.length).fill(false);
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const elapsed = progress * duration;
+
+            // Check each character
+            for (let i = 0; i < chars.length; i++) {
+                if (!revealed[i] && elapsed >= charDelays[i]) {
+                    revealed[i] = true;
+                }
+            }
+
+            // Build visible text
+            const visibleText = chars
+                .map((char, i) => revealed[i] ? char : (char === ' ' ? ' ' : ''))
+                .join('');
+
+            updateElement(elementId, { [textProperty]: visibleText }, false);
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                updateElement(elementId, { [textProperty]: fullText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Animate multiple elements with a "from" animation and stagger
+ * Each element animates FROM the specified values TO their current state
+ *
+ * @example
+ * // Staggered fade in from below
+ * animateElementsFrom(ids, { y: 50, opacity: 0 }, { duration: 400 }, { each: 100, from: 'start' });
+ */
+export function animateElementsFrom(
+    elementIds: string[],
+    fromValues: ElementAnimationTarget,
+    config: ElementAnimationConfig,
+    stagger: StaggerConfig | number = 0
+): string[] {
+    if (elementIds.length === 0) return [];
+
+    // Calculate stagger delays
+    let delays: number[];
+    let totalStagger: number;
+
+    if (typeof stagger === 'number') {
+        delays = elementIds.map((_, i) => i);
+        totalStagger = stagger * (elementIds.length - 1);
+    } else {
+        delays = calculateStaggerDelays(elementIds.length, stagger);
+        const { each, amount } = stagger;
+        if (amount !== undefined) {
+            totalStagger = amount;
+        } else if (each !== undefined) {
+            totalStagger = each * (elementIds.length - 1);
+        } else {
+            totalStagger = 0;
+        }
+    }
+
+    // Normalize delays
+    const maxDelay = Math.max(...delays);
+    if (maxDelay > 0) {
+        delays = delays.map(d => d / maxDelay);
+    }
+
+    return elementIds.map((id, index) => {
+        const staggerDelay = delays[index] * totalStagger;
+        return animateFrom(id, fromValues, {
+            ...config,
+            delay: (config.delay ?? 0) + staggerDelay
         });
     });
 }
@@ -2320,6 +2758,8 @@ export function playEntranceAnimation(elementId: string, options: { isPreview?: 
             return textScramble(elementId, duration, config);
         case 'lineByLine':
             return lineByLine(elementId, duration, config);
+        case 'charByChar':
+            return charByChar(elementId, duration, { each: 50, from: 'start' }, config);
 
         default:
             return '';

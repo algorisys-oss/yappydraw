@@ -80,7 +80,7 @@ export type EntranceAnimation = 'none' |
     // Sliding entrances
     'slideInDown' | 'slideInLeft' | 'slideInRight' | 'slideInUp' |
     // Text animations (for text elements only)
-    'typewriter' | 'typewriterCursor' | 'wordByWord' | 'textScramble' | 'lineByLine';
+    'typewriter' | 'typewriterCursor' | 'wordByWord' | 'textScramble' | 'lineByLine' | 'charByChar';
 
 export type ExitAnimation = 'none' |
     // Back exits

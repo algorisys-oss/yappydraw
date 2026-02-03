@@ -64,8 +64,22 @@ export {
     textDelete,
     textReplace,
     textCountUp,
-    lineByLine
+    lineByLine,
+    // GSAP-like stagger utilities
+    calculateStaggerDelays,
+    animateElementsStagger,
+    animateFrom,
+    animateFromTo,
+    animateElementsFrom,
+    charByChar,
+    // Random utilities
+    random,
+    randomInt,
+    randomPick,
+    shuffle
 } from './element-animator';
+
+export type { StaggerConfig } from './element-animator';
 
 export type {
     AnimatableProperty,
