@@ -27,7 +27,8 @@ import {
 import { exportToPng, exportToSvg } from './export';
 import {
     computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData,
-    hitTestTableCell, insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn
+    hitTestTableCell, insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
+    tableDataToTSV, parseClipboardTableData
 } from './table-utils';
 
 export function getContextMenuItems(redrawFn: () => void, worldX?: number, worldY?: number): MenuItem[] {
@@ -388,6 +389,44 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
                     }
                 ];
                 tableItems.push({ label: 'Align Column', submenu: alignmentItems });
+
+                // Clipboard operations
+                tableItems.push({ separator: true });
+                tableItems.push({
+                    label: 'Copy Table Data',
+                    onClick: async () => {
+                        const tsv = tableDataToTSV(data);
+                        try {
+                            await navigator.clipboard.writeText(tsv);
+                        } catch (err) {
+                            console.error('Failed to copy table data:', err);
+                        }
+                    }
+                });
+                tableItems.push({
+                    label: 'Paste Table Data',
+                    onClick: async () => {
+                        try {
+                            const text = await navigator.clipboard.readText();
+                            const parsedData = parseClipboardTableData(text);
+                            if (parsedData && parsedData.length > 0) {
+                                pushToHistory();
+                                const newRows = hasHeader ? parsedData.length - 1 : parsedData.length;
+                                const newCols = parsedData[0].length;
+                                updateElement(el.id!, {
+                                    tableData: parsedData,
+                                    tableRows: newRows,
+                                    tableCols: newCols,
+                                    tableColWidths: defaultColWidths(newCols),
+                                    tableRowHeights: defaultRowHeights(parsedData.length),
+                                }, false);
+                                requestAnimationFrame(redrawFn);
+                            }
+                        } catch (err) {
+                            console.error('Failed to paste table data:', err);
+                        }
+                    }
+                });
 
                 items.push({ label: 'Table', submenu: tableItems });
                 items.push({ separator: true });

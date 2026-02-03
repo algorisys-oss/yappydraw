@@ -409,3 +409,60 @@ export function measureColumnOptimalWidth(
 
     return fraction;
 }
+
+/**
+ * Parse TSV (tab-separated values) or CSV text into a 2D array.
+ * Handles clipboard data from Excel, Google Sheets, etc.
+ */
+export function parseClipboardTableData(text: string): string[][] | null {
+    if (!text || !text.trim()) return null;
+
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.length === 0) return null;
+
+    // Detect delimiter: tabs (TSV from spreadsheets) or commas (CSV)
+    const firstLine = lines[0];
+    const tabCount = (firstLine.match(/\t/g) || []).length;
+    const commaCount = (firstLine.match(/,/g) || []).length;
+    const delimiter = tabCount >= commaCount ? '\t' : ',';
+
+    const result: string[][] = [];
+    for (const line of lines) {
+        // Simple split - handles most cases from spreadsheets
+        // Note: doesn't handle quoted fields with embedded delimiters
+        const cells = line.split(delimiter);
+        result.push(cells);
+    }
+
+    // Ensure all rows have the same number of columns
+    const maxCols = Math.max(...result.map(row => row.length));
+    for (const row of result) {
+        while (row.length < maxCols) {
+            row.push('');
+        }
+    }
+
+    return result.length > 0 ? result : null;
+}
+
+/**
+ * Convert table data to TSV format for clipboard export.
+ */
+export function tableDataToTSV(data: string[][]): string {
+    return data.map(row => row.join('\t')).join('\n');
+}
+
+/**
+ * Convert table data to CSV format for export.
+ */
+export function tableDataToCSV(data: string[][]): string {
+    return data.map(row =>
+        row.map(cell => {
+            // Escape cells containing commas, quotes, or newlines
+            if (cell.includes(',') || cell.includes('"') || cell.includes('\n')) {
+                return `"${cell.replace(/"/g, '""')}"`;
+            }
+            return cell;
+        }).join(',')
+    ).join('\n');
+}

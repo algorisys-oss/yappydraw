@@ -16,6 +16,8 @@ import {
   copyStyle, pasteStyle, lockSelected, flipSelected,
   pasteImageFromBlob, pasteAsTextElement
 } from './utils/object-context-actions';
+import { parseClipboardTableData, defaultColWidths, defaultRowHeights } from './utils/table-utils';
+import { updateElement } from './store/app-store';
 const PropertyPanel = lazy(() => import('./components/property-panel'));
 const LayerPanel = lazy(() => import('./components/layer-panel'));
 const CommandPalette = lazy(() => import('./components/command-palette'));
@@ -430,6 +432,31 @@ const App: Component = () => {
             return;
           }
         } catch { /* not JSON */ }
+
+        // Check if a table is selected - try to paste as table data
+        if (store.selection.length === 1) {
+          const selectedEl = store.elements.find(el => el.id === store.selection[0]);
+          if (selectedEl?.type === 'table') {
+            const parsedData = parseClipboardTableData(text);
+            if (parsedData && parsedData.length > 0 && parsedData[0].length > 1) {
+              // Multi-column data detected - paste as table data
+              pushToHistory();
+              const hasHeader = selectedEl.tableHeaders !== false;
+              const newRows = hasHeader ? parsedData.length - 1 : parsedData.length;
+              const newCols = parsedData[0].length;
+
+              updateElement(selectedEl.id, {
+                tableData: parsedData,
+                tableRows: newRows,
+                tableCols: newCols,
+                tableColWidths: defaultColWidths(newCols),
+                tableRowHeights: defaultRowHeights(parsedData.length),
+              }, false);
+              return;
+            }
+          }
+        }
+
         // Plain text → create text element
         pasteAsTextElement(text);
       }

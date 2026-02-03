@@ -47,7 +47,7 @@ import {
 import {
     defaultColWidths, defaultRowHeights,
     insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
-    sortTableData
+    sortTableData, tableDataToTSV, tableDataToCSV, parseClipboardTableData
 } from "./utils/table-utils";
 
 interface ElementOptions {
@@ -712,6 +712,100 @@ export const YappyAPI = {
             tableColWidths: defaultColWidths(cols),
             tableRowHeights: defaultRowHeights(data.length),
         }, true);
+    },
+
+    /**
+     * Copy table data to clipboard as TSV
+     * @param tableId - Table element ID
+     */
+    async copyTableToClipboard(tableId: string): Promise<boolean> {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table' || !table.tableData) {
+            console.error('Element is not a table or has no data');
+            return false;
+        }
+        try {
+            const tsv = tableDataToTSV(table.tableData);
+            await navigator.clipboard.writeText(tsv);
+            return true;
+        } catch (err) {
+            console.error('Failed to copy table data:', err);
+            return false;
+        }
+    },
+
+    /**
+     * Export table data as CSV string
+     * @param tableId - Table element ID
+     */
+    exportTableAsCSV(tableId: string): string | null {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table' || !table.tableData) {
+            console.error('Element is not a table or has no data');
+            return null;
+        }
+        return tableDataToCSV(table.tableData);
+    },
+
+    /**
+     * Paste clipboard data into a table
+     * @param tableId - Table element ID
+     */
+    async pasteIntoTable(tableId: string): Promise<boolean> {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table') {
+            console.error('Element is not a table');
+            return false;
+        }
+        try {
+            const text = await navigator.clipboard.readText();
+            const parsedData = parseClipboardTableData(text);
+            if (parsedData && parsedData.length > 0) {
+                const hasHeader = table.tableHeaders !== false;
+                const newRows = hasHeader ? parsedData.length - 1 : parsedData.length;
+                const newCols = parsedData[0].length;
+                updateElement(tableId, {
+                    tableData: parsedData,
+                    tableRows: newRows,
+                    tableCols: newCols,
+                    tableColWidths: defaultColWidths(newCols),
+                    tableRowHeights: defaultRowHeights(parsedData.length),
+                }, true);
+                return true;
+            }
+            return false;
+        } catch (err) {
+            console.error('Failed to paste into table:', err);
+            return false;
+        }
+    },
+
+    /**
+     * Import CSV/TSV string into a table
+     * @param tableId - Table element ID
+     * @param csvData - CSV or TSV string data
+     */
+    importTableFromCSV(tableId: string, csvData: string): boolean {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table') {
+            console.error('Element is not a table');
+            return false;
+        }
+        const parsedData = parseClipboardTableData(csvData);
+        if (parsedData && parsedData.length > 0) {
+            const hasHeader = table.tableHeaders !== false;
+            const newRows = hasHeader ? parsedData.length - 1 : parsedData.length;
+            const newCols = parsedData[0].length;
+            updateElement(tableId, {
+                tableData: parsedData,
+                tableRows: newRows,
+                tableCols: newCols,
+                tableColWidths: defaultColWidths(newCols),
+                tableRowHeights: defaultRowHeights(parsedData.length),
+            }, true);
+            return true;
+        }
+        return false;
     },
 
     // --- Actions & Helpers ---
