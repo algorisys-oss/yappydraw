@@ -9,7 +9,8 @@ import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import {
     computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, wrapText,
-    isCellCoveredByMerge, isTopLeftOfMerge, getMergedCellBounds, type MergedCellRegion
+    isCellCoveredByMerge, isTopLeftOfMerge, getMergedCellBounds, type MergedCellRegion,
+    getCellFormat, formatCellValue, getCellBorders, getBorderWidth
 } from "../../utils/table-utils";
 import type { RenderContext } from "../base/types";
 import type { DrawingElement } from "../../types";
@@ -55,6 +56,8 @@ export class TableRenderer extends ShapeRenderer {
 
         const cellRects = computeCellRects(x, y, w, h, colWidths, rowHeights, colOrder, hasHeader);
         const mergedCells = el.tableMergedCells as MergedCellRegion[] | undefined;
+        const cellFormats = el.tableCellFormats;
+        const cellBorders = el.tableCellBorders;
 
         // Determine order for data column lookup
         const order = colOrder ?? Array.from({ length: cols }, (_, i) => i);
@@ -243,6 +246,30 @@ export class TableRenderer extends ShapeRenderer {
             }
         }
 
+        // --- 2b. Draw custom cell borders (on top of default grid) ---
+        if (cellBorders) {
+            for (const cell of cellRects) {
+                // Skip cells covered by a merge
+                if (isCellCoveredByMerge(mergedCells, cell.row, cell.col)) {
+                    continue;
+                }
+
+                const borders = getCellBorders(cellBorders, cell.row, cell.col);
+                if (!borders) continue;
+
+                // Get cell bounds (use merged bounds if this is top-left of a merge)
+                const mergeRegion = isTopLeftOfMerge(mergedCells, cell.row, cell.col);
+                const mergeBounds = mergeRegion ? getMergedCellBounds(cellRects, mergeRegion) : null;
+                const cellBounds = mergeBounds || { x: cell.x, y: cell.y, w: cell.w, h: cell.h };
+
+                // Draw each border edge
+                this.drawCellBorder(ctx, borders.top, cellBounds.x, cellBounds.y, cellBounds.x + cellBounds.w, cellBounds.y, isDarkMode, style, rc, options);
+                this.drawCellBorder(ctx, borders.bottom, cellBounds.x, cellBounds.y + cellBounds.h, cellBounds.x + cellBounds.w, cellBounds.y + cellBounds.h, isDarkMode, style, rc, options);
+                this.drawCellBorder(ctx, borders.left, cellBounds.x, cellBounds.y, cellBounds.x, cellBounds.y + cellBounds.h, isDarkMode, style, rc, options);
+                this.drawCellBorder(ctx, borders.right, cellBounds.x + cellBounds.w, cellBounds.y, cellBounds.x + cellBounds.w, cellBounds.y + cellBounds.h, isDarkMode, style, rc, options);
+            }
+        }
+
         // --- 3. Draw cell text ---
         ctx.save();
         const fontSize = el.fontSize ?? 14;
@@ -271,7 +298,10 @@ export class TableRenderer extends ShapeRenderer {
             } else {
                 // Body data starts at data[1] when headers enabled, data[0] otherwise
                 const dataRowIdx = hasHeader ? cell.dataRow + 1 : cell.dataRow;
-                cellText = data[dataRowIdx]?.[cell.dataCol] ?? '';
+                const rawValue = data[dataRowIdx]?.[cell.dataCol] ?? '';
+                // Apply cell formatting if available
+                const cellFormat = getCellFormat(cellFormats, cell.row, cell.col);
+                cellText = formatCellValue(rawValue, cellFormat);
             }
 
             // Determine cell bounds (use merged bounds if this is top-left of a merge)
@@ -372,6 +402,47 @@ export class TableRenderer extends ShapeRenderer {
         }
 
         ctx.restore();
+    }
+
+    /**
+     * Draw a single cell border edge.
+     */
+    private drawCellBorder(
+        ctx: CanvasRenderingContext2D,
+        border: { style: string; color: string } | undefined,
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        isDarkMode: boolean,
+        style: 'architectural' | 'sketch',
+        rc?: any,
+        options?: any
+    ): void {
+        if (!border || border.style === 'none' || !border.color) return;
+
+        const lineWidth = getBorderWidth(border.style as any);
+        if (lineWidth === 0) return;
+
+        const color = RenderPipeline.adjustColor(border.color, isDarkMode);
+
+        if (style === 'sketch' && rc) {
+            rc.line(x1, y1, x2, y2, {
+                ...options,
+                stroke: color,
+                strokeWidth: lineWidth,
+                fill: undefined
+            });
+        } else {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.restore();
+        }
     }
 
     protected definePath(ctx: CanvasRenderingContext2D, el: any): void {

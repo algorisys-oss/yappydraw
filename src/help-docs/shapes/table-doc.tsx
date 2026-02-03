@@ -47,6 +47,14 @@ export const TableDoc: Component = () => {
                         <h4>🔗 Merge Cells</h4>
                         <p>Combine multiple cells into one. Select cells with Shift+click, then merge via context menu.</p>
                     </div>
+                    <div class="feature-card">
+                        <h4>💲 Cell Formatting</h4>
+                        <p>Format cells as numbers, currency, percentages, or dates with customizable patterns.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🔲 Custom Borders</h4>
+                        <p>Apply custom border styles and colors to individual cells or ranges.</p>
+                    </div>
                 </div>
             </section>
 
@@ -353,6 +361,115 @@ Yappy.unmergeCells(tableId, 1, 0);
 // Get all merged regions in a table
 const merges = Yappy.getMergedCells(tableId);
 // Returns: [{ startRow: 1, startCol: 0, endRow: 2, endCol: 1 }, ...]`}
+                </div>
+            </section>
+
+            {/* Cell Formatting */}
+            <section class="doc-section">
+                <h2>Cell Formatting</h2>
+                <p>Format cell values as numbers, currencies, percentages, or dates:</p>
+
+                <h3>Format Types</h3>
+                <table class="api-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th>Example</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Text</strong></td>
+                            <td>Plain text (default)</td>
+                            <td>Hello World</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Number</strong></td>
+                            <td>Numeric with optional decimals and thousands separator</td>
+                            <td>1,234.56</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Currency</strong></td>
+                            <td>Number with currency symbol ($, €, £, ¥, etc.)</td>
+                            <td>$1,234.56</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Percentage</strong></td>
+                            <td>Number displayed as percentage</td>
+                            <td>75%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Date</strong></td>
+                            <td>Date with customizable pattern</td>
+                            <td>Jan 31, 2025</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>Applying Formats</h3>
+                <p>You can format an entire column or specific cells:</p>
+
+                <h4>Format Entire Column</h4>
+                <ol>
+                    <li>Right-click on any cell in the column</li>
+                    <li>Navigate to <strong>Table → Format Cells</strong></li>
+                    <li>Choose a format type with <strong>(Column)</strong> suffix (e.g., "Currency (Column)")</li>
+                    <li>This applies the format to all body cells in that column (excluding headers)</li>
+                </ol>
+
+                <h4>Format Specific Cells</h4>
+                <ol>
+                    <li>Select a cell or range of cells (using Shift+Click)</li>
+                    <li>Right-click to open the context menu</li>
+                    <li>Navigate to <strong>Table → Format Cells</strong></li>
+                    <li>Choose a format type with <strong>(Cell)</strong> suffix (e.g., "Currency (Cell)")</li>
+                </ol>
+
+                <div class="tip-box">
+                    <h5>💡 Tip</h5>
+                    <p>
+                        For percentage formatting, enter the decimal value (e.g., 0.75 for 75%).
+                        The value will be automatically multiplied by 100 for display.
+                    </p>
+                </div>
+            </section>
+
+            {/* Cell Borders */}
+            <section class="doc-section">
+                <h2>Custom Cell Borders</h2>
+                <p>Apply custom border styles and colors to cells:</p>
+
+                <h3>Border Positions</h3>
+                <ul>
+                    <li><strong>All Borders</strong> - Border on all four sides</li>
+                    <li><strong>Outside Borders</strong> - Border only on the outer edges of selected range</li>
+                    <li><strong>Inside Borders</strong> - Border only on internal grid lines</li>
+                    <li><strong>Top/Bottom/Left/Right</strong> - Single edge borders</li>
+                    <li><strong>No Borders</strong> - Remove all borders</li>
+                </ul>
+
+                <h3>Border Styles</h3>
+                <ul>
+                    <li><strong>Thin</strong> - 1px line width</li>
+                    <li><strong>Medium</strong> - 2px line width</li>
+                    <li><strong>Thick</strong> - 3px line width</li>
+                </ul>
+
+                <h3>Applying Borders</h3>
+                <ol>
+                    <li>Select a cell or range of cells</li>
+                    <li>Right-click to open the context menu</li>
+                    <li>Navigate to <strong>Table → Cell Borders</strong></li>
+                    <li>Choose border position, then optionally select style or color</li>
+                </ol>
+
+                <div class="tip-box">
+                    <h5>💡 Tip</h5>
+                    <p>
+                        Custom borders are drawn on top of the default table grid, allowing you
+                        to create visual emphasis on specific cells or sections.
+                    </p>
                 </div>
             </section>
 

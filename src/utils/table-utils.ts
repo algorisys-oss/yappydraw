@@ -719,3 +719,385 @@ export function adjustMergedCellsOnColDelete(
         })
         .filter((r): r is MergedCellRegion => r !== null);
 }
+
+// ============================================================
+// Cell Formatting Utilities
+// ============================================================
+
+import type { TableCellFormat, TableCellBorders, TableCellBorder, TableBorderStyle } from '../types';
+
+/**
+ * Get format for a specific cell, with fallback to default text format.
+ */
+export function getCellFormat(
+    formats: TableCellFormat[][] | undefined,
+    row: number,
+    col: number
+): TableCellFormat | null {
+    if (!formats || !formats[row]) return null;
+    return formats[row][col] || null;
+}
+
+/**
+ * Set format for a specific cell. Returns updated formats array.
+ */
+export function setCellFormat(
+    formats: TableCellFormat[][] | undefined,
+    row: number,
+    col: number,
+    format: TableCellFormat,
+    totalRows: number,
+    totalCols: number
+): TableCellFormat[][] {
+    // Initialize array if needed
+    const newFormats: TableCellFormat[][] = formats
+        ? formats.map(r => [...r])
+        : Array.from({ length: totalRows }, () => Array(totalCols).fill(null));
+
+    // Ensure row exists
+    while (newFormats.length <= row) {
+        newFormats.push(Array(totalCols).fill(null));
+    }
+    // Ensure column exists
+    while (newFormats[row].length <= col) {
+        newFormats[row].push(null as any);
+    }
+
+    newFormats[row][col] = format;
+    return newFormats;
+}
+
+/**
+ * Set format for a range of cells. Returns updated formats array.
+ */
+export function setCellFormatRange(
+    formats: TableCellFormat[][] | undefined,
+    startRow: number,
+    startCol: number,
+    endRow: number,
+    endCol: number,
+    format: TableCellFormat,
+    totalRows: number,
+    totalCols: number
+): TableCellFormat[][] {
+    let newFormats = formats ? formats.map(r => [...r]) : [];
+
+    for (let r = startRow; r <= endRow; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+            newFormats = setCellFormat(newFormats, r, c, format, totalRows, totalCols);
+        }
+    }
+
+    return newFormats;
+}
+
+/**
+ * Format a cell value based on its format settings.
+ */
+export function formatCellValue(value: string, format: TableCellFormat | null): string {
+    if (!format || format.type === 'text' || !value.trim()) {
+        return value;
+    }
+
+    const numValue = parseFloat(value.replace(/[^0-9.-]/g, ''));
+    if (isNaN(numValue)) {
+        return value; // Can't parse as number, return as-is
+    }
+
+    switch (format.type) {
+        case 'number':
+            return formatNumber(numValue, format);
+        case 'currency':
+            return formatCurrency(numValue, format);
+        case 'percentage':
+            return formatPercentage(numValue, format);
+        case 'date':
+            return formatDate(value, format);
+        default:
+            return value;
+    }
+}
+
+/**
+ * Format a number with optional decimals and thousands separator.
+ */
+function formatNumber(value: number, format: TableCellFormat): string {
+    const decimals = format.decimalPlaces ?? 2;
+    const useThousands = format.thousandsSeparator !== false;
+
+    let result = value.toFixed(decimals);
+
+    if (useThousands) {
+        const parts = result.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        result = parts.join('.');
+    }
+
+    return result;
+}
+
+/**
+ * Format a number as currency.
+ */
+function formatCurrency(value: number, format: TableCellFormat): string {
+    const symbol = format.currencySymbol ?? '$';
+    const position = format.currencyPosition ?? 'before';
+    const numberPart = formatNumber(value, { ...format, decimalPlaces: format.decimalPlaces ?? 2 });
+
+    return position === 'before' ? `${symbol}${numberPart}` : `${numberPart}${symbol}`;
+}
+
+/**
+ * Format a number as percentage.
+ */
+function formatPercentage(value: number, format: TableCellFormat): string {
+    const decimals = format.decimalPlaces ?? 0;
+    const percentValue = value * 100;
+    return `${percentValue.toFixed(decimals)}%`;
+}
+
+/**
+ * Format a date string according to pattern.
+ */
+function formatDate(value: string, format: TableCellFormat): string {
+    const pattern = format.datePattern ?? 'MM/DD/YYYY';
+
+    // Try to parse the date
+    let date: Date | null = null;
+
+    // Try ISO format first
+    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) {
+        date = new Date(parseInt(isoMatch[1]), parseInt(isoMatch[2]) - 1, parseInt(isoMatch[3]));
+    }
+
+    // Try US format (MM/DD/YYYY or MM-DD-YYYY)
+    if (!date) {
+        const usMatch = value.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+        if (usMatch) {
+            let year = parseInt(usMatch[3]);
+            if (year < 100) year += 2000;
+            date = new Date(year, parseInt(usMatch[1]) - 1, parseInt(usMatch[2]));
+        }
+    }
+
+    // Try timestamp
+    if (!date) {
+        const timestamp = parseInt(value);
+        if (!isNaN(timestamp) && timestamp > 1000000000) {
+            date = new Date(timestamp);
+        }
+    }
+
+    if (!date || isNaN(date.getTime())) {
+        return value; // Can't parse, return as-is
+    }
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const day = date.getDate();
+    const month = date.getMonth() + 1;
+    const year = date.getFullYear();
+
+    let result = pattern;
+    result = result.replace('YYYY', year.toString());
+    result = result.replace('YY', (year % 100).toString().padStart(2, '0'));
+    result = result.replace('MMMM', fullMonths[date.getMonth()]);
+    result = result.replace('MMM', months[date.getMonth()]);
+    result = result.replace('MM', month.toString().padStart(2, '0'));
+    result = result.replace('DD', day.toString().padStart(2, '0'));
+    result = result.replace('D', day.toString());
+
+    return result;
+}
+
+/**
+ * Get the raw (unformatted) value from a formatted string.
+ * Useful for editing formatted cells.
+ */
+export function parseFormattedValue(formattedValue: string, format: TableCellFormat | null): string {
+    if (!format || format.type === 'text') {
+        return formattedValue;
+    }
+
+    // For numbers/currency/percentage, strip formatting characters
+    if (format.type === 'number' || format.type === 'currency' || format.type === 'percentage') {
+        let cleaned = formattedValue.replace(/[^0-9.-]/g, '');
+        // For percentage, divide by 100 to get original
+        if (format.type === 'percentage') {
+            const num = parseFloat(cleaned);
+            if (!isNaN(num)) {
+                cleaned = (num / 100).toString();
+            }
+        }
+        return cleaned;
+    }
+
+    // For dates, try to convert back to ISO format
+    if (format.type === 'date') {
+        return formattedValue; // Keep as-is for now
+    }
+
+    return formattedValue;
+}
+
+// ============================================================
+// Cell Border Utilities
+// ============================================================
+
+/**
+ * Get borders for a specific cell.
+ */
+export function getCellBorders(
+    borders: TableCellBorders[][] | undefined,
+    row: number,
+    col: number
+): TableCellBorders | null {
+    if (!borders || !borders[row]) return null;
+    return borders[row][col] || null;
+}
+
+/**
+ * Set borders for a specific cell. Returns updated borders array.
+ */
+export function setCellBorders(
+    borders: TableCellBorders[][] | undefined,
+    row: number,
+    col: number,
+    cellBorders: TableCellBorders,
+    totalRows: number,
+    totalCols: number
+): TableCellBorders[][] {
+    // Initialize array if needed
+    const newBorders: TableCellBorders[][] = borders
+        ? borders.map(r => r.map(c => c ? { ...c } : null as any))
+        : Array.from({ length: totalRows }, () => Array(totalCols).fill(null));
+
+    // Ensure row exists
+    while (newBorders.length <= row) {
+        newBorders.push(Array(totalCols).fill(null));
+    }
+    // Ensure column exists
+    while (newBorders[row].length <= col) {
+        newBorders[row].push(null as any);
+    }
+
+    newBorders[row][col] = cellBorders;
+    return newBorders;
+}
+
+/**
+ * Apply border to a range of cells with specified position.
+ * Position can be: 'all', 'outside', 'inside', 'top', 'bottom', 'left', 'right', 'none'
+ */
+export function setBorderForRange(
+    borders: TableCellBorders[][] | undefined,
+    startRow: number,
+    startCol: number,
+    endRow: number,
+    endCol: number,
+    border: TableCellBorder,
+    position: 'all' | 'outside' | 'inside' | 'top' | 'bottom' | 'left' | 'right' | 'none',
+    totalRows: number,
+    totalCols: number
+): TableCellBorders[][] {
+    let newBorders = borders
+        ? borders.map(r => r.map(c => c ? { ...c } : {}))
+        : Array.from({ length: totalRows }, () => Array.from({ length: totalCols }, () => ({} as TableCellBorders)));
+
+    // Ensure proper size
+    while (newBorders.length < totalRows) {
+        newBorders.push(Array.from({ length: totalCols }, () => ({} as TableCellBorders)));
+    }
+    newBorders.forEach(row => {
+        while (row.length < totalCols) {
+            row.push({} as TableCellBorders);
+        }
+    });
+
+    const clearBorder: TableCellBorder = { style: 'none', color: '' };
+
+    for (let r = startRow; r <= endRow; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+            if (!newBorders[r][c]) {
+                newBorders[r][c] = {};
+            }
+            const cellBorders = newBorders[r][c];
+
+            if (position === 'none') {
+                // Clear all borders
+                cellBorders.top = clearBorder;
+                cellBorders.bottom = clearBorder;
+                cellBorders.left = clearBorder;
+                cellBorders.right = clearBorder;
+            } else if (position === 'all') {
+                cellBorders.top = border;
+                cellBorders.bottom = border;
+                cellBorders.left = border;
+                cellBorders.right = border;
+            } else if (position === 'outside') {
+                // Only border edges of selection
+                if (r === startRow) cellBorders.top = border;
+                if (r === endRow) cellBorders.bottom = border;
+                if (c === startCol) cellBorders.left = border;
+                if (c === endCol) cellBorders.right = border;
+            } else if (position === 'inside') {
+                // Only internal borders
+                if (r > startRow) cellBorders.top = border;
+                if (r < endRow) cellBorders.bottom = border;
+                if (c > startCol) cellBorders.left = border;
+                if (c < endCol) cellBorders.right = border;
+            } else if (position === 'top') {
+                if (r === startRow) cellBorders.top = border;
+            } else if (position === 'bottom') {
+                if (r === endRow) cellBorders.bottom = border;
+            } else if (position === 'left') {
+                if (c === startCol) cellBorders.left = border;
+            } else if (position === 'right') {
+                if (c === endCol) cellBorders.right = border;
+            }
+        }
+    }
+
+    return newBorders;
+}
+
+/**
+ * Get the effective line width for a border style.
+ */
+export function getBorderWidth(style: TableBorderStyle): number {
+    switch (style) {
+        case 'thin': return 1;
+        case 'medium': return 2;
+        case 'thick': return 3;
+        case 'none':
+        default: return 0;
+    }
+}
+
+/**
+ * Available currency symbols.
+ */
+export const currencySymbols = [
+    { symbol: '$', name: 'US Dollar' },
+    { symbol: '€', name: 'Euro' },
+    { symbol: '£', name: 'British Pound' },
+    { symbol: '¥', name: 'Japanese Yen' },
+    { symbol: '₹', name: 'Indian Rupee' },
+    { symbol: '₽', name: 'Russian Ruble' },
+    { symbol: '₩', name: 'Korean Won' },
+    { symbol: 'CHF', name: 'Swiss Franc' },
+];
+
+/**
+ * Available date patterns.
+ */
+export const datePatterns = [
+    { pattern: 'MM/DD/YYYY', example: '01/31/2025' },
+    { pattern: 'DD/MM/YYYY', example: '31/01/2025' },
+    { pattern: 'YYYY-MM-DD', example: '2025-01-31' },
+    { pattern: 'DD-MMM-YYYY', example: '31-Jan-2025' },
+    { pattern: 'MMM DD, YYYY', example: 'Jan 31, 2025' },
+    { pattern: 'MMMM DD, YYYY', example: 'January 31, 2025' },
+];
