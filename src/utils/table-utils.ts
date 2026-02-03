@@ -466,3 +466,256 @@ export function tableDataToCSV(data: string[][]): string {
         }).join(',')
     ).join('\n');
 }
+
+// ============================================================
+// Merge Cell Utilities
+// ============================================================
+
+export interface MergedCellRegion {
+    startRow: number;
+    startCol: number;
+    endRow: number;
+    endCol: number;
+}
+
+/**
+ * Find the merged cell region that contains a given cell position.
+ * Returns the region or null if the cell is not part of a merge.
+ */
+export function getMergedCellAt(
+    mergedCells: MergedCellRegion[] | undefined,
+    row: number,
+    col: number
+): MergedCellRegion | null {
+    if (!mergedCells) return null;
+    for (const region of mergedCells) {
+        if (row >= region.startRow && row <= region.endRow &&
+            col >= region.startCol && col <= region.endCol) {
+            return region;
+        }
+    }
+    return null;
+}
+
+/**
+ * Check if a cell is the top-left cell of a merged region.
+ */
+export function isTopLeftOfMerge(
+    mergedCells: MergedCellRegion[] | undefined,
+    row: number,
+    col: number
+): MergedCellRegion | null {
+    if (!mergedCells) return null;
+    for (const region of mergedCells) {
+        if (row === region.startRow && col === region.startCol) {
+            return region;
+        }
+    }
+    return null;
+}
+
+/**
+ * Check if a cell is covered by a merge (not the top-left cell).
+ * Returns true if the cell should be skipped during rendering.
+ */
+export function isCellCoveredByMerge(
+    mergedCells: MergedCellRegion[] | undefined,
+    row: number,
+    col: number
+): boolean {
+    const region = getMergedCellAt(mergedCells, row, col);
+    if (!region) return false;
+    // If this is the top-left cell, it's not "covered" - it should be rendered
+    return !(row === region.startRow && col === region.startCol);
+}
+
+/**
+ * Get the visual bounds (in cell rects) for a merged cell region.
+ * Used to compute the rendering rectangle for merged cells.
+ */
+export function getMergedCellBounds(
+    cellRects: CellRect[],
+    region: MergedCellRegion
+): { x: number; y: number; w: number; h: number } | null {
+    // Find the top-left cell rect
+    const topLeft = cellRects.find(r => r.row === region.startRow && r.col === region.startCol);
+    // Find the bottom-right cell rect
+    const bottomRight = cellRects.find(r => r.row === region.endRow && r.col === region.endCol);
+
+    if (!topLeft || !bottomRight) return null;
+
+    return {
+        x: topLeft.x,
+        y: topLeft.y,
+        w: (bottomRight.x + bottomRight.w) - topLeft.x,
+        h: (bottomRight.y + bottomRight.h) - topLeft.y,
+    };
+}
+
+/**
+ * Merge a range of cells. Returns updated merged cells array.
+ * Validates the merge and consolidates overlapping merges.
+ */
+export function mergeCells(
+    mergedCells: MergedCellRegion[] | undefined,
+    startRow: number,
+    startCol: number,
+    endRow: number,
+    endCol: number
+): MergedCellRegion[] {
+    // Normalize bounds
+    const minRow = Math.min(startRow, endRow);
+    const maxRow = Math.max(startRow, endRow);
+    const minCol = Math.min(startCol, endCol);
+    const maxCol = Math.max(startCol, endCol);
+
+    // Don't merge single cells
+    if (minRow === maxRow && minCol === maxCol) {
+        return mergedCells ?? [];
+    }
+
+    const newRegion: MergedCellRegion = {
+        startRow: minRow,
+        startCol: minCol,
+        endRow: maxRow,
+        endCol: maxCol,
+    };
+
+    // Remove any existing merges that overlap with the new region
+    const filtered = (mergedCells ?? []).filter(region => {
+        const overlaps = !(
+            region.endRow < minRow ||
+            region.startRow > maxRow ||
+            region.endCol < minCol ||
+            region.startCol > maxCol
+        );
+        return !overlaps;
+    });
+
+    return [...filtered, newRegion];
+}
+
+/**
+ * Unmerge a cell. Removes the merge region containing the given cell.
+ * Returns updated merged cells array.
+ */
+export function unmergeCells(
+    mergedCells: MergedCellRegion[] | undefined,
+    row: number,
+    col: number
+): MergedCellRegion[] {
+    if (!mergedCells) return [];
+    return mergedCells.filter(region => {
+        const contains = row >= region.startRow && row <= region.endRow &&
+                        col >= region.startCol && col <= region.endCol;
+        return !contains;
+    });
+}
+
+/**
+ * Normalize cell selection bounds (ensure startRow <= endRow, startCol <= endCol).
+ */
+export function normalizeCellSelection(
+    selection: { startRow: number; startCol: number; endRow: number; endCol: number }
+): { startRow: number; startCol: number; endRow: number; endCol: number } {
+    return {
+        startRow: Math.min(selection.startRow, selection.endRow),
+        startCol: Math.min(selection.startCol, selection.endCol),
+        endRow: Math.max(selection.startRow, selection.endRow),
+        endCol: Math.max(selection.startCol, selection.endCol),
+    };
+}
+
+/**
+ * Check if a cell selection spans multiple cells.
+ */
+export function isMultiCellSelection(
+    selection: { startRow: number; startCol: number; endRow: number; endCol: number } | null
+): boolean {
+    if (!selection) return false;
+    const norm = normalizeCellSelection(selection);
+    return norm.endRow > norm.startRow || norm.endCol > norm.startCol;
+}
+
+/**
+ * Adjust merged cells when rows/columns are inserted or deleted.
+ */
+export function adjustMergedCellsOnRowInsert(
+    mergedCells: MergedCellRegion[] | undefined,
+    atIndex: number
+): MergedCellRegion[] {
+    if (!mergedCells) return [];
+    return mergedCells.map(region => {
+        const adjusted = { ...region };
+        if (atIndex <= region.startRow) {
+            adjusted.startRow++;
+            adjusted.endRow++;
+        } else if (atIndex <= region.endRow) {
+            adjusted.endRow++;
+        }
+        return adjusted;
+    });
+}
+
+export function adjustMergedCellsOnRowDelete(
+    mergedCells: MergedCellRegion[] | undefined,
+    atIndex: number
+): MergedCellRegion[] {
+    if (!mergedCells) return [];
+    return mergedCells
+        .map(region => {
+            const adjusted = { ...region };
+            if (atIndex < region.startRow) {
+                adjusted.startRow--;
+                adjusted.endRow--;
+            } else if (atIndex <= region.endRow) {
+                // Row is within merge - shrink the merge
+                if (adjusted.startRow === adjusted.endRow) {
+                    return null; // Merge is destroyed
+                }
+                adjusted.endRow--;
+            }
+            return adjusted;
+        })
+        .filter((r): r is MergedCellRegion => r !== null);
+}
+
+export function adjustMergedCellsOnColInsert(
+    mergedCells: MergedCellRegion[] | undefined,
+    atIndex: number
+): MergedCellRegion[] {
+    if (!mergedCells) return [];
+    return mergedCells.map(region => {
+        const adjusted = { ...region };
+        if (atIndex <= region.startCol) {
+            adjusted.startCol++;
+            adjusted.endCol++;
+        } else if (atIndex <= region.endCol) {
+            adjusted.endCol++;
+        }
+        return adjusted;
+    });
+}
+
+export function adjustMergedCellsOnColDelete(
+    mergedCells: MergedCellRegion[] | undefined,
+    atIndex: number
+): MergedCellRegion[] {
+    if (!mergedCells) return [];
+    return mergedCells
+        .map(region => {
+            const adjusted = { ...region };
+            if (atIndex < region.startCol) {
+                adjusted.startCol--;
+                adjusted.endCol--;
+            } else if (atIndex <= region.endCol) {
+                // Column is within merge - shrink the merge
+                if (adjusted.startCol === adjusted.endCol) {
+                    return null; // Merge is destroyed
+                }
+                adjusted.endCol--;
+            }
+            return adjusted;
+        })
+        .filter((r): r is MergedCellRegion => r !== null);
+}

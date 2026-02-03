@@ -128,6 +128,7 @@ const Canvas: Component = () => {
     const [editingProperty, setEditingProperty] = createSignal<'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell'>('containerText');
     const [editText, setEditText] = createSignal("");
     const [tableEditingCell, setTableEditingCell] = createSignal<import("../utils/tool-handlers/text-editing-handler").TableEditingCell | null>(null);
+    const [tableCellSelection, setTableCellSelection] = createSignal<import("../types").TableCellSelection | null>(null);
     let textInputRef: HTMLTextAreaElement | undefined;
 
     // Selection/Move State
@@ -242,6 +243,7 @@ const Canvas: Component = () => {
             selectionBox: selectionBox(), lassoPoints: lassoPoints(),
             suggestedBinding: suggestedBinding(),
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
+            tableCellSelection: tableCellSelection(),
         });
 
         renderConnectionAnchors(ctx, {
@@ -321,6 +323,7 @@ const Canvas: Component = () => {
         store.selection.length;
         selectionBox();
         lassoPoints();
+        tableCellSelection();
         // Note: pState.laserTrailData is mutable (not reactive) for performance
         // Track layer changes
         store.layers.length;
@@ -444,7 +447,7 @@ const Canvas: Component = () => {
         getWorldCoordinates, canInteractWithElement, checkBinding,
         refreshLinePoints, refreshBoundLine, flushPenPoints,
         applyMasterProjection, normalizePencil, commitText,
-        draw, setCursor
+        draw, setCursor, setTableCellSelection
     };
     const pSignals: import("../utils/pointer-helpers").PointerSignals = {
         editingId, setEditingId, setEditText,
@@ -726,7 +729,7 @@ const Canvas: Component = () => {
                 <ContextMenu
                     x={contextMenuPos().x}
                     y={contextMenuPos().y}
-                    items={(() => { const w = getWorldCoordinates(contextMenuPos().x, contextMenuPos().y); return getContextMenuItems(draw, w.x, w.y); })()}
+                    items={(() => { const w = getWorldCoordinates(contextMenuPos().x, contextMenuPos().y); return getContextMenuItems(draw, w.x, w.y, tableCellSelection()); })()}
                     onClose={() => setContextMenuOpen(false)}
                 />
             </Show>

@@ -4,7 +4,7 @@
  * Extracted from canvas.tsx getContextMenuItems().
  */
 
-import type { DrawingElement } from '../types';
+import type { DrawingElement, TableCellSelection } from '../types';
 import type { MenuItem } from '../components/context-menu';
 import {
     store, setStore, pushToHistory, updateElement,
@@ -28,10 +28,17 @@ import { exportToPng, exportToSvg } from './export';
 import {
     computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData,
     hitTestTableCell, insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
-    tableDataToTSV, parseClipboardTableData
+    tableDataToTSV, parseClipboardTableData,
+    getMergedCellAt, mergeCells, unmergeCells, normalizeCellSelection, isMultiCellSelection,
+    type MergedCellRegion
 } from './table-utils';
 
-export function getContextMenuItems(redrawFn: () => void, worldX?: number, worldY?: number): MenuItem[] {
+export function getContextMenuItems(
+    redrawFn: () => void,
+    worldX?: number,
+    worldY?: number,
+    cellSelection?: TableCellSelection | null
+): MenuItem[] {
     const selectionCount = store.selection.length;
     const hasSelection = selectionCount > 0;
     const items: MenuItem[] = [];
@@ -427,6 +434,82 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
                         }
                     }
                 });
+
+                // Merge/Unmerge operations
+                tableItems.push({ separator: true });
+                const mergedCells = el.tableMergedCells as MergedCellRegion[] | undefined;
+                const clickedMerge = getMergedCellAt(mergedCells, hitCell.row, hitCell.col);
+
+                // Check if we have a multi-cell selection for merging
+                if (cellSelection && isMultiCellSelection(cellSelection)) {
+                    const normalizedSel = normalizeCellSelection(cellSelection);
+                    tableItems.push({
+                        label: 'Merge Cells',
+                        onClick: () => {
+                            pushToHistory();
+                            const newMergedCells = mergeCells(
+                                mergedCells,
+                                normalizedSel.startRow,
+                                normalizedSel.startCol,
+                                normalizedSel.endRow,
+                                normalizedSel.endCol
+                            );
+
+                            // Collect and concatenate data from all cells being merged
+                            const cols = el.tableCols ?? 3;
+                            const rows = el.tableRows ?? 3;
+                            const hasHeader = el.tableHeaders !== false;
+                            const data = el.tableData ?? defaultTableData(rows + (hasHeader ? 1 : 0), cols);
+                            const newData = data.map(row => [...row]);
+
+                            // Gather all non-empty cell contents
+                            const cellTexts: string[] = [];
+                            for (let r = normalizedSel.startRow; r <= normalizedSel.endRow; r++) {
+                                for (let c = normalizedSel.startCol; c <= normalizedSel.endCol; c++) {
+                                    // Get data row index
+                                    const dataRowIdx = hasHeader ? r : r;
+                                    const text = newData[dataRowIdx]?.[c]?.trim() ?? '';
+                                    if (text) {
+                                        cellTexts.push(text);
+                                    }
+                                }
+                            }
+
+                            // Put concatenated text in top-left cell
+                            const topLeftDataRow = hasHeader ? normalizedSel.startRow : normalizedSel.startRow;
+                            if (newData[topLeftDataRow]) {
+                                newData[topLeftDataRow][normalizedSel.startCol] = cellTexts.join('\n');
+                            }
+
+                            // Clear other cells in the merge region
+                            for (let r = normalizedSel.startRow; r <= normalizedSel.endRow; r++) {
+                                for (let c = normalizedSel.startCol; c <= normalizedSel.endCol; c++) {
+                                    if (r === normalizedSel.startRow && c === normalizedSel.startCol) continue;
+                                    const dataRowIdx = hasHeader ? r : r;
+                                    if (newData[dataRowIdx]) {
+                                        newData[dataRowIdx][c] = '';
+                                    }
+                                }
+                            }
+
+                            updateElement(el.id!, { tableMergedCells: newMergedCells, tableData: newData }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    });
+                }
+
+                // Show unmerge option if clicking on a merged cell
+                if (clickedMerge) {
+                    tableItems.push({
+                        label: 'Unmerge Cells',
+                        onClick: () => {
+                            pushToHistory();
+                            const newMergedCells = unmergeCells(mergedCells, hitCell.row, hitCell.col);
+                            updateElement(el.id!, { tableMergedCells: newMergedCells }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    });
+                }
 
                 items.push({ label: 'Table', submenu: tableItems });
                 items.push({ separator: true });

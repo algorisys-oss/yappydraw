@@ -275,8 +275,16 @@ export interface DrawingElement {
     tableRowColor?: string;       // body row base color (even rows, or all if no alt)
     tableAltRowColor?: string;    // alternating (odd) row color
     tableColAlignments?: ('left' | 'center' | 'right')[]; // text alignment per column
+    tableMergedCells?: { startRow: number; startCol: number; endRow: number; endCol: number }[]; // merged cell regions
 }
 
+// Helper type for table cell selection
+export interface TableCellSelection {
+    startRow: number;
+    startCol: number;
+    endRow: number;
+    endCol: number;
+}
 
 export interface Layer {
     id: string;

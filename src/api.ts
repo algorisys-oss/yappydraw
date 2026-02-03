@@ -47,7 +47,8 @@ import {
 import {
     defaultColWidths, defaultRowHeights,
     insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
-    sortTableData, tableDataToTSV, tableDataToCSV, parseClipboardTableData
+    sortTableData, tableDataToTSV, tableDataToCSV, parseClipboardTableData,
+    mergeCells as doMergeCells, unmergeCells as doUnmergeCells, getMergedCellAt
 } from "./utils/table-utils";
 
 interface ElementOptions {
@@ -806,6 +807,64 @@ export const YappyAPI = {
             return true;
         }
         return false;
+    },
+
+    /**
+     * Merge a range of cells in a table
+     * @param tableId - Table element ID
+     * @param startRow - Starting row index
+     * @param startCol - Starting column index
+     * @param endRow - Ending row index
+     * @param endCol - Ending column index
+     */
+    mergeCells(tableId: string, startRow: number, startCol: number, endRow: number, endCol: number): boolean {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table') {
+            console.error('Element is not a table');
+            return false;
+        }
+
+        const mergedCells = table.tableMergedCells ?? [];
+        const newMergedCells = doMergeCells(mergedCells, startRow, startCol, endRow, endCol);
+
+        updateElement(tableId, { tableMergedCells: newMergedCells }, true);
+        return true;
+    },
+
+    /**
+     * Unmerge cells at a given position
+     * @param tableId - Table element ID
+     * @param row - Row index of any cell in the merge
+     * @param col - Column index of any cell in the merge
+     */
+    unmergeCells(tableId: string, row: number, col: number): boolean {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table') {
+            console.error('Element is not a table');
+            return false;
+        }
+
+        const mergedCells = table.tableMergedCells ?? [];
+        const mergeAt = getMergedCellAt(mergedCells, row, col);
+
+        if (!mergeAt) {
+            console.warn('No merged cell at this position');
+            return false;
+        }
+
+        const newMergedCells = doUnmergeCells(mergedCells, row, col);
+        updateElement(tableId, { tableMergedCells: newMergedCells }, true);
+        return true;
+    },
+
+    /**
+     * Get merged cells info for a table
+     * @param tableId - Table element ID
+     */
+    getMergedCells(tableId: string): { startRow: number; startCol: number; endRow: number; endCol: number }[] | null {
+        const table = this.getElement(tableId);
+        if (!table || table.type !== 'table') return null;
+        return table.tableMergedCells ?? [];
     },
 
     // --- Actions & Helpers ---

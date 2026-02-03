@@ -43,6 +43,10 @@ export const TableDoc: Component = () => {
                         <h4>📋 Clipboard</h4>
                         <p>Copy/paste data to and from Excel, Google Sheets, or other spreadsheets.</p>
                     </div>
+                    <div class="feature-card">
+                        <h4>🔗 Merge Cells</h4>
+                        <p>Combine multiple cells into one. Select cells with Shift+click, then merge via context menu.</p>
+                    </div>
                 </div>
             </section>
 
@@ -309,6 +313,49 @@ Yappy.importTableFromCSV(tableId, csvString);`}
                 </div>
             </section>
 
+            {/* Merging Cells */}
+            <section class="doc-section">
+                <h2>Merging Cells</h2>
+                <p>Combine multiple cells into a single larger cell:</p>
+
+                <h3>Interactive Merge</h3>
+                <ol>
+                    <li>Hold <kbd class="kbd">Shift</kbd> or <kbd class="kbd">Ctrl</kbd> and click on the first cell</li>
+                    <li>While still holding the modifier key, click on the last cell of the range (or drag to select)</li>
+                    <li>Right-click to open the context menu</li>
+                    <li>Select <strong>Table → Merge Cells</strong></li>
+                </ol>
+
+                <h3>Unmerge Cells</h3>
+                <p>To split a merged cell back into individual cells:</p>
+                <ol>
+                    <li>Right-click on any merged cell</li>
+                    <li>Select <strong>Table → Unmerge Cells</strong></li>
+                </ol>
+
+                <div class="tip-box">
+                    <h5>💡 Tip</h5>
+                    <p>
+                        When cells are merged, all cell contents are combined with line breaks
+                        and placed in the merged cell. When unmerging, the combined content
+                        stays in the top-left cell position.
+                    </p>
+                </div>
+
+                <h3>Using the API</h3>
+                <div class="code-block">
+{`// Merge cells from (row 1, col 0) to (row 2, col 1)
+Yappy.mergeCells(tableId, 1, 0, 2, 1);
+
+// Unmerge a merged cell at position (row 1, col 0)
+Yappy.unmergeCells(tableId, 1, 0);
+
+// Get all merged regions in a table
+const merges = Yappy.getMergedCells(tableId);
+// Returns: [{ startRow: 1, startCol: 0, endRow: 2, endCol: 1 }, ...]`}
+                </div>
+            </section>
+
             {/* API Reference */}
             <section class="doc-section">
                 <h2>API Reference</h2>
@@ -389,6 +436,18 @@ Yappy.importTableFromCSV(tableId, csvString);`}
                             <td><code class="code-inline">importTableFromCSV(id, csv)</code></td>
                             <td>Import CSV/TSV string into table</td>
                         </tr>
+                        <tr>
+                            <td><code class="code-inline">mergeCells(id, startRow, startCol, endRow, endCol)</code></td>
+                            <td>Merge a range of cells</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">unmergeCells(id, row, col)</code></td>
+                            <td>Unmerge cells at position</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">getMergedCells(id)</code></td>
+                            <td>Get all merged cell regions</td>
+                        </tr>
                     </tbody>
                 </table>
             </section>
@@ -428,6 +487,18 @@ Yappy.importTableFromCSV(tableId, csvString);`}
                             <span style={{ color: '#64748b', margin: '0 0.25rem' }}>column edge</span>
                         </div>
                         <span class="shortcut-desc">Auto-fit column width</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <div class="shortcut-keys">
+                            <span class="kbd">Shift</span>+<span class="kbd">Click</span>
+                        </div>
+                        <span class="shortcut-desc">Select cell range for merging</span>
+                    </div>
+                    <div class="shortcut-item">
+                        <div class="shortcut-keys">
+                            <span class="kbd">Ctrl</span>+<span class="kbd">Click</span>
+                        </div>
+                        <span class="shortcut-desc">Start cell selection for merging</span>
                     </div>
                 </div>
             </section>
