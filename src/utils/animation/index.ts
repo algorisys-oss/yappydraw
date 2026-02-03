@@ -55,7 +55,16 @@ export {
     animateElementKeyframes,
     // Play configured animation
     playEntranceAnimation,
-    playExitAnimation
+    playExitAnimation,
+    // Text animations
+    typewriter,
+    typewriterCursor,
+    wordByWord,
+    textScramble,
+    textDelete,
+    textReplace,
+    textCountUp,
+    lineByLine
 } from './element-animator';
 
 export type {

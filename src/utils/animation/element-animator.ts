@@ -2309,6 +2309,18 @@ export function playEntranceAnimation(elementId: string, options: { isPreview?: 
         case 'drawIn':
             return drawIn(elementId, duration, config);
 
+        // Text animations (for text elements only)
+        case 'typewriter':
+            return typewriter(elementId, duration, config);
+        case 'typewriterCursor':
+            return typewriterCursor(elementId, duration, config);
+        case 'wordByWord':
+            return wordByWord(elementId, duration, config);
+        case 'textScramble':
+            return textScramble(elementId, duration, config);
+        case 'lineByLine':
+            return lineByLine(elementId, duration, config);
+
         default:
             return '';
     }
@@ -2430,9 +2442,729 @@ export function playExitAnimation(elementId: string, options: { isPreview?: bool
         case 'drawOut':
             return drawOut(elementId, duration, config);
 
+        // Text exit animations (for text elements only)
+        case 'textDelete':
+            return textDelete(elementId, duration, config);
+
         default:
             return '';
     }
+}
+
+// ============================================
+// Text Animations
+// ============================================
+
+/**
+ * Helper to get text content and property name from an element
+ * Works with both text elements (text property) and shapes with containerText
+ */
+function getElementText(element: DrawingElement): { text: string; property: 'text' | 'containerText' } | null {
+    if (element.type === 'text' && element.text) {
+        return { text: element.text, property: 'text' };
+    }
+    if (element.containerText) {
+        return { text: element.containerText, property: 'containerText' };
+    }
+    return null;
+}
+
+/**
+ * Typewriter effect - reveals text letter by letter
+ * Creates a classic typing animation effect
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration
+ * @returns Animation ID for control
+ *
+ * @example
+ * typewriter('text-1', 2000); // Types out text over 2 seconds
+ */
+export function typewriter(elementId: string, duration: number = 1000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('typewriter: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('typewriter: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+
+    const animId = generateAnimationId('typewriter');
+    const targetProps = new Set<string>([textProperty]);
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Start with empty text
+    updateElement(elementId, { [textProperty]: '', opacity: 100 }, false);
+
+    let lastCharIndex = 0;
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const charIndex = Math.floor(progress * fullText.length);
+            // Only update if character count changed to reduce updates
+            if (charIndex !== lastCharIndex) {
+                lastCharIndex = charIndex;
+                const visibleText = fullText.substring(0, charIndex);
+                updateElement(elementId, { [textProperty]: visibleText }, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                // Ensure full text is shown at the end
+                updateElement(elementId, { [textProperty]: fullText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Typewriter with cursor effect - reveals text letter by letter with blinking cursor
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration
+ * @returns Animation ID for control
+ */
+export function typewriterCursor(elementId: string, duration: number = 1000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('typewriterCursor: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('typewriterCursor: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+
+    const animId = generateAnimationId('typewriterCursor');
+    const targetProps = new Set<string>([textProperty]);
+    const cursor = '|';
+    const blinkInterval = 530; // Cursor blink interval in ms
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Start with cursor only
+    updateElement(elementId, { [textProperty]: cursor, opacity: 100 }, false);
+
+    let lastCharIndex = 0;
+    let showCursor = true;
+
+    animationEngine.create(
+        animId,
+        (progress: number, _elapsed?: number, currentTime?: number) => {
+            const charIndex = Math.floor(progress * fullText.length);
+            const time = currentTime || Date.now();
+
+            // Toggle cursor visibility based on time
+            const blinkPhase = Math.floor(time / blinkInterval) % 2;
+            const newShowCursor = blinkPhase === 0;
+
+            // Update if character count changed or cursor state changed
+            if (charIndex !== lastCharIndex || newShowCursor !== showCursor) {
+                lastCharIndex = charIndex;
+                showCursor = newShowCursor;
+                const visibleText = fullText.substring(0, charIndex);
+                const displayText = visibleText + (showCursor ? cursor : '');
+                updateElement(elementId, { [textProperty]: displayText }, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                // Show full text without cursor at the end
+                updateElement(elementId, { [textProperty]: fullText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Word by word reveal - reveals text one word at a time
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration
+ * @returns Animation ID for control
+ *
+ * @example
+ * wordByWord('text-1', 3000); // Reveals words over 3 seconds
+ */
+export function wordByWord(elementId: string, duration: number = 1000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('wordByWord: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('wordByWord: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+
+    // Split into words while preserving whitespace
+    const words = fullText.split(/(\s+)/);
+    const wordCount = words.filter(w => w.trim().length > 0).length;
+    if (wordCount === 0) return '';
+
+    const animId = generateAnimationId('wordByWord');
+    const targetProps = new Set<string>([textProperty]);
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Start with empty text
+    updateElement(elementId, { [textProperty]: '', opacity: 100 }, false);
+
+    let lastWordIndex = 0;
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            // Calculate how many words should be visible
+            const targetWordCount = Math.floor(progress * wordCount);
+
+            if (targetWordCount !== lastWordIndex) {
+                lastWordIndex = targetWordCount;
+
+                // Build visible text by counting actual words (not whitespace)
+                let visibleText = '';
+                let wordsSeen = 0;
+                for (const word of words) {
+                    if (word.trim().length > 0) {
+                        wordsSeen++;
+                        if (wordsSeen > targetWordCount) break;
+                    }
+                    visibleText += word;
+                }
+
+                updateElement(elementId, { [textProperty]: visibleText }, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                // Ensure full text is shown at the end
+                updateElement(elementId, { [textProperty]: fullText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Text scramble effect - randomly scrambles text then decodes to reveal
+ * Creates a hacker/decode style animation
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration (params.charset for custom characters)
+ * @returns Animation ID for control
+ *
+ * @example
+ * textScramble('text-1', 2000); // Scramble then reveal over 2 seconds
+ */
+export function textScramble(elementId: string, duration: number = 1000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('textScramble: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('textScramble: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+
+    const animId = generateAnimationId('textScramble');
+    const targetProps = new Set<string>([textProperty]);
+
+    // Characters to use for scrambling (customizable via params)
+    const defaultCharset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+    const charset = config.params?.charset || defaultCharset;
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Start with scrambled text
+    const getRandomChar = () => charset[Math.floor(Math.random() * charset.length)];
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const result: string[] = [];
+
+            for (let i = 0; i < fullText.length; i++) {
+                const char = fullText[i];
+
+                // Whitespace always stays as-is
+                if (char === ' ' || char === '\n' || char === '\t') {
+                    result.push(char);
+                    continue;
+                }
+
+                // Calculate when this character should be revealed
+                // Earlier characters reveal earlier
+                const charRevealPoint = i / fullText.length;
+
+                if (progress > charRevealPoint + 0.3) {
+                    // Fully revealed
+                    result.push(char);
+                } else if (progress > charRevealPoint) {
+                    // In transition - sometimes show real, sometimes scrambled
+                    const localProgress = (progress - charRevealPoint) / 0.3;
+                    if (Math.random() < localProgress) {
+                        result.push(char);
+                    } else {
+                        result.push(getRandomChar());
+                    }
+                } else {
+                    // Not yet revealed - show scrambled
+                    result.push(getRandomChar());
+                }
+            }
+
+            updateElement(elementId, { [textProperty]: result.join('') }, false);
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                // Ensure full text is shown at the end
+                updateElement(elementId, { [textProperty]: fullText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Text delete effect - erases text character by character from end
+ * Reverse of typewriter
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration
+ * @returns Animation ID for control
+ */
+export function textDelete(elementId: string, duration: number = 1000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('textDelete: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('textDelete: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+
+    const animId = generateAnimationId('textDelete');
+    const targetProps = new Set<string>([textProperty]);
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    let lastCharIndex = fullText.length;
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const charIndex = Math.floor((1 - progress) * fullText.length);
+            if (charIndex !== lastCharIndex) {
+                lastCharIndex = charIndex;
+                const visibleText = fullText.substring(0, charIndex);
+                updateElement(elementId, { [textProperty]: visibleText }, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                updateElement(elementId, { [textProperty]: '' }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Text replace effect - types out new text, replacing old text
+ * Useful for animated text transitions
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param newText - The new text to display
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration
+ * @returns Animation ID for control
+ */
+export function textReplace(elementId: string, newText: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('textReplace: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('textReplace: Element has no text content');
+        return '';
+    }
+
+    const { text: oldText, property: textProperty } = textInfo;
+    if (!newText) return '';
+
+    const animId = generateAnimationId('textReplace');
+    const targetProps = new Set<string>([textProperty]);
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Phase 1: Delete old text (0 to 0.4)
+    // Phase 2: Brief pause (0.4 to 0.5)
+    // Phase 3: Type new text (0.5 to 1)
+
+    let lastText = oldText;
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            let currentText: string;
+
+            if (progress < 0.4) {
+                // Deleting phase
+                const deleteProgress = progress / 0.4;
+                const charIndex = Math.floor((1 - deleteProgress) * oldText.length);
+                currentText = oldText.substring(0, charIndex);
+            } else if (progress < 0.5) {
+                // Pause phase - empty
+                currentText = '';
+            } else {
+                // Typing phase
+                const typeProgress = (progress - 0.5) / 0.5;
+                const charIndex = Math.floor(typeProgress * newText.length);
+                currentText = newText.substring(0, charIndex);
+            }
+
+            if (currentText !== lastText) {
+                lastText = currentText;
+                updateElement(elementId, { [textProperty]: currentText }, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                updateElement(elementId, { [textProperty]: newText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Text count up effect - animates a number counting up
+ * Great for statistics and metrics displays
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param startValue - Starting number
+ * @param endValue - Ending number
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration (params.prefix, params.suffix, params.decimals)
+ * @returns Animation ID for control
+ *
+ * @example
+ * textCountUp('text-1', 0, 1000, 2000); // Count from 0 to 1000 over 2 seconds
+ * textCountUp('text-1', 0, 100, 1500, { params: { suffix: '%' } }); // "0%" to "100%"
+ */
+export function textCountUp(
+    elementId: string,
+    startValue: number,
+    endValue: number,
+    duration: number = 1000,
+    config: ElementAnimationConfig = {}
+): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('textCountUp: Element not found');
+        return '';
+    }
+
+    // Determine which text property to use
+    const textProperty: 'text' | 'containerText' = element.type === 'text' ? 'text' : 'containerText';
+
+    const animId = generateAnimationId('textCountUp');
+    const targetProps = new Set<string>([textProperty]);
+
+    const prefix = config.params?.prefix || '';
+    const suffix = config.params?.suffix || '';
+    const decimals = config.params?.decimals ?? 0;
+    const useCommas = config.params?.useCommas ?? true;
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Format number with commas
+    const formatNumber = (num: number): string => {
+        const fixed = num.toFixed(decimals);
+        if (!useCommas) return fixed;
+
+        const parts = fixed.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return parts.join('.');
+    };
+
+    // Set initial value
+    updateElement(elementId, { [textProperty]: `${prefix}${formatNumber(startValue)}${suffix}`, opacity: 100 }, false);
+
+    let lastValue = startValue;
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const currentValue = lerp(startValue, endValue, progress);
+            const roundedValue = decimals === 0 ? Math.round(currentValue) : currentValue;
+
+            if (Math.abs(roundedValue - lastValue) >= (decimals === 0 ? 1 : Math.pow(10, -decimals))) {
+                lastValue = roundedValue;
+                updateElement(elementId, { [textProperty]: `${prefix}${formatNumber(roundedValue)}${suffix}` }, false);
+            }
+        },
+        {
+            duration,
+            easing: config.easing || 'easeOutQuad',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                updateElement(elementId, { [textProperty]: `${prefix}${formatNumber(endValue)}${suffix}` }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
+ * Line by line reveal - reveals text one line at a time
+ * Perfect for lists and multi-line content
+ * Works on text elements and any shape with containerText
+ *
+ * @param elementId - The ID of the element to animate
+ * @param duration - Total duration of the animation in milliseconds
+ * @param config - Animation configuration
+ * @returns Animation ID for control
+ */
+export function lineByLine(elementId: string, duration: number = 1000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) {
+        console.warn('lineByLine: Element not found');
+        return '';
+    }
+
+    const textInfo = getElementText(element);
+    if (!textInfo) {
+        console.warn('lineByLine: Element has no text content');
+        return '';
+    }
+
+    const { text: fullText, property: textProperty } = textInfo;
+
+    const lines = fullText.split('\n');
+    const lineCount = lines.length;
+    if (lineCount === 0) return '';
+
+    const animId = generateAnimationId('lineByLine');
+    const targetProps = new Set<string>([textProperty]);
+
+    stopConflictingAnimations(elementId, targetProps);
+    if (!activeAnimations.has(elementId)) {
+        activeAnimations.set(elementId, new Map());
+    }
+    activeAnimations.get(elementId)!.set(animId, targetProps);
+
+    // Start with empty text
+    updateElement(elementId, { [textProperty]: '', opacity: 100 }, false);
+
+    let lastLineIndex = 0;
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            const targetLineCount = Math.floor(progress * lineCount) + (progress > 0 ? 1 : 0);
+
+            if (targetLineCount !== lastLineIndex) {
+                lastLineIndex = targetLineCount;
+                const visibleLines = lines.slice(0, targetLineCount);
+                updateElement(elementId, { [textProperty]: visibleLines.join('\n') }, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear',
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                updateElement(elementId, { [textProperty]: fullText }, false);
+                const animIds = activeAnimations.get(elementId);
+                if (animIds) {
+                    animIds.delete(animId);
+                    if (animIds.size === 0) activeAnimations.delete(elementId);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
 }
 
 /**

@@ -87,6 +87,10 @@ export const AnimationDoc: Component = () => {
                             <td><strong>Rotate</strong></td>
                             <td>rotateIn, rotateInDownLeft, rotateInDownRight, rotateInUpLeft, rotateInUpRight</td>
                         </tr>
+                        <tr>
+                            <td><strong>Text</strong></td>
+                            <td>typewriter, typewriterCursor, wordByWord, textScramble, lineByLine</td>
+                        </tr>
                     </tbody>
                 </table>
 
@@ -122,6 +126,10 @@ export const AnimationDoc: Component = () => {
                         <tr>
                             <td><strong>Rotate</strong></td>
                             <td>rotateOut, rotateOutDownLeft, rotateOutDownRight, rotateOutUpLeft, rotateOutUpRight</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Text</strong></td>
+                            <td>textDelete</td>
                         </tr>
                     </tbody>
                 </table>
@@ -181,6 +189,76 @@ export const AnimationDoc: Component = () => {
                         </tr>
                     </tbody>
                 </table>
+            </section>
+
+            {/* Text Animations */}
+            <section class="doc-section">
+                <h2>Text Animations</h2>
+                <p>Special animations designed specifically for text elements:</p>
+
+                <table class="api-table">
+                    <thead>
+                        <tr>
+                            <th>Animation</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>typewriter</strong></td>
+                            <td>Classic letter-by-letter reveal effect, like typing on a keyboard</td>
+                        </tr>
+                        <tr>
+                            <td><strong>typewriterCursor</strong></td>
+                            <td>Letter-by-letter reveal with a blinking cursor</td>
+                        </tr>
+                        <tr>
+                            <td><strong>wordByWord</strong></td>
+                            <td>Reveals text one word at a time</td>
+                        </tr>
+                        <tr>
+                            <td><strong>textScramble</strong></td>
+                            <td>Hacker/decode effect - characters scramble randomly then resolve to the final text</td>
+                        </tr>
+                        <tr>
+                            <td><strong>lineByLine</strong></td>
+                            <td>Reveals text one line at a time - perfect for lists and multi-line content</td>
+                        </tr>
+                        <tr>
+                            <td><strong>textDelete</strong></td>
+                            <td>Exit animation - erases text character by character from the end</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="tip-box">
+                    <h5>Note</h5>
+                    <p>
+                        Text animations work on <strong>text elements</strong> and any <strong>shape with container text</strong>
+                        (double-click a shape to add text inside it). For best results, use longer durations (1-3 seconds)
+                        to make the text reveal readable.
+                    </p>
+                </div>
+
+                <h3>API Usage</h3>
+                <div class="code-block">
+{`// Typewriter effect over 2 seconds
+typewriter(textElementId, 2000);
+
+// Word by word reveal
+wordByWord(textElementId, 3000);
+
+// Hacker decode effect
+textScramble(textElementId, 1500);
+
+// Count up animation (for numbers)
+textCountUp(textElementId, 0, 1000, 2000, {
+    params: { suffix: '+', useCommas: true }
+});
+
+// Text replacement animation
+textReplace(textElementId, 'New text here', 1500);`}
+                </div>
             </section>
 
             {/* Easing Functions */}
@@ -567,6 +645,26 @@ Yappy.animateElementKeyframes(elementId, 'opacity', [
                         <tr>
                             <td><code>createSpring(stiffness, damping, mass, velocity)</code></td>
                             <td>Create custom spring easing</td>
+                        </tr>
+                        <tr>
+                            <td><code>typewriter(id, duration, config)</code></td>
+                            <td>Letter-by-letter text reveal</td>
+                        </tr>
+                        <tr>
+                            <td><code>wordByWord(id, duration, config)</code></td>
+                            <td>Word-by-word text reveal</td>
+                        </tr>
+                        <tr>
+                            <td><code>textScramble(id, duration, config)</code></td>
+                            <td>Hacker decode text effect</td>
+                        </tr>
+                        <tr>
+                            <td><code>textCountUp(id, start, end, duration, config)</code></td>
+                            <td>Animated number counting</td>
+                        </tr>
+                        <tr>
+                            <td><code>lineByLine(id, duration, config)</code></td>
+                            <td>Line-by-line text reveal</td>
                         </tr>
                     </tbody>
                 </table>

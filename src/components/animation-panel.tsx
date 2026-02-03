@@ -9,7 +9,9 @@ const PRESETS = [
     'fadeIn', 'fadeOut',
     'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown',
     'zoomIn', 'zoomOut',
-    'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve'
+    'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve',
+    // Text animations (for text elements)
+    'typewriter', 'typewriterCursor', 'wordByWord', 'textScramble', 'lineByLine', 'textDelete'
 ];
 
 const KEYFRAME_PROPERTIES = [
@@ -496,7 +498,17 @@ export const AnimationPanel: Component = () => {
 
                     <button
                         onClick={() => setIsAdding(false)}
-                        style={{ 'width': '100%', 'margin-top': '8px', 'padding': '4px', 'font-size': '11px', 'cursor': 'pointer' }}
+                        style={{
+                            'width': '100%',
+                            'margin-top': '8px',
+                            'padding': '6px',
+                            'font-size': '11px',
+                            'cursor': 'pointer',
+                            'background': 'var(--bg-panel)',
+                            'color': 'var(--text-primary)',
+                            'border': '1px solid var(--border-color)',
+                            'border-radius': '4px'
+                        }}
                     >
                         Cancel
                     </button>
