@@ -294,3 +294,42 @@ export function sortTableData(
     });
     return sorted;
 }
+
+/**
+ * Measure the optimal width for a column based on its content.
+ * Returns the width as a fraction of total table width.
+ */
+export function measureColumnOptimalWidth(
+    ctx: CanvasRenderingContext2D,
+    data: string[][],
+    colIndex: number,
+    fontSize: number,
+    tableWidth: number,
+    padding: number = 12, // padding on both sides
+    hasHeader: boolean = true
+): number {
+    let maxWidth = 0;
+    const font = `${fontSize}px sans-serif`;
+    const boldFont = `bold ${fontSize}px sans-serif`;
+
+    for (let row = 0; row < data.length; row++) {
+        const cellText = data[row]?.[colIndex] ?? '';
+        if (!cellText) continue;
+
+        // Use bold font for header row
+        ctx.font = (hasHeader && row === 0) ? boldFont : font;
+        const textWidth = ctx.measureText(cellText).width;
+        maxWidth = Math.max(maxWidth, textWidth);
+    }
+
+    // Add padding and a small buffer for sort indicator in header
+    const sortIndicatorSpace = hasHeader ? 20 : 0;
+    const optimalPixelWidth = maxWidth + padding * 2 + sortIndicatorSpace;
+
+    // Convert to fraction of table width, with min/max constraints
+    const minFraction = 0.05; // 5% minimum
+    const maxFraction = 0.8;  // 80% maximum
+    const fraction = Math.max(minFraction, Math.min(maxFraction, optimalPixelWidth / tableWidth));
+
+    return fraction;
+}
