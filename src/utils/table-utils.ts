@@ -296,6 +296,82 @@ export function sortTableData(
 }
 
 /**
+ * Wrap text into multiple lines that fit within the given width.
+ * Returns an array of lines. Handles both word-based and character-based wrapping.
+ */
+export function wrapText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number
+): string[] {
+    // Handle explicit line breaks first
+    const paragraphs = text.split('\n');
+    const lines: string[] = [];
+
+    // Helper to break a long word into chunks that fit
+    const breakLongWord = (word: string): string[] => {
+        const chunks: string[] = [];
+        let chunk = '';
+        for (const char of word) {
+            const testChunk = chunk + char;
+            if (ctx.measureText(testChunk).width > maxWidth && chunk) {
+                chunks.push(chunk);
+                chunk = char;
+            } else {
+                chunk = testChunk;
+            }
+        }
+        if (chunk) chunks.push(chunk);
+        return chunks;
+    };
+
+    for (const paragraph of paragraphs) {
+        if (!paragraph) {
+            lines.push('');
+            continue;
+        }
+
+        const words = paragraph.split(/\s+/);
+        let currentLine = '';
+
+        for (const word of words) {
+            // Check if the word itself is too long
+            if (ctx.measureText(word).width > maxWidth) {
+                // Push current line if any
+                if (currentLine) {
+                    lines.push(currentLine);
+                    currentLine = '';
+                }
+                // Break the long word into chunks
+                const chunks = breakLongWord(word);
+                for (let i = 0; i < chunks.length - 1; i++) {
+                    lines.push(chunks[i]);
+                }
+                // Last chunk becomes start of next line
+                currentLine = chunks[chunks.length - 1] || '';
+                continue;
+            }
+
+            const testLine = currentLine ? `${currentLine} ${word}` : word;
+            const metrics = ctx.measureText(testLine);
+
+            if (metrics.width > maxWidth && currentLine) {
+                lines.push(currentLine);
+                currentLine = word;
+            } else {
+                currentLine = testLine;
+            }
+        }
+
+        if (currentLine) {
+            lines.push(currentLine);
+        }
+    }
+
+    return lines.length > 0 ? lines : [''];
+}
+
+/**
  * Measure the optimal width for a column based on its content.
  * Returns the width as a fraction of total table width.
  */

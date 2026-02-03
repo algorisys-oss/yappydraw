@@ -7,7 +7,7 @@
 
 import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
-import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData } from "../../utils/table-utils";
+import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, wrapText } from "../../utils/table-utils";
 import type { RenderContext } from "../base/types";
 import type { DrawingElement } from "../../types";
 import { getFontString } from "../../utils/text-utils";
@@ -186,7 +186,6 @@ export class TableRenderer extends ShapeRenderer {
                     textX = cell.x + cell.w / 2;
                     ctx.textAlign = 'center';
                 }
-                const textY = cell.y + cell.h / 2;
 
                 if (isHeader) {
                     ctx.font = 'bold ' + getFontString(el);
@@ -195,7 +194,20 @@ export class TableRenderer extends ShapeRenderer {
                     ctx.fillStyle = textColor;
                 }
 
-                ctx.fillText(cellText, textX, textY, cell.w - padding * 2);
+                // Wrap text and render multiple lines
+                const maxTextWidth = cell.w - padding * 2;
+                const lines = wrapText(ctx, cellText, maxTextWidth);
+                const lineHeight = fontSize * 1.2;
+                const totalTextHeight = lines.length * lineHeight;
+
+                // Vertically center the text block
+                const startY = cell.y + (cell.h - totalTextHeight) / 2 + lineHeight / 2;
+
+                for (let i = 0; i < lines.length; i++) {
+                    const lineY = startY + i * lineHeight;
+                    ctx.fillText(lines[i], textX, lineY, maxTextWidth);
+                }
+
                 ctx.restore();
             }
 
