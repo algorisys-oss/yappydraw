@@ -274,6 +274,7 @@ export interface DrawingElement {
     tableHeaderTextColor?: string; // header text color
     tableRowColor?: string;       // body row base color (even rows, or all if no alt)
     tableAltRowColor?: string;    // alternating (odd) row color
+    tableColAlignments?: ('left' | 'center' | 'right')[]; // text alignment per column
 }
 
 

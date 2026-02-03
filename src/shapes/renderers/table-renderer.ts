@@ -48,6 +48,7 @@ export class TableRenderer extends ShapeRenderer {
         const altRowColor = el.tableAltRowColor || null;
         const sortCol = el.tableSortCol ?? -1;
         const sortDir = el.tableSortDir ?? 'asc';
+        const colAlignments = el.tableColAlignments;
 
         const cellRects = computeCellRects(x, y, w, h, colWidths, rowHeights, colOrder, hasHeader);
 
@@ -148,7 +149,6 @@ export class TableRenderer extends ShapeRenderer {
             ? RenderPipeline.adjustColor(el.tableHeaderTextColor, isDarkMode)
             : textColor;
         ctx.fillStyle = textColor;
-        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
         const padding = 6;
@@ -173,16 +173,23 @@ export class TableRenderer extends ShapeRenderer {
                 ctx.rect(cell.x, cell.y, cell.w, cell.h);
                 ctx.clip();
 
-                const textX = cell.x + cell.w / 2;
+                // Get column alignment (default to center)
+                const align = colAlignments?.[cell.dataCol] ?? 'center';
+                let textX: number;
+                if (align === 'left') {
+                    textX = cell.x + padding;
+                    ctx.textAlign = 'left';
+                } else if (align === 'right') {
+                    textX = cell.x + cell.w - padding;
+                    ctx.textAlign = 'right';
+                } else {
+                    textX = cell.x + cell.w / 2;
+                    ctx.textAlign = 'center';
+                }
                 const textY = cell.y + cell.h / 2;
 
                 if (isHeader) {
-                    ctx.font = `bold ${fontSize}px ${ctx.font.split(' ').slice(1).join(' ') || 'sans-serif'}`;
-                    // Re-apply font with bold for header
-                    const parts = getFontString(el).split(' ');
-                    if (!parts.includes('bold')) {
-                        ctx.font = 'bold ' + getFontString(el);
-                    }
+                    ctx.font = 'bold ' + getFontString(el);
                     ctx.fillStyle = headerTextColor;
                 } else {
                     ctx.fillStyle = textColor;

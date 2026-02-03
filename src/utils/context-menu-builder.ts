@@ -338,6 +338,57 @@ export function getContextMenuItems(redrawFn: () => void, worldX?: number, world
                     });
                 }
 
+                // Column alignment options
+                tableItems.push({ separator: true });
+                const currentAlignments = el.tableColAlignments ?? [];
+                const currentAlign = currentAlignments[hitCell.dataCol] ?? 'center';
+                const alignmentItems: MenuItem[] = [
+                    {
+                        label: 'Left',
+                        icon: currentAlign === 'left' ? '✓' : undefined,
+                        onClick: () => {
+                            pushToHistory();
+                            const newAlignments = [...currentAlignments];
+                            // Ensure array is large enough
+                            while (newAlignments.length < cols) {
+                                newAlignments.push('center');
+                            }
+                            newAlignments[hitCell.dataCol] = 'left';
+                            updateElement(el.id!, { tableColAlignments: newAlignments }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    },
+                    {
+                        label: 'Center',
+                        icon: currentAlign === 'center' ? '✓' : undefined,
+                        onClick: () => {
+                            pushToHistory();
+                            const newAlignments = [...currentAlignments];
+                            while (newAlignments.length < cols) {
+                                newAlignments.push('center');
+                            }
+                            newAlignments[hitCell.dataCol] = 'center';
+                            updateElement(el.id!, { tableColAlignments: newAlignments }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    },
+                    {
+                        label: 'Right',
+                        icon: currentAlign === 'right' ? '✓' : undefined,
+                        onClick: () => {
+                            pushToHistory();
+                            const newAlignments = [...currentAlignments];
+                            while (newAlignments.length < cols) {
+                                newAlignments.push('center');
+                            }
+                            newAlignments[hitCell.dataCol] = 'right';
+                            updateElement(el.id!, { tableColAlignments: newAlignments }, false);
+                            requestAnimationFrame(redrawFn);
+                        }
+                    }
+                ];
+                tableItems.push({ label: 'Align Column', submenu: alignmentItems });
+
                 items.push({ label: 'Table', submenu: tableItems });
                 items.push({ separator: true });
             }
