@@ -258,6 +258,7 @@ export interface DrawingElement {
     orbitSpeed?: number;
     orbitDirection?: 'cw' | 'ccw';
     ttl?: number; // Expiry timestamp (ms)
+    presentationDrawn?: boolean; // Element created during presentation mode (erasable in presentation)
 
     // Pen Specific
     smoothing?: number;
