@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-02-04
+
+### 11. Resize handlers not oriented correctly when shape is rotated
+
+**File modified:** `src/utils/selection-renderer.ts`
+
+**Observation:** When a shape element was rotated, the resize handles appeared visually misaligned from the rotated bounding box corners. Clicking still worked (because hit detection properly unrotates mouse coordinates), but the visual feedback was incorrect.
+
+**Root cause:** The rendering code applied a canvas rotation transform around the element center, then drew handles at unrotated coordinate positions. This caused handles to appear at wrong visual locations because:
+1. Canvas was rotated (lines 47-50)
+2. Handle positions were calculated in unrotated space
+3. Drawing unrotated coordinates onto a rotated canvas produced incorrect visual positions
+
+**Resolution:**
+- Removed the canvas rotation transform approach
+- Pre-compute rotated positions for bounding box corners and handles using `rotatePoint()` utility
+- Draw the bounding box as a path connecting the four rotated corners
+- Draw each resize handle at its rotated position, with the handle itself also rotated to align with the bounding box edges
+- Rotate handle (for rotation) line and circle also computed with proper rotated coordinates
+
+---
+
 ## 2026-01-31
 
 ### 7. Preset animations (shakeX, shakeY, bounce, pulse) ignore "Loop Infinitely" checkbox
