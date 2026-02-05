@@ -548,6 +548,7 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
             const openAmount = el.openAmount !== undefined ? el.openAmount : 0; // 0-100
             const lidPosition = el.lidPosition || 'back';
             const lidStyle = el.lidStyle || 'single';
+            const showLidHinge = el.showLidHinge || false;
 
             // Calculate 3D offset for depth
             const dx = depth * Math.cos(angleRad);
@@ -607,13 +608,20 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
                 const lidFreeBL = { x: lidFreeTL.x + thickX, y: lidFreeTL.y + thickY };
                 const lidFreeBR = { x: lidFreeTR.x + thickX, y: lidFreeTR.y + thickY };
 
-                return [
-                    { type: 'points', points: [lidHingeBL, lidHingeBR, lidFreeBR, lidFreeBL], shade: 0.55, noStroke: true, isLid: true },
-                    { type: 'points', points: [lidHingeTL, lidHingeTR, lidFreeTR, lidFreeTL], shade: 1.1, isLid: true },
-                    { type: 'points', points: [lidFreeTL, lidFreeTR, lidFreeBR, lidFreeBL], shade: 0.95, isLid: true },
-                    { type: 'points', points: [lidFreeTR, lidHingeTR, lidHingeBR, lidFreeBR], shade: 0.8, isLid: true },
-                    { type: 'points', points: [lidHingeTL, lidFreeTL, lidFreeBL, lidHingeBL], shade: 0.9, isLid: true }
+                const faces: ShapeGeometry[] = [
+                    { type: 'points', points: [lidHingeBL, lidHingeBR, lidFreeBR, lidFreeBL], shade: 0.55, noStroke: true, isLid: true }, // Bottom
+                    { type: 'points', points: [lidHingeTL, lidHingeTR, lidFreeTR, lidFreeTL], shade: 1.1, isLid: true }, // Top
+                    { type: 'points', points: [lidFreeTL, lidFreeTR, lidFreeBR, lidFreeBL], shade: 0.95, isLid: true }, // Free edge
+                    { type: 'points', points: [lidFreeTR, lidHingeTR, lidHingeBR, lidFreeBR], shade: 0.8, isLid: true }, // Right side
+                    { type: 'points', points: [lidHingeTL, lidFreeTL, lidFreeBL, lidHingeBL], shade: 0.9, isLid: true } // Left side
                 ];
+
+                // Optionally add hinge edge face for complete 3D appearance
+                if (showLidHinge) {
+                    faces.push({ type: 'points', points: [lidHingeTL, lidHingeTR, lidHingeBR, lidHingeBL], shade: 0.7, isLid: true });
+                }
+
+                return faces;
             };
 
             // Helper to get midpoint

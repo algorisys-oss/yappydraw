@@ -288,7 +288,7 @@ const Canvas: Component = () => {
             e.depth; // Track depth for 3D shapes
             e.viewAngle; // Track viewing angle for 3D shapes
             e.openAmount; // Track lid open state for 3D boxes
-            e.lidPosition; e.lidStyle; // Track lid configuration for openBox
+            e.lidPosition; e.lidStyle; e.showLidHinge; // Track lid configuration for openBox
             e.taper; e.skewX; e.skewY;
             e.frontTaper; e.frontSkewX; e.frontSkewY;
             e.drawInnerBorder; // Track double border toggle

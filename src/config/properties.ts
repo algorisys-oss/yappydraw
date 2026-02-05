@@ -1009,6 +1009,14 @@ export const properties: PropertyConfig[] = [
         defaultValue: 'single'
     },
     {
+        key: 'showLidHinge',
+        label: 'Show Hinge Edge',
+        type: 'toggle',
+        group: 'dimensions',
+        applicableTo: ['openBox'],
+        defaultValue: false
+    },
+    {
         key: 'taper',
         label: 'Taper/Scale',
         type: 'slider',
