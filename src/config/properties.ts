@@ -1090,6 +1090,34 @@ export const properties: PropertyConfig[] = [
         defaultValue: 45
     },
     {
+        key: 'openBoxPreset',
+        label: 'Box Style Preset',
+        type: 'select',
+        options: [
+            { label: '— Custom —', value: 'custom' },
+            // Presentation
+            { label: '🎭 Theatre Reveal', value: 'theatreReveal' },
+            { label: '❓ Mystery Box', value: 'mysteryBox' },
+            { label: '🎩 Magic Box', value: 'magicBox' },
+            // Product
+            { label: '📦 Shopping Box', value: 'shoppingBox' },
+            { label: '📱 Unboxing', value: 'unboxing' },
+            { label: '💎 Premium Package', value: 'premiumPackage' },
+            // Fantasy
+            { label: '🏴‍☠️ Treasure Chest', value: 'treasureChest' },
+            { label: '✨ Enchanted Box', value: 'enchantedBox' },
+            { label: '🏛️ Ancient Ark', value: 'ancientArk' },
+            // Playful
+            { label: '🎁 Gift Box', value: 'giftBox' },
+            { label: '🧸 Toy Box', value: 'toyBox' },
+            { label: '🎉 Party Box', value: 'partyBox' },
+            { label: '🎊 Surprise Box', value: 'surpriseBox' }
+        ],
+        group: 'dimensions',
+        applicableTo: ['openBox'],
+        defaultValue: 'custom'
+    },
+    {
         key: 'openAmount',
         label: 'Lid Open', // 0-100 (0=closed, 100=fully open)
         type: 'slider',

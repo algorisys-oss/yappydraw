@@ -13,6 +13,7 @@ import {
 import "./property-panel.css";
 import { properties, type PropertyConfig } from "../config/properties";
 import { getGradientPreset } from "../config/gradient-presets";
+import { getOpenBoxPreset } from "../config/openbox-presets";
 import { showToast } from "./toast";
 import { playSequence } from "../utils/animation/orchestrator";
 import { AnimationPanel } from "./animation-panel";
@@ -589,6 +590,27 @@ const PropertyPanel: Component = () => {
                 updateSlideBackground(slideIndex, {
                     gradientStops: preset.stops,
                     gradientDirection: preset.direction ?? 45
+                });
+                return;
+            }
+        }
+
+        // OpenBox preset: apply all preset settings
+        if (key === 'openBoxPreset' && value !== 'custom') {
+            const preset = getOpenBoxPreset(value);
+            if (preset && target.type === 'element') {
+                const id = targetId || target.data.id!;
+                updateElement(id, {
+                    openBoxPreset: value,
+                    ...preset.settings
+                }, history);
+                return;
+            } else if (preset && target.type === 'multi') {
+                store.selection.forEach(id => {
+                    updateElement(id, {
+                        openBoxPreset: value,
+                        ...preset.settings
+                    }, history);
                 });
                 return;
             }
