@@ -761,11 +761,17 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
             // Interior of the box (visible when open)
             const wallThick = Math.max(4, Math.min(8, w * 0.04));
 
+            // Normalize the depth direction for Y offsets
+            const depthLen = Math.sqrt(dx * dx + dy * dy) || 1;
+            const depthDirY = dy / depthLen;
+
             // Inner corners at top opening
-            const innerFTL = { x: fTL.x + wallThick, y: fTL.y + wallThick };
-            const innerFTR = { x: fTR.x - wallThick, y: fTR.y + wallThick };
-            const innerBTL = { x: bTL.x + wallThick, y: bTL.y + wallThick };
-            const innerBTR = { x: bTR.x - wallThick, y: bTR.y + wallThick };
+            // Front corners move inward (toward back = positive depth direction)
+            // Back corners move inward (toward front = negative depth direction)
+            const innerFTL = { x: fTL.x + wallThick, y: fTL.y + wallThick * depthDirY };
+            const innerFTR = { x: fTR.x - wallThick, y: fTR.y + wallThick * depthDirY };
+            const innerBTL = { x: bTL.x + wallThick, y: bTL.y - wallThick * depthDirY };
+            const innerBTR = { x: bTR.x - wallThick, y: bTR.y - wallThick * depthDirY };
 
             // Inner corners at bottom
             const innerFBL = { x: fBL.x + wallThick, y: fBL.y - wallThick };
