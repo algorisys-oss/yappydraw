@@ -28,6 +28,7 @@ interface AppState {
 
     // Remaining Global State
     selectedTool: ToolType;
+    toolLocked: boolean; // When true, tool stays active after drawing
     selection: string[]; // IDs of selected elements
     defaultElementStyles: Partial<DrawingElement>; // Styles for new elements
     theme: 'light' | 'dark' | 'focus';
@@ -108,6 +109,7 @@ const initialState: AppState = {
     canvasTexture: 'none',
     isPreviewing: false,
     selectedTool: 'selection',
+    toolLocked: false, // When true, tool stays active after drawing (double-click to lock)
     selectedUmlType: 'umlClass',
     selection: [],
     flowTick: 0,
@@ -557,8 +559,9 @@ export const setSelectedTool = (tool: ToolType) => {
         setStore('toolStyles', currentTool, currentStyles);
     }
 
-    // 2. Switch tool
+    // 2. Switch tool and reset lock
     setStore('selectedTool', tool);
+    setStore('toolLocked', false);
     if (tool !== 'selection' && tool !== 'lasso' && tool !== 'pan' && tool !== 'eraser') {
         setStore('selection', []);
     }
@@ -586,6 +589,10 @@ export const setSelectedTool = (tool: ToolType) => {
     } else {
         updateDefaultStyles({ autoResize: false });
     }
+};
+
+export const setToolLocked = (locked: boolean) => {
+    setStore('toolLocked', locked);
 };
 
 export const updateDefaultStyles = (updates: Partial<DrawingElement>) => {

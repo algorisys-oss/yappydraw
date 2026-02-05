@@ -250,6 +250,7 @@ hachure, solid, cross-hatch, zigzag, dots, dashed, zigzag-line, linear gradient,
 | P | Pen |
 | E | Eraser |
 | H | Pan (Hand) |
+| Double-click tool | Lock tool (stay active after drawing) |
 
 ### Actions
 | Shortcut | Action |

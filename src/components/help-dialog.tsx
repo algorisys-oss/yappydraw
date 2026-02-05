@@ -40,6 +40,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { label: 'Pan Mode', keys: 'H' },
             { label: 'Laser Pointer', keys: 'Shift+P' },
             { label: 'Ink Overlay', keys: 'Alt+I' },
+            { label: 'Lock Tool (stay active)', keys: 'Double-click' },
         ]
     },
     {

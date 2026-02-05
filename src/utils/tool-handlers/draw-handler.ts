@@ -271,8 +271,8 @@ export function drawOnUp(
             normalizeOrganicBranch(pState.currentId, el);
         }
 
-        // Switch back to selection tool after drawing (except for continuous tools)
-        if (!CONTINUOUS_TOOLS.includes(store.selectedTool)) {
+        // Switch back to selection tool after drawing (except for continuous tools or locked tools)
+        if (!CONTINUOUS_TOOLS.includes(store.selectedTool) && !store.toolLocked) {
             setSelectedTool('selection');
         }
 
