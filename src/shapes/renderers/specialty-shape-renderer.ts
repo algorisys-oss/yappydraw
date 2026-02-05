@@ -37,15 +37,19 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
 
                 // 2. Stroke (skip if face is marked as noStroke - used for interior faces)
                 if (!s.noStroke) {
-                    RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-                    // Use lidStrokeColor for lid faces if specified
-                    if (s.isLid && lidStrokeColor) {
-                        ctx.strokeStyle = lidStrokeColor;
+                    // Determine the stroke color for this face
+                    const faceStrokeColor = (s.isLid && lidStrokeColor) ? lidStrokeColor : strokeColor;
+                    // Only stroke if color is visible
+                    if (faceStrokeColor && faceStrokeColor !== 'transparent' && faceStrokeColor !== 'none' && el.strokeWidth > 0) {
+                        RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                        if (s.isLid && lidStrokeColor) {
+                            ctx.strokeStyle = lidStrokeColor;
+                        }
+                        if (s.shade) ctx.strokeStyle = RenderPipeline.shadeColor(ctx.strokeStyle as string, s.shade);
+                        ctx.beginPath();
+                        RenderPipeline.renderGeometry(ctx, s);
+                        ctx.stroke();
                     }
-                    if (s.shade) ctx.strokeStyle = RenderPipeline.shadeColor(ctx.strokeStyle as string, s.shade);
-                    ctx.beginPath();
-                    RenderPipeline.renderGeometry(ctx, s);
-                    ctx.stroke();
                 }
 
                 // 3. Inner Border (Per Face)
@@ -70,10 +74,14 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
                 ctx.fill();
             }
 
-            RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-            ctx.beginPath();
-            RenderPipeline.renderGeometry(ctx, geometry);
-            ctx.stroke();
+            // Only stroke if color is visible
+            const strokeVisible = strokeColor && strokeColor !== 'transparent' && strokeColor !== 'none' && el.strokeWidth > 0;
+            if (strokeVisible) {
+                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                ctx.beginPath();
+                RenderPipeline.renderGeometry(ctx, geometry);
+                ctx.stroke();
+            }
 
             if (el.drawInnerBorder) {
                 const dist = el.innerBorderDistance || 5;
