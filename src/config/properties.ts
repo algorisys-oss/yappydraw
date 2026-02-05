@@ -980,6 +980,34 @@ export const properties: PropertyConfig[] = [
         defaultValue: 0
     },
     {
+        key: 'lidPosition',
+        label: 'Lid Hinge',
+        type: 'select',
+        options: [
+            { label: 'Back', value: 'back' },
+            { label: 'Front', value: 'front' },
+            { label: 'Left', value: 'left' },
+            { label: 'Right', value: 'right' }
+        ],
+        group: 'dimensions',
+        applicableTo: ['openBox'],
+        defaultValue: 'back'
+    },
+    {
+        key: 'lidStyle',
+        label: 'Lid Style',
+        type: 'select',
+        options: [
+            { label: 'Single', value: 'single' },
+            { label: 'Split (French)', value: 'split' },
+            { label: 'Double', value: 'double' },
+            { label: 'Quad (4 Flaps)', value: 'quad' }
+        ],
+        group: 'dimensions',
+        applicableTo: ['openBox'],
+        defaultValue: 'single'
+    },
+    {
         key: 'taper',
         label: 'Taper/Scale',
         type: 'slider',

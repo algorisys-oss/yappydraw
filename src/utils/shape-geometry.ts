@@ -541,18 +541,19 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         }
 
         case 'openBox': {
-            // Open Box with hinged lid (treasure chest style)
-            // The lid is hinged at the back edge and tilts backward when opening
+            // Open Box with configurable hinged lid(s)
             const depth = el.depth !== undefined ? el.depth : 50;
             const angleDeg = el.viewAngle !== undefined ? el.viewAngle : 45;
             const angleRad = (angleDeg * Math.PI) / 180;
             const openAmount = el.openAmount !== undefined ? el.openAmount : 0; // 0-100
+            const lidPosition = el.lidPosition || 'back';
+            const lidStyle = el.lidStyle || 'single';
 
             // Calculate 3D offset for depth
             const dx = depth * Math.cos(angleRad);
             const dy = depth * Math.sin(angleRad);
 
-            // Box body vertices (same as solidBlock)
+            // Box body vertices
             // Front Face
             const fTL = { x: x, y: y };
             const fTR = { x: x + w, y: y };
@@ -568,64 +569,166 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
             // Lid thickness
             const lidThickness = Math.max(6, depth * 0.15);
 
-            // Lid hinge is at the back top edge (bTL to bTR line)
-            // When closed (openAmount=0), lid covers the top (fTL, fTR, bTR, bTL)
-            // When open (openAmount=100), lid tilts backward ~110 degrees
+            // Helper to generate lid geometry given hinge and free edges
+            const generateLid = (
+                hingeL: { x: number; y: number },
+                hingeR: { x: number; y: number },
+                freeL: { x: number; y: number },
+                _freeR: { x: number; y: number }, // Reserved for non-rectangular lids
+                openRatio: number
+            ): ShapeGeometry[] => {
+                // Direction from hinge to free edge
+                const lidDx = freeL.x - hingeL.x;
+                const lidDy = freeL.y - hingeL.y;
+                const lidDepth = Math.sqrt(lidDx * lidDx + lidDy * lidDy) || 1;
+                const dirX = lidDx / lidDepth;
+                const dirY = lidDy / lidDepth;
+
+                const lidAngleRad = openRatio * (Math.PI * 0.65);
+                const cosA = Math.cos(lidAngleRad);
+                const sinA = Math.sin(lidAngleRad);
+
+                // Rotated free edge offset from hinge
+                const freeOffsetX = dirX * lidDepth * cosA;
+                const freeOffsetY = dirY * lidDepth * cosA - lidDepth * sinA;
+
+                // Lid vertices (top surface)
+                const lidHingeTL = { x: hingeL.x, y: hingeL.y };
+                const lidHingeTR = { x: hingeR.x, y: hingeR.y };
+                const lidFreeTL = { x: hingeL.x + freeOffsetX, y: hingeL.y + freeOffsetY };
+                const lidFreeTR = { x: hingeR.x + freeOffsetX, y: hingeR.y + freeOffsetY };
+
+                // Thickness offset (perpendicular to lid surface)
+                const thickX = -dirX * lidThickness * sinA;
+                const thickY = -dirY * lidThickness * sinA - lidThickness * cosA;
+
+                const lidHingeBL = { x: lidHingeTL.x + thickX, y: lidHingeTL.y + thickY };
+                const lidHingeBR = { x: lidHingeTR.x + thickX, y: lidHingeTR.y + thickY };
+                const lidFreeBL = { x: lidFreeTL.x + thickX, y: lidFreeTL.y + thickY };
+                const lidFreeBR = { x: lidFreeTR.x + thickX, y: lidFreeTR.y + thickY };
+
+                return [
+                    { type: 'points', points: [lidHingeBL, lidHingeBR, lidFreeBR, lidFreeBL], shade: 0.55, noStroke: true, isLid: true },
+                    { type: 'points', points: [lidHingeTL, lidHingeTR, lidFreeTR, lidFreeTL], shade: 1.1, isLid: true },
+                    { type: 'points', points: [lidFreeTL, lidFreeTR, lidFreeBR, lidFreeBL], shade: 0.95, isLid: true },
+                    { type: 'points', points: [lidFreeTR, lidHingeTR, lidHingeBR, lidFreeBR], shade: 0.8, isLid: true },
+                    { type: 'points', points: [lidHingeTL, lidFreeTL, lidFreeBL, lidHingeBL], shade: 0.9, isLid: true }
+                ];
+            };
+
+            // Helper to get midpoint
+            const midpoint = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+                x: (a.x + b.x) / 2,
+                y: (a.y + b.y) / 2
+            });
+
+            // Define hinge and free edges based on lid position
+            type LidConfig = {
+                hingeL: { x: number; y: number };
+                hingeR: { x: number; y: number };
+                freeL: { x: number; y: number };
+                freeR: { x: number; y: number };
+            };
+
+            const getLidConfigs = (): LidConfig[] => {
+                if (lidStyle === 'single') {
+                    switch (lidPosition) {
+                        case 'front':
+                            return [{ hingeL: fTL, hingeR: fTR, freeL: bTL, freeR: bTR }];
+                        case 'left':
+                            return [{ hingeL: bTL, hingeR: fTL, freeL: bTR, freeR: fTR }];
+                        case 'right':
+                            return [{ hingeL: fTR, hingeR: bTR, freeL: fTL, freeR: bTL }];
+                        case 'back':
+                        default:
+                            return [{ hingeL: bTL, hingeR: bTR, freeL: fTL, freeR: fTR }];
+                    }
+                } else if (lidStyle === 'split') {
+                    // Split: two half-lids opening from center
+                    const frontMid = midpoint(fTL, fTR);
+                    const backMid = midpoint(bTL, bTR);
+                    const leftMid = midpoint(fTL, bTL);
+                    const rightMid = midpoint(fTR, bTR);
+
+                    switch (lidPosition) {
+                        case 'front':
+                        case 'back':
+                            // Split left-right, both open outward
+                            return [
+                                { hingeL: backMid, hingeR: frontMid, freeL: bTL, freeR: fTL }, // Left half
+                                { hingeL: frontMid, hingeR: backMid, freeL: fTR, freeR: bTR }  // Right half
+                            ];
+                        case 'left':
+                        case 'right':
+                            // Split front-back, both open outward
+                            return [
+                                { hingeL: leftMid, hingeR: rightMid, freeL: fTL, freeR: fTR }, // Front half
+                                { hingeL: rightMid, hingeR: leftMid, freeL: bTR, freeR: bTL }  // Back half
+                            ];
+                        default:
+                            return [{ hingeL: bTL, hingeR: bTR, freeL: fTL, freeR: fTR }];
+                    }
+                } else if (lidStyle === 'double') {
+                    // Double: two lids on opposite sides
+                    switch (lidPosition) {
+                        case 'front':
+                        case 'back':
+                            // Front and back lids
+                            return [
+                                { hingeL: bTL, hingeR: bTR, freeL: fTL, freeR: fTR }, // Back lid
+                                { hingeL: fTL, hingeR: fTR, freeL: bTL, freeR: bTR }  // Front lid
+                            ];
+                        case 'left':
+                        case 'right':
+                            // Left and right lids
+                            return [
+                                { hingeL: bTL, hingeR: fTL, freeL: bTR, freeR: fTR }, // Left lid
+                                { hingeL: fTR, hingeR: bTR, freeL: fTL, freeR: bTL }  // Right lid
+                            ];
+                        default:
+                            return [{ hingeL: bTL, hingeR: bTR, freeL: fTL, freeR: fTR }];
+                    }
+                } else if (lidStyle === 'quad') {
+                    // Quad: four flaps - arrangement depends on lidPosition
+                    const frontMid = midpoint(fTL, fTR);
+                    const backMid = midpoint(bTL, bTR);
+                    const leftMid = midpoint(fTL, bTL);
+                    const rightMid = midpoint(fTR, bTR);
+                    const center = midpoint(frontMid, backMid);
+
+                    switch (lidPosition) {
+                        case 'front':
+                        case 'back':
+                            // 4 strips: 2 on front edge + 2 on back edge (each half-width)
+                            return [
+                                { hingeL: fTL, hingeR: frontMid, freeL: leftMid, freeR: center },     // Front-Left strip
+                                { hingeL: frontMid, hingeR: fTR, freeL: center, freeR: rightMid },    // Front-Right strip
+                                { hingeL: backMid, hingeR: bTL, freeL: center, freeR: leftMid },      // Back-Left strip
+                                { hingeL: bTR, hingeR: backMid, freeL: rightMid, freeR: center }      // Back-Right strip
+                            ];
+                        case 'left':
+                        case 'right':
+                            // 4 strips: 2 on left edge + 2 on right edge (each half-depth)
+                            return [
+                                { hingeL: fTL, hingeR: leftMid, freeL: frontMid, freeR: center },     // Left-Front strip
+                                { hingeL: leftMid, hingeR: bTL, freeL: center, freeR: backMid },      // Left-Back strip
+                                { hingeL: bTR, hingeR: rightMid, freeL: backMid, freeR: center },     // Right-Back strip
+                                { hingeL: rightMid, hingeR: fTR, freeL: center, freeR: frontMid }     // Right-Front strip
+                            ];
+                        default:
+                            // Default: 4 corner flaps (original behavior)
+                            return [
+                                { hingeL: fTL, hingeR: frontMid, freeL: leftMid, freeR: center },
+                                { hingeL: frontMid, hingeR: fTR, freeL: center, freeR: rightMid },
+                                { hingeL: bTR, hingeR: backMid, freeL: rightMid, freeR: center },
+                                { hingeL: backMid, hingeR: bTL, freeL: center, freeR: leftMid }
+                            ];
+                    }
+                }
+                return [{ hingeL: bTL, hingeR: bTR, freeL: fTL, freeR: fTR }];
+            };
 
             const openRatio = openAmount / 100;
-            // Lid rotation angle: 0 = flat (closed), ~120 degrees = fully open
-            const lidAngleRad = openRatio * (Math.PI * 0.65); // ~117 degrees max
-
-            // Lid dimensions when closed: from front top edge to back top edge
-            // Lid "depth" when flat = the distance from front to back (same as top face)
-            const lidDepthWhenFlat = Math.sqrt(dx * dx + dy * dy);
-
-            // When rotating, the lid pivots around the back edge (bTL-bTR line)
-            // The front edge of the lid swings up and back
-
-            // Calculate lid front edge position based on rotation
-            // The lid rotates in the plane perpendicular to the back edge
-            // Direction from back to front (when closed) is (-dx, -dy) normalized
-            const dirLen = Math.sqrt(dx * dx + dy * dy) || 1;
-            const dirX = -dx / dirLen;
-            const dirY = -dy / dirLen;
-
-            // When lid rotates by lidAngleRad around the back edge:
-            // - The horizontal component decreases (cos of angle)
-            // - The vertical component (up) appears (sin of angle)
-            // For isometric-like view, "up" means negative Y
-            const cosA = Math.cos(lidAngleRad);
-            const sinA = Math.sin(lidAngleRad);
-
-            // Lid front edge offset from hinge (back edge)
-            // In closed position: offset is (-dx, -dy) from back edge
-            // In open position: that vector rotates upward
-            // The "up" direction in our 2.5D view: for the depth direction (dx, dy),
-            // rotating "up" means the vertical lift
-            const lidFrontOffsetX = dirX * lidDepthWhenFlat * cosA;
-            const lidFrontOffsetY = dirY * lidDepthWhenFlat * cosA - lidDepthWhenFlat * sinA;
-
-            // Lid vertices (outer surface)
-            // Lid back edge = hinge (same as bTL, bTR but lifted by lidThickness when closed)
-            // When open, the back edge stays at the hinge
-            const lidHingeTL = { x: bTL.x, y: bTL.y };
-            const lidHingeTR = { x: bTR.x, y: bTR.y };
-
-            // Lid front edge when rotated
-            const lidFrontTL = { x: lidHingeTL.x + lidFrontOffsetX, y: lidHingeTL.y + lidFrontOffsetY };
-            const lidFrontTR = { x: lidHingeTR.x + lidFrontOffsetX, y: lidHingeTR.y + lidFrontOffsetY };
-
-            // Lid thickness - the underside of the lid
-            // Thickness is perpendicular to lid surface
-            // When lid is flat, thickness goes in -Y direction
-            // When lid rotates, thickness direction rotates too
-            const thickOffsetX = -dirX * lidThickness * sinA;
-            const thickOffsetY = -dirY * lidThickness * sinA - lidThickness * cosA;
-
-            const lidHingeBL = { x: lidHingeTL.x + thickOffsetX, y: lidHingeTL.y + thickOffsetY };
-            const lidHingeBR = { x: lidHingeTR.x + thickOffsetX, y: lidHingeTR.y + thickOffsetY };
-            const lidFrontBL = { x: lidFrontTL.x + thickOffsetX, y: lidFrontTL.y + thickOffsetY };
-            const lidFrontBR = { x: lidFrontTR.x + thickOffsetX, y: lidFrontTR.y + thickOffsetY };
 
             // Interior of the box (visible when open)
             const wallThick = Math.max(4, Math.min(8, w * 0.04));
@@ -644,15 +747,18 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
 
             // Build the shape based on openAmount
             if (openAmount > 0) {
-                // Box is open - show interior and hinged lid
-                // Interior faces use noStroke to avoid double lines at shared edges
+                const lidConfigs = getLidConfigs();
+                const lidShapes: ShapeGeometry[] = [];
+                lidConfigs.forEach(config => {
+                    lidShapes.push(...generateLid(config.hingeL, config.hingeR, config.freeL, config.freeR, openRatio));
+                });
+
                 return {
                     type: 'multi', shapes: [
                         // === BOX BODY ===
-                        // Outer back face (noStroke because top edge is shared with lid hinge)
-                        { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6, noStroke: true },
+                        { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6 },
 
-                        // Inner walls (all noStroke - interior faces)
+                        // Inner walls
                         { type: 'points', points: [innerBTL, innerBTR, innerBBR, innerBBL], shade: 0.45, noStroke: true },
                         { type: 'points', points: [innerBBL, innerBBR, innerFBR, innerFBL], shade: 0.5, noStroke: true },
                         { type: 'points', points: [innerFTL, innerBTL, innerBBL, innerFBL], shade: 0.55, noStroke: true },
@@ -665,35 +771,40 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
                         { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 },
                         { type: 'points', points: [fTL, fTR, fBR, fBL], shade: 1.0 },
 
-                        // Top rim (noStroke - they share edges with outer walls)
-                        { type: 'points', points: [fTL, fTR, innerFTR, innerFTL], shade: 0.95, noStroke: true },
-                        { type: 'points', points: [fTR, bTR, innerBTR, innerFTR], shade: 0.85, noStroke: true },
-                        { type: 'points', points: [bTL, fTL, innerFTL, innerBTL], shade: 0.9, noStroke: true },
+                        // Top rim - show stroke on edges opposite to hinges
+                        // For single: stroke on opposite edge; For split: stroke on perpendicular edges; For double/quad: no strokes (all sides are hinges)
+                        { type: 'points', points: [fTL, fTR, innerFTR, innerFTL], shade: 0.95,
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'back') && !(lidStyle === 'split' && (lidPosition === 'left' || lidPosition === 'right'))) },
+                        { type: 'points', points: [fTR, bTR, innerBTR, innerFTR], shade: 0.85,
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'left') && !(lidStyle === 'split' && (lidPosition === 'front' || lidPosition === 'back'))) },
+                        { type: 'points', points: [bTL, fTL, innerFTL, innerBTL], shade: 0.9,
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'right') && !(lidStyle === 'split' && (lidPosition === 'front' || lidPosition === 'back'))) },
+                        { type: 'points', points: [bTR, bTL, innerBTL, innerBTR], shade: 0.8,
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'front') && !(lidStyle === 'split' && (lidPosition === 'left' || lidPosition === 'right'))) },
 
-                        // === HINGED LID ===
-                        // Lid underside (noStroke - shares edges with top surface)
-                        { type: 'points', points: [lidHingeBL, lidHingeBR, lidFrontBR, lidFrontBL], shade: 0.55, noStroke: true, isLid: true },
-                        // Lid top surface
-                        { type: 'points', points: [lidHingeTL, lidHingeTR, lidFrontTR, lidFrontTL], shade: 1.1, isLid: true },
-                        // Lid edges
-                        { type: 'points', points: [lidFrontTL, lidFrontTR, lidFrontBR, lidFrontBL], shade: 0.95, isLid: true },
-                        { type: 'points', points: [lidFrontTR, lidHingeTR, lidHingeBR, lidFrontBR], shade: 0.8, isLid: true },
-                        { type: 'points', points: [lidHingeTL, lidFrontTL, lidFrontBL, lidHingeBL], shade: 0.9, isLid: true }
+                        // === LIDS ===
+                        ...lidShapes
                     ]
                 };
             }
 
-            // Box is closed - render as standard solid block with top face as lid
+            // Box is closed - determine which faces are lids based on style
+            const closedLidFaces: ShapeGeometry[] = [];
+            if (lidStyle === 'single' || lidStyle === 'split' || lidStyle === 'quad') {
+                // Single, split, or quad: top face is the lid
+                closedLidFaces.push({ type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1, isLid: true });
+            } else if (lidStyle === 'double') {
+                // Double: top face is lid
+                closedLidFaces.push({ type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1, isLid: true });
+            }
+
             return {
                 type: 'multi', shapes: [
-                    // Back Face
                     { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6 },
-                    // Sides
-                    { type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1, isLid: true }, // Top (lid closed)
-                    { type: 'points', points: [fTR, fBR, bBR, bTR], shade: 0.8 }, // Right
-                    { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 }, // Bottom
-                    { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 }, // Left
-                    // Front Face
+                    ...closedLidFaces,
+                    { type: 'points', points: [fTR, fBR, bBR, bTR], shade: 0.8 },
+                    { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 },
+                    { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 },
                     { type: 'points', points: [fTL, fTR, fBR, fBL], shade: 1.0 }
                 ]
             };
