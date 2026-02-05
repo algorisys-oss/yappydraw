@@ -204,6 +204,11 @@ export interface DrawingElement {
     lidPosition?: 'back' | 'front' | 'left' | 'right'; // Which edge the lid hinges on
     lidStyle?: 'single' | 'split' | 'double' | 'quad' | 'flaps'; // Single lid, split (French doors), double (opposite sides), quad (4 quarters), or flaps (2 half-lids meeting at center)
     showLidHinge?: boolean; // Show the hinge edge face of the lid for complete 3D appearance
+    // OpenBox interaction properties
+    enableClickToOpen?: boolean; // Enable click-to-open animation in presentation mode
+    revealElementId?: string; // ID of element to reveal when box opens
+    openAnimationDuration?: number; // Duration of open animation in ms
+    revealAnimationType?: 'fadeIn' | 'slideUp' | 'scaleUp' | 'pop'; // Type of reveal animation
     taper?: number; // 0-1 (Scaling of back face for perspectiveBlock)
     skewX?: number; // -1 to 1 (X offset of back face)
     skewY?: number; // -1 to 1 (Y offset of back face)

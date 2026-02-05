@@ -354,6 +354,47 @@ export const properties: PropertyConfig[] = [
         applicableTo: ['openBox'],
         defaultValue: undefined // defaults to strokeColor if not set
     },
+    // OpenBox interaction/animation properties
+    {
+        key: 'enableClickToOpen',
+        label: 'Click to Open',
+        type: 'toggle',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: false
+    },
+    {
+        key: 'revealElementId',
+        label: 'Reveal Element ID',
+        type: 'input',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: ''
+    },
+    {
+        key: 'openAnimationDuration',
+        label: 'Open Duration (ms)',
+        type: 'number',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: 600,
+        min: 100,
+        max: 3000
+    },
+    {
+        key: 'revealAnimationType',
+        label: 'Reveal Animation',
+        type: 'select',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        options: [
+            { label: 'Fade In', value: 'fadeIn' },
+            { label: 'Slide Up', value: 'slideUp' },
+            { label: 'Scale Up', value: 'scaleUp' },
+            { label: 'Pop', value: 'pop' }
+        ],
+        defaultValue: 'fadeIn'
+    },
     {
         key: 'fillStyle',
         label: 'Fill',
