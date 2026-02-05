@@ -354,55 +354,6 @@ export const properties: PropertyConfig[] = [
         applicableTo: ['openBox'],
         defaultValue: undefined // defaults to strokeColor if not set
     },
-    // OpenBox interaction/animation properties
-    {
-        key: 'enableClickToOpen',
-        label: 'Click to Open',
-        type: 'toggle',
-        group: 'interaction',
-        applicableTo: ['openBox'],
-        defaultValue: false
-    },
-    {
-        key: 'revealElementId',
-        label: 'Reveal Element ID',
-        type: 'input',
-        group: 'interaction',
-        applicableTo: ['openBox'],
-        defaultValue: ''
-    },
-    {
-        key: 'openAnimationDuration',
-        label: 'Open Duration (ms)',
-        type: 'number',
-        group: 'interaction',
-        applicableTo: ['openBox'],
-        defaultValue: 600,
-        min: 100,
-        max: 3000
-    },
-    {
-        key: 'revealAnimationType',
-        label: 'Reveal Animation',
-        type: 'select',
-        group: 'interaction',
-        applicableTo: ['openBox'],
-        options: [
-            { label: 'Fade In', value: 'fadeIn' },
-            { label: 'Slide Up', value: 'slideUp' },
-            { label: 'Scale Up', value: 'scaleUp' },
-            { label: 'Pop', value: 'pop' }
-        ],
-        defaultValue: 'fadeIn'
-    },
-    {
-        key: 'restoreAfterReveal',
-        label: 'Restore After Finish',
-        type: 'toggle',
-        group: 'interaction',
-        applicableTo: ['openBox'],
-        defaultValue: false
-    },
     {
         key: 'fillStyle',
         label: 'Fill',
@@ -545,7 +496,7 @@ export const properties: PropertyConfig[] = [
         max: 360,
         step: 15,
         group: 'gradient',
-        applicableTo: ['slide', 'rectangle', 'circle', 'diamond', 'triangle', 'hexagon', 'octagon', 'parallelogram', 'star', 'cloud', 'heart', 'arrowLeft', 'arrowRight', 'arrowUp', 'arrowDown', 'capsule', 'stickyNote', 'callout', 'burst', 'speechBubble', 'ribbon', 'database', 'document', 'predefinedProcess', 'internalStorage', 'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda', 'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon', 'browserWindow', 'mobilePhone', 'ghostButton', 'inputField', 'starPerson', 'lightbulb', 'signpost', 'burstBlob', 'scroll', 'wavyDivider', 'doubleBanner', 'dfdProcess', 'dfdDataStore', 'isometricCube', 'solidBlock', 'perspectiveBlock', 'cylinder', 'stateStart', 'stateEnd', 'stateSync', 'activationBar', 'externalEntity', 'umlClass', 'umlInterface', 'umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlState', 'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive', 'umlProvidedInterface', 'umlRequiredInterface'],
+        applicableTo: ['slide', 'rectangle', 'circle', 'diamond', 'triangle', 'hexagon', 'octagon', 'parallelogram', 'star', 'cloud', 'heart', 'arrowLeft', 'arrowRight', 'arrowUp', 'arrowDown', 'capsule', 'stickyNote', 'callout', 'burst', 'speechBubble', 'ribbon', 'database', 'document', 'predefinedProcess', 'internalStorage', 'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda', 'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon', 'browserWindow', 'mobilePhone', 'ghostButton', 'inputField', 'starPerson', 'lightbulb', 'signpost', 'burstBlob', 'scroll', 'wavyDivider', 'doubleBanner', 'dfdProcess', 'dfdDataStore', 'isometricCube', 'solidBlock', 'perspectiveBlock', 'openBox', 'cylinder', 'stateStart', 'stateEnd', 'stateSync', 'activationBar', 'externalEntity', 'umlClass', 'umlInterface', 'umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlState', 'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive', 'umlProvidedInterface', 'umlRequiredInterface'],
         defaultValue: 45,
         dependsOn: { key: 'fillStyle', value: ['linear', 'radial', 'conic'] }
     },
@@ -595,6 +546,59 @@ export const properties: PropertyConfig[] = [
         applicableTo: 'all',
         defaultValue: '#000000',
         dependsOn: { key: 'fillStyle', value: ['linear', 'radial'] }
+    },
+    // OpenBox interaction/animation properties
+    {
+        key: 'enableClickToOpen',
+        label: 'Click to Open',
+        type: 'toggle',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: false
+    },
+    {
+        key: 'revealElementId',
+        label: 'Reveal Element',
+        type: 'input',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: '',
+        dependsOn: 'enableClickToOpen'
+    },
+    {
+        key: 'openAnimationDuration',
+        label: 'Duration (ms)',
+        type: 'number',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: 600,
+        min: 100,
+        max: 3000,
+        dependsOn: 'enableClickToOpen'
+    },
+    {
+        key: 'revealAnimationType',
+        label: 'Reveal Style',
+        type: 'select',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        options: [
+            { label: 'Fade In', value: 'fadeIn' },
+            { label: 'Slide Up', value: 'slideUp' },
+            { label: 'Scale Up', value: 'scaleUp' },
+            { label: 'Pop', value: 'pop' }
+        ],
+        defaultValue: 'fadeIn',
+        dependsOn: 'enableClickToOpen'
+    },
+    {
+        key: 'restoreAfterReveal',
+        label: 'Restore After',
+        type: 'toggle',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: false,
+        dependsOn: 'enableClickToOpen'
     },
     {
         key: 'shadowEnabled',
