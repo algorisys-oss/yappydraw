@@ -3,7 +3,7 @@ import { Portal } from "solid-js/web";
 import { store, setSelectedTool, setSelectedTechnicalType, setStore } from "../store/app-store";
 import type { ElementType } from "../types";
 import {
-    Box, Database, ChevronDown, Binary, HardDrive, Circle, CircleDot, Minus, GripVertical, Layers, Cuboid, Package
+    Box, Database, ChevronDown, Binary, HardDrive, Circle, CircleDot, Minus, GripVertical, Layers, Cuboid, Package, PackageOpen
 } from "lucide-solid";
 import "./pen-tool-group.css"; // Reuse the same CSS
 
@@ -13,6 +13,7 @@ const technicalTools: { type: ElementType; icon: Component<{ size?: number; colo
     { type: 'isometricCube', icon: Package, label: 'Isometric Cube' },
     { type: 'solidBlock', icon: Box, label: 'Solid Block' },
     { type: 'perspectiveBlock', icon: Cuboid, label: 'Perspective Block' },
+    { type: 'openBox', icon: PackageOpen, label: 'Open Box' },
     { type: 'cylinder', icon: Database, label: 'Cylinder' },
     { type: 'stateStart', icon: Circle, label: 'Initial State' },
     { type: 'stateEnd', icon: CircleDot, label: 'Final State' },

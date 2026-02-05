@@ -12,7 +12,9 @@ const PRESETS = [
     'zoomIn', 'zoomOut',
     'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve',
     // Text animations (for text elements)
-    'typewriter', 'typewriterCursor', 'wordByWord', 'textScramble', 'lineByLine', 'textDelete', 'charByChar'
+    'typewriter', 'typewriterCursor', 'wordByWord', 'textScramble', 'lineByLine', 'textDelete', 'charByChar',
+    // 3D box animations (for 3D shapes)
+    'boxRotateReveal', 'boxLidOpen', 'boxLidClose', 'boxExplode', 'boxCollapse', 'isometricRotate', 'depthPulse'
 ];
 
 const KEYFRAME_PROPERTIES = [
@@ -25,6 +27,15 @@ const KEYFRAME_PROPERTIES = [
     { value: 'strokeWidth', label: 'Stroke Width' },
     { value: 'strokeColor', label: 'Stroke Color' },
     { value: 'backgroundColor', label: 'Background Color' },
+    // 3D shape properties
+    { value: 'depth', label: '3D Depth' },
+    { value: 'viewAngle', label: '3D View Angle' },
+    { value: 'openAmount', label: 'Lid Open' },
+    { value: 'taper', label: '3D Taper' },
+    { value: 'skewX', label: '3D Skew X' },
+    { value: 'skewY', label: '3D Skew Y' },
+    { value: 'shapeRatio', label: 'Shape Ratio' },
+    { value: 'sideRatio', label: 'Side Ratio' },
 ];
 
 const EASINGS = [
@@ -49,6 +60,15 @@ const getKeyframeDefaults = (el: any, property: string): AnimationKeyframe[] => 
     const delta = property === 'opacity' ? -50
         : property === 'angle' ? Math.PI / 2
         : property === 'strokeWidth' ? 3
+        // 3D properties
+        : property === 'depth' ? 50
+        : property === 'viewAngle' ? 90
+        : property === 'openAmount' ? 90
+        : property === 'taper' ? 0.5
+        : property === 'skewX' ? 0.3
+        : property === 'skewY' ? 0.3
+        : property === 'shapeRatio' ? 25
+        : property === 'sideRatio' ? 50
         : 200; // x, y, width, height
     return [
         { offset: 0, value: v },

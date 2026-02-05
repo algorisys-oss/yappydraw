@@ -1,10 +1,10 @@
 import type { DrawingElement } from "../types";
 
 export type ShapeGeometry =
-    | { type: 'rect', x: number, y: number, w: number, h: number, r?: number, shade?: number }
-    | { type: 'ellipse', cx: number, cy: number, rx: number, ry: number, shade?: number }
-    | { type: 'path', path: string, shade?: number }
-    | { type: 'points', points: { x: number, y: number }[], isClosed?: boolean, shade?: number }
+    | { type: 'rect', x: number, y: number, w: number, h: number, r?: number, shade?: number, noStroke?: boolean }
+    | { type: 'ellipse', cx: number, cy: number, rx: number, ry: number, shade?: number, noStroke?: boolean }
+    | { type: 'path', path: string, shade?: number, noStroke?: boolean }
+    | { type: 'points', points: { x: number, y: number }[], isClosed?: boolean, shade?: number, noStroke?: boolean }
     | { type: 'multi', shapes: ShapeGeometry[] };
 
 const getRoundedRectPath = (x: number, y: number, w: number, h: number, r: number) => {
@@ -455,22 +455,22 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         }
 
         case 'solidBlock': {
-            // 1. Get Params
+            // Simple 3D solid block - no open lid functionality (use openBox for that)
             const depth = el.depth !== undefined ? el.depth : 50;
             const angleDeg = el.viewAngle !== undefined ? el.viewAngle : 45;
             const angleRad = (angleDeg * Math.PI) / 180;
 
-            // 2. Calculate Offset
+            // Calculate 3D offset
             const dx = depth * Math.cos(angleRad);
             const dy = depth * Math.sin(angleRad);
 
-            // 3. Front Face Vertices (Rectangle)
+            // Front Face Vertices
             const fTL = { x: x, y: y };
             const fTR = { x: x + w, y: y };
             const fBR = { x: x + w, y: y + h };
             const fBL = { x: x, y: y + h };
 
-            // 4. Back Face Vertices (Offset)
+            // Back Face Vertices (Offset)
             const bTL = { x: x + dx, y: y + dy };
             const bTR = { x: x + w + dx, y: y + dy };
             const bBR = { x: x + w + dx, y: y + h + dy };
@@ -481,7 +481,7 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
                     // Back Face (Draw first / Background)
                     { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6 },
 
-                    // Sides 
+                    // Sides
                     { type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1 }, // Top
                     { type: 'points', points: [fTR, fBR, bBR, bTR], shade: 0.8 }, // Right
                     { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 }, // Bottom
@@ -536,6 +536,165 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
                     { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 }, // Bottom
                     { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 }, // Left
                     { type: 'points', points: [fTL, fTR, fBR, fBL], shade: 1.0 }  // Front
+                ]
+            };
+        }
+
+        case 'openBox': {
+            // Open Box with hinged lid (treasure chest style)
+            // The lid is hinged at the back edge and tilts backward when opening
+            const depth = el.depth !== undefined ? el.depth : 50;
+            const angleDeg = el.viewAngle !== undefined ? el.viewAngle : 45;
+            const angleRad = (angleDeg * Math.PI) / 180;
+            const openAmount = el.openAmount !== undefined ? el.openAmount : 0; // 0-100
+
+            // Calculate 3D offset for depth
+            const dx = depth * Math.cos(angleRad);
+            const dy = depth * Math.sin(angleRad);
+
+            // Box body vertices (same as solidBlock)
+            // Front Face
+            const fTL = { x: x, y: y };
+            const fTR = { x: x + w, y: y };
+            const fBR = { x: x + w, y: y + h };
+            const fBL = { x: x, y: y + h };
+
+            // Back Face
+            const bTL = { x: x + dx, y: y + dy };
+            const bTR = { x: x + w + dx, y: y + dy };
+            const bBR = { x: x + w + dx, y: y + h + dy };
+            const bBL = { x: x + dx, y: y + h + dy };
+
+            // Lid thickness
+            const lidThickness = Math.max(6, depth * 0.15);
+
+            // Lid hinge is at the back top edge (bTL to bTR line)
+            // When closed (openAmount=0), lid covers the top (fTL, fTR, bTR, bTL)
+            // When open (openAmount=100), lid tilts backward ~110 degrees
+
+            const openRatio = openAmount / 100;
+            // Lid rotation angle: 0 = flat (closed), ~120 degrees = fully open
+            const lidAngleRad = openRatio * (Math.PI * 0.65); // ~117 degrees max
+
+            // Lid dimensions when closed: from front top edge to back top edge
+            // Lid "depth" when flat = the distance from front to back (same as top face)
+            const lidDepthWhenFlat = Math.sqrt(dx * dx + dy * dy);
+
+            // When rotating, the lid pivots around the back edge (bTL-bTR line)
+            // The front edge of the lid swings up and back
+
+            // Calculate lid front edge position based on rotation
+            // The lid rotates in the plane perpendicular to the back edge
+            // Direction from back to front (when closed) is (-dx, -dy) normalized
+            const dirLen = Math.sqrt(dx * dx + dy * dy) || 1;
+            const dirX = -dx / dirLen;
+            const dirY = -dy / dirLen;
+
+            // When lid rotates by lidAngleRad around the back edge:
+            // - The horizontal component decreases (cos of angle)
+            // - The vertical component (up) appears (sin of angle)
+            // For isometric-like view, "up" means negative Y
+            const cosA = Math.cos(lidAngleRad);
+            const sinA = Math.sin(lidAngleRad);
+
+            // Lid front edge offset from hinge (back edge)
+            // In closed position: offset is (-dx, -dy) from back edge
+            // In open position: that vector rotates upward
+            // The "up" direction in our 2.5D view: for the depth direction (dx, dy),
+            // rotating "up" means the vertical lift
+            const lidFrontOffsetX = dirX * lidDepthWhenFlat * cosA;
+            const lidFrontOffsetY = dirY * lidDepthWhenFlat * cosA - lidDepthWhenFlat * sinA;
+
+            // Lid vertices (outer surface)
+            // Lid back edge = hinge (same as bTL, bTR but lifted by lidThickness when closed)
+            // When open, the back edge stays at the hinge
+            const lidHingeTL = { x: bTL.x, y: bTL.y };
+            const lidHingeTR = { x: bTR.x, y: bTR.y };
+
+            // Lid front edge when rotated
+            const lidFrontTL = { x: lidHingeTL.x + lidFrontOffsetX, y: lidHingeTL.y + lidFrontOffsetY };
+            const lidFrontTR = { x: lidHingeTR.x + lidFrontOffsetX, y: lidHingeTR.y + lidFrontOffsetY };
+
+            // Lid thickness - the underside of the lid
+            // Thickness is perpendicular to lid surface
+            // When lid is flat, thickness goes in -Y direction
+            // When lid rotates, thickness direction rotates too
+            const thickOffsetX = -dirX * lidThickness * sinA;
+            const thickOffsetY = -dirY * lidThickness * sinA - lidThickness * cosA;
+
+            const lidHingeBL = { x: lidHingeTL.x + thickOffsetX, y: lidHingeTL.y + thickOffsetY };
+            const lidHingeBR = { x: lidHingeTR.x + thickOffsetX, y: lidHingeTR.y + thickOffsetY };
+            const lidFrontBL = { x: lidFrontTL.x + thickOffsetX, y: lidFrontTL.y + thickOffsetY };
+            const lidFrontBR = { x: lidFrontTR.x + thickOffsetX, y: lidFrontTR.y + thickOffsetY };
+
+            // Interior of the box (visible when open)
+            const wallThick = Math.max(4, Math.min(8, w * 0.04));
+
+            // Inner corners at top opening
+            const innerFTL = { x: fTL.x + wallThick, y: fTL.y + wallThick };
+            const innerFTR = { x: fTR.x - wallThick, y: fTR.y + wallThick };
+            const innerBTL = { x: bTL.x + wallThick, y: bTL.y + wallThick };
+            const innerBTR = { x: bTR.x - wallThick, y: bTR.y + wallThick };
+
+            // Inner corners at bottom
+            const innerFBL = { x: fBL.x + wallThick, y: fBL.y - wallThick };
+            const innerFBR = { x: fBR.x - wallThick, y: fBR.y - wallThick };
+            const innerBBL = { x: bBL.x + wallThick, y: bBL.y - wallThick };
+            const innerBBR = { x: bBR.x - wallThick, y: bBR.y - wallThick };
+
+            // Build the shape based on openAmount
+            if (openAmount > 0) {
+                // Box is open - show interior and hinged lid
+                // Interior faces use noStroke to avoid double lines at shared edges
+                return {
+                    type: 'multi', shapes: [
+                        // === BOX BODY ===
+                        // Outer back face (noStroke because top edge is shared with lid hinge)
+                        { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6, noStroke: true },
+
+                        // Inner walls (all noStroke - interior faces)
+                        { type: 'points', points: [innerBTL, innerBTR, innerBBR, innerBBL], shade: 0.45, noStroke: true },
+                        { type: 'points', points: [innerBBL, innerBBR, innerFBR, innerFBL], shade: 0.5, noStroke: true },
+                        { type: 'points', points: [innerFTL, innerBTL, innerBBL, innerFBL], shade: 0.55, noStroke: true },
+                        { type: 'points', points: [innerBTR, innerFTR, innerFBR, innerBBR], shade: 0.6, noStroke: true },
+                        { type: 'points', points: [innerFTR, innerFTL, innerFBL, innerFBR], shade: 0.65, noStroke: true },
+
+                        // Outer sides
+                        { type: 'points', points: [fTR, fBR, bBR, bTR], shade: 0.8 },
+                        { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 },
+                        { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 },
+                        { type: 'points', points: [fTL, fTR, fBR, fBL], shade: 1.0 },
+
+                        // Top rim (noStroke - they share edges with outer walls)
+                        { type: 'points', points: [fTL, fTR, innerFTR, innerFTL], shade: 0.95, noStroke: true },
+                        { type: 'points', points: [fTR, bTR, innerBTR, innerFTR], shade: 0.85, noStroke: true },
+                        { type: 'points', points: [bTL, fTL, innerFTL, innerBTL], shade: 0.9, noStroke: true },
+
+                        // === HINGED LID ===
+                        // Lid underside (noStroke - shares edges with top surface)
+                        { type: 'points', points: [lidHingeBL, lidHingeBR, lidFrontBR, lidFrontBL], shade: 0.55, noStroke: true },
+                        // Lid top surface
+                        { type: 'points', points: [lidHingeTL, lidHingeTR, lidFrontTR, lidFrontTL], shade: 1.1 },
+                        // Lid edges
+                        { type: 'points', points: [lidFrontTL, lidFrontTR, lidFrontBR, lidFrontBL], shade: 0.95 },
+                        { type: 'points', points: [lidFrontTR, lidHingeTR, lidHingeBR, lidFrontBR], shade: 0.8 },
+                        { type: 'points', points: [lidHingeTL, lidFrontTL, lidFrontBL, lidHingeBL], shade: 0.9 }
+                    ]
+                };
+            }
+
+            // Box is closed - render as standard solid block with top face as lid
+            return {
+                type: 'multi', shapes: [
+                    // Back Face
+                    { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6 },
+                    // Sides
+                    { type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1 }, // Top (lid closed)
+                    { type: 'points', points: [fTR, fBR, bBR, bTR], shade: 0.8 }, // Right
+                    { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 }, // Bottom
+                    { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 }, // Left
+                    // Front Face
+                    { type: 'points', points: [fTL, fTR, fBR, fBL], shade: 1.0 }
                 ]
             };
         }

@@ -18,7 +18,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
 
         // Painter's Algorithm for 3D solids (solidBlock, cylinder) to ensure proper occlusion
         // We render each face fully (Fill then Stroke) in order.
-        const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock'].includes(el.type);
+        const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock', 'openBox'].includes(el.type);
 
         if (is3D && geometry.type === 'multi') {
             const fillVisible = options.fill && options.fill !== 'transparent' && options.fill !== 'none';
@@ -32,12 +32,14 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
                     ctx.fill();
                 }
 
-                // 2. Stroke
-                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-                if (s.shade) ctx.strokeStyle = RenderPipeline.shadeColor(ctx.strokeStyle as string, s.shade);
-                ctx.beginPath();
-                RenderPipeline.renderGeometry(ctx, s);
-                ctx.stroke();
+                // 2. Stroke (skip if face is marked as noStroke - used for interior faces)
+                if (!s.noStroke) {
+                    RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                    if (s.shade) ctx.strokeStyle = RenderPipeline.shadeColor(ctx.strokeStyle as string, s.shade);
+                    ctx.beginPath();
+                    RenderPipeline.renderGeometry(ctx, s);
+                    ctx.stroke();
+                }
 
                 // 3. Inner Border (Per Face)
                 if (el.drawInnerBorder) {
@@ -98,7 +100,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
 
         this.renderSketchGeometry(rc, geometry, options);
 
-        const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock'].includes(el.type);
+        const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock', 'openBox'].includes(el.type);
         if (el.drawInnerBorder && !is3D) {
             const dist = el.innerBorderDistance || 5;
             const sx = (el.width - dist * 2) / el.width;
@@ -118,9 +120,14 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
 
     private renderSketchGeometry(rc: any, geo: any, options: any) {
         // Apply face shading if available
-        const localOptions = geo.shade && options.fill && options.fill !== 'transparent' && options.fill !== 'none'
+        let localOptions = geo.shade && options.fill && options.fill !== 'transparent' && options.fill !== 'none'
             ? { ...options, fill: RenderPipeline.shadeColor(options.fill, geo.shade) }
             : options;
+
+        // For noStroke faces, only render fill (no stroke)
+        if (geo.noStroke) {
+            localOptions = { ...localOptions, stroke: 'none', strokeWidth: 0 };
+        }
 
         if (geo.type === 'rect') {
             rc.rectangle(geo.x, geo.y, geo.w, geo.h, localOptions);
