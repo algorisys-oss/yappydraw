@@ -11,6 +11,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         const backgroundColor = el.backgroundColor === 'transparent' ? undefined : RenderPipeline.adjustColor(el.backgroundColor, isDarkMode);
         const lidColor = el.lidColor ? RenderPipeline.adjustColor(el.lidColor, isDarkMode) : undefined;
         const lidStrokeColor = el.lidStrokeColor ? RenderPipeline.adjustColor(el.lidStrokeColor, isDarkMode) : undefined;
+        const backfaceStrokeColor = el.backfaceStrokeColor ? RenderPipeline.adjustColor(el.backfaceStrokeColor, isDarkMode) : undefined;
 
         const geometry = getShapeGeometry(el);
         if (!geometry) return;
@@ -37,14 +38,21 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
 
                 // 2. Stroke (skip if face is marked as noStroke - used for interior faces)
                 if (!s.noStroke) {
-                    // Determine the stroke color for this face
-                    const faceStrokeColor = (s.isLid && lidStrokeColor) ? lidStrokeColor : strokeColor;
+                    // Determine the stroke color for this face:
+                    // - If backfaceStrokeColor is set and face is back-facing, use it
+                    // - Else if lidStrokeColor is set and face is a lid, use it
+                    // - Otherwise use the default stroke color
+                    let faceStrokeColor = strokeColor;
+                    if (s.isBackface && backfaceStrokeColor) {
+                        faceStrokeColor = backfaceStrokeColor;
+                    } else if (s.isLid && lidStrokeColor) {
+                        faceStrokeColor = lidStrokeColor;
+                    }
+
                     // Only stroke if color is visible
                     if (faceStrokeColor && faceStrokeColor !== 'transparent' && faceStrokeColor !== 'none' && el.strokeWidth > 0) {
                         RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-                        if (s.isLid && lidStrokeColor) {
-                            ctx.strokeStyle = lidStrokeColor;
-                        }
+                        ctx.strokeStyle = faceStrokeColor;
                         if (s.shade) ctx.strokeStyle = RenderPipeline.shadeColor(ctx.strokeStyle as string, s.shade);
                         ctx.beginPath();
                         RenderPipeline.renderGeometry(ctx, s);
@@ -108,6 +116,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
         const lidColor = el.lidColor ? RenderPipeline.adjustColor(el.lidColor, isDarkMode) : undefined;
         const lidStrokeColor = el.lidStrokeColor ? RenderPipeline.adjustColor(el.lidStrokeColor, isDarkMode) : undefined;
+        const backfaceStrokeColor = el.backfaceStrokeColor ? RenderPipeline.adjustColor(el.backfaceStrokeColor, isDarkMode) : undefined;
 
         const geometry = getShapeGeometry(el);
         if (!geometry) return;
@@ -115,7 +124,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         ctx.save();
         ctx.translate(cx, cy);
 
-        this.renderSketchGeometry(rc, geometry, options, lidColor, lidStrokeColor);
+        this.renderSketchGeometry(rc, geometry, options, lidColor, lidStrokeColor, backfaceStrokeColor);
 
         const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock', 'openBox'].includes(el.type);
         if (el.drawInnerBorder && !is3D) {
@@ -126,7 +135,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
                 const innerOptions = { ...options, stroke: el.innerBorderColor || options.stroke, fill: 'none' };
                 ctx.save();
                 ctx.scale(sx, sy);
-                this.renderSketchGeometry(rc, geometry, innerOptions, lidColor, lidStrokeColor);
+                this.renderSketchGeometry(rc, geometry, innerOptions, lidColor, lidStrokeColor, backfaceStrokeColor);
                 ctx.restore();
             }
         }
@@ -135,11 +144,20 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         RenderPipeline.renderText(context, cx, cy);
     }
 
-    private renderSketchGeometry(rc: any, geo: any, options: any, lidColor?: string, lidStrokeColor?: string) {
+    private renderSketchGeometry(rc: any, geo: any, options: any, lidColor?: string, lidStrokeColor?: string, backfaceStrokeColor?: string) {
         // Determine the base fill color - use lidColor for lid faces if specified
         const baseFill = (geo.isLid && lidColor) ? lidColor : options.fill;
-        // Determine stroke color - use lidStrokeColor for lid faces if specified
-        const baseStroke = (geo.isLid && lidStrokeColor) ? lidStrokeColor : options.stroke;
+
+        // Determine stroke color:
+        // - If backfaceStrokeColor is set and face is back-facing, use it
+        // - Else if lidStrokeColor is set and face is a lid, use it
+        // - Otherwise use the default stroke color
+        let baseStroke = options.stroke;
+        if (geo.isBackface && backfaceStrokeColor) {
+            baseStroke = backfaceStrokeColor;
+        } else if (geo.isLid && lidStrokeColor) {
+            baseStroke = lidStrokeColor;
+        }
 
         // Apply face shading if available
         let localOptions = geo.shade && baseFill && baseFill !== 'transparent' && baseFill !== 'none'
@@ -166,7 +184,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         } else if (geo.type === 'path') {
             rc.path(geo.path, localOptions);
         } else if (geo.type === 'multi') {
-            geo.shapes.forEach((s: any) => this.renderSketchGeometry(rc, s, options, lidColor));
+            geo.shapes.forEach((s: any) => this.renderSketchGeometry(rc, s, options, lidColor, lidStrokeColor, backfaceStrokeColor));
         }
     }
 

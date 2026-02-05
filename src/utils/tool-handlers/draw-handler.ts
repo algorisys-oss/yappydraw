@@ -33,7 +33,9 @@ const NORMALIZABLE_SHAPES = [
     'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda',
     'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon',
     'browserWindow', 'mobilePhone', 'ghostButton', 'inputField',
-    'table'
+    'table',
+    // 3D shapes need normalization too
+    'isometricCube', 'solidBlock', 'perspectiveBlock', 'openBox'
 ];
 
 // Tools that stay active after drawing (don't switch to selection)

@@ -120,6 +120,7 @@ export interface DrawingElement {
     backgroundColor: string;
     lidColor?: string; // Optional lid fill color for openBox shape
     lidStrokeColor?: string; // Optional lid stroke color for openBox shape
+    backfaceStrokeColor?: string; // Optional stroke color for back-facing surfaces (facing away from viewer)
     fillStyle: FillStyle;
     strokeWidth: number;
     strokeStyle: StrokeStyle;

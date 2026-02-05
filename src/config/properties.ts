@@ -355,6 +355,14 @@ export const properties: PropertyConfig[] = [
         defaultValue: undefined // defaults to strokeColor if not set
     },
     {
+        key: 'backfaceStrokeColor',
+        label: 'Backface Stroke',
+        type: 'color',
+        group: 'background',
+        applicableTo: ['openBox', 'solidBlock', 'perspectiveBlock', 'isometricCube', 'cylinder'],
+        defaultValue: undefined // if set, back-facing surfaces use this stroke color
+    },
+    {
         key: 'fillStyle',
         label: 'Fill',
         type: 'select',
