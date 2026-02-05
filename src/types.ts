@@ -209,6 +209,7 @@ export interface DrawingElement {
     revealElementId?: string; // ID of element to reveal when box opens
     openAnimationDuration?: number; // Duration of open animation in ms
     revealAnimationType?: 'fadeIn' | 'slideUp' | 'scaleUp' | 'pop'; // Type of reveal animation
+    restoreAfterReveal?: boolean; // Restore box and reveal element to initial state after animation
     taper?: number; // 0-1 (Scaling of back face for perspectiveBlock)
     skewX?: number; // -1 to 1 (X offset of back face)
     skewY?: number; // -1 to 1 (Y offset of back face)

@@ -10,7 +10,7 @@ export interface PropertyConfig {
     step?: number;
     applicableTo: (ElementType | 'canvas' | 'slide')[] | 'all';
     defaultValue?: any;
-    group: 'style' | 'stroke' | 'background' | 'text' | 'dimensions' | 'advanced' | 'canvas' | 'shadow' | 'gradient' | 'motion' | 'slide';
+    group: 'style' | 'stroke' | 'background' | 'text' | 'dimensions' | 'advanced' | 'canvas' | 'shadow' | 'gradient' | 'motion' | 'slide' | 'interaction';
     dependsOn?: string | { key: string; value: any | any[] }; // Key of property that must be truthy for this to show
 }
 
@@ -394,6 +394,14 @@ export const properties: PropertyConfig[] = [
             { label: 'Pop', value: 'pop' }
         ],
         defaultValue: 'fadeIn'
+    },
+    {
+        key: 'restoreAfterReveal',
+        label: 'Restore After Finish',
+        type: 'toggle',
+        group: 'interaction',
+        applicableTo: ['openBox'],
+        defaultValue: false
     },
     {
         key: 'fillStyle',

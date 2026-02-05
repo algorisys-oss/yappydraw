@@ -38,6 +38,15 @@ function triggerOpenBoxReveal(el: DrawingElement): void {
         if (revealEl) {
             const revealType = el.revealAnimationType ?? 'fadeIn';
             const revealDelay = duration * 0.3; // Start reveal 30% into the open animation
+            const revealDuration = duration * 0.7;
+
+            // Store original values for restore
+            const origY = revealEl.y;
+            const origWidth = revealEl.width;
+            const origHeight = revealEl.height;
+
+            // Calculate total animation time for restore
+            const totalAnimTime = revealDelay + revealDuration + 500; // 500ms pause before restore
 
             switch (revealType) {
                 case 'fadeIn':
@@ -45,7 +54,7 @@ function triggerOpenBoxReveal(el: DrawingElement): void {
                     updateElement(el.revealElementId, { opacity: 0 });
                     setTimeout(() => {
                         animateElement(el.revealElementId!, { opacity: 100 }, {
-                            duration: duration * 0.7,
+                            duration: revealDuration,
                             easing: 'easeOutCubic'
                         });
                     }, revealDelay);
@@ -55,16 +64,14 @@ function triggerOpenBoxReveal(el: DrawingElement): void {
                     const startY = revealEl.y + 30;
                     updateElement(el.revealElementId, { opacity: 0, y: startY });
                     setTimeout(() => {
-                        animateElement(el.revealElementId!, { opacity: 100, y: revealEl.y - 30 }, {
-                            duration: duration * 0.7,
+                        animateElement(el.revealElementId!, { opacity: 100, y: origY - 30 }, {
+                            duration: revealDuration,
                             easing: 'easeOutCubic'
                         });
                     }, revealDelay);
                     break;
 
                 case 'scaleUp':
-                    const origWidth = revealEl.width;
-                    const origHeight = revealEl.height;
                     updateElement(el.revealElementId, {
                         opacity: 0,
                         width: origWidth * 0.5,
@@ -76,31 +83,51 @@ function triggerOpenBoxReveal(el: DrawingElement): void {
                             width: origWidth,
                             height: origHeight
                         }, {
-                            duration: duration * 0.7,
+                            duration: revealDuration,
                             easing: 'easeOutBack'
                         });
                     }, revealDelay);
                     break;
 
                 case 'pop':
-                    const popWidth = revealEl.width;
-                    const popHeight = revealEl.height;
                     updateElement(el.revealElementId, {
                         opacity: 0,
-                        width: popWidth * 0.3,
-                        height: popHeight * 0.3
+                        width: origWidth * 0.3,
+                        height: origHeight * 0.3
                     });
                     setTimeout(() => {
                         animateElement(el.revealElementId!, {
                             opacity: 100,
-                            width: popWidth,
-                            height: popHeight
+                            width: origWidth,
+                            height: origHeight
                         }, {
                             duration: duration * 0.5,
                             easing: 'easeOutElastic'
                         });
                     }, revealDelay);
                     break;
+            }
+
+            // If restoreAfterReveal is enabled, auto-close and hide after animation
+            if (el.restoreAfterReveal) {
+                setTimeout(() => {
+                    // Close the box
+                    animateElement(el.id, { openAmount: 0 }, {
+                        duration: duration * 0.5,
+                        easing: 'easeInCubic'
+                    });
+
+                    // Hide the reveal element and restore original dimensions
+                    animateElement(el.revealElementId!, {
+                        opacity: 0,
+                        y: origY,
+                        width: origWidth,
+                        height: origHeight
+                    }, {
+                        duration: duration * 0.3,
+                        easing: 'easeInCubic'
+                    });
+                }, totalAnimTime);
             }
         }
     }

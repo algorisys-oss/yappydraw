@@ -5,17 +5,53 @@ import { animateElementsFrom, calculateStaggerDelays, type StaggerConfig } from 
 import { Play, Square, Plus, Trash2, ChevronDown, ChevronRight, ChevronUp, Edit3, Users } from 'lucide-solid';
 import type { ElementAnimation, PresetAnimation, RotateAnimation, AutoSpinAnimation, KeyframeAnimation, AnimationKeyframe } from '../types/motion-types';
 
-const PRESETS = [
+// Common presets for all shapes
+const COMMON_PRESETS = [
     'drawIn', 'drawOut',
     'fadeIn', 'fadeOut',
     'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown',
     'zoomIn', 'zoomOut',
-    'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve',
-    // Text animations (for text elements)
-    'typewriter', 'typewriterCursor', 'wordByWord', 'textScramble', 'lineByLine', 'textDelete', 'charByChar',
-    // 3D box animations (for 3D shapes)
-    'boxRotateReveal', 'boxLidOpen', 'boxLidClose', 'boxExplode', 'boxCollapse', 'isometricRotate', 'depthPulse'
+    'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve'
 ];
+
+// Text animations (for text elements only)
+const TEXT_PRESETS = [
+    'typewriter', 'typewriterCursor', 'wordByWord', 'textScramble', 'lineByLine', 'textDelete', 'charByChar'
+];
+
+// 3D box animations (for openBox only)
+const OPENBOX_PRESETS = [
+    'boxLidOpen', 'boxLidClose'
+];
+
+// 3D shape animations (for 3D shapes: solidBlock, perspectiveBlock, isometricCube, openBox, cylinder)
+const THREE_D_PRESETS = [
+    'boxRotateReveal', 'boxExplode', 'boxCollapse', 'isometricRotate', 'depthPulse'
+];
+
+// Get applicable presets based on element type
+const getPresetsForType = (type: string | undefined): string[] => {
+    if (!type) return COMMON_PRESETS;
+
+    const presets = [...COMMON_PRESETS];
+
+    // Add text presets for text elements
+    if (type === 'text') {
+        presets.push(...TEXT_PRESETS);
+    }
+
+    // Add openBox-specific presets
+    if (type === 'openBox') {
+        presets.push(...OPENBOX_PRESETS);
+    }
+
+    // Add 3D presets for 3D shapes
+    if (['solidBlock', 'perspectiveBlock', 'isometricCube', 'openBox', 'cylinder'].includes(type)) {
+        presets.push(...THREE_D_PRESETS);
+    }
+
+    return presets;
+};
 
 const KEYFRAME_PROPERTIES = [
     { value: 'x', label: 'X Position' },
@@ -700,7 +736,7 @@ export const AnimationPanel: Component = () => {
                 }}>
                     <div style={{ 'font-size': '12px', 'margin-bottom': '6px', 'font-weight': 500 }}>Select Preset</div>
                     <div style={{ 'display': 'grid', 'grid-template-columns': '1fr 1fr', 'gap': '4px' }}>
-                        <For each={PRESETS}>
+                        <For each={getPresetsForType(element()?.type)}>
                             {preset => (
                                 <button
                                     onClick={() => addPreset(preset)}
