@@ -118,7 +118,8 @@ export interface DrawingElement {
     // Common Styles
     strokeColor: string;
     backgroundColor: string;
-    lidColor?: string; // Optional lid color for openBox shape
+    lidColor?: string; // Optional lid fill color for openBox shape
+    lidStrokeColor?: string; // Optional lid stroke color for openBox shape
     fillStyle: FillStyle;
     strokeWidth: number;
     strokeStyle: StrokeStyle;

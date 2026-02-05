@@ -340,11 +340,19 @@ export const properties: PropertyConfig[] = [
     },
     {
         key: 'lidColor',
-        label: 'Lid Color',
+        label: 'Lid Fill',
         type: 'color',
         group: 'background',
         applicableTo: ['openBox'],
         defaultValue: undefined // defaults to backgroundColor if not set
+    },
+    {
+        key: 'lidStrokeColor',
+        label: 'Lid Stroke',
+        type: 'color',
+        group: 'background',
+        applicableTo: ['openBox'],
+        defaultValue: undefined // defaults to strokeColor if not set
     },
     {
         key: 'fillStyle',
