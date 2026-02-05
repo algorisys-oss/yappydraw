@@ -1913,6 +1913,25 @@ export const zoomToFitSlide = () => {
     });
 };
 
+/**
+ * Hide reveal elements for closed openBox shapes.
+ * Called when entering presentation mode to ensure reveal elements start hidden.
+ */
+const hideOpenBoxRevealElements = () => {
+    for (const el of store.elements) {
+        if (el.type === 'openBox' && el.enableClickToOpen && el.revealElementId) {
+            const isClosed = (el.openAmount ?? 0) <= 50;
+            if (isClosed) {
+                // Find and hide the reveal element
+                const revealIndex = store.elements.findIndex(e => e.id === el.revealElementId);
+                if (revealIndex !== -1) {
+                    setStore('elements', revealIndex, 'opacity', 0);
+                }
+            }
+        }
+    }
+};
+
 export const togglePresentationMode = async (visible?: boolean, fromSlide?: number) => {
     const isPresentation = store.appMode === 'presentation';
     const newState = visible ?? !isPresentation;
@@ -1929,6 +1948,9 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
 
         if (newState) {
             setStore('selection', []); // Clear selection
+
+            // Hide reveal elements for closed openBox shapes
+            hideOpenBoxRevealElements();
 
             // Auto fit on enter - we delay this slightly to allow the appMode transition
             // and fullscreen state to begin initiating. The resize/fullscreen listeners
