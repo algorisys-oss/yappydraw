@@ -270,7 +270,7 @@ const Canvas: Component = () => {
             e.x; e.y; e.width; e.height;
             if (e.points) e.points.length;
             e.angle; e.opacity; e.flipX; e.flipY;
-            e.strokeColor; e.backgroundColor; e.fillStyle; e.strokeWidth; e.strokeStyle;
+            e.strokeColor; e.backgroundColor; e.lidColor; e.fillStyle; e.strokeWidth; e.strokeStyle;
             e.roughness; e.roundness;
             e.text; e.fontSize; e.fontFamily; e.textAlign;
             e.fontWeight; e.fontStyle;

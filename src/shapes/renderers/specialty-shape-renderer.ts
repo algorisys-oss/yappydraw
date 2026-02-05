@@ -9,6 +9,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
         const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
         const backgroundColor = el.backgroundColor === 'transparent' ? undefined : RenderPipeline.adjustColor(el.backgroundColor, isDarkMode);
+        const lidColor = el.lidColor ? RenderPipeline.adjustColor(el.lidColor, isDarkMode) : undefined;
 
         const geometry = getShapeGeometry(el);
         if (!geometry) return;
@@ -24,9 +25,10 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
             const fillVisible = options.fill && options.fill !== 'transparent' && options.fill !== 'none';
 
             geometry.shapes.forEach((s: any) => {
-                // 1. Fill
-                if (fillVisible && backgroundColor) {
-                    ctx.fillStyle = s.shade ? RenderPipeline.shadeColor(backgroundColor, s.shade) : backgroundColor;
+                // 1. Fill - use lidColor for lid faces if specified
+                const faceColor = (s.isLid && lidColor) ? lidColor : backgroundColor;
+                if (fillVisible && faceColor) {
+                    ctx.fillStyle = s.shade ? RenderPipeline.shadeColor(faceColor, s.shade) : faceColor;
                     ctx.beginPath();
                     RenderPipeline.renderGeometry(ctx, s);
                     ctx.fill();
@@ -91,6 +93,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
     protected renderSketch(context: RenderContext, cx: number, cy: number): void {
         const { rc, ctx, element: el, isDarkMode } = context;
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
+        const lidColor = el.lidColor ? RenderPipeline.adjustColor(el.lidColor, isDarkMode) : undefined;
 
         const geometry = getShapeGeometry(el);
         if (!geometry) return;
@@ -98,7 +101,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         ctx.save();
         ctx.translate(cx, cy);
 
-        this.renderSketchGeometry(rc, geometry, options);
+        this.renderSketchGeometry(rc, geometry, options, lidColor);
 
         const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock', 'openBox'].includes(el.type);
         if (el.drawInnerBorder && !is3D) {
@@ -109,7 +112,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
                 const innerOptions = { ...options, stroke: el.innerBorderColor || options.stroke, fill: 'none' };
                 ctx.save();
                 ctx.scale(sx, sy);
-                this.renderSketchGeometry(rc, geometry, innerOptions);
+                this.renderSketchGeometry(rc, geometry, innerOptions, lidColor);
                 ctx.restore();
             }
         }
@@ -118,11 +121,14 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         RenderPipeline.renderText(context, cx, cy);
     }
 
-    private renderSketchGeometry(rc: any, geo: any, options: any) {
+    private renderSketchGeometry(rc: any, geo: any, options: any, lidColor?: string) {
+        // Determine the base fill color - use lidColor for lid faces if specified
+        const baseFill = (geo.isLid && lidColor) ? lidColor : options.fill;
+
         // Apply face shading if available
-        let localOptions = geo.shade && options.fill && options.fill !== 'transparent' && options.fill !== 'none'
-            ? { ...options, fill: RenderPipeline.shadeColor(options.fill, geo.shade) }
-            : options;
+        let localOptions = geo.shade && baseFill && baseFill !== 'transparent' && baseFill !== 'none'
+            ? { ...options, fill: RenderPipeline.shadeColor(baseFill, geo.shade) }
+            : { ...options, fill: baseFill };
 
         // For noStroke faces, only render fill (no stroke)
         if (geo.noStroke) {
@@ -144,7 +150,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         } else if (geo.type === 'path') {
             rc.path(geo.path, localOptions);
         } else if (geo.type === 'multi') {
-            geo.shapes.forEach((s: any) => this.renderSketchGeometry(rc, s, localOptions));
+            geo.shapes.forEach((s: any) => this.renderSketchGeometry(rc, s, options, lidColor));
         }
     }
 

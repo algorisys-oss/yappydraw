@@ -339,6 +339,14 @@ export const properties: PropertyConfig[] = [
         defaultValue: 'transparent'
     },
     {
+        key: 'lidColor',
+        label: 'Lid Color',
+        type: 'color',
+        group: 'background',
+        applicableTo: ['openBox'],
+        defaultValue: undefined // defaults to backgroundColor if not set
+    },
+    {
         key: 'fillStyle',
         label: 'Fill',
         type: 'select',

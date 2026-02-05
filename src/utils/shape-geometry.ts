@@ -1,10 +1,10 @@
 import type { DrawingElement } from "../types";
 
 export type ShapeGeometry =
-    | { type: 'rect', x: number, y: number, w: number, h: number, r?: number, shade?: number, noStroke?: boolean }
-    | { type: 'ellipse', cx: number, cy: number, rx: number, ry: number, shade?: number, noStroke?: boolean }
-    | { type: 'path', path: string, shade?: number, noStroke?: boolean }
-    | { type: 'points', points: { x: number, y: number }[], isClosed?: boolean, shade?: number, noStroke?: boolean }
+    | { type: 'rect', x: number, y: number, w: number, h: number, r?: number, shade?: number, noStroke?: boolean, isLid?: boolean }
+    | { type: 'ellipse', cx: number, cy: number, rx: number, ry: number, shade?: number, noStroke?: boolean, isLid?: boolean }
+    | { type: 'path', path: string, shade?: number, noStroke?: boolean, isLid?: boolean }
+    | { type: 'points', points: { x: number, y: number }[], isClosed?: boolean, shade?: number, noStroke?: boolean, isLid?: boolean }
     | { type: 'multi', shapes: ShapeGeometry[] };
 
 const getRoundedRectPath = (x: number, y: number, w: number, h: number, r: number) => {
@@ -672,13 +672,13 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
 
                         // === HINGED LID ===
                         // Lid underside (noStroke - shares edges with top surface)
-                        { type: 'points', points: [lidHingeBL, lidHingeBR, lidFrontBR, lidFrontBL], shade: 0.55, noStroke: true },
+                        { type: 'points', points: [lidHingeBL, lidHingeBR, lidFrontBR, lidFrontBL], shade: 0.55, noStroke: true, isLid: true },
                         // Lid top surface
-                        { type: 'points', points: [lidHingeTL, lidHingeTR, lidFrontTR, lidFrontTL], shade: 1.1 },
+                        { type: 'points', points: [lidHingeTL, lidHingeTR, lidFrontTR, lidFrontTL], shade: 1.1, isLid: true },
                         // Lid edges
-                        { type: 'points', points: [lidFrontTL, lidFrontTR, lidFrontBR, lidFrontBL], shade: 0.95 },
-                        { type: 'points', points: [lidFrontTR, lidHingeTR, lidHingeBR, lidFrontBR], shade: 0.8 },
-                        { type: 'points', points: [lidHingeTL, lidFrontTL, lidFrontBL, lidHingeBL], shade: 0.9 }
+                        { type: 'points', points: [lidFrontTL, lidFrontTR, lidFrontBR, lidFrontBL], shade: 0.95, isLid: true },
+                        { type: 'points', points: [lidFrontTR, lidHingeTR, lidHingeBR, lidFrontBR], shade: 0.8, isLid: true },
+                        { type: 'points', points: [lidHingeTL, lidFrontTL, lidFrontBL, lidHingeBL], shade: 0.9, isLid: true }
                     ]
                 };
             }
@@ -689,7 +689,7 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
                     // Back Face
                     { type: 'points', points: [bTL, bTR, bBR, bBL], shade: 0.6 },
                     // Sides
-                    { type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1 }, // Top (lid closed)
+                    { type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1, isLid: true }, // Top (lid closed)
                     { type: 'points', points: [fTR, fBR, bBR, bTR], shade: 0.8 }, // Right
                     { type: 'points', points: [fBR, fBL, bBL, bBR], shade: 0.7 }, // Bottom
                     { type: 'points', points: [fBL, fTL, bTL, bBL], shade: 0.9 }, // Left
