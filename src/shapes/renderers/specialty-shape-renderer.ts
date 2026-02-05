@@ -24,12 +24,11 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         const is3D = ['solidBlock', 'cylinder', 'isometricCube', 'perspectiveBlock', 'openBox'].includes(el.type);
 
         if (is3D && geometry.type === 'multi') {
-            const fillVisible = options.fill && options.fill !== 'transparent' && options.fill !== 'none';
-
             geometry.shapes.forEach((s: any) => {
                 // 1. Fill - use lidColor for lid faces if specified
+                // Check per-face: lid can have fill even when background is transparent
                 const faceColor = (s.isLid && lidColor) ? lidColor : backgroundColor;
-                if (fillVisible && faceColor) {
+                if (faceColor) {
                     ctx.fillStyle = s.shade ? RenderPipeline.shadeColor(faceColor, s.shade) : faceColor;
                     ctx.beginPath();
                     RenderPipeline.renderGeometry(ctx, s);
