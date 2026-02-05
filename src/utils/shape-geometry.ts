@@ -724,6 +724,34 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
                                 { hingeL: backMid, hingeR: bTL, freeL: center, freeR: leftMid }
                             ];
                     }
+                } else if (lidStyle === 'flaps') {
+                    // Flaps: two half-lids that meet edge-to-edge at center when closed
+                    const frontMid = midpoint(fTL, fTR);
+                    const backMid = midpoint(bTL, bTR);
+                    const leftMid = midpoint(fTL, bTL);
+                    const rightMid = midpoint(fTR, bTR);
+
+                    switch (lidPosition) {
+                        case 'front':
+                        case 'back':
+                            // Front flap + Back flap (each covers half depth)
+                            return [
+                                { hingeL: fTL, hingeR: fTR, freeL: leftMid, freeR: rightMid },   // Front flap (hinges at front, covers to center)
+                                { hingeL: bTR, hingeR: bTL, freeL: rightMid, freeR: leftMid }    // Back flap (hinges at back, covers to center)
+                            ];
+                        case 'left':
+                        case 'right':
+                            // Left flap + Right flap (each covers half width)
+                            return [
+                                { hingeL: bTL, hingeR: fTL, freeL: backMid, freeR: frontMid },   // Left flap (hinges at left, covers to center)
+                                { hingeL: fTR, hingeR: bTR, freeL: frontMid, freeR: backMid }    // Right flap (hinges at right, covers to center)
+                            ];
+                        default:
+                            return [
+                                { hingeL: fTL, hingeR: fTR, freeL: leftMid, freeR: rightMid },
+                                { hingeL: bTR, hingeR: bTL, freeL: rightMid, freeR: leftMid }
+                            ];
+                    }
                 }
                 return [{ hingeL: bTL, hingeR: bTR, freeL: fTL, freeR: fTR }];
             };
@@ -773,14 +801,15 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
 
                         // Top rim - show stroke on edges opposite to hinges
                         // For single: stroke on opposite edge; For split: stroke on perpendicular edges; For double/quad: no strokes (all sides are hinges)
+                        // For flaps: strokes on perpendicular edges (hinges on front+back or left+right)
                         { type: 'points', points: [fTL, fTR, innerFTR, innerFTL], shade: 0.95,
-                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'back') && !(lidStyle === 'split' && (lidPosition === 'left' || lidPosition === 'right'))) },
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (lidStyle === 'flaps' && (lidPosition === 'front' || lidPosition === 'back')) || (!(lidStyle === 'single' && lidPosition === 'back') && !(lidStyle === 'split' && (lidPosition === 'left' || lidPosition === 'right'))) },
                         { type: 'points', points: [fTR, bTR, innerBTR, innerFTR], shade: 0.85,
-                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'left') && !(lidStyle === 'split' && (lidPosition === 'front' || lidPosition === 'back'))) },
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (lidStyle === 'flaps' && (lidPosition === 'left' || lidPosition === 'right')) || (!(lidStyle === 'single' && lidPosition === 'left') && !(lidStyle === 'split' && (lidPosition === 'front' || lidPosition === 'back'))) },
                         { type: 'points', points: [bTL, fTL, innerFTL, innerBTL], shade: 0.9,
-                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'right') && !(lidStyle === 'split' && (lidPosition === 'front' || lidPosition === 'back'))) },
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (lidStyle === 'flaps' && (lidPosition === 'left' || lidPosition === 'right')) || (!(lidStyle === 'single' && lidPosition === 'right') && !(lidStyle === 'split' && (lidPosition === 'front' || lidPosition === 'back'))) },
                         { type: 'points', points: [bTR, bTL, innerBTL, innerBTR], shade: 0.8,
-                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (!(lidStyle === 'single' && lidPosition === 'front') && !(lidStyle === 'split' && (lidPosition === 'left' || lidPosition === 'right'))) },
+                          noStroke: lidStyle === 'quad' || lidStyle === 'double' || (lidStyle === 'flaps' && (lidPosition === 'front' || lidPosition === 'back')) || (!(lidStyle === 'single' && lidPosition === 'front') && !(lidStyle === 'split' && (lidPosition === 'left' || lidPosition === 'right'))) },
 
                         // === LIDS ===
                         ...lidShapes
@@ -790,8 +819,8 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
 
             // Box is closed - determine which faces are lids based on style
             const closedLidFaces: ShapeGeometry[] = [];
-            if (lidStyle === 'single' || lidStyle === 'split' || lidStyle === 'quad') {
-                // Single, split, or quad: top face is the lid
+            if (lidStyle === 'single' || lidStyle === 'split' || lidStyle === 'quad' || lidStyle === 'flaps') {
+                // Single, split, quad, or flaps: top face is the lid
                 closedLidFaces.push({ type: 'points', points: [fTL, fTR, bTR, bTL], shade: 1.1, isLid: true });
             } else if (lidStyle === 'double') {
                 // Double: top face is lid

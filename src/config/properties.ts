@@ -1001,7 +1001,8 @@ export const properties: PropertyConfig[] = [
             { label: 'Single', value: 'single' },
             { label: 'Split (French)', value: 'split' },
             { label: 'Double', value: 'double' },
-            { label: 'Quad (4 Flaps)', value: 'quad' }
+            { label: 'Quad (4 Flaps)', value: 'quad' },
+            { label: 'Flaps (2 Half)', value: 'flaps' }
         ],
         group: 'dimensions',
         applicableTo: ['openBox'],

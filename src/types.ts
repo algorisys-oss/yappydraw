@@ -200,7 +200,7 @@ export interface DrawingElement {
     viewAngle?: number; // 0-360 (View angle for solidBlock/perspectiveBlock/cylinder)
     openAmount?: number; // 0-100 (How open the box lid is - lid lifts up and tilts back)
     lidPosition?: 'back' | 'front' | 'left' | 'right'; // Which edge the lid hinges on
-    lidStyle?: 'single' | 'split' | 'double' | 'quad'; // Single lid, split (French doors), double (opposite sides), or quad (4 quarters)
+    lidStyle?: 'single' | 'split' | 'double' | 'quad' | 'flaps'; // Single lid, split (French doors), double (opposite sides), quad (4 quarters), or flaps (2 half-lids meeting at center)
     taper?: number; // 0-1 (Scaling of back face for perspectiveBlock)
     skewX?: number; // -1 to 1 (X offset of back face)
     skewY?: number; // -1 to 1 (Y offset of back face)
