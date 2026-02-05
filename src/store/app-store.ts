@@ -642,6 +642,25 @@ export const saveActiveSlide = () => {
     setStore("slides", currentIndex, currentSlideValues);
 };
 
+/**
+ * Hide reveal elements for closed openBox shapes.
+ * Called when entering presentation mode or switching slides to ensure reveal elements start hidden.
+ */
+const hideOpenBoxRevealElements = () => {
+    for (const el of store.elements) {
+        if (el.type === 'openBox' && el.enableClickToOpen && el.revealElementId) {
+            const isClosed = (el.openAmount ?? 0) <= 50;
+            if (isClosed) {
+                // Find and hide the reveal element
+                const revealIndex = store.elements.findIndex(e => e.id === el.revealElementId);
+                if (revealIndex !== -1) {
+                    setStore('elements', revealIndex, 'opacity', 0);
+                }
+            }
+        }
+    }
+};
+
 export const setActiveSlide = async (index: number, skipAnimation?: boolean) => {
     if (index < 0 || index >= store.slides.length) return;
     if (index === store.activeSlideIndex && !slideTransitionManager.transitioning) return;
@@ -678,6 +697,7 @@ export const setActiveSlide = async (index: number, skipAnimation?: boolean) => 
 
         // Trigger Build Animations in Presentation Mode
         if (store.appMode === 'presentation') {
+            hideOpenBoxRevealElements();
             slideBuildManager.init(index);
             slideBuildManager.playInitial();
         }
@@ -1911,25 +1931,6 @@ export const zoomToFitSlide = () => {
         panX,
         panY
     });
-};
-
-/**
- * Hide reveal elements for closed openBox shapes.
- * Called when entering presentation mode to ensure reveal elements start hidden.
- */
-const hideOpenBoxRevealElements = () => {
-    for (const el of store.elements) {
-        if (el.type === 'openBox' && el.enableClickToOpen && el.revealElementId) {
-            const isClosed = (el.openAmount ?? 0) <= 50;
-            if (isClosed) {
-                // Find and hide the reveal element
-                const revealIndex = store.elements.findIndex(e => e.id === el.revealElementId);
-                if (revealIndex !== -1) {
-                    setStore('elements', revealIndex, 'opacity', 0);
-                }
-            }
-        }
-    }
 };
 
 export const togglePresentationMode = async (visible?: boolean, fromSlide?: number) => {
