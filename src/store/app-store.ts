@@ -661,6 +661,29 @@ const hideOpenBoxRevealElements = () => {
     }
 };
 
+/**
+ * Reset openBox elements to closed state when exiting presentation mode.
+ * Closes any open boxes and hides their reveal elements.
+ */
+const resetOpenBoxElements = () => {
+    for (let i = 0; i < store.elements.length; i++) {
+        const el = store.elements[i];
+        if (el.type === 'openBox' && el.enableClickToOpen) {
+            // Close the box if it's open
+            if ((el.openAmount ?? 0) > 0) {
+                setStore('elements', i, 'openAmount', 0);
+            }
+            // Hide the reveal element
+            if (el.revealElementId) {
+                const revealIndex = store.elements.findIndex(e => e.id === el.revealElementId);
+                if (revealIndex !== -1) {
+                    setStore('elements', revealIndex, 'opacity', 0);
+                }
+            }
+        }
+    }
+};
+
 export const setActiveSlide = async (index: number, skipAnimation?: boolean) => {
     if (index < 0 || index >= store.slides.length) return;
     if (index === store.activeSlideIndex && !slideTransitionManager.transitioning) return;
@@ -1963,6 +1986,9 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
             // Initialize animations
             slideBuildManager.init(store.activeSlideIndex);
             slideBuildManager.playInitial();
+        } else {
+            // Exiting presentation mode - reset openBox elements to closed state
+            resetOpenBoxElements();
         }
     });
 
