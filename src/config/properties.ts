@@ -489,6 +489,66 @@ export const properties: PropertyConfig[] = [
     },
     // Gradient Properties
     {
+        key: 'gradientPreset',
+        label: 'Preset',
+        type: 'select',
+        group: 'gradient',
+        options: [
+            { label: '— Custom —', value: 'custom' },
+            // Warm
+            { label: '🔥 Sunset', value: 'sunset' },
+            { label: '🔥 Warm Flame', value: 'warmFlame' },
+            { label: '🔥 Juicy Peach', value: 'juicyPeach' },
+            { label: '🔥 Sunrise Glow', value: 'sunriseGlow' },
+            { label: '🔥 Coral Reef', value: 'coralReef' },
+            // Cool
+            { label: '❄️ Ocean Blue', value: 'oceanBlue' },
+            { label: '❄️ Cool Sky', value: 'coolSky' },
+            { label: '❄️ Deep Purple', value: 'deepPurple' },
+            { label: '❄️ Night Owl', value: 'nightOwl' },
+            { label: '❄️ Midnight City', value: 'midnightCity' },
+            // Nature
+            { label: '🌿 Fresh Grass', value: 'freshGrass' },
+            { label: '🌿 Spring Meadow', value: 'springMeadow' },
+            { label: '🌿 Forest Dawn', value: 'forestDawn' },
+            { label: '🌿 Earth Tone', value: 'earthTone' },
+            { label: '🌿 Autumn', value: 'autumn' },
+            // Metallic
+            { label: '✨ Silver', value: 'silver' },
+            { label: '✨ Gold', value: 'gold' },
+            { label: '✨ Bronze', value: 'bronze' },
+            { label: '✨ Rose Gold', value: 'roseGold' },
+            { label: '✨ Chrome', value: 'chrome' },
+            // Pastel
+            { label: '🎀 Soft Pink', value: 'softPink' },
+            { label: '🎀 Lavender Dream', value: 'lavenderDream' },
+            { label: '🎀 Mint Fresh', value: 'mintFresh' },
+            { label: '🎀 Peachy Pink', value: 'peachyPink' },
+            { label: '🎀 Cotton Candy', value: 'cottonCandy' },
+            // Vibrant
+            { label: '💥 Neon Glow', value: 'neonGlow' },
+            { label: '💥 Electric Violet', value: 'electricViolet' },
+            { label: '💥 Sunset Vibes', value: 'sunsetVibes' },
+            { label: '💥 Rainbow', value: 'rainbow' },
+            { label: '💥 Hot Magenta', value: 'hotMagenta' },
+            // Dark
+            { label: '🌙 Dark Ocean', value: 'darkOcean' },
+            { label: '🌙 Midnight Blue', value: 'midnightBlue' },
+            { label: '🌙 Dark Forest', value: 'darkForest' },
+            { label: '🌙 Charcoal', value: 'charcoal' },
+            { label: '🌙 Obsidian', value: 'obsidian' },
+            // Light
+            { label: '☁️ Snow White', value: 'snowWhite' },
+            { label: '☁️ Cloudy Sky', value: 'cloudySky' },
+            { label: '☁️ Soft Gray', value: 'softGray' },
+            { label: '☁️ Pearl', value: 'pearl' },
+            { label: '☁️ Morning', value: 'morning' }
+        ],
+        applicableTo: 'all',
+        defaultValue: 'custom',
+        dependsOn: { key: 'fillStyle', value: ['linear', 'radial', 'conic'] }
+    },
+    {
         key: 'gradientDirection',
         label: 'Direction (Deg)',
         type: 'slider',

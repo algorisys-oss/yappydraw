@@ -237,6 +237,7 @@ export interface DrawingElement {
     gradientDirection?: number; // Angle in degrees (0-360)
     gradientStops?: GradientStop[];
     gradientType?: GradientType;
+    gradientPreset?: string; // Predefined gradient preset ID
     gradientHandlePositions?: { start: Point; end: Point };
 
     // Effects
