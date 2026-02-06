@@ -39,7 +39,7 @@ import { computeCellRects, defaultColWidths, defaultRowHeights, hitTestColEdge, 
 import { handleDragOver, handleDrop as handleDropHandler, handleWheel, type CanvasEventContext } from "../utils/tool-handlers/canvas-event-handlers";
 import { showToast } from "./toast";
 import { perfMonitor } from "../utils/performance-monitor";
-import { fitShapeToText } from "../utils/text-utils";
+import { fitShapeToText, measureWrappedTextHeight } from "../utils/text-utils";
 import { effectiveTime } from "../utils/animation/animation-engine";
 import RecordingOverlay from "./recording-overlay";
 import { setupRecording } from "../utils/recording-manager";
@@ -97,6 +97,23 @@ const Canvas: Component = () => {
                         width: dims.width,
                         height: dims.height
                     }));
+                }
+            }
+
+            // Standalone text elements: recalculate height when font properties change
+            if (el.isSelected && el.type === 'text' && el.text) {
+                // Track font properties to trigger reactive recalculation
+                const fontSize = el.fontSize || 28;
+                el.fontFamily;
+                el.fontWeight;
+                el.fontStyle;
+
+                const currentWidth = el.width || 200;
+                const calculatedHeight = measureWrappedTextHeight(el.text, currentWidth, fontSize, el.fontFamily);
+                const newHeight = Math.max(calculatedHeight, fontSize * 1.2);
+
+                if (Math.abs(newHeight - el.height) > 2) {
+                    untrack(() => updateElement(el.id, { height: newHeight }));
                 }
             }
         });
