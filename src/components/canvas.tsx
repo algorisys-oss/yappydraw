@@ -100,20 +100,35 @@ const Canvas: Component = () => {
                 }
             }
 
-            // Standalone text elements: recalculate height when font properties change
+            // Standalone text elements: recalculate width+height when font properties change
             if (el.isSelected && el.type === 'text' && el.text) {
                 // Track font properties to trigger reactive recalculation
                 const fontSize = el.fontSize || 28;
-                el.fontFamily;
-                el.fontWeight;
-                el.fontStyle;
+                const fontFamily = el.fontFamily || 'hand-drawn';
+                const fontWeight = el.fontWeight === 'bold' ? 'bold ' : '';
+                const fontStyle = el.fontStyle === 'italic' ? 'italic ' : '';
+                const padding = 4; // matches text-renderer.ts
 
-                const currentWidth = el.width || 200;
-                const calculatedHeight = measureWrappedTextHeight(el.text, currentWidth, fontSize, el.fontFamily);
+                ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`;
+
+                // Ensure width fits the widest word at current font size
+                const words = el.text.split(/\s+/).filter((w: string) => w.length > 0);
+                let maxWordWidth = 0;
+                for (const word of words) {
+                    maxWordWidth = Math.max(maxWordWidth, ctx.measureText(word).width);
+                }
+                const minWidth = maxWordWidth + padding * 2 + 8;
+                const newWidth = Math.max(el.width || 200, minWidth);
+
+                const calculatedHeight = measureWrappedTextHeight(el.text, newWidth, fontSize, fontFamily);
                 const newHeight = Math.max(calculatedHeight, fontSize * 1.2);
 
-                if (Math.abs(newHeight - el.height) > 2) {
-                    untrack(() => updateElement(el.id, { height: newHeight }));
+                const updates: Record<string, number> = {};
+                if (Math.abs(newWidth - el.width) > 2) updates.width = newWidth;
+                if (Math.abs(newHeight - el.height) > 2) updates.height = newHeight;
+
+                if (Object.keys(updates).length > 0) {
+                    untrack(() => updateElement(el.id, updates));
                 }
             }
         });
