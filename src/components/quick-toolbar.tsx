@@ -9,7 +9,7 @@ import { store, updateElement, pushToHistory, applyMindmapStyling } from "../sto
 import { getElementPreviewBaseState, isElementAnimating } from "../utils/animation/element-animator";
 import {
     Palette,
-    Bold, Italic, AlignLeft, AlignCenter, AlignRight
+    Bold, Italic, AlignLeft, AlignCenter, AlignRight, WrapText
 } from "lucide-solid";
 import { getElementFamily, getQuickPropertiesForType, QUICK_COLORS, type QuickPropertyDef } from "../config/quick-toolbar-config";
 import "./quick-toolbar.css";
@@ -227,7 +227,7 @@ const IconToggleControl: Component<{
             onClick={toggle}
             title={props.label}
         >
-            {props.propKey === 'fontWeight' ? <Bold size={14} /> : <Italic size={14} />}
+            {props.propKey === 'fontWeight' ? <Bold size={14} /> : props.propKey === 'curvedText' ? <WrapText size={14} /> : <Italic size={14} />}
         </button>
     );
 };

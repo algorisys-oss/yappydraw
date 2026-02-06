@@ -119,6 +119,10 @@ const connectorProperties: QuickPropertyDef[] = [
             { value: 'diamond', icon: 'diamond', label: 'Diamond' },
         ]
     },
+    {
+        key: 'curvedText', controlType: 'icon-toggle', label: 'Curved Text',
+        applicableTo: ['organicBranch']
+    },
 ];
 
 /** Quick properties for text elements */
