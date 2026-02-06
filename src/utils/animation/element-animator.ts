@@ -4263,52 +4263,92 @@ function getOrSplitWords(elementId: string): string[] {
     if (!textInfo) return [];
 
     const { text: fullText } = textInfo;
-    const words = fullText.split(/\s+/).filter(w => w.length > 0);
-    if (words.length === 0) return [];
+    const allWords = fullText.split(/\s+/).filter(w => w.length > 0);
+    if (allWords.length === 0) return [];
 
     const ctx = getMeasurementContext();
     ctx.font = getFontString(element);
     const spaceWidth = ctx.measureText(' ').width;
     const fontSize = element.fontSize || 28;
-    const wordHeight = fontSize * 1.5;
+    const lineHeight = fontSize * 1.2;
+    const wordHeight = lineHeight;
+    const padding = 4; // matches text-renderer.ts
+
+    // Word-wrap to match how text-renderer.ts lays out lines
+    const availableWidth = Math.max(element.width - padding * 2, 20);
+    const paragraphs = fullText.split('\n');
+    const lines: string[][] = []; // each line is an array of words
+    for (const para of paragraphs) {
+        if (para.trim() === '') {
+            lines.push([]); // empty line (preserves newline spacing)
+            continue;
+        }
+        const paraWords = para.split(/\s+/).filter(w => w.length > 0);
+        let currentLine: string[] = [];
+        let currentLineWidth = 0;
+        for (const word of paraWords) {
+            const wordWidth = ctx.measureText(word).width;
+            const testWidth = currentLine.length > 0
+                ? currentLineWidth + spaceWidth + wordWidth
+                : wordWidth;
+            if (testWidth > availableWidth && currentLine.length > 0) {
+                lines.push(currentLine);
+                currentLine = [word];
+                currentLineWidth = wordWidth;
+            } else {
+                currentLine.push(word);
+                currentLineWidth = testWidth;
+            }
+        }
+        if (currentLine.length > 0) lines.push(currentLine);
+    }
+
+    // Calculate vertical offset to match text-renderer centering
+    const totalTextHeight = lines.length * lineHeight;
+    const verticalPadding = Math.max(0, (element.height - totalTextHeight) / 2);
 
     const groupId = `kinetic-${crypto.randomUUID().slice(0, 8)}`;
     const wordElements: DrawingElement[] = [];
-    let currentX = element.x;
 
-    for (const word of words) {
-        const wordWidth = ctx.measureText(word).width;
-        wordElements.push({
-            id: crypto.randomUUID(),
-            type: 'text',
-            x: currentX,
-            y: element.y,
-            width: wordWidth + 4,
-            height: wordHeight,
-            text: word,
-            strokeColor: element.strokeColor || '#000000',
-            backgroundColor: element.backgroundColor || 'transparent',
-            fillStyle: element.fillStyle || 'solid',
-            strokeWidth: element.strokeWidth || 1,
-            strokeStyle: element.strokeStyle || 'solid',
-            opacity: element.opacity ?? 100,
-            roughness: element.roughness || 0,
-            angle: 0,
-            renderStyle: element.renderStyle || 'architectural',
-            seed: Math.floor(Math.random() * 2 ** 31),
-            fontFamily: element.fontFamily || 'hand-drawn',
-            fontSize,
-            fontWeight: element.fontWeight,
-            fontStyle: element.fontStyle,
-            textAlign: 'left' as const,
-            verticalAlign: 'middle' as const,
-            textColor: element.textColor,
-            locked: false,
-            link: null,
-            layerId: element.layerId || store.activeLayerId,
-            groupIds: [groupId],
-        } as DrawingElement);
-        currentX += wordWidth + spaceWidth;
+    for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+        const lineWords = lines[lineIdx];
+        let currentX = element.x + padding;
+        const currentY = element.y + verticalPadding + lineIdx * lineHeight;
+
+        for (const word of lineWords) {
+            const wordWidth = ctx.measureText(word).width;
+            wordElements.push({
+                id: crypto.randomUUID(),
+                type: 'text',
+                x: currentX,
+                y: currentY,
+                width: wordWidth + 4,
+                height: wordHeight,
+                text: word,
+                strokeColor: element.strokeColor || '#000000',
+                backgroundColor: element.backgroundColor || 'transparent',
+                fillStyle: element.fillStyle || 'solid',
+                strokeWidth: element.strokeWidth || 1,
+                strokeStyle: element.strokeStyle || 'solid',
+                opacity: element.opacity ?? 100,
+                roughness: element.roughness || 0,
+                angle: 0,
+                renderStyle: element.renderStyle || 'architectural',
+                seed: Math.floor(Math.random() * 2 ** 31),
+                fontFamily: element.fontFamily || 'hand-drawn',
+                fontSize,
+                fontWeight: element.fontWeight,
+                fontStyle: element.fontStyle,
+                textAlign: 'left' as const,
+                verticalAlign: 'middle' as const,
+                textColor: element.textColor,
+                locked: false,
+                link: null,
+                layerId: element.layerId || store.activeLayerId,
+                groupIds: [groupId],
+            } as DrawingElement);
+            currentX += wordWidth + spaceWidth;
+        }
     }
 
     const originalOpacity = element.opacity ?? 100;
