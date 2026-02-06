@@ -4233,20 +4233,25 @@ export function glitch(elementId: string, duration: number = 600, config: Elemen
 // Kinetic Typography — split text into word elements and animate independently
 // ---------------------------------------------------------------------------
 
-// Cache: original element ID → word element IDs (for replay without re-splitting)
-const kineticWordCache = new Map<string, string[]>();
+// Cache: original element ID → { wordIds, originalOpacity } (for replay & cleanup)
+const kineticWordCache = new Map<string, { wordIds: string[], originalOpacity: number }>();
 
 /**
  * Get or create word elements for kinetic typography.
- * First call splits the text element into words. Subsequent calls reuse cached word IDs.
+ * Hides the original element (opacity 0) and creates word elements alongside it.
+ * On replay, reuses cached word IDs if they still exist.
  */
 function getOrSplitWords(elementId: string): string[] {
-    // Check cache first — allows replay after original element is removed
+    // Check cache first — allows replay without re-splitting
     const cached = kineticWordCache.get(elementId);
     if (cached) {
         // Verify the word elements still exist in the store
-        const allExist = cached.every(id => store.elements.some(el => el.id === id));
-        if (allExist) return cached;
+        const allExist = cached.wordIds.every(id => store.elements.some(el => el.id === id));
+        if (allExist) {
+            // Hide original again for replay
+            updateElement(elementId, { opacity: 0 } as any, false);
+            return cached.wordIds;
+        }
         // Cache stale (e.g. after undo), clear it
         kineticWordCache.delete(elementId);
     }
@@ -4306,12 +4311,15 @@ function getOrSplitWords(elementId: string): string[] {
         currentX += wordWidth + spaceWidth;
     }
 
-    // Single history entry: remove original + add all words
+    const originalOpacity = element.opacity ?? 100;
+
+    // Single history entry: hide original + add word elements alongside
     pushToHistory();
-    setStore("elements", els => [...els.filter(el => el.id !== elementId), ...wordElements]);
+    updateElement(elementId, { opacity: 0 } as any, false);
+    setStore("elements", els => [...els, ...wordElements]);
 
     const wordIds = wordElements.map(w => w.id);
-    kineticWordCache.set(elementId, wordIds);
+    kineticWordCache.set(elementId, { wordIds, originalOpacity });
     return wordIds;
 }
 
@@ -4328,6 +4336,7 @@ interface KineticWordData {
 }
 
 function runKineticAnimation(
+    elementId: string, // original element ID — for cleanup/restore
     wordData: KineticWordData[],
     duration: number,
     easingName: EasingName,
@@ -4337,7 +4346,6 @@ function runKineticAnimation(
 
     const animId = generateAnimationId('kinetic');
     const easingFn = getEasing(easingName);
-    const n = wordData.length;
     const maxStart = Math.max(...wordData.map(w => w.startFraction));
     // Each word's animation occupies this fraction of the total timeline
     const wordDur = Math.max(0.3, 1 - maxStart);
@@ -4366,11 +4374,37 @@ function runKineticAnimation(
             delay: config.delay,
             onStart: config.onStart,
             onComplete: () => {
-                // Snap to final state
+                // Snap words to final state
                 for (const w of wordData) {
                     updateElement(w.id, w.to as any, false);
                 }
-                config.onComplete?.();
+
+                // Cross-fade: smoothly transition from word elements back to original
+                // to avoid visible jerk from position mismatch
+                const cached = kineticWordCache.get(elementId);
+                if (!cached) { config.onComplete?.(); return; }
+
+                const origOpacity = cached.originalOpacity;
+                const fadeId = generateAnimationId('kinetic-fade');
+
+                animationEngine.create(fadeId, (p: number) => {
+                    // Fade in original while fading out words
+                    updateElement(elementId, { opacity: origOpacity * p } as any, false);
+                    for (const wid of cached.wordIds) {
+                        updateElement(wid, { opacity: origOpacity * (1 - p) } as any, false);
+                    }
+                }, {
+                    duration: 120,
+                    easing: 'linear',
+                    onComplete: () => {
+                        // Remove word elements from store
+                        const wordIdSet = new Set(cached.wordIds);
+                        setStore("elements", els => els.filter(el => !wordIdSet.has(el.id)));
+                        kineticWordCache.delete(elementId);
+                        config.onComplete?.();
+                    }
+                });
+                animationEngine.start(fadeId);
             },
             loop: config.loop,
             loopCount: config.loopCount,
@@ -4405,7 +4439,7 @@ export function kineticBounceIn(elementId: string, duration: number = 1500, conf
         };
     }).filter(Boolean) as KineticWordData[];
 
-    return runKineticAnimation(wordData, duration, 'easeOutBounce', config);
+    return runKineticAnimation(elementId, wordData, duration, 'easeOutBounce', config);
 }
 
 /**
@@ -4431,7 +4465,7 @@ export function kineticDropIn(elementId: string, duration: number = 1500, config
         };
     }).filter(Boolean) as KineticWordData[];
 
-    return runKineticAnimation(wordData, duration, 'easeOutBounce', config);
+    return runKineticAnimation(elementId, wordData, duration, 'easeOutBounce', config);
 }
 
 /**
@@ -4458,7 +4492,7 @@ export function kineticScaleReveal(elementId: string, duration: number = 1500, c
         };
     }).filter(Boolean) as KineticWordData[];
 
-    return runKineticAnimation(wordData, duration, 'easeOutBack', config);
+    return runKineticAnimation(elementId, wordData, duration, 'easeOutBack', config);
 }
 
 /**
@@ -4485,7 +4519,7 @@ export function kineticSlideIn(elementId: string, duration: number = 1500, confi
         };
     }).filter(Boolean) as KineticWordData[];
 
-    return runKineticAnimation(wordData, duration, 'easeOutCubic', config);
+    return runKineticAnimation(elementId, wordData, duration, 'easeOutCubic', config);
 }
 
 /**
@@ -4510,5 +4544,5 @@ export function kineticFadeUp(elementId: string, duration: number = 1500, config
         };
     }).filter(Boolean) as KineticWordData[];
 
-    return runKineticAnimation(wordData, duration, 'easeOutQuad', config);
+    return runKineticAnimation(elementId, wordData, duration, 'easeOutQuad', config);
 }
