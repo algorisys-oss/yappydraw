@@ -111,7 +111,7 @@ const connectorProperties: QuickPropertyDef[] = [
         ]
     },
     {
-        key: 'endArrowhead', controlType: 'icon-select', label: 'End Arrow',
+        key: 'endArrowhead', controlType: 'icon-select', label: 'Line End Type',
         options: [
             { value: null, icon: 'none', label: 'None' },
             { value: 'arrow', icon: 'arrow', label: 'Arrow' },

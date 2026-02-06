@@ -57,7 +57,7 @@ export class PathRenderer extends ShapeRenderer {
             const cp1 = controls[0];
             const cp2 = controls[1];
 
-            this.drawOrganicBranch(ctx, start, end, cp1, cp2, color, el.strokeWidth, el.isEditing ? "" : (el.text || ""), color);
+            this.drawOrganicBranch(ctx, start, end, cp1, cp2, color, el.strokeWidth, el.isEditing ? "" : (el.containerText || ""), el);
             this.renderFlow(context, start, end, cp1, cp2);
         }
     }
@@ -148,7 +148,7 @@ export class PathRenderer extends ShapeRenderer {
         color: string,
         width: number,
         text: string,
-        textColor: string
+        el: any
     ) {
         const segments = 20;
         const pointsTop: { x: number, y: number }[] = [];
@@ -182,10 +182,29 @@ export class PathRenderer extends ShapeRenderer {
         ctx.fillStyle = color;
         ctx.fill();
 
+        // Draw arrowheads at start/end (scale to branch width)
+        if (el.startArrowhead) {
+            const startAngle = this.cubicBezierAngle(start, cp1, cp2, end, 0) + Math.PI;
+            const headLen = el.startArrowheadSize || Math.max(startWidth * 0.75, 12);
+            // Offset away from the branch so it doesn't overlap the wide body
+            const ox = Math.cos(startAngle) * headLen * 0.6;
+            const oy = Math.sin(startAngle) * headLen * 0.6;
+            this.drawArrowhead(ctx, start.x + ox, start.y + oy, startAngle, el.startArrowhead, color, headLen);
+        }
+        if (el.endArrowhead) {
+            const endAngle = this.cubicBezierAngle(start, cp1, cp2, end, 1);
+            const headLen = el.endArrowheadSize || Math.max(endWidth * 1.5, 12);
+            this.drawArrowhead(ctx, end.x, end.y, endAngle, el.endArrowhead, color, headLen);
+        }
+
         if (text) {
             ctx.save();
-            ctx.font = "16px sans-serif";
-            ctx.fillStyle = textColor;
+            const fontSize = el.fontSize || 16;
+            const fontFamily = el.fontFamily || 'sans-serif';
+            const fontWeight = el.fontWeight === 'bold' ? 'bold ' : '';
+            const fontStyle = el.fontStyle === 'italic' ? 'italic ' : '';
+            ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`;
+            ctx.fillStyle = el.textColor || color;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
@@ -201,6 +220,62 @@ export class PathRenderer extends ShapeRenderer {
             ctx.fillText(text, 0, textOffset);
             ctx.restore();
         }
+    }
+
+    private drawArrowhead(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, type: string, color: string, headLen: number = 12) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+
+        if (type === 'triangle' || type === 'arrow') {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-headLen * Math.cos(Math.PI / 6), -headLen * Math.sin(Math.PI / 6));
+            if (type === 'triangle') {
+                ctx.lineTo(-headLen * Math.cos(-Math.PI / 6), -headLen * Math.sin(-Math.PI / 6));
+                ctx.closePath();
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+            } else {
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-headLen * Math.cos(-Math.PI / 6), -headLen * Math.sin(-Math.PI / 6));
+            }
+            ctx.stroke();
+        } else if (type === 'circle' || type === 'dot') {
+            ctx.beginPath();
+            ctx.arc(-headLen / 2, 0, headLen / 2, 0, Math.PI * 2);
+            ctx.fillStyle = type === 'dot' ? color : '#ffffff';
+            ctx.fill();
+            ctx.stroke();
+        } else if (type === 'diamond' || type === 'diamondFilled') {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-headLen, -headLen / 2);
+            ctx.lineTo(-headLen * 2, 0);
+            ctx.lineTo(-headLen, headLen / 2);
+            ctx.closePath();
+            ctx.fillStyle = type === 'diamondFilled' ? color : '#ffffff';
+            ctx.fill();
+            ctx.stroke();
+        } else if (type === 'crowsfoot') {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-headLen * Math.cos(Math.PI / 4), -headLen * Math.sin(Math.PI / 4));
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-headLen * Math.cos(-Math.PI / 4), -headLen * Math.sin(-Math.PI / 4));
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-headLen, 0);
+            ctx.stroke();
+        } else if (type === 'bar') {
+            ctx.beginPath();
+            ctx.moveTo(0, -headLen);
+            ctx.lineTo(0, headLen);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     protected definePath(ctx: CanvasRenderingContext2D, el: any): void {
