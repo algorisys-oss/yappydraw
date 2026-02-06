@@ -88,6 +88,7 @@ interface AppState {
         // We sync to the element's pathData on every change, but this tracks "Edit Mode"
     };
 
+    focusBranchId: string | null;
     readOnly: boolean;
     cursorPosition: { x: number; y: number };
     welcomeDismissed: boolean;
@@ -115,6 +116,7 @@ const initialState: AppState = {
     selection: [],
     flowTick: 0,
     isRecording: false,
+    focusBranchId: null,
     readOnly: false,
     cursorPosition: { x: 0, y: 0 },
     welcomeDismissed: false,

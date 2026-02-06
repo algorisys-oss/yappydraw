@@ -80,6 +80,11 @@ const App: Component = () => {
         togglePresentationMode(false);
         return;
       }
+      if (e.key === 'Escape' && store.focusBranchId) {
+        e.preventDefault();
+        setStore('focusBranchId', null);
+        return;
+      }
 
       const code = e.code;
       const key = e.key.toLowerCase();
@@ -313,6 +318,17 @@ const App: Component = () => {
         if (key === 's') {
           e.preventDefault();
           cycleStrokeStyle();
+        } else if (key === 'f' && e.shiftKey) {
+          // Focus Mode: toggle branch isolation for mindmap nodes
+          e.preventDefault();
+          if (store.focusBranchId) {
+            setStore('focusBranchId', null);
+          } else if (store.selection.length === 1) {
+            const el = store.elements.find(el => el.id === store.selection[0]);
+            if (el && (el.parentId || store.elements.some(c => c.parentId === el.id))) {
+              setStore('focusBranchId', el.id);
+            }
+          }
         } else if (key === 'f') {
           e.preventDefault();
           cycleFillStyle();

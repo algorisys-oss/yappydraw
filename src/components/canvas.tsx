@@ -256,7 +256,41 @@ const Canvas: Component = () => {
 
         renderGrid(ctx, canvasRef, store.gridSettings, scale, panX, panY, isDarkMode);
 
-        // 5. Render layers & elements
+        // 5. Compute focus branch set (for Focus Mode dimming)
+        let focusBranchIds: Set<string> | null = null;
+        if (store.focusBranchId) {
+            const fSet = new Set<string>();
+            // Add focused node
+            fSet.add(store.focusBranchId);
+            // Add all ancestors up to root
+            let cur = store.elements.find(e => e.id === store.focusBranchId);
+            while (cur?.parentId) {
+                fSet.add(cur.parentId);
+                cur = store.elements.find(e => e.id === cur!.parentId);
+            }
+            // Add all descendants (BFS)
+            const queue = [store.focusBranchId];
+            while (queue.length > 0) {
+                const pid = queue.shift()!;
+                for (const el of store.elements) {
+                    if (el.parentId === pid && !fSet.has(el.id)) {
+                        fSet.add(el.id);
+                        queue.push(el.id);
+                    }
+                }
+            }
+            // Add connectors between focused nodes
+            for (const el of store.elements) {
+                if ((el.type === 'organicBranch' || el.type === 'arrow' || el.type === 'line' || el.type === 'bezier') &&
+                    el.startBinding && el.endBinding &&
+                    fSet.has(el.startBinding.elementId) && fSet.has(el.endBinding.elementId)) {
+                    fSet.add(el.id);
+                }
+            }
+            focusBranchIds = fSet;
+        }
+
+        // Render layers & elements
         const totalRendered = renderLayersAndElements(ctx, rc, {
             elements: store.elements, layers: store.layers, slides: store.slides,
             docType: store.docType, activeSlideIndex: store.activeSlideIndex,
@@ -268,6 +302,7 @@ const Canvas: Component = () => {
             editingId: editingId(),
             canInteractWithElement,
             appMode: store.appMode,
+            focusBranchIds,
         });
 
         // 6. Overlays
@@ -377,6 +412,7 @@ const Canvas: Component = () => {
         store.canvasBackgroundColor;
         store.canvasTexture;
         store.theme;
+        store.focusBranchId;
         snappingGuides();
         // Redraw on reactive changes
         requestAnimationFrame(draw);

@@ -48,6 +48,7 @@ export interface RenderElementsParams {
     editingId: string | null;
     canInteractWithElement: (el: DrawingElement) => boolean;
     appMode?: string;
+    focusBranchIds?: Set<string> | null;
 }
 
 export interface SelectionOverlayParams {
@@ -513,7 +514,8 @@ export function renderLayersAndElements(
     const {
         elements, layers, slides, docType, activeSlideIndex,
         selection, selectedTool, animatedStates, viewportBounds: vp,
-        scale, isDarkMode, currentDrawingId, hoveredConnector, editingId, appMode
+        scale, isDarkMode, currentDrawingId, hoveredConnector, editingId, appMode,
+        focusBranchIds
     } = params;
 
     const cachedRc = createCachedRc(rc);
@@ -634,8 +636,9 @@ export function renderLayersAndElements(
                 if (editingId === renderedEl.id) {
                     renderedEl.isEditing = true;
                 }
-                const layerOpacity = (layer?.opacity ?? 1);
-                const shouldCache = !animState;
+                const isFocusDimmed = focusBranchIds && focusBranchIds.size > 0 && !focusBranchIds.has(el.id);
+                const layerOpacity = (layer?.opacity ?? 1) * (isFocusDimmed ? 0.12 : 1);
+                const shouldCache = !animState && !isFocusDimmed;
                 if (shouldCache) beginElement(renderedEl.id, computeElementHash(renderedEl));
                 renderElement(cachedRc, ctx, renderedEl, isDarkMode, layerOpacity);
                 if (shouldCache) endElement();
