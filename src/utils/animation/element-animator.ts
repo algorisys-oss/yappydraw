@@ -4233,8 +4233,12 @@ export function glitch(elementId: string, duration: number = 600, config: Elemen
 // Kinetic Typography — split text into word elements and animate independently
 // ---------------------------------------------------------------------------
 
-// Cache: original element ID → { wordIds, originalOpacity } (for replay & cleanup)
-const kineticWordCache = new Map<string, { wordIds: string[], originalOpacity: number }>();
+// Cache: original element ID → { wordIds, originalState } (for replay & cleanup)
+interface KineticCache {
+    wordIds: string[];
+    originalState: Record<string, any>; // full snapshot for precise restore
+}
+const kineticWordCache = new Map<string, KineticCache>();
 
 /**
  * Get or create word elements for kinetic typography.
@@ -4251,6 +4255,11 @@ function getOrSplitWords(elementId: string): string[] {
             // Hide original again for replay
             updateElement(elementId, { opacity: 0 } as any, false);
             return cached.wordIds;
+        }
+        // Cache stale but original may still be hidden — restore it
+        const origEl = store.elements.find(el => el.id === elementId);
+        if (origEl && (origEl.opacity ?? 100) === 0 && cached.originalState) {
+            updateElement(elementId, cached.originalState as any, false);
         }
         // Cache stale (e.g. after undo), clear it
         kineticWordCache.delete(elementId);
@@ -4306,23 +4315,49 @@ function getOrSplitWords(elementId: string): string[] {
     // Calculate vertical offset to match text-renderer centering
     const totalTextHeight = lines.length * lineHeight;
     const verticalPadding = Math.max(0, (element.height - totalTextHeight) / 2);
+    const textAlign = element.textAlign || 'left';
 
     const groupId = `kinetic-${crypto.randomUUID().slice(0, 8)}`;
     const wordElements: DrawingElement[] = [];
 
     for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
         const lineWords = lines[lineIdx];
-        let currentX = element.x + padding;
+        if (lineWords.length === 0) continue;
+
+        // Build the full line string to measure word positions in context
+        // This preserves cumulative kerning/spacing from the canvas renderer
+        const fullLine = lineWords.join(' ');
+        const fullLineWidth = ctx.measureText(fullLine).width;
+
+        // Calculate line start X based on text alignment (matches text-renderer.ts)
+        let lineStartX: number;
+        if (textAlign === 'center') {
+            lineStartX = element.x + element.width / 2 - fullLineWidth / 2;
+        } else if (textAlign === 'right') {
+            lineStartX = element.x + element.width - padding - fullLineWidth;
+        } else {
+            lineStartX = element.x + padding;
+        }
+
         const currentY = element.y + verticalPadding + lineIdx * lineHeight;
 
-        for (const word of lineWords) {
+        for (let wi = 0; wi < lineWords.length; wi++) {
+            const word = lineWords[wi];
             const wordWidth = ctx.measureText(word).width;
+
+            // Measure word start position within the full line (cumulative kerning)
+            const prefix = lineWords.slice(0, wi).join(' ') + (wi > 0 ? ' ' : '');
+            const wordStartInLine = wi > 0 ? ctx.measureText(prefix).width : 0;
+
+            // Word element x: lineStartX + offset - padding (renderer adds padding back)
+            const wordX = lineStartX + wordStartInLine - padding;
+
             wordElements.push({
                 id: crypto.randomUUID(),
                 type: 'text',
-                x: currentX,
+                x: wordX,
                 y: currentY,
-                width: wordWidth + 4,
+                width: wordWidth + padding * 2,
                 height: wordHeight,
                 text: word,
                 strokeColor: element.strokeColor || '#000000',
@@ -4347,11 +4382,16 @@ function getOrSplitWords(elementId: string): string[] {
                 layerId: element.layerId || store.activeLayerId,
                 groupIds: [groupId],
             } as DrawingElement);
-            currentX += wordWidth + spaceWidth;
         }
     }
 
-    const originalOpacity = element.opacity ?? 100;
+    // Save full element state snapshot for precise restore
+    const originalState: Record<string, any> = {
+        x: element.x, y: element.y,
+        width: element.width, height: element.height,
+        opacity: element.opacity ?? 100,
+        angle: element.angle ?? 0,
+    };
 
     // Single history entry: hide original + add word elements alongside
     pushToHistory();
@@ -4359,7 +4399,7 @@ function getOrSplitWords(elementId: string): string[] {
     setStore("elements", els => [...els, ...wordElements]);
 
     const wordIds = wordElements.map(w => w.id);
-    kineticWordCache.set(elementId, { wordIds, originalOpacity });
+    kineticWordCache.set(elementId, { wordIds, originalState });
     return wordIds;
 }
 
@@ -4414,37 +4454,31 @@ function runKineticAnimation(
             delay: config.delay,
             onStart: config.onStart,
             onComplete: () => {
-                // Snap words to final state
+                // Snap words to exact final positions
                 for (const w of wordData) {
                     updateElement(w.id, w.to as any, false);
                 }
 
-                // Cross-fade: smoothly transition from word elements back to original
-                // to avoid visible jerk from position mismatch
+                // Words at final positions ARE the visible text — no swap needed.
+                // Individual fillText calls can't pixel-match a continuous string
+                // (canvas kerning/subpixel differences), so we never swap immediately.
+                config.onComplete?.();
+
+                // Deferred cleanup: restore original to exact pre-animation state.
+                // Sequence animator restore runs at ~500ms, so we clean up after that.
                 const cached = kineticWordCache.get(elementId);
-                if (!cached) { config.onComplete?.(); return; }
-
-                const origOpacity = cached.originalOpacity;
-                const fadeId = generateAnimationId('kinetic-fade');
-
-                animationEngine.create(fadeId, (p: number) => {
-                    // Fade in original while fading out words
-                    updateElement(elementId, { opacity: origOpacity * p } as any, false);
-                    for (const wid of cached.wordIds) {
-                        updateElement(wid, { opacity: origOpacity * (1 - p) } as any, false);
-                    }
-                }, {
-                    duration: 120,
-                    easing: 'linear',
-                    onComplete: () => {
-                        // Remove word elements from store
-                        const wordIdSet = new Set(cached.wordIds);
+                if (cached) {
+                    setTimeout(() => {
+                        const c = kineticWordCache.get(elementId);
+                        if (!c) return; // already cleaned (replay/undo)
+                        // Restore original to exact saved state (position, size, opacity)
+                        updateElement(elementId, c.originalState as any, false);
+                        // Remove word elements
+                        const wordIdSet = new Set(c.wordIds);
                         setStore("elements", els => els.filter(el => !wordIdSet.has(el.id)));
                         kineticWordCache.delete(elementId);
-                        config.onComplete?.();
-                    }
-                });
-                animationEngine.start(fadeId);
+                    }, 1000);
+                }
             },
             loop: config.loop,
             loopCount: config.loopCount,
