@@ -128,6 +128,51 @@ The glitch effect animates `x`, `y`, and `opacity`. It will conflict with Move, 
 
 ---
 
+## Kinetic Typography
+
+Splits a text element into individual word elements and animates each word independently with staggered timing. The resulting words are grouped together for easy manipulation.
+
+```javascript
+const id = Yappy.createText(100, 200, 'Motion Graphics Are Awesome');
+
+Yappy.kineticBounceIn(id);           // Words bounce up from below
+Yappy.kineticDropIn(id);             // Words fall from above
+Yappy.kineticScaleReveal(id);        // Words scale from center outward
+Yappy.kineticSlideIn(id);            // Alternating left/right slides
+Yappy.kineticFadeUp(id, 2000);       // Gentle fade + float up (2s)
+```
+
+### Available Presets
+
+| Preset | Effect | Easing | Stagger Pattern |
+|--------|--------|--------|-----------------|
+| `kineticBounceIn` | Words start below, bounce up | easeOutBounce | left→right |
+| `kineticDropIn` | Words fall from above | easeOutBounce | left→right |
+| `kineticScaleReveal` | Words scale from 0 at center | easeOutBack | center→edges |
+| `kineticSlideIn` | Odd words from left, even from right | easeOutCubic | left→right |
+| `kineticFadeUp` | Words fade in and float up gently | easeOutQuad | left→right |
+
+### How It Works
+
+1. The text element is split into individual word elements (measured and positioned correctly)
+2. All word elements are grouped together via `groupIds`
+3. The original text element is removed (single undo entry)
+4. Each word gets a staggered entrance animation
+
+### Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `duration` | 1500 | Total animation duration in ms |
+
+### Notes
+- Only available for `text` type elements
+- The operation is destructive: replaces one text element with multiple word elements
+- Undo (Ctrl+Z) restores the original text element
+- After animation, individual words can be further styled or animated independently
+
+---
+
 ## Selective Conflict Resolution
 
 Yappy uses a smart property-based conflict resolution system. Instead of stopping all animations on an element when a new one starts, it only stops animations that affect the **same properties**.

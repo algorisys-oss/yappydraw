@@ -9,8 +9,9 @@ import { MorphUtils } from '../math/morph-utils';
 import type { AnimationConfig, EasingFunction, EasingName } from './animation-types';
 import { lerp, lerpColor, getEasing } from './animation-types';
 import type { AnimationKeyframe } from '../../types/motion-types';
-import { store, updateElement, setStore } from '../../store/app-store';
+import { store, updateElement, setStore, pushToHistory } from '../../store/app-store';
 import type { DrawingElement } from '../../types';
+import { getMeasurementContext, getFontString } from '../text-utils';
 
 // Track active animations per element with their affected properties
 // Map<elementId, Map<animationId, Set<propertyName>>>
@@ -4226,4 +4227,229 @@ export function glitch(elementId: string, duration: number = 600, config: Elemen
             });
         }
     });
+}
+
+// ---------------------------------------------------------------------------
+// Kinetic Typography — split text into word elements and animate independently
+// ---------------------------------------------------------------------------
+
+/**
+ * Split a text element into individual word elements positioned correctly.
+ * Returns word element IDs. Removes the original element in the same history batch.
+ */
+function splitTextToWords(elementId: string): string[] {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) return [];
+
+    const textInfo = getElementText(element);
+    if (!textInfo) return [];
+
+    const { text: fullText } = textInfo;
+    const words = fullText.split(/\s+/).filter(w => w.length > 0);
+    if (words.length === 0) return [];
+
+    const ctx = getMeasurementContext();
+    ctx.font = getFontString(element);
+    const spaceWidth = ctx.measureText(' ').width;
+    const fontSize = element.fontSize || 28;
+    const wordHeight = fontSize * 1.5;
+
+    const groupId = `kinetic-${crypto.randomUUID().slice(0, 8)}`;
+    const wordElements: DrawingElement[] = [];
+    let currentX = element.x;
+
+    for (const word of words) {
+        const wordWidth = ctx.measureText(word).width;
+        wordElements.push({
+            id: crypto.randomUUID(),
+            type: 'text',
+            x: currentX,
+            y: element.y,
+            width: wordWidth + 4,
+            height: wordHeight,
+            text: word,
+            strokeColor: element.strokeColor || '#000000',
+            backgroundColor: element.backgroundColor || 'transparent',
+            fillStyle: element.fillStyle || 'solid',
+            strokeWidth: element.strokeWidth || 1,
+            strokeStyle: element.strokeStyle || 'solid',
+            opacity: element.opacity ?? 100,
+            roughness: element.roughness || 0,
+            angle: 0,
+            renderStyle: element.renderStyle || 'architectural',
+            seed: Math.floor(Math.random() * 2 ** 31),
+            fontFamily: element.fontFamily || 'hand-drawn',
+            fontSize,
+            fontWeight: element.fontWeight,
+            fontStyle: element.fontStyle,
+            textAlign: 'left' as const,
+            verticalAlign: 'middle' as const,
+            textColor: element.textColor,
+            locked: false,
+            link: null,
+            layerId: element.layerId || store.activeLayerId,
+            groupIds: [groupId],
+        } as DrawingElement);
+        currentX += wordWidth + spaceWidth;
+    }
+
+    // Single history entry: remove original + add all words
+    pushToHistory();
+    setStore("elements", els => [...els.filter(el => el.id !== elementId), ...wordElements]);
+
+    return wordElements.map(w => w.id);
+}
+
+/**
+ * Kinetic Bounce In — words start below and bounce up into position with stagger.
+ */
+export function kineticBounceIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
+    const wordIds = splitTextToWords(elementId);
+    if (wordIds.length === 0) return '';
+
+    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
+    const staggerDelay = duration / (wordIds.length + 2);
+
+    let firstAnimId = '';
+    wordIds.forEach((id, i) => {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) return;
+        const targetY = el.y;
+        const dropDistance = 80 + Math.random() * 40;
+        updateElement(id, { y: targetY + dropDistance, opacity: 0 }, false);
+        const animId = animateElement(id, { y: targetY, opacity: el.opacity ?? 100 }, {
+            duration: perWordDuration,
+            easing: 'easeOutBounce',
+            delay: (config.delay ?? 0) + i * staggerDelay,
+            onStart: i === 0 ? config.onStart : undefined,
+            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
+        });
+        if (i === 0) firstAnimId = animId;
+    });
+    return firstAnimId;
+}
+
+/**
+ * Kinetic Drop In — words fall from above with gravity bounce.
+ */
+export function kineticDropIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
+    const wordIds = splitTextToWords(elementId);
+    if (wordIds.length === 0) return '';
+
+    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
+    const staggerDelay = duration / (wordIds.length + 2);
+
+    let firstAnimId = '';
+    wordIds.forEach((id, i) => {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) return;
+        const targetY = el.y;
+        const dropDistance = 100 + Math.random() * 50;
+        updateElement(id, { y: targetY - dropDistance, opacity: 0 }, false);
+        const animId = animateElement(id, { y: targetY, opacity: el.opacity ?? 100 }, {
+            duration: perWordDuration,
+            easing: 'easeOutBounce',
+            delay: (config.delay ?? 0) + i * staggerDelay,
+            onStart: i === 0 ? config.onStart : undefined,
+            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
+        });
+        if (i === 0) firstAnimId = animId;
+    });
+    return firstAnimId;
+}
+
+/**
+ * Kinetic Scale Reveal — words scale from 0 at center, wave pattern from center outward.
+ */
+export function kineticScaleReveal(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
+    const wordIds = splitTextToWords(elementId);
+    if (wordIds.length === 0) return '';
+
+    const perWordDuration = Math.max(350, duration / wordIds.length * 1.5);
+    const delays = calculateStaggerDelays(wordIds.length, { from: 'center' });
+    const totalStagger = duration * 0.6;
+
+    let firstAnimId = '';
+    wordIds.forEach((id, i) => {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) return;
+        const targetW = el.width;
+        const targetH = el.height;
+        const targetX = el.x;
+        const targetY = el.y;
+        const centerX = targetX + targetW / 2;
+        const centerY = targetY + targetH / 2;
+        updateElement(id, { width: 0, height: 0, x: centerX, y: centerY, opacity: 0 }, false);
+        const animId = animateElement(id, {
+            width: targetW, height: targetH,
+            x: targetX, y: targetY,
+            opacity: el.opacity ?? 100
+        }, {
+            duration: perWordDuration,
+            easing: 'easeOutBack',
+            delay: (config.delay ?? 0) + delays[i] * totalStagger,
+            onStart: i === 0 ? config.onStart : undefined,
+            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
+        });
+        if (i === 0) firstAnimId = animId;
+    });
+    return firstAnimId;
+}
+
+/**
+ * Kinetic Slide In — odd words from left, even words from right (alternating).
+ */
+export function kineticSlideIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
+    const wordIds = splitTextToWords(elementId);
+    if (wordIds.length === 0) return '';
+
+    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
+    const staggerDelay = duration / (wordIds.length + 2);
+
+    let firstAnimId = '';
+    wordIds.forEach((id, i) => {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) return;
+        const targetX = el.x;
+        const offset = 300 + Math.random() * 100;
+        const startX = i % 2 === 0 ? targetX - offset : targetX + offset;
+        updateElement(id, { x: startX, opacity: 0 }, false);
+        const animId = animateElement(id, { x: targetX, opacity: el.opacity ?? 100 }, {
+            duration: perWordDuration,
+            easing: 'easeOutCubic',
+            delay: (config.delay ?? 0) + i * staggerDelay,
+            onStart: i === 0 ? config.onStart : undefined,
+            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
+        });
+        if (i === 0) firstAnimId = animId;
+    });
+    return firstAnimId;
+}
+
+/**
+ * Kinetic Fade Up — words gently fade in and float upward.
+ */
+export function kineticFadeUp(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
+    const wordIds = splitTextToWords(elementId);
+    if (wordIds.length === 0) return '';
+
+    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
+    const staggerDelay = duration / (wordIds.length + 2);
+
+    let firstAnimId = '';
+    wordIds.forEach((id, i) => {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) return;
+        const targetY = el.y;
+        updateElement(id, { y: targetY + 30, opacity: 0 }, false);
+        const animId = animateElement(id, { y: targetY, opacity: el.opacity ?? 100 }, {
+            duration: perWordDuration,
+            easing: 'easeOutQuad',
+            delay: (config.delay ?? 0) + i * staggerDelay,
+            onStart: i === 0 ? config.onStart : undefined,
+            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
+        });
+        if (i === 0) firstAnimId = animId;
+    });
+    return firstAnimId;
 }

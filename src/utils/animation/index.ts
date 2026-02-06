@@ -87,7 +87,13 @@ export {
     isometricRotate,
     depthPulse,
     // Glitch / Motion Graphics
-    glitch
+    glitch,
+    // Kinetic Typography
+    kineticBounceIn,
+    kineticDropIn,
+    kineticScaleReveal,
+    kineticSlideIn,
+    kineticFadeUp
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';
