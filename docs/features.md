@@ -75,7 +75,7 @@ Yappydraw is positioned for **animated technical diagrams, presentations, and in
 ### Mindmap Features
 - **Organic branch connectors**: Tapered bezier curves for natural look
 - **Hierarchy management**: Parent-child relationships
-- **Keyboard shortcuts**: Tab (child), Enter (sibling), Space (collapse)
+- **Keyboard shortcuts**: Tab (child), Enter (sibling), Space (collapse), Arrow keys (navigate), Shift+F (focus branch)
 - **Mindmap toolbar**: Add child/sibling, auto-style, reorder layouts
 
 ---

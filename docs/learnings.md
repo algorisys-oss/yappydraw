@@ -1094,3 +1094,21 @@ private smoothPoints(pts: any[], intensity: number): any[] {
 **Impact**: Significant improvement in the professional feel of the pen tools, correcting for hardware jitter and providing an expressive, hand-drawn aesthetic.
 
 **Location**: `src/shapes/renderers/freehand-renderer.ts`
+
+---
+
+### Canvas globalAlpha vs layerOpacity for Element Dimming
+
+**Problem**: Setting `ctx.globalAlpha` before rendering an element has no effect because `RenderPipeline.applyTransformations()` calls `ctx.save()` and then overwrites `globalAlpha` with `(el.opacity / 100) * layerOpacity`. Any value set externally is discarded.
+
+**Solution**: Pass the dimming factor through the `layerOpacity` parameter instead. For focus mode dimming:
+```typescript
+const isFocusDimmed = focusBranchIds && focusBranchIds.size > 0 && !focusBranchIds.has(el.id);
+const layerOpacity = (layer?.opacity ?? 1) * (isFocusDimmed ? 0.12 : 1);
+```
+
+**Key Insight**: In canvas rendering pipelines that use `ctx.save()`/`ctx.restore()`, any state set outside the save/restore pair will be overwritten. Always pass opacity multipliers through the pipeline's own parameters.
+
+**Also**: When dimming elements, skip the rough.js drawable cache (`shouldCache = false`) since cached renders won't reflect the opacity change.
+
+**Location**: `src/utils/canvas-renderer.ts`, `src/shapes/base/render-pipeline.ts`
