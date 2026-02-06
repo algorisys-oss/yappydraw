@@ -194,7 +194,7 @@ export class MindmapLayoutEngine {
     }
 
     private styleSubtree(node: MindmapNode, color: string, depth: number, elements: readonly DrawingElement[]) {
-        const strokeWidth = Math.max(1, 4 - depth * 0.5);
+        const strokeWidth = Math.max(1.5, 4 - depth * 1);
         const opacity = Math.max(40, 100 - depth * 10);
 
         node.styleUpdates = {
@@ -205,7 +205,7 @@ export class MindmapLayoutEngine {
 
         // Also style the connector leading TO this node
         const connector = elements.find(e =>
-            (e.type === 'arrow' || e.type === 'line' || e.type === 'bezier') &&
+            (e.type === 'arrow' || e.type === 'line' || e.type === 'bezier' || e.type === 'organicBranch') &&
             e.endBinding?.elementId === node.id
         );
 
@@ -233,7 +233,7 @@ export class MindmapLayoutEngine {
 
         // Styling the incoming connector
         const connector = elements.find(e =>
-            (e.type === 'arrow' || e.type === 'line' || e.type === 'bezier') &&
+            (e.type === 'arrow' || e.type === 'line' || e.type === 'bezier' || e.type === 'organicBranch') &&
             e.endBinding?.elementId === node.id
         );
 
