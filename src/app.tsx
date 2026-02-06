@@ -94,7 +94,8 @@ const App: Component = () => {
       if (isCtrlOrMeta) {
         if (key === 's' && e.altKey) {
           e.preventDefault();
-          if (features.enableWorkspacePersistence) handleSaveRequest('workspace');
+          setLoadExportInitialTab('save');
+          setIsLoadExportOpen(true);
           return;
         } else if (key === 'k') {
           e.preventDefault();
