@@ -323,14 +323,14 @@ export const addChildNode = (parentId: string) => {
 
     const newElement: DrawingElement = {
         ...store.defaultElementStyles,
-        // Inherit styles from parent
+        // Inherit styles from parent, with depth-based tapering
         strokeColor: branch.color,
         backgroundColor: parent.backgroundColor,
         fillStyle: parent.fillStyle,
-        strokeWidth: parent.strokeWidth,
+        strokeWidth: branch.strokeWidth,
         roughness: parent.roughness,
         renderStyle: parent.renderStyle,
-        opacity: parent.opacity,
+        opacity: branch.opacity,
         strokeStyle: parent.strokeStyle || 'solid',
 
         id: newId,
@@ -378,7 +378,7 @@ export const addChildNode = (parentId: string) => {
         roundness: null,
         locked: false,
         link: null,
-        opacity: 100,
+        opacity: branch.opacity,
         renderStyle: parent.renderStyle,
         strokeColor: branch.color,
         backgroundColor: 'transparent',
@@ -424,14 +424,14 @@ export const addSiblingNode = (siblingId: string) => {
 
     const newElement: DrawingElement = {
         ...store.defaultElementStyles,
-        // Inherit styles from sibling, use branch color for new branch identity
+        // Inherit styles from sibling, with depth-based tapering
         strokeColor: branch.color,
         backgroundColor: sibling.backgroundColor,
         fillStyle: sibling.fillStyle,
-        strokeWidth: sibling.strokeWidth,
+        strokeWidth: branch.strokeWidth,
         roughness: sibling.roughness,
         renderStyle: sibling.renderStyle,
-        opacity: sibling.opacity,
+        opacity: branch.opacity,
         strokeStyle: sibling.strokeStyle || 'solid',
 
         id: newId,
@@ -479,7 +479,7 @@ export const addSiblingNode = (siblingId: string) => {
         roundness: null,
         locked: false,
         link: null,
-        opacity: 100,
+        opacity: branch.opacity,
         renderStyle: sibling.renderStyle,
         strokeColor: branch.color,
         backgroundColor: 'transparent',
