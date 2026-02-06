@@ -23,6 +23,7 @@ Yappy.shake(id);            // Horizontal shake
 Yappy.scaleIn(id);          // Scale up from center
 Yappy.drawIn(id);           // Organic draw-in reveal
 Yappy.drawOut(id);          // Organic draw-out exit
+Yappy.glitch(id);           // Digital distortion / CRT glitch
 ```
 
 ## animateElement()
@@ -81,6 +82,51 @@ Animate multiple elements with stagger:
 Yappy.animateElements(['id1', 'id2', 'id3'], { opacity: 50 }, { duration: 300 }, 100);
 // Each element starts 100ms after the previous
 ```
+
+## Glitch Effect
+
+A digital distortion preset inspired by After Effects CRT/VHS glitch. Simulates signal interference with rapid position jitter, opacity flicker, and "signal loss" blackout moments across 8 phases.
+
+```javascript
+Yappy.glitch(id);              // Default: 600ms, intensity 15
+Yappy.glitch(id, 400);         // Faster glitch (400ms)
+Yappy.glitch(id, 800, { intensity: 25 }); // Stronger offsets
+```
+
+### How It Works
+
+The effect chains 8 rapid animation phases with linear easing (no smoothing = staccato digital feel):
+
+| Phase | Duration | X Offset | Y Offset | Opacity | Effect |
+|-------|----------|----------|----------|---------|--------|
+| 1 | 8% | +12 | -3 | 80 | Shift right |
+| 2 | 8% | -8 | +2 | 100 | Snap left |
+| 3 | 12% | +15 | +4 | 20 | Signal loss |
+| 4 | 8% | -3 | -1 | 100 | Quick recovery |
+| 5 | 12% | -10 | +3 | 60 | Partial signal loss |
+| 6 | 8% | +6 | -2 | 100 | Snap right |
+| 7 | 12% | +4 | +1 | 30 | Signal loss again |
+| 8 | 32% | 0 | 0 | original | Settle back |
+
+All position offsets are scaled by `intensity / 15`, so `intensity: 30` doubles the displacement.
+
+### Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `duration` | 600 | Total effect duration in ms |
+| `intensity` | 15 | Position displacement in pixels (scales all offsets) |
+
+### Conflict Properties
+The glitch effect animates `x`, `y`, and `opacity`. It will conflict with Move, Slide, Fade, and Zoom animations running on the same element.
+
+### Tips
+- Chain with `fadeIn` for a "signal acquired" entrance: `fadeIn → glitch (after-prev)`
+- Use with `loop: true` for a continuous interference effect
+- Combine with `textScramble` on text elements for a full digital corruption look
+- Lower `intensity` (5-8) for subtle UI jitter, higher (25-40) for dramatic effect
+
+---
 
 ## Selective Conflict Resolution
 
@@ -144,6 +190,7 @@ Auto-Spin has a separate **Iterations** dropdown (`iterations: "infinite"` or `1
 | Resize / Zoom | `width`, `height`, `x`, `y` |
 | Fade | `opacity` |
 | Rotate / Spin | `angle` |
+| Glitch | `x`, `y`, `opacity` |
 | Morph | `points`, `type` |
 | Path | `x`, `y`, `angle` (optional) |
 
