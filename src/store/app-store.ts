@@ -2238,7 +2238,7 @@ export const applyMindmapStyling = (rootId: string) => {
 
     pushToHistory();
 
-    engine.applySemanticStyling(tree, store.elements);
+    engine.applySemanticStyling(tree);
 
     const updates = engine.getUpdates(tree, store.elements);
 

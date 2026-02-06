@@ -191,7 +191,7 @@ export class MindmapLayoutEngine {
     /**
      * Applies semantic styling (colors, thickness, opacity) based on depth.
      */
-    applySemanticStyling(root: MindmapNode, elements: readonly DrawingElement[]) {
+    applySemanticStyling(root: MindmapNode) {
         // Root remains neutral or user-defined, but let's ensure it has styleUpdates initialized
         root.styleUpdates = {};
 
