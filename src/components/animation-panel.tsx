@@ -11,7 +11,7 @@ const COMMON_PRESETS = [
     'fadeIn', 'fadeOut',
     'slideInLeft', 'slideInRight', 'slideInUp', 'slideInDown',
     'zoomIn', 'zoomOut',
-    'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve'
+    'bounce', 'pulse', 'shakeX', 'shakeY', 'revolve', 'glitch'
 ];
 
 // Text animations (for text elements only)

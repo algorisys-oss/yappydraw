@@ -85,7 +85,9 @@ export {
     boxExplode,
     boxCollapse,
     isometricRotate,
-    depthPulse
+    depthPulse,
+    // Glitch / Motion Graphics
+    glitch
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';

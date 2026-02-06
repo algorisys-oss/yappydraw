@@ -4120,3 +4120,110 @@ export function depthPulse(
         }
     });
 }
+
+/**
+ * Glitch effect (attention seeker) - digital distortion with position jitter,
+ * opacity flicker, and signal-loss moments. Inspired by After Effects CRT/VHS glitch.
+ */
+export function glitch(elementId: string, duration: number = 600, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) return '';
+
+    const originalX = element.x;
+    const originalY = element.y;
+    const originalOpacity = element.opacity ?? 100;
+    const intensity = config.intensity ?? 15;
+
+    // Scale factor for offsets
+    const s = intensity / 15;
+
+    // Phase 1: Shift right + slight up, partial flicker
+    return animateElement(elementId, {
+        x: originalX + 12 * s,
+        y: originalY - 3 * s,
+        opacity: 80
+    }, {
+        duration: duration * 0.08,
+        easing: 'linear',
+        delay: config.delay,
+        onStart: config.onStart,
+        onComplete: () => {
+            // Phase 2: Snap left, recover opacity
+            animateElement(elementId, {
+                x: originalX - 8 * s,
+                y: originalY + 2 * s,
+                opacity: 100
+            }, {
+                duration: duration * 0.08,
+                easing: 'linear',
+                onComplete: () => {
+                    // Phase 3: Signal loss — big shift + near-invisible
+                    animateElement(elementId, {
+                        x: originalX + 15 * s,
+                        y: originalY + 4 * s,
+                        opacity: 20
+                    }, {
+                        duration: duration * 0.12,
+                        easing: 'linear',
+                        onComplete: () => {
+                            // Phase 4: Quick recovery
+                            animateElement(elementId, {
+                                x: originalX - 3 * s,
+                                y: originalY - 1 * s,
+                                opacity: 100
+                            }, {
+                                duration: duration * 0.08,
+                                easing: 'linear',
+                                onComplete: () => {
+                                    // Phase 5: Partial signal loss
+                                    animateElement(elementId, {
+                                        x: originalX - 10 * s,
+                                        y: originalY + 3 * s,
+                                        opacity: 60
+                                    }, {
+                                        duration: duration * 0.12,
+                                        easing: 'linear',
+                                        onComplete: () => {
+                                            // Phase 6: Snap right, recover
+                                            animateElement(elementId, {
+                                                x: originalX + 6 * s,
+                                                y: originalY - 2 * s,
+                                                opacity: 100
+                                            }, {
+                                                duration: duration * 0.08,
+                                                easing: 'linear',
+                                                onComplete: () => {
+                                                    // Phase 7: Signal loss again
+                                                    animateElement(elementId, {
+                                                        x: originalX + 4 * s,
+                                                        y: originalY + 1 * s,
+                                                        opacity: 30
+                                                    }, {
+                                                        duration: duration * 0.12,
+                                                        easing: 'linear',
+                                                        onComplete: () => {
+                                                            // Phase 8: Settle back to original
+                                                            animateElement(elementId, {
+                                                                x: originalX,
+                                                                y: originalY,
+                                                                opacity: originalOpacity
+                                                            }, {
+                                                                duration: duration * 0.32,
+                                                                easing: 'easeOutQuad',
+                                                                onComplete: config.onComplete
+                                                            });
+                                                        }
+                                                    });
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+    });
+}
