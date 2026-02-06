@@ -298,10 +298,26 @@ export const addChildNode = (parentId: string) => {
     pushToHistory();
     const newId = generateId(parent.type);
     const hOffset = 100;
-    const vOffset = 0;
+    const vGap = 40;
 
     // Resolve branch color and depth-based stroke width
     const branch = getBranchInfo(parent.id, store.elements);
+
+    // Check for existing children to avoid overlap
+    const existingChildren = store.elements.filter(
+        e => e.parentId === parent.id &&
+        e.type !== 'organicBranch' && e.type !== 'arrow' && e.type !== 'line' && e.type !== 'bezier'
+    );
+
+    let childX = parent.x + parent.width + hOffset;
+    let childY = parent.y;
+
+    if (existingChildren.length > 0) {
+        // Place below the last existing child
+        const lastChild = existingChildren.reduce((a, b) => (a.y + a.height > b.y + b.height) ? a : b);
+        childX = lastChild.x;
+        childY = lastChild.y + lastChild.height + vGap;
+    }
 
     const newElement: DrawingElement = {
         ...store.defaultElementStyles,
@@ -317,8 +333,8 @@ export const addChildNode = (parentId: string) => {
 
         id: newId,
         type: (parent.type === 'image' || parent.type === 'line' || parent.type === 'arrow') ? 'rectangle' : parent.type,
-        x: parent.x + parent.width + hOffset,
-        y: parent.y + vOffset,
+        x: childX,
+        y: childY,
         width: parent.width > 0 ? parent.width : 100,
         height: parent.height > 0 ? parent.height : 60,
         layerId: store.activeLayerId,
@@ -335,8 +351,9 @@ export const addChildNode = (parentId: string) => {
     // Compute organicBranch connector with proper S-curve control points
     const cStartX = parent.x + parent.width;
     const cStartY = parent.y + parent.height / 2;
-    const cEndX = cStartX + hOffset;
-    const cEndY = cStartY;
+    const childHeight = parent.height > 0 ? parent.height : 60;
+    const cEndX = childX;
+    const cEndY = childY + childHeight / 2;
     const cNX = Math.min(cStartX, cEndX), cNY = Math.min(cStartY, cEndY);
     const cNW = Math.abs(cEndX - cStartX), cNH = Math.abs(cEndY - cStartY);
     const cRSX = cStartX - cNX, cRSY = cStartY - cNY, cREX = cEndX - cNX, cREY = cEndY - cNY;
