@@ -5,7 +5,7 @@ import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } fro
 import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-types';
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
-import { MindmapLayoutEngine, type LayoutDirection } from "../utils/mindmap-layout";
+import { MindmapLayoutEngine, type LayoutDirection, getBranchInfo } from "../utils/mindmap-layout";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
@@ -300,10 +300,13 @@ export const addChildNode = (parentId: string) => {
     const hOffset = 100;
     const vOffset = 0;
 
+    // Resolve branch color and depth-based stroke width
+    const branch = getBranchInfo(parent.id, store.elements);
+
     const newElement: DrawingElement = {
         ...store.defaultElementStyles,
         // Inherit styles from parent
-        strokeColor: parent.strokeColor,
+        strokeColor: branch.color,
         backgroundColor: parent.backgroundColor,
         fillStyle: parent.fillStyle,
         strokeWidth: parent.strokeWidth,
@@ -358,11 +361,11 @@ export const addChildNode = (parentId: string) => {
         link: null,
         opacity: 100,
         renderStyle: parent.renderStyle,
-        strokeColor: parent.strokeColor,
+        strokeColor: branch.color,
         backgroundColor: 'transparent',
         fillStyle: parent.fillStyle,
         strokeStyle: parent.strokeStyle,
-        strokeWidth: parent.strokeWidth,
+        strokeWidth: branch.strokeWidth,
         roughness: parent.roughness,
         points: [cRSX, cRSY, cREX, cREY],
         controlPoints: [
@@ -397,11 +400,14 @@ export const addSiblingNode = (siblingId: string) => {
     // Dynamic spacing based on sibling height
     const vOffset = sibling.height + 40;
 
+    // Resolve branch color — sibling shares the same branch as existing sibling
+    const branch = getBranchInfo(parentId, store.elements);
+
     const newElement: DrawingElement = {
         ...store.defaultElementStyles,
-        // Inherit styles from sibling
+        // Inherit styles from sibling, but use branch color
         strokeColor: sibling.strokeColor,
-        backgroundColor: 'transparent', // Connectors shouldn't inherit sibling fill
+        backgroundColor: sibling.backgroundColor,
         fillStyle: sibling.fillStyle,
         strokeWidth: sibling.strokeWidth,
         roughness: sibling.roughness,
@@ -460,7 +466,7 @@ export const addSiblingNode = (siblingId: string) => {
         backgroundColor: 'transparent',
         fillStyle: sibling.fillStyle,
         strokeStyle: sibling.strokeStyle,
-        strokeWidth: sibling.strokeWidth,
+        strokeWidth: branch.strokeWidth,
         roughness: sibling.roughness,
         points: [cRSX, cRSY, cREX, cREY],
         controlPoints: [

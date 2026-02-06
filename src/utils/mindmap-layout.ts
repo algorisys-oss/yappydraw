@@ -15,7 +15,7 @@ export interface MindmapNode {
 
 export type LayoutDirection = 'horizontal-right' | 'horizontal-left' | 'vertical-down' | 'vertical-up' | 'radial';
 
-const PALETTE = [
+export const PALETTE = [
     '#e03131', // Red
     '#1971c2', // Blue
     '#2f9e44', // Green
@@ -250,4 +250,52 @@ export class MindmapLayoutEngine {
         }
         return updates;
     }
+}
+
+/**
+ * Resolve branch color and depth for a node in the mindmap tree.
+ * Walks up the parentId chain to find the depth-1 ancestor (subtree root)
+ * and returns its strokeColor as the branch color.
+ * If the node IS a root (no parentId), assigns a new color from PALETTE.
+ */
+export function getBranchInfo(
+    parentId: string,
+    elements: readonly DrawingElement[]
+): { color: string; depth: number; strokeWidth: number } {
+    const parent = elements.find(e => e.id === parentId);
+    if (!parent) return { color: '#000000', depth: 1, strokeWidth: 2 };
+
+    // Walk up the tree to find root and compute depth
+    let current = parent;
+    let depth = 1;
+    const chain: DrawingElement[] = [current];
+
+    while (current.parentId) {
+        const p = elements.find(e => e.id === current.parentId);
+        if (!p) break;
+        chain.push(p);
+        current = p;
+        depth++;
+    }
+
+    // current is now the root node
+    const root = current;
+
+    if (depth === 1) {
+        // Parent is the root — we're adding a depth-1 child (subtree root)
+        // Auto-assign a color based on how many children the root already has
+        const existingChildren = elements.filter(e => e.parentId === root.id);
+        const colorIndex = existingChildren.length;
+        const color = PALETTE[colorIndex % PALETTE.length];
+        const sw = Math.max(1.5, 4 - depth * 1);
+        return { color, depth, strokeWidth: sw };
+    }
+
+    // Depth >= 2: Find the depth-1 ancestor (subtree root) and use its color
+    // chain = [parent, grandparent, ..., root]
+    // The depth-1 node is chain[chain.length - 2] (one below root)
+    const subtreeRoot = chain[chain.length - 2];
+    const color = subtreeRoot.strokeColor || '#000000';
+    const sw = Math.max(1.5, 4 - depth * 1);
+    return { color, depth, strokeWidth: sw };
 }
