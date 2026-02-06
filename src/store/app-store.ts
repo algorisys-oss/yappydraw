@@ -400,13 +400,13 @@ export const addSiblingNode = (siblingId: string) => {
     // Dynamic spacing based on sibling height
     const vOffset = sibling.height + 40;
 
-    // Resolve branch color — sibling shares the same branch as existing sibling
+    // Resolve branch color — new sibling gets its own branch color from PALETTE
     const branch = getBranchInfo(parentId, store.elements);
 
     const newElement: DrawingElement = {
         ...store.defaultElementStyles,
-        // Inherit styles from sibling, but use branch color
-        strokeColor: sibling.strokeColor,
+        // Inherit styles from sibling, use branch color for new branch identity
+        strokeColor: branch.color,
         backgroundColor: sibling.backgroundColor,
         fillStyle: sibling.fillStyle,
         strokeWidth: sibling.strokeWidth,
@@ -462,7 +462,7 @@ export const addSiblingNode = (siblingId: string) => {
         link: null,
         opacity: 100,
         renderStyle: sibling.renderStyle,
-        strokeColor: sibling.strokeColor,
+        strokeColor: branch.color,
         backgroundColor: 'transparent',
         fillStyle: sibling.fillStyle,
         strokeStyle: sibling.strokeStyle,
