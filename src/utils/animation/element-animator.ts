@@ -4301,32 +4301,96 @@ function splitTextToWords(elementId: string): string[] {
 }
 
 /**
+ * Shared kinetic typography engine.
+ * Uses a single animationEngine.create() per preset (charByChar pattern)
+ * to avoid multi-animateElement conflicts on freshly created elements.
+ */
+interface KineticWordData {
+    id: string;
+    from: Record<string, number>;
+    to: Record<string, number>;
+    startFraction: number; // 0–1, when this word begins animating
+}
+
+function runKineticAnimation(
+    wordData: KineticWordData[],
+    duration: number,
+    easingName: EasingName,
+    config: ElementAnimationConfig
+): string {
+    if (wordData.length === 0) return '';
+
+    const animId = generateAnimationId('kinetic');
+    const easingFn = getEasing(easingName);
+    const n = wordData.length;
+    const maxStart = Math.max(...wordData.map(w => w.startFraction));
+    // Each word's animation occupies this fraction of the total timeline
+    const wordDur = Math.max(0.3, 1 - maxStart);
+
+    // Apply "from" state immediately
+    for (const w of wordData) {
+        updateElement(w.id, w.from as any, false);
+    }
+
+    animationEngine.create(
+        animId,
+        (progress: number) => {
+            for (const w of wordData) {
+                const local = Math.max(0, Math.min(1, (progress - w.startFraction) / wordDur));
+                const eased = easingFn(local);
+                const updates: Record<string, number> = {};
+                for (const key of Object.keys(w.from)) {
+                    updates[key] = w.from[key] + (w.to[key] - w.from[key]) * eased;
+                }
+                updateElement(w.id, updates as any, false);
+            }
+        },
+        {
+            duration,
+            easing: 'linear', // We handle per-word easing manually
+            delay: config.delay,
+            onStart: config.onStart,
+            onComplete: () => {
+                // Snap to final state
+                for (const w of wordData) {
+                    updateElement(w.id, w.to as any, false);
+                }
+                config.onComplete?.();
+            },
+            loop: config.loop,
+            loopCount: config.loopCount,
+            alternate: config.alternate
+        }
+    );
+
+    animationEngine.start(animId);
+    return animId;
+}
+
+/**
  * Kinetic Bounce In — words start below and bounce up into position with stagger.
  */
 export function kineticBounceIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
     const wordIds = splitTextToWords(elementId);
     if (wordIds.length === 0) return '';
 
-    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
-    const staggerDelay = duration / (wordIds.length + 2);
+    const n = wordIds.length;
+    const staggerSpan = Math.min(0.7, 0.15 * (n - 1));
+    const staggerPer = n > 1 ? staggerSpan / (n - 1) : 0;
 
-    let firstAnimId = '';
-    wordIds.forEach((id, i) => {
+    const wordData: KineticWordData[] = wordIds.map((id, i) => {
         const el = store.elements.find(e => e.id === id);
-        if (!el) return;
-        const targetY = el.y;
-        const dropDistance = 80 + Math.random() * 40;
-        updateElement(id, { y: targetY + dropDistance, opacity: 0 }, false);
-        const animId = animateElement(id, { y: targetY, opacity: el.opacity ?? 100 }, {
-            duration: perWordDuration,
-            easing: 'easeOutBounce',
-            delay: (config.delay ?? 0) + i * staggerDelay,
-            onStart: i === 0 ? config.onStart : undefined,
-            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
-        });
-        if (i === 0) firstAnimId = animId;
-    });
-    return firstAnimId;
+        if (!el) return null;
+        const drop = 80 + ((i * 37) % 40); // deterministic pseudo-random
+        return {
+            id,
+            from: { y: el.y + drop, opacity: 0 },
+            to: { y: el.y, opacity: el.opacity ?? 100 },
+            startFraction: i * staggerPer,
+        };
+    }).filter(Boolean) as KineticWordData[];
+
+    return runKineticAnimation(wordData, duration, 'easeOutBounce', config);
 }
 
 /**
@@ -4336,26 +4400,23 @@ export function kineticDropIn(elementId: string, duration: number = 1500, config
     const wordIds = splitTextToWords(elementId);
     if (wordIds.length === 0) return '';
 
-    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
-    const staggerDelay = duration / (wordIds.length + 2);
+    const n = wordIds.length;
+    const staggerSpan = Math.min(0.7, 0.15 * (n - 1));
+    const staggerPer = n > 1 ? staggerSpan / (n - 1) : 0;
 
-    let firstAnimId = '';
-    wordIds.forEach((id, i) => {
+    const wordData: KineticWordData[] = wordIds.map((id, i) => {
         const el = store.elements.find(e => e.id === id);
-        if (!el) return;
-        const targetY = el.y;
-        const dropDistance = 100 + Math.random() * 50;
-        updateElement(id, { y: targetY - dropDistance, opacity: 0 }, false);
-        const animId = animateElement(id, { y: targetY, opacity: el.opacity ?? 100 }, {
-            duration: perWordDuration,
-            easing: 'easeOutBounce',
-            delay: (config.delay ?? 0) + i * staggerDelay,
-            onStart: i === 0 ? config.onStart : undefined,
-            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
-        });
-        if (i === 0) firstAnimId = animId;
-    });
-    return firstAnimId;
+        if (!el) return null;
+        const drop = 100 + ((i * 43) % 50);
+        return {
+            id,
+            from: { y: el.y - drop, opacity: 0 },
+            to: { y: el.y, opacity: el.opacity ?? 100 },
+            startFraction: i * staggerPer,
+        };
+    }).filter(Boolean) as KineticWordData[];
+
+    return runKineticAnimation(wordData, duration, 'easeOutBounce', config);
 }
 
 /**
@@ -4365,35 +4426,24 @@ export function kineticScaleReveal(elementId: string, duration: number = 1500, c
     const wordIds = splitTextToWords(elementId);
     if (wordIds.length === 0) return '';
 
-    const perWordDuration = Math.max(350, duration / wordIds.length * 1.5);
-    const delays = calculateStaggerDelays(wordIds.length, { from: 'center' });
-    const totalStagger = duration * 0.6;
+    const n = wordIds.length;
+    const delays = calculateStaggerDelays(n, { from: 'center' });
+    const staggerSpan = Math.min(0.7, 0.15 * (n - 1));
 
-    let firstAnimId = '';
-    wordIds.forEach((id, i) => {
+    const wordData: KineticWordData[] = wordIds.map((id, i) => {
         const el = store.elements.find(e => e.id === id);
-        if (!el) return;
-        const targetW = el.width;
-        const targetH = el.height;
-        const targetX = el.x;
-        const targetY = el.y;
-        const centerX = targetX + targetW / 2;
-        const centerY = targetY + targetH / 2;
-        updateElement(id, { width: 0, height: 0, x: centerX, y: centerY, opacity: 0 }, false);
-        const animId = animateElement(id, {
-            width: targetW, height: targetH,
-            x: targetX, y: targetY,
-            opacity: el.opacity ?? 100
-        }, {
-            duration: perWordDuration,
-            easing: 'easeOutBack',
-            delay: (config.delay ?? 0) + delays[i] * totalStagger,
-            onStart: i === 0 ? config.onStart : undefined,
-            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
-        });
-        if (i === 0) firstAnimId = animId;
-    });
-    return firstAnimId;
+        if (!el) return null;
+        const cx = el.x + el.width / 2;
+        const cy = el.y + el.height / 2;
+        return {
+            id,
+            from: { width: 0, height: 0, x: cx, y: cy, opacity: 0 },
+            to: { width: el.width, height: el.height, x: el.x, y: el.y, opacity: el.opacity ?? 100 },
+            startFraction: delays[i] * staggerSpan,
+        };
+    }).filter(Boolean) as KineticWordData[];
+
+    return runKineticAnimation(wordData, duration, 'easeOutBack', config);
 }
 
 /**
@@ -4403,27 +4453,24 @@ export function kineticSlideIn(elementId: string, duration: number = 1500, confi
     const wordIds = splitTextToWords(elementId);
     if (wordIds.length === 0) return '';
 
-    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
-    const staggerDelay = duration / (wordIds.length + 2);
+    const n = wordIds.length;
+    const staggerSpan = Math.min(0.7, 0.15 * (n - 1));
+    const staggerPer = n > 1 ? staggerSpan / (n - 1) : 0;
 
-    let firstAnimId = '';
-    wordIds.forEach((id, i) => {
+    const wordData: KineticWordData[] = wordIds.map((id, i) => {
         const el = store.elements.find(e => e.id === id);
-        if (!el) return;
-        const targetX = el.x;
-        const offset = 300 + Math.random() * 100;
-        const startX = i % 2 === 0 ? targetX - offset : targetX + offset;
-        updateElement(id, { x: startX, opacity: 0 }, false);
-        const animId = animateElement(id, { x: targetX, opacity: el.opacity ?? 100 }, {
-            duration: perWordDuration,
-            easing: 'easeOutCubic',
-            delay: (config.delay ?? 0) + i * staggerDelay,
-            onStart: i === 0 ? config.onStart : undefined,
-            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
-        });
-        if (i === 0) firstAnimId = animId;
-    });
-    return firstAnimId;
+        if (!el) return null;
+        const offset = 300 + ((i * 53) % 100);
+        const startX = i % 2 === 0 ? el.x - offset : el.x + offset;
+        return {
+            id,
+            from: { x: startX, opacity: 0 },
+            to: { x: el.x, opacity: el.opacity ?? 100 },
+            startFraction: i * staggerPer,
+        };
+    }).filter(Boolean) as KineticWordData[];
+
+    return runKineticAnimation(wordData, duration, 'easeOutCubic', config);
 }
 
 /**
@@ -4433,23 +4480,20 @@ export function kineticFadeUp(elementId: string, duration: number = 1500, config
     const wordIds = splitTextToWords(elementId);
     if (wordIds.length === 0) return '';
 
-    const perWordDuration = Math.max(400, duration / wordIds.length * 1.5);
-    const staggerDelay = duration / (wordIds.length + 2);
+    const n = wordIds.length;
+    const staggerSpan = Math.min(0.7, 0.15 * (n - 1));
+    const staggerPer = n > 1 ? staggerSpan / (n - 1) : 0;
 
-    let firstAnimId = '';
-    wordIds.forEach((id, i) => {
+    const wordData: KineticWordData[] = wordIds.map((id, i) => {
         const el = store.elements.find(e => e.id === id);
-        if (!el) return;
-        const targetY = el.y;
-        updateElement(id, { y: targetY + 30, opacity: 0 }, false);
-        const animId = animateElement(id, { y: targetY, opacity: el.opacity ?? 100 }, {
-            duration: perWordDuration,
-            easing: 'easeOutQuad',
-            delay: (config.delay ?? 0) + i * staggerDelay,
-            onStart: i === 0 ? config.onStart : undefined,
-            onComplete: i === wordIds.length - 1 ? config.onComplete : undefined,
-        });
-        if (i === 0) firstAnimId = animId;
-    });
-    return firstAnimId;
+        if (!el) return null;
+        return {
+            id,
+            from: { y: el.y + 30, opacity: 0 },
+            to: { y: el.y, opacity: el.opacity ?? 100 },
+            startFraction: i * staggerPer,
+        };
+    }).filter(Boolean) as KineticWordData[];
+
+    return runKineticAnimation(wordData, duration, 'easeOutQuad', config);
 }
