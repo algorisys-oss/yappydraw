@@ -11,7 +11,7 @@ import { isLayerVisible } from '../store/app-store';
 import { isElementHiddenByHierarchy } from './hierarchy';
 import { renderElement } from './render-element';
 import { beginElement, endElement, computeElementHash, createCachedRc } from './rough-cache';
-import { renderElementOverlays, renderMultiSelectionBox, renderSelectionBox, renderLassoPath, renderBindingHighlight, renderMindmapToggles } from './selection-renderer';
+import { renderElementOverlays, renderMultiSelectionBox, renderSelectionBox, renderLassoPath, renderBindingHighlight, renderMindmapToggles, renderDropTargetHighlight } from './selection-renderer';
 import { renderSnappingGuides, renderSpacingGuides } from './snap-renderer';
 import { getSelectionBoundingBox } from './handle-detection';
 import { getAnchorPoints } from './anchor-points';
@@ -62,6 +62,7 @@ export interface SelectionOverlayParams {
     tableCellSelection?: { startRow: number; startCol: number; endRow: number; endCol: number } | null;
     isDarkMode?: boolean;
     appMode?: string;
+    reparentDropTarget?: string | null;
 }
 
 export interface ConnectionAnchorParams {
@@ -682,6 +683,12 @@ export function renderSelectionOverlays(
     if (suggestedBinding) {
         const target = elements.find(e => e.id === suggestedBinding.elementId);
         if (target) renderBindingHighlight(ctx, target, suggestedBinding, scale);
+    }
+
+    // Reparent drop target highlight
+    if (params.reparentDropTarget) {
+        const target = elements.find(e => e.id === params.reparentDropTarget);
+        if (target) renderDropTargetHighlight(ctx, target, scale);
     }
 
     // Snapping & spacing guides

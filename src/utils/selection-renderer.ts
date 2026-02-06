@@ -619,3 +619,24 @@ export function renderMindmapToggles(
         ctx.restore();
     }
 }
+
+/**
+ * Render a green dashed highlight around a potential reparent drop target.
+ */
+export function renderDropTargetHighlight(
+    ctx: CanvasRenderingContext2D,
+    el: DrawingElement,
+    scale: number
+): void {
+    ctx.save();
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 3 / scale;
+    ctx.setLineDash([8 / scale, 4 / scale]);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+    const pad = 4 / scale;
+    ctx.beginPath();
+    ctx.roundRect(el.x - pad, el.y - pad, el.width + pad * 2, el.height + pad * 2, 8 / scale);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+}

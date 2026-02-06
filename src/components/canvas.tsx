@@ -169,6 +169,7 @@ const Canvas: Component = () => {
     const [suggestedBinding, setSuggestedBinding] = createSignal<{ elementId: string; px: number; py: number; position?: string } | null>(null);
     const [snappingGuides, setSnappingGuides] = createSignal<SnappingGuide[]>([]);
     const [spacingGuides, setSpacingGuides] = createSignal<SpacingGuide[]>([]);
+    const [reparentDropTarget, setReparentDropTarget] = createSignal<string | null>(null);
 
     // Throttle constants
     const SNAPPING_THROTTLE_MS = 16; // ~60 FPS
@@ -277,6 +278,7 @@ const Canvas: Component = () => {
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
             tableCellSelection: tableCellSelectionSignal(),
             isDarkMode, appMode: store.appMode,
+            reparentDropTarget: reparentDropTarget(),
         });
 
         renderConnectionAnchors(ctx, {
@@ -492,6 +494,7 @@ const Canvas: Component = () => {
         suggestedBinding, setSuggestedBinding,
         snappingGuides, setSnappingGuides,
         spacingGuides, setSpacingGuides,
+        reparentDropTarget, setReparentDropTarget,
         get textInputRef() { return textInputRef; }
     };
 
