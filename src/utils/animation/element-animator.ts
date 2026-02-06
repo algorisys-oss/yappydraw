@@ -4233,11 +4233,24 @@ export function glitch(elementId: string, duration: number = 600, config: Elemen
 // Kinetic Typography — split text into word elements and animate independently
 // ---------------------------------------------------------------------------
 
+// Cache: original element ID → word element IDs (for replay without re-splitting)
+const kineticWordCache = new Map<string, string[]>();
+
 /**
- * Split a text element into individual word elements positioned correctly.
- * Returns word element IDs. Removes the original element in the same history batch.
+ * Get or create word elements for kinetic typography.
+ * First call splits the text element into words. Subsequent calls reuse cached word IDs.
  */
-function splitTextToWords(elementId: string): string[] {
+function getOrSplitWords(elementId: string): string[] {
+    // Check cache first — allows replay after original element is removed
+    const cached = kineticWordCache.get(elementId);
+    if (cached) {
+        // Verify the word elements still exist in the store
+        const allExist = cached.every(id => store.elements.some(el => el.id === id));
+        if (allExist) return cached;
+        // Cache stale (e.g. after undo), clear it
+        kineticWordCache.delete(elementId);
+    }
+
     const element = store.elements.find(el => el.id === elementId);
     if (!element) return [];
 
@@ -4297,7 +4310,9 @@ function splitTextToWords(elementId: string): string[] {
     pushToHistory();
     setStore("elements", els => [...els.filter(el => el.id !== elementId), ...wordElements]);
 
-    return wordElements.map(w => w.id);
+    const wordIds = wordElements.map(w => w.id);
+    kineticWordCache.set(elementId, wordIds);
+    return wordIds;
 }
 
 /**
@@ -4371,7 +4386,7 @@ function runKineticAnimation(
  * Kinetic Bounce In — words start below and bounce up into position with stagger.
  */
 export function kineticBounceIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
-    const wordIds = splitTextToWords(elementId);
+    const wordIds = getOrSplitWords(elementId);
     if (wordIds.length === 0) return '';
 
     const n = wordIds.length;
@@ -4397,7 +4412,7 @@ export function kineticBounceIn(elementId: string, duration: number = 1500, conf
  * Kinetic Drop In — words fall from above with gravity bounce.
  */
 export function kineticDropIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
-    const wordIds = splitTextToWords(elementId);
+    const wordIds = getOrSplitWords(elementId);
     if (wordIds.length === 0) return '';
 
     const n = wordIds.length;
@@ -4423,7 +4438,7 @@ export function kineticDropIn(elementId: string, duration: number = 1500, config
  * Kinetic Scale Reveal — words scale from 0 at center, wave pattern from center outward.
  */
 export function kineticScaleReveal(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
-    const wordIds = splitTextToWords(elementId);
+    const wordIds = getOrSplitWords(elementId);
     if (wordIds.length === 0) return '';
 
     const n = wordIds.length;
@@ -4450,7 +4465,7 @@ export function kineticScaleReveal(elementId: string, duration: number = 1500, c
  * Kinetic Slide In — odd words from left, even words from right (alternating).
  */
 export function kineticSlideIn(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
-    const wordIds = splitTextToWords(elementId);
+    const wordIds = getOrSplitWords(elementId);
     if (wordIds.length === 0) return '';
 
     const n = wordIds.length;
@@ -4477,7 +4492,7 @@ export function kineticSlideIn(elementId: string, duration: number = 1500, confi
  * Kinetic Fade Up — words gently fade in and float upward.
  */
 export function kineticFadeUp(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
-    const wordIds = splitTextToWords(elementId);
+    const wordIds = getOrSplitWords(elementId);
     if (wordIds.length === 0) return '';
 
     const n = wordIds.length;
