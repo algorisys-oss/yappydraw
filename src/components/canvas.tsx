@@ -276,6 +276,7 @@ const Canvas: Component = () => {
             suggestedBinding: suggestedBinding(),
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
             tableCellSelection: tableCellSelectionSignal(),
+            isDarkMode, appMode: store.appMode,
         });
 
         renderConnectionAnchors(ctx, {

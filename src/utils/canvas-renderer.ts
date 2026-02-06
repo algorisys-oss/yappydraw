@@ -11,7 +11,7 @@ import { isLayerVisible } from '../store/app-store';
 import { isElementHiddenByHierarchy } from './hierarchy';
 import { renderElement } from './render-element';
 import { beginElement, endElement, computeElementHash, createCachedRc } from './rough-cache';
-import { renderElementOverlays, renderMultiSelectionBox, renderSelectionBox, renderLassoPath, renderBindingHighlight } from './selection-renderer';
+import { renderElementOverlays, renderMultiSelectionBox, renderSelectionBox, renderLassoPath, renderBindingHighlight, renderMindmapToggles } from './selection-renderer';
 import { renderSnappingGuides, renderSpacingGuides } from './snap-renderer';
 import { getSelectionBoundingBox } from './handle-detection';
 import { getAnchorPoints } from './anchor-points';
@@ -60,6 +60,8 @@ export interface SelectionOverlayParams {
     snappingGuides: SnappingGuide[];
     spacingGuides: SpacingGuide[];
     tableCellSelection?: { startRow: number; startCol: number; endRow: number; endCol: number } | null;
+    isDarkMode?: boolean;
+    appMode?: string;
 }
 
 export interface ConnectionAnchorParams {
@@ -693,6 +695,9 @@ export function renderSelectionOverlays(
             renderTableCellSelection(ctx, tableEl, tableCellSelection, scale);
         }
     }
+
+    // Mindmap collapse/expand toggles — rendered last so they're always on top
+    renderMindmapToggles(ctx, elements, selection, scale, params.isDarkMode ?? false, params.appMode);
 }
 
 function renderTableCellSelection(
