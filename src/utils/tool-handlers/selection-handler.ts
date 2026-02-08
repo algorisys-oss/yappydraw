@@ -196,7 +196,7 @@ export function selectionOnDown(
             // Check header cell for sort or column reorder drag
             if (hasHeader) {
                 const hitCell = hitTestTableCell(x, y, cellRects);
-                if (hitCell && hitCell.row === 0 && !e.shiftKey) {
+                if (hitCell && hitCell.row === 0 && !e.shiftKey && e.button !== 2) {
                     // Start potential column drag — will decide sort vs drag on up/move
                     pState.tableDragCol = hitCell.dataCol;
                     pState.tableDragElementId = selEl.id;
