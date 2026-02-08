@@ -2,6 +2,21 @@
 
 ## 2026-02-08
 
+### 13. Property panel intermittently missing UI elements (icons, context menus)
+
+**File modified:** `src/components/property-panel.tsx`
+
+**Observation:** On some occasions, the property panel would not show certain UI elements (icons, context menu items, etc.) when selecting an element. A page refresh would fix it.
+
+**Root cause:** SolidJS reactivity issue. `activeTarget()` (a `createMemo`) was called repeatedly across many independent `<Show when={...}>` conditions. If the store updated between evaluations, different Show blocks could see different states, causing some sections to not render. Additionally, `el()` in `MindmapActions` was a plain function (not `createMemo`), so it wasn't properly tracked by SolidJS's reactivity system.
+
+**Resolution:**
+1. Converted `el()` in `MindmapActions` to `createMemo` for proper dependency tracking
+2. Added derived memos (`targetType`, `targetData`, `targetElementId`, `isElement`, `isMulti`, `isElementOrMulti`) that cache `activeTarget()` results
+3. Replaced all repeated `activeTarget()?.type === 'element'` calls in Show conditions with the stable memo values
+
+---
+
 ### 12. Right-click on table header loses multi-column selection
 
 **File modified:** `src/utils/tool-handlers/selection-handler.ts`

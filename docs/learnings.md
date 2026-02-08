@@ -1154,3 +1154,13 @@ For animations where individual cells fly/move independently, use `ctx.save()` +
 Use `ctx.clip()` with irregular paths (zigzag/lightning bolt) to render the same table content twice — once for each half. Phase the halves approaching from opposite sides, add a lightning bolt rendered as dual-layer glow (blue + white core with `shadowBlur`), and a brief screen flash overlay for dramatic impact.
 
 **Location**: `src/shapes/renderers/table-renderer.ts`, `src/utils/animation/element-animator.ts`
+
+## SolidJS Reactivity: Avoid Repeated Memo Calls in Show Conditions (2026-02-08)
+
+### Problem: Repeated `createMemo()` calls across `<Show>` blocks
+When a `createMemo` value (e.g., `activeTarget()`) is called in many independent `<Show when={...}>` conditions, store updates between evaluations can cause different Show blocks to see inconsistent states. This results in intermittent UI elements not rendering — fixed by page refresh (which recomputes all memos fresh).
+
+### Solution: Derived memos for frequently checked values
+Create stable derived memos (`targetType`, `isElement`, `targetElementId`) that each call the parent memo once, then use these in Show conditions. This ensures all Show blocks react to the same consistent snapshot. Also, plain functions like `() => store.elements.find(...)` should be `createMemo()` for proper SolidJS dependency tracking.
+
+**Location**: `src/components/property-panel.tsx`
