@@ -619,6 +619,66 @@ const merges = Yappy.getMergedCells(tableId);
                     </div>
                 </div>
             </section>
+
+            {/* Table Animations */}
+            <section class="doc-section">
+                <h2>Table Animations</h2>
+                <p>
+                    Tables have 10 dedicated animation presets that leverage their internal structure.
+                    These are available in the Animation Panel when a table is selected.
+                </p>
+
+                <table class="api-table">
+                    <thead>
+                        <tr>
+                            <th>Animation</th>
+                            <th>Effect</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code class="code-inline">tableRowReveal</code></td>
+                            <td>Rows appear top-to-bottom</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableColReveal</code></td>
+                            <td>Columns appear left-to-right</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableCellFill</code></td>
+                            <td>Cells fill one at a time</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableHeatmapFadeIn</code></td>
+                            <td>Cells fade in with random stagger</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableRowHighlight</code></td>
+                            <td>Highlight sweeps through rows</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableColPulse</code></td>
+                            <td>Highlight pulses through columns</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableGridDraw</code></td>
+                            <td>Border, grid, then content draws in</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableHeaderSlam</code></td>
+                            <td>Header bounces in, body fades</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableCountUp</code></td>
+                            <td>Numeric cells count from 0</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableAccordion</code></td>
+                            <td>Rows expand one at a time</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
         </div>
     );
 };

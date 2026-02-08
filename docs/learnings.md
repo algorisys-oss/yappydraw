@@ -1132,3 +1132,19 @@ const layerOpacity = (layer?.opacity ?? 1) * (isFocusDimmed ? 0.12 : 1);
 **Also**: When dimming elements, skip the rough.js drawable cache (`shouldCache = false`) since cached renders won't reflect the opacity change.
 
 **Location**: `src/utils/canvas-renderer.ts`, `src/shapes/base/render-pipeline.ts`
+
+## Table-Specific Animation Presets (2026-02-08)
+
+### Animation Progress Pattern for Complex Renderers
+When a shape has its own complex renderer (like tables with 3 phases: backgrounds, grid, text), the generic `drawProgress` approach from ShapeRenderer doesn't apply. Instead, add shape-specific properties (`tableAnimProgress`, `tableAnimStyle`) and handle them in the shape's renderer. This follows the same `0→100` progress pattern but with custom per-cell alpha logic.
+
+### Per-Cell Alpha for Partial Reveals
+For reveal animations (row-by-row, column-by-column, cell-by-cell), compute a per-cell alpha value (0-1) based on progress and apply it via `ctx.globalAlpha` in each render phase. Grid lines between cells should use `max(adjacentCellAlphas)` to appear as soon as either neighbor is visible.
+
+### Deterministic Pseudo-Random for Consistent Animations
+For randomized animations like heatmap fade-in, use deterministic pseudo-random based on the element's seed + cell position: `Math.sin(seed * 127.1 + row * 311.7 + col * 74.7)`. This ensures the same pattern on every re-render during animation.
+
+### Separate Render Methods for Complex Animation Styles
+For animations that need fundamentally different rendering order (gridDraw: border→lines→bg→text, headerSlam: header bounce + body fade), create dedicated private render methods rather than trying to parameterize the single render path. This keeps each animation self-contained and readable.
+
+**Location**: `src/shapes/renderers/table-renderer.ts`, `src/utils/animation/element-animator.ts`
