@@ -212,7 +212,19 @@ export function selectionOnDown(
             const hitCell = hitTestTableCell(x, y, cellRects);
             if (hitCell) {
                 if (e.shiftKey && pState.tableCellSelection) {
-                    // Extend existing selection with Shift+click
+                    // Shift+click on header cell: extend as full-column selection
+                    if (hasHeader && hitCell.row === 0) {
+                        pState.tableCellSelection = {
+                            startRow: 0,
+                            startCol: pState.tableCellSelection.startCol,
+                            endRow: totalVisualRows - 1,
+                            endCol: hitCell.col
+                        };
+                        pState.tableCellSelectionDragging = false;
+                        helpers.setTableCellSelection({ ...pState.tableCellSelection });
+                        return;
+                    }
+                    // Extend existing selection with Shift+click on body cell
                     pState.tableCellSelection = {
                         ...pState.tableCellSelection,
                         endRow: hitCell.row,
@@ -235,11 +247,18 @@ export function selectionOnDown(
                     helpers.setTableCellSelection({ ...pState.tableCellSelection });
                     return;
                 } else if (e.button !== 2) {
-                    // Clear cell selection on regular left-click only (not right-click for context menu)
-                    pState.tableCellSelection = null;
-                    pState.tableCellSelectionElementId = null;
-                    pState.tableCellSelectionDragging = false;
-                    helpers.setTableCellSelection(null);
+                    // Set single-cell selection on regular left-click (visual highlight)
+                    pState.tableCellSelection = {
+                        startRow: hitCell.row,
+                        startCol: hitCell.col,
+                        endRow: hitCell.row,
+                        endCol: hitCell.col
+                    };
+                    pState.tableCellSelectionElementId = selEl.id;
+                    pState.tableCellSelectionDragging = true;
+                    pState.isDragging = true;
+                    helpers.setTableCellSelection({ ...pState.tableCellSelection });
+                    return;
                 }
             }
         }
@@ -1180,7 +1199,7 @@ export function selectionOnUp(
     x: number,
     y: number,
     pState: PointerState,
-    _helpers: PointerHelpers,
+    helpers: PointerHelpers,
     signals: PointerSignals
 ): void {
     if (pState.isSelecting) {
@@ -1376,6 +1395,17 @@ export function selectionOnUp(
                         }
 
                         updateElement(el.id, updates);
+                    } else if (clickedCell) {
+                        // Non-sort-icon header click: select entire column
+                        pState.tableCellSelection = {
+                            startRow: 0,
+                            startCol: clickedCell.col,
+                            endRow: totalVisualRows2 - 1,
+                            endCol: clickedCell.col
+                        };
+                        pState.tableCellSelectionElementId = el.id;
+                        helpers.setTableCellSelection({ ...pState.tableCellSelection });
+                        requestAnimationFrame(helpers.draw);
                     }
                 }
             }

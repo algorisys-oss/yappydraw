@@ -273,6 +273,46 @@ export function deleteTableColumn(
     return { data: newData, colWidths: newWidths };
 }
 
+/**
+ * Delete multiple columns from tableData (by data column indices).
+ * Indices are deleted from right-to-left to preserve correct positions.
+ * Returns null if deletion would remove all columns.
+ */
+export function deleteTableColumns(
+    data: string[][],
+    colWidths: number[],
+    dataColIndices: number[]
+): { data: string[][]; colWidths: number[] } | null {
+    if (dataColIndices.length >= colWidths.length) return null;
+    const sortedIndices = [...dataColIndices].sort((a, b) => b - a);
+    let currentData = data;
+    let currentWidths = colWidths;
+    for (const colIndex of sortedIndices) {
+        const result = deleteTableColumn(currentData, currentWidths, colIndex);
+        currentData = result.data;
+        currentWidths = result.colWidths;
+    }
+    return { data: currentData, colWidths: currentWidths };
+}
+
+/**
+ * Check if a cell selection represents full columns (all rows selected).
+ * Returns the array of selected column indices, or null if not a full-column selection.
+ */
+export function getFullColumnSelection(
+    selection: { startRow: number; startCol: number; endRow: number; endCol: number } | null,
+    totalVisualRows: number
+): number[] | null {
+    if (!selection) return null;
+    const norm = normalizeCellSelection(selection);
+    if (norm.startRow !== 0 || norm.endRow !== totalVisualRows - 1) return null;
+    const cols: number[] = [];
+    for (let c = norm.startCol; c <= norm.endCol; c++) {
+        cols.push(c);
+    }
+    return cols.length > 0 ? cols : null;
+}
+
 export function sortTableData(
     data: string[][],
     colIndex: number,
