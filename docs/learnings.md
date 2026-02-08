@@ -1147,4 +1147,10 @@ For randomized animations like heatmap fade-in, use deterministic pseudo-random 
 ### Separate Render Methods for Complex Animation Styles
 For animations that need fundamentally different rendering order (gridDraw: border→lines→bg→text, headerSlam: header bounce + body fade), create dedicated private render methods rather than trying to parameterize the single render path. This keeps each animation self-contained and readable.
 
+### Per-Cell Transform Animations (Cells Assemble)
+For animations where individual cells fly/move independently, use `ctx.save()` + `ctx.translate()` + `ctx.rotate()` per cell with deterministic random start positions. Stagger delays (0-35% of duration) create a natural wave effect. Draw individual cell borders during flight so cells are visible as standalone units, then fade in the full grid at the end (75%+).
+
+### Canvas Clip Paths for Split Effects (Lightning Split)
+Use `ctx.clip()` with irregular paths (zigzag/lightning bolt) to render the same table content twice — once for each half. Phase the halves approaching from opposite sides, add a lightning bolt rendered as dual-layer glow (blue + white core with `shadowBlur`), and a brief screen flash overlay for dramatic impact.
+
 **Location**: `src/shapes/renderers/table-renderer.ts`, `src/utils/animation/element-animator.ts`

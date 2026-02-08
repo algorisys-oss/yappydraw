@@ -104,7 +104,9 @@ export {
     tableGridDraw,
     tableHeaderSlam,
     tableCountUp,
-    tableAccordion
+    tableAccordion,
+    tableCellsAssemble,
+    tableLightningSplit
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';

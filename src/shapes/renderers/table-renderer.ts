@@ -540,6 +540,18 @@ export class TableRenderer extends ShapeRenderer {
                     cellRects, data, hasHeader, headerColor, rowColor, altRowColor,
                     sortCol, sortDir, colAlignments, mergedCells, cellFormats, cellBorders, order, rc, options);
                 return;
+            case 'cellsAssemble':
+                this.renderCellsAssemble(ctx, el, isDarkMode, style, progress, x, y, w, h,
+                    cols, totalVisualRows, rowYs, colXs,
+                    cellRects, data, hasHeader, headerColor, rowColor, altRowColor,
+                    sortCol, sortDir, colAlignments, mergedCells, cellFormats, order, rc, options);
+                return;
+            case 'lightningSplit':
+                this.renderLightningSplit(ctx, el, isDarkMode, style, progress, x, y, w, h,
+                    cols, totalVisualRows, rowHeights, colWidths, rowYs, colXs,
+                    cellRects, data, hasHeader, headerColor, rowColor, altRowColor,
+                    sortCol, sortDir, colAlignments, mergedCells, cellFormats, cellBorders, order, rc, options);
+                return;
         }
 
         // Default alpha-based animations: rowReveal, colReveal, cellFill, heatmapFadeIn, accordion,
@@ -1192,6 +1204,288 @@ export class TableRenderer extends ShapeRenderer {
             ctx.restore();
         }
         ctx.restore();
+    }
+
+    // ── Cells Assemble: cells fly from scattered positions into grid ──
+    private renderCellsAssemble(
+        ctx: CanvasRenderingContext2D, el: DrawingElement, isDarkMode: boolean,
+        _style: 'architectural' | 'sketch', progress: number,
+        x: number, y: number, w: number, h: number,
+        cols: number, totalVisualRows: number,
+        rowYs: number[], colXs: number[],
+        cellRects: ReturnType<typeof computeCellRects>, data: string[][],
+        hasHeader: boolean, headerColor: string | null, rowColor: string | null, altRowColor: string | null,
+        _sortCol: number, _sortDir: string, colAlignments: any, mergedCells: any, cellFormats: any,
+        _order: number[], _rc?: any, _options?: any
+    ): void {
+        const baseAlpha = ctx.globalAlpha;
+        const seed = el.seed ?? 0;
+        const spread = Math.max(w, h) * 1.5;
+
+        // Grid lines fade in at the end after cells have settled
+        const gridAlpha = Math.max(0, (progress - 0.75) / 0.25);
+
+        // Draw each cell independently with its own transform
+        const fontSize = el.fontSize ?? 14;
+        const textColor = RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', isDarkMode);
+        const headerTextColor = el.tableHeaderTextColor
+            ? RenderPipeline.adjustColor(el.tableHeaderTextColor, isDarkMode)
+            : textColor;
+        const padding = 6;
+
+        for (const cell of cellRects) {
+            if (isCellCoveredByMerge(mergedCells, cell.row, cell.col)) continue;
+
+            // Deterministic random start position and delay for this cell
+            const rx = this.pseudoRandom(seed, cell.row, cell.col) * 2 - 1;       // -1 to 1
+            const ry = this.pseudoRandom(seed + 7, cell.row, cell.col) * 2 - 1;
+            const delay = this.pseudoRandom(seed + 13, cell.row, cell.col) * 0.35; // 0-35% delay
+            const cellProgress = Math.max(0, Math.min(1, (progress - delay) / (0.65)));
+
+            // Ease out with slight overshoot for satisfying snap
+            const t = cellProgress < 1 ? 1 - Math.pow(1 - cellProgress, 3) : 1;
+
+            const fromX = rx * spread;
+            const fromY = ry * spread;
+            const offsetX = fromX * (1 - t);
+            const offsetY = fromY * (1 - t);
+            const rotation = (rx * 0.4) * (1 - t); // slight rotation that settles
+            const cellAlpha = Math.min(1, cellProgress * 2); // fade in quickly
+
+            if (cellAlpha <= 0) continue;
+
+            const isHeader = hasHeader && cell.row === 0;
+            const bodyRowIndex = hasHeader ? cell.row - 1 : cell.row;
+            const isOddRow = !isHeader && bodyRowIndex % 2 === 1;
+
+            // Get cell bounds
+            const mergeRegion = isTopLeftOfMerge(mergedCells, cell.row, cell.col);
+            const mergeBounds = mergeRegion ? getMergedCellBounds(cellRects, mergeRegion) : null;
+            const cb = mergeBounds || { x: cell.x, y: cell.y, w: cell.w, h: cell.h };
+            const centerX = cb.x + cb.w / 2;
+            const centerY = cb.y + cb.h / 2;
+
+            ctx.save();
+            ctx.globalAlpha = baseAlpha * cellAlpha;
+            ctx.translate(centerX + offsetX, centerY + offsetY);
+            ctx.rotate(rotation);
+            ctx.translate(-centerX, -centerY);
+
+            // Cell background
+            let bgColor: string | null = null;
+            if (isHeader && headerColor) bgColor = headerColor;
+            else if (!isHeader) bgColor = (isOddRow && altRowColor) ? altRowColor : (rowColor || altRowColor || null);
+
+            if (bgColor) {
+                ctx.fillStyle = RenderPipeline.adjustColor(bgColor, isDarkMode);
+                ctx.fillRect(cb.x, cb.y, cb.w, cb.h);
+            }
+
+            // Cell border (thin outline so each cell is visible while flying)
+            RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+            ctx.strokeRect(cb.x, cb.y, cb.w, cb.h);
+
+            // Cell text
+            let cellText = '';
+            if (isHeader) {
+                cellText = data[0]?.[cell.dataCol] ?? `Col ${cell.dataCol + 1}`;
+            } else {
+                const dataRowIdx = hasHeader ? cell.dataRow + 1 : cell.dataRow;
+                const rawValue = data[dataRowIdx]?.[cell.dataCol] ?? '';
+                const cellFormat = getCellFormat(cellFormats, cell.row, cell.col);
+                cellText = formatCellValue(rawValue, cellFormat);
+            }
+
+            if (cellText) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(cb.x, cb.y, cb.w, cb.h);
+                ctx.clip();
+
+                ctx.font = isHeader ? 'bold ' + getFontString(el) : getFontString(el);
+                ctx.fillStyle = isHeader ? headerTextColor : textColor;
+                ctx.textBaseline = 'middle';
+
+                const align = colAlignments?.[cell.dataCol] ?? 'center';
+                let textX: number;
+                if (align === 'left') { textX = cb.x + padding; ctx.textAlign = 'left'; }
+                else if (align === 'right') { textX = cb.x + cb.w - padding; ctx.textAlign = 'right'; }
+                else { textX = cb.x + cb.w / 2; ctx.textAlign = 'center'; }
+
+                const maxTextWidth = cb.w - padding * 2;
+                const lines = wrapText(ctx, cellText, maxTextWidth);
+                const lineHeight = fontSize * 1.2;
+                const totalTextHeight = lines.length * lineHeight;
+                const startTY = cb.y + (cb.h - totalTextHeight) / 2 + lineHeight / 2;
+                for (let i = 0; i < lines.length; i++) {
+                    ctx.fillText(lines[i], textX, startTY + i * lineHeight, maxTextWidth);
+                }
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        // Draw grid lines on top once cells have settled
+        if (gridAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = baseAlpha * gridAlpha;
+            RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+            ctx.strokeRect(x, y, w, h);
+            for (let r = 1; r < totalVisualRows; r++) {
+                const ry2 = y + rowYs[r];
+                ctx.beginPath(); ctx.moveTo(x, ry2); ctx.lineTo(x + w, ry2); ctx.stroke();
+            }
+            for (let c = 1; c < cols; c++) {
+                const cx2 = x + colXs[c];
+                ctx.beginPath(); ctx.moveTo(cx2, y); ctx.lineTo(cx2, y + h); ctx.stroke();
+            }
+            ctx.restore();
+        }
+    }
+
+    // ── Lightning Split: dramatic crack reveals the table ──
+    private renderLightningSplit(
+        ctx: CanvasRenderingContext2D, el: DrawingElement, isDarkMode: boolean,
+        style: 'architectural' | 'sketch', progress: number,
+        x: number, y: number, w: number, h: number,
+        _cols: number, _totalVisualRows: number,
+        _rowHeights: number[], _colWidths: number[], _rowYs: number[], _colXs: number[],
+        _cellRects: ReturnType<typeof computeCellRects>, _data: string[][],
+        _hasHeader: boolean, _headerColor: string | null, _rowColor: string | null, _altRowColor: string | null,
+        _sortCol: number, _sortDir: string, _colAlignments: any, _mergedCells: any, _cellFormats: any, _cellBorders: any,
+        _order: number[], rc?: any, options?: any
+    ): void {
+        const baseAlpha = ctx.globalAlpha;
+        const seed = el.seed ?? 0;
+        const centerX = x + w / 2;
+
+        // Generate deterministic zigzag lightning path
+        const segments = 12;
+        const zigzag: { x: number; y: number }[] = [];
+        zigzag.push({ x: centerX, y: y - 10 });
+        for (let i = 1; i < segments; i++) {
+            const t = i / segments;
+            const jitter = (this.pseudoRandom(seed + i, i, 0) - 0.5) * w * 0.18;
+            zigzag.push({ x: centerX + jitter, y: y + t * (h + 20) });
+        }
+        zigzag.push({ x: centerX, y: y + h + 10 });
+
+        // Phase timing
+        // 0-0.4: Two halves approach from sides
+        // 0.4-0.55: Lightning flash + halves slam together
+        // 0.55-1.0: Flash fades, table fully assembled
+        const approachPhase = Math.min(1, progress / 0.4);
+        const flashPhase = progress > 0.35 ? Math.min(1, (progress - 0.35) / 0.2) : 0;
+        const settlePhase = progress > 0.55 ? (progress - 0.55) / 0.45 : 0;
+
+        const splitGap = (1 - approachPhase) * w * 0.35;
+
+        if (progress < 0.55) {
+            // Build left clip path (everything left of zigzag)
+            const drawHalf = (side: 'left' | 'right') => {
+                ctx.save();
+                ctx.beginPath();
+                if (side === 'left') {
+                    ctx.moveTo(x - splitGap - 10, y - 20);
+                    // Follow zigzag on right edge
+                    for (const pt of zigzag) {
+                        ctx.lineTo(pt.x - splitGap, pt.y);
+                    }
+                    ctx.lineTo(x - splitGap - 10, y + h + 20);
+                    ctx.closePath();
+                } else {
+                    ctx.moveTo(x + w + splitGap + 10, y - 20);
+                    // Follow zigzag on left edge (reversed)
+                    for (let i = zigzag.length - 1; i >= 0; i--) {
+                        ctx.lineTo(zigzag[i].x + splitGap, zigzag[i].y);
+                    }
+                    ctx.lineTo(x + w + splitGap + 10, y + h + 20);
+                    ctx.closePath();
+                }
+                ctx.clip();
+
+                // Translate the half outward
+                const offset = side === 'left' ? -splitGap : splitGap;
+                ctx.translate(offset, 0);
+                ctx.globalAlpha = baseAlpha * Math.min(1, approachPhase * 1.5);
+
+                // Render the full table (without animation) inside the clip
+                this.renderTable(ctx, {
+                    ...el,
+                    tableAnimProgress: undefined,
+                    tableAnimStyle: undefined
+                } as any, isDarkMode, style, rc, options);
+
+                ctx.restore();
+            };
+
+            drawHalf('left');
+            drawHalf('right');
+        } else {
+            // Table fully assembled — render normally
+            ctx.save();
+            ctx.globalAlpha = baseAlpha;
+            this.renderTable(ctx, {
+                ...el,
+                tableAnimProgress: undefined,
+                tableAnimStyle: undefined
+            } as any, isDarkMode, style, rc, options);
+            ctx.restore();
+        }
+
+        // Lightning bolt effect
+        if (flashPhase > 0 && settlePhase < 1) {
+            const flashAlpha = flashPhase < 0.5
+                ? flashPhase * 2  // ramp up
+                : Math.max(0, 1 - settlePhase); // fade out
+
+            if (flashAlpha > 0) {
+                // Glow effect
+                ctx.save();
+                ctx.globalAlpha = baseAlpha * flashAlpha * 0.6;
+                ctx.strokeStyle = isDarkMode ? '#88ccff' : '#3b82f6';
+                ctx.lineWidth = 8;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = isDarkMode ? '#88ccff' : '#3b82f6';
+                ctx.shadowBlur = 25;
+                ctx.beginPath();
+                ctx.moveTo(zigzag[0].x, zigzag[0].y);
+                for (let i = 1; i < zigzag.length; i++) {
+                    ctx.lineTo(zigzag[i].x, zigzag[i].y);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // Core bright line
+                ctx.save();
+                ctx.globalAlpha = baseAlpha * flashAlpha;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = '#ffffff';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.moveTo(zigzag[0].x, zigzag[0].y);
+                for (let i = 1; i < zigzag.length; i++) {
+                    ctx.lineTo(zigzag[i].x, zigzag[i].y);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // Screen flash overlay
+                if (flashPhase < 0.5) {
+                    const flashScreenAlpha = (0.5 - flashPhase) * 0.3;
+                    ctx.save();
+                    ctx.globalAlpha = baseAlpha * flashScreenAlpha;
+                    ctx.fillStyle = isDarkMode ? '#88ccff' : '#dbeafe';
+                    ctx.fillRect(x - 20, y - 20, w + 40, h + 40);
+                    ctx.restore();
+                }
+            }
+        }
     }
 
     // ── Shared text rendering helper for animated phases ──

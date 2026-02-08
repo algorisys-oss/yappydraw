@@ -2799,6 +2799,8 @@ export function playEntranceAnimation(elementId: string, options: { isPreview?: 
         case 'tableHeaderSlam': return tableHeaderSlam(elementId, duration, config);
         case 'tableCountUp': return tableCountUp(elementId, duration, config);
         case 'tableAccordion': return tableAccordion(elementId, duration, config);
+        case 'tableCellsAssemble': return tableCellsAssemble(elementId, duration, config);
+        case 'tableLightningSplit': return tableLightningSplit(elementId, duration, config);
 
         default:
             return '';
@@ -4714,4 +4716,14 @@ export function tableCountUp(elementId: string, duration: number = 1500, config:
 /** Table Accordion Expand — rows expand one at a time from collapsed */
 export function tableAccordion(elementId: string, duration: number = 1500, config: ElementAnimationConfig = {}): string {
     return tableAnimPreset(elementId, 'accordion', duration, 'easeOutQuad', config);
+}
+
+/** Table Cells Assemble — cells fly from scattered positions and merge into the table */
+export function tableCellsAssemble(elementId: string, duration: number = 2000, config: ElementAnimationConfig = {}): string {
+    return tableAnimPreset(elementId, 'cellsAssemble', duration, 'easeOutQuad', config);
+}
+
+/** Table Lightning Split — lightning crack reveals the table with dramatic split effect */
+export function tableLightningSplit(elementId: string, duration: number = 1800, config: ElementAnimationConfig = {}): string {
+    return tableAnimPreset(elementId, 'lightningSplit', duration, 'easeOutQuad', config);
 }

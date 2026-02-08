@@ -624,7 +624,7 @@ const merges = Yappy.getMergedCells(tableId);
             <section class="doc-section">
                 <h2>Table Animations</h2>
                 <p>
-                    Tables have 10 dedicated animation presets that leverage their internal structure.
+                    Tables have 12 dedicated animation presets that leverage their internal structure.
                     These are available in the Animation Panel when a table is selected.
                 </p>
 
@@ -675,6 +675,14 @@ const merges = Yappy.getMergedCells(tableId);
                         <tr>
                             <td><code class="code-inline">tableAccordion</code></td>
                             <td>Rows expand one at a time</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableCellsAssemble</code></td>
+                            <td>Cells fly in and assemble into the table</td>
+                        </tr>
+                        <tr>
+                            <td><code class="code-inline">tableLightningSplit</code></td>
+                            <td>Lightning splits table, halves slam together</td>
                         </tr>
                     </tbody>
                 </table>

@@ -84,7 +84,8 @@ export type EntranceAnimation = 'none' |
     // Table animations (for table elements only)
     'tableRowReveal' | 'tableColReveal' | 'tableCellFill' | 'tableHeatmapFadeIn' |
     'tableRowHighlight' | 'tableColPulse' | 'tableGridDraw' | 'tableHeaderSlam' |
-    'tableCountUp' | 'tableAccordion';
+    'tableCountUp' | 'tableAccordion' |
+    'tableCellsAssemble' | 'tableLightningSplit';
 
 export type ExitAnimation = 'none' |
     // Back exits

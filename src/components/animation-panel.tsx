@@ -38,7 +38,8 @@ const THREE_D_PRESETS = [
 const TABLE_PRESETS = [
     'tableRowReveal', 'tableColReveal', 'tableCellFill', 'tableHeatmapFadeIn',
     'tableRowHighlight', 'tableColPulse', 'tableGridDraw', 'tableHeaderSlam',
-    'tableCountUp', 'tableAccordion'
+    'tableCountUp', 'tableAccordion',
+    'tableCellsAssemble', 'tableLightningSplit'
 ];
 
 // Get applicable presets based on element type

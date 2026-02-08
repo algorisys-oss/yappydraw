@@ -93,7 +93,7 @@ export const AnimationDoc: Component = () => {
                         </tr>
                         <tr>
                             <td><strong>Table</strong></td>
-                            <td>tableRowReveal, tableColReveal, tableCellFill, tableHeatmapFadeIn, tableRowHighlight, tableColPulse, tableGridDraw, tableHeaderSlam, tableCountUp, tableAccordion</td>
+                            <td>tableRowReveal, tableColReveal, tableCellFill, tableHeatmapFadeIn, tableRowHighlight, tableColPulse, tableGridDraw, tableHeaderSlam, tableCountUp, tableAccordion, tableCellsAssemble, tableLightningSplit</td>
                         </tr>
                     </tbody>
                 </table>
@@ -322,6 +322,14 @@ textCountUp(textElementId, 0, 1000, 2000, {
                             <td><strong>tableAccordion</strong></td>
                             <td>Rows expand one at a time from collapsed to full height</td>
                         </tr>
+                        <tr>
+                            <td><strong>tableCellsAssemble</strong></td>
+                            <td>Cells fly in from scattered positions and assemble into the table</td>
+                        </tr>
+                        <tr>
+                            <td><strong>tableLightningSplit</strong></td>
+                            <td>Table splits along a zigzag lightning bolt crack, halves slam together with a flash</td>
+                        </tr>
                     </tbody>
                 </table>
 
@@ -337,7 +345,13 @@ tableGridDraw(tableElementId, 1800);
 tableCountUp(tableElementId, 1500);
 
 // Header slams in with bounce
-tableHeaderSlam(tableElementId, 1200);`}
+tableHeaderSlam(tableElementId, 1200);
+
+// Cells fly in and assemble into the table
+tableCellsAssemble(tableElementId, 1800);
+
+// Lightning splits and slams the table together
+tableLightningSplit(tableElementId, 1500);`}
                 </div>
             </section>
 
