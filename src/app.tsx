@@ -16,7 +16,7 @@ import {
   copyStyle, pasteStyle, lockSelected, flipSelected,
   pasteImageFromBlob, pasteAsTextElement, remapElementBindings
 } from './utils/object-context-actions';
-import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCell, isPrintableKey, normalizeCellSelection } from './utils/table-utils';
+import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCell, normalizeCellSelection } from './utils/table-utils';
 import { updateElement } from './store/app-store';
 const PropertyPanel = lazy(() => import('./components/property-panel'));
 const LayerPanel = lazy(() => import('./components/layer-panel'));
@@ -182,25 +182,8 @@ const App: Component = () => {
               return;
             }
 
-            // Tab / Shift+Tab: move cell selection with wrap
-            if (key === 'tab') {
-              e.preventDefault();
-              const direction = e.shiftKey ? 'left' as const : 'right' as const;
-              const nextCell = getNextCell(
-                cellSel.startRow, cellSel.startCol, direction,
-                totalVisualRows, cols, selEl.tableMergedCells, true
-              );
-              if (nextCell) {
-                tableCellNav.setCellSelection({
-                  startRow: nextCell.row, startCol: nextCell.col,
-                  endRow: nextCell.row, endCol: nextCell.col
-                });
-              }
-              return;
-            }
-
-            // Enter or F2: start editing highlighted cell
-            if (key === 'enter' || key === 'f2') {
+            // F2: start editing highlighted cell
+            if (key === 'f2') {
               e.preventDefault();
               tableCellNav.startEditingCell(selEl.id, cellSel.startRow, cellSel.startCol);
               return;
@@ -227,12 +210,11 @@ const App: Component = () => {
               return;
             }
 
-            // Printable character: start editing with that character
-            if (!isCtrlOrMeta && !e.altKey && isPrintableKey(e.key)) {
-              e.preventDefault();
-              tableCellNav.startEditingCell(selEl.id, cellSel.startRow, cellSel.startCol, e.key);
-              return;
-            }
+            // Tab, Enter, and printable chars: NOT intercepted here
+            // Tab → falls through to addChildNode (mindmap)
+            // Enter → falls through to addSiblingNode (mindmap)
+            // Printable chars → fall through to tool shortcuts
+            // These keys only do cell navigation during active editing (text-editing-overlay.tsx)
           }
         }
       }
