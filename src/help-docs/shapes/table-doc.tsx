@@ -99,6 +99,13 @@ const tableId = Yappy.createTable(100, 100, 500, 300, 5, 4, {
                     <li>Press <kbd class="kbd">Delete</kbd> to clear cell(s), <kbd class="kbd">Escape</kbd> to cancel editing</li>
                 </ul>
 
+                <h3>Moving Tables</h3>
+                <p>
+                    When a table is selected, a <strong>move handle</strong> (blue circle with arrows) appears
+                    at the top-left corner. Drag this handle to reposition the table. You can also click and drag
+                    from any cell area to move the table — a short click selects the cell, while a longer drag moves the table.
+                </p>
+
                 <h3>Using the API</h3>
                 <div class="code-block">
 {`// Set cell value (row 0 is header when headers enabled)

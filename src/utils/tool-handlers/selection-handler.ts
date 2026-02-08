@@ -93,6 +93,12 @@ export function selectionOnDown(
             return;
         }
 
+        // Table move handle — enter move mode (not resize)
+        if (hitHandle.handle === 'table-move') {
+            initMoveState(pState, x, y);
+            return;
+        }
+
         pushToHistory();
         pState.isDragging = true;
         pState.draggingHandle = hitHandle.handle;
@@ -247,18 +253,10 @@ export function selectionOnDown(
                     helpers.setTableCellSelection({ ...pState.tableCellSelection });
                     return;
                 } else if (e.button !== 2) {
-                    // Set single-cell selection on regular left-click (visual highlight)
-                    pState.tableCellSelection = {
-                        startRow: hitCell.row,
-                        startCol: hitCell.col,
-                        endRow: hitCell.row,
-                        endCol: hitCell.col
-                    };
-                    pState.tableCellSelectionElementId = selEl.id;
-                    pState.tableCellSelectionDragging = true;
-                    pState.isDragging = true;
-                    helpers.setTableCellSelection({ ...pState.tableCellSelection });
-                    return;
+                    // Record intent — defer cell selection to mouseUp so that
+                    // click-without-drag selects cell, but click+drag moves the table.
+                    pState.pendingCellClick = { row: hitCell.row, col: hitCell.col, elementId: selEl.id };
+                    // Don't return — fall through to normal drag/selection flow
                 }
             }
         }
@@ -446,6 +444,9 @@ export function selectionOnMove(
                 helpers.setCursor('move');
                 pState.hoveredConnector = null;
             } else if (hit.handle.startsWith('control-')) {
+                helpers.setCursor('move');
+                pState.hoveredConnector = null;
+            } else if (hit.handle === 'table-move') {
                 helpers.setCursor('move');
                 pState.hoveredConnector = null;
             } else if (hit.handle.startsWith('connector-')) {
@@ -1426,6 +1427,19 @@ export function selectionOnUp(
     // Cell selection drag cleanup (keep selection, just stop dragging)
     if (pState.tableCellSelectionDragging) {
         pState.tableCellSelectionDragging = false;
+    }
+
+    // Deferred cell selection: if user clicked a body cell without dragging, select it now
+    if (pState.pendingCellClick) {
+        const dragDist = Math.hypot(x - pState.startX, y - pState.startY);
+        if (dragDist < 3 / store.viewState.scale) {
+            const { row, col, elementId } = pState.pendingCellClick;
+            pState.tableCellSelection = { startRow: row, startCol: col, endRow: row, endCol: col };
+            pState.tableCellSelectionElementId = elementId;
+            helpers.setTableCellSelection({ ...pState.tableCellSelection });
+            requestAnimationFrame(helpers.draw);
+        }
+        pState.pendingCellClick = null;
     }
 
     pState.isDragging = false;

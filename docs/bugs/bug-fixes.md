@@ -2,6 +2,22 @@
 
 ## 2026-02-08
 
+### 14. Table click/drag conflict — clicking a cell blocks table movement
+
+**Files modified:** `src/utils/pointer-state.ts`, `src/utils/tool-handlers/selection-handler.ts`, `src/utils/selection-renderer.ts`, `src/utils/handle-detection.ts`
+
+**Observation:** Clicking on a table body cell immediately entered cell-selection mode on mouseDown, setting `isDragging = true` and returning early. This prevented the normal drag-to-move flow, so users couldn't move a table by dragging from the cell area.
+
+**Root cause:** At `selection-handler.ts:249-261`, a plain left-click on a table body cell immediately set `tableCellSelectionDragging = true` and `isDragging = true` without any drag threshold, unlike normal elements which use a 3px threshold.
+
+**Resolution:**
+1. Added `pendingCellClick` field to `PointerState` to record click intent without committing
+2. On mouseDown, plain left-click records pending cell and falls through to normal drag flow
+3. On mouseUp, if drag distance < 3px (a click), cell selection is applied; if >= 3px (a drag), table moves normally
+4. Added a dedicated move handle (blue circle with 4-way arrow) at the top-left corner of selected tables for explicit move intent
+
+---
+
 ### 13. Property panel intermittently missing UI elements (icons, context menus)
 
 **File modified:** `src/components/property-panel.tsx`

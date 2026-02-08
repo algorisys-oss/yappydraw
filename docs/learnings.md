@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Deferred Click Pattern for Dual-Purpose Interactions (2026-02-08)
+
+### Click vs Drag Disambiguation
+When the same surface area serves both "click to select" and "drag to move" purposes, deferring the click action to mouseUp avoids conflicts. Record the intent on mouseDown (`pendingCellClick`), let the normal drag flow proceed, and on mouseUp check drag distance: < 3px = click (apply selection), >= 3px = drag (move completed). This mirrors how many design tools handle click vs drag on the same element.
+
+### Dedicated Handle for Complex Elements
+Elements with rich internal interaction (like tables with cell selection) benefit from a dedicated move handle rendered outside the element body. This gives users an explicit, discoverable way to reposition the element without triggering internal interactions. The handle should be rendered in selection-renderer.ts, hit-tested in handle-detection.ts, and handled as a special case in selection-handler.ts (enter move mode, not resize).
+
 ## Table Cell Selection & Interaction Design (2026-02-08)
 
 ### Plain Click Should Set Selection, Not Clear It
