@@ -1164,3 +1164,16 @@ When a `createMemo` value (e.g., `activeTarget()`) is called in many independent
 Create stable derived memos (`targetType`, `isElement`, `targetElementId`) that each call the parent memo once, then use these in Show conditions. This ensures all Show blocks react to the same consistent snapshot. Also, plain functions like `() => store.elements.find(...)` should be `createMemo()` for proper SolidJS dependency tracking.
 
 **Location**: `src/components/property-panel.tsx`
+
+## Table Keyboard Navigation Architecture (2026-02-08)
+
+### Bridging Canvas Signals to Global Key Handler
+Canvas-local signals (`tableCellSelectionSignal`, `tableEditingCell`, `editingId`) live inside `canvas.tsx` with no export path, but `app.tsx`'s global `handleKeyDown` needs to read/write them. Solution: register a `(window as any).__tableCellNav` interface object in `onMount()` following the existing `triggerImageUpload` pattern. This exposes `getCellSelection`, `setCellSelection`, `startEditingCell`, and `isEditingTableCell` functions.
+
+### Context-Aware Key Interception
+Table cell navigation keys (Arrow, Tab, Enter, Delete, printable chars) must be intercepted BEFORE existing handlers in `app.tsx` (which would nudge elements, switch tools, or delete the table). The interception block checks: (1) `__tableCellNav` exists, (2) not currently editing a cell, (3) table has an active cell selection, (4) selected element is a table. Only then does it handle the key and return early.
+
+### Two Key Handling Domains
+During cell editing, the textarea is focused so `isInputFocused` returns early in `app.tsx` — only the overlay's own `onKeyDown` fires (handles Tab→next cell, Enter→move down). When NOT editing, the global handler in `app.tsx` handles the same keys differently (Arrow→move selection, Enter→start editing, Delete→clear content).
+
+**Location**: `src/app.tsx`, `src/components/canvas.tsx`, `src/components/text-editing-overlay.tsx`, `src/utils/table-utils.ts`
