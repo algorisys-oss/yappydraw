@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Table Cell Selection & Interaction Design (2026-02-08)
+
+### Plain Click Should Set Selection, Not Clear It
+When building interactive table cells, the intuitive UX is that clicking a cell highlights it (single-cell selection) rather than clearing any selection. This mirrors spreadsheet behavior. The key change: replace "clear on plain click" with "set single-cell selection on plain click" and add `return` to prevent fall-through to element move logic.
+
+### Right-Click Must Be Excluded from Drag/Sort Paths
+When a table header click initiates a potential column drag or sort, right-clicks (button === 2) must be explicitly excluded. Otherwise, right-clicking to open a context menu will enter the drag state, and on mouseUp the handler will overwrite the existing cell selection. Always check `e.button !== 2` in drag initiation paths.
+
+### Full Column Selection via Header Clicks
+Implementing column selection requires handling three interaction points:
+1. **onDown** (Shift+header click): Extend existing selection to span full rows for the column range
+2. **onUp** (non-sort-icon header click): Set full column selection (all rows for that column)
+3. The sort icon click area (right side of header) must remain reserved for sorting
+
+### localStorage Persistence for Settings
+When persisting user-configurable defaults, only save the specific keys the user can change (not the entire defaults object). This prevents overriding programmatic or theme-dependent values on reload. Use a whitelist pattern:
+```typescript
+const SETTINGS_KEYS = ['fontFamily', 'fontSize', 'strokeColor', ...] as const;
+```
+
 ## SolidJS Reactivity Patterns
 
 ### Critical: Early Returns Break Reactivity

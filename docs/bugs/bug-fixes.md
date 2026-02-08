@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-02-08
+
+### 12. Right-click on table header loses multi-column selection
+
+**File modified:** `src/utils/tool-handlers/selection-handler.ts`
+
+**Observation:** After selecting multiple table columns (click header + Shift+click another header), right-clicking to open the context menu caused the multi-column selection to be replaced with a single column.
+
+**Root cause:** The `selectionOnDown` handler's header cell check (`hitCell.row === 0 && !e.shiftKey`) did not exclude right-clicks (button === 2). A right-click on a header entered the column drag path, setting `pState.tableDragCol`. On mouseUp, the drag handler's column-select code overwrote the existing multi-column selection with a single column.
+
+**Resolution:** Added `&& e.button !== 2` to the header cell check condition (line 199), so right-clicks skip the drag/sort path entirely and preserve the existing cell selection for the context menu.
+
+---
+
 ## 2026-02-04
 
 ### 11. Resize handlers not oriented correctly when shape is rotated
