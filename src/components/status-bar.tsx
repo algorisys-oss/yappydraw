@@ -37,10 +37,7 @@ function getContextHints(tool: string, hasSelection: boolean): Hint[] {
             if (store.selection.length === 1) {
                 const sel = store.elements.find(e => e.id === store.selection[0]);
                 if (isMindmapNode(sel)) {
-                    if (!sel.parentId) {
-                        // Root node — needs Alt+Drag to move
-                        hints.push({ key: 'Alt+Drag', action: 'Move root' });
-                    }
+                    hints.push({ key: 'Alt+Drag', action: 'Move tree' });
                     hints.push({ key: 'Tab', action: 'Add child' });
                     hints.push({ key: 'Enter', action: 'Add sibling' });
                 }
