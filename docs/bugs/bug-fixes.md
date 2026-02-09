@@ -2,6 +2,49 @@
 
 ## 2026-02-09
 
+### 21. SVG export missing text (standalone text and container text)
+
+**Files modified:** `src/utils/export.ts`
+
+**Observation:** Exported SVG files contained no text at all — both standalone text elements and text inside shapes (containerText) were missing or invisible.
+
+**Root cause (standalone text):** The SVG text renderer created a single `<text>` element with `textContent`, which doesn't handle multi-line text (SVG ignores `\n`). Additionally, font family was hardcoded to `'sans-serif'` (ignoring `el.fontFamily`), text color used `el.strokeColor` instead of `el.textColor || el.strokeColor`, and font weight/style/alignment were not applied.
+
+**Root cause (container text):** The SVG export had no handling for `el.containerText` at all. Shapes like rectangles and circles that display text on canvas were exported as empty shapes.
+
+**Resolution:**
+- Standalone text: Replaced single `<text>` with a `<g>` group containing one `<text>` per wrapped line, using `wrapText()` and `getMeasurementContext()` from text-utils for word wrapping that matches canvas rendering. Added proper `font-family` (via `resolveFontFamily`), `font-weight`, `font-style`, `text-anchor` (alignment), `textColor` support, and vertical centering.
+- Container text: Added a post-shape pass that checks for `el.containerText`, wraps the shape node in a `<g>` group, and appends centered text lines with word wrapping.
+
+---
+
+### 20. Arrow endpoint corrupted when moving shape+arrow selection together
+
+**Files modified:** `src/utils/tool-handlers/selection-handler.ts`
+
+**Observation:** When selecting both a shape and its connected arrow (or two shapes connected by an arrow) and moving them, the arrow would snap back to its original endpoint position instead of translating with the group.
+
+**Root cause:** In `handleMove`, element positions are updated one-by-one in a forEach loop. When a shape was processed before its connected arrow, `updateElement` on the shape triggered `refreshBoundLine` (both explicitly in the loop and via a reactive `createEffect` in canvas.tsx). At that point the arrow hadn't been moved yet, so `refreshBoundLine` recalculated the arrow's geometry using the shape's new position but the arrow's old end position — corrupting the arrow's `width`/`height`. When the arrow was subsequently processed, only `x`/`y` were updated, leaving the corrupted dimensions. SolidJS pointer events are non-delegated and don't auto-batch store mutations, so the reactive effect could fire between individual `updateElement` calls.
+
+**Resolution:**
+1. Wrapped the entire move loop in `batch()` from solid-js so all position updates are atomic — the reactive `createEffect` only fires after every element has its final position
+2. Split into two passes: first update all positions, then refresh bound lines
+3. Skip `refreshBoundLine` for arrows that are also in the selection (`initialPositions.has(b.id)`) since they translate by the same delta and their binding geometry is preserved
+
+---
+
+### 19. Connector handle arrows missing position in endBinding
+
+**Files modified:** `src/utils/tool-handlers/minor-handlers.ts`
+
+**Observation:** Arrows created by dragging from connector handle dots (the circles that appear on shape hover) did not properly track their endpoint when the connected target shape was moved. The arrow endpoint would drift to edge intersection positions instead of staying at the correct anchor.
+
+**Root cause:** In `connectorHandleOnUp`, the `endBinding` was created without a `position` property: `{ elementId, focus, gap }`. The manual arrow tool's `drawOnUp` correctly included `position: binding.position`. Without `position`, `refreshBoundLine` fell back to less reliable edge intersection instead of anchor-based tracking, and dynamic anchor switching couldn't function properly.
+
+**Resolution:** Added `position: binding.position` to the `endBinding` data in `connectorHandleOnUp`, matching the pattern in `drawOnUp`.
+
+---
+
 ### 17. Pasted organic branches orientation changes (control points not offset)
 
 **Files modified:** `src/utils/object-context-actions.ts`
