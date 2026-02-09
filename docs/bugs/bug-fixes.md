@@ -1,5 +1,43 @@
 # Bug Fixes Log
 
+## 2026-02-09
+
+### 15. Copy-paste overlaps shapes instead of maintaining relative positions
+
+**Files modified:** `src/utils/object-context-actions.ts`, `src/app.tsx`
+
+**Observation:** When selecting multiple shapes and pressing Ctrl+C then Ctrl+V, all pasted shapes pile up at the same position instead of maintaining their original relative spacing.
+
+**Root cause:** Two issues combined:
+1. In `handlePaste` (app.tsx), the clipboard text was parsed and verified as Yappy JSON, but the parsed data was thrown away. Instead, `pasteFromClipboard()` was called, which re-reads the clipboard asynchronously via `navigator.clipboard.readText()`. This async re-read after the synchronous paste event handler returns can fail or return different data on some browsers.
+2. In `copyToClipboard`, SolidJS store proxy objects were serialized directly without unwrapping. SolidJS proxies may not enumerate all properties correctly during `JSON.stringify`, causing `width`/`height` to be lost. When the bounding box calculation in `pasteYappyElements` encountered `undefined` width/height, `el.x + undefined` produced `NaN`, which cascaded through the entire offset calculation, giving all elements `NaN` coordinates (rendered at origin).
+
+**Resolution:**
+1. `handlePaste` now calls `pasteYappyElements(data)` directly with the already-parsed data instead of re-reading the clipboard
+2. `copyToClipboard` now unwraps SolidJS store proxies via `JSON.parse(JSON.stringify(...))` before serialization, matching the pattern used throughout the rest of the codebase
+3. Bounding box calculation now guards against undefined/falsy width/height with `el.width || 0`
+
+---
+
+### 16. Duplicate and paste produce non-unique / GUID-style element IDs
+
+**Files modified:** `src/utils/id-generator.ts`, `src/app.tsx`, `src/utils/object-context-actions.ts`
+
+**Observation:** Duplicated elements (Ctrl+D) received GUID-style IDs like `941b9041-a2e7-490c-a4ad-8cff1b8702fe` instead of the human-readable pattern (`rect-1`, `text-2`). Additionally, pasting multiple elements of the same type produced duplicate IDs because `generateId` only scanned the store (not IDs already generated in the same batch).
+
+**Root cause:**
+1. The duplicate function in `app.tsx` used `crypto.randomUUID()` instead of the `generateId()` utility
+2. `generateId()` scans `store.elements` for the max existing number, but when called multiple times in a loop (before the new elements are added to the store), it returns the same ID for each call of the same type
+3. `pasteImageFromBlob` and `pasteAsTextElement` also used `crypto.randomUUID()`
+
+**Resolution:**
+1. Added optional `batchIds` parameter to `generateId()` — a `Set<string>` that tracks IDs generated in the same batch, ensuring uniqueness across multiple calls before store update
+2. Duplicate function now uses `generateId(el.type, batchIds)` instead of `crypto.randomUUID()`
+3. Paste functions (`pasteYappyElements`, `pasteImageFromBlob`, `pasteAsTextElement`) now all use `generateId()` with proper type-based naming
+4. Group IDs also use `generateId('group', batchIds)` instead of `crypto.randomUUID()`
+
+---
+
 ## 2026-02-08
 
 ### 14. Table click/drag conflict — clicking a cell blocks table movement
