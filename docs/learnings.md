@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## localStorage Auto-Save Architecture (2026-02-09)
+
+### Silent restore is better UX than recovery prompts
+Excalidraw and tldraw silently load the last auto-saved state on startup — no confirm dialog. Users expect their work to just be there. A recovery prompt adds friction, especially when it triggers for empty documents (0 elements). If the auto-save data is empty or pristine, skip it entirely.
+
+### Guard against auto-saving pristine state
+Reactive watchers (`createEffect`) can fire during app initialization even with `defer: true` if store properties change during setup (e.g., `loadDocument` bumps `undoStackLength`). Use an `isDirty` flag that only becomes true on actual user changes, and check it before writing to localStorage. This prevents empty documents from being persisted.
+
+### Use `_isSaving` re-entrancy guard with `saveActiveSlide()`
+`saveActiveSlide()` mutates the store (`setStore("slides", ...)`), which can re-trigger the reactive watcher that initiated the save. A boolean `_isSaving` flag prevents infinite loops.
+
+### Avoid circular imports with store ↔ feature modules
+`auto-save.ts` imports from `app-store.ts`, so `app-store.ts` cannot import from `auto-save.ts`. For `resetToNewDocument()`, inline the localStorage cleanup (`localStorage.removeItem(...)`) instead of calling `clearAutoSave()`.
+
+## SolidJS Batch for Atomic Multi-Element Updates (2026-02-09)
+
+### Non-delegated pointer events don't auto-batch
+SolidJS pointer events (`onPointerMove`) are non-delegated and don't automatically batch store mutations. When updating multiple elements in a loop, each `updateElement()` call triggers reactive effects immediately. Wrap multi-element update loops in `batch()` from `solid-js` to defer all reactive effects until the entire batch completes.
+
+### Two-pass pattern for bound element updates
+When moving a group of elements that includes shapes and their connected arrows, use two passes: (1) update all positions, (2) refresh bound lines. This prevents `refreshBoundLine` from seeing stale positions on elements that haven't been moved yet. Additionally, skip `refreshBoundLine` for arrows that are themselves in the selection — they translate by the same delta and their binding geometry is preserved.
+
 ## Absolute vs Relative Coordinates in Copy-Paste (2026-02-09)
 
 ### Always offset absolute-coordinate properties during paste

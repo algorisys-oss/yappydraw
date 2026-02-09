@@ -45,6 +45,7 @@ import {
     copyStyle, pasteStyle
 } from "./utils/object-context-actions";
 import { generateId } from "./utils/id-generator";
+import { forceAutoSave, clearAutoSave } from "./storage/auto-save";
 import {
     defaultColWidths, defaultRowHeights,
     insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
@@ -1122,6 +1123,10 @@ export const YappyAPI = {
     pasteFromClipboard,
     copyStyle,
     pasteStyle,
+
+    // Auto-Save
+    forceAutoSave() { forceAutoSave(); },
+    clearAutoSave() { clearAutoSave(); },
 
     // Embed
     getEmbedUrl(docId: string, options?: { theme?: string; slide?: number; background?: string }) {
