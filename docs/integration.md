@@ -2,6 +2,14 @@
 
 This document covers how to embed and integrate Yappy drawings into external platforms.
 
+## Prerequisites
+
+The embed viewer is a **client-side SPA route** that fetches drawing data from the Yappy backend API (`GET /api/drawings/{id}`). This means:
+
+- **Requires the backend server** (`server.ts`) to be running and accessible from the embedding site
+- **Does not work with static-only deployments** (e.g., GitHub Pages) — there is no API to serve drawings
+- For static/serverless deployments, future options include: inline data via `window.__PRESENTATION_DATA__` (like the existing PlayerApp), static JSON file hosting, or cloud storage (S3, R2, etc.)
+
 ## Iframe Embed
 
 Yappy provides a read-only embed viewer accessible via URL. The embedded view shows only the canvas — no toolbars, panels, or menus — with pan/zoom via mouse wheel.
