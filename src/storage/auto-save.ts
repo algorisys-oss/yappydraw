@@ -6,11 +6,11 @@
  *
  * localStorage keys:
  *   yappy:autosave       — full SlideDocument v4 JSON
- *   yappy:autosave:meta  — { timestamp, tabId, docName, elementCount, sizeBytes }
+ *   yappy:autosave:meta  — { timestamp, tabId, docName, elementCount, sizeBytes, viewState, activeSlideIndex }
  */
 
 import { createEffect, on } from 'solid-js';
-import { store, setStore, saveActiveSlide, loadDocument } from '../store/app-store';
+import { store, setStore, saveActiveSlide, loadDocument, setViewState, setActiveSlide } from '../store/app-store';
 import { drawingId, setDrawingId } from '../components/menu';
 import { showToast } from '../components/toast';
 import type { SlideDocument } from '../types/slide-types';
@@ -110,6 +110,15 @@ export function loadAutoSave(): boolean {
         if (meta.docName && meta.docName !== 'Untitled') {
             setDrawingId(meta.docName);
         }
+        // Restore view state and active slide after loadDocument's deferred zoomToFitSlide (100ms)
+        setTimeout(() => {
+            if (meta.activeSlideIndex != null && meta.activeSlideIndex >= 0) {
+                setActiveSlide(meta.activeSlideIndex, true);
+            }
+            if (meta.viewState) {
+                setViewState(meta.viewState);
+            }
+        }, 150);
         setStore('isDirty', false);
         return true;
     } catch (e) {
@@ -126,6 +135,8 @@ interface AutoSaveMeta {
     docName: string;
     elementCount: number;
     sizeBytes: number;
+    viewState?: { scale: number; panX: number; panY: number };
+    activeSlideIndex?: number;
 }
 
 function scheduleAutoSave(): void {
@@ -171,6 +182,8 @@ function performAutoSave(): void {
             docName: drawingId(),
             elementCount: store.elements.length,
             sizeBytes,
+            viewState: { ...store.viewState },
+            activeSlideIndex: store.activeSlideIndex,
         } satisfies AutoSaveMeta));
 
     } catch (e: any) {
