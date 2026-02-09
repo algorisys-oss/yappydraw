@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Absolute vs Relative Coordinates in Copy-Paste (2026-02-09)
+
+### Always offset absolute-coordinate properties during paste
+When an element stores properties in absolute canvas coordinates (e.g., `controlPoints` for organic branches), those properties must be shifted by the same `dx`/`dy` applied to `x`/`y` during paste. Relative properties (like `points`, which are relative to element origin) don't need adjustment. A useful check: if the move handler offsets a property, the paste function must too.
+
+### Clear stale bindings to elements outside the pasted set
+When pasting connectors, any `startBinding`/`endBinding` referencing elements not in the copied selection should be cleared to `null`, not silently preserved. Preserving stale bindings causes the connector to snap back to the original element on move. Follow the same pattern already used by `boundElements` (which drops references to external elements).
+
 ## Deferred Click Pattern for Dual-Purpose Interactions (2026-02-08)
 
 ### Click vs Drag Disambiguation

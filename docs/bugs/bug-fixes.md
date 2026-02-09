@@ -2,6 +2,30 @@
 
 ## 2026-02-09
 
+### 17. Pasted organic branches orientation changes (control points not offset)
+
+**Files modified:** `src/utils/object-context-actions.ts`
+
+**Observation:** When copying an organic branch shape and pasting it, the pasted branch's curve orientation was visibly different from the original. The duplicate feature (Ctrl+D) worked correctly.
+
+**Root cause:** `controlPoints` on organic branches are stored as **absolute** canvas coordinates (unlike `points` which are relative to element `x`/`y`). During paste, `x` and `y` were shifted by `dx`/`dy` to center the pasted content in the viewport, but `controlPoints` were copied as-is via the spread operator. With a large offset (paste moves to viewport center), the control points remained at original absolute positions while the element moved, distorting the curve. Duplicate only offsets by 20px, making the distortion imperceptible.
+
+**Resolution:** Added explicit `controlPoints` offset by `dx`/`dy` in `pasteYappyElements`, matching the same pattern used by the move handler in `selection-handler.ts`.
+
+---
+
+### 18. Pasted connectors anchor to original shape when moved
+
+**Files modified:** `src/utils/object-context-actions.ts`
+
+**Observation:** When pasting shapes that had connectors to elements outside the copied selection, selecting and moving the pasted shape caused connectors to snap back to the original element instead of staying free.
+
+**Root cause:** In `remapElementBindings`, `startBinding`/`endBinding` were only remapped when the target `elementId` existed in the `idMap` (i.e., was part of the pasted set). Bindings referencing elements **not** in the selection were silently preserved with the original element ID. When the pasted shape was moved, `refreshBoundLine()` followed the stale binding back to the original element. The `boundElements` array already handled this correctly (skipping elements not in the selection), but bindings did not.
+
+**Resolution:** In `remapElementBindings`, if a binding's target `elementId` is not in the `idMap`, it is now cleared to `null` instead of preserved. This makes connectors free-ended when pasted without their target, consistent with how `boundElements` already drops references to elements outside the selection.
+
+---
+
 ### 15. Copy-paste overlaps shapes instead of maintaining relative positions
 
 **Files modified:** `src/utils/object-context-actions.ts`, `src/app.tsx`
