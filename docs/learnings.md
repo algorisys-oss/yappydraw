@@ -32,6 +32,17 @@ Using `el.text` with comma-separated values as the data source for structured sh
 ### Animation Progress Pattern for Multi-Item Shapes
 For shapes with multiple items (cells, nodes, buckets), use a `<prefix>AnimProgress` (0-100) + `<prefix>AnimStyle` pattern. The animation engine animates the numeric progress; the renderer interprets progress + style to determine per-item visibility/highlighting. This keeps animation logic in the renderer (where it has access to layout) and animation timing in the engine.
 
+## Per-Type Option Filtering & Paste JSON Load (2026-02-10)
+
+### Per-Option `excludeFrom` vs Property-Level `applicableTo`
+Property dropdown filtering has two levels: property-level `applicableTo` controls whether the entire property row appears; option-level `excludeFrom` controls which options within a visible property are shown. For DS shapes that support solid/gradient fills but not RoughJS patterns, `excludeFrom` on individual options (hachure, zigzag, etc.) is more practical than `applicableTo` on each option — most types support most options, so the exclusion list is shorter.
+
+### SolidJS `autofocus` with Conditional `<Show>`
+The HTML `autofocus` attribute does not work reliably when elements are rendered inside SolidJS `<Show>` blocks, because the element isn't in the DOM until the condition becomes true. Use `ref={(el) => setTimeout(() => el.focus(), 0)}` instead — the ref fires when the element mounts, and the `setTimeout(0)` ensures focus happens after the render cycle completes.
+
+### Catch Block Scope in Multi-Step Handlers
+When a dialog handler validates input then calls a callback, never put both in the same try/catch. If the callback throws (e.g., from SolidJS reactive updates triggered by `loadDocument()`), the catch shows the wrong error message (e.g., "Invalid JSON" when JSON was valid but the load failed). Pattern: validate in try/catch with early return, then call callback outside the try block.
+
 ## Sort/Search Algorithm Animations on DS Shapes (2026-02-10)
 
 ### Dual-Highlight State Machine for Algorithm Visualization

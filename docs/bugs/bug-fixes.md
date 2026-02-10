@@ -2,6 +2,18 @@
 
 ## 2026-02-10
 
+### 25. Paste JSON shows "Invalid JSON" for valid JSON / Load JSON button does nothing
+
+**Files modified:** `src/components/load-export-dialog.tsx`, `src/components/load-export-dialog.css`
+
+**Observation:** When pasting valid JSON (v1 or v4 format documents) into the new "Paste JSON" textarea, clicking "Load JSON" either showed "Invalid JSON" error or did nothing. Additionally, the Load JSON button appeared white on hover, and the textarea did not auto-focus when opened.
+
+**Root cause:** The `handleLoadJson` function had a single try/catch wrapping both `JSON.parse(text)` and `props.onLoadJson(text)`. If `onLoadJson` threw (e.g., from SolidJS reactive cascades during `loadDocument()`), the catch block incorrectly showed "Invalid JSON". Separately, the HTML `autofocus` attribute doesn't work with SolidJS `<Show>` conditional rendering, and the button hover style was inherited from the base `.action-trigger:hover` filter which created a washed-out appearance.
+
+**Resolution:** Separated JSON validation into its own try/catch with early return, calling `props.onLoadJson(text)` outside the try block. Replaced `autofocus` attribute with `ref={(el) => setTimeout(() => el.focus(), 0)}`. Added explicit `.json-load-btn:hover:not(:disabled)` CSS rule and `pointer-events: none` on disabled state.
+
+---
+
 ### 24. Code Block shape not selectable / double-click to edit not working
 
 **Files modified:** `src/utils/hit-testing.ts`, `src/utils/tool-handlers/text-editing-handler.ts`
