@@ -76,6 +76,7 @@ interface AppState {
     showUtilityToolbar: boolean;
     showCanvasToolbar: boolean;
     selectedDsType: 'dsArray' | 'dsStack' | 'dsQueue' | 'dsLinkedList' | 'dsBinaryTree' | 'dsHashTable';
+    activeDsOpsElementId: string | null;
     selectedUmlType: 'umlClass' | 'umlInterface' | 'umlActor' | 'umlUseCase' | 'umlNote' | 'umlPackage' | 'umlComponent' | 'umlState' | 'umlLifeline' | 'umlFragment' | 'umlSignalSend' | 'umlSignalReceive' | 'umlProvidedInterface' | 'umlRequiredInterface';
 
     // Tool-specific styles persistence
@@ -204,6 +205,7 @@ const initialState: AppState = {
     maxLayers: 20,
     selectedTechnicalType: 'dfdProcess',
     selectedDsType: 'dsArray',
+    activeDsOpsElementId: null,
     states: [],
     showStatePanel: false,
     showSlideNavigator: true,
@@ -2121,6 +2123,7 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
             // Exiting presentation mode - restore hidden elements and reset openBox
             slideBuildManager.restoreAll();
             resetOpenBoxElements();
+            setStore('activeDsOpsElementId', null);
         }
     });
 
@@ -2140,6 +2143,10 @@ export const setSelectedTechnicalType = (type: AppState['selectedTechnicalType']
 
 export const setSelectedDsType = (type: AppState['selectedDsType']) => {
     setStore('selectedDsType', type);
+};
+
+export const setActiveDsOpsElement = (id: string | null) => {
+    setStore('activeDsOpsElementId', id);
 };
 
 export const setSelectedUmlType = (type: AppState['selectedUmlType']) => {

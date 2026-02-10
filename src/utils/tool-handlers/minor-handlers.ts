@@ -7,7 +7,7 @@
 import type { DrawingElement } from '../../types';
 import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
-import { store, setViewState, addElement, updateElement, setStore, deleteElements, advancePresentation, isLayerVisible, toggleCollapse } from '../../store/app-store';
+import { store, setViewState, addElement, updateElement, setStore, deleteElements, advancePresentation, isLayerVisible, toggleCollapse, setActiveDsOpsElement } from '../../store/app-store';
 import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition } from '../handle-detection';
 import { generateId } from '../id-generator';
@@ -178,6 +178,12 @@ export function presentationOnDown(
                     triggerOpenBoxReveal(el);
                     return true;
                 }
+                // DS element click — toggle operations panel
+                const DS_TYPES = ['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'];
+                if (DS_TYPES.includes(el.type)) {
+                    setActiveDsOpsElement(store.activeDsOpsElementId === el.id ? null : el.id);
+                    return true;
+                }
                 // Element hit — fall through to selectionOnDown for select/move
                 return false;
             }
@@ -185,6 +191,10 @@ export function presentationOnDown(
         // Clicked empty space — deselect if anything is selected
         if (store.selection.length > 0) {
             setStore('selection', []);
+        }
+        // Dismiss DS operations panel
+        if (store.activeDsOpsElementId) {
+            setActiveDsOpsElement(null);
         }
     }
 

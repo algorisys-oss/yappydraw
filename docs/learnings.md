@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Live CRUD Operations on DS Shapes (2026-02-10)
+
+### Presentation-Mode Interactive Panels
+To add interactive controls during presentation mode, intercept clicks in `presentationOnDown` (minor-handlers.ts) with `return true` to consume the event and prevent slide advancement. Use a store signal (`activeDsOpsElementId`) for coordination between the handler and the floating panel component. Dismiss on empty space click and presentation exit.
+
+### Two-Phase Animation for CRUD
+Insert animations set new text immediately then fade in (`dsOpInsert` alpha = progress). Remove animations keep old text during fade out (`dsOpRemove` alpha = 1-progress) then commit new text on complete. This prevents visual flicker — the item is always present in the data during its animation.
+
+### Context-Aware Highlight Colors in Renderer
+The `getColors()` helper reads `el.dsAnimStyle` to return red highlights for remove operations and blue for insert/update. This keeps color logic centralized rather than scattered across each render method.
+
 ## Data Structure Shapes: Multi-Type Shared Renderer (2026-02-10)
 
 ### Shared Renderer Pattern for Related Types

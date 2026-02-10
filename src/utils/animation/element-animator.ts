@@ -126,6 +126,8 @@ export interface ElementAnimationTarget {
     sideRatio?: number;
     // Code block properties
     codeHighlightLine?: number;
+    // Data structure animation progress
+    dsAnimProgress?: number;
     // Color properties
     strokeColor?: string;
     backgroundColor?: string;

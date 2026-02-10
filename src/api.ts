@@ -1029,6 +1029,12 @@ export const YappyAPI = {
         updateElement(dsId, { text: values.join(', ') }, true);
     },
 
+    /** Execute a CRUD operation on a DS element with animation */
+    async dsOperation(elementId: string, action: string, params?: { value?: string; key?: string; index?: number }): Promise<void> {
+        const { executeDsOperation } = await import('./utils/ds-operations');
+        return executeDsOperation(elementId, action, params || {});
+    },
+
     // --- Actions & Helpers ---
 
     getElement(id: string) {

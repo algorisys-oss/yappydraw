@@ -51,6 +51,12 @@ export class DataStructureRenderer extends ShapeRenderer {
             if (index === Math.floor(itemProgress)) return Math.min(1, (itemProgress - index) * 2);
             return 0;
         }
+        if (style === 'dsOpInsert') {
+            return index === el.dsHighlightIndex ? p : 1;
+        }
+        if (style === 'dsOpRemove') {
+            return index === el.dsHighlightIndex ? (1 - p) : 1;
+        }
         return 1;
     }
 
@@ -66,6 +72,9 @@ export class DataStructureRenderer extends ShapeRenderer {
             const totalItems = this.parseValues(el.text).length;
             const current = Math.floor(p * totalItems);
             return current === index;
+        }
+        if (style === 'dsOpInsert' || style === 'dsOpRemove' || style === 'dsOpUpdate') {
+            return index === el.dsHighlightIndex;
         }
         return false;
     }
@@ -93,13 +102,14 @@ export class DataStructureRenderer extends ShapeRenderer {
     }
 
     private getColors(el: any, isDarkMode: boolean) {
+        const isRemoveAnim = el.dsAnimStyle === 'dsOpRemove';
         return {
             bg: RenderPipeline.adjustColor(el.backgroundColor || '#f8fafc', isDarkMode),
             stroke: RenderPipeline.adjustColor(el.strokeColor || '#334155', isDarkMode),
             text: RenderPipeline.adjustColor(el.textColor || '#1e293b', isDarkMode),
             itemBg: RenderPipeline.adjustColor(el.dsItemColor || '#e2e8f0', isDarkMode),
-            highlight: RenderPipeline.adjustColor('#3b82f6', isDarkMode),
-            highlightBg: 'rgba(59, 130, 246, 0.15)',
+            highlight: RenderPipeline.adjustColor(isRemoveAnim ? '#ef4444' : '#3b82f6', isDarkMode),
+            highlightBg: isRemoveAnim ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
             label: RenderPipeline.adjustColor('#64748b', isDarkMode),
         };
     }
