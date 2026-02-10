@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Floating Quick Toolbar — Collapsed Icon Pattern (2026-02-10)
+
+- **Two-state toolbar**: Instead of showing the full toolbar immediately on element selection, show a small circular icon that expands to the full toolbar on click. Reduces visual clutter.
+- **Collapse on selection change**: Use a `createEffect` tracking `store.selection[0]` to auto-collapse when the user selects a different element.
+- **Click-outside dismiss**: Register a `pointerdown` listener on document when expanded, remove on collapse. Use `setTimeout(0)` to avoid catching the same click that opened it.
+- **Positioning split**: Collapsed icon uses a small fixed width (32px) centered above the element. Expanded toolbar uses the full container width with collision avoidance against the property panel.
+- **CSS transition**: The collapsed icon uses `border-radius: 50%` with hover scale effect. The expanded toolbar keeps the existing rectangular styling.
+
 ## Live CRUD Operations on DS Shapes (2026-02-10)
 
 ### Presentation-Mode Interactive Panels
