@@ -7,7 +7,7 @@ export type ElementType = 'rectangle' | 'circle' | 'line' | 'arrow' | 'text' | '
 | 'kubernetes' | 'container' | 'apiGateway' | 'cdn' | 'storageBlob' | 'eventBus' | 'microservice' | 'shield'
 | 'barChart' | 'pieChart' | 'trendUp' | 'trendDown' | 'funnel' | 'gauge' | 'table'
 | 'puzzlePiece' | 'chainLink' | 'bridge' | 'magnet' | 'scale' | 'seedling' | 'tree' | 'mountain'
-| 'polyline';
+| 'polyline' | 'codeBlock';
 
 export type ToolType = ElementType | 'lasso';
 
@@ -217,6 +217,12 @@ export interface DrawingElement {
     revealAnimationType?: 'fadeIn' | 'slideUp' | 'scaleUp' | 'pop'; // Type of reveal animation
     restoreAfterReveal?: boolean; // Restore box and reveal element to initial state after animation
     taper?: number; // 0-1 (Scaling of back face for perspectiveBlock)
+
+    // Code block properties
+    codeShowLineNumbers?: boolean; // Show line numbers in gutter (default true)
+    codeStartLineNumber?: number;  // First line number (default 1)
+    codeHighlightLine?: number;    // Currently highlighted line (for animation, -1 = none)
+    codeScrollOffset?: number;     // Vertical scroll offset in px (for animation auto-scroll)
     skewX?: number; // -1 to 1 (X offset of back face)
     skewY?: number; // -1 to 1 (Y offset of back face)
     frontTaper?: number; // 0-1 (Scaling of front face)

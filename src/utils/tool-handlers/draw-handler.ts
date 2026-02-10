@@ -21,7 +21,7 @@ const SOLID_STROKE_SHAPES = [
     'isometricCube', 'solidBlock', 'perspectiveBlock',
     'umlClass', 'umlInterface', 'umlActor', 'umlComponent', 'umlState',
     'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive',
-    'table'
+    'table', 'codeBlock'
 ];
 
 // Shapes that need negative-dimension normalization on finish
@@ -35,7 +35,8 @@ const NORMALIZABLE_SHAPES = [
     'browserWindow', 'mobilePhone', 'ghostButton', 'inputField',
     'table',
     // 3D shapes need normalization too
-    'isometricCube', 'solidBlock', 'perspectiveBlock', 'openBox'
+    'isometricCube', 'solidBlock', 'perspectiveBlock', 'openBox',
+    'codeBlock'
 ];
 
 // Tools that stay active after drawing (don't switch to selection)
@@ -148,6 +149,20 @@ export function drawOnDown(
         newElement.tableAltRowColor = '';
         newElement.tableSortCol = -1;
         newElement.tableSortDir = 'asc';
+    }
+
+    // Apply specific defaults for Code Block
+    if (actualType === 'codeBlock') {
+        newElement.backgroundColor = '#1e293b';
+        newElement.fillStyle = 'solid';
+        newElement.strokeColor = '#334155';
+        newElement.textColor = '#e2e8f0';
+        newElement.fontFamily = 'code';
+        newElement.fontSize = 14;
+        newElement.textAlign = 'left';
+        newElement.codeShowLineNumbers = true;
+        newElement.codeStartLineNumber = 1;
+        newElement.borderRadius = 4;
     }
 
     addElement(newElement);

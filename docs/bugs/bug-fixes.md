@@ -2,6 +2,18 @@
 
 ## 2026-02-10
 
+### 24. Code Block shape not selectable / double-click to edit not working
+
+**Files modified:** `src/utils/hit-testing.ts`, `src/utils/tool-handlers/text-editing-handler.ts`
+
+**Observation:** After implementing the codeBlock shape, it rendered correctly on canvas but could not be selected (clicked) or edited (double-clicked). The element appeared to be non-interactive.
+
+**Root cause:** The `hitTestElement()` function in `hit-testing.ts` uses a large type-check list for bounding-box hit testing. The new `codeBlock` type was not included in this list, so `hitTestElement()` returned `false` for all click/selection attempts. Similarly, the `shapeTypes` array in `text-editing-handler.ts` was missing `codeBlock`, preventing double-click text editing.
+
+**Resolution:** Added `el.type === 'codeBlock'` to the bounding-box hit-test check in `hit-testing.ts` and added `'codeBlock'` to the `shapeTypes` array in `text-editing-handler.ts`. Also added special handling so codeBlock edits the `text` property (like text elements) rather than `containerText` (like most shapes).
+
+---
+
 ### 23. Multi-select property panel shows shape-specific properties (e.g., table Row Color)
 
 **File modified:** `src/components/property-panel.tsx`

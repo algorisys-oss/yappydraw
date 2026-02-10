@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Code Block Shape: End-to-End Shape Implementation (2026-02-10)
+
+### Complete Shape Creation Pipeline
+Adding a new shape type requires coordinated changes across 12+ files. The full pipeline: ElementType union (types.ts) → Renderer class (shapes/renderers/) → Registry (register-shapes.ts) → Toolbar (technical-tool-group.tsx) → Store type (app-store.ts) → Draw handler defaults (draw-handler.ts) → Property panel (properties.ts) → API (api.ts) → Hit testing (hit-testing.ts) → Text editing (text-editing-handler.ts) → Migration (migration.ts). Missing any one file causes subtle failures (e.g., missing hit-testing entry means the element can't be clicked at all).
+
+### Hit-Testing is the Silent Killer
+The most critical and easy-to-miss step is adding the new type to the bounding-box hit-test list in `hit-testing.ts`. Without this, `hitTestElement()` returns false for the shape, making it unselectable, uneditable, and effectively invisible to user interaction — even though it renders correctly on canvas. Always add new shape types to the hit-test check.
+
+### Animation params vs Element Properties
+For animation-specific configuration (e.g., highlight speed per line), store settings in the animation's `params` object rather than on the element itself. This keeps animation config with the animation (in the animation panel UI) and avoids polluting the element type with transient values. Pattern: `config.params?.msPerLine` in the preset function, with default params set in `addPreset()`.
+
+### Auto-Scrolling for Large Content in Fixed-Size Elements
+When animating content that exceeds the element's visible area (e.g., highlighting line 50 of code in a 10-line-tall block), use a scroll offset property (`codeScrollOffset`) that the renderer applies to shift content vertically. The clip region (from `ctx.clip()`) naturally hides overflow. Calculate visible line count from element height and line height, then update scroll offset when the active line would be off-screen.
+
+**Location**: `src/shapes/renderers/code-block-renderer.ts`, `src/utils/animation/element-animator.ts`, `src/utils/hit-testing.ts`
+
 ## Start Hidden for Animation Build Steps (2026-02-10)
 
 ### Use smart defaults with explicit override for presentation behaviors

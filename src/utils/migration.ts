@@ -118,6 +118,12 @@ export const normalizeElement = (el: Partial<DrawingElement> & { id: string; typ
         ...(el.flowColor !== undefined && { flowColor: el.flowColor }),
         ...(el.flowDensity !== undefined && { flowDensity: el.flowDensity }),
         ...(el.isMotionPath !== undefined && { isMotionPath: el.isMotionPath }),
+
+        // Code Block
+        ...(el.codeShowLineNumbers !== undefined && { codeShowLineNumbers: el.codeShowLineNumbers }),
+        ...(el.codeStartLineNumber !== undefined && { codeStartLineNumber: el.codeStartLineNumber }),
+        ...(el.codeHighlightLine !== undefined && { codeHighlightLine: el.codeHighlightLine }),
+        ...(el.codeScrollOffset !== undefined && { codeScrollOffset: el.codeScrollOffset }),
     } as DrawingElement;
 };
 

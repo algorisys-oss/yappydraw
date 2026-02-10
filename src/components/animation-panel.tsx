@@ -42,6 +42,11 @@ const TABLE_PRESETS = [
     'tableCellsAssemble', 'tableLightningSplit'
 ];
 
+// Code block animations
+const CODEBLOCK_PRESETS = [
+    'typewriter', 'lineByLine', 'codeLineHighlight'
+];
+
 // Get applicable presets based on element type
 const getPresetsForType = (type: string | undefined): string[] => {
     if (!type) return COMMON_PRESETS;
@@ -67,6 +72,11 @@ const getPresetsForType = (type: string | undefined): string[] => {
     // Add table presets for table elements
     if (type === 'table') {
         presets.push(...TABLE_PRESETS);
+    }
+
+    // Add code block presets
+    if (type === 'codeBlock') {
+        presets.push(...CODEBLOCK_PRESETS);
     }
 
     return presets;
@@ -189,7 +199,9 @@ export const AnimationPanel: Component = () => {
             delay: 0,
             easing: 'easeOutQuad',
             trigger: el.animations?.length ? 'after-prev' : 'on-load',
-            params: name === 'revolve' ? { radius: 50 } : undefined
+            params: name === 'revolve' ? { radius: 50 }
+                : name === 'codeLineHighlight' ? { msPerLine: 800 }
+                : undefined
         };
 
         const currentAnims = el.animations || [];
@@ -1147,6 +1159,25 @@ const AnimationItem: Component<{
                                 value={(props.animation as any).params?.radius ?? 50}
                                 onInput={(e) => {
                                     const params = { ...(props.animation as any).params, radius: Number(e.currentTarget.value) };
+                                    props.onUpdate({ params });
+                                }}
+                                style={{ 'width': '60px', 'font-size': '11px', 'padding': '2px 4px' }}
+                            />
+                        </div>
+                    </Show>
+
+                    {/* Code Line Highlight speed */}
+                    <Show when={props.animation.type === 'preset' && (props.animation as PresetAnimation).name === 'codeLineHighlight'}>
+                        <div style={{ 'display': 'flex', 'align-items': 'center', 'justify-content': 'space-between' }}>
+                            <label style={{ 'font-size': '11px', 'opacity': 0.7 }}>Speed (ms/line)</label>
+                            <input
+                                type="number"
+                                step="100"
+                                min="100"
+                                max="5000"
+                                value={(props.animation as any).params?.msPerLine ?? 800}
+                                onInput={(e) => {
+                                    const params = { ...(props.animation as any).params, msPerLine: Number(e.currentTarget.value) };
                                     props.onUpdate({ params });
                                 }}
                                 style={{ 'width': '60px', 'font-size': '11px', 'padding': '2px 4px' }}

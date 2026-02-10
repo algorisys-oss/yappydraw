@@ -82,7 +82,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 // Calculate Center based on Editing Property
                 let centerX = (elX + elW / 2) * scale + panX;
                 let centerY = (elY + elH / 2) * scale + panY;
-                let textAlign = 'center';
+                let textAlign = el.textAlign || 'center';
                 let fontSizeVal = el.fontSize || 28;
                 let textareaWidth = elW * scale;
 

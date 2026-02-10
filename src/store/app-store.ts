@@ -63,7 +63,7 @@ interface AppState {
     canvasTexture: 'none' | 'dots' | 'grid' | 'graph' | 'paper';
     isPreviewing: boolean;
     isRecording: boolean;
-    selectedTechnicalType: 'dfdProcess' | 'dfdDataStore' | 'isometricCube' | 'cylinder' | 'stateStart' | 'stateEnd' | 'stateSync' | 'activationBar' | 'externalEntity';
+    selectedTechnicalType: 'dfdProcess' | 'dfdDataStore' | 'isometricCube' | 'cylinder' | 'stateStart' | 'stateEnd' | 'stateSync' | 'activationBar' | 'externalEntity' | 'codeBlock';
     // State Morphing
     states: DisplayState[];
     activeStateId?: string;

@@ -3,7 +3,7 @@ import { Portal } from "solid-js/web";
 import { store, setSelectedTool, setSelectedTechnicalType, setStore, setToolLocked } from "../store/app-store";
 import type { ElementType } from "../types";
 import {
-    Box, Database, ChevronDown, Binary, HardDrive, Circle, CircleDot, Minus, GripVertical, Layers, Cuboid, Package, PackageOpen
+    Box, Database, ChevronDown, Binary, HardDrive, Circle, CircleDot, Minus, GripVertical, Layers, Cuboid, Package, PackageOpen, Code
 } from "lucide-solid";
 import "./pen-tool-group.css"; // Reuse the same CSS
 
@@ -20,6 +20,7 @@ const technicalTools: { type: ElementType; icon: Component<{ size?: number; colo
     { type: 'stateSync', icon: Minus, label: 'Sync Bar' },
     { type: 'activationBar', icon: GripVertical, label: 'Activation Bar' },
     { type: 'externalEntity', icon: Layers, label: 'External Entity' },
+    { type: 'codeBlock', icon: Code, label: 'Code Block' },
 ];
 
 const TechnicalToolGroup: Component = () => {

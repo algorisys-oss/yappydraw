@@ -107,7 +107,8 @@ export {
     tableCountUp,
     tableAccordion,
     tableCellsAssemble,
-    tableLightningSplit
+    tableLightningSplit,
+    codeLineHighlight
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';
