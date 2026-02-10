@@ -1097,7 +1097,7 @@ function handle3DViewAngle(
     // Vertical drag → depth (drag down = more depth, drag up = less)
     const depthSensitivity = 1; // screen pixels per depth unit
     const depthDelta = dy / depthSensitivity;
-    let newDepth = pState.initial3DDepth + depthDelta;
+    let newDepth = (pState.initial3DDepth ?? 0) + depthDelta;
     newDepth = Math.max(0, Math.min(300, newDepth));
 
     // Snap to 5-unit increments if Shift is held
