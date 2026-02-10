@@ -616,8 +616,11 @@ export function selectionOnMove(
             if (dragDist < 3 / store.viewState.scale) return;
 
             // Alt+drag on 3D shapes: change viewAngle instead of moving
+            // Once 3D mode is entered, stay in it for the entire drag (prevents
+            // accidental panning if Alt key state flickers between move events)
             const is3DShape = ['solidBlock', 'perspectiveBlock', 'openBox', 'cylinder', 'isometricCube'].includes(el.type);
-            if (e.altKey && is3DShape && store.selection.length === 1) {
+            const already3DMode = pState.initial3DViewAngle !== undefined;
+            if ((e.altKey || already3DMode) && is3DShape && store.selection.length === 1) {
                 handle3DViewAngle(e, x, y, id, el, pState, helpers);
                 return;
             }
