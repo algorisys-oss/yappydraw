@@ -133,6 +133,7 @@ export const normalizeElement = (el: Partial<DrawingElement> & { id: string; typ
         ...(el.dsCapacity !== undefined && { dsCapacity: el.dsCapacity }),
         ...(el.dsAnimProgress !== undefined && { dsAnimProgress: el.dsAnimProgress }),
         ...(el.dsAnimStyle !== undefined && { dsAnimStyle: el.dsAnimStyle }),
+        ...(el.dsPersistChanges !== undefined && { dsPersistChanges: el.dsPersistChanges }),
     } as DrawingElement;
 };
 

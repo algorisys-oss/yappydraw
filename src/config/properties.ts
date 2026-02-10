@@ -1234,6 +1234,14 @@ export const properties: PropertyConfig[] = [
         defaultValue: 5,
     },
     {
+        key: 'dsPersistChanges',
+        label: 'Keep Changes After Presentation',
+        type: 'toggle',
+        group: 'dimensions',
+        applicableTo: ['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'],
+        defaultValue: false,
+    },
+    {
         key: 'taper',
         label: 'Taper/Scale',
         type: 'slider',

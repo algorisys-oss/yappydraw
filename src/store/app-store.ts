@@ -2067,6 +2067,10 @@ export const zoomToFitSlide = () => {
     });
 };
 
+// Snapshot of DS element text for auto-reset on presentation exit
+const dsTextSnapshots = new Map<string, string>();
+const DS_TYPES_SNAP = ['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'];
+
 export const togglePresentationMode = async (visible?: boolean, fromSlide?: number) => {
     const isPresentation = store.appMode === 'presentation';
     const newState = visible ?? !isPresentation;
@@ -2083,6 +2087,14 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
 
         if (newState) {
             setStore('selection', []); // Clear selection
+
+            // Snapshot DS element text for auto-reset on exit
+            dsTextSnapshots.clear();
+            for (const el of store.elements) {
+                if (DS_TYPES_SNAP.includes(el.type)) {
+                    dsTextSnapshots.set(el.id, el.text || '');
+                }
+            }
 
             // Hide reveal elements for closed openBox shapes
             hideOpenBoxRevealElements();
@@ -2124,6 +2136,15 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
             slideBuildManager.restoreAll();
             resetOpenBoxElements();
             setStore('activeDsOpsElementId', null);
+
+            // Restore DS element text unless dsPersistChanges is enabled
+            for (const [id, originalText] of dsTextSnapshots) {
+                const el = store.elements.find(e => e.id === id);
+                if (el && !el.dsPersistChanges) {
+                    updateElement(id, { text: originalText } as any, false);
+                }
+            }
+            dsTextSnapshots.clear();
         }
     });
 

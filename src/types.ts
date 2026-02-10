@@ -237,6 +237,7 @@ export interface DrawingElement {
     dsCapacity?: number;           // Max visible cells / buckets
     dsAnimProgress?: number;       // Animation progress 0-100
     dsAnimStyle?: string;          // Active animation type name
+    dsPersistChanges?: boolean;    // Keep CRUD changes after presentation (default false = reset)
     skewX?: number; // -1 to 1 (X offset of back face)
     skewY?: number; // -1 to 1 (Y offset of back face)
     frontTaper?: number; // 0-1 (Scaling of front face)
