@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Data Structure Shapes: Multi-Type Shared Renderer (2026-02-10)
+
+### Shared Renderer Pattern for Related Types
+When multiple shape types share similar rendering logic (e.g., dsArray, dsStack, dsQueue, dsLinkedList, dsBinaryTree, dsHashTable), a single renderer class with type-based dispatch is cleaner than 6 separate renderers. Use `switch(el.type)` in `renderCommon()` to delegate to private methods. This follows the pattern of SketchnoteRenderer (19 types), CloudInfraRenderer (8 types), etc.
+
+### Comma-Separated Text as Structured Data
+Using `el.text` with comma-separated values as the data source for structured shapes lets you reuse all existing text editing infrastructure (double-click, text-editing-handler, property panel textarea). The renderer parses the text into values. Trade-off: less structured than a dedicated array property, but much simpler to implement and the user experience is intuitive.
+
+### Animation Progress Pattern for Multi-Item Shapes
+For shapes with multiple items (cells, nodes, buckets), use a `<prefix>AnimProgress` (0-100) + `<prefix>AnimStyle` pattern. The animation engine animates the numeric progress; the renderer interprets progress + style to determine per-item visibility/highlighting. This keeps animation logic in the renderer (where it has access to layout) and animation timing in the engine.
+
 ## Code Block Shape: End-to-End Shape Implementation (2026-02-10)
 
 ### Complete Shape Creation Pipeline

@@ -80,7 +80,7 @@ const shapeProperties: QuickPropertyDef[] = [
     {
         key: 'fontSize', controlType: 'mini-slider', label: 'Font Size',
         min: 8, max: 72, step: 1,
-        applicableTo: ['codeBlock']
+        applicableTo: ['codeBlock', 'dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable']
     },
     {
         key: 'fontFamily', controlType: 'icon-select', label: 'Font',

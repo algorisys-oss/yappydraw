@@ -124,6 +124,15 @@ export const normalizeElement = (el: Partial<DrawingElement> & { id: string; typ
         ...(el.codeStartLineNumber !== undefined && { codeStartLineNumber: el.codeStartLineNumber }),
         ...(el.codeHighlightLine !== undefined && { codeHighlightLine: el.codeHighlightLine }),
         ...(el.codeScrollOffset !== undefined && { codeScrollOffset: el.codeScrollOffset }),
+        // Data Structure
+        ...(el.dsShowIndices !== undefined && { dsShowIndices: el.dsShowIndices }),
+        ...(el.dsDirection !== undefined && { dsDirection: el.dsDirection }),
+        ...(el.dsItemColor !== undefined && { dsItemColor: el.dsItemColor }),
+        ...(el.dsHighlightIndex !== undefined && { dsHighlightIndex: el.dsHighlightIndex }),
+        ...(el.dsPointerIndex !== undefined && { dsPointerIndex: el.dsPointerIndex }),
+        ...(el.dsCapacity !== undefined && { dsCapacity: el.dsCapacity }),
+        ...(el.dsAnimProgress !== undefined && { dsAnimProgress: el.dsAnimProgress }),
+        ...(el.dsAnimStyle !== undefined && { dsAnimStyle: el.dsAnimStyle }),
     } as DrawingElement;
 };
 

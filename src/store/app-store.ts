@@ -75,6 +75,7 @@ interface AppState {
     showExportDialog: boolean;
     showUtilityToolbar: boolean;
     showCanvasToolbar: boolean;
+    selectedDsType: 'dsArray' | 'dsStack' | 'dsQueue' | 'dsLinkedList' | 'dsBinaryTree' | 'dsHashTable';
     selectedUmlType: 'umlClass' | 'umlInterface' | 'umlActor' | 'umlUseCase' | 'umlNote' | 'umlPackage' | 'umlComponent' | 'umlState' | 'umlLifeline' | 'umlFragment' | 'umlSignalSend' | 'umlSignalReceive' | 'umlProvidedInterface' | 'umlRequiredInterface';
 
     // Tool-specific styles persistence
@@ -202,6 +203,7 @@ const initialState: AppState = {
     layerGroupingModeEnabled: false,
     maxLayers: 20,
     selectedTechnicalType: 'dfdProcess',
+    selectedDsType: 'dsArray',
     states: [],
     showStatePanel: false,
     showSlideNavigator: true,
@@ -2134,6 +2136,10 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
 
 export const setSelectedTechnicalType = (type: AppState['selectedTechnicalType']) => {
     setStore('selectedTechnicalType', type);
+};
+
+export const setSelectedDsType = (type: AppState['selectedDsType']) => {
+    setStore('selectedDsType', type);
 };
 
 export const setSelectedUmlType = (type: AppState['selectedUmlType']) => {

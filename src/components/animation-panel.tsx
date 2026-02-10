@@ -47,6 +47,10 @@ const CODEBLOCK_PRESETS = [
     'typewriter', 'lineByLine', 'codeLineHighlight'
 ];
 
+const DS_PRESETS = [
+    'dsItemReveal', 'dsHighlightSweep', 'dsPointerWalk'
+];
+
 // Get applicable presets based on element type
 const getPresetsForType = (type: string | undefined): string[] => {
     if (!type) return COMMON_PRESETS;
@@ -77,6 +81,11 @@ const getPresetsForType = (type: string | undefined): string[] => {
     // Add code block presets
     if (type === 'codeBlock') {
         presets.push(...CODEBLOCK_PRESETS);
+    }
+
+    // Add data structure presets
+    if (['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'].includes(type)) {
+        presets.push(...DS_PRESETS);
     }
 
     return presets;

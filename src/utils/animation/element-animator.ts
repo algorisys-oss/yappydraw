@@ -2806,6 +2806,14 @@ export function playEntranceAnimation(elementId: string, options: { isPreview?: 
         case 'tableCellsAssemble': return tableCellsAssemble(elementId, duration, config);
         case 'tableLightningSplit': return tableLightningSplit(elementId, duration, config);
 
+        // Code Block animations
+        case 'codeLineHighlight': return codeLineHighlight(elementId, duration, config);
+
+        // Data Structure animations
+        case 'dsItemReveal': return dsItemReveal(elementId, duration, config);
+        case 'dsHighlightSweep': return dsHighlightSweep(elementId, duration, config);
+        case 'dsPointerWalk': return dsPointerWalk(elementId, duration, config);
+
         default:
             return '';
     }
@@ -4877,4 +4885,95 @@ export function codeLineHighlight(elementId: string, _duration: number = 0, conf
 
     animationEngine.start(animId);
     return animId;
+}
+
+// ─── Data Structure Animation Presets ────────────────────────────────
+
+const DS_TYPES_ANIM = ['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'];
+
+function getDsItemCount(element: any): number {
+    if (!element.text) return 0;
+    if (element.type === 'dsHashTable') return element.dsCapacity || 5;
+    return element.text.split(',').map((v: string) => v.trim()).filter((v: string) => v.length > 0).length;
+}
+
+/**
+ * dsItemReveal: Items appear one by one using dsAnimProgress/dsAnimStyle
+ */
+export function dsItemReveal(elementId: string, _duration: number = 2000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element || !DS_TYPES_ANIM.includes(element.type)) return '';
+
+    const itemCount = getDsItemCount(element);
+    const actualDuration = Math.max(1000, itemCount * 400);
+
+    updateElement(elementId, { dsAnimProgress: 0, dsAnimStyle: 'itemReveal' } as any, false);
+
+    return animateElement(elementId, { dsAnimProgress: 100 } as any, {
+        duration: actualDuration,
+        easing: config.easing || 'easeOutQuad' as any,
+        delay: config.delay,
+        onStart: config.onStart,
+        onComplete: () => {
+            updateElement(elementId, { dsAnimProgress: undefined, dsAnimStyle: undefined } as any, false);
+            config.onComplete?.();
+        },
+        loop: config.loop,
+        loopCount: config.loopCount,
+        alternate: config.alternate,
+    });
+}
+
+/**
+ * dsHighlightSweep: Highlight walks through items sequentially
+ */
+export function dsHighlightSweep(elementId: string, _duration: number = 2000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element || !DS_TYPES_ANIM.includes(element.type)) return '';
+
+    const itemCount = getDsItemCount(element);
+    const actualDuration = Math.max(1000, itemCount * 600);
+
+    updateElement(elementId, { dsAnimProgress: 0, dsAnimStyle: 'highlightSweep' } as any, false);
+
+    return animateElement(elementId, { dsAnimProgress: 100 } as any, {
+        duration: actualDuration,
+        easing: 'linear' as any,
+        delay: config.delay,
+        onStart: config.onStart,
+        onComplete: () => {
+            updateElement(elementId, { dsAnimProgress: undefined, dsAnimStyle: undefined, dsHighlightIndex: -1 } as any, false);
+            config.onComplete?.();
+        },
+        loop: config.loop,
+        loopCount: config.loopCount,
+        alternate: config.alternate,
+    });
+}
+
+/**
+ * dsPointerWalk: Animated pointer moves through the structure
+ */
+export function dsPointerWalk(elementId: string, _duration: number = 2000, config: ElementAnimationConfig = {}): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element || !DS_TYPES_ANIM.includes(element.type)) return '';
+
+    const itemCount = getDsItemCount(element);
+    const actualDuration = Math.max(1000, itemCount * 500);
+
+    updateElement(elementId, { dsAnimProgress: 0, dsAnimStyle: 'pointerWalk' } as any, false);
+
+    return animateElement(elementId, { dsAnimProgress: 100 } as any, {
+        duration: actualDuration,
+        easing: 'linear' as any,
+        delay: config.delay,
+        onStart: config.onStart,
+        onComplete: () => {
+            updateElement(elementId, { dsAnimProgress: undefined, dsAnimStyle: undefined, dsPointerIndex: -1 } as any, false);
+            config.onComplete?.();
+        },
+        loop: config.loop,
+        loopCount: config.loopCount,
+        alternate: config.alternate,
+    });
 }

@@ -108,7 +108,10 @@ export {
     tableAccordion,
     tableCellsAssemble,
     tableLightningSplit,
-    codeLineHighlight
+    codeLineHighlight,
+    dsItemReveal,
+    dsHighlightSweep,
+    dsPointerWalk
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';

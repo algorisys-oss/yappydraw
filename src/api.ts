@@ -97,6 +97,16 @@ interface ElementOptions {
     codeHighlightLine?: number;
     codeScrollOffset?: number;
 
+    // Data Structure
+    dsShowIndices?: boolean;
+    dsDirection?: 'horizontal' | 'vertical';
+    dsItemColor?: string;
+    dsHighlightIndex?: number;
+    dsPointerIndex?: number;
+    dsCapacity?: number;
+    dsAnimProgress?: number;
+    dsAnimStyle?: string;
+
     // Advanced Styling
     fillDensity?: number;
     shadowEnabled?: boolean;
@@ -954,6 +964,69 @@ export const YappyAPI = {
         const el = this.getElement(codeBlockId);
         if (!el || el.type !== 'codeBlock' || !el.text) return 0;
         return el.text.split('\n').length;
+    },
+
+    // --- Data Structure API ---
+
+    createDsArray(x: number, y: number, width: number, height: number, values?: string[], options?: ElementOptions): string {
+        return this.createElement('dsArray', x, y, width, height, {
+            text: values ? values.join(', ') : '1, 2, 3, 4, 5',
+            dsShowIndices: true,
+            dsDirection: 'horizontal',
+            ...options,
+        });
+    },
+
+    createDsStack(x: number, y: number, width: number, height: number, values?: string[], options?: ElementOptions): string {
+        return this.createElement('dsStack', x, y, width, height, {
+            text: values ? values.join(', ') : 'A, B, C',
+            dsDirection: 'vertical',
+            ...options,
+        });
+    },
+
+    createDsQueue(x: number, y: number, width: number, height: number, values?: string[], options?: ElementOptions): string {
+        return this.createElement('dsQueue', x, y, width, height, {
+            text: values ? values.join(', ') : 'first, second, third',
+            dsDirection: 'horizontal',
+            ...options,
+        });
+    },
+
+    createDsLinkedList(x: number, y: number, width: number, height: number, values?: string[], options?: ElementOptions): string {
+        return this.createElement('dsLinkedList', x, y, width, height, {
+            text: values ? values.join(', ') : 'A, B, C, D',
+            dsDirection: 'horizontal',
+            ...options,
+        });
+    },
+
+    createDsBinaryTree(x: number, y: number, width: number, height: number, values?: string[], options?: ElementOptions): string {
+        return this.createElement('dsBinaryTree', x, y, width, height, {
+            text: values ? values.join(', ') : '50, 30, 70, 20, 40, _, 80',
+            ...options,
+        });
+    },
+
+    createDsHashTable(x: number, y: number, width: number, height: number, entries?: string[], options?: ElementOptions): string {
+        return this.createElement('dsHashTable', x, y, width, height, {
+            text: entries ? entries.join(', ') : 'name:Alice, age:30, id:42',
+            dsShowIndices: true,
+            dsCapacity: options?.dsCapacity ?? 5,
+            ...options,
+        });
+    },
+
+    getDsValues(dsId: string): string[] | null {
+        const el = this.getElement(dsId);
+        if (!el || !el.text) return null;
+        return el.text.split(',').map((v: string) => v.trim()).filter((v: string) => v.length > 0);
+    },
+
+    setDsValues(dsId: string, values: string[]): void {
+        const el = this.getElement(dsId);
+        if (!el) return;
+        updateElement(dsId, { text: values.join(', ') }, true);
     },
 
     // --- Actions & Helpers ---

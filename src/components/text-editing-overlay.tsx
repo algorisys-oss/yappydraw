@@ -174,7 +174,8 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                             'justify-content': 'center',
                             'box-sizing': 'border-box',
                             border: '1px dashed #007acc',
-                            background: isTableCell ? 'rgba(255,255,255,0.95)' : 'transparent',
+                            background: isTableCell ? 'rgba(255,255,255,0.95)'
+                                : (el.type?.startsWith('ds') ? 'rgba(255,255,255,0.9)' : 'transparent'),
                         }}
                     >
                         <textarea
