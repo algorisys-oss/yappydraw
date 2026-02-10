@@ -3875,6 +3875,64 @@ export function boxLidClose(
 }
 
 /**
+ * Open and close a 3D box lid in a continuous cycle.
+ * Opens the lid with a natural overshoot, then closes it smoothly.
+ * Supports looping for continuous open/close animation.
+ *
+ * @param elementId - The openBox element
+ * @param duration - Duration for one full open+close cycle in ms
+ * @param config - Animation configuration (supports loop, loopCount)
+ *
+ * @example
+ * boxLidOpenClose('box-1', 2000, { loop: true });
+ */
+export function boxLidOpenClose(
+    elementId: string,
+    duration: number = 2000,
+    config: ElementAnimationConfig = {}
+): string {
+    const element = store.elements.find(el => el.id === elementId);
+    if (!element) return '';
+
+    if (element.type !== 'openBox') {
+        console.warn('boxLidOpenClose: Works only with openBox elements');
+        return '';
+    }
+
+    const isInfinite = config.loop && (config.loopCount === undefined || config.loopCount === Infinity);
+
+    const doCycle = (isFirst: boolean): string => {
+        // Phase 1: Open the lid (60% of duration)
+        return animateElement(elementId, {
+            openAmount: 90
+        }, {
+            duration: duration * 0.5,
+            easing: 'easeOutCubic',
+            delay: isFirst ? config.delay : 0,
+            onStart: isFirst ? config.onStart : undefined,
+            onComplete: () => {
+                // Phase 2: Brief pause at open position, then close (40% of duration)
+                animateElement(elementId, {
+                    openAmount: 0
+                }, {
+                    duration: duration * 0.5,
+                    easing: 'easeInOutCubic',
+                    onComplete: () => {
+                        if (isInfinite) {
+                            doCycle(false);
+                        } else {
+                            config.onComplete?.();
+                        }
+                    }
+                });
+            }
+        });
+    };
+
+    return doCycle(true);
+}
+
+/**
  * Composite box open animation for grouped elements
  * Animates a box group where:
  * - First element is the box body

@@ -81,6 +81,7 @@ export {
     boxRotateReveal,
     boxLidOpen,
     boxLidClose,
+    boxLidOpenClose,
     boxOpenReveal,
     boxExplode,
     boxCollapse,

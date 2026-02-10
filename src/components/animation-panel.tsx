@@ -26,7 +26,7 @@ const KINETIC_PRESETS = [
 
 // 3D box animations (for openBox only)
 const OPENBOX_PRESETS = [
-    'boxLidOpen', 'boxLidClose'
+    'boxLidOpen', 'boxLidClose', 'boxLidOpenClose'
 ];
 
 // 3D shape animations (for 3D shapes: solidBlock, perspectiveBlock, isometricCube, openBox, cylinder)
