@@ -107,16 +107,20 @@ function bstInsert(values: string[], val: string): { newValues: string[]; insert
 }
 
 /**
- * BST Remove: find value in heap array, replace with '_'.
- * For simplicity (teaching tool), does leaf-replacement only.
- * Trims trailing underscores.
+ * BST Remove: proper deletion with in-order successor replacement.
+ * Handles leaf, one-child, and two-child cases correctly to avoid orphan nodes.
+ *
+ * Algorithm:
+ *   Leaf → set to '_'
+ *   One child → move child subtree up to replace deleted node
+ *   Two children → swap with in-order successor (smallest in right subtree), then delete successor
  */
 function bstRemove(values: string[], val: string): { newValues: string[]; removeIndex: number } {
     const result = [...values];
     const idx = result.findIndex(v => v === val);
     if (idx === -1) return { newValues: result, removeIndex: -1 };
 
-    result[idx] = '_';
+    bstDeleteAt(result, idx);
 
     // Trim trailing underscores
     while (result.length > 0 && result[result.length - 1] === '_') {
@@ -124,6 +128,97 @@ function bstRemove(values: string[], val: string): { newValues: string[]; remove
     }
 
     return { newValues: result, removeIndex: idx };
+}
+
+/** Check if a node exists at index i in the heap array */
+function nodeAt(values: string[], i: number): boolean {
+    return i < values.length && values[i] !== undefined && values[i] !== '_';
+}
+
+/** Delete node at idx, handling all three BST cases */
+function bstDeleteAt(values: string[], idx: number): void {
+    const left = 2 * idx + 1;
+    const right = 2 * idx + 2;
+    const hasLeft = nodeAt(values, left);
+    const hasRight = nodeAt(values, right);
+
+    if (!hasLeft && !hasRight) {
+        // Case 1: Leaf — just remove
+        values[idx] = '_';
+        return;
+    }
+
+    if (hasLeft && hasRight) {
+        // Case 3: Two children — find in-order successor (leftmost in right subtree)
+        let succ = right;
+        while (nodeAt(values, 2 * succ + 1)) {
+            succ = 2 * succ + 1;
+        }
+        // Replace current value with successor, then delete successor
+        values[idx] = values[succ];
+        bstDeleteAt(values, succ);
+        return;
+    }
+
+    // Case 2: One child — move child subtree up to replace this node
+    const child = hasLeft ? left : right;
+    moveSubtreeUp(values, child, idx);
+}
+
+/**
+ * Move entire subtree rooted at `from` to position `to` in the heap array.
+ * Collects all nodes with relative positions, clears source, places at target.
+ */
+function moveSubtreeUp(values: string[], from: number, to: number): void {
+    // Collect all nodes in source subtree with their relative positions
+    const subtree: Map<number, string> = new Map();
+    collectRelative(values, from, 0, subtree);
+
+    // Clear the source subtree
+    clearSubtree(values, from);
+    // Clear the target node being replaced
+    values[to] = '_';
+
+    // Place collected nodes at target root using relative positions
+    for (const [relIdx, val] of subtree) {
+        const absIdx = relToAbs(to, relIdx);
+        while (values.length <= absIdx) values.push('_');
+        values[absIdx] = val;
+    }
+}
+
+/** Collect subtree nodes with relative indices (0=root, 1=left, 2=right, ...) */
+function collectRelative(values: string[], absRoot: number, relIdx: number, result: Map<number, string>): void {
+    if (!nodeAt(values, absRoot)) return;
+    result.set(relIdx, values[absRoot]);
+    collectRelative(values, 2 * absRoot + 1, 2 * relIdx + 1, result);
+    collectRelative(values, 2 * absRoot + 2, 2 * relIdx + 2, result);
+}
+
+/** Clear all nodes in subtree rooted at root */
+function clearSubtree(values: string[], root: number): void {
+    if (root >= values.length || values[root] === '_' || values[root] === undefined) return;
+    values[root] = '_';
+    clearSubtree(values, 2 * root + 1);
+    clearSubtree(values, 2 * root + 2);
+}
+
+/** Convert relative tree index (0=root of subtree) to absolute heap index when tree is rooted at absRoot */
+function relToAbs(absRoot: number, relIdx: number): number {
+    if (relIdx === 0) return absRoot;
+    // Trace path from relIdx to root: build sequence of left/right turns
+    const path: boolean[] = []; // true = right child, false = left child
+    let r = relIdx;
+    while (r > 0) {
+        path.push(r % 2 === 0); // even index = right child
+        r = Math.floor((r - 1) / 2);
+    }
+    // Replay path from absRoot
+    let current = absRoot;
+    for (let i = path.length - 1; i >= 0; i--) {
+        current = path[i] ? 2 * current + 2 : 2 * current + 1;
+    }
+    return current;
 }
 
 // ─── Hash Table Algorithms ──────────────────────────────────────────
