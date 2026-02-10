@@ -11,6 +11,7 @@ import { slideTransitionManager } from "../utils/animation/slide-transition-mana
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
 import { generateId } from "../utils/id-generator"; // New Import
 import { refreshBoundLine } from "../utils/binding-logic";
+import { abortDsAlgorithm } from "../utils/ds-operations";
 
 interface AppState {
     // Current Active Slide properties (for performance and compatibility)
@@ -2135,6 +2136,7 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
             // Exiting presentation mode - restore hidden elements and reset openBox
             slideBuildManager.restoreAll();
             resetOpenBoxElements();
+            abortDsAlgorithm();
             setStore('activeDsOpsElementId', null);
 
             // Restore DS element text unless dsPersistChanges is enabled

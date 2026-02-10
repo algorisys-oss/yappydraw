@@ -106,6 +106,11 @@ interface ElementOptions {
     dsCapacity?: number;
     dsAnimProgress?: number;
     dsAnimStyle?: string;
+    dsHighlightIndex2?: number;
+    dsHighlightColor?: string;
+    dsHighlightColor2?: string;
+    dsSortedBoundary?: number;
+    dsSortedBoundaryEnd?: number;
 
     // Advanced Styling
     fillDensity?: number;

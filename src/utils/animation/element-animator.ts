@@ -128,6 +128,9 @@ export interface ElementAnimationTarget {
     codeHighlightLine?: number;
     // Data structure animation progress
     dsAnimProgress?: number;
+    dsHighlightIndex2?: number;
+    dsSortedBoundary?: number;
+    dsSortedBoundaryEnd?: number;
     // Color properties
     strokeColor?: string;
     backgroundColor?: string;

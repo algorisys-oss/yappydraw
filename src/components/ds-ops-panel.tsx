@@ -2,18 +2,26 @@
  * DS Operations Panel
  * Floating panel for live CRUD operations on DS shapes during presentation mode.
  * Appears when presenter clicks a DS element, shows type-specific operation buttons.
+ * Includes algorithm buttons (sort/search/traverse) with speed control and stop.
  */
 
 import { type Component, Show, createSignal, createMemo, createEffect, onCleanup, For } from 'solid-js';
 import { store } from '../store/app-store';
 import { setActiveDsOpsElement } from '../store/app-store';
-import { executeDsOperation, getOperationsForType, type DsOperation } from '../utils/ds-operations';
+import {
+    executeDsOperation, executeDsSortSearch, getOperationsForType,
+    abortDsAlgorithm,
+    getDsAnimationSpeed, setDsAnimationSpeed,
+    type DsOperation,
+} from '../utils/ds-operations';
 
 const DsOpsPanel: Component = () => {
     const [inputValue, setInputValue] = createSignal('');
     const [keyValue, setKeyValue] = createSignal('');
     const [indexValue, setIndexValue] = createSignal('');
     const [isAnimating, setIsAnimating] = createSignal(false);
+    const [algoRunning, setAlgoRunning] = createSignal(false);
+    const [animSpeed, setAnimSpeed] = createSignal<'slow' | 'medium' | 'fast'>(getDsAnimationSpeed());
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
     const element = createMemo(() => {
@@ -22,18 +30,22 @@ const DsOpsPanel: Component = () => {
         return store.elements.find(e => e.id === id) ?? null;
     });
 
-    const operations = createMemo(() => {
+    const allOperations = createMemo(() => {
         const el = element();
         if (!el) return [];
         return getOperationsForType(el.type);
     });
 
+    const crudOps = createMemo(() => allOperations().filter(o => !o.isAlgorithm));
+    const algoOps = createMemo(() => allOperations().filter(o => o.isAlgorithm));
+
     const needsKeyInput = createMemo(() => element()?.type === 'dsHashTable');
     const needsIndexInput = createMemo(() => element()?.type === 'dsArray');
 
-    // Auto-hide after 30 seconds of inactivity
+    // Auto-hide after 30 seconds of inactivity (only when not running algo)
     const resetAutoHide = () => {
         if (hideTimer) clearTimeout(hideTimer);
+        if (algoRunning()) return;
         hideTimer = setTimeout(() => {
             setActiveDsOpsElement(null);
         }, 30000);
@@ -59,15 +71,31 @@ const DsOpsPanel: Component = () => {
         const screenY = (el.y + el.height) * scale + panY + 12;
         const panelWidth = 320;
         const clampedX = Math.max(10, Math.min(screenX - panelWidth / 2, window.innerWidth - panelWidth - 10));
-        const clampedY = Math.min(screenY, window.innerHeight - 140);
+        const clampedY = Math.min(screenY, window.innerHeight - 200);
         return { x: clampedX, y: clampedY };
     });
 
     const handleOperation = async (op: DsOperation) => {
         const el = element();
-        if (!el || isAnimating()) return;
+        if (!el || isAnimating() || algoRunning()) return;
 
-        // Validate required inputs
+        if (op.isAlgorithm) {
+            // Validate search value if needed
+            if (op.needsValue && !inputValue().trim()) return;
+
+            setAlgoRunning(true);
+            try {
+                await executeDsSortSearch(el.id, op.action, {
+                    value: inputValue().trim(),
+                });
+            } finally {
+                setAlgoRunning(false);
+                resetAutoHide();
+            }
+            return;
+        }
+
+        // CRUD operation
         if (op.needsValue && !inputValue().trim() && !op.needsKey) return;
         if (op.needsKey && !keyValue().trim()) return;
 
@@ -88,16 +116,29 @@ const DsOpsPanel: Component = () => {
         }
     };
 
+    const handleStop = () => {
+        abortDsAlgorithm();
+        setAlgoRunning(false);
+    };
+
+    const handleSpeedChange = (speed: 'slow' | 'medium' | 'fast') => {
+        setAnimSpeed(speed);
+        setDsAnimationSpeed(speed);
+    };
+
     // Handle Enter key on inputs — trigger first applicable operation
     const handleInputKeyDown = (e: KeyboardEvent) => {
-        e.stopPropagation(); // Don't let Space/Enter advance slides
+        e.stopPropagation();
         if (e.key === 'Escape') {
-            setActiveDsOpsElement(null);
+            if (algoRunning()) {
+                handleStop();
+            } else {
+                setActiveDsOpsElement(null);
+            }
             return;
         }
         if (e.key === 'Enter') {
-            const ops = operations();
-            // Find first operation that the current input state satisfies
+            const ops = crudOps();
             const op = ops.find(o => {
                 if (o.needsValue && !inputValue().trim() && !o.needsKey) return false;
                 if (o.needsKey && !keyValue().trim()) return false;
@@ -111,6 +152,8 @@ const DsOpsPanel: Component = () => {
     const stopPropagation = (e: KeyboardEvent) => {
         e.stopPropagation();
     };
+
+    const speedLabels: Record<string, string> = { slow: '0.5x', medium: '1x', fast: '2x' };
 
     return (
         <Show when={store.appMode === 'presentation' && element()}>
@@ -212,13 +255,13 @@ const DsOpsPanel: Component = () => {
                         </Show>
                     </div>
 
-                    {/* Operation buttons */}
+                    {/* CRUD operation buttons */}
                     <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '4px' }}>
-                        <For each={operations()}>
+                        <For each={crudOps()}>
                             {(op) => (
                                 <button
                                     onClick={() => handleOperation(op)}
-                                    disabled={isAnimating()}
+                                    disabled={isAnimating() || algoRunning()}
                                     title={op.label}
                                     style={{
                                         padding: '4px 10px',
@@ -229,12 +272,12 @@ const DsOpsPanel: Component = () => {
                                         color: op.destructive ? '#dc2626' : '#334155',
                                         'font-size': '12px',
                                         'font-weight': '500',
-                                        cursor: isAnimating() ? 'not-allowed' : 'pointer',
-                                        opacity: isAnimating() ? '0.5' : '1',
+                                        cursor: (isAnimating() || algoRunning()) ? 'not-allowed' : 'pointer',
+                                        opacity: (isAnimating() || algoRunning()) ? '0.5' : '1',
                                         transition: 'all 0.15s',
                                     }}
                                     onMouseEnter={(e) => {
-                                        if (!isAnimating()) {
+                                        if (!isAnimating() && !algoRunning()) {
                                             e.currentTarget.style.background = op.destructive ? '#fee2e2' : '#e2e8f0';
                                         }
                                     }}
@@ -247,6 +290,103 @@ const DsOpsPanel: Component = () => {
                             )}
                         </For>
                     </div>
+
+                    {/* Algorithm section */}
+                    <Show when={algoOps().length > 0}>
+                        {/* Separator */}
+                        <div style={{
+                            height: '1px',
+                            background: '#e2e8f0',
+                            margin: '2px 0',
+                        }} />
+
+                        {/* Speed control + Stop */}
+                        <div style={{
+                            display: 'flex',
+                            'align-items': 'center',
+                            'justify-content': 'space-between',
+                            gap: '6px',
+                        }}>
+                            <div style={{
+                                display: 'flex',
+                                'border-radius': '6px',
+                                border: '1px solid #e2e8f0',
+                                overflow: 'hidden',
+                            }}>
+                                {(['slow', 'medium', 'fast'] as const).map((speed) => (
+                                    <button
+                                        onClick={() => handleSpeedChange(speed)}
+                                        style={{
+                                            padding: '3px 8px',
+                                            border: 'none',
+                                            background: animSpeed() === speed ? '#7c3aed' : '#f8fafc',
+                                            color: animSpeed() === speed ? 'white' : '#64748b',
+                                            'font-size': '11px',
+                                            'font-weight': '500',
+                                            cursor: 'pointer',
+                                            transition: 'all 0.15s',
+                                        }}
+                                    >
+                                        {speedLabels[speed]}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <Show when={algoRunning()}>
+                                <button
+                                    onClick={handleStop}
+                                    style={{
+                                        padding: '3px 12px',
+                                        'border-radius': '6px',
+                                        border: '1px solid #fecaca',
+                                        background: '#dc2626',
+                                        color: 'white',
+                                        'font-size': '11px',
+                                        'font-weight': '600',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.15s',
+                                    }}
+                                >
+                                    Stop
+                                </button>
+                            </Show>
+                        </div>
+
+                        {/* Algorithm buttons */}
+                        <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '4px' }}>
+                            <For each={algoOps()}>
+                                {(op) => (
+                                    <button
+                                        onClick={() => handleOperation(op)}
+                                        disabled={isAnimating() || algoRunning()}
+                                        title={op.label}
+                                        style={{
+                                            padding: '4px 10px',
+                                            'border-radius': '6px',
+                                            border: '1px solid #ddd6fe',
+                                            background: algoRunning() ? '#f5f3ff' : '#ede9fe',
+                                            color: '#7c3aed',
+                                            'font-size': '12px',
+                                            'font-weight': '500',
+                                            cursor: (isAnimating() || algoRunning()) ? 'not-allowed' : 'pointer',
+                                            opacity: (isAnimating() || algoRunning()) ? '0.5' : '1',
+                                            transition: 'all 0.15s',
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            if (!isAnimating() && !algoRunning()) {
+                                                e.currentTarget.style.background = '#ddd6fe';
+                                            }
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.background = algoRunning() ? '#f5f3ff' : '#ede9fe';
+                                        }}
+                                    >
+                                        {op.label}
+                                    </button>
+                                )}
+                            </For>
+                        </div>
+                    </Show>
                 </div>
             </div>
         </Show>

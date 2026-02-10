@@ -32,6 +32,23 @@ Using `el.text` with comma-separated values as the data source for structured sh
 ### Animation Progress Pattern for Multi-Item Shapes
 For shapes with multiple items (cells, nodes, buckets), use a `<prefix>AnimProgress` (0-100) + `<prefix>AnimStyle` pattern. The animation engine animates the numeric progress; the renderer interprets progress + style to determine per-item visibility/highlighting. This keeps animation logic in the renderer (where it has access to layout) and animation timing in the engine.
 
+## Sort/Search Algorithm Animations on DS Shapes (2026-02-10)
+
+### Dual-Highlight State Machine for Algorithm Visualization
+Sort algorithms need two items highlighted simultaneously (compare pair). Replaced boolean `isHighlighted()` with `getHighlightState(index, el)` returning `'none' | 'primary' | 'secondary' | 'sorted'`. A `getCellStyle()` helper maps state to {bg, stroke, text, sw} colors. This minimizes changes at each cell rendering site — just replace the old `highlighted ? X : Y` ternary with `cs.property`.
+
+### Color Tokens for Semantic Algorithm Highlights
+Instead of hardcoded hex colors, use string tokens (`'comparing'`, `'swapping'`, `'sorted'`, `'searching'`, `'found'`, `'notfound'`) stored in `dsHighlightColor`. A static `DS_HIGHLIGHT_COLORS` map resolves tokens to hex colors in `getColors()`. This lets the renderer pick visually distinct colors (amber for compare, green for swap, blue for search) without the algorithm code knowing about colors.
+
+### AbortController Pattern for Long-Running Canvas Animations
+Sort algorithms can run hundreds of steps. Use `AbortController` + `signal.aborted` checks between each step. The step function (`animateDsStep`) uses `setTimeout` for the pause duration, and `signal.addEventListener('abort', ...)` to cancel the timer immediately. On abort, clear all highlights. The dispatcher (`executeDsSortSearch`) creates the controller and cleans up in `finally`.
+
+### Canvas Reactive Property Tracking
+SolidJS canvas components use `createEffect` to trigger re-renders when element properties change. New properties must be explicitly accessed in the effect (e.g., `e.dsItemColor;`) to establish reactive tracking. Without this, `updateElement()` changes the store but the canvas never redraws — the property appears "stuck" in the property panel even though the store is correct.
+
+### Fill Background Helper for Custom Renderers
+Custom renderers (like DataStructureRenderer) that draw their own backgrounds bypass the base ShapeRenderer's fill system. To support gradients, create a `fillBackground()` helper that checks `el.fillStyle` and applies `ctx.createLinearGradient/createRadialGradient/createConicGradient` or falls back to solid fill. Hachure/cross-hatch fills require RoughJS geometry which custom renderers don't use.
+
 ## Code Block Shape: End-to-End Shape Implementation (2026-02-10)
 
 ### Complete Shape Creation Pipeline

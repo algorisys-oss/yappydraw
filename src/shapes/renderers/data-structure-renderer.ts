@@ -57,26 +57,51 @@ export class DataStructureRenderer extends ShapeRenderer {
         if (style === 'dsOpRemove') {
             return index === el.dsHighlightIndex ? (1 - p) : 1;
         }
+        // Algorithm animations don't change opacity
+        if (style?.startsWith('dsAlgo')) return 1;
         return 1;
     }
 
-    private isHighlighted(index: number, el: any): boolean {
-        // Static highlight from property
-        if (el.dsHighlightIndex === index) return true;
+    /** Returns highlight state: 'none', 'primary', 'secondary', or 'sorted' */
+    private getHighlightState(index: number, el: any): 'none' | 'primary' | 'secondary' | 'sorted' {
+        // Sorted boundary check (from left)
+        if (el.dsSortedBoundary !== undefined && el.dsSortedBoundary > 0 && index < el.dsSortedBoundary) {
+            // But if also explicitly highlighted, that takes precedence
+            if (el.dsHighlightIndex === index) return 'primary';
+            if (el.dsHighlightIndex2 === index) return 'secondary';
+            return 'sorted';
+        }
+        // Sorted boundary check (from right, for bubble sort)
+        if (el.dsSortedBoundaryEnd !== undefined && index >= el.dsSortedBoundaryEnd) {
+            if (el.dsHighlightIndex === index) return 'primary';
+            if (el.dsHighlightIndex2 === index) return 'secondary';
+            return 'sorted';
+        }
+        // Explicit highlights
+        if (el.dsHighlightIndex === index) return 'primary';
+        if (el.dsHighlightIndex2 === index) return 'secondary';
         // Animation-driven highlight
         const progress = el.dsAnimProgress;
         const style = el.dsAnimStyle;
-        if (progress === undefined || progress < 0 || progress >= 100 || !style) return false;
+        if (progress === undefined || progress < 0 || progress >= 100 || !style) return 'none';
         const p = progress / 100;
         if (style === 'highlightSweep' || style === 'pointerWalk') {
             const totalItems = this.parseValues(el.text).length;
             const current = Math.floor(p * totalItems);
-            return current === index;
+            return current === index ? 'primary' : 'none';
         }
         if (style === 'dsOpInsert' || style === 'dsOpRemove' || style === 'dsOpUpdate') {
-            return index === el.dsHighlightIndex;
+            return index === el.dsHighlightIndex ? 'primary' : 'none';
         }
-        return false;
+        return 'none';
+    }
+
+    /** Get cell rendering colors based on highlight state */
+    private getCellStyle(hlState: 'none' | 'primary' | 'secondary' | 'sorted', colors: any) {
+        if (hlState === 'primary') return { bg: colors.highlightBg, stroke: colors.highlight, text: colors.highlight, sw: 2 };
+        if (hlState === 'secondary') return { bg: colors.highlightBg2, stroke: colors.highlight2, text: colors.highlight2, sw: 2 };
+        if (hlState === 'sorted') return { bg: colors.sortedBg, stroke: colors.sorted, text: colors.sorted, sw: 1.5 };
+        return { bg: colors.itemBg, stroke: colors.stroke, text: colors.text, sw: 0.5 };
     }
 
     private drawRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -101,17 +126,88 @@ export class DataStructureRenderer extends ShapeRenderer {
         ctx.fillText(el.containerText, el.x + el.width / 2, titleY + titleH / 2, el.width - 16);
     }
 
+    private static DS_HIGHLIGHT_COLORS: Record<string, string> = {
+        comparing: '#f59e0b', swapping: '#22c55e', sorted: '#16a34a',
+        searching: '#3b82f6', found: '#10b981', notfound: '#ef4444',
+    };
+
     private getColors(el: any, isDarkMode: boolean) {
         const isRemoveAnim = el.dsAnimStyle === 'dsOpRemove';
+        const hlc1 = el.dsHighlightColor
+            ? (DataStructureRenderer.DS_HIGHLIGHT_COLORS[el.dsHighlightColor] || '#3b82f6')
+            : (isRemoveAnim ? '#ef4444' : '#3b82f6');
+        const hlc2 = el.dsHighlightColor2
+            ? (DataStructureRenderer.DS_HIGHLIGHT_COLORS[el.dsHighlightColor2] || hlc1)
+            : hlc1;
         return {
             bg: RenderPipeline.adjustColor(el.backgroundColor || '#f8fafc', isDarkMode),
             stroke: RenderPipeline.adjustColor(el.strokeColor || '#334155', isDarkMode),
             text: RenderPipeline.adjustColor(el.textColor || '#1e293b', isDarkMode),
             itemBg: RenderPipeline.adjustColor(el.dsItemColor || '#e2e8f0', isDarkMode),
-            highlight: RenderPipeline.adjustColor(isRemoveAnim ? '#ef4444' : '#3b82f6', isDarkMode),
-            highlightBg: isRemoveAnim ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+            highlight: RenderPipeline.adjustColor(hlc1, isDarkMode),
+            highlightBg: this.hexToRgba(hlc1, 0.15),
+            highlight2: RenderPipeline.adjustColor(hlc2, isDarkMode),
+            highlightBg2: this.hexToRgba(hlc2, 0.15),
+            sorted: RenderPipeline.adjustColor('#16a34a', isDarkMode),
+            sortedBg: 'rgba(22, 163, 106, 0.12)',
             label: RenderPipeline.adjustColor('#64748b', isDarkMode),
         };
+    }
+
+    private hexToRgba(hex: string, alpha: number): string {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    /** Fill background rect with gradient or solid color based on fillStyle */
+    private fillBackground(ctx: CanvasRenderingContext2D, el: any, isDarkMode: boolean,
+        x: number, y: number, w: number, h: number, cornerRadius: number): void {
+        const fillStyle = el.fillStyle;
+        const isGradient = ['linear', 'radial', 'conic'].includes(fillStyle as string);
+
+        this.drawRoundedRect(ctx, x, y, w, h, cornerRadius);
+
+        if (isGradient) {
+            const cx = x + w / 2;
+            const cy = y + h / 2;
+            const mw = w / 2;
+            const mh = h / 2;
+            let grad: CanvasGradient;
+
+            if (fillStyle === 'linear') {
+                const angleRad = (el.gradientDirection || 45) * (Math.PI / 180);
+                const r = Math.sqrt(mw ** 2 + mh ** 2);
+                grad = ctx.createLinearGradient(cx - Math.cos(angleRad) * r, cy - Math.sin(angleRad) * r,
+                    cx + Math.cos(angleRad) * r, cy + Math.sin(angleRad) * r);
+            } else if (fillStyle === 'radial') {
+                const radius = Math.max(w, h) / 2;
+                grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+            } else {
+                const angleRad = (el.gradientDirection || 0) * (Math.PI / 180);
+                grad = (ctx as any).createConicGradient(angleRad, cx, cy);
+            }
+
+            if (el.gradientStops && el.gradientStops.length > 0) {
+                [...el.gradientStops].sort((a: any, b: any) => a.offset - b.offset)
+                    .forEach((stop: any) => grad.addColorStop(stop.offset, stop.color));
+            } else if (el.gradientStart && el.gradientEnd) {
+                grad.addColorStop(0, el.gradientStart);
+                grad.addColorStop(1, el.gradientEnd);
+            } else {
+                const bg = RenderPipeline.adjustColor(el.backgroundColor || '#f8fafc', isDarkMode);
+                ctx.fillStyle = bg;
+                ctx.fill();
+                return;
+            }
+
+            ctx.fillStyle = grad;
+            ctx.fill();
+        } else {
+            ctx.fillStyle = RenderPipeline.adjustColor(el.backgroundColor || '#f8fafc', isDarkMode);
+            ctx.fill();
+        }
     }
 
     // ─── Array ───────────────────────────────────────────────────────
@@ -132,11 +228,10 @@ export class DataStructureRenderer extends ShapeRenderer {
         const indexH = showIndices ? fontSize * 1.4 : 0;
 
         // Background
-        ctx.fillStyle = colors.bg;
-        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
-        ctx.fill();
+        this.fillBackground(ctx, el, isDarkMode, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = strokeWidth;
+        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.stroke();
 
         // Title
@@ -176,23 +271,20 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.globalAlpha = alpha;
 
                 const cy = contentY + i * cellH;
-                const highlighted = this.isHighlighted(i, el);
+                const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
-                // Cell background
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, contentX, cy, cellW, cellH - 2, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
-                // Value text
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], contentX + cellW / 2, cy + (cellH - 2) / 2, cellW - 8);
 
-                // Index label
                 if (showIndices) {
                     ctx.fillStyle = colors.label;
                     ctx.font = `${fontSize * 0.75}px ${font}`;
@@ -213,23 +305,20 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.globalAlpha = alpha;
 
                 const cx = contentX + i * cellW;
-                const highlighted = this.isHighlighted(i, el);
+                const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
-                // Cell background
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, cx + 1, contentY, cellW - 2, cellH, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
-                // Value text
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], cx + cellW / 2, contentY + cellH / 2, cellW - 8);
 
-                // Index label
                 if (showIndices) {
                     ctx.fillStyle = colors.label;
                     ctx.font = `${fontSize * 0.75}px ${font}`;
@@ -260,11 +349,10 @@ export class DataStructureRenderer extends ShapeRenderer {
         const markerW = fontSize * 3; // Space for "top →" marker
 
         // Background
-        ctx.fillStyle = colors.bg;
-        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
-        ctx.fill();
+        this.fillBackground(ctx, el, isDarkMode, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = strokeWidth;
+        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.stroke();
 
         // Title
@@ -313,16 +401,17 @@ export class DataStructureRenderer extends ShapeRenderer {
 
                 const cx = contentX + i * cellW;
                 const isTopH = i === n - 1;
-                const highlighted = this.isHighlighted(i, el) || isTopH;
+                const hlState = this.getHighlightState(i, el);
+                const cs = this.getCellStyle(hlState !== 'none' ? hlState : (isTopH ? 'primary' : 'none'), colors);
 
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, cx + 1, contentY, cellW - 2, contentH, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], cx + cellW / 2, contentY + contentH / 2, cellW - 8);
@@ -345,16 +434,17 @@ export class DataStructureRenderer extends ShapeRenderer {
 
                 const cy = contentY + vi * cellH;
                 const isTop = i === n - 1;
-                const highlighted = this.isHighlighted(i, el) || isTop;
+                const hlState = this.getHighlightState(i, el);
+                const cs = this.getCellStyle(hlState !== 'none' ? hlState : (isTop ? 'primary' : 'none'), colors);
 
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, contentX, cy + 1, contentW, cellH - 2, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], contentX + contentW / 2, cy + cellH / 2, contentW - 8);
@@ -391,11 +481,10 @@ export class DataStructureRenderer extends ShapeRenderer {
         const markerH = fontSize * 1.4; // Space for front/back markers
 
         // Background
-        ctx.fillStyle = colors.bg;
-        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
-        ctx.fill();
+        this.fillBackground(ctx, el, isDarkMode, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = strokeWidth;
+        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.stroke();
 
         // Title
@@ -445,16 +534,16 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.globalAlpha = alpha;
 
                 const cy = contentY + i * cellH;
-                const highlighted = this.isHighlighted(i, el);
+                const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, contentX, cy + 1, contentW, cellH - 2, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], contentX + contentW / 2, cy + cellH / 2, contentW - 8);
@@ -484,16 +573,16 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.globalAlpha = alpha;
 
                 const cx = contentX + i * cellW;
-                const highlighted = this.isHighlighted(i, el);
+                const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, cx + 1, contentY, cellW - 2, contentH, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], cx + cellW / 2, contentY + contentH / 2, cellW - 8);
@@ -518,11 +607,10 @@ export class DataStructureRenderer extends ShapeRenderer {
         const titleH = hasTitle ? fontSize * 1.8 : 0;
 
         // Background
-        ctx.fillStyle = colors.bg;
-        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
-        ctx.fill();
+        this.fillBackground(ctx, el, isDarkMode, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = strokeWidth;
+        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.stroke();
 
         // Title
@@ -565,25 +653,25 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.globalAlpha = alpha;
 
                 const cy = contentY + i * (cellH + arrowH);
-                const highlighted = this.isHighlighted(i, el);
+                const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
                 // Value box
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, nodeX, cy, nodeW, cellH, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
                 // Pointer box
-                ctx.fillStyle = highlighted ? colors.highlightBg : RenderPipeline.adjustColor('#cbd5e1', isDarkMode);
+                ctx.fillStyle = cs.bg !== colors.itemBg ? cs.bg : RenderPipeline.adjustColor('#cbd5e1', isDarkMode);
                 ctx.fillRect(nodeX + nodeW, cy, ptrW, cellH);
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
+                ctx.strokeStyle = cs.stroke;
                 ctx.lineWidth = 0.5;
                 ctx.strokeRect(nodeX + nodeW, cy, ptrW, cellH);
 
                 // Value text
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], nodeX + nodeW / 2, cy + cellH / 2, nodeW - 8);
@@ -649,25 +737,25 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.globalAlpha = alpha;
 
                 const cx = contentX + i * (cellW + arrowW);
-                const highlighted = this.isHighlighted(i, el);
+                const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
                 // Value box
-                ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+                ctx.fillStyle = cs.bg;
                 this.drawRoundedRect(ctx, cx, nodeY, nodeW, nodeH, 3);
                 ctx.fill();
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-                ctx.lineWidth = highlighted ? 2 : 0.5;
+                ctx.strokeStyle = cs.stroke;
+                ctx.lineWidth = cs.sw;
                 ctx.stroke();
 
                 // Pointer box
-                ctx.fillStyle = highlighted ? colors.highlightBg : RenderPipeline.adjustColor('#cbd5e1', isDarkMode);
+                ctx.fillStyle = cs.bg !== colors.itemBg ? cs.bg : RenderPipeline.adjustColor('#cbd5e1', isDarkMode);
                 ctx.fillRect(cx + nodeW, nodeY, ptrW, nodeH);
-                ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
+                ctx.strokeStyle = cs.stroke;
                 ctx.lineWidth = 0.5;
                 ctx.strokeRect(cx + nodeW, nodeY, ptrW, nodeH);
 
                 // Value text
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(values[i], cx + nodeW / 2, nodeY + nodeH / 2, nodeW - 6);
@@ -732,11 +820,10 @@ export class DataStructureRenderer extends ShapeRenderer {
         const titleH = hasTitle ? fontSize * 1.8 : 0;
 
         // Background
-        ctx.fillStyle = colors.bg;
-        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
-        ctx.fill();
+        this.fillBackground(ctx, el, isDarkMode, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = strokeWidth;
+        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.stroke();
 
         // Title
@@ -829,19 +916,19 @@ export class DataStructureRenderer extends ShapeRenderer {
             ctx.globalAlpha = alpha;
 
             const { x: nx, y: ny } = positions[i];
-            const highlighted = this.isHighlighted(i, el);
+            const cs = this.getCellStyle(this.getHighlightState(i, el), colors);
 
             // Node circle
-            ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+            ctx.fillStyle = cs.bg;
             ctx.beginPath();
             ctx.arc(nx, ny, nodeRadius, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-            ctx.lineWidth = highlighted ? 2 : 1;
+            ctx.strokeStyle = cs.stroke;
+            ctx.lineWidth = cs.sw;
             ctx.stroke();
 
             // Value text
-            ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+            ctx.fillStyle = cs.text;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(values[i], nx, ny, nodeRadius * 1.8);
@@ -874,11 +961,10 @@ export class DataStructureRenderer extends ShapeRenderer {
         const titleH = hasTitle ? fontSize * 1.8 : 0;
 
         // Background
-        ctx.fillStyle = colors.bg;
-        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
-        ctx.fill();
+        this.fillBackground(ctx, el, isDarkMode, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.strokeStyle = colors.stroke;
         ctx.lineWidth = strokeWidth;
+        this.drawRoundedRect(ctx, el.x, el.y, el.width, el.height, cornerRadius);
         ctx.stroke();
 
         // Title
@@ -927,7 +1013,7 @@ export class DataStructureRenderer extends ShapeRenderer {
             ctx.globalAlpha = alpha;
 
             const ry = contentY + b * rowH;
-            const highlighted = this.isHighlighted(b, el);
+            const cs = this.getCellStyle(this.getHighlightState(b, el), colors);
 
             // Bucket index
             if (showIndices) {
@@ -944,11 +1030,11 @@ export class DataStructureRenderer extends ShapeRenderer {
             }
 
             // Value area
-            ctx.fillStyle = highlighted ? colors.highlightBg : colors.itemBg;
+            ctx.fillStyle = cs.bg;
             this.drawRoundedRect(ctx, valueX, ry + 1, valueW, rowH - 2, 2);
             ctx.fill();
-            ctx.strokeStyle = highlighted ? colors.highlight : colors.stroke;
-            ctx.lineWidth = highlighted ? 2 : 0.5;
+            ctx.strokeStyle = cs.stroke;
+            ctx.lineWidth = cs.sw;
             ctx.stroke();
 
             // Bucket contents
@@ -961,7 +1047,7 @@ export class DataStructureRenderer extends ShapeRenderer {
                 ctx.font = `${fontSize}px ${font}`;
             } else {
                 const text = buckets[b].map(e => e.value ? `${e.key}:${e.value}` : e.key).join(' → ');
-                ctx.fillStyle = highlighted ? colors.highlight : colors.text;
+                ctx.fillStyle = cs.text;
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(text, valueX + 8, ry + rowH / 2, valueW - 16);

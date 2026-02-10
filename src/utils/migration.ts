@@ -134,6 +134,11 @@ export const normalizeElement = (el: Partial<DrawingElement> & { id: string; typ
         ...(el.dsAnimProgress !== undefined && { dsAnimProgress: el.dsAnimProgress }),
         ...(el.dsAnimStyle !== undefined && { dsAnimStyle: el.dsAnimStyle }),
         ...(el.dsPersistChanges !== undefined && { dsPersistChanges: el.dsPersistChanges }),
+        ...(el.dsHighlightIndex2 !== undefined && { dsHighlightIndex2: el.dsHighlightIndex2 }),
+        ...(el.dsHighlightColor !== undefined && { dsHighlightColor: el.dsHighlightColor }),
+        ...(el.dsHighlightColor2 !== undefined && { dsHighlightColor2: el.dsHighlightColor2 }),
+        ...(el.dsSortedBoundary !== undefined && { dsSortedBoundary: el.dsSortedBoundary }),
+        ...(el.dsSortedBoundaryEnd !== undefined && { dsSortedBoundaryEnd: el.dsSortedBoundaryEnd }),
     } as DrawingElement;
 };
 

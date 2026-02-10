@@ -16,6 +16,8 @@ export interface DsOperation {
     needsKey: boolean;
     needsIndex: boolean;
     destructive?: boolean;
+    isAlgorithm?: boolean;
+    category?: 'crud' | 'sort' | 'search' | 'traverse';
 }
 
 export interface DsOperationParams {
@@ -33,6 +35,7 @@ const DS_OPERATIONS: Record<string, DsOperation[]> = {
         { action: 'insertAt', label: 'Insert At', needsValue: true, needsKey: false, needsIndex: true },
         { action: 'removeAt', label: 'Remove At', needsValue: false, needsKey: false, needsIndex: true, destructive: true },
         { action: 'update', label: 'Update', needsValue: true, needsKey: false, needsIndex: true },
+        { action: 'shuffle', label: 'Shuffle', needsValue: false, needsKey: false, needsIndex: false },
     ],
     dsStack: [
         { action: 'push', label: 'Push', needsValue: true, needsKey: false, needsIndex: false },
@@ -58,8 +61,25 @@ const DS_OPERATIONS: Record<string, DsOperation[]> = {
     ],
 };
 
+const DS_ALGO_OPERATIONS: Record<string, DsOperation[]> = {
+    dsArray: [
+        { action: 'bubbleSort', label: 'Bubble Sort', needsValue: false, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'sort' },
+        { action: 'selectionSort', label: 'Selection Sort', needsValue: false, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'sort' },
+        { action: 'insertionSort', label: 'Insertion Sort', needsValue: false, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'sort' },
+        { action: 'linearSearch', label: 'Linear Search', needsValue: true, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'search' },
+        { action: 'binarySearch', label: 'Binary Search', needsValue: true, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'search' },
+    ],
+    dsBinaryTree: [
+        { action: 'bfs', label: 'BFS', needsValue: false, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'traverse' },
+        { action: 'dfsInorder', label: 'DFS In-order', needsValue: false, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'traverse' },
+        { action: 'dfsPreorder', label: 'DFS Pre-order', needsValue: false, needsKey: false, needsIndex: false, isAlgorithm: true, category: 'traverse' },
+    ],
+};
+
 export function getOperationsForType(type: string): DsOperation[] {
-    return DS_OPERATIONS[type] || [];
+    const crud = DS_OPERATIONS[type] || [];
+    const algos = DS_ALGO_OPERATIONS[type] || [];
+    return [...crud, ...algos];
 }
 
 // ─── Value Parsing ──────────────────────────────────────────────────
@@ -433,6 +453,19 @@ export async function executeDsOperation(
             break;
         }
 
+        // ── Array: shuffle (Fisher-Yates) ──
+        case 'shuffle': {
+            if (values.length <= 1) return;
+            newValues = [...values];
+            for (let i = newValues.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newValues[i], newValues[j]] = [newValues[j], newValues[i]];
+            }
+            highlightIndex = -1;
+            animStyle = 'dsOpUpdate';
+            break;
+        }
+
         // ── Array: update (replace value at index) ──
         case 'update': {
             if (!params.value?.trim()) return;
@@ -500,4 +533,443 @@ export async function executeDsOperation(
     }
 
     await animateDsOperation(elementId, highlightIndex, animStyle, values, newValues);
+}
+
+// ─── Algorithm Animation Engine ─────────────────────────────────────
+
+let activeDsAlgorithmAbort: AbortController | null = null;
+let dsAnimationSpeed: 'slow' | 'medium' | 'fast' = 'medium';
+const SPEED_MS: Record<string, number> = { slow: 800, medium: 400, fast: 200 };
+
+export function abortDsAlgorithm(): void {
+    if (activeDsAlgorithmAbort) {
+        activeDsAlgorithmAbort.abort();
+        activeDsAlgorithmAbort = null;
+    }
+}
+
+export function isDsAlgorithmRunning(): boolean {
+    return activeDsAlgorithmAbort !== null;
+}
+
+export function setDsAnimationSpeed(speed: 'slow' | 'medium' | 'fast'): void {
+    dsAnimationSpeed = speed;
+}
+
+export function getDsAnimationSpeed(): 'slow' | 'medium' | 'fast' {
+    return dsAnimationSpeed;
+}
+
+function clearDsHighlights(elementId: string): void {
+    updateElement(elementId, {
+        dsHighlightIndex: -1,
+        dsHighlightIndex2: undefined,
+        dsHighlightColor: undefined,
+        dsHighlightColor2: undefined,
+        dsSortedBoundary: undefined,
+        dsSortedBoundaryEnd: undefined,
+        dsAnimProgress: undefined,
+        dsAnimStyle: undefined,
+    } as any, false);
+}
+
+/**
+ * Single animation step: set highlights, wait for duration, check abort.
+ * Returns true if successful, false if aborted.
+ */
+async function animateDsStep(
+    elementId: string,
+    updates: Record<string, any>,
+    signal: AbortSignal
+): Promise<boolean> {
+    if (signal.aborted) return false;
+    const duration = SPEED_MS[dsAnimationSpeed];
+
+    updateElement(elementId, updates as any, false);
+
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+            signal.removeEventListener('abort', abortHandler);
+            resolve(!signal.aborted);
+        }, duration);
+
+        const abortHandler = () => {
+            clearTimeout(timer);
+            resolve(false);
+        };
+        signal.addEventListener('abort', abortHandler, { once: true });
+    });
+}
+
+function compareValues(a: string, b: string): number {
+    const na = parseFloat(a);
+    const nb = parseFloat(b);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return a.localeCompare(b);
+}
+
+// ─── Sort Algorithms ────────────────────────────────────────────────
+
+async function bubbleSort(elementId: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+    if (n <= 1) return;
+
+    for (let i = n - 1; i > 0; i--) {
+        for (let j = 0; j < i; j++) {
+            // Compare
+            const ok = await animateDsStep(elementId, {
+                dsHighlightIndex: j,
+                dsHighlightIndex2: j + 1,
+                dsHighlightColor: 'comparing',
+                dsHighlightColor2: 'comparing',
+                dsSortedBoundaryEnd: i < n - 1 ? i + 1 : undefined,
+            }, signal);
+            if (!ok) return;
+
+            if (compareValues(values[j], values[j + 1]) > 0) {
+                // Swap
+                [values[j], values[j + 1]] = [values[j + 1], values[j]];
+                const ok2 = await animateDsStep(elementId, {
+                    text: values.join(', '),
+                    dsHighlightIndex: j,
+                    dsHighlightIndex2: j + 1,
+                    dsHighlightColor: 'swapping',
+                    dsHighlightColor2: 'swapping',
+                    dsSortedBoundaryEnd: i < n - 1 ? i + 1 : undefined,
+                }, signal);
+                if (!ok2) return;
+            }
+        }
+        // Mark i as sorted
+        updateElement(elementId, {
+            dsSortedBoundaryEnd: i,
+        } as any, false);
+    }
+
+    // Final: all sorted
+    await animateDsStep(elementId, {
+        dsHighlightIndex: -1,
+        dsHighlightIndex2: undefined,
+        dsHighlightColor: 'sorted',
+        dsSortedBoundary: n,
+        dsSortedBoundaryEnd: undefined,
+    }, signal);
+}
+
+async function selectionSort(elementId: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+    if (n <= 1) return;
+
+    for (let i = 0; i < n - 1; i++) {
+        let minIdx = i;
+
+        for (let j = i + 1; j < n; j++) {
+            const ok = await animateDsStep(elementId, {
+                dsHighlightIndex: minIdx,
+                dsHighlightIndex2: j,
+                dsHighlightColor: 'sorted',
+                dsHighlightColor2: 'comparing',
+                dsSortedBoundary: i > 0 ? i : undefined,
+            }, signal);
+            if (!ok) return;
+
+            if (compareValues(values[j], values[minIdx]) < 0) {
+                minIdx = j;
+            }
+        }
+
+        if (minIdx !== i) {
+            [values[i], values[minIdx]] = [values[minIdx], values[i]];
+            const ok = await animateDsStep(elementId, {
+                text: values.join(', '),
+                dsHighlightIndex: i,
+                dsHighlightIndex2: minIdx,
+                dsHighlightColor: 'swapping',
+                dsHighlightColor2: 'swapping',
+                dsSortedBoundary: i > 0 ? i : undefined,
+            }, signal);
+            if (!ok) return;
+        }
+
+        updateElement(elementId, {
+            dsSortedBoundary: i + 1,
+        } as any, false);
+    }
+
+    // Final: all sorted
+    await animateDsStep(elementId, {
+        dsHighlightIndex: -1,
+        dsHighlightIndex2: undefined,
+        dsHighlightColor: 'sorted',
+        dsSortedBoundary: n,
+    }, signal);
+}
+
+async function insertionSort(elementId: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+    if (n <= 1) return;
+
+    for (let i = 1; i < n; i++) {
+        const key = values[i];
+
+        // Highlight current element being inserted
+        let ok = await animateDsStep(elementId, {
+            dsHighlightIndex: i,
+            dsHighlightIndex2: undefined,
+            dsHighlightColor: 'comparing',
+            dsSortedBoundary: i,
+        }, signal);
+        if (!ok) return;
+
+        let j = i - 1;
+        while (j >= 0 && compareValues(values[j], key) > 0) {
+            values[j + 1] = values[j];
+            ok = await animateDsStep(elementId, {
+                text: values.join(', '),
+                dsHighlightIndex: j,
+                dsHighlightIndex2: j + 1,
+                dsHighlightColor: 'swapping',
+                dsHighlightColor2: 'swapping',
+                dsSortedBoundary: i,
+            }, signal);
+            if (!ok) return;
+            j--;
+        }
+        values[j + 1] = key;
+        updateElement(elementId, {
+            text: values.join(', '),
+            dsSortedBoundary: i + 1,
+        } as any, false);
+    }
+
+    // Final: all sorted
+    await animateDsStep(elementId, {
+        dsHighlightIndex: -1,
+        dsHighlightIndex2: undefined,
+        dsHighlightColor: 'sorted',
+        dsSortedBoundary: n,
+    }, signal);
+}
+
+// ─── Search Algorithms ──────────────────────────────────────────────
+
+async function linearSearch(elementId: string, target: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+
+    for (let i = 0; i < n; i++) {
+        const ok = await animateDsStep(elementId, {
+            dsHighlightIndex: i,
+            dsHighlightIndex2: undefined,
+            dsHighlightColor: 'searching',
+        }, signal);
+        if (!ok) return;
+
+        if (values[i] === target || (parseFloat(values[i]) === parseFloat(target) && !isNaN(parseFloat(target)))) {
+            // Found
+            await animateDsStep(elementId, {
+                dsHighlightIndex: i,
+                dsHighlightColor: 'found',
+            }, signal);
+            return;
+        }
+    }
+
+    // Not found — flash red briefly
+    await animateDsStep(elementId, {
+        dsHighlightIndex: -1,
+        dsHighlightColor: 'notfound',
+    }, signal);
+}
+
+async function binarySearch(elementId: string, target: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+    const targetNum = parseFloat(target);
+
+    let low = 0;
+    let high = n - 1;
+
+    while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+
+        // Highlight search range + mid
+        const ok = await animateDsStep(elementId, {
+            dsHighlightIndex: mid,
+            dsHighlightIndex2: undefined,
+            dsHighlightColor: 'searching',
+            dsSortedBoundary: low,
+            dsSortedBoundaryEnd: n - high,
+        }, signal);
+        if (!ok) return;
+
+        const midVal = values[mid];
+        const cmp = !isNaN(targetNum) && !isNaN(parseFloat(midVal))
+            ? parseFloat(midVal) - targetNum
+            : midVal.localeCompare(target);
+
+        if (cmp === 0) {
+            // Found
+            await animateDsStep(elementId, {
+                dsHighlightIndex: mid,
+                dsHighlightColor: 'found',
+                dsSortedBoundary: undefined,
+                dsSortedBoundaryEnd: undefined,
+            }, signal);
+            return;
+        }
+
+        if (cmp < 0) {
+            low = mid + 1;
+        } else {
+            high = mid - 1;
+        }
+    }
+
+    // Not found
+    await animateDsStep(elementId, {
+        dsHighlightIndex: -1,
+        dsHighlightColor: 'notfound',
+        dsSortedBoundary: undefined,
+        dsSortedBoundaryEnd: undefined,
+    }, signal);
+}
+
+// ─── Tree Traversals ────────────────────────────────────────────────
+
+async function bfsTraversal(elementId: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+    if (n === 0) return;
+
+    const queue: number[] = [0];
+
+    while (queue.length > 0) {
+        const idx = queue.shift()!;
+        if (idx >= n || values[idx] === '_') continue;
+
+        // Visit node
+        const ok = await animateDsStep(elementId, {
+            dsHighlightIndex: idx,
+            dsHighlightIndex2: undefined,
+            dsHighlightColor: 'found',
+        }, signal);
+        if (!ok) return;
+
+        // Enqueue children
+        const left = 2 * idx + 1;
+        const right = 2 * idx + 2;
+        if (left < n && values[left] !== '_') queue.push(left);
+        if (right < n && values[right] !== '_') queue.push(right);
+    }
+}
+
+async function dfsInorderTraversal(elementId: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+
+    async function visit(idx: number): Promise<boolean> {
+        if (idx >= n || values[idx] === '_') return true;
+        if (signal.aborted) return false;
+
+        // Left
+        if (!await visit(2 * idx + 1)) return false;
+
+        // Root (visit)
+        const ok = await animateDsStep(elementId, {
+            dsHighlightIndex: idx,
+            dsHighlightIndex2: undefined,
+            dsHighlightColor: 'found',
+        }, signal);
+        if (!ok) return false;
+
+        // Right
+        if (!await visit(2 * idx + 2)) return false;
+
+        return true;
+    }
+
+    await visit(0);
+}
+
+async function dfsPreorderTraversal(elementId: string, signal: AbortSignal): Promise<void> {
+    const el = store.elements.find(e => e.id === elementId);
+    if (!el) return;
+    const values = parseValues(el.text);
+    const n = values.length;
+
+    async function visit(idx: number): Promise<boolean> {
+        if (idx >= n || values[idx] === '_') return true;
+        if (signal.aborted) return false;
+
+        // Root (visit)
+        const ok = await animateDsStep(elementId, {
+            dsHighlightIndex: idx,
+            dsHighlightIndex2: undefined,
+            dsHighlightColor: 'found',
+        }, signal);
+        if (!ok) return false;
+
+        // Left
+        if (!await visit(2 * idx + 1)) return false;
+
+        // Right
+        if (!await visit(2 * idx + 2)) return false;
+
+        return true;
+    }
+
+    await visit(0);
+}
+
+// ─── Algorithm Dispatcher ───────────────────────────────────────────
+
+export async function executeDsSortSearch(
+    elementId: string,
+    action: string,
+    params: DsOperationParams
+): Promise<void> {
+    // Abort any running algorithm
+    abortDsAlgorithm();
+
+    const controller = new AbortController();
+    activeDsAlgorithmAbort = controller;
+
+    try {
+        switch (action) {
+            case 'bubbleSort': await bubbleSort(elementId, controller.signal); break;
+            case 'selectionSort': await selectionSort(elementId, controller.signal); break;
+            case 'insertionSort': await insertionSort(elementId, controller.signal); break;
+            case 'linearSearch': await linearSearch(elementId, params.value || '', controller.signal); break;
+            case 'binarySearch': await binarySearch(elementId, params.value || '', controller.signal); break;
+            case 'bfs': await bfsTraversal(elementId, controller.signal); break;
+            case 'dfsInorder': await dfsInorderTraversal(elementId, controller.signal); break;
+            case 'dfsPreorder': await dfsPreorderTraversal(elementId, controller.signal); break;
+        }
+    } finally {
+        // Clean up highlights if not aborted mid-way (abort handler already cleans)
+        if (!controller.signal.aborted) {
+            clearDsHighlights(elementId);
+        }
+        if (activeDsAlgorithmAbort === controller) {
+            activeDsAlgorithmAbort = null;
+        }
+    }
 }
