@@ -631,7 +631,7 @@ const Canvas: Component = () => {
     const handlePointerUp = (e: PointerEvent) => {
         (e.currentTarget as Element).releasePointerCapture(e.pointerId);
 
-        if (presentationOnUp(pState)) return;
+        if (presentationOnUp(e, pState)) return;
         if (store.selectedTool === 'pan') { panOnUp(pState, pHelpers); return; }
         if (store.selectedTool === 'laser') { laserOnUp(pState, pHelpers); return; }
 

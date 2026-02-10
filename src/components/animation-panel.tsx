@@ -707,7 +707,18 @@ export const AnimationPanel: Component = () => {
 
             <div class="animation-list" style={{ display: 'flex', 'flex-direction': 'column', gap: '8px' }}>
                 <For each={element()?.animations || []}>
-                    {(anim, index) => (
+                    {(anim, index) => {
+                        // Compute click-step number for this animation
+                        const anims = element()?.animations || [];
+                        let step = 0;
+                        for (let i = 0; i <= index(); i++) {
+                            const t = anims[i].trigger;
+                            if (t === 'on-click') step++;
+                        }
+                        const stepNum = anim.trigger === 'on-load' ? 0
+                            : anim.trigger === 'on-click' ? step
+                            : step; // after-prev / with-prev inherit current step
+                        return (
                         <AnimationItem
                             animation={anim}
                             index={index()}
@@ -717,9 +728,11 @@ export const AnimationPanel: Component = () => {
                             onUpdate={(u) => updateAnimProperty(anim.id, u)}
                             onRemove={() => removeAnimation(anim.id)}
                             onReorder={(d) => handleReorder(anim.id, d)}
-                            elementId={element()!.id} // Pass Element ID
+                            elementId={element()!.id}
+                            stepNumber={stepNum}
                         />
-                    )}
+                        );
+                    }}
                 </For>
             </div>
 
@@ -892,6 +905,7 @@ const AnimationItem: Component<{
     onRemove: () => void;
     onReorder: (direction: 'up' | 'down') => void;
     elementId: string;
+    stepNumber?: number;
 }> = (props) => {
 
     return (
@@ -914,6 +928,36 @@ const AnimationItem: Component<{
                 <div style={{ 'margin-right': '6px', 'display': 'flex' }}>
                     {props.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                 </div>
+                {/* Step number badge */}
+                <Show when={props.stepNumber !== undefined && props.stepNumber > 0}>
+                    <span style={{
+                        'display': 'inline-flex',
+                        'align-items': 'center',
+                        'justify-content': 'center',
+                        'min-width': '18px',
+                        'height': '18px',
+                        'border-radius': '9px',
+                        'background': props.animation.trigger === 'on-click' ? '#3b82f6' : 'rgba(59,130,246,0.3)',
+                        'color': 'white',
+                        'font-size': '9px',
+                        'font-weight': 600,
+                        'margin-right': '6px',
+                        'padding': '0 4px',
+                        'flex-shrink': 0
+                    }}>
+                        {props.stepNumber}
+                    </span>
+                </Show>
+                <Show when={props.stepNumber === 0}>
+                    <span style={{
+                        'font-size': '9px',
+                        'opacity': 0.4,
+                        'margin-right': '6px',
+                        'flex-shrink': 0
+                    }}>
+                        auto
+                    </span>
+                </Show>
                 <div style={{ 'flex': 1, 'font-size': '12px', 'font-weight': 500 }}>
                     {props.animation.type === 'preset' ? (props.animation as PresetAnimation).name :
                         props.animation.type === 'rotate' ? 'Rotate' :

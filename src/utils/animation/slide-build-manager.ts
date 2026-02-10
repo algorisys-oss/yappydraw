@@ -10,11 +10,12 @@ export interface BuildStep {
 }
 
 /**
- * Orchestrates the global animation build sequence for the active slide.
+ * Orchestrates the global animation build sequence for the active slide or canvas.
  */
 class SlideBuildManager {
     private buildSequence: BuildStep[] = [];
     private isPlaying: boolean = false;
+    private _playedClickSteps: number = 0;
 
     /**
      * Initialize build sequence for the current slide.
@@ -23,10 +24,14 @@ class SlideBuildManager {
     init(slideIndex: number) {
         this.reset();
 
-        const slideElements = getElementsOnSlide(slideIndex, store.elements, store.slides);
+        // For infinite canvas mode, use all elements; for slides, use slide-specific elements
+        const slideElements = store.docType === 'infinite'
+            ? store.elements
+            : getElementsOnSlide(slideIndex, store.elements, store.slides);
+
         const allBuilds: BuildStep[] = [];
 
-        // Flatten all animations from all elements on this slide
+        // Flatten all animations from all elements
         slideElements.forEach(el => {
             if (el.animations && el.animations.length > 0) {
                 el.animations.forEach(anim => {
@@ -69,8 +74,19 @@ class SlideBuildManager {
     reset() {
         this.buildSequence = [];
         this.isPlaying = false;
+        this._playedClickSteps = 0;
         // Stop any running animations
         sequenceAnimator.stopAll();
+    }
+
+    /** Total number of 'on-click' steps in the build sequence */
+    get totalClickSteps(): number {
+        return this.buildSequence.filter(step => step.animation.trigger === 'on-click').length;
+    }
+
+    /** Number of 'on-click' steps already played */
+    get playedClickSteps(): number {
+        return this._playedClickSteps;
     }
 
     /**
@@ -111,6 +127,7 @@ class SlideBuildManager {
 
         this.isPlaying = true;
         await this.executeStep(nextClickIdx);
+        this._playedClickSteps++;
         this.isPlaying = false;
 
         return true;

@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Click-to-Advance in Infinite Canvas (2026-02-10)
+
+### SlideBuildManager already handles on-click triggers — just needs proper initialization
+The `SlideBuildManager` and `advancePresentation()` pipeline was designed for slides but works generically. For infinite canvas, `getElementsOnSlide()` returns `[]` because there are no slide spatial regions. Fix: check `store.docType === 'infinite'` and use all elements instead.
+
+### Distinguish click from drag for dual-purpose pointer handlers
+In infinite canvas presentation mode, clicking should advance animations while dragging should pan. Use pointer distance threshold (< 5px = click, >= 5px = drag) checked in the pointer-up handler. This preserves both behaviors without additional state flags.
+
 ## Canvas 2D fillStyle with Path2D (2026-02-10)
 
 ### Always set ctx.fillStyle before ctx.fill(Path2D)
