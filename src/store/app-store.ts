@@ -2116,7 +2116,8 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
             slideBuildManager.init(store.activeSlideIndex);
             slideBuildManager.playInitial();
         } else {
-            // Exiting presentation mode - reset openBox elements to closed state
+            // Exiting presentation mode - restore hidden elements and reset openBox
+            slideBuildManager.restoreAll();
             resetOpenBoxElements();
         }
     });

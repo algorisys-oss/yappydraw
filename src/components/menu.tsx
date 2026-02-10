@@ -23,7 +23,7 @@ const FileOpenDialog = lazy(() => import("./file-open-dialog"));
 const ExportDialog = lazy(() => import("./export-dialog"));
 const SaveDialog = lazy(() => import("./save-dialog"));
 const TemplateBrowser = lazy(() => import("./template-browser"));
-const SettingsDialog = lazy(() => import("./settings-dialog"));
+import SettingsDialog from "./settings-dialog";
 import { features } from "../config/features";
 import { migrateToSlideFormat, isSlideDocument } from "../utils/migration";
 import type { SlideDocument } from "../types/slide-types";

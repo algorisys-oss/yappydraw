@@ -960,6 +960,17 @@ Yappy.animateElementKeyframes(elementId, 'opacity', [
                     <li><strong>Present</strong> - Enter presentation mode (F5) and click/press Space to advance through each step</li>
                 </ol>
 
+                <h3>Start Hidden</h3>
+                <p>
+                    Each animation has a <strong>"Start hidden in presentation"</strong> checkbox.
+                    When enabled, the element is invisible when the presentation starts and only
+                    appears when its animation step fires. This is essential for step-by-step reveals.
+                </p>
+                <p>
+                    <strong>Smart default:</strong> On Click animations default to start hidden (checked),
+                    while On Load animations default to visible (unchecked). You can override this per animation.
+                </p>
+
                 <h3>Step Numbers in Animation Panel</h3>
                 <p>
                     Each animation shows a numbered badge indicating which click-step it belongs to.

@@ -1454,6 +1454,19 @@ const AnimationItem: Component<{
                         </label>
                     </div>
 
+                    {/* Start Hidden in Presentation */}
+                    <div style={{ 'display': 'flex', 'align-items': 'center', 'gap': '8px', 'margin-top': '4px' }}>
+                        <input
+                            type="checkbox"
+                            id={`startHidden-${props.animation.id}`}
+                            checked={props.animation.startHidden ?? (props.animation.trigger === 'on-click')}
+                            onChange={(e) => props.onUpdate({ startHidden: e.currentTarget.checked })}
+                        />
+                        <label for={`startHidden-${props.animation.id}`} style={{ 'font-size': '11px', 'opacity': 0.7, 'cursor': 'pointer' }}>
+                            Start hidden in presentation
+                        </label>
+                    </div>
+
                 </div>
             </Show>
         </div>

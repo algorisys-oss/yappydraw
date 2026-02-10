@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Start Hidden for Animation Build Steps (2026-02-10)
+
+### Use smart defaults with explicit override for presentation behaviors
+The `startHidden` field on animations uses `undefined` to mean "use default" — on-click defaults to hidden, on-load defaults to visible. The `??` operator resolves this at both the UI level (`checked={anim.startHidden ?? (trigger === 'on-click')}`) and the runtime level (`applyStartHidden`). This keeps saved documents lean while providing sensible behavior for trainers. Only when the user explicitly toggles the checkbox does a concrete `true`/`false` get persisted.
+
+### Restore opacity before animation plays, not after
+When an element starts hidden (opacity 0) and its step fires, opacity must be restored *before* `sequenceAnimator.playAnimation()`. For fadeIn presets, this is safe because fadeIn immediately calls `updateElement(id, { opacity: 0 })` in the same JS frame — no visible flicker. For non-opacity presets (bounce, shake), the element becomes visible and then the animation plays normally.
+
 ## Click-to-Advance in Infinite Canvas (2026-02-10)
 
 ### SlideBuildManager already handles on-click triggers — just needs proper initialization
