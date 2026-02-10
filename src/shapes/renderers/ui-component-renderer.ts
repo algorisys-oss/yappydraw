@@ -5,7 +5,7 @@
 import { ShapeRenderer } from '../base/shape-renderer';
 import { RenderPipeline } from '../base/render-pipeline';
 import type { RenderContext } from '../base/types';
-import { measureContainerText } from '../../utils/text-utils';
+
 import { getUIShapeDef, type UIShapeBounds, type UIRenderHelpers } from '../../config/ui-shape-defs';
 
 export class UIComponentRenderer extends ShapeRenderer {

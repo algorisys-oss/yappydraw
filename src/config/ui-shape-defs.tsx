@@ -184,7 +184,7 @@ export const UI_SHAPE_DEFS: UIShapeDef[] = [
         icon: '🖼', toolbarIcon: BrowserWindowIcon,
         defaultWidth: 400, defaultHeight: 300,
         textYOffset: (el) => Math.min(el.height * 0.15, 30) / 2,
-        renderArchitectural(ctx, el, b, h) {
+        renderArchitectural(ctx, _el, b, h) {
             if (h.backgroundColor) { ctx.fillStyle = h.backgroundColor; ctx.fillRect(b.x, b.y, b.w, b.h); }
             h.applyStroke(ctx);
             ctx.strokeRect(b.x, b.y, b.w, b.h);
@@ -209,7 +209,7 @@ export const UI_SHAPE_DEFS: UIShapeDef[] = [
         icon: '📱', toolbarIcon: MobilePhoneIcon,
         defaultWidth: 200, defaultHeight: 400,
         textYOffset: (el) => -(el.height * 0.05),
-        renderArchitectural(ctx, el, b, h) {
+        renderArchitectural(ctx, _el, b, h) {
             const radius = 20;
             if (h.backgroundColor) { ctx.fillStyle = h.backgroundColor; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, radius); ctx.fill(); }
             h.applyStroke(ctx);
@@ -233,7 +233,7 @@ export const UI_SHAPE_DEFS: UIShapeDef[] = [
         icon: '▭', toolbarIcon: CardIcon,
         defaultWidth: 300, defaultHeight: 200,
         textYOffset: (el) => Math.min(el.height * 0.15, 30) / 2,
-        renderArchitectural(ctx, el, b, h) {
+        renderArchitectural(ctx, _el, b, h) {
             const r = Math.min(b.w, b.h) * 0.05;
             if (h.backgroundColor) { ctx.fillStyle = h.backgroundColor; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, r); ctx.fill(); }
             h.applyStroke(ctx);
