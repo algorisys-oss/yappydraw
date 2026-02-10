@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Canvas 2D fillStyle with Path2D (2026-02-10)
+
+### Always set ctx.fillStyle before ctx.fill(Path2D)
+When using `ctx.fill(new Path2D(svgPath))`, the canvas uses the *current* `fillStyle` — it does not inherit from any previous path operations. If `fillStyle` is not explicitly set before the call, the shape renders with whatever color was last set on the context (potentially from a different shape). Prefer using direct path commands (`moveTo`/`lineTo`/`quadraticCurveTo`) + `ctx.fill()` over `Path2D` for consistency, as the stroke path already avoids `Path2D` for similar reasons.
+
+### Multi-select property filtering should check actual selection types
+When filtering which properties to show for multi-selection, don't just exclude slide/canvas-exclusive properties — positively check that at least one selected element's type is in the property's `applicableTo` array. Otherwise, shape-specific properties (table columns, speech bubble tail, etc.) leak into the panel when unrelated shapes are selected.
+
 ## localStorage Auto-Save Architecture (2026-02-09)
 
 ### Silent restore is better UX than recovery prompts

@@ -1,5 +1,34 @@
 # Bug Fixes Log
 
+## 2026-02-10
+
+### 23. Multi-select property panel shows shape-specific properties (e.g., table Row Color)
+
+**File modified:** `src/components/property-panel.tsx`
+
+**Observation:** When selecting multiple shapes (e.g., a rectangle and a diamond), the property panel displayed shape-specific properties like "Row Color", "Alt Row Color", "Header Text" that only apply to table elements. Only properties common to the selected shapes should appear.
+
+**Root cause:** The multi-select filter in `activeProperties` only excluded properties whose `applicableTo` array was *exclusively* slides/canvas types. Any array-based `applicableTo` (like `['table']`) passed through because `['table'].every(t => t === 'slide' || t === 'canvas')` is `false`. This meant table-only, speech-bubble-only, and other shape-specific properties all appeared in multi-select regardless of what was actually selected.
+
+**Resolution:** Replaced the "exclusive to slides" check with a positive match: collect the types of all selected elements, then only show a property if at least one selected element's type appears in the property's `applicableTo` array. Properties with `applicableTo: 'all'` (backgroundColor, strokeColor, etc.) always show.
+
+---
+
+### 22. Diamond shape fill color wrong in architectural mode with borderRadius > 0
+
+**Files modified:** `src/shapes/renderers/diamond-renderer.ts`
+
+**Observation:** When a diamond shape had a background color and `borderRadius > 0` in architectural rendering mode, the fill appeared as the wrong color (inherited from the previously rendered shape). Setting roundness back to 0 restored the correct color. Sketch mode was unaffected.
+
+**Root cause:** In `drawDiamondArch`, the rounded path branch (`r > 0`) used `ctx.fill(new Path2D(path))` without first setting `ctx.fillStyle`. The non-rounded branch (`r === 0`) correctly set `ctx.fillStyle = fill` before `ctx.fill()`. Since `ctx.fillStyle` was never set for the rounded case, the diamond inherited whatever fillStyle was left on the canvas context from the previously rendered shape.
+
+**Resolution:**
+1. Moved `ctx.fillStyle = fill` before the `if (r > 0)` branch so it applies to both paths
+2. Replaced `ctx.fill(new Path2D(path))` with `this.executePath()` + `ctx.fill()`, matching the stroke path which already used `executePath` to avoid Path2D rendering quirks
+3. Unified both branches to share a single `ctx.fill()` call after path construction
+
+---
+
 ## 2026-02-09
 
 ### 21. SVG export missing text (standalone text and container text)
