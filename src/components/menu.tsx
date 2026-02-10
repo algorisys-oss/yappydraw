@@ -493,6 +493,7 @@ const Menu: Component = () => {
                                         <span class="label">Display States</span>
                                         <div class="menu-item-right">
                                             <Show when={store.showStatePanel}><Check size={14} class="check-icon" /></Show>
+                                            <span class="shortcut">Alt+S</span>
                                         </div>
                                     </div>
                                     <div class="menu-item" onClick={() => { toggleMinimap(); setIsMenuOpen(false); }}>

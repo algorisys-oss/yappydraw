@@ -1087,6 +1087,12 @@ Step 4 (On Click):  Pop value "17"               → slideOutUp
                         </div>
                         <span class="shortcut-desc">Stop animation</span>
                     </div>
+                    <div class="shortcut-item">
+                        <div class="shortcut-keys">
+                            <span class="kbd">Alt</span> + <span class="kbd">S</span>
+                        </div>
+                        <span class="shortcut-desc">Toggle Display States panel</span>
+                    </div>
                 </div>
             </section>
         </div>

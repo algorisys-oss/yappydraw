@@ -1,7 +1,7 @@
 import { type Component, onMount, onCleanup, Show, lazy, Suspense } from 'solid-js';
 import {
   undo, redo, store, deleteElements, togglePropertyPanel, toggleLayerPanel,
-  toggleMinimap, toggleZenMode, toggleCommandPalette, moveSelectedElements,
+  toggleMinimap, toggleZenMode, toggleCommandPalette, moveSelectedElements, toggleStatePanel,
   switchLayerByIndex, cycleStrokeStyle, cycleFillStyle,
   addChildNode, addSiblingNode, toggleCollapseSelection, togglePresentationMode,
   applyNextState, applyPreviousState, applyDisplayState, advancePresentation, retreatPresentation,
@@ -259,6 +259,9 @@ const App: Component = () => {
           const nextZen = !store.zenMode;
           toggleZenMode(nextZen);
           toggleSlideNavigator(!nextZen);
+        } else if (code === 'KeyS' || key === 's') {
+          e.preventDefault();
+          toggleStatePanel();
         } else if (code === 'KeyI' || key === 'i') {
           e.preventDefault();
           setSelectedTool('ink');
