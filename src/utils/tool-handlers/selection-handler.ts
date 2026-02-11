@@ -263,27 +263,83 @@ export function selectionOnDown(
         }
     }
 
-    // BPMN Pool lane divider resize detection (on already-selected pool)
+    // BPMN Pool divider resize detection (on already-selected pool)
     if (store.selection.length === 1) {
         const selEl = store.elements.find(e => e.id === store.selection[0]);
         if (selEl && selEl.type === 'bpmnPool') {
             const laneCount = selEl.bpmnLaneCount ?? 1;
-            if (laneCount > 1) {
-                const isVertical = selEl.bpmnOrientation === 'vertical';
-                const dividerThreshold = 6 / store.viewState.scale;
-                // Compute lane label/pool label offsets
-                const poolLabelW = Math.min(selEl.width * 0.06, 35);
-                const laneLabelW = Math.min(selEl.width * 0.05, 28);
-                const poolLabelH = Math.min(selEl.height * 0.08, 30);
-                const laneLabelH = Math.min(selEl.height * 0.06, 25);
+            const isVertical = selEl.bpmnOrientation === 'vertical';
+            const dividerThreshold = 6 / store.viewState.scale;
+            const poolLabelW = selEl.bpmnPoolLabelSize ?? Math.min(selEl.width * 0.06, 35);
+            const laneLabelW = selEl.bpmnLaneLabelSize ?? Math.min(selEl.width * 0.05, 28);
+            const poolLabelH = selEl.bpmnPoolLabelSize ?? Math.min(selEl.height * 0.08, 30);
+            const laneLabelH = selEl.bpmnLaneLabelSize ?? Math.min(selEl.height * 0.06, 25);
 
+            // Header divider detection (pool label column / lane label column)
+            if (isVertical) {
+                // Vertical: pool label divider is horizontal at y + poolLabelH
+                const poolDivY = selEl.y + poolLabelH;
+                if (Math.abs(y - poolDivY) < dividerThreshold &&
+                    x >= selEl.x && x <= selEl.x + selEl.width) {
+                    pushToHistory();
+                    pState.poolHeaderResizeType = 'pool';
+                    pState.poolHeaderResizeElementId = selEl.id;
+                    pState.poolHeaderResizeStartPos = y;
+                    pState.poolHeaderResizeInitialSize = poolLabelH;
+                    pState.isDragging = true;
+                    return;
+                }
+                // Lane label divider is horizontal at y + poolLabelH + laneLabelH
+                if (laneCount > 1) {
+                    const laneDivY = selEl.y + poolLabelH + laneLabelH;
+                    if (Math.abs(y - laneDivY) < dividerThreshold &&
+                        x >= selEl.x && x <= selEl.x + selEl.width) {
+                        pushToHistory();
+                        pState.poolHeaderResizeType = 'lane';
+                        pState.poolHeaderResizeElementId = selEl.id;
+                        pState.poolHeaderResizeStartPos = y;
+                        pState.poolHeaderResizeInitialSize = laneLabelH;
+                        pState.isDragging = true;
+                        return;
+                    }
+                }
+            } else {
+                // Horizontal: pool label divider is vertical at x + poolLabelW
+                const poolDivX = selEl.x + poolLabelW;
+                if (Math.abs(x - poolDivX) < dividerThreshold &&
+                    y >= selEl.y && y <= selEl.y + selEl.height) {
+                    pushToHistory();
+                    pState.poolHeaderResizeType = 'pool';
+                    pState.poolHeaderResizeElementId = selEl.id;
+                    pState.poolHeaderResizeStartPos = x;
+                    pState.poolHeaderResizeInitialSize = poolLabelW;
+                    pState.isDragging = true;
+                    return;
+                }
+                // Lane label divider is vertical at x + poolLabelW + laneLabelW
+                if (laneCount > 1) {
+                    const laneDivX = selEl.x + poolLabelW + laneLabelW;
+                    if (Math.abs(x - laneDivX) < dividerThreshold &&
+                        y >= selEl.y && y <= selEl.y + selEl.height) {
+                        pushToHistory();
+                        pState.poolHeaderResizeType = 'lane';
+                        pState.poolHeaderResizeElementId = selEl.id;
+                        pState.poolHeaderResizeStartPos = x;
+                        pState.poolHeaderResizeInitialSize = laneLabelW;
+                        pState.isDragging = true;
+                        return;
+                    }
+                }
+            }
+
+            // Lane content divider resize detection
+            if (laneCount > 1) {
                 const heights = selEl.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
                 const totalSize = isVertical ? selEl.width : selEl.height;
                 const sum = heights.reduce((a, b) => a + b, 0);
                 const normalizedHeights = heights.map(h => (h / sum) * totalSize);
 
                 if (isVertical) {
-                    // Vertical: lane dividers are vertical lines, detect by X
                     let laneX = selEl.x;
                     for (let i = 0; i < laneCount - 1; i++) {
                         laneX += normalizedHeights[i];
@@ -299,7 +355,6 @@ export function selectionOnDown(
                         }
                     }
                 } else {
-                    // Horizontal: lane dividers are horizontal lines, detect by Y
                     let laneY = selEl.y;
                     for (let i = 0; i < laneCount - 1; i++) {
                         laneY += normalizedHeights[i];
@@ -634,6 +689,21 @@ export function selectionOnMove(
         return;
     }
 
+    // BPMN Pool header/lane-label column divider resize drag
+    if (pState.isDragging && pState.poolHeaderResizeElementId && pState.poolHeaderResizeType) {
+        const el = store.elements.find(e => e.id === pState.poolHeaderResizeElementId);
+        if (!el) return;
+        const isVertical = el.bpmnOrientation === 'vertical';
+        const dPos = (isVertical ? y : x) - pState.poolHeaderResizeStartPos;
+        let newSize = pState.poolHeaderResizeInitialSize + dPos;
+        newSize = Math.max(15, Math.min(newSize, (isVertical ? el.height : el.width) * 0.3));
+        const prop = pState.poolHeaderResizeType === 'pool' ? 'bpmnPoolLabelSize' : 'bpmnLaneLabelSize';
+        updateElement(el.id, { [prop]: newSize });
+        helpers.setCursor(isVertical ? 'row-resize' : 'col-resize');
+        requestAnimationFrame(helpers.draw);
+        return;
+    }
+
     // BPMN Pool lane divider resize drag
     if (pState.isDragging && pState.poolLaneResizeElementId && pState.poolLaneResizeInitialHeights) {
         const el = store.elements.find(e => e.id === pState.poolLaneResizeElementId);
@@ -681,14 +751,37 @@ export function selectionOnMove(
             }
         }
 
-        // BPMN Pool lane divider hover cursor
+        // BPMN Pool divider hover cursors
         if (selEl && selEl.type === 'bpmnPool') {
             const laneCount = selEl.bpmnLaneCount ?? 1;
+            const isVertical = selEl.bpmnOrientation === 'vertical';
+            const dividerThreshold = 6 / store.viewState.scale;
+            const poolLabelW = selEl.bpmnPoolLabelSize ?? Math.min(selEl.width * 0.06, 35);
+            const laneLabelW = selEl.bpmnLaneLabelSize ?? Math.min(selEl.width * 0.05, 28);
+            const poolLabelH = selEl.bpmnPoolLabelSize ?? Math.min(selEl.height * 0.08, 30);
+            const laneLabelH = selEl.bpmnLaneLabelSize ?? Math.min(selEl.height * 0.06, 25);
+
+            // Header divider hover
+            if (isVertical) {
+                if (Math.abs(y - (selEl.y + poolLabelH)) < dividerThreshold &&
+                    x >= selEl.x && x <= selEl.x + selEl.width) {
+                    helpers.setCursor('row-resize');
+                } else if (laneCount > 1 && Math.abs(y - (selEl.y + poolLabelH + laneLabelH)) < dividerThreshold &&
+                    x >= selEl.x && x <= selEl.x + selEl.width) {
+                    helpers.setCursor('row-resize');
+                }
+            } else {
+                if (Math.abs(x - (selEl.x + poolLabelW)) < dividerThreshold &&
+                    y >= selEl.y && y <= selEl.y + selEl.height) {
+                    helpers.setCursor('col-resize');
+                } else if (laneCount > 1 && Math.abs(x - (selEl.x + poolLabelW + laneLabelW)) < dividerThreshold &&
+                    y >= selEl.y && y <= selEl.y + selEl.height) {
+                    helpers.setCursor('col-resize');
+                }
+            }
+
+            // Lane divider hover
             if (laneCount > 1) {
-                const isVertical = selEl.bpmnOrientation === 'vertical';
-                const dividerThreshold = 6 / store.viewState.scale;
-                const poolLabelW = Math.min(selEl.width * 0.06, 35);
-                const poolLabelH = Math.min(selEl.height * 0.08, 30);
                 const heights = selEl.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
                 const totalSize = isVertical ? selEl.width : selEl.height;
                 const sum = heights.reduce((a, b) => a + b, 0);
@@ -1577,6 +1670,13 @@ export function selectionOnUp(
         pState.poolLaneResizeIndex = -1;
         pState.poolLaneResizeElementId = null;
         pState.poolLaneResizeInitialHeights = null;
+    }
+
+    // BPMN Pool header divider resize cleanup
+    if (pState.poolHeaderResizeElementId) {
+        pState.poolHeaderResizeType = null;
+        pState.poolHeaderResizeElementId = null;
+        pState.poolHeaderResizeInitialSize = 0;
     }
 
     // Cell selection drag cleanup (keep selection, just stop dragging)

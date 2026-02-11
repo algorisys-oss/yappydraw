@@ -638,6 +638,17 @@ export function getContextMenuItems(
                 });
             }
 
+            if (laneCount > 1 && el.bpmnLaneHeights) {
+                poolItems.push({
+                    label: 'Equalize Lane Heights',
+                    onClick: () => {
+                        pushToHistory();
+                        updateElement(el.id, { bpmnLaneHeights: undefined as any }, false);
+                        redrawFn();
+                    }
+                });
+            }
+
             poolItems.push({ separator: true });
             poolItems.push({
                 label: el.bpmnOrientation === 'vertical' ? 'Switch to Horizontal' : 'Switch to Vertical',
@@ -651,7 +662,6 @@ export function getContextMenuItems(
             });
 
             items.push({ label: 'Pool', submenu: poolItems });
-            items.push({ separator: true });
         }
 
         // Batch Transform Logic (Split by Family)

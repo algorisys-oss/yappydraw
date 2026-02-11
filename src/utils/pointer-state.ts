@@ -53,6 +53,12 @@ export interface PointerState {
     poolLaneResizeStartPos: number;       // start Y (horizontal) or X (vertical)
     poolLaneResizeInitialHeights: number[] | null;
 
+    // BPMN Pool header/lane-label column divider resize
+    poolHeaderResizeType: 'pool' | 'lane' | null;  // which header divider is being resized
+    poolHeaderResizeElementId: string | null;
+    poolHeaderResizeStartPos: number;               // start X (horizontal) or Y (vertical)
+    poolHeaderResizeInitialSize: number;             // initial size in px
+
     // 3D shape view angle control (Alt+drag)
     initial3DViewAngle: number | undefined;
     initial3DDepth: number | undefined;
@@ -104,6 +110,10 @@ export function createPointerState(): PointerState {
         poolLaneResizeElementId: null,
         poolLaneResizeStartPos: 0,
         poolLaneResizeInitialHeights: null,
+        poolHeaderResizeType: null,
+        poolHeaderResizeElementId: null,
+        poolHeaderResizeStartPos: 0,
+        poolHeaderResizeInitialSize: 0,
         initial3DViewAngle: undefined,
         initial3DDepth: undefined,
         initial3DStartX: undefined,

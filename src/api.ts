@@ -200,6 +200,8 @@ interface ElementOptions {
     bpmnOrientation?: 'horizontal' | 'vertical';
     bpmnLaneColors?: string[];
     bpmnLaneTextColors?: string[];
+    bpmnPoolLabelSize?: number;
+    bpmnLaneLabelSize?: number;
 }
 
 export const YappyAPI = {

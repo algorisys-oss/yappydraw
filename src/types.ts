@@ -257,6 +257,8 @@ export interface DrawingElement {
     bpmnOrientation?: 'horizontal' | 'vertical';  // Pool orientation (default: horizontal)
     bpmnLaneColors?: string[];      // Per-lane background colors
     bpmnLaneTextColors?: string[];  // Per-lane text/label colors
+    bpmnPoolLabelSize?: number;     // Pool header column width (horizontal) or row height (vertical), in px
+    bpmnLaneLabelSize?: number;     // Lane label column width (horizontal) or row height (vertical), in px
     bpmnIconScale?: number;      // Scale factor for BPMN icons/markers (0.5–2.0, default 1.0)
     bpmnIconColor?: string;      // Override color for BPMN icons (defaults to strokeColor)
     bpmnIconFilled?: boolean;    // Fill event/gateway icons instead of outline only

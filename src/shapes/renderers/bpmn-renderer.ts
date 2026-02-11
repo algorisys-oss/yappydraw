@@ -812,16 +812,16 @@ export class BpmnRenderer extends ShapeRenderer {
 
     // ── Pool layout helpers ──
     private getPoolLabelWidth(el: DrawingElement): number {
-        return Math.min(el.width * 0.06, 35);
+        return el.bpmnPoolLabelSize ?? Math.min(el.width * 0.06, 35);
     }
     private getLaneLabelWidth(el: DrawingElement): number {
-        return Math.min(el.width * 0.05, 28);
+        return el.bpmnLaneLabelSize ?? Math.min(el.width * 0.05, 28);
     }
     private getPoolLabelHeight(el: DrawingElement): number {
-        return Math.min(el.height * 0.08, 30);
+        return el.bpmnPoolLabelSize ?? Math.min(el.height * 0.08, 30);
     }
     private getLaneLabelHeight(el: DrawingElement): number {
-        return Math.min(el.height * 0.06, 25);
+        return el.bpmnLaneLabelSize ?? Math.min(el.height * 0.06, 25);
     }
 
     /** Compute per-lane sizes. Returns array of lane heights (horizontal) or widths (vertical) */
@@ -848,10 +848,13 @@ export class BpmnRenderer extends ShapeRenderer {
         const { x, y, width: w, height: h } = el;
         const isVertical = el.bpmnOrientation === 'vertical';
         const laneCount = el.bpmnLaneCount ?? 1;
-        const labels = el.bpmnLaneLabels ?? [];
+        const labels = el.isEditing ? [] : (el.bpmnLaneLabels ?? []);
         const textColor = RenderPipeline.adjustColor(el.textColor || el.strokeColor, isDarkMode);
         const font = `${el.fontWeight || 'normal'} ${el.fontSize || 14}px ${el.fontFamily || 'sans-serif'}`;
         const smallFont = `${el.fontWeight || 'normal'} ${Math.max((el.fontSize || 14) * 0.85, 10)}px ${el.fontFamily || 'sans-serif'}`;
+
+        // Dim shape when editing text
+        if (el.isEditing) ctx.globalAlpha *= 0.35;
 
         // Fill background
         if (backgroundColor) {
@@ -864,11 +867,16 @@ export class BpmnRenderer extends ShapeRenderer {
         // Outer border
         ctx.strokeRect(x, y, w, h);
 
+        // Suppress containerText when editing
+        const renderEl = el.isEditing ? { ...el, containerText: '' } : el;
+
         if (isVertical) {
-            this.renderPoolVerticalArch(ctx, el, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode);
+            this.renderPoolVerticalArch(ctx, renderEl, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode);
         } else {
-            this.renderPoolHorizontalArch(ctx, el, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode);
+            this.renderPoolHorizontalArch(ctx, renderEl, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode);
         }
+
+        if (el.isEditing) ctx.globalAlpha /= 0.35;
     }
 
     private renderPoolHorizontalArch(
@@ -1064,19 +1072,27 @@ export class BpmnRenderer extends ShapeRenderer {
         const { x, y, width: w, height: h } = el;
         const isVertical = el.bpmnOrientation === 'vertical';
         const laneCount = el.bpmnLaneCount ?? 1;
-        const labels = el.bpmnLaneLabels ?? [];
+        const labels = el.isEditing ? [] : (el.bpmnLaneLabels ?? []);
         const textColor = RenderPipeline.adjustColor(el.textColor || el.strokeColor, isDarkMode);
         const font = `${el.fontWeight || 'normal'} ${el.fontSize || 14}px ${el.fontFamily || 'sans-serif'}`;
         const smallFont = `${el.fontWeight || 'normal'} ${Math.max((el.fontSize || 14) * 0.85, 10)}px ${el.fontFamily || 'sans-serif'}`;
 
+        // Dim shape when editing text
+        if (el.isEditing) ctx.globalAlpha *= 0.35;
+
         // Outer rectangle
         rc.rectangle(x, y, w, h, options);
 
+        // Suppress containerText when editing
+        const renderEl = el.isEditing ? { ...el, containerText: '' } : el;
+
         if (isVertical) {
-            this.renderPoolVerticalSketch(rc, ctx, el, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode, options);
+            this.renderPoolVerticalSketch(rc, ctx, renderEl, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode, options);
         } else {
-            this.renderPoolHorizontalSketch(rc, ctx, el, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode, options);
+            this.renderPoolHorizontalSketch(rc, ctx, renderEl, x, y, w, h, laneCount, labels, textColor, font, smallFont, isDarkMode, options);
         }
+
+        if (el.isEditing) ctx.globalAlpha /= 0.35;
     }
 
     private renderPoolHorizontalSketch(

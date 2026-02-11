@@ -280,8 +280,8 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                     const labels = el.bpmnLaneLabels ?? [];
 
                     if (isVertical) {
-                        const poolLabelH = Math.min(el.height * 0.08, 30);
-                        const laneLabelH = laneCount > 1 ? Math.min(el.height * 0.06, 25) : 0;
+                        const poolLabelH = el.bpmnPoolLabelSize ?? Math.min(el.height * 0.08, 30);
+                        const laneLabelH = laneCount > 1 ? (el.bpmnLaneLabelSize ?? Math.min(el.height * 0.06, 25)) : 0;
                         const clickY = y - el.y;
                         const clickX = x - el.x;
 
@@ -293,7 +293,6 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                             // Lane label row - determine which lane by X
                             const laneW = el.width / laneCount;
                             const laneIndex = Math.min(Math.floor(clickX / laneW), laneCount - 1);
-                            // Use encoded property for lane label
                             batch(() => {
                                 ctx.setEditingProperty(`bpmnLaneLabel:${laneIndex}`);
                                 ctx.setEditText(labels[laneIndex] || '');
@@ -306,8 +305,8 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                             text = el.containerText || '';
                         }
                     } else {
-                        const poolLabelW = Math.min(el.width * 0.06, 35);
-                        const laneLabelW = laneCount > 1 ? Math.min(el.width * 0.05, 28) : 0;
+                        const poolLabelW = el.bpmnPoolLabelSize ?? Math.min(el.width * 0.06, 35);
+                        const laneLabelW = laneCount > 1 ? (el.bpmnLaneLabelSize ?? Math.min(el.width * 0.05, 28)) : 0;
                         const clickX = x - el.x;
 
                         if (clickX < poolLabelW) {

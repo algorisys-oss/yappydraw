@@ -392,6 +392,7 @@ const Canvas: Component = () => {
             e.bpmnNonInterrupting; e.bpmnLaneCount;
             e.bpmnLaneLabels; e.bpmnLaneHeights; e.bpmnOrientation;
             e.bpmnLaneColors; e.bpmnLaneTextColors;
+            e.bpmnPoolLabelSize; e.bpmnLaneLabelSize;
             // Animations
             e.spinEnabled; e.spinSpeed;
             e.orbitEnabled; e.orbitCenterId; e.orbitRadius; e.orbitSpeed; e.orbitDirection;
