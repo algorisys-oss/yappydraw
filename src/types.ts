@@ -249,6 +249,9 @@ export interface DrawingElement {
     bpmnEventType?: 'none' | 'message' | 'timer' | 'error' | 'signal' | 'conditional';
     bpmnTaskType?: 'none' | 'user' | 'service' | 'script' | 'manual' | 'send' | 'receive';
     bpmnLoopType?: 'none' | 'standard' | 'parallel' | 'sequential';
+    bpmnIconScale?: number;      // Scale factor for BPMN icons/markers (0.5–2.0, default 1.0)
+    bpmnIconColor?: string;      // Override color for BPMN icons (defaults to strokeColor)
+    bpmnIconFilled?: boolean;    // Fill event/gateway icons instead of outline only
     dsHighlightIndex2?: number;    // Second highlighted item (for sort comparison/swap)
     dsHighlightColor?: string;     // Color token: 'comparing' | 'swapping' | 'sorted' | 'searching' | 'found' | 'notfound'
     dsHighlightColor2?: string;    // Color token for second highlight

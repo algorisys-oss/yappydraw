@@ -310,15 +310,23 @@ export class BpmnRenderer extends ShapeRenderer {
         RenderPipeline.renderGeometry(ctx, geometry);
     }
 
+    // ── Resolve icon color (respects bpmnIconColor override) ──
+    private getIconColor(el: DrawingElement, isDarkMode: boolean): string {
+        return RenderPipeline.adjustColor(el.bpmnIconColor || el.strokeColor, isDarkMode);
+    }
+
     // ── Event Icon Rendering ──
     private renderEventIcon(ctx: CanvasRenderingContext2D, el: DrawingElement, cx: number, cy: number, iconSize: number, isDarkMode: boolean): void {
         const eventType = el.bpmnEventType || 'none';
         if (eventType === 'none') return;
 
+        const scale = el.bpmnIconScale ?? 1.0;
+        iconSize *= scale;
+
         ctx.save();
-        const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
-        ctx.strokeStyle = strokeColor;
-        ctx.fillStyle = strokeColor;
+        const iconColor = this.getIconColor(el, isDarkMode);
+        ctx.strokeStyle = iconColor;
+        ctx.fillStyle = iconColor;
         ctx.lineWidth = Math.max(el.strokeWidth * 0.8, 1.2);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -329,6 +337,7 @@ export class BpmnRenderer extends ShapeRenderer {
                 const ew = iconSize, eh = iconSize * 0.65;
                 ctx.beginPath();
                 ctx.rect(cx - ew / 2, cy - eh / 2, ew, eh);
+                if (el.bpmnIconFilled) ctx.fill();
                 ctx.stroke();
                 ctx.beginPath();
                 ctx.moveTo(cx - ew / 2, cy - eh / 2);
@@ -380,6 +389,7 @@ export class BpmnRenderer extends ShapeRenderer {
                 ctx.lineTo(cx + d * 0.9, cy + d * 0.7);
                 ctx.lineTo(cx - d * 0.9, cy + d * 0.7);
                 ctx.closePath();
+                if (el.bpmnIconFilled) ctx.fill();
                 ctx.stroke();
                 break;
             }
@@ -388,6 +398,7 @@ export class BpmnRenderer extends ShapeRenderer {
                 const d = iconSize * 0.35;
                 ctx.beginPath();
                 ctx.rect(cx - d, cy - d, d * 2, d * 2);
+                if (el.bpmnIconFilled) ctx.fill();
                 ctx.stroke();
                 const lines = 3;
                 const gap = (d * 2) / (lines + 1);
@@ -405,9 +416,13 @@ export class BpmnRenderer extends ShapeRenderer {
 
     // ── Gateway Marker Rendering ──
     private renderGatewayMarker(ctx: CanvasRenderingContext2D, el: DrawingElement, cx: number, cy: number, size: number, isDarkMode: boolean): void {
+        const scale = el.bpmnIconScale ?? 1.0;
+        size *= scale;
+
         ctx.save();
-        const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
-        ctx.strokeStyle = strokeColor;
+        const iconColor = this.getIconColor(el, isDarkMode);
+        ctx.strokeStyle = iconColor;
+        ctx.fillStyle = iconColor;
         ctx.lineWidth = Math.max(el.strokeWidth * 1.5, 2);
         ctx.lineCap = 'round';
 
@@ -435,6 +450,7 @@ export class BpmnRenderer extends ShapeRenderer {
             ctx.lineWidth = Math.max(el.strokeWidth * 1.8, 2.5);
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            if (el.bpmnIconFilled) ctx.fill();
             ctx.stroke();
         }
         ctx.restore();
@@ -445,15 +461,16 @@ export class BpmnRenderer extends ShapeRenderer {
         const taskType = el.bpmnTaskType || 'none';
         if (taskType === 'none') return;
 
+        const scale = el.bpmnIconScale ?? 1.0;
         const x = el.x, y = el.y, w = el.width, h = el.height;
-        const iconSize = Math.min(w, h) * 0.15;
+        const iconSize = Math.min(w, h) * 0.15 * scale;
         const iconX = x + iconSize * 1.1;
         const iconY = y + iconSize * 1.1;
 
         ctx.save();
-        const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
-        ctx.strokeStyle = strokeColor;
-        ctx.fillStyle = strokeColor;
+        const iconColor = this.getIconColor(el, isDarkMode);
+        ctx.strokeStyle = iconColor;
+        ctx.fillStyle = iconColor;
         ctx.lineWidth = Math.max(el.strokeWidth * 0.6, 1);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -549,15 +566,16 @@ export class BpmnRenderer extends ShapeRenderer {
         const loopType = el.bpmnLoopType || 'none';
         if (loopType === 'none') return;
 
+        const scale = el.bpmnIconScale ?? 1.0;
         const x = el.x, y = el.y, w = el.width, h = el.height;
         const markerCx = x + w / 2;
         const markerCy = y + h - Math.min(h * 0.1, 12);
-        const markerSize = Math.min(w, h) * 0.08;
+        const markerSize = Math.min(w, h) * 0.08 * scale;
 
         ctx.save();
-        const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
-        ctx.strokeStyle = strokeColor;
-        ctx.fillStyle = strokeColor;
+        const iconColor = this.getIconColor(el, isDarkMode);
+        ctx.strokeStyle = iconColor;
+        ctx.fillStyle = iconColor;
         ctx.lineWidth = Math.max(el.strokeWidth * 0.6, 1);
         ctx.lineCap = 'round';
 
@@ -611,18 +629,19 @@ export class BpmnRenderer extends ShapeRenderer {
 
     // ── Sub-Process [+] Marker ──
     private renderSubProcessMarker(ctx: CanvasRenderingContext2D, el: DrawingElement, isDarkMode: boolean): void {
+        const scale = el.bpmnIconScale ?? 1.0;
         const x = el.x, y = el.y, w = el.width, h = el.height;
         const markerCx = x + w / 2;
         const markerCy = y + h - Math.min(h * 0.1, 12);
-        const boxSize = Math.min(w, h) * 0.08;
+        const boxSize = Math.min(w, h) * 0.08 * scale;
 
         // Skip if loop marker is already rendered at the same position — offset
         const hasLoop = el.bpmnLoopType && el.bpmnLoopType !== 'none';
         const offsetX = hasLoop ? boxSize * 2 : 0;
 
         ctx.save();
-        const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
-        ctx.strokeStyle = strokeColor;
+        const iconColor = this.getIconColor(el, isDarkMode);
+        ctx.strokeStyle = iconColor;
         ctx.lineWidth = Math.max(el.strokeWidth * 0.6, 1);
 
         ctx.beginPath();

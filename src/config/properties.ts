@@ -1417,6 +1417,32 @@ export const properties: PropertyConfig[] = [
         applicableTo: ['bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity'],
         defaultValue: 'none',
         group: 'style'
+    },
+    {
+        key: 'bpmnIconScale',
+        label: 'Icon Size',
+        type: 'slider',
+        min: 0.5,
+        max: 2.0,
+        step: 0.1,
+        applicableTo: ['bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent', 'bpmnExclusiveGateway', 'bpmnParallelGateway', 'bpmnInclusiveGateway', 'bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity'],
+        defaultValue: 1.0,
+        group: 'style'
+    },
+    {
+        key: 'bpmnIconColor',
+        label: 'Icon Color',
+        type: 'color',
+        applicableTo: ['bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent', 'bpmnExclusiveGateway', 'bpmnParallelGateway', 'bpmnInclusiveGateway', 'bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity'],
+        group: 'style'
+    },
+    {
+        key: 'bpmnIconFilled',
+        label: 'Fill Icon',
+        type: 'boolean',
+        applicableTo: ['bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent', 'bpmnExclusiveGateway', 'bpmnParallelGateway', 'bpmnInclusiveGateway', 'bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity'],
+        defaultValue: false,
+        group: 'style'
     }
 ];
 

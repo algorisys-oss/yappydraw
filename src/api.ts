@@ -190,6 +190,9 @@ interface ElementOptions {
     bpmnEventType?: 'none' | 'message' | 'timer' | 'error' | 'signal' | 'conditional';
     bpmnTaskType?: 'none' | 'user' | 'service' | 'script' | 'manual' | 'send' | 'receive';
     bpmnLoopType?: 'none' | 'standard' | 'parallel' | 'sequential';
+    bpmnIconScale?: number;
+    bpmnIconColor?: string;
+    bpmnIconFilled?: boolean;
 }
 
 export const YappyAPI = {
