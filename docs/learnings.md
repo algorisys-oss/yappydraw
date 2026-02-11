@@ -1321,3 +1321,40 @@ Table cell navigation keys (Arrow, Tab, Enter, Delete, printable chars) must be 
 During cell editing, the textarea is focused so `isInputFocused` returns early in `app.tsx` — only the overlay's own `onKeyDown` fires (handles Tab→next cell, Enter→move down). When NOT editing, the global handler in `app.tsx` handles the same keys differently (Arrow→move selection, Enter→start editing, Delete→clear content).
 
 **Location**: `src/app.tsx`, `src/components/canvas.tsx`, `src/components/text-editing-overlay.tsx`, `src/utils/table-utils.ts`
+
+## BPMN 2.0 Shape Library Architecture (2026-02-11)
+
+### Shape Registration Pipeline for New Shape Categories
+Adding a new shape category (like BPMN) requires touching ~12 files in a specific order:
+1. `types.ts` — add types to `ElementType` union + new optional properties to `DrawingElement`
+2. `shape-geometry.ts` — add geometry cases (local coords centered at 0,0, NOT using cx/cy)
+3. New renderer file (e.g., `bpmn-renderer.ts`) — extends `ShapeRenderer` with `renderArchitectural()`, `renderSketch()`, `definePath()`
+4. `register-shapes.ts` — register all types with the renderer
+5. `hit-testing.ts` — add types to bounding-box fallback block
+6. `anchor-points.ts` — add types to cardinal-anchor block
+7. `text-editing-handler.ts` — add types to `shapeTypes` array
+8. `properties.ts` — add to existing `applicableTo` arrays + new property configs
+9. `app-store.ts` — add selectedType state + setter
+10. New toolbar component (e.g., `bpmn-tool-group.tsx`) — SVG icons + dropdown
+11. `toolbar.tsx` — integrate the new tool group
+12. `api.ts` — add convenience create method + option types
+13. `draw-handler.ts` — add to `SOLID_STROKE_SHAPES` and `NORMALIZABLE_SHAPES`
+14. `canvas.tsx` — add new properties to reactive tracking loop in `createEffect`
+15. `rough-cache.ts` — add new properties to `computeElementHash`
+
+### RoughJS Cache Hash Must Include All Visual Properties
+The `computeElementHash` function in `rough-cache.ts` determines whether cached RoughJS drawables are reused. If a property affects visual rendering but isn't in the hash, changing that property won't invalidate the cache, causing stale renders. Always add new visual properties to the hash.
+
+### Shape Geometry Uses Local Coordinates (Center = 0,0)
+All geometry in `getShapeGeometry()` uses local coordinates where the center is at (0,0). Use `mw = w/2`, `mh = h/2`, `x = -mw`, `y = -mh`. Never reference `cx`/`cy` — those don't exist in this scope.
+
+### PropertyConfig Type Must Use 'toggle' Not 'boolean'
+The `PropertyConfig` interface only accepts specific `type` values: `'color' | 'slider' | 'select' | 'toggle' | 'input' | 'number' | 'textarea'`. Boolean properties must use `type: 'toggle'`, not `type: 'boolean'`.
+
+### SolidJS Reactive Tracking for Custom Properties
+Canvas `createEffect` in `canvas.tsx` must explicitly access element properties (e.g., `e.bpmnEventType; e.bpmnTaskType;`) for SolidJS to track them as reactive dependencies. Without explicit access, property changes won't trigger canvas redraws.
+
+### Dual Render Mode Pattern for Markers/Icons
+BPMN marker methods (`renderEventIcon`, `renderGatewayMarker`, `renderTaskMarker`, `renderLoopMarker`) use raw Canvas 2D API with `ctx.save()`/`ctx.restore()`, making them work identically in both `renderArchitectural()` and `renderSketch()` modes. This avoids duplicating icon rendering logic for RoughJS.
+
+**Location**: `src/shapes/renderers/bpmn-renderer.ts`, `src/utils/rough-cache.ts`, `src/utils/shape-geometry.ts`, `src/config/properties.ts`

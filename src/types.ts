@@ -15,7 +15,8 @@ export type ElementType = 'rectangle' | 'circle' | 'line' | 'arrow' | 'text' | '
 | 'bpmnStartEvent' | 'bpmnEndEvent' | 'bpmnIntermediateEvent'
 | 'bpmnExclusiveGateway' | 'bpmnParallelGateway' | 'bpmnInclusiveGateway'
 | 'bpmnTask' | 'bpmnSubProcess' | 'bpmnCallActivity'
-| 'bpmnDataObject' | 'bpmnAnnotation' | 'bpmnPool';
+| 'bpmnDataObject' | 'bpmnAnnotation' | 'bpmnPool'
+| 'bpmnEventGateway' | 'bpmnDataStore' | 'bpmnGroup';
 
 export type ToolType = ElementType | 'lasso';
 
@@ -246,9 +247,11 @@ export interface DrawingElement {
     dsAnimStyle?: string;          // Active animation type name
     dsPersistChanges?: boolean;    // Keep CRUD changes after presentation (default false = reset)
     // BPMN properties
-    bpmnEventType?: 'none' | 'message' | 'timer' | 'error' | 'signal' | 'conditional';
-    bpmnTaskType?: 'none' | 'user' | 'service' | 'script' | 'manual' | 'send' | 'receive';
-    bpmnLoopType?: 'none' | 'standard' | 'parallel' | 'sequential';
+    bpmnEventType?: 'none' | 'message' | 'timer' | 'error' | 'signal' | 'conditional' | 'escalation' | 'compensation' | 'link' | 'terminate' | 'cancel';
+    bpmnTaskType?: 'none' | 'user' | 'service' | 'script' | 'manual' | 'send' | 'receive' | 'businessRule';
+    bpmnLoopType?: 'none' | 'standard' | 'parallel' | 'sequential' | 'compensation';
+    bpmnNonInterrupting?: boolean;  // Non-interrupting event (dashed border)
+    bpmnLaneCount?: number;         // Number of lanes inside a pool (1–6)
     bpmnIconScale?: number;      // Scale factor for BPMN icons/markers (0.5–2.0, default 1.0)
     bpmnIconColor?: string;      // Override color for BPMN icons (defaults to strokeColor)
     bpmnIconFilled?: boolean;    // Fill event/gateway icons instead of outline only

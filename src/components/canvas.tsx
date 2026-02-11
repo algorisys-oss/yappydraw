@@ -389,6 +389,7 @@ const Canvas: Component = () => {
             // BPMN properties
             e.bpmnEventType; e.bpmnTaskType; e.bpmnLoopType;
             e.bpmnIconScale; e.bpmnIconColor; e.bpmnIconFilled;
+            e.bpmnNonInterrupting; e.bpmnLaneCount;
             // Animations
             e.spinEnabled; e.spinSpeed;
             e.orbitEnabled; e.orbitCenterId; e.orbitRadius; e.orbitSpeed; e.orbitDirection;

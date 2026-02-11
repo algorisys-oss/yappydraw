@@ -21,9 +21,11 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.fill();
                 }
                 RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                this.applyNonInterruptingDash(ctx, el);
                 ctx.beginPath();
                 ctx.arc(cx, cy, r, 0, Math.PI * 2);
                 ctx.stroke();
+                ctx.setLineDash([]);
                 this.renderEventIcon(ctx, el, cx, cy, r * 0.55, isDarkMode);
                 break;
             }
@@ -57,12 +59,14 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.fill();
                 }
                 RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                this.applyNonInterruptingDash(ctx, el);
                 ctx.beginPath();
                 ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.beginPath();
                 ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
                 ctx.stroke();
+                ctx.setLineDash([]);
                 this.renderEventIcon(ctx, el, cx, cy, innerR * 0.55, isDarkMode);
                 break;
             }
@@ -70,7 +74,8 @@ export class BpmnRenderer extends ShapeRenderer {
             // ── Gateways ──
             case 'bpmnExclusiveGateway':
             case 'bpmnParallelGateway':
-            case 'bpmnInclusiveGateway': {
+            case 'bpmnInclusiveGateway':
+            case 'bpmnEventGateway': {
                 const hw = w / 2, hh = h / 2;
                 ctx.beginPath();
                 ctx.moveTo(cx, cy - hh);
@@ -100,11 +105,11 @@ export class BpmnRenderer extends ShapeRenderer {
                 }
                 RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
                 if (el.type === 'bpmnCallActivity') {
-                    const savedWidth = ctx.lineWidth;
-                    ctx.lineWidth = Math.max(savedWidth * 2.5, 3);
+                    const savedLw = ctx.lineWidth;
+                    ctx.lineWidth = Math.max(savedLw * 2.5, 3);
                     this.roundRect(ctx, x, y, w, h, radius);
                     ctx.stroke();
-                    ctx.lineWidth = savedWidth;
+                    ctx.lineWidth = savedLw;
                 } else {
                     this.roundRect(ctx, x, y, w, h, radius);
                     ctx.stroke();
@@ -133,7 +138,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 }
                 RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
                 ctx.stroke();
-                // Fold triangle
                 ctx.beginPath();
                 ctx.moveTo(x + w - fold, y);
                 ctx.lineTo(x + w - fold, y + fold);
@@ -166,11 +170,12 @@ export class BpmnRenderer extends ShapeRenderer {
                 }
                 RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
                 ctx.strokeRect(x, y, w, h);
-                // Vertical divider
                 ctx.beginPath();
                 ctx.moveTo(x + labelW, y);
                 ctx.lineTo(x + labelW, y + h);
                 ctx.stroke();
+                // Lane dividers
+                this.renderLaneDividers(ctx, el, isDarkMode);
                 // Rotated label
                 if (el.containerText) {
                     ctx.save();
@@ -183,9 +188,57 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.font = `${el.fontWeight || 'normal'} ${el.fontSize || 14}px ${el.fontFamily || 'sans-serif'}`;
                     ctx.fillText(el.containerText, 0, 0);
                     ctx.restore();
-                    // Render remaining text in body area
                     return;
                 }
+                break;
+            }
+
+            case 'bpmnDataStore': {
+                // Cylinder shape (like database)
+                const ellipseH = Math.min(h * 0.18, 20);
+                if (backgroundColor) {
+                    ctx.fillStyle = backgroundColor;
+                    ctx.beginPath();
+                    ctx.ellipse(cx, y + ellipseH, w / 2, ellipseH, 0, Math.PI, 0);
+                    ctx.lineTo(x + w, y + h - ellipseH);
+                    ctx.ellipse(cx, y + h - ellipseH, w / 2, ellipseH, 0, 0, Math.PI);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                // Top ellipse
+                ctx.beginPath();
+                ctx.ellipse(cx, y + ellipseH, w / 2, ellipseH, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                // Body sides
+                ctx.beginPath();
+                ctx.moveTo(x, y + ellipseH);
+                ctx.lineTo(x, y + h - ellipseH);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x + w, y + ellipseH);
+                ctx.lineTo(x + w, y + h - ellipseH);
+                ctx.stroke();
+                // Bottom ellipse
+                ctx.beginPath();
+                ctx.ellipse(cx, y + h - ellipseH, w / 2, ellipseH, 0, 0, Math.PI);
+                ctx.stroke();
+                break;
+            }
+
+            case 'bpmnGroup': {
+                // Dashed rounded rectangle
+                const radius = Math.min(w, h) * 0.08;
+                if (backgroundColor) {
+                    ctx.fillStyle = backgroundColor;
+                    this.roundRect(ctx, x, y, w, h, radius);
+                    ctx.fill();
+                }
+                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+                ctx.setLineDash([8, 4]);
+                this.roundRect(ctx, x, y, w, h, radius);
+                ctx.stroke();
+                ctx.setLineDash([]);
                 break;
             }
         }
@@ -205,7 +258,8 @@ export class BpmnRenderer extends ShapeRenderer {
             // ── Events ──
             case 'bpmnStartEvent': {
                 const r = Math.min(w, h) / 2;
-                rc.circle(cx, cy, r * 2, options);
+                const eventOpts = el.bpmnNonInterrupting ? { ...options, strokeLineDash: [6, 4] } : options;
+                rc.circle(cx, cy, r * 2, eventOpts);
                 this.renderEventIcon(ctx, el, cx, cy, r * 0.55, isDarkMode);
                 break;
             }
@@ -221,8 +275,9 @@ export class BpmnRenderer extends ShapeRenderer {
             case 'bpmnIntermediateEvent': {
                 const outerR = Math.min(w, h) / 2;
                 const innerR = outerR * 0.82;
-                rc.circle(cx, cy, outerR * 2, options);
-                rc.circle(cx, cy, innerR * 2, { ...options, fill: 'none' });
+                const eventOpts = el.bpmnNonInterrupting ? { ...options, strokeLineDash: [6, 4] } : options;
+                rc.circle(cx, cy, outerR * 2, eventOpts);
+                rc.circle(cx, cy, innerR * 2, { ...eventOpts, fill: 'none' });
                 this.renderEventIcon(ctx, el, cx, cy, innerR * 0.55, isDarkMode);
                 break;
             }
@@ -230,7 +285,8 @@ export class BpmnRenderer extends ShapeRenderer {
             // ── Gateways ──
             case 'bpmnExclusiveGateway':
             case 'bpmnParallelGateway':
-            case 'bpmnInclusiveGateway': {
+            case 'bpmnInclusiveGateway':
+            case 'bpmnEventGateway': {
                 const hw = w / 2, hh = h / 2;
                 const diamondPath = `M ${cx} ${cy - hh} L ${cx + hw} ${cy} L ${cx} ${cy + hh} L ${cx - hw} ${cy} Z`;
                 rc.path(diamondPath, options);
@@ -281,6 +337,8 @@ export class BpmnRenderer extends ShapeRenderer {
                 const labelW = Math.min(w * 0.08, 35);
                 rc.rectangle(x, y, w, h, options);
                 rc.line(x + labelW, y, x + labelW, y + h, options);
+                // Lane dividers
+                this.renderLaneDividers(ctx, el, isDarkMode);
                 if (el.containerText) {
                     ctx.save();
                     ctx.translate(x + labelW / 2, cy);
@@ -296,6 +354,23 @@ export class BpmnRenderer extends ShapeRenderer {
                 }
                 break;
             }
+
+            case 'bpmnDataStore': {
+                // Cylinder using rough arcs + lines
+                const ellipseH = Math.min(h * 0.18, 20);
+                rc.ellipse(cx, y + ellipseH, w, ellipseH * 2, options);
+                rc.line(x, y + ellipseH, x, y + h - ellipseH, { ...options, fill: 'none' });
+                rc.line(x + w, y + ellipseH, x + w, y + h - ellipseH, { ...options, fill: 'none' });
+                rc.arc(cx, y + h - ellipseH, w, ellipseH * 2, 0, Math.PI, false, { ...options, fill: 'none' });
+                break;
+            }
+
+            case 'bpmnGroup': {
+                const radius = Math.min(w, h) * 0.08;
+                const dashOpts = { ...options, strokeLineDash: [8, 4] };
+                rc.path(this.getRoundRectPath(x, y, w, h, radius), dashOpts);
+                break;
+            }
         }
 
         if (el.type !== 'bpmnPool') {
@@ -308,6 +383,13 @@ export class BpmnRenderer extends ShapeRenderer {
         if (!geometry) return;
         ctx.translate(el.x + el.width / 2, el.y + el.height / 2);
         RenderPipeline.renderGeometry(ctx, geometry);
+    }
+
+    // ── Non-interrupting dashed border for events ──
+    private applyNonInterruptingDash(ctx: CanvasRenderingContext2D, el: DrawingElement): void {
+        if (el.bpmnNonInterrupting) {
+            ctx.setLineDash([6, 4]);
+        }
     }
 
     // ── Resolve icon color (respects bpmnIconColor override) ──
@@ -333,7 +415,6 @@ export class BpmnRenderer extends ShapeRenderer {
 
         switch (eventType) {
             case 'message': {
-                // Envelope
                 const ew = iconSize, eh = iconSize * 0.65;
                 ctx.beginPath();
                 ctx.rect(cx - ew / 2, cy - eh / 2, ew, eh);
@@ -347,12 +428,10 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'timer': {
-                // Clock face
                 const r = iconSize * 0.45;
                 ctx.beginPath();
                 ctx.arc(cx, cy, r, 0, Math.PI * 2);
                 ctx.stroke();
-                // Hour marks
                 for (let i = 0; i < 12; i++) {
                     const angle = (i * Math.PI) / 6;
                     const inner = r * 0.8;
@@ -361,7 +440,6 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.lineTo(cx + r * Math.sin(angle), cy - r * Math.cos(angle));
                     ctx.stroke();
                 }
-                // Hands
                 ctx.beginPath();
                 ctx.moveTo(cx, cy);
                 ctx.lineTo(cx, cy - r * 0.6);
@@ -371,18 +449,20 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'error': {
-                // Zigzag lightning bolt
                 const d = iconSize * 0.4;
                 ctx.beginPath();
                 ctx.moveTo(cx - d * 0.3, cy - d);
                 ctx.lineTo(cx + d * 0.15, cy - d * 0.1);
                 ctx.lineTo(cx - d * 0.15, cy + d * 0.1);
                 ctx.lineTo(cx + d * 0.3, cy + d);
+                if (el.bpmnIconFilled) {
+                    ctx.closePath();
+                    ctx.fill();
+                }
                 ctx.stroke();
                 break;
             }
             case 'signal': {
-                // Upward triangle
                 const d = iconSize * 0.4;
                 ctx.beginPath();
                 ctx.moveTo(cx, cy - d);
@@ -394,7 +474,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'conditional': {
-                // Small square/page with lines
                 const d = iconSize * 0.35;
                 ctx.beginPath();
                 ctx.rect(cx - d, cy - d, d * 2, d * 2);
@@ -408,6 +487,74 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.lineTo(cx + d * 0.6, cy - d + gap * i);
                     ctx.stroke();
                 }
+                break;
+            }
+            case 'escalation': {
+                // Upward arrow/chevron
+                const d = iconSize * 0.42;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - d);
+                ctx.lineTo(cx + d * 0.6, cy + d * 0.7);
+                ctx.lineTo(cx, cy + d * 0.15);
+                ctx.lineTo(cx - d * 0.6, cy + d * 0.7);
+                ctx.closePath();
+                if (el.bpmnIconFilled) ctx.fill();
+                ctx.stroke();
+                break;
+            }
+            case 'compensation': {
+                // Double left-pointing triangles (rewind)
+                const d = iconSize * 0.35;
+                // Left triangle
+                ctx.beginPath();
+                ctx.moveTo(cx - d * 0.1, cy - d * 0.7);
+                ctx.lineTo(cx - d * 1.1, cy);
+                ctx.lineTo(cx - d * 0.1, cy + d * 0.7);
+                ctx.closePath();
+                if (el.bpmnIconFilled) ctx.fill();
+                ctx.stroke();
+                // Right triangle
+                ctx.beginPath();
+                ctx.moveTo(cx + d * 0.9, cy - d * 0.7);
+                ctx.lineTo(cx - d * 0.1, cy);
+                ctx.lineTo(cx + d * 0.9, cy + d * 0.7);
+                ctx.closePath();
+                if (el.bpmnIconFilled) ctx.fill();
+                ctx.stroke();
+                break;
+            }
+            case 'link': {
+                // Right-pointing arrow (pentagon)
+                const d = iconSize * 0.38;
+                ctx.beginPath();
+                ctx.moveTo(cx - d * 0.7, cy - d * 0.5);
+                ctx.lineTo(cx + d * 0.2, cy - d * 0.5);
+                ctx.lineTo(cx + d * 0.9, cy);
+                ctx.lineTo(cx + d * 0.2, cy + d * 0.5);
+                ctx.lineTo(cx - d * 0.7, cy + d * 0.5);
+                ctx.closePath();
+                if (el.bpmnIconFilled) ctx.fill();
+                ctx.stroke();
+                break;
+            }
+            case 'terminate': {
+                // Filled circle
+                const r = iconSize * 0.38;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+            }
+            case 'cancel': {
+                // X mark (thick)
+                const d = iconSize * 0.35;
+                ctx.lineWidth = Math.max(el.strokeWidth * 1.5, 2);
+                ctx.beginPath();
+                ctx.moveTo(cx - d, cy - d);
+                ctx.lineTo(cx + d, cy + d);
+                ctx.moveTo(cx + d, cy - d);
+                ctx.lineTo(cx - d, cy + d);
+                ctx.stroke();
                 break;
             }
         }
@@ -427,7 +574,6 @@ export class BpmnRenderer extends ShapeRenderer {
         ctx.lineCap = 'round';
 
         if (el.type === 'bpmnExclusiveGateway') {
-            // X mark
             const d = size * 0.7;
             ctx.beginPath();
             ctx.moveTo(cx - d, cy - d);
@@ -436,7 +582,6 @@ export class BpmnRenderer extends ShapeRenderer {
             ctx.lineTo(cx - d, cy + d);
             ctx.stroke();
         } else if (el.type === 'bpmnParallelGateway') {
-            // Plus sign
             const d = size * 0.75;
             ctx.beginPath();
             ctx.moveTo(cx, cy - d);
@@ -445,12 +590,34 @@ export class BpmnRenderer extends ShapeRenderer {
             ctx.lineTo(cx + d, cy);
             ctx.stroke();
         } else if (el.type === 'bpmnInclusiveGateway') {
-            // Circle
             const r = size * 0.65;
             ctx.lineWidth = Math.max(el.strokeWidth * 1.8, 2.5);
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, Math.PI * 2);
             if (el.bpmnIconFilled) ctx.fill();
+            ctx.stroke();
+        } else if (el.type === 'bpmnEventGateway') {
+            // Double circle + pentagon inside
+            const outerR = size * 0.85;
+            const innerR = outerR * 0.78;
+            ctx.lineWidth = Math.max(el.strokeWidth * 0.8, 1);
+            ctx.beginPath();
+            ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+            ctx.stroke();
+            // Pentagon
+            const pentR = innerR * 0.65;
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                const px = cx + pentR * Math.cos(angle);
+                const py = cy + pentR * Math.sin(angle);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
             ctx.stroke();
         }
         ctx.restore();
@@ -479,7 +646,6 @@ export class BpmnRenderer extends ShapeRenderer {
 
         switch (taskType) {
             case 'user': {
-                // Person silhouette
                 const headR = s * 0.3;
                 ctx.beginPath();
                 ctx.arc(iconX, iconY - s * 0.25, headR, 0, Math.PI * 2);
@@ -492,13 +658,11 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'service': {
-                // Two interlocking gears
                 this.drawGear(ctx, iconX - s * 0.15, iconY - s * 0.1, s * 0.32, 6);
                 this.drawGear(ctx, iconX + s * 0.2, iconY + s * 0.2, s * 0.25, 6);
                 break;
             }
             case 'script': {
-                // Scroll/script page
                 ctx.beginPath();
                 ctx.moveTo(iconX - s * 0.4, iconY - s * 0.5);
                 ctx.lineTo(iconX + s * 0.3, iconY - s * 0.5);
@@ -510,7 +674,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 ctx.lineTo(iconX - s * 0.45, iconY - s * 0.25);
                 ctx.quadraticCurveTo(iconX - s * 0.45, iconY - s * 0.5, iconX - s * 0.2, iconY - s * 0.5);
                 ctx.stroke();
-                // Lines
                 for (let i = 0; i < 3; i++) {
                     const ly = iconY - s * 0.2 + i * s * 0.25;
                     ctx.beginPath();
@@ -521,7 +684,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'manual': {
-                // Hand icon
                 ctx.beginPath();
                 ctx.moveTo(iconX - s * 0.5, iconY);
                 ctx.lineTo(iconX + s * 0.1, iconY - s * 0.45);
@@ -534,7 +696,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'send': {
-                // Filled envelope arrow
                 const ew = s * 0.8, eh = s * 0.55;
                 ctx.beginPath();
                 ctx.moveTo(iconX - ew / 2, iconY - eh / 2);
@@ -545,7 +706,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'receive': {
-                // Open envelope
                 const ew = s * 0.8, eh = s * 0.55;
                 ctx.beginPath();
                 ctx.rect(iconX - ew / 2, iconY - eh / 2, ew, eh);
@@ -554,6 +714,31 @@ export class BpmnRenderer extends ShapeRenderer {
                 ctx.moveTo(iconX - ew / 2, iconY - eh / 2);
                 ctx.lineTo(iconX, iconY + eh * 0.05);
                 ctx.lineTo(iconX + ew / 2, iconY - eh / 2);
+                ctx.stroke();
+                break;
+            }
+            case 'businessRule': {
+                // Table/grid icon
+                const tw = s * 0.9, th = s * 0.7;
+                const tx = iconX - tw / 2, ty = iconY - th / 2;
+                ctx.beginPath();
+                ctx.rect(tx, ty, tw, th);
+                ctx.stroke();
+                // Header line
+                const headerH = th * 0.35;
+                ctx.beginPath();
+                ctx.moveTo(tx, ty + headerH);
+                ctx.lineTo(tx + tw, ty + headerH);
+                ctx.stroke();
+                // Fill header
+                ctx.fillStyle = iconColor;
+                ctx.globalAlpha = 0.3;
+                ctx.fillRect(tx, ty, tw, headerH);
+                ctx.globalAlpha = 1;
+                // Vertical divider
+                ctx.beginPath();
+                ctx.moveTo(tx + tw * 0.35, ty + headerH);
+                ctx.lineTo(tx + tw * 0.35, ty + th);
                 ctx.stroke();
                 break;
             }
@@ -581,12 +766,10 @@ export class BpmnRenderer extends ShapeRenderer {
 
         switch (loopType) {
             case 'standard': {
-                // Circular loop arrow
                 const r = markerSize;
                 ctx.beginPath();
                 ctx.arc(markerCx, markerCy, r, Math.PI * 0.2, Math.PI * 1.8);
                 ctx.stroke();
-                // Arrow head
                 const angle = Math.PI * 0.2;
                 const ax = markerCx + r * Math.cos(angle);
                 const ay = markerCy + r * Math.sin(angle);
@@ -600,7 +783,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'parallel': {
-                // Three vertical bars
                 const barW = markerSize * 0.3;
                 const barH = markerSize * 1.5;
                 const gap = markerSize * 0.7;
@@ -612,7 +794,6 @@ export class BpmnRenderer extends ShapeRenderer {
                 break;
             }
             case 'sequential': {
-                // Three horizontal bars
                 const barW = markerSize * 1.5;
                 const barH = markerSize * 0.3;
                 const gap = markerSize * 0.55;
@@ -621,6 +802,23 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.rect(markerCx - barW / 2, markerCy + i * gap - barH / 2, barW, barH);
                     ctx.fill();
                 }
+                break;
+            }
+            case 'compensation': {
+                // Double left-pointing triangles (rewind marker)
+                const d = markerSize * 0.9;
+                ctx.beginPath();
+                ctx.moveTo(markerCx, markerCy - d * 0.5);
+                ctx.lineTo(markerCx - d * 0.7, markerCy);
+                ctx.lineTo(markerCx, markerCy + d * 0.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(markerCx + d * 0.7, markerCy - d * 0.5);
+                ctx.lineTo(markerCx, markerCy);
+                ctx.lineTo(markerCx + d * 0.7, markerCy + d * 0.5);
+                ctx.closePath();
+                ctx.fill();
                 break;
             }
         }
@@ -635,7 +833,6 @@ export class BpmnRenderer extends ShapeRenderer {
         const markerCy = y + h - Math.min(h * 0.1, 12);
         const boxSize = Math.min(w, h) * 0.08 * scale;
 
-        // Skip if loop marker is already rendered at the same position — offset
         const hasLoop = el.bpmnLoopType && el.bpmnLoopType !== 'none';
         const offsetX = hasLoop ? boxSize * 2 : 0;
 
@@ -647,7 +844,6 @@ export class BpmnRenderer extends ShapeRenderer {
         ctx.beginPath();
         ctx.rect(markerCx + offsetX - boxSize, markerCy - boxSize, boxSize * 2, boxSize * 2);
         ctx.stroke();
-        // Plus inside
         ctx.beginPath();
         ctx.moveTo(markerCx + offsetX, markerCy - boxSize * 0.6);
         ctx.lineTo(markerCx + offsetX, markerCy + boxSize * 0.6);
@@ -655,6 +851,26 @@ export class BpmnRenderer extends ShapeRenderer {
         ctx.lineTo(markerCx + offsetX + boxSize * 0.6, markerCy);
         ctx.stroke();
         ctx.restore();
+    }
+
+    // ── Lane Dividers inside Pool ──
+    private renderLaneDividers(ctx: CanvasRenderingContext2D, el: DrawingElement, isDarkMode: boolean): void {
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneCount <= 1) return;
+
+        const labelW = Math.min(el.width * 0.08, 35);
+        const bodyW = el.width - labelW;
+        const bodyX = el.x + labelW;
+
+        RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
+        const laneH = el.height / laneCount;
+        for (let i = 1; i < laneCount; i++) {
+            const ly = el.y + laneH * i;
+            ctx.beginPath();
+            ctx.moveTo(bodyX, ly);
+            ctx.lineTo(bodyX + bodyW, ly);
+            ctx.stroke();
+        }
     }
 
     // ── Helper: Draw a gear/cog ──
@@ -674,7 +890,6 @@ export class BpmnRenderer extends ShapeRenderer {
         }
         ctx.closePath();
         ctx.stroke();
-        // Inner circle
         ctx.beginPath();
         ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
         ctx.stroke();

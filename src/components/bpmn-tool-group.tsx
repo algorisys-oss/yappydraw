@@ -93,6 +93,29 @@ const BpmnPoolIcon: Component<{ size?: number }> = (props) => (
     </svg>
 );
 
+const BpmnEventGatewayIcon: Component<{ size?: number }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 12 2 L 22 12 L 12 22 L 2 12 Z" />
+        <circle cx="12" cy="12" r="4.5" />
+        <circle cx="12" cy="12" r="3.5" />
+    </svg>
+);
+
+const BpmnDataStoreIcon: Component<{ size?: number }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="6" rx="8" ry="3" />
+        <path d="M 4 6 L 4 18" />
+        <path d="M 20 6 L 20 18" />
+        <path d="M 4 18 Q 4 21 12 21 Q 20 21 20 18" />
+    </svg>
+);
+
+const BpmnGroupIcon: Component<{ size?: number }> = (props) => (
+    <svg width={props.size || 20} height={props.size || 20} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+    </svg>
+);
+
 const bpmnTools: { type: ElementType; icon: Component<{ size?: number }>; label: string }[] = [
     { type: 'bpmnStartEvent', icon: BpmnStartEventIcon, label: 'Start Event' },
     { type: 'bpmnEndEvent', icon: BpmnEndEventIcon, label: 'End Event' },
@@ -106,6 +129,9 @@ const bpmnTools: { type: ElementType; icon: Component<{ size?: number }>; label:
     { type: 'bpmnDataObject', icon: BpmnDataObjectIcon, label: 'Data Object' },
     { type: 'bpmnAnnotation', icon: BpmnAnnotationIcon, label: 'Annotation' },
     { type: 'bpmnPool', icon: BpmnPoolIcon, label: 'Pool / Lane' },
+    { type: 'bpmnEventGateway', icon: BpmnEventGatewayIcon, label: 'Event-based Gateway' },
+    { type: 'bpmnDataStore', icon: BpmnDataStoreIcon, label: 'Data Store' },
+    { type: 'bpmnGroup', icon: BpmnGroupIcon, label: 'Group' },
 ];
 
 const BpmnToolGroup: Component = () => {

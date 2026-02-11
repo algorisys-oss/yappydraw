@@ -1737,6 +1737,27 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         case 'bpmnPool': {
             return { type: 'rect', x: x, y: y, w: w, h: h };
         }
+
+        case 'bpmnEventGateway': {
+            const hw = w / 2, hh = h / 2;
+            return {
+                type: 'points',
+                points: [
+                    { x: 0, y: -hh },
+                    { x: hw, y: 0 },
+                    { x: 0, y: hh },
+                    { x: -hw, y: 0 }
+                ]
+            };
+        }
+
+        case 'bpmnDataStore': {
+            return { type: 'ellipse', cx: 0, cy: 0, rx: w / 2, ry: h / 2 };
+        }
+
+        case 'bpmnGroup': {
+            return { type: 'rect', x: x, y: y, w: w, h: h, r: Math.min(w, h) * 0.08 };
+        }
     }
 
     return null;

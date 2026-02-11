@@ -127,7 +127,8 @@ export function registerShapes() {
         'bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent',
         'bpmnExclusiveGateway', 'bpmnParallelGateway', 'bpmnInclusiveGateway',
         'bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity',
-        'bpmnDataObject', 'bpmnAnnotation', 'bpmnPool'
+        'bpmnDataObject', 'bpmnAnnotation', 'bpmnPool',
+        'bpmnEventGateway', 'bpmnDataStore', 'bpmnGroup'
     ] as const;
     bpmnTypes.forEach(type => shapeRegistry.register(type, bpmnRenderer));
 }
