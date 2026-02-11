@@ -649,6 +649,98 @@ export function getContextMenuItems(
                 });
             }
 
+            // Per-lane color options (detect which lane was right-clicked)
+            if (laneCount > 1 && worldX !== undefined && worldY !== undefined) {
+                const isVertical = el.bpmnOrientation === 'vertical';
+                const poolLabelW = el.bpmnPoolLabelSize ?? Math.min(el.width * 0.06, 35);
+                const laneLabelW = el.bpmnLaneLabelSize ?? Math.min(el.width * 0.05, 28);
+                const poolLabelH = el.bpmnPoolLabelSize ?? Math.min(el.height * 0.08, 30);
+                const laneLabelH = el.bpmnLaneLabelSize ?? Math.min(el.height * 0.06, 25);
+
+                let clickedLane = -1;
+                if (isVertical) {
+                    const relX = worldX - el.x;
+                    const heights = el.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
+                    const sum = heights.reduce((a, b) => a + b, 0);
+                    let laneX = 0;
+                    for (let i = 0; i < laneCount; i++) {
+                        const laneW = (heights[i] / sum) * el.width;
+                        if (relX >= laneX && relX < laneX + laneW) { clickedLane = i; break; }
+                        laneX += laneW;
+                    }
+                } else {
+                    const relY = worldY - el.y;
+                    const heights = el.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
+                    const sum = heights.reduce((a, b) => a + b, 0);
+                    let laneY = 0;
+                    for (let i = 0; i < laneCount; i++) {
+                        const laneH = (heights[i] / sum) * el.height;
+                        if (relY >= laneY && relY < laneY + laneH) { clickedLane = i; break; }
+                        laneY += laneH;
+                    }
+                }
+
+                if (clickedLane >= 0) {
+                    const laneLabel = el.bpmnLaneLabels?.[clickedLane] || `Lane ${clickedLane + 1}`;
+                    const laneColors: [string, string][] = [
+                        ['None', ''],
+                        ['White', '#ffffff'],
+                        ['Light Blue', '#dbeafe'],
+                        ['Light Green', '#dcfce7'],
+                        ['Light Yellow', '#fef9c3'],
+                        ['Light Pink', '#fce7f3'],
+                        ['Light Purple', '#f3e8ff'],
+                        ['Light Orange', '#ffedd5'],
+                        ['Light Gray', '#f3f4f6'],
+                    ];
+
+                    poolItems.push({ separator: true });
+                    poolItems.push({
+                        label: `${laneLabel} Background`,
+                        submenu: laneColors.map(([name, color]) => ({
+                            label: name,
+                            icon: color ? '■' : '∅',
+                            iconColor: color || undefined,
+                            onClick: () => {
+                                pushToHistory();
+                                const colors = [...(el.bpmnLaneColors ?? Array(laneCount).fill(''))];
+                                while (colors.length < laneCount) colors.push('');
+                                colors[clickedLane] = color;
+                                updateElement(el.id, { bpmnLaneColors: colors }, false);
+                                redrawFn();
+                            }
+                        }))
+                    });
+
+                    const textColors: [string, string][] = [
+                        ['Default', ''],
+                        ['Black', '#000000'],
+                        ['Dark Blue', '#1e40af'],
+                        ['Dark Green', '#166534'],
+                        ['Dark Red', '#991b1b'],
+                        ['Purple', '#7e22ce'],
+                        ['White', '#ffffff'],
+                    ];
+
+                    poolItems.push({
+                        label: `${laneLabel} Text Color`,
+                        submenu: textColors.map(([name, color]) => ({
+                            label: name,
+                            icon: color ? '■' : '∅',
+                            iconColor: color || undefined,
+                            onClick: () => {
+                                pushToHistory();
+                                const tColors = [...(el.bpmnLaneTextColors ?? Array(laneCount).fill(''))];
+                                while (tColors.length < laneCount) tColors.push('');
+                                tColors[clickedLane] = color;
+                                updateElement(el.id, { bpmnLaneTextColors: tColors }, false);
+                                redrawFn();
+                            }
+                        }))
+                    });
+                }
+            }
+
             poolItems.push({ separator: true });
             poolItems.push({
                 label: el.bpmnOrientation === 'vertical' ? 'Switch to Horizontal' : 'Switch to Vertical',
