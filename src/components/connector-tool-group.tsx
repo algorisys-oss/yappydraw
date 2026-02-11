@@ -98,10 +98,10 @@ const ConnectorToolGroup: Component = () => {
                 <div class="tool-icon-wrapper">
                     {(() => {
                         const Icon = getCurrentTool().icon;
-                        return <Icon size={20} />;
+                        return <Icon size={18} />;
                     })()}
                     <ChevronDown
-                        size={10}
+                        size={9}
                         class="submenu-indicator"
                     />
                 </div>
@@ -118,7 +118,7 @@ const ConnectorToolGroup: Component = () => {
                                     on:dblclick={() => handleSelectConnectorDouble(tool.type)}
                                     title={`${tool.label} (double-click to lock)`}
                                 >
-                                    <tool.icon size={18} />
+                                    <tool.icon size={16} />
                                 </button>
                             )}
                         </For>

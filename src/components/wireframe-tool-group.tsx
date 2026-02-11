@@ -168,10 +168,10 @@ const WireframeToolGroup: Component = () => {
                 <div class="tool-icon-wrapper">
                     {(() => {
                         const Icon = activeTool().icon;
-                        return <Icon size={20} />;
+                        return <Icon size={18} />;
                     })()}
                     <ChevronDown
-                        size={10}
+                        size={9}
                         class="submenu-indicator"
                     />
                 </div>
@@ -217,7 +217,7 @@ const WireframeToolGroup: Component = () => {
                                                     title={`${tool.label} (double-click to lock)`}
                                                     style={{ width: '100%' }}
                                                 >
-                                                    <tool.toolbarIcon size={18} />
+                                                    <tool.toolbarIcon size={16} />
                                                 </button>
                                             )}
                                         </For>
@@ -251,7 +251,7 @@ const WireframeToolGroup: Component = () => {
                                         title={`${tool.label} (double-click to lock)`}
                                         style={{ width: '100%' }}
                                     >
-                                        <tool.icon size={18} />
+                                        <tool.icon size={16} />
                                     </button>
                                 )}
                             </For>
