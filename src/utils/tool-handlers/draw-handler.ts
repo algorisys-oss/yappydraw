@@ -168,6 +168,20 @@ export function drawOnDown(
         newElement.tableSortDir = 'asc';
     }
 
+    // Apply specific defaults for BPMN Pool
+    if (actualType === 'bpmnPool') {
+        newElement.bpmnLaneCount = 2;
+        newElement.bpmnLaneLabels = ['Lane 1', 'Lane 2'];
+        newElement.bpmnOrientation = 'horizontal';
+        newElement.containerText = 'Pool';
+        newElement.fillStyle = 'solid';
+        // Use theme-aware colors so strokes remain visible against background
+        const isFocus = store.theme === 'focus';
+        newElement.backgroundColor = isFocus ? '#1e293b' : '#ffffff';
+        newElement.strokeColor = isFocus ? '#94a3b8' : '#000000';
+        newElement.textColor = isFocus ? '#e2e8f0' : '#000000';
+    }
+
     // Apply specific defaults for Code Block
     if (actualType === 'codeBlock') {
         newElement.backgroundColor = '#1e293b';

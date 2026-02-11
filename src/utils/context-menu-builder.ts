@@ -589,6 +589,61 @@ export function getContextMenuItems(
             }
         }
 
+        // BPMN Pool Lane Operations
+        if (selectionCount === 1 && firstEl && firstEl.type === 'bpmnPool') {
+            const el = firstEl;
+            const laneCount = el.bpmnLaneCount ?? 1;
+            const poolItems: MenuItem[] = [];
+
+            if (laneCount < 6) {
+                poolItems.push({
+                    label: 'Add Lane',
+                    onClick: () => {
+                        pushToHistory();
+                        const newCount = laneCount + 1;
+                        const newLabels = [...(el.bpmnLaneLabels ?? [])];
+                        while (newLabels.length < newCount) newLabels.push(`Lane ${newLabels.length + 1}`);
+                        updateElement(el.id, {
+                            bpmnLaneCount: newCount,
+                            bpmnLaneLabels: newLabels,
+                        }, false);
+                        redrawFn();
+                    }
+                });
+            }
+
+            if (laneCount > 1) {
+                poolItems.push({
+                    label: 'Remove Last Lane',
+                    onClick: () => {
+                        pushToHistory();
+                        const newCount = laneCount - 1;
+                        const newLabels = [...(el.bpmnLaneLabels ?? [])].slice(0, newCount);
+                        updateElement(el.id, {
+                            bpmnLaneCount: newCount,
+                            bpmnLaneLabels: newLabels,
+                        }, false);
+                        redrawFn();
+                    }
+                });
+            }
+
+            poolItems.push({ separator: true });
+            poolItems.push({
+                label: el.bpmnOrientation === 'vertical' ? 'Switch to Horizontal' : 'Switch to Vertical',
+                onClick: () => {
+                    pushToHistory();
+                    updateElement(el.id, {
+                        bpmnOrientation: el.bpmnOrientation === 'vertical' ? 'horizontal' : 'vertical',
+                    }, false);
+                    redrawFn();
+                }
+            });
+
+            items.push({ label: 'Pool', submenu: poolItems });
+            items.push({ separator: true });
+        }
+
         // Batch Transform Logic (Split by Family)
         const allSelectedElements = store.selection.map(id => store.elements.find(e => e.id === id)).filter(Boolean) as DrawingElement[];
 

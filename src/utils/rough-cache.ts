@@ -145,6 +145,9 @@ export function computeElementHash(el: DrawingElement): string {
     if (el.bpmnIconScale !== undefined && el.bpmnIconScale !== 1) h += `|bis${el.bpmnIconScale}`;
     if (el.bpmnIconColor) h += `|bic${el.bpmnIconColor}`;
     if (el.bpmnIconFilled) h += `|bif1`;
+    if (el.bpmnLaneLabels?.length) h += `|bll${el.bpmnLaneLabels.join(',')}`;
+    if (el.bpmnLaneHeights?.length) h += `|blh${el.bpmnLaneHeights.join(',')}`;
+    if (el.bpmnOrientation) h += `|bor${el.bpmnOrientation}`;
 
     // Table properties
     if (el.type === 'table') {

@@ -664,6 +664,17 @@ const PropertyPanel: Component = () => {
             return;
         }
 
+        // BPMN Pool: sync lane labels array when lane count changes
+        if (target.type === 'element' && target.data.type === 'bpmnPool' && key === 'bpmnLaneCount') {
+            const el = target.data;
+            const id = targetId || el.id!;
+            const newCount = Number(finalValue);
+            const oldLabels = el.bpmnLaneLabels ?? [];
+            const newLabels = Array.from({ length: newCount }, (_, i) => oldLabels[i] ?? `Lane ${i + 1}`);
+            updateElement(id, { bpmnLaneCount: newCount, bpmnLaneLabels: newLabels }, history);
+            return;
+        }
+
         if (target.type === 'element') {
             updateElement(targetId || target.data.id!, { [key]: finalValue }, history);
         } else if (target.type === 'multi') {

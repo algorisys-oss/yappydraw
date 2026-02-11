@@ -252,6 +252,9 @@ export interface DrawingElement {
     bpmnLoopType?: 'none' | 'standard' | 'parallel' | 'sequential' | 'compensation';
     bpmnNonInterrupting?: boolean;  // Non-interrupting event (dashed border)
     bpmnLaneCount?: number;         // Number of lanes inside a pool (1–6)
+    bpmnLaneLabels?: string[];      // Per-lane label text array
+    bpmnLaneHeights?: number[];     // Per-lane height ratios (fractions summing to 1.0)
+    bpmnOrientation?: 'horizontal' | 'vertical';  // Pool orientation (default: horizontal)
     bpmnIconScale?: number;      // Scale factor for BPMN icons/markers (0.5–2.0, default 1.0)
     bpmnIconColor?: string;      // Override color for BPMN icons (defaults to strokeColor)
     bpmnIconFilled?: boolean;    // Fill event/gateway icons instead of outline only

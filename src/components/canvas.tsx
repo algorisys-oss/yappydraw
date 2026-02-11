@@ -157,7 +157,7 @@ const Canvas: Component = () => {
 
     // Text Editing State
     const [editingId, setEditingId] = createSignal<string | null>(null);
-    const [editingProperty, setEditingProperty] = createSignal<'text' | 'containerText' | 'attributesText' | 'methodsText' | 'tableCell'>('containerText');
+    const [editingProperty, setEditingProperty] = createSignal<import("../utils/tool-handlers/text-editing-handler").EditingPropertyType>('containerText');
     const [editText, setEditText] = createSignal("");
     const [tableEditingCell, setTableEditingCell] = createSignal<import("../utils/tool-handlers/text-editing-handler").TableEditingCell | null>(null);
     const [tableCellSelectionSignal, setTableCellSelection] = createSignal<import("../types").TableCellSelection | null>(null);
@@ -390,6 +390,7 @@ const Canvas: Component = () => {
             e.bpmnEventType; e.bpmnTaskType; e.bpmnLoopType;
             e.bpmnIconScale; e.bpmnIconColor; e.bpmnIconFilled;
             e.bpmnNonInterrupting; e.bpmnLaneCount;
+            e.bpmnLaneLabels; e.bpmnLaneHeights; e.bpmnOrientation;
             // Animations
             e.spinEnabled; e.spinSpeed;
             e.orbitEnabled; e.orbitCenterId; e.orbitRadius; e.orbitSpeed; e.orbitDirection;

@@ -364,6 +364,14 @@ const ToolbarContainer: Component<{
     const handlePropertyChange = (key: string, value: any) => {
         const el = element();
         if (!el) return;
+        // Sync lane labels when lane count changes
+        if (el.type === 'bpmnPool' && key === 'bpmnLaneCount') {
+            const newCount = Number(value);
+            const oldLabels = el.bpmnLaneLabels ?? [];
+            const newLabels = Array.from({ length: newCount }, (_, i) => oldLabels[i] ?? `Lane ${i + 1}`);
+            updateElement(el.id, { bpmnLaneCount: newCount, bpmnLaneLabels: newLabels }, false);
+            return;
+        }
         updateElement(el.id, { [key]: value }, false);
     };
 

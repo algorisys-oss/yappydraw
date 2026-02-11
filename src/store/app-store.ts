@@ -711,9 +711,15 @@ export const resetDefaultStyles = () => {
 export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
     setStore("globalSettings", (s) => ({ ...s, ...updates }));
 
-    // Sync renderStyle to default styles if it was updated
+    // Sync renderStyle to default styles and all cached tool styles
     if (updates.renderStyle) {
         updateDefaultStyles({ renderStyle: updates.renderStyle });
+        // Propagate to all cached per-tool styles so switching tools doesn't revert
+        for (const tool of Object.keys(store.toolStyles)) {
+            if ((store.toolStyles as any)[tool]?.renderStyle !== undefined) {
+                setStore('toolStyles', tool as any, 'renderStyle' as any, updates.renderStyle);
+            }
+        }
     }
 };
 

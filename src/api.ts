@@ -195,6 +195,9 @@ interface ElementOptions {
     bpmnIconFilled?: boolean;
     bpmnNonInterrupting?: boolean;
     bpmnLaneCount?: number;
+    bpmnLaneLabels?: string[];
+    bpmnLaneHeights?: number[];
+    bpmnOrientation?: 'horizontal' | 'vertical';
 }
 
 export const YappyAPI = {
@@ -375,7 +378,7 @@ export const YappyAPI = {
             bpmnSubProcess: { w: 140, h: 90 },
             bpmnDataObject: { w: 60, h: 80 },
             bpmnAnnotation: { w: 120, h: 60 },
-            bpmnPool: { w: 500, h: 200 },
+            bpmnPool: { w: 600, h: 300 },
             bpmnDataStore: { w: 70, h: 70 },
             bpmnGroup: { w: 200, h: 150 },
         };
@@ -1377,6 +1380,103 @@ export const YappyAPI = {
         const w = options?.width ?? 800;
         const h = options?.height ?? 600;
         return `<iframe src="${url}" width="${w}" height="${h}" frameborder="0" allowfullscreen></iframe>`;
+    },
+
+    // --- Pool Lane Management ---
+
+    /**
+     * Add a lane to a BPMN pool
+     * @param poolId - Pool element ID
+     * @param index - Optional index to insert at (defaults to end)
+     * @param label - Optional label for the new lane
+     */
+    addPoolLane(poolId: string, index?: number, label?: string): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneCount >= 6) return false;
+
+        const newCount = laneCount + 1;
+        const labels = [...(el.bpmnLaneLabels ?? [])];
+        while (labels.length < laneCount) labels.push(`Lane ${labels.length + 1}`);
+
+        const insertIdx = index ?? labels.length;
+        labels.splice(insertIdx, 0, label ?? `Lane ${newCount}`);
+
+        pushToHistory();
+        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels }, false);
+        return true;
+    },
+
+    /**
+     * Remove a lane from a BPMN pool
+     * @param poolId - Pool element ID
+     * @param index - Lane index to remove
+     */
+    removePoolLane(poolId: string, index: number): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneCount <= 1 || index < 0 || index >= laneCount) return false;
+
+        const newCount = laneCount - 1;
+        const labels = [...(el.bpmnLaneLabels ?? [])];
+        if (index < labels.length) labels.splice(index, 1);
+
+        pushToHistory();
+        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels }, false);
+        return true;
+    },
+
+    /**
+     * Set a lane label in a BPMN pool
+     * @param poolId - Pool element ID
+     * @param laneIndex - Lane index
+     * @param label - New label text
+     */
+    setPoolLaneLabel(poolId: string, laneIndex: number, label: string): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneIndex < 0 || laneIndex >= laneCount) return false;
+
+        const labels = [...(el.bpmnLaneLabels ?? [])];
+        while (labels.length < laneCount) labels.push(`Lane ${labels.length + 1}`);
+        labels[laneIndex] = label;
+
+        pushToHistory();
+        updateElement(poolId, { bpmnLaneLabels: labels }, false);
+        return true;
+    },
+
+    /**
+     * Set pool orientation (horizontal or vertical)
+     * @param poolId - Pool element ID
+     * @param orientation - 'horizontal' or 'vertical'
+     */
+    setPoolOrientation(poolId: string, orientation: 'horizontal' | 'vertical'): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+
+        pushToHistory();
+        updateElement(poolId, { bpmnOrientation: orientation }, false);
+        return true;
+    },
+
+    /**
+     * Get pool lane information
+     * @param poolId - Pool element ID
+     */
+    getPoolLanes(poolId: string): { labels: string[]; heights: number[]; orientation: string } | null {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return null;
+
+        const laneCount = el.bpmnLaneCount ?? 1;
+        const labels = el.bpmnLaneLabels ?? Array.from({ length: laneCount }, (_, i) => `Lane ${i + 1}`);
+        const heights = el.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
+        const orientation = el.bpmnOrientation ?? 'horizontal';
+
+        return { labels: [...labels], heights: [...heights], orientation };
     }
 };
 
