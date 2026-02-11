@@ -588,7 +588,23 @@ export function selectionOnMove(
             else if (hit.handle === 'tr' || hit.handle === 'bl') helpers.setCursor('nesw-resize');
             else if (hit.handle === 'tm' || hit.handle === 'bm') helpers.setCursor('ns-resize');
             else if (hit.handle === 'lm' || hit.handle === 'rm') helpers.setCursor('ew-resize');
-            else if (hit.handle.startsWith('polypoint-')) {
+            else if (hit.handle.startsWith('segment-')) {
+                // Determine segment direction for cursor
+                const segEl = store.elements.find(e => e.id === hit.id);
+                if (segEl && segEl.points) {
+                    const segIdx = parseInt(hit.handle.replace('segment-', ''), 10);
+                    const segPts = normalizePoints(segEl.points);
+                    if (segIdx >= 0 && segIdx < segPts.length - 1) {
+                        const isHoriz = Math.abs(segPts[segIdx].y - segPts[segIdx + 1].y) < 1;
+                        helpers.setCursor(isHoriz ? 'ns-resize' : 'ew-resize');
+                    } else {
+                        helpers.setCursor('move');
+                    }
+                } else {
+                    helpers.setCursor('move');
+                }
+                pState.hoveredConnector = null;
+            } else if (hit.handle.startsWith('polypoint-')) {
                 helpers.setCursor('move');
                 pState.hoveredConnector = null;
             } else if (hit.handle.startsWith('control-')) {
@@ -993,7 +1009,9 @@ function handleResize(
         }
     }
 
-    if (pState.draggingHandle && pState.draggingHandle.startsWith('polypoint-')) {
+    if (pState.draggingHandle && pState.draggingHandle.startsWith('segment-')) {
+        handleSegmentDrag(x, y, id, pState);
+    } else if (pState.draggingHandle && pState.draggingHandle.startsWith('polypoint-')) {
         handlePolypointDrag(x, y, id, pState);
     } else if (pState.draggingHandle && pState.draggingHandle.startsWith('control-')) {
         handleControlPointDrag(x, y, id, pState, helpers);
@@ -1172,6 +1190,40 @@ function handlePolypointDrag(
 
     const newPoints = [...pts];
     newPoints[index] = { x: x - element.x, y: y - element.y };
+    updateElement(id, { points: newPoints }, false);
+}
+
+// ─── Elbow Segment Dragging ─────────────────────────────────────────
+
+function handleSegmentDrag(
+    x: number,
+    y: number,
+    id: string,
+    pState: PointerState,
+): void {
+    const segIdx = parseInt(pState.draggingHandle!.replace('segment-', ''), 10);
+    const element = store.elements.find(e => e.id === id);
+    if (!element || !element.points) return;
+
+    const pts = normalizePoints(element.points);
+    if (segIdx < 0 || segIdx >= pts.length - 1) return;
+
+    const p1 = pts[segIdx];
+    const p2 = pts[segIdx + 1];
+    const isHoriz = Math.abs(p1.y - p2.y) < 1;
+
+    const newPoints = pts.map(p => ({ x: p.x, y: p.y }));
+    if (isHoriz) {
+        // Drag horizontal segment vertically
+        const newY = y - element.y;
+        newPoints[segIdx].y = newY;
+        newPoints[segIdx + 1].y = newY;
+    } else {
+        // Drag vertical segment horizontally
+        const newX = x - element.x;
+        newPoints[segIdx].x = newX;
+        newPoints[segIdx + 1].x = newX;
+    }
     updateElement(id, { points: newPoints }, false);
 }
 

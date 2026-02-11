@@ -64,6 +64,10 @@ export interface PointerState {
     initial3DDepth: number | undefined;
     initial3DStartX: number | undefined;
     initial3DStartY: number | undefined;
+
+    // Elbow multi-bend drawing state
+    elbowCommittedPoints: { x: number; y: number }[];
+    elbowDirection: 'h' | 'v' | null;
 }
 
 export function createPointerState(): PointerState {
@@ -118,5 +122,7 @@ export function createPointerState(): PointerState {
         initial3DDepth: undefined,
         initial3DStartX: undefined,
         initial3DStartY: undefined,
+        elbowCommittedPoints: [],
+        elbowDirection: null,
     };
 }

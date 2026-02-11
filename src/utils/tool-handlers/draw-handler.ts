@@ -74,6 +74,8 @@ export function drawOnDown(
     pState.isDrawing = true;
     pState.penPointsBuffer = [];
     pState.lastPenUpdateTime = 0;
+    pState.elbowCommittedPoints = [{ x: 0, y: 0 }];
+    pState.elbowDirection = null;
 
     // Snap start position if enabled
     let creationX = x;
@@ -89,17 +91,17 @@ export function drawOnDown(
     pState.currentId = generateId(store.selectedTool);
 
     const tool = store.selectedTool;
-    const actualType = tool === 'bezier' ? 'line' : tool;
+    const actualType = tool === 'bezier' ? 'line' : (tool === 'elbow' ? 'arrow' : tool);
     const actualCurveType = (tool === 'bezier' || tool === 'organicBranch')
         ? 'bezier'
-        : (store.defaultElementStyles.curveType || 'straight');
+        : (tool === 'elbow' ? 'elbow' : (store.defaultElementStyles.curveType || 'straight'));
 
     // Check for start binding at creation time (connectors only — not plain lines)
     let startBindingData: { elementId: string; focus: number; gap: number; position?: string } | undefined;
     let snappedStartX = creationX;
     let snappedStartY = creationY;
 
-    if (tool === 'arrow' || tool === 'bezier' || tool === 'organicBranch') {
+    if (tool === 'arrow' || tool === 'bezier' || tool === 'elbow' || tool === 'organicBranch') {
         const match = helpers.checkBinding(creationX, creationY, pState.currentId);
         if (match) {
             startBindingData = {
@@ -261,7 +263,7 @@ export function drawOnMove(
     let finalY = y;
 
     // Check binding for connector tools only (not plain lines)
-    if (store.selectedTool === 'arrow' || store.selectedTool === 'bezier' || store.selectedTool === 'organicBranch' || pState.draggingFromConnector) {
+    if (store.selectedTool === 'arrow' || store.selectedTool === 'bezier' || store.selectedTool === 'elbow' || store.selectedTool === 'organicBranch' || pState.draggingFromConnector) {
         if (pState.currentId) {
             const match = helpers.checkBinding(x, y, pState.currentId);
             if (match) {
@@ -295,6 +297,55 @@ export function drawOnMove(
         const cp1 = { x: pState.startX + w * 0.5, y: pState.startY };
         const cp2 = { x: finalX - w * 0.5, y: finalY };
         updates.controlPoints = [cp1, cp2];
+    }
+
+    // For elbow, track direction changes to build multi-bend orthogonal path
+    if (store.selectedTool === 'elbow') {
+        const BEND_THRESHOLD = 15;
+        const relX = finalX - pState.startX;
+        const relY = finalY - pState.startY;
+        const committed = pState.elbowCommittedPoints;
+        const last = committed[committed.length - 1];
+        const dx = relX - last.x;
+        const dy = relY - last.y;
+
+        // Determine initial direction after sufficient movement
+        if (pState.elbowDirection === null) {
+            if (Math.abs(dx) > BEND_THRESHOLD || Math.abs(dy) > BEND_THRESHOLD) {
+                pState.elbowDirection = Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v';
+            }
+        }
+
+        // Detect direction change → commit bend point
+        if (pState.elbowDirection === 'h' && Math.abs(dy) > BEND_THRESHOLD) {
+            committed.push({ x: relX, y: last.y });
+            pState.elbowDirection = 'v';
+        } else if (pState.elbowDirection === 'v' && Math.abs(dx) > BEND_THRESHOLD) {
+            committed.push({ x: last.x, y: relY });
+            pState.elbowDirection = 'h';
+        }
+
+        // Build preview: committed points + trailing constrained segment + cursor endpoint
+        const updatedLast = committed[committed.length - 1];
+        const pts: { x: number; y: number }[] = [...committed];
+
+        if (pState.elbowDirection === 'h') {
+            pts.push({ x: relX, y: updatedLast.y });
+            // Add small perpendicular stub if cursor is offset
+            if (Math.abs(relY - updatedLast.y) > 1) {
+                pts.push({ x: relX, y: relY });
+            }
+        } else if (pState.elbowDirection === 'v') {
+            pts.push({ x: updatedLast.x, y: relY });
+            if (Math.abs(relX - updatedLast.x) > 1) {
+                pts.push({ x: relX, y: relY });
+            }
+        } else {
+            // No direction yet — just show endpoint
+            pts.push({ x: relX, y: relY });
+        }
+
+        updates.points = pts as any;
     }
 
     if (pState.currentId) updateElement(pState.currentId, updates);
@@ -333,6 +384,23 @@ export function drawOnUp(
                 updateElement(target.id, { boundElements: [...existing, { id: pState.currentId, type: el.type as any }] });
             }
             signals.setSuggestedBinding(null);
+        }
+
+        // Finalize elbow routing: use refreshBoundLine for smart anchor switching + routing
+        if (el.curveType === 'elbow' && pState.currentId) {
+            if (el.startBinding && el.endBinding) {
+                // refreshBoundLine picks ideal anchor positions (left/right/top/bottom)
+                // based on relative shape positions, then routes accordingly
+                helpers.refreshBoundLine(pState.currentId);
+            } else {
+                const updatedEl = store.elements.find(e => e.id === pState.currentId);
+                if (updatedEl) {
+                    const pts = helpers.refreshLinePoints(updatedEl);
+                    if (pts) {
+                        updateElement(pState.currentId, { points: pts });
+                    }
+                }
+            }
         }
 
         // Normalize negative dimensions for geometric shapes
