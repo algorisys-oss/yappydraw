@@ -83,14 +83,10 @@ const StampIcon: Component<{ size?: number; color?: string }> = (props) => (
 );
 
 const statusTools: { type: ElementType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
-    { type: 'checkbox', icon: CheckboxIcon, label: 'Checkbox (Empty)' },
-    { type: 'checkboxChecked', icon: CheckboxCheckedIcon, label: 'Checkbox (Checked)' },
     { type: 'numberedBadge', icon: NumberedBadgeIcon, label: 'Numbered Badge' },
     { type: 'questionMark', icon: QuestionMarkIcon, label: 'Question Mark' },
     { type: 'exclamationMark', icon: ExclamationMarkIcon, label: 'Exclamation Mark' },
     { type: 'tag', icon: TagIcon, label: 'Tag (Label)' },
-    { type: 'pin', icon: PinIcon, label: 'Map Pin' },
-    { type: 'stamp', icon: StampIcon, label: 'Stamp (Seal)' },
 ];
 
 const StatusToolGroup: Component = () => {

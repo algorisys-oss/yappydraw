@@ -263,6 +263,62 @@ export function selectionOnDown(
         }
     }
 
+    // BPMN Pool lane divider resize detection (on already-selected pool)
+    if (store.selection.length === 1) {
+        const selEl = store.elements.find(e => e.id === store.selection[0]);
+        if (selEl && selEl.type === 'bpmnPool') {
+            const laneCount = selEl.bpmnLaneCount ?? 1;
+            if (laneCount > 1) {
+                const isVertical = selEl.bpmnOrientation === 'vertical';
+                const dividerThreshold = 6 / store.viewState.scale;
+                // Compute lane label/pool label offsets
+                const poolLabelW = Math.min(selEl.width * 0.06, 35);
+                const laneLabelW = Math.min(selEl.width * 0.05, 28);
+                const poolLabelH = Math.min(selEl.height * 0.08, 30);
+                const laneLabelH = Math.min(selEl.height * 0.06, 25);
+
+                const heights = selEl.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
+                const totalSize = isVertical ? selEl.width : selEl.height;
+                const sum = heights.reduce((a, b) => a + b, 0);
+                const normalizedHeights = heights.map(h => (h / sum) * totalSize);
+
+                if (isVertical) {
+                    // Vertical: lane dividers are vertical lines, detect by X
+                    let laneX = selEl.x;
+                    for (let i = 0; i < laneCount - 1; i++) {
+                        laneX += normalizedHeights[i];
+                        if (Math.abs(x - laneX) < dividerThreshold &&
+                            y >= selEl.y + poolLabelH && y <= selEl.y + selEl.height) {
+                            pushToHistory();
+                            pState.poolLaneResizeIndex = i;
+                            pState.poolLaneResizeElementId = selEl.id;
+                            pState.poolLaneResizeStartPos = x;
+                            pState.poolLaneResizeInitialHeights = [...heights];
+                            pState.isDragging = true;
+                            return;
+                        }
+                    }
+                } else {
+                    // Horizontal: lane dividers are horizontal lines, detect by Y
+                    let laneY = selEl.y;
+                    for (let i = 0; i < laneCount - 1; i++) {
+                        laneY += normalizedHeights[i];
+                        if (Math.abs(y - laneY) < dividerThreshold &&
+                            x >= selEl.x + poolLabelW && x <= selEl.x + selEl.width) {
+                            pushToHistory();
+                            pState.poolLaneResizeIndex = i;
+                            pState.poolLaneResizeElementId = selEl.id;
+                            pState.poolLaneResizeStartPos = y;
+                            pState.poolLaneResizeInitialHeights = [...heights];
+                            pState.isDragging = true;
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Hit Test Body
     let hitId: string | null = null;
     const threshold = 10 / store.viewState.scale;
@@ -578,6 +634,33 @@ export function selectionOnMove(
         return;
     }
 
+    // BPMN Pool lane divider resize drag
+    if (pState.isDragging && pState.poolLaneResizeElementId && pState.poolLaneResizeInitialHeights) {
+        const el = store.elements.find(e => e.id === pState.poolLaneResizeElementId);
+        if (!el) return;
+
+        const isVertical = el.bpmnOrientation === 'vertical';
+        const totalSize = isVertical ? el.width : el.height;
+        const dPos = (isVertical ? x : y) - pState.poolLaneResizeStartPos;
+        const fracD = dPos / totalSize;
+        const idx = pState.poolLaneResizeIndex;
+        const initial = pState.poolLaneResizeInitialHeights;
+
+        const newHeights = [...initial];
+        const minFrac = 20 / totalSize; // minimum ~20px
+        const total = newHeights[idx] + newHeights[idx + 1];
+        let h1 = initial[idx] + fracD;
+        let h2 = total - h1;
+        if (h1 < minFrac) { h1 = minFrac; h2 = total - h1; }
+        if (h2 < minFrac) { h2 = minFrac; h1 = total - h2; }
+        newHeights[idx] = h1;
+        newHeights[idx + 1] = h2;
+        updateElement(el.id, { bpmnLaneHeights: newHeights });
+        helpers.setCursor(isVertical ? 'col-resize' : 'row-resize');
+        requestAnimationFrame(helpers.draw);
+        return;
+    }
+
     // Table column/row edge cursor on hover (non-dragging)
     if (!pState.isDragging && store.selection.length === 1) {
         const selEl = store.elements.find(e => e.id === store.selection[0]);
@@ -595,6 +678,43 @@ export function selectionOnMove(
                 helpers.setCursor('col-resize');
             } else if (hitTestRowEdge(x, y, cellRects, edgeThreshold)) {
                 helpers.setCursor('row-resize');
+            }
+        }
+
+        // BPMN Pool lane divider hover cursor
+        if (selEl && selEl.type === 'bpmnPool') {
+            const laneCount = selEl.bpmnLaneCount ?? 1;
+            if (laneCount > 1) {
+                const isVertical = selEl.bpmnOrientation === 'vertical';
+                const dividerThreshold = 6 / store.viewState.scale;
+                const poolLabelW = Math.min(selEl.width * 0.06, 35);
+                const poolLabelH = Math.min(selEl.height * 0.08, 30);
+                const heights = selEl.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
+                const totalSize = isVertical ? selEl.width : selEl.height;
+                const sum = heights.reduce((a, b) => a + b, 0);
+                const normalizedHeights = heights.map(h => (h / sum) * totalSize);
+
+                if (isVertical) {
+                    let laneX = selEl.x;
+                    for (let i = 0; i < laneCount - 1; i++) {
+                        laneX += normalizedHeights[i];
+                        if (Math.abs(x - laneX) < dividerThreshold &&
+                            y >= selEl.y + poolLabelH && y <= selEl.y + selEl.height) {
+                            helpers.setCursor('col-resize');
+                            break;
+                        }
+                    }
+                } else {
+                    let laneY = selEl.y;
+                    for (let i = 0; i < laneCount - 1; i++) {
+                        laneY += normalizedHeights[i];
+                        if (Math.abs(y - laneY) < dividerThreshold &&
+                            x >= selEl.x + poolLabelW && x <= selEl.x + selEl.width) {
+                            helpers.setCursor('row-resize');
+                            break;
+                        }
+                    }
+                }
             }
         }
     }
@@ -1450,6 +1570,13 @@ export function selectionOnUp(
         pState.tableResizeElementId = null;
         pState.tableResizeInitialWidths = null;
         pState.tableResizeInitialHeights = null;
+    }
+
+    // BPMN Pool lane resize cleanup
+    if (pState.poolLaneResizeElementId) {
+        pState.poolLaneResizeIndex = -1;
+        pState.poolLaneResizeElementId = null;
+        pState.poolLaneResizeInitialHeights = null;
     }
 
     // Cell selection drag cleanup (keep selection, just stop dragging)

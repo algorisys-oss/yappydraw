@@ -47,6 +47,12 @@ export interface PointerState {
     tableCellSelectionDragging: boolean;  // true when drag-selecting cells
     pendingCellClick: { row: number; col: number; elementId: string } | null; // deferred until mouseUp
 
+    // BPMN Pool lane divider resize
+    poolLaneResizeIndex: number;          // lane divider index being resized (-1 = none)
+    poolLaneResizeElementId: string | null;
+    poolLaneResizeStartPos: number;       // start Y (horizontal) or X (vertical)
+    poolLaneResizeInitialHeights: number[] | null;
+
     // 3D shape view angle control (Alt+drag)
     initial3DViewAngle: number | undefined;
     initial3DDepth: number | undefined;
@@ -94,6 +100,10 @@ export function createPointerState(): PointerState {
         tableCellSelectionElementId: null,
         tableCellSelectionDragging: false,
         pendingCellClick: null,
+        poolLaneResizeIndex: -1,
+        poolLaneResizeElementId: null,
+        poolLaneResizeStartPos: 0,
+        poolLaneResizeInitialHeights: null,
         initial3DViewAngle: undefined,
         initial3DDepth: undefined,
         initial3DStartX: undefined,

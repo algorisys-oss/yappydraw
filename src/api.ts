@@ -198,6 +198,8 @@ interface ElementOptions {
     bpmnLaneLabels?: string[];
     bpmnLaneHeights?: number[];
     bpmnOrientation?: 'horizontal' | 'vertical';
+    bpmnLaneColors?: string[];
+    bpmnLaneTextColors?: string[];
 }
 
 export const YappyAPI = {
@@ -1399,12 +1401,18 @@ export const YappyAPI = {
         const newCount = laneCount + 1;
         const labels = [...(el.bpmnLaneLabels ?? [])];
         while (labels.length < laneCount) labels.push(`Lane ${labels.length + 1}`);
+        const colors = [...(el.bpmnLaneColors ?? [])];
+        while (colors.length < laneCount) colors.push('');
+        const textColors = [...(el.bpmnLaneTextColors ?? [])];
+        while (textColors.length < laneCount) textColors.push('');
 
         const insertIdx = index ?? labels.length;
         labels.splice(insertIdx, 0, label ?? `Lane ${newCount}`);
+        colors.splice(insertIdx, 0, '');
+        textColors.splice(insertIdx, 0, '');
 
         pushToHistory();
-        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels }, false);
+        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels, bpmnLaneColors: colors, bpmnLaneTextColors: textColors }, false);
         return true;
     },
 
@@ -1422,9 +1430,13 @@ export const YappyAPI = {
         const newCount = laneCount - 1;
         const labels = [...(el.bpmnLaneLabels ?? [])];
         if (index < labels.length) labels.splice(index, 1);
+        const colors = [...(el.bpmnLaneColors ?? [])];
+        if (index < colors.length) colors.splice(index, 1);
+        const textColors = [...(el.bpmnLaneTextColors ?? [])];
+        if (index < textColors.length) textColors.splice(index, 1);
 
         pushToHistory();
-        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels }, false);
+        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels, bpmnLaneColors: colors, bpmnLaneTextColors: textColors }, false);
         return true;
     },
 
@@ -1467,7 +1479,7 @@ export const YappyAPI = {
      * Get pool lane information
      * @param poolId - Pool element ID
      */
-    getPoolLanes(poolId: string): { labels: string[]; heights: number[]; orientation: string } | null {
+    getPoolLanes(poolId: string): { labels: string[]; heights: number[]; orientation: string; colors: string[]; textColors: string[] } | null {
         const el = this.getElement(poolId);
         if (!el || el.type !== 'bpmnPool') return null;
 
@@ -1475,8 +1487,44 @@ export const YappyAPI = {
         const labels = el.bpmnLaneLabels ?? Array.from({ length: laneCount }, (_, i) => `Lane ${i + 1}`);
         const heights = el.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
         const orientation = el.bpmnOrientation ?? 'horizontal';
+        const colors = el.bpmnLaneColors ?? [];
+        const textColors = el.bpmnLaneTextColors ?? [];
 
-        return { labels: [...labels], heights: [...heights], orientation };
+        return { labels: [...labels], heights: [...heights], orientation, colors: [...colors], textColors: [...textColors] };
+    },
+
+    /**
+     * Set per-lane background color
+     */
+    setPoolLaneColor(poolId: string, laneIndex: number, color: string): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneIndex < 0 || laneIndex >= laneCount) return false;
+
+        const colors = [...(el.bpmnLaneColors ?? Array(laneCount).fill(''))];
+        while (colors.length < laneCount) colors.push('');
+        colors[laneIndex] = color;
+        pushToHistory();
+        updateElement(poolId, { bpmnLaneColors: colors }, false);
+        return true;
+    },
+
+    /**
+     * Set per-lane text color
+     */
+    setPoolLaneTextColor(poolId: string, laneIndex: number, color: string): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneIndex < 0 || laneIndex >= laneCount) return false;
+
+        const textColors = [...(el.bpmnLaneTextColors ?? Array(laneCount).fill(''))];
+        while (textColors.length < laneCount) textColors.push('');
+        textColors[laneIndex] = color;
+        pushToHistory();
+        updateElement(poolId, { bpmnLaneTextColors: textColors }, false);
+        return true;
     }
 };
 

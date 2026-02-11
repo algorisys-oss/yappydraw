@@ -148,6 +148,8 @@ export function computeElementHash(el: DrawingElement): string {
     if (el.bpmnLaneLabels?.length) h += `|bll${el.bpmnLaneLabels.join(',')}`;
     if (el.bpmnLaneHeights?.length) h += `|blh${el.bpmnLaneHeights.join(',')}`;
     if (el.bpmnOrientation) h += `|bor${el.bpmnOrientation}`;
+    if (el.bpmnLaneColors?.length) h += `|blc2${el.bpmnLaneColors.join(',')}`;
+    if (el.bpmnLaneTextColors?.length) h += `|bltc${el.bpmnLaneTextColors.join(',')}`;
 
     // Table properties
     if (el.type === 'table') {

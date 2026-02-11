@@ -896,11 +896,21 @@ export class BpmnRenderer extends ShapeRenderer {
             ctx.stroke();
         }
 
-        // Lane dividers and labels
+        // Lane dividers, backgrounds, and labels
         const laneSizes = this.computeLaneSizes(el, h);
+        const laneColors = el.bpmnLaneColors ?? [];
+        const laneTextColors = el.bpmnLaneTextColors ?? [];
         let laneY = y;
         for (let i = 0; i < laneCount; i++) {
             const laneH = laneSizes[i];
+
+            // Per-lane background color
+            const laneBg = laneColors[i];
+            if (laneBg && laneBg !== 'transparent') {
+                ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyX = x + poolLabelW + laneLabelW;
+                ctx.fillRect(laneBodyX, laneY, w - poolLabelW - laneLabelW, laneH);
+            }
 
             // Lane divider (skip first lane)
             if (i > 0) {
@@ -915,12 +925,15 @@ export class BpmnRenderer extends ShapeRenderer {
             if (hasLaneLabels) {
                 const label = labels[i] || '';
                 if (label) {
+                    const laneTC = laneTextColors[i]
+                        ? RenderPipeline.adjustColor(laneTextColors[i], isDarkMode)
+                        : textColor;
                     ctx.save();
                     ctx.translate(x + poolLabelW + laneLabelW / 2, laneY + laneH / 2);
                     ctx.rotate(-Math.PI / 2);
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = textColor;
+                    ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     // Clip text to lane height
                     const maxLen = laneH - 10;
@@ -978,11 +991,21 @@ export class BpmnRenderer extends ShapeRenderer {
             ctx.stroke();
         }
 
-        // Lane dividers and labels
+        // Lane dividers, backgrounds, and labels
         const laneSizes = this.computeLaneSizes(el, w);
+        const laneColors = el.bpmnLaneColors ?? [];
+        const laneTextColors = el.bpmnLaneTextColors ?? [];
         let laneX = x;
         for (let i = 0; i < laneCount; i++) {
             const laneW = laneSizes[i];
+
+            // Per-lane background color
+            const laneBg = laneColors[i];
+            if (laneBg && laneBg !== 'transparent') {
+                ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyY = y + poolLabelH + laneLabelH;
+                ctx.fillRect(laneX, laneBodyY, laneW, h - poolLabelH - laneLabelH);
+            }
 
             // Lane divider (skip first lane)
             if (i > 0) {
@@ -997,10 +1020,13 @@ export class BpmnRenderer extends ShapeRenderer {
             if (hasLaneLabels) {
                 const label = labels[i] || '';
                 if (label) {
+                    const laneTC = laneTextColors[i]
+                        ? RenderPipeline.adjustColor(laneTextColors[i], isDarkMode)
+                        : textColor;
                     ctx.save();
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = textColor;
+                    ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     const maxLen = laneW - 10;
                     let displayText = label;
@@ -1072,11 +1098,21 @@ export class BpmnRenderer extends ShapeRenderer {
             rc.line(x + poolLabelW + laneLabelW, y, x + poolLabelW + laneLabelW, y + h, options);
         }
 
-        // Lane dividers and labels
+        // Lane dividers, backgrounds, and labels
         const laneSizes = this.computeLaneSizes(el, h);
+        const laneColors = el.bpmnLaneColors ?? [];
+        const laneTextColors = el.bpmnLaneTextColors ?? [];
         let laneY = y;
         for (let i = 0; i < laneCount; i++) {
             const laneH = laneSizes[i];
+
+            // Per-lane background color
+            const laneBg = laneColors[i];
+            if (laneBg && laneBg !== 'transparent') {
+                ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyX = x + poolLabelW + laneLabelW;
+                ctx.fillRect(laneBodyX, laneY, w - poolLabelW - laneLabelW, laneH);
+            }
 
             if (i > 0) {
                 rc.line(x + poolLabelW, laneY, x + w, laneY, options);
@@ -1086,12 +1122,15 @@ export class BpmnRenderer extends ShapeRenderer {
             if (hasLaneLabels) {
                 const label = labels[i] || '';
                 if (label) {
+                    const laneTC = laneTextColors[i]
+                        ? RenderPipeline.adjustColor(laneTextColors[i], isDarkMode)
+                        : textColor;
                     ctx.save();
                     ctx.translate(x + poolLabelW + laneLabelW / 2, laneY + laneH / 2);
                     ctx.rotate(-Math.PI / 2);
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = textColor;
+                    ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     const maxLen = laneH - 10;
                     let displayText = label;
@@ -1142,11 +1181,21 @@ export class BpmnRenderer extends ShapeRenderer {
             rc.line(x, y + poolLabelH + laneLabelH, x + w, y + poolLabelH + laneLabelH, options);
         }
 
-        // Lane dividers and labels
+        // Lane dividers, backgrounds, and labels
         const laneSizes = this.computeLaneSizes(el, w);
+        const laneColors = el.bpmnLaneColors ?? [];
+        const laneTextColors = el.bpmnLaneTextColors ?? [];
         let laneX = x;
         for (let i = 0; i < laneCount; i++) {
             const laneW = laneSizes[i];
+
+            // Per-lane background color
+            const laneBg = laneColors[i];
+            if (laneBg && laneBg !== 'transparent') {
+                ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyY = y + poolLabelH + laneLabelH;
+                ctx.fillRect(laneX, laneBodyY, laneW, h - poolLabelH - laneLabelH);
+            }
 
             if (i > 0) {
                 rc.line(laneX, y + poolLabelH, laneX, y + h, options);
@@ -1156,10 +1205,13 @@ export class BpmnRenderer extends ShapeRenderer {
             if (hasLaneLabels) {
                 const label = labels[i] || '';
                 if (label) {
+                    const laneTC = laneTextColors[i]
+                        ? RenderPipeline.adjustColor(laneTextColors[i], isDarkMode)
+                        : textColor;
                     ctx.save();
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'middle';
-                    ctx.fillStyle = textColor;
+                    ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     const maxLen = laneW - 10;
                     let displayText = label;

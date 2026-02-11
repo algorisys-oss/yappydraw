@@ -603,9 +603,15 @@ export function getContextMenuItems(
                         const newCount = laneCount + 1;
                         const newLabels = [...(el.bpmnLaneLabels ?? [])];
                         while (newLabels.length < newCount) newLabels.push(`Lane ${newLabels.length + 1}`);
+                        const newColors = [...(el.bpmnLaneColors ?? [])];
+                        while (newColors.length < newCount) newColors.push('');
+                        const newTextColors = [...(el.bpmnLaneTextColors ?? [])];
+                        while (newTextColors.length < newCount) newTextColors.push('');
                         updateElement(el.id, {
                             bpmnLaneCount: newCount,
                             bpmnLaneLabels: newLabels,
+                            bpmnLaneColors: newColors,
+                            bpmnLaneTextColors: newTextColors,
                         }, false);
                         redrawFn();
                     }
@@ -619,9 +625,13 @@ export function getContextMenuItems(
                         pushToHistory();
                         const newCount = laneCount - 1;
                         const newLabels = [...(el.bpmnLaneLabels ?? [])].slice(0, newCount);
+                        const newColors = [...(el.bpmnLaneColors ?? [])].slice(0, newCount);
+                        const newTextColors = [...(el.bpmnLaneTextColors ?? [])].slice(0, newCount);
                         updateElement(el.id, {
                             bpmnLaneCount: newCount,
                             bpmnLaneLabels: newLabels,
+                            bpmnLaneColors: newColors,
+                            bpmnLaneTextColors: newTextColors,
                         }, false);
                         redrawFn();
                     }
