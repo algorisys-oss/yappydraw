@@ -11,7 +11,11 @@ export type ElementType = 'rectangle' | 'circle' | 'line' | 'arrow' | 'text' | '
 | 'dsArray' | 'dsStack' | 'dsQueue' | 'dsLinkedList' | 'dsBinaryTree' | 'dsHashTable'
 | 'solidButton' | 'dropdown' | 'uiCheckbox' | 'radioButton' | 'toggleSwitch'
 | 'card' | 'searchBar' | 'progressBar' | 'avatar' | 'navbar'
-| 'tabBar' | 'badge' | 'tooltip' | 'slider';
+| 'tabBar' | 'badge' | 'tooltip' | 'slider'
+| 'bpmnStartEvent' | 'bpmnEndEvent' | 'bpmnIntermediateEvent'
+| 'bpmnExclusiveGateway' | 'bpmnParallelGateway' | 'bpmnInclusiveGateway'
+| 'bpmnTask' | 'bpmnSubProcess' | 'bpmnCallActivity'
+| 'bpmnDataObject' | 'bpmnAnnotation' | 'bpmnPool';
 
 export type ToolType = ElementType | 'lasso';
 
@@ -241,6 +245,10 @@ export interface DrawingElement {
     dsAnimProgress?: number;       // Animation progress 0-100
     dsAnimStyle?: string;          // Active animation type name
     dsPersistChanges?: boolean;    // Keep CRUD changes after presentation (default false = reset)
+    // BPMN properties
+    bpmnEventType?: 'none' | 'message' | 'timer' | 'error' | 'signal' | 'conditional';
+    bpmnTaskType?: 'none' | 'user' | 'service' | 'script' | 'manual' | 'send' | 'receive';
+    bpmnLoopType?: 'none' | 'standard' | 'parallel' | 'sequential';
     dsHighlightIndex2?: number;    // Second highlighted item (for sort comparison/swap)
     dsHighlightColor?: string;     // Color token: 'comparing' | 'swapping' | 'sorted' | 'searching' | 'found' | 'notfound'
     dsHighlightColor2?: string;    // Color token for second highlight

@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## BPMN Shape Library Implementation (2026-02-11)
+
+- **Dedicated renderer for domain shapes**: Created `BpmnRenderer` extending `ShapeRenderer` — this is the cleanest pattern for domain-specific shape sets (12 shapes) rather than the data-driven approach used for UI/UX shapes. The switch-based rendering in a dedicated class keeps all BPMN logic centralized.
+- **BPMN-specific properties on DrawingElement**: Added `bpmnEventType`, `bpmnTaskType`, `bpmnLoopType` as optional properties. These are rendered as overlay icons/markers by the renderer, not as separate shapes. This keeps the element model simple while allowing rich customization.
+- **Thick border pattern**: For `bpmnEndEvent` (3× stroke) and `bpmnCallActivity` (2.5× stroke), multiplied `el.strokeWidth` in the renderer rather than modifying the element's stored value. This preserves user control while maintaining BPMN visual semantics.
+- **Pool label rotation**: Used `ctx.save/translate/rotate/restore` to render the pool's label text vertically rotated -90°. The pool skips `RenderPipeline.renderText()` and handles its own label in the left panel area.
+- **Shape checklist is essential**: Following docs/creating-shapes.md checklist prevented missing any integration points: types.ts → shape-geometry.ts → renderer → register-shapes.ts → hit-testing.ts → anchor-points.ts → text-editing-handler.ts → properties.ts → app-store.ts → toolbar → api.ts.
+
 ## Floating Quick Toolbar — Collapsed Icon Pattern (2026-02-10)
 
 - **Two-state toolbar**: Instead of showing the full toolbar immediately on element selection, show a small circular icon that expands to the full toolbar on click. Reduces visual clutter.
