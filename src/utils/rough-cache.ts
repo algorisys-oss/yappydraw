@@ -152,6 +152,7 @@ export function computeElementHash(el: DrawingElement): string {
     if (el.bpmnLaneTextColors?.length) h += `|bltc${el.bpmnLaneTextColors.join(',')}`;
     if (el.bpmnPoolLabelSize != null) h += `|bpls${el.bpmnPoolLabelSize}`;
     if (el.bpmnLaneLabelSize != null) h += `|blls${el.bpmnLaneLabelSize}`;
+    if (el.bpmnLaneCollapsed?.length) h += `|blcoll${el.bpmnLaneCollapsed.join(',')}`;
 
     // Table properties
     if (el.type === 'table') {

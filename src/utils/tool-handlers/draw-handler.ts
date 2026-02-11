@@ -13,6 +13,7 @@ import { snapPoint } from '../snap-helpers';
 import { generateId } from '../id-generator';
 import { defaultTableData, defaultColWidths, defaultRowHeights } from '../table-utils';
 import { getUIShapeDef } from '../../config/ui-shape-defs';
+import { hitTestPoolLane, assignToPoolLane } from '../pool-containment';
 
 // Shapes that default to solid stroke
 const SOLID_STROKE_SHAPES = [
@@ -365,6 +366,23 @@ export function drawOnUp(
                     width: uiShapeDef.defaultWidth,
                     height: uiShapeDef.defaultHeight,
                 });
+            }
+        }
+
+        // Auto-assign to pool lane if drawn inside one (skip pools themselves)
+        if (el.type !== 'bpmnPool') {
+            const finalEl = store.elements.find(e => e.id === pState.currentId);
+            if (finalEl) {
+                const cx = finalEl.x + finalEl.width / 2;
+                const cy = finalEl.y + finalEl.height / 2;
+                for (const pool of store.elements) {
+                    if (pool.type !== 'bpmnPool') continue;
+                    const lane = hitTestPoolLane(pool, cx, cy, true);
+                    if (lane >= 0) {
+                        assignToPoolLane(finalEl.id, pool.id, lane);
+                        break;
+                    }
+                }
             }
         }
 

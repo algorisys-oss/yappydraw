@@ -46,6 +46,7 @@ import {
 } from "./utils/object-context-actions";
 import { generateId } from "./utils/id-generator";
 import { forceAutoSave, clearAutoSave } from "./storage/auto-save";
+import { assignToPoolLane, unassignFromPool, shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert } from "./utils/pool-containment";
 import { getUIShapeDef } from "./config/ui-shape-defs";
 import {
     defaultColWidths, defaultRowHeights,
@@ -202,6 +203,11 @@ interface ElementOptions {
     bpmnLaneTextColors?: string[];
     bpmnPoolLabelSize?: number;
     bpmnLaneLabelSize?: number;
+    bpmnLaneCollapsed?: boolean[];
+
+    // Pool containment
+    poolContainerId?: string | null;
+    poolLaneIndex?: number;
 }
 
 export const YappyAPI = {
@@ -1415,6 +1421,10 @@ export const YappyAPI = {
 
         pushToHistory();
         updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels, bpmnLaneColors: colors, bpmnLaneTextColors: textColors }, false);
+        // Shift lane indices for contained elements at or after the insertion point
+        if (insertIdx < laneCount) {
+            shiftLaneIndicesOnInsert(poolId, insertIdx, store.elements);
+        }
         return true;
     },
 
@@ -1436,9 +1446,18 @@ export const YappyAPI = {
         if (index < colors.length) colors.splice(index, 1);
         const textColors = [...(el.bpmnLaneTextColors ?? [])];
         if (index < textColors.length) textColors.splice(index, 1);
+        const collapsed = [...(el.bpmnLaneCollapsed ?? [])];
+        if (index < collapsed.length) collapsed.splice(index, 1);
 
         pushToHistory();
-        updateElement(poolId, { bpmnLaneCount: newCount, bpmnLaneLabels: labels, bpmnLaneColors: colors, bpmnLaneTextColors: textColors }, false);
+        updateElement(poolId, {
+            bpmnLaneCount: newCount,
+            bpmnLaneLabels: labels,
+            bpmnLaneColors: colors,
+            bpmnLaneTextColors: textColors,
+            bpmnLaneCollapsed: collapsed.length > 0 ? collapsed : undefined as any,
+        }, false);
+        shiftLaneIndicesOnRemove(poolId, index, store.elements);
         return true;
     },
 
@@ -1527,6 +1546,86 @@ export const YappyAPI = {
         pushToHistory();
         updateElement(poolId, { bpmnLaneTextColors: textColors }, false);
         return true;
+    },
+
+    // --- Pool Lane Containment ---
+
+    /**
+     * Assign an element to a pool lane
+     * @param elementId - Element ID to assign
+     * @param poolId - Pool element ID
+     * @param laneIndex - 0-based lane index
+     */
+    assignToPoolLane(elementId: string, poolId: string, laneIndex: number): boolean {
+        const el = this.getElement(elementId);
+        const pool = this.getElement(poolId);
+        if (!el || !pool || pool.type !== 'bpmnPool') return false;
+        const laneCount = pool.bpmnLaneCount ?? 1;
+        if (laneIndex < 0 || laneIndex >= laneCount) return false;
+
+        pushToHistory();
+        assignToPoolLane(elementId, poolId, laneIndex);
+        return true;
+    },
+
+    /**
+     * Remove an element from its pool lane
+     * @param elementId - Element ID to remove from pool
+     */
+    removeFromPool(elementId: string): boolean {
+        const el = this.getElement(elementId);
+        if (!el || !el.poolContainerId) return false;
+
+        pushToHistory();
+        unassignFromPool(elementId);
+        return true;
+    },
+
+    /**
+     * Get all elements contained in a specific pool or pool lane
+     * @param poolId - Pool element ID
+     * @param laneIndex - Optional lane index filter (all lanes if omitted)
+     */
+    getPoolContainedElements(poolId: string, laneIndex?: number): DrawingElement[] {
+        return store.elements.filter(el => {
+            if (el.poolContainerId !== poolId) return false;
+            if (laneIndex !== undefined && el.poolLaneIndex !== laneIndex) return false;
+            return true;
+        });
+    },
+
+    // --- Pool Lane Collapse ---
+
+    /**
+     * Set a lane's collapsed state
+     * @param poolId - Pool element ID
+     * @param laneIndex - Lane index
+     * @param collapsed - true to collapse, false to expand
+     */
+    setPoolLaneCollapsed(poolId: string, laneIndex: number, collapsed: boolean): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        const laneCount = el.bpmnLaneCount ?? 1;
+        if (laneIndex < 0 || laneIndex >= laneCount) return false;
+
+        const collapsedArr = [...(el.bpmnLaneCollapsed ?? Array(laneCount).fill(false))];
+        while (collapsedArr.length < laneCount) collapsedArr.push(false);
+        collapsedArr[laneIndex] = collapsed;
+
+        pushToHistory();
+        updateElement(poolId, { bpmnLaneCollapsed: collapsedArr }, false);
+        return true;
+    },
+
+    /**
+     * Check if a lane is collapsed
+     * @param poolId - Pool element ID
+     * @param laneIndex - Lane index
+     */
+    isPoolLaneCollapsed(poolId: string, laneIndex: number): boolean {
+        const el = this.getElement(poolId);
+        if (!el || el.type !== 'bpmnPool') return false;
+        return el.bpmnLaneCollapsed?.[laneIndex] ?? false;
     }
 };
 

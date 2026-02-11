@@ -170,6 +170,7 @@ const Canvas: Component = () => {
     const [snappingGuides, setSnappingGuides] = createSignal<SnappingGuide[]>([]);
     const [spacingGuides, setSpacingGuides] = createSignal<SpacingGuide[]>([]);
     const [reparentDropTarget, setReparentDropTarget] = createSignal<string | null>(null);
+    const [poolLaneDropTarget, setPoolLaneDropTarget] = createSignal<{ poolId: string; laneIndex: number } | null>(null);
 
     // Throttle constants
     const SNAPPING_THROTTLE_MS = 16; // ~60 FPS
@@ -314,6 +315,7 @@ const Canvas: Component = () => {
             tableCellSelection: tableCellSelectionSignal(),
             isDarkMode, appMode: store.appMode,
             reparentDropTarget: reparentDropTarget(),
+            poolLaneDropTarget: poolLaneDropTarget(),
         });
 
         renderConnectionAnchors(ctx, {
@@ -393,6 +395,8 @@ const Canvas: Component = () => {
             e.bpmnLaneLabels; e.bpmnLaneHeights; e.bpmnOrientation;
             e.bpmnLaneColors; e.bpmnLaneTextColors;
             e.bpmnPoolLabelSize; e.bpmnLaneLabelSize;
+            e.bpmnLaneCollapsed;
+            e.poolContainerId; e.poolLaneIndex;
             // Animations
             e.spinEnabled; e.spinSpeed;
             e.orbitEnabled; e.orbitCenterId; e.orbitRadius; e.orbitSpeed; e.orbitDirection;
@@ -543,6 +547,7 @@ const Canvas: Component = () => {
         snappingGuides, setSnappingGuides,
         spacingGuides, setSpacingGuides,
         reparentDropTarget, setReparentDropTarget,
+        poolLaneDropTarget, setPoolLaneDropTarget,
         get textInputRef() { return textInputRef; }
     };
 

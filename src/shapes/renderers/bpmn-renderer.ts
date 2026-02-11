@@ -824,19 +824,29 @@ export class BpmnRenderer extends ShapeRenderer {
         return el.bpmnLaneLabelSize ?? Math.min(el.height * 0.06, 25);
     }
 
+    private static readonly COLLAPSED_LANE_SIZE = 25;
+
     /** Compute per-lane sizes. Returns array of lane heights (horizontal) or widths (vertical) */
     private computeLaneSizes(el: DrawingElement, totalSize: number): number[] {
         const laneCount = el.bpmnLaneCount ?? 1;
         if (laneCount <= 1) return [totalSize];
 
+        const collapsed = el.bpmnLaneCollapsed ?? [];
+        const collapsedCount = collapsed.filter(Boolean).length;
+        const collapsedTotal = collapsedCount * BpmnRenderer.COLLAPSED_LANE_SIZE;
+        const remainingSize = Math.max(0, totalSize - collapsedTotal);
+
         const heights = el.bpmnLaneHeights;
         if (heights && heights.length === laneCount) {
-            // Normalize so they sum to totalSize
-            const sum = heights.reduce((a, b) => a + b, 0);
-            return heights.map(h => (h / sum) * totalSize);
+            const expandedSum = heights.reduce((sum, h, i) => collapsed[i] ? sum : sum + h, 0);
+            return heights.map((h, i) =>
+                collapsed[i] ? BpmnRenderer.COLLAPSED_LANE_SIZE : (expandedSum > 0 ? (h / expandedSum) * remainingSize : 0));
         }
-        // Equal division
-        return Array.from({ length: laneCount }, () => totalSize / laneCount);
+        // Equal division of remaining space
+        const expandedCount = laneCount - collapsedCount;
+        const expandedSize = expandedCount > 0 ? remainingSize / expandedCount : 0;
+        return Array.from({ length: laneCount }, (_, i) =>
+            collapsed[i] ? BpmnRenderer.COLLAPSED_LANE_SIZE : expandedSize);
     }
 
     // ── Architectural Pool Rendering ──
@@ -903,14 +913,23 @@ export class BpmnRenderer extends ShapeRenderer {
         const laneSizes = this.computeLaneSizes(el, h);
         const laneColors = el.bpmnLaneColors ?? [];
         const laneTextColors = el.bpmnLaneTextColors ?? [];
+        const collapsed = el.bpmnLaneCollapsed ?? [];
         let laneY = y;
         for (let i = 0; i < laneCount; i++) {
             const laneH = laneSizes[i];
+            const isCollapsed = collapsed[i] ?? false;
 
             // Per-lane background color
             const laneBg = laneColors[i];
             if (laneBg && laneBg !== 'transparent') {
                 ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyX = x + poolLabelW + laneLabelW;
+                ctx.fillRect(laneBodyX, laneY, w - poolLabelW - laneLabelW, laneH);
+            }
+
+            // Collapsed lane: subtle hatching overlay
+            if (isCollapsed) {
+                ctx.fillStyle = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
                 const laneBodyX = x + poolLabelW + laneLabelW;
                 ctx.fillRect(laneBodyX, laneY, w - poolLabelW - laneLabelW, laneH);
             }
@@ -940,9 +959,11 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.font = smallFont;
                     // Clip text to lane height
                     const maxLen = laneH - 10;
-                    let displayText = label;
-                    if (ctx.measureText(label).width > maxLen && maxLen > 0) {
-                        while (displayText.length > 1 && ctx.measureText(displayText + '...').width > maxLen) {
+                    const prefix = isCollapsed ? '\u25B8 ' : '';
+                    let displayText = prefix + label;
+                    if (ctx.measureText(displayText).width > maxLen && maxLen > 0) {
+                        displayText = prefix + label;
+                        while (displayText.length > prefix.length + 1 && ctx.measureText(displayText + '...').width > maxLen) {
                             displayText = displayText.slice(0, -1);
                         }
                         displayText += '...';
@@ -998,14 +1019,23 @@ export class BpmnRenderer extends ShapeRenderer {
         const laneSizes = this.computeLaneSizes(el, w);
         const laneColors = el.bpmnLaneColors ?? [];
         const laneTextColors = el.bpmnLaneTextColors ?? [];
+        const collapsedV = el.bpmnLaneCollapsed ?? [];
         let laneX = x;
         for (let i = 0; i < laneCount; i++) {
             const laneW = laneSizes[i];
+            const isCollapsed = collapsedV[i] ?? false;
 
             // Per-lane background color
             const laneBg = laneColors[i];
             if (laneBg && laneBg !== 'transparent') {
                 ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyY = y + poolLabelH + laneLabelH;
+                ctx.fillRect(laneX, laneBodyY, laneW, h - poolLabelH - laneLabelH);
+            }
+
+            // Collapsed lane: subtle hatching overlay
+            if (isCollapsed) {
+                ctx.fillStyle = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
                 const laneBodyY = y + poolLabelH + laneLabelH;
                 ctx.fillRect(laneX, laneBodyY, laneW, h - poolLabelH - laneLabelH);
             }
@@ -1032,9 +1062,11 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     const maxLen = laneW - 10;
-                    let displayText = label;
-                    if (ctx.measureText(label).width > maxLen && maxLen > 0) {
-                        while (displayText.length > 1 && ctx.measureText(displayText + '...').width > maxLen) {
+                    const prefix = isCollapsed ? '\u25B8 ' : '';
+                    let displayText = prefix + label;
+                    if (ctx.measureText(displayText).width > maxLen && maxLen > 0) {
+                        displayText = prefix + label;
+                        while (displayText.length > prefix.length + 1 && ctx.measureText(displayText + '...').width > maxLen) {
                             displayText = displayText.slice(0, -1);
                         }
                         displayText += '...';
@@ -1108,14 +1140,23 @@ export class BpmnRenderer extends ShapeRenderer {
         const laneSizes = this.computeLaneSizes(el, h);
         const laneColors = el.bpmnLaneColors ?? [];
         const laneTextColors = el.bpmnLaneTextColors ?? [];
+        const collapsedHS = el.bpmnLaneCollapsed ?? [];
         let laneY = y;
         for (let i = 0; i < laneCount; i++) {
             const laneH = laneSizes[i];
+            const isCollapsed = collapsedHS[i] ?? false;
 
             // Per-lane background color
             const laneBg = laneColors[i];
             if (laneBg && laneBg !== 'transparent') {
                 ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyX = x + poolLabelW + laneLabelW;
+                ctx.fillRect(laneBodyX, laneY, w - poolLabelW - laneLabelW, laneH);
+            }
+
+            // Collapsed lane: subtle overlay
+            if (isCollapsed) {
+                ctx.fillStyle = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
                 const laneBodyX = x + poolLabelW + laneLabelW;
                 ctx.fillRect(laneBodyX, laneY, w - poolLabelW - laneLabelW, laneH);
             }
@@ -1139,9 +1180,11 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     const maxLen = laneH - 10;
-                    let displayText = label;
-                    if (ctx.measureText(label).width > maxLen && maxLen > 0) {
-                        while (displayText.length > 1 && ctx.measureText(displayText + '...').width > maxLen) {
+                    const prefix = isCollapsed ? '\u25B8 ' : '';
+                    let displayText = prefix + label;
+                    if (ctx.measureText(displayText).width > maxLen && maxLen > 0) {
+                        displayText = prefix + label;
+                        while (displayText.length > prefix.length + 1 && ctx.measureText(displayText + '...').width > maxLen) {
                             displayText = displayText.slice(0, -1);
                         }
                         displayText += '...';
@@ -1191,14 +1234,23 @@ export class BpmnRenderer extends ShapeRenderer {
         const laneSizes = this.computeLaneSizes(el, w);
         const laneColors = el.bpmnLaneColors ?? [];
         const laneTextColors = el.bpmnLaneTextColors ?? [];
+        const collapsedVS = el.bpmnLaneCollapsed ?? [];
         let laneX = x;
         for (let i = 0; i < laneCount; i++) {
             const laneW = laneSizes[i];
+            const isCollapsed = collapsedVS[i] ?? false;
 
             // Per-lane background color
             const laneBg = laneColors[i];
             if (laneBg && laneBg !== 'transparent') {
                 ctx.fillStyle = RenderPipeline.adjustColor(laneBg, isDarkMode);
+                const laneBodyY = y + poolLabelH + laneLabelH;
+                ctx.fillRect(laneX, laneBodyY, laneW, h - poolLabelH - laneLabelH);
+            }
+
+            // Collapsed lane: subtle overlay
+            if (isCollapsed) {
+                ctx.fillStyle = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
                 const laneBodyY = y + poolLabelH + laneLabelH;
                 ctx.fillRect(laneX, laneBodyY, laneW, h - poolLabelH - laneLabelH);
             }
@@ -1220,9 +1272,11 @@ export class BpmnRenderer extends ShapeRenderer {
                     ctx.fillStyle = laneTC;
                     ctx.font = smallFont;
                     const maxLen = laneW - 10;
-                    let displayText = label;
-                    if (ctx.measureText(label).width > maxLen && maxLen > 0) {
-                        while (displayText.length > 1 && ctx.measureText(displayText + '...').width > maxLen) {
+                    const prefix = isCollapsed ? '\u25B8 ' : '';
+                    let displayText = prefix + label;
+                    if (ctx.measureText(displayText).width > maxLen && maxLen > 0) {
+                        displayText = prefix + label;
+                        while (displayText.length > prefix.length + 1 && ctx.measureText(displayText + '...').width > maxLen) {
                             displayText = displayText.slice(0, -1);
                         }
                         displayText += '...';

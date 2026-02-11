@@ -544,6 +544,20 @@ export const setShowCanvasProperties = (visible: boolean) => {
 export const deleteElements = (ids: string[]) => {
     if (ids.length === 0) return;
     pushToHistory(); // Save state before deletion
+    // Uncontain children of deleted pools
+    const deletedPoolIds = new Set(
+        ids.filter(id => {
+            const el = store.elements.find(e => e.id === id);
+            return el && el.type === 'bpmnPool';
+        })
+    );
+    if (deletedPoolIds.size > 0) {
+        store.elements.forEach(el => {
+            if (el.poolContainerId && deletedPoolIds.has(el.poolContainerId)) {
+                updateElement(el.id, { poolContainerId: null, poolLaneIndex: undefined }, false);
+            }
+        });
+    }
     setStore("elements", (els) => els.filter(el => !ids.includes(el.id)));
     setStore("selection", []); // Clear selection
 };

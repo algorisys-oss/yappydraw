@@ -24,6 +24,7 @@ import {
     getTransformOptions, getShapeIcon, getShapeTooltip,
     changeElementType, getCurveTypeOptions, getCurveTypeIcon, getCurveTypeTooltip
 } from './element-transforms';
+import { shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert, hitTestPoolLane } from './pool-containment';
 import { exportToPng, exportToSvg, exportToJpg, copyCanvasAsPng } from './export';
 import {
     computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData,
@@ -607,12 +608,16 @@ export function getContextMenuItems(
                         while (newColors.length < newCount) newColors.push('');
                         const newTextColors = [...(el.bpmnLaneTextColors ?? [])];
                         while (newTextColors.length < newCount) newTextColors.push('');
+                        const newCollapsed = [...(el.bpmnLaneCollapsed ?? [])];
+                        while (newCollapsed.length < newCount) newCollapsed.push(false);
                         updateElement(el.id, {
                             bpmnLaneCount: newCount,
                             bpmnLaneLabels: newLabels,
                             bpmnLaneColors: newColors,
                             bpmnLaneTextColors: newTextColors,
+                            bpmnLaneCollapsed: newCollapsed,
                         }, false);
+                        // No index shift needed — new lane is appended at the end
                         redrawFn();
                     }
                 });
@@ -623,16 +628,20 @@ export function getContextMenuItems(
                     label: 'Remove Last Lane',
                     onClick: () => {
                         pushToHistory();
+                        const removedIndex = laneCount - 1;
                         const newCount = laneCount - 1;
                         const newLabels = [...(el.bpmnLaneLabels ?? [])].slice(0, newCount);
                         const newColors = [...(el.bpmnLaneColors ?? [])].slice(0, newCount);
                         const newTextColors = [...(el.bpmnLaneTextColors ?? [])].slice(0, newCount);
+                        const newCollapsed = [...(el.bpmnLaneCollapsed ?? [])].slice(0, newCount);
                         updateElement(el.id, {
                             bpmnLaneCount: newCount,
                             bpmnLaneLabels: newLabels,
                             bpmnLaneColors: newColors,
                             bpmnLaneTextColors: newTextColors,
+                            bpmnLaneCollapsed: newCollapsed.length > 0 ? newCollapsed : undefined as any,
                         }, false);
+                        shiftLaneIndicesOnRemove(el.id, removedIndex, store.elements);
                         redrawFn();
                     }
                 });
@@ -651,34 +660,7 @@ export function getContextMenuItems(
 
             // Per-lane color options (detect which lane was right-clicked)
             if (laneCount > 1 && worldX !== undefined && worldY !== undefined) {
-                const isVertical = el.bpmnOrientation === 'vertical';
-                const poolLabelW = el.bpmnPoolLabelSize ?? Math.min(el.width * 0.06, 35);
-                const laneLabelW = el.bpmnLaneLabelSize ?? Math.min(el.width * 0.05, 28);
-                const poolLabelH = el.bpmnPoolLabelSize ?? Math.min(el.height * 0.08, 30);
-                const laneLabelH = el.bpmnLaneLabelSize ?? Math.min(el.height * 0.06, 25);
-
-                let clickedLane = -1;
-                if (isVertical) {
-                    const relX = worldX - el.x;
-                    const heights = el.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
-                    const sum = heights.reduce((a, b) => a + b, 0);
-                    let laneX = 0;
-                    for (let i = 0; i < laneCount; i++) {
-                        const laneW = (heights[i] / sum) * el.width;
-                        if (relX >= laneX && relX < laneX + laneW) { clickedLane = i; break; }
-                        laneX += laneW;
-                    }
-                } else {
-                    const relY = worldY - el.y;
-                    const heights = el.bpmnLaneHeights ?? Array.from({ length: laneCount }, () => 1 / laneCount);
-                    const sum = heights.reduce((a, b) => a + b, 0);
-                    let laneY = 0;
-                    for (let i = 0; i < laneCount; i++) {
-                        const laneH = (heights[i] / sum) * el.height;
-                        if (relY >= laneY && relY < laneY + laneH) { clickedLane = i; break; }
-                        laneY += laneH;
-                    }
-                }
+                const clickedLane = hitTestPoolLane(el, worldX, worldY);
 
                 if (clickedLane >= 0) {
                     const laneLabel = el.bpmnLaneLabels?.[clickedLane] || `Lane ${clickedLane + 1}`;
@@ -737,6 +719,20 @@ export function getContextMenuItems(
                                 redrawFn();
                             }
                         }))
+                    });
+
+                    // Collapse / Expand lane toggle
+                    const isCollapsed = el.bpmnLaneCollapsed?.[clickedLane] ?? false;
+                    poolItems.push({
+                        label: isCollapsed ? `Expand ${laneLabel}` : `Collapse ${laneLabel}`,
+                        onClick: () => {
+                            pushToHistory();
+                            const collapsedArr = [...(el.bpmnLaneCollapsed ?? Array(laneCount).fill(false))];
+                            while (collapsedArr.length < laneCount) collapsedArr.push(false);
+                            collapsedArr[clickedLane] = !isCollapsed;
+                            updateElement(el.id, { bpmnLaneCollapsed: collapsedArr }, false);
+                            redrawFn();
+                        }
                     });
                 }
             }

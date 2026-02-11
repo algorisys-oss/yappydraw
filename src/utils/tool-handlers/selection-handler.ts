@@ -24,6 +24,7 @@ import { normalizePoints } from '../render-element';
 import { connectorHandleOnDown } from './minor-handlers';
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, hitTestRowEdge, hitTestTableCell, sortTableData, reorderColumns } from '../table-utils';
 import { measureWrappedTextHeight } from '../text-utils';
+import { hitTestPoolLane, assignToPoolLane, unassignFromPool } from '../pool-containment';
 
 // ─── Helper: Capture initial positions for move/resize ──────────────
 
@@ -64,6 +65,16 @@ function initMoveState(
     // Include descendants in the move set
     store.selection.forEach(id => {
         getDescendants(id, store.elements).forEach(d => idsToMove.add(d.id));
+    });
+
+    // Include pool-contained elements when moving a pool
+    store.selection.forEach(id => {
+        const el = store.elements.find(e => e.id === id);
+        if (el?.type === 'bpmnPool') {
+            store.elements.forEach(child => {
+                if (child.poolContainerId === id) idsToMove.add(child.id);
+            });
+        }
     });
 
     captureInitialPositions(pState, idsToMove);
@@ -122,6 +133,16 @@ export function selectionOnDown(
                     getDescendants(selId, store.elements).forEach(d => toCapture.add(d.id));
                 });
 
+                // Add pool-contained elements
+                store.selection.forEach(selId => {
+                    const sel = store.elements.find(e => e.id === selId);
+                    if (sel?.type === 'bpmnPool') {
+                        store.elements.forEach(child => {
+                            if (child.poolContainerId === selId) toCapture.add(child.id);
+                        });
+                    }
+                });
+
                 store.elements.forEach(el => {
                     if (toCapture.has(el.id)) {
                         pState.initialPositions.set(el.id, {
@@ -154,6 +175,21 @@ export function selectionOnDown(
                     fontSize: el.fontSize,
                     points: el.points ? [...el.points] : undefined
                 });
+
+                // Also capture contained children so pool resize can reposition them
+                if (el.type === 'bpmnPool') {
+                    store.elements.forEach(child => {
+                        if (child.poolContainerId === el.id) {
+                            pState.initialPositions.set(child.id, {
+                                x: child.x,
+                                y: child.y,
+                                width: child.width,
+                                height: child.height,
+                                fontSize: child.fontSize,
+                            });
+                        }
+                    });
+                }
             }
         }
         return;
@@ -1274,6 +1310,31 @@ function applyResize(
             }
 
             updateElement(id, updates, false);
+
+            // Reposition pool-contained elements proportionally on resize
+            if (singleEl.type === 'bpmnPool') {
+                const initPool = pState.initialPositions.get(id);
+                if (initPool) {
+                    const finalX = updates.x ?? newX;
+                    const finalY = updates.y ?? newY;
+                    const finalW = updates.width ?? newWidth;
+                    const finalH = updates.height ?? newHeight;
+                    const sx = initPool.width === 0 ? 1 : finalW / initPool.width;
+                    const sy = initPool.height === 0 ? 1 : finalH / initPool.height;
+
+                    store.elements.forEach(child => {
+                        if (child.poolContainerId !== id) return;
+                        const childInit = pState.initialPositions.get(child.id);
+                        if (!childInit) return;
+                        const relX = childInit.x - initPool.x;
+                        const relY = childInit.y - initPool.y;
+                        updateElement(child.id, {
+                            x: finalX + relX * sx,
+                            y: finalY + relY * sy,
+                        }, false);
+                    });
+                }
+            }
         }
     }
 }
@@ -1373,9 +1434,23 @@ function handleMove(
     // canvas createEffect) only fire after every element has its final position.
     // Without batch, moving shape A triggers refreshBoundLine on a connected arrow
     // before the arrow (or shape B) has been moved, corrupting its width/height.
+    // Build set of pool-contained element IDs so they always move with their pool
+    const poolContainedIds = new Set<string>();
+    store.selection.forEach(id => {
+        const el = store.elements.find(e => e.id === id);
+        if (el?.type === 'bpmnPool') {
+            pState.initialPositions.forEach((_, childId) => {
+                const child = store.elements.find(e => e.id === childId);
+                if (child?.poolContainerId === id) poolContainedIds.add(childId);
+            });
+        }
+    });
+
     batch(() => {
         pState.initialPositions.forEach((initPos, selId) => {
-            if (skipHierarchy && !store.selection.includes(selId)) return;
+            // Skip hierarchy descendants when Alt is not pressed, but always move
+            // directly selected elements and pool-contained elements
+            if (skipHierarchy && !store.selection.includes(selId) && !poolContainedIds.has(selId)) return;
 
             const el = store.elements.find(e => e.id === selId);
             if (el && helpers.canInteractWithElement(el)) {
@@ -1397,7 +1472,7 @@ function handleMove(
         // Skip lines that are also in the selection — they've already been translated
         // by the same delta, so their relative binding geometry is preserved.
         pState.initialPositions.forEach((_, selId) => {
-            if (skipHierarchy && !store.selection.includes(selId)) return;
+            if (skipHierarchy && !store.selection.includes(selId) && !poolContainedIds.has(selId)) return;
             const el = store.elements.find(e => e.id === selId);
             if (el?.boundElements) {
                 el.boundElements.forEach(b => {
@@ -1415,22 +1490,45 @@ function handleMove(
         if (selEl && selEl.type !== 'line' && selEl.type !== 'arrow' && selEl.type !== 'organicBranch' && selEl.type !== 'bezier') {
             const selCX = selEl.x + selEl.width / 2;
             const selCY = selEl.y + selEl.height / 2;
-            let dropId: string | null = null;
-            for (const el of store.elements) {
-                if (el.id === selEl.id) continue;
-                if (el.type === 'line' || el.type === 'arrow' || el.type === 'organicBranch' || el.type === 'bezier') continue;
-                if (store.selection.includes(el.id)) continue;
-                if (hitTestElement(el, selCX, selCY, 0, store.elements)) {
-                    dropId = el.id;
-                    break;
+
+            // Pool lane drop detection (takes priority over mindmap reparent)
+            let poolDrop: { poolId: string; laneIndex: number } | null = null;
+            if (selEl.type !== 'bpmnPool') {
+                for (const el of store.elements) {
+                    if (el.type !== 'bpmnPool') continue;
+                    if (store.selection.includes(el.id)) continue;
+                    const laneIdx = hitTestPoolLane(el, selCX, selCY, true);
+                    if (laneIdx >= 0) {
+                        poolDrop = { poolId: el.id, laneIndex: laneIdx };
+                        break;
+                    }
                 }
             }
-            signals.setReparentDropTarget(dropId);
+            signals.setPoolLaneDropTarget(poolDrop);
+
+            // Mindmap reparent detection (suppress if pool lane detected)
+            if (poolDrop) {
+                signals.setReparentDropTarget(null);
+            } else {
+                let dropId: string | null = null;
+                for (const el of store.elements) {
+                    if (el.id === selEl.id) continue;
+                    if (el.type === 'line' || el.type === 'arrow' || el.type === 'organicBranch' || el.type === 'bezier') continue;
+                    if (store.selection.includes(el.id)) continue;
+                    if (hitTestElement(el, selCX, selCY, 0, store.elements)) {
+                        dropId = el.id;
+                        break;
+                    }
+                }
+                signals.setReparentDropTarget(dropId);
+            }
         } else {
             signals.setReparentDropTarget(null);
+            signals.setPoolLaneDropTarget(null);
         }
     } else {
         signals.setReparentDropTarget(null);
+        signals.setPoolLaneDropTarget(null);
     }
 }
 
@@ -1535,6 +1633,24 @@ export function selectionOnUp(
         }
         signals.setSuggestedBinding(null);
     }
+
+    // Pool lane auto-assign/unassign on drop
+    const poolDrop = signals.poolLaneDropTarget();
+    if (poolDrop && store.selection.length === 1 && pState.isDragging) {
+        const childId = store.selection[0];
+        const childEl = store.elements.find(e => e.id === childId);
+        if (childEl && childEl.type !== 'bpmnPool') {
+            assignToPoolLane(childId, poolDrop.poolId, poolDrop.laneIndex);
+        }
+    } else if (!poolDrop && store.selection.length === 1 && pState.isDragging) {
+        // Element was dragged out of a pool — unassign
+        const childId = store.selection[0];
+        const childEl = store.elements.find(e => e.id === childId);
+        if (childEl?.poolContainerId) {
+            unassignFromPool(childId);
+        }
+    }
+    signals.setPoolLaneDropTarget(null);
 
     // Drag-to-reparent: show confirmation if drop target detected
     const dropTarget = signals.reparentDropTarget();
