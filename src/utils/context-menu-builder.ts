@@ -24,7 +24,7 @@ import {
     getTransformOptions, getShapeIcon, getShapeTooltip,
     changeElementType, getCurveTypeOptions, getCurveTypeIcon, getCurveTypeTooltip
 } from './element-transforms';
-import { shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert, hitTestPoolLane } from './pool-containment';
+import { shiftLaneIndicesOnRemove, hitTestPoolLane } from './pool-containment';
 import { exportToPng, exportToSvg, exportToJpg, copyCanvasAsPng } from './export';
 import {
     computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData,

@@ -217,10 +217,8 @@ export class BpmnRenderer extends ShapeRenderer {
             }
         }
 
-        // Text for non-pool shapes
-        if (el.type !== 'bpmnPool') {
-            RenderPipeline.renderText(context, cx, cy);
-        }
+        // Text for non-pool shapes (pool returns early from its case branch above)
+        RenderPipeline.renderText(context, cx, cy);
     }
 
     protected renderSketch(context: RenderContext, cx: number, cy: number): void {
@@ -330,9 +328,8 @@ export class BpmnRenderer extends ShapeRenderer {
             }
         }
 
-        if (el.type !== 'bpmnPool') {
-            RenderPipeline.renderText(context, cx, cy);
-        }
+        // Text for non-pool shapes (pool returns early from its case branch above)
+        RenderPipeline.renderText(context, cx, cy);
     }
 
     protected definePath(ctx: CanvasRenderingContext2D, el: DrawingElement): void {
@@ -852,7 +849,7 @@ export class BpmnRenderer extends ShapeRenderer {
     // ── Architectural Pool Rendering ──
     private renderPoolArchitectural(
         ctx: CanvasRenderingContext2D, el: DrawingElement,
-        cx: number, cy: number, isDarkMode: boolean,
+        _cx: number, _cy: number, isDarkMode: boolean,
         backgroundColor: string | undefined
     ): void {
         const { x, y, width: w, height: h } = el;
@@ -1094,7 +1091,7 @@ export class BpmnRenderer extends ShapeRenderer {
     // ── Sketch Pool Rendering ──
     private renderPoolSketch(
         rc: any, ctx: CanvasRenderingContext2D, el: DrawingElement,
-        cx: number, cy: number, isDarkMode: boolean, options: any
+        _cx: number, _cy: number, isDarkMode: boolean, options: any
     ): void {
         const { x, y, width: w, height: h } = el;
         const isVertical = el.bpmnOrientation === 'vertical';

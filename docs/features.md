@@ -98,7 +98,7 @@ Yappydraw is positioned for **animated technical diagrams, presentations, and in
 
 ---
 
-## Shape Library (80+ Shapes)
+## Shape Library (95+ Shapes)
 
 ### Basic Shapes
 Rectangle, Circle, Diamond, Triangle, Hexagon, Octagon, Parallelogram, Star, Polygon, Ellipse
@@ -127,6 +127,9 @@ Cloud, Heart, Burst, Callout, Speech Bubble, Ribbon, Brackets, Cross, Checkmark,
 
 ### Sketchnote (7)
 StarPerson, Lightbulb, Signpost, BurstBlob, Scroll, WavyDivider, DoubleBanner
+
+### BPMN 2.0 (15)
+Start Event, End Event, Intermediate Event, Exclusive Gateway, Parallel Gateway, Inclusive Gateway, Event Gateway, Task, Sub-Process, Call Activity, Data Object, Data Store, Text Annotation, Group, Pool/Swimlane
 
 ### Wireframe
 BrowserWindow, MobilePhone, InputField, GhostButton, SearchBar, Toggle, Slider
@@ -179,12 +182,45 @@ normal, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, har
 ### Curve Routing
 - **Straight**: Direct line
 - **Bezier**: Smooth curves with control points
-- **Elbow**: Orthogonal routing
+- **Elbow**: Orthogonal routing with A* smart pathfinding
+- **Polyline**: Click-to-place multi-segment paths
+
+### Elbow Connector Features
+- **Multi-bend drawing**: Direction changes during draw automatically create bend points
+- **Smart arrow direction**: Auto-detects best anchor position (top/bottom/left/right) based on relative shape positions
+- **Draggable bend points**: Click and drag individual bend vertices to reshape the route
+- **Draggable edge segments**: Drag horizontal/vertical segments to adjust routing
+- **Smart routing**: A* pathfinding routes around obstacles for bound connectors
 
 ### Connector Features
 - Smart binding to shapes
 - Label positioning (start, middle, end)
 - Flow animation (dashes, dots, pulse)
+
+---
+
+## BPMN Swimlanes
+
+### Pool / Lane System
+- **Dynamic lanes**: Add/remove lanes via context menu (up to 6 lanes)
+- **Orientation toggle**: Horizontal (top-to-bottom) or Vertical (left-to-right)
+- **Lane labels**: Editable per-lane labels with rotated text rendering
+- **Pool header**: Dedicated header strip with pool title
+
+### Lane Customization
+- **Per-lane colors**: Background and text colors via context menu swatches
+- **Drag-to-resize**: Draggable lane dividers for proportional sizing
+- **Draggable header/label widths**: Adjust pool header and lane label strip widths
+- **Collapsible lanes**: Collapse to thin strip, hiding contained elements
+
+### Element Containment
+- **Auto-assign on drop**: Elements dropped inside a lane auto-associate
+- **Move with pool**: Contained elements move when pool is moved
+- **Lane-aware deletion**: Removing a lane uncontains its elements and shifts indices
+
+### Rendering
+- **Sketch + Architectural modes**: Both RoughJS hand-drawn and clean line rendering
+- **BPMN demo diagram**: "Ordering a drink from a Vending machine" example included
 
 ---
 
@@ -250,6 +286,8 @@ hachure, solid, cross-hatch, zigzag, dots, dashed, zigzag-line, linear gradient,
 | P | Pen |
 | E | Eraser |
 | H | Pan (Hand) |
+| B | Bezier curve |
+| 0 | Bezier curve (alt) |
 | Double-click tool | Lock tool (stay active after drawing) |
 
 ### Actions
@@ -283,7 +321,7 @@ hachure, solid, cross-hatch, zigzag, dots, dashed, zigzag-line, linear gradient,
 3. **Laser pointer** with decay trails
 4. **Organic branch connectors** for mindmaps
 5. **Comprehensive mindmap system** with 5 layouts
-6. **80+ specialized shapes** (UML, DFD, infrastructure, sketchnote)
+6. **95+ specialized shapes** (BPMN, UML, DFD, infrastructure, wireframe, sketchnote)
 7. **Persistent animations** (orbit, spin, flow)
 8. **18 blend modes** and advanced effects
 9. **Slide-based presentation** with 8 transition types

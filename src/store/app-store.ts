@@ -1950,7 +1950,7 @@ export const setSelectedSketchnoteType = (sketchnoteType: AppState['selectedSket
     setStore('selectedSketchnoteType', sketchnoteType);
 };
 
-export const setSelectedStatusType = (statusType: 'checkbox' | 'checkboxChecked' | 'numberedBadge' | 'questionMark' | 'exclamationMark' | 'tag' | 'pin' | 'stamp') => {
+export const setSelectedStatusType = (statusType: 'numberedBadge' | 'questionMark' | 'exclamationMark' | 'tag') => {
     setStore('selectedStatusType', statusType);
 };
 
