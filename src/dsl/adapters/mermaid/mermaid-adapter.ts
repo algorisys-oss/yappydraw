@@ -6,6 +6,9 @@
 
 import type { DSLAdapter, AdapterResult } from '../adapter-interface';
 import { parseMermaidFlowchart } from './flowchart-parser';
+import { parseMermaidSequence } from './sequence-parser';
+import { parseMermaidClass } from './class-parser';
+import { parseMermaidState } from './state-parser';
 
 /** Detect the Mermaid diagram type from the first non-empty, non-comment line. */
 function detectDiagramType(input: string): string | null {
@@ -44,24 +47,20 @@ export class MermaidAdapter implements DSLAdapter {
                 return parseMermaidFlowchart(input);
 
             case 'sequence':
+                return parseMermaidSequence(input);
+
             case 'class':
+                return parseMermaidClass(input);
+
             case 'state':
-                // Phase 7 will add these parsers
-                return {
-                    success: false,
-                    errors: [{
-                        line: 1,
-                        message: `Mermaid ${diagramType} diagrams are not yet supported. Currently only flowcharts (graph/flowchart) are supported.`,
-                    }],
-                    warnings: [],
-                };
+                return parseMermaidState(input);
 
             default:
                 return {
                     success: false,
                     errors: [{
                         line: 1,
-                        message: 'Could not detect Mermaid diagram type. Supported: flowchart/graph.',
+                        message: `Unsupported Mermaid diagram type. Supported: flowchart, sequence, class, state.`,
                     }],
                     warnings: [],
                 };

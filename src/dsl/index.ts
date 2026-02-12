@@ -21,6 +21,9 @@ export { renderDiagram } from './engine/dsl-engine';
 export { adapterRegistry } from './adapters/adapter-registry';
 export { MermaidAdapter } from './adapters/mermaid/mermaid-adapter';
 export { parseMermaidFlowchart } from './adapters/mermaid/flowchart-parser';
+export { parseMermaidSequence } from './adapters/mermaid/sequence-parser';
+export { parseMermaidClass } from './adapters/mermaid/class-parser';
+export { parseMermaidState } from './adapters/mermaid/state-parser';
 export type { DSLAdapter, AdapterResult } from './adapters/adapter-interface';
 
 // Utilities
