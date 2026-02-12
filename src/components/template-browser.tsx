@@ -31,19 +31,21 @@ const TemplateBrowser: Component<TemplateBrowserProps> = (props) => {
                         <button class="template-close-btn" onClick={props.onClose}>×</button>
                     </div>
 
-                    {/* Category Tabs */}
-                    <div class="template-categories">
-                        <For each={categories}>
-                            {(category) => (
-                                <button
-                                    class={`template-category-tab ${selectedCategory() === category.id ? 'active' : ''}`}
-                                    onClick={() => setSelectedCategory(category.id)}
-                                >
-                                    {category.name}
-                                </button>
-                            )}
-                        </For>
-                    </div>
+                    {/* Category Tabs — hide when only one category */}
+                    <Show when={categories.length > 1}>
+                        <div class="template-categories">
+                            <For each={categories}>
+                                {(category) => (
+                                    <button
+                                        class={`template-category-tab ${selectedCategory() === category.id ? 'active' : ''}`}
+                                        onClick={() => setSelectedCategory(category.id)}
+                                    >
+                                        {category.name}
+                                    </button>
+                                )}
+                            </For>
+                        </div>
+                    </Show>
 
                     {/* Template Grid */}
                     <div class="template-grid">
