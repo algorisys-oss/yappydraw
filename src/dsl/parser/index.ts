@@ -1,15 +1,20 @@
 /**
  * DSL Parser Entry Point
- * Auto-detects JSON vs text format and dispatches to the appropriate parser.
+ * Auto-detects JSON vs text vs Mermaid format and dispatches to the appropriate parser.
  */
 
 import type { ParseResult } from '../types';
 import { parseJsonDSL } from './json-parser';
 import { parseTextDSL } from './text-parser';
+import { adapterRegistry } from '../adapters/adapter-registry';
+import { MermaidAdapter } from '../adapters/mermaid/mermaid-adapter';
+
+// Register built-in adapters
+adapterRegistry.register(new MermaidAdapter());
 
 /**
  * Parse DSL input (auto-detects format).
- * JSON input starts with '{'; everything else is treated as text DSL.
+ * Checks: JSON → Mermaid → Text DSL.
  */
 export function parseDSL(input: string): ParseResult {
     const trimmed = input.trim();
@@ -27,7 +32,18 @@ export function parseDSL(input: string): ParseResult {
         return parseJsonDSL(trimmed);
     }
 
-    // Text DSL format
+    // Try Mermaid adapter (checks for graph/flowchart/sequenceDiagram etc.)
+    const adapterResult = adapterRegistry.autoParse(trimmed);
+    if (adapterResult) {
+        return {
+            success: adapterResult.success,
+            diagram: adapterResult.diagram,
+            errors: adapterResult.errors,
+            warnings: adapterResult.warnings,
+        };
+    }
+
+    // Text DSL format (fallback)
     return parseTextDSL(trimmed);
 }
 

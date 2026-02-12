@@ -32,7 +32,7 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
     const [inputText, setInputText] = createSignal('');
     const [layoutOverride, setLayoutOverride] = createSignal<string>('');
     const [parseResult, setParseResult] = createSignal<ParseResult | null>(null);
-    const [detectedFormat, setDetectedFormat] = createSignal<'json' | 'text' | ''>('');
+    const [detectedFormat, setDetectedFormat] = createSignal<'json' | 'text' | 'mermaid' | ''>('');
 
     // Escape key
     createEffect(() => {
@@ -61,7 +61,13 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
         }
 
         const trimmed = text.trim();
-        setDetectedFormat(trimmed.startsWith('{') ? 'json' : 'text');
+        if (trimmed.startsWith('{')) {
+            setDetectedFormat('json');
+        } else if (/^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram)\b/m.test(trimmed)) {
+            setDetectedFormat('mermaid');
+        } else {
+            setDetectedFormat('text');
+        }
 
         const result = parseDSL(text);
         setParseResult(result);
@@ -79,7 +85,7 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
             diagram.layout = { ...diagram.layout, strategy: override as DSLLayoutStrategy };
         }
 
-        renderDiagram(diagram, { zoomToFit: true });
+        renderDiagram(diagram, { clearCanvas: true, zoomToFit: true });
         props.onClose();
         setInputText('');
         setParseResult(null);
@@ -108,7 +114,7 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
                         <div class="dsl-import-format">
                             <Show when={detectedFormat()}>
                                 <span class="format-badge">
-                                    {detectedFormat() === 'json' ? 'JSON' : 'Text DSL'}
+                                    {detectedFormat() === 'json' ? 'JSON' : detectedFormat() === 'mermaid' ? 'Mermaid' : 'Text DSL'}
                                 </span>
                             </Show>
                         </div>

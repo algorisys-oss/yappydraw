@@ -17,6 +17,12 @@ export { parseDSL, parseJsonDSL, parseTextDSL, validateDiagram } from './parser'
 // Engine
 export { renderDiagram } from './engine/dsl-engine';
 
+// Adapters
+export { adapterRegistry } from './adapters/adapter-registry';
+export { MermaidAdapter } from './adapters/mermaid/mermaid-adapter';
+export { parseMermaidFlowchart } from './adapters/mermaid/flowchart-parser';
+export type { DSLAdapter, AdapterResult } from './adapters/adapter-interface';
+
 // Utilities
 export { resolveShapeType, SHAPE_ALIASES } from './shape-aliases';
 export { getShapeDefaults } from './shape-defaults';

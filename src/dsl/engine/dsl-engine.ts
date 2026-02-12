@@ -13,7 +13,7 @@ import { getShapeDefaults } from '../shape-defaults';
 import { mergeNodeStyle, mergeEdgeStyle, mapStyleToOptions } from './render-helpers';
 import { computeLayout } from '../layout/layout-manager';
 import { YappyAPI } from '../../api';
-import { pushToHistory } from '../../store/app-store';
+import { store, pushToHistory, deleteElements } from '../../store/app-store';
 
 /**
  * Render a DSLDiagram to the canvas.
@@ -25,6 +25,14 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
     let elementCount = 0;
 
     pushToHistory();
+
+    // ─── Clear canvas if requested ────────────────────────
+    if (options?.clearCanvas) {
+        const allIds = store.elements.map(e => e.id);
+        if (allIds.length > 0) {
+            deleteElements(allIds);
+        }
+    }
 
     // ─── Compute layout positions ────────────────────────
     const positions = computeLayout(diagram);

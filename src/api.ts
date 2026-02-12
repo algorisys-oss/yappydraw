@@ -51,7 +51,7 @@ import { cloudStorageManager } from "./storage/cloud";
 import { drawingId } from "./components/menu";
 import { assignToPoolLane, unassignFromPool, shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert } from "./utils/pool-containment";
 import { getUIShapeDef } from "./config/ui-shape-defs";
-import { parseDSL as dslParse, renderDiagram } from "./dsl";
+import { parseDSL as dslParse, renderDiagram, adapterRegistry } from "./dsl";
 import type { RenderOptions, RenderResult } from "./dsl";
 import {
     defaultColWidths, defaultRowHeights,
@@ -1723,6 +1723,31 @@ export const YappyAPI = {
      */
     parseDSL(input: string) {
         return dslParse(input);
+    },
+
+    /**
+     * Import a Mermaid diagram.
+     * Parses Mermaid syntax and renders it on canvas.
+     * @param input - Mermaid diagram string (e.g. "graph TD\nA-->B")
+     * @param options - Render options
+     * @returns RenderResult or null on error
+     */
+    importMermaid(input: string, options?: RenderOptions): RenderResult | null {
+        const adapter = adapterRegistry.get('mermaid');
+        if (!adapter) {
+            console.error('[YappyDSL] Mermaid adapter not registered.');
+            return null;
+        }
+        const result = adapter.parse(input);
+        if (!result.success || !result.diagram) {
+            console.error('[YappyDSL] Mermaid parse errors:', result.errors);
+            if (result.warnings.length > 0) console.warn('[YappyDSL] Warnings:', result.warnings);
+            return null;
+        }
+        if (result.warnings.length > 0) {
+            console.warn('[YappyDSL] Warnings:', result.warnings);
+        }
+        return renderDiagram(result.diagram, options);
     },
 };
 
