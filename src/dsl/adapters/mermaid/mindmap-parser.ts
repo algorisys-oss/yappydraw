@@ -89,13 +89,13 @@ export function parseMermaidMindmap(input: string): AdapterResult {
         };
         nodes.push(node);
 
-        // Create edge from parent to this node
+        // Create organic branch edge from parent to this node (mindmap style)
         if (stack.length > 0) {
             const parent = stack[stack.length - 1];
             edges.push({
                 from: parent.id,
                 to: entry.id,
-                type: 'line',
+                type: 'organicBranch',
             });
         }
 
@@ -105,7 +105,7 @@ export function parseMermaidMindmap(input: string): AdapterResult {
     const diagram: DSLDiagram = {
         version: 1,
         meta: { title: 'Mermaid Mindmap', sourceFormat: 'mermaid' },
-        layout: { strategy: 'tree-right', hSpacing: 120, vSpacing: 40 },
+        layout: { strategy: 'mindmap-right', hSpacing: 120, vSpacing: 40 },
         nodes,
         edges,
     };
