@@ -89,13 +89,14 @@ export function parseMermaidMindmap(input: string): AdapterResult {
         };
         nodes.push(node);
 
-        // Create organic branch edge from parent to this node (mindmap style)
+        // Create curved connector from parent to this node
         if (stack.length > 0) {
             const parent = stack[stack.length - 1];
             edges.push({
                 from: parent.id,
                 to: entry.id,
-                type: 'organicBranch',
+                type: 'line',
+                curveType: 'bezier',
             });
         }
 
