@@ -31,13 +31,18 @@ export function parseMermaidPie(input: string): AdapterResult {
 
         if (!line || line.startsWith('%%')) continue;
 
-        // Header: pie [showData]
+        // Header: pie [showData] [title "..."]
         if (!headerParsed && /^pie\b/i.test(line)) {
             headerParsed = true;
+            // Extract inline title: "pie title Browser Market Share" or "pie showData title ..."
+            const titleMatch = line.match(/\btitle\s+(.+)$/i);
+            if (titleMatch) {
+                title = stripQuotes(titleMatch[1].trim());
+            }
             continue;
         }
 
-        // Title line: title "My Chart"
+        // Standalone title line: title "My Chart"
         if (/^title\s+/i.test(line)) {
             title = stripQuotes(line.replace(/^title\s+/i, '').trim());
             continue;
