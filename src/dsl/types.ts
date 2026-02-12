@@ -7,7 +7,7 @@
  * separately by the layout engine.
  */
 
-import type { FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead } from '../types';
+import type { FillStyle, StrokeStyle, FontFamily, TextAlign, VerticalAlign, ArrowHead, GradientStop, GradientType, BlendMode } from '../types';
 
 // ─── Diagram ─────────────────────────────────────────────────────
 
@@ -73,6 +73,7 @@ export interface DSLNode {
 }
 
 export interface DSLNodeStyle {
+    // Core fill & stroke
     strokeColor?: string;
     backgroundColor?: string;
     fillStyle?: FillStyle;
@@ -80,11 +81,51 @@ export interface DSLNodeStyle {
     strokeStyle?: StrokeStyle;
     opacity?: number;
     roughness?: number;
+    borderRadius?: number;
+    renderStyle?: 'sketch' | 'architectural';
+
+    // Text
     fontFamily?: FontFamily;
     fontSize?: number;
+    fontWeight?: boolean | string;
+    fontStyle?: boolean | string;
     textAlign?: TextAlign;
+    verticalAlign?: VerticalAlign;
     textColor?: string;
-    borderRadius?: number;
+
+    // Text highlight
+    textHighlightEnabled?: boolean;
+    textHighlightColor?: string;
+    textHighlightPadding?: number;
+    textHighlightRadius?: number;
+
+    // Gradient
+    gradientStops?: GradientStop[];
+    gradientDirection?: number;
+    gradientType?: GradientType;
+    gradientPreset?: string;
+
+    // Shadow
+    shadowEnabled?: boolean;
+    shadowColor?: string;
+    shadowBlur?: number;
+    shadowOffsetX?: number;
+    shadowOffsetY?: number;
+
+    // Inner border (double border)
+    drawInnerBorder?: boolean;
+    innerBorderColor?: string;
+    innerBorderDistance?: number;
+
+    // Stroke & fill options
+    strokeLineJoin?: 'round' | 'bevel' | 'miter';
+    fillDensity?: number;
+
+    // Effects
+    blendMode?: BlendMode;
+    flipX?: boolean;
+    flipY?: boolean;
+    angle?: number;
 }
 
 // ─── Edges ───────────────────────────────────────────────────────

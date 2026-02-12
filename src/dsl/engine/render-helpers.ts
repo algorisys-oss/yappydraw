@@ -57,22 +57,38 @@ export function mergeEdgeStyle(
 
 /**
  * Map DSL style property names to YappyAPI ElementOptions property names.
+ * Passes through all recognized style properties to DrawingElement options.
  */
 export function mapStyleToOptions(style: Record<string, any>): Record<string, any> {
     const opts: Record<string, any> = {};
 
-    if (style.strokeColor !== undefined) opts.strokeColor = style.strokeColor;
-    if (style.backgroundColor !== undefined) opts.backgroundColor = style.backgroundColor;
-    if (style.fillStyle !== undefined) opts.fillStyle = style.fillStyle;
-    if (style.strokeWidth !== undefined) opts.strokeWidth = style.strokeWidth;
-    if (style.strokeStyle !== undefined) opts.strokeStyle = style.strokeStyle;
-    if (style.opacity !== undefined) opts.opacity = style.opacity;
-    if (style.roughness !== undefined) opts.roughness = style.roughness;
-    if (style.fontFamily !== undefined) opts.fontFamily = style.fontFamily;
-    if (style.fontSize !== undefined) opts.fontSize = style.fontSize;
-    if (style.textAlign !== undefined) opts.textAlign = style.textAlign;
-    if (style.textColor !== undefined) opts.textColor = style.textColor;
-    if (style.borderRadius !== undefined) opts.borderRadius = style.borderRadius;
+    // All supported style keys that map 1:1 to DrawingElement properties
+    const PASSTHROUGH_KEYS = [
+        // Core fill & stroke
+        'strokeColor', 'backgroundColor', 'fillStyle', 'strokeWidth',
+        'strokeStyle', 'opacity', 'roughness', 'borderRadius', 'renderStyle',
+        // Text
+        'fontFamily', 'fontSize', 'fontWeight', 'fontStyle',
+        'textAlign', 'verticalAlign', 'textColor',
+        // Text highlight
+        'textHighlightEnabled', 'textHighlightColor',
+        'textHighlightPadding', 'textHighlightRadius',
+        // Gradient
+        'gradientStops', 'gradientDirection', 'gradientType', 'gradientPreset',
+        // Shadow
+        'shadowEnabled', 'shadowColor', 'shadowBlur',
+        'shadowOffsetX', 'shadowOffsetY',
+        // Inner border
+        'drawInnerBorder', 'innerBorderColor', 'innerBorderDistance',
+        // Stroke & fill options
+        'strokeLineJoin', 'fillDensity',
+        // Effects
+        'blendMode', 'flipX', 'flipY', 'angle',
+    ];
+
+    for (const key of PASSTHROUGH_KEYS) {
+        if (style[key] !== undefined) opts[key] = style[key];
+    }
 
     return opts;
 }
