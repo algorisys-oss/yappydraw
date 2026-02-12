@@ -1,5 +1,26 @@
 # Bug Fixes Log
 
+## 2026-02-12
+
+### 26. Group toolbar/submenus not working on mobile and Safari
+
+**Files modified:** All 15 `*-tool-group.tsx` components, `pen-tool-group.css`, `connector-tool-group.css`, `toolbar.css`
+
+**Observation:** Tapping group tool buttons (pen, shape, connector, UML, etc.) on mobile did not open the dropdown submenu. On Safari desktop, the dropdowns also failed to open reliably.
+
+**Root cause:** Three compounding issues:
+1. **Dropdown positioned off-screen on mobile**: The toolbar is fixed at the bottom on mobile, but `getDropdownPosition()` used `top: rect.bottom + 8px` which placed the dropdown BELOW the already-bottom toolbar, off-screen.
+2. **SolidJS delegated `onClick` unreliable on Safari/WebKit**: The toggle buttons used `onClick` (SolidJS event delegation via document root). Safari/WebKit can fail to bubble click events from elements inside `overflow-x: auto` scrollable containers to the document root, preventing the delegated handler from firing.
+3. **Dropdown z-index (1001) lower than toolbar z-index (10002)**: Any dropdown overlap with the toolbar area was hidden behind it.
+
+**Resolution:**
+- Changed mobile dropdown position to open ABOVE the toolbar using `bottom: window.innerHeight - rect.top + 8px` instead of `top: rect.bottom + 8px` in all 15 tool groups.
+- Changed toggle buttons from `onClick={toggleMenu}` (delegated) to `on:click={toggleMenu}` (native binding) in all 15 tool groups for reliable Safari/mobile behavior.
+- Increased dropdown z-index from 1001 to 10003 (above toolbar's 10002) in both `pen-tool-dropdown` and `connector-tool-dropdown` CSS.
+- Added `touch-action: manipulation` on `.toolbar-btn` (mobile) and `.dropdown-item` to eliminate 300ms tap delay on touch devices.
+
+---
+
 ## 2026-02-10
 
 ### 25. Paste JSON shows "Invalid JSON" for valid JSON / Load JSON button does nothing
