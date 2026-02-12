@@ -1,7 +1,7 @@
 /**
  * Mermaid Adapter
  * Top-level adapter that detects the Mermaid diagram type and dispatches
- * to the appropriate sub-parser (flowchart, sequence, class, state).
+ * to the appropriate sub-parser.
  */
 
 import type { DSLAdapter, AdapterResult } from '../adapter-interface';
@@ -9,6 +9,9 @@ import { parseMermaidFlowchart } from './flowchart-parser';
 import { parseMermaidSequence } from './sequence-parser';
 import { parseMermaidClass } from './class-parser';
 import { parseMermaidState } from './state-parser';
+import { parseMermaidPie } from './pie-parser';
+import { parseMermaidMindmap } from './mindmap-parser';
+import { parseMermaidER } from './er-parser';
 
 /** Detect the Mermaid diagram type from the first non-empty, non-comment line. */
 function detectDiagramType(input: string): string | null {
@@ -55,12 +58,21 @@ export class MermaidAdapter implements DSLAdapter {
             case 'state':
                 return parseMermaidState(input);
 
+            case 'pie':
+                return parseMermaidPie(input);
+
+            case 'mindmap':
+                return parseMermaidMindmap(input);
+
+            case 'er':
+                return parseMermaidER(input);
+
             default:
                 return {
                     success: false,
                     errors: [{
                         line: 1,
-                        message: `Unsupported Mermaid diagram type. Supported: flowchart, sequence, class, state.`,
+                        message: `Unsupported Mermaid diagram type. Supported: flowchart, sequence, class, state, pie, mindmap, erDiagram.`,
                     }],
                     warnings: [],
                 };
