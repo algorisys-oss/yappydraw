@@ -854,19 +854,23 @@ const PropertyPanel: Component = () => {
                     </div>
                 );
             case 'select': {
-                const target = activeTarget();
-                const elType = target?.type === 'element' ? target.data?.type
-                    : target?.type === 'slide' ? 'slide'
-                    : target?.type === 'canvas' ? 'canvas' : undefined;
-                const filteredOptions = () => prop.options?.filter(o =>
-                    !o.excludeFrom || !elType || !o.excludeFrom.includes(elType as any)
-                ) ?? [];
+                // Read target fresh in reactive/handler contexts to avoid stale closures
+                const filteredOptions = () => {
+                    const target = activeTarget();
+                    const elType = target?.type === 'element' ? target.data?.type
+                        : target?.type === 'slide' ? 'slide'
+                        : target?.type === 'canvas' ? 'canvas' : undefined;
+                    return prop.options?.filter(o =>
+                        !o.excludeFrom || !elType || !o.excludeFrom.includes(elType as any)
+                    ) ?? [];
+                };
                 return (
                     <div class="control-row">
                         <label>{prop.label}</label>
                         <select
                             value={getPropertyValue(prop) ?? prop.defaultValue}
                             onChange={(e) => {
+                                const target = activeTarget();
                                 const val = e.currentTarget.value;
                                 // Try to parse number if options are numbers
                                 const isNum = prop.options?.some(o => typeof o.value === 'number');
@@ -978,6 +982,24 @@ const PropertyPanel: Component = () => {
         localStorage.setItem('collapsed-prop-groups', JSON.stringify([...next]));
     };
 
+    // Preserve scroll position across selection changes
+    let contentRef: HTMLDivElement | undefined;
+    let savedScrollTop = 0;
+    const handleContentScroll = () => {
+        if (contentRef) savedScrollTop = contentRef.scrollTop;
+    };
+    createEffect(() => {
+        // Track selection changes
+        store.selection.length;
+        store.selection[0];
+        // Restore scroll position after DOM updates
+        requestAnimationFrame(() => {
+            if (contentRef) {
+                contentRef.scrollTop = savedScrollTop;
+            }
+        });
+    });
+
     return (
         <Show when={store.showPropertyPanel && (activeTarget() || store.isPropertyPanelMinimized)}>
             <div
@@ -1027,7 +1049,7 @@ const PropertyPanel: Component = () => {
                         </div>
 
                         <Show when={!store.isPropertyPanelMinimized}>
-                            <div class="property-content">
+                            <div class="property-content" ref={contentRef} onScroll={handleContentScroll}>
                                 <Show when={isMulti()}>
                                     <AlignmentControls />
                                 </Show>
