@@ -20,7 +20,7 @@ import {
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition,
     saveActiveSlide
 } from "./store/app-store";
-import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer } from "./types";
+import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer, RichTextSpan } from "./types";
 import type { Slide, SlideTransition, SlideDocument } from "./types/slide-types";
 import type { AlignmentType, DistributionType } from "./utils/alignment";
 import type { LayoutDirection } from "./utils/mindmap-layout";
@@ -161,6 +161,10 @@ interface ElementOptions {
     textHighlightColor?: string;
     textHighlightPadding?: number;
     textHighlightRadius?: number;
+
+    // Rich Text (per-span formatting)
+    richText?: RichTextSpan[];
+    richContainerText?: RichTextSpan[];
 
     // Hierarchy (Mindmap)
     parentId?: string | null;

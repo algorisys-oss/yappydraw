@@ -34,7 +34,7 @@ import {
 import { Minimap } from "./minimap";
 import { getContextMenuItems } from "../utils/context-menu-builder";
 import PathEditorOverlay from "./path-editor-overlay";
-import { commitText as commitTextHandler, handleDoubleClick as handleDoubleClickHandler, type TextEditingContext } from "../utils/tool-handlers/text-editing-handler";
+import { commitText as commitTextHandler, commitRichText as commitRichTextHandler, handleDoubleClick as handleDoubleClickHandler, type TextEditingContext } from "../utils/tool-handlers/text-editing-handler";
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, measureColumnOptimalWidth, getNextCell } from "../utils/table-utils";
 import { handleDragOver, handleDrop as handleDropHandler, handleWheel, type CanvasEventContext } from "../utils/tool-handlers/canvas-event-handlers";
 import { showToast } from "./toast";
@@ -48,6 +48,8 @@ import { setupRecording } from "../utils/recording-manager";
 export { requestRecording, setRequestRecording } from "../utils/recording-manager";
 import ScrollBackButton from "./scroll-back-button";
 import TextEditingOverlay from "./text-editing-overlay";
+import RichTextEditingOverlay from "./rich-text-editing-overlay";
+import type { RichTextSpan } from "../types";
 
 const Canvas: Component = () => {
 
@@ -163,6 +165,7 @@ const Canvas: Component = () => {
     const [editText, setEditText] = createSignal("");
     const [tableEditingCell, setTableEditingCell] = createSignal<import("../utils/tool-handlers/text-editing-handler").TableEditingCell | null>(null);
     const [tableCellSelectionSignal, setTableCellSelection] = createSignal<import("../types").TableCellSelection | null>(null);
+    const [richTextSpans, setRichTextSpans] = createSignal<RichTextSpan[]>([]);
     let textInputRef: HTMLTextAreaElement | undefined;
 
     // Selection/Move State
@@ -544,6 +547,7 @@ const Canvas: Component = () => {
     const textEditCtx: TextEditingContext = {
         editingId, setEditingId, editingProperty, setEditingProperty,
         editText, setEditText,
+        richTextSpans, setRichTextSpans,
         tableEditingCell, setTableEditingCell,
         get textInputRef() { return textInputRef; },
         get canvasRef() { return canvasRef; },
@@ -556,6 +560,7 @@ const Canvas: Component = () => {
     };
 
     const commitText = () => commitTextHandler(textEditCtx);
+    const commitRichText = () => commitRichTextHandler(textEditCtx);
 
     const pHelpers: import("../utils/pointer-helpers").PointerHelpers = {
         getWorldCoordinates, canInteractWithElement, checkBinding,
@@ -1008,8 +1013,17 @@ const Canvas: Component = () => {
             </Show>
 
             <ScrollBackButton canvasRef={canvasRef} />
+            <RichTextEditingOverlay
+                editingId={() => richTextSpans().length > 0 ? editingId() : null}
+                setEditingId={setEditingId}
+                editingProperty={() => editingProperty() as 'text' | 'containerText'}
+                richTextSpans={richTextSpans}
+                setRichTextSpans={setRichTextSpans}
+                setEditText={setEditText}
+                onCommitRichText={commitRichText}
+            />
             <TextEditingOverlay
-                editingId={editingId}
+                editingId={() => richTextSpans().length > 0 ? null : editingId()}
                 setEditingId={setEditingId}
                 editText={editText}
                 setEditText={setEditText}
