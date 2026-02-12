@@ -5,6 +5,7 @@
  */
 
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
+import { Maximize2 } from "lucide-solid";
 import { store, setSelectedTool } from "../store/app-store";
 import { resolveFontFamily } from "../utils/text-utils";
 import { spansToHtml, htmlToSpans, spansToPlainText } from "../utils/rich-text-utils";
@@ -20,6 +21,7 @@ interface RichTextEditingOverlayProps {
     setRichTextSpans: (v: RichTextSpan[]) => void;
     setEditText: (v: string) => void;
     onCommitRichText: () => void;
+    onExpand?: () => void;
 }
 
 const TOOLBAR_COLORS = [
@@ -208,6 +210,12 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                     </div>
                                 </Show>
                             </div>
+                            <Show when={props.onExpand}>
+                                <span class="rt-toolbar-divider" />
+                                <button class="rt-toolbar-btn" title="Expand Editor" onClick={() => props.onExpand?.()}>
+                                    <Maximize2 size={14} />
+                                </button>
+                            </Show>
                         </div>
                         {/* Contenteditable editor */}
                         <div

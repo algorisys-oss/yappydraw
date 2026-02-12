@@ -57,7 +57,7 @@ export class TextRenderer extends ShapeRenderer {
 
         // Word wrap text within element width
         const availableWidth = Math.max(el.width - padding * 2, 20);
-        const paragraphs = el.text.split('\n');
+        const paragraphs = (el.text || '').split('\n');
         const lines: string[] = [];
         paragraphs.forEach(para => {
             if (para === '') {

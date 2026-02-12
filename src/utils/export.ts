@@ -5,7 +5,7 @@ import { jsPDF } from "jspdf";
 import PptxGenJS from "pptxgenjs";
 import { resolveFontFamily, wrapText, getMeasurementContext } from "./text-utils";
 import { buildFilterString } from "./image-filter-utils";
-import { layoutRichText, buildSpanFontString } from "./rich-text-utils";
+import { layoutRichText } from "./rich-text-utils";
 
 
 export const exportToPng = async (scale: number, background: boolean, onlySelected: boolean) => {

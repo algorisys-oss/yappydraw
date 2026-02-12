@@ -49,6 +49,7 @@ export { requestRecording, setRequestRecording } from "../utils/recording-manage
 import ScrollBackButton from "./scroll-back-button";
 import TextEditingOverlay from "./text-editing-overlay";
 import RichTextEditingOverlay from "./rich-text-editing-overlay";
+import TextEditorModal from "./text-editor-modal";
 import type { RichTextSpan } from "../types";
 
 const Canvas: Component = () => {
@@ -166,6 +167,7 @@ const Canvas: Component = () => {
     const [tableEditingCell, setTableEditingCell] = createSignal<import("../utils/tool-handlers/text-editing-handler").TableEditingCell | null>(null);
     const [tableCellSelectionSignal, setTableCellSelection] = createSignal<import("../types").TableCellSelection | null>(null);
     const [richTextSpans, setRichTextSpans] = createSignal<RichTextSpan[]>([]);
+    const [expandedEditorOpen, setExpandedEditorOpen] = createSignal(false);
     let textInputRef: HTMLTextAreaElement | undefined;
 
     // Selection/Move State
@@ -1021,16 +1023,17 @@ const Canvas: Component = () => {
 
             <ScrollBackButton canvasRef={canvasRef} />
             <RichTextEditingOverlay
-                editingId={() => richTextSpans().length > 0 ? editingId() : null}
+                editingId={() => expandedEditorOpen() ? null : (richTextSpans().length > 0 ? editingId() : null)}
                 setEditingId={setEditingId}
                 editingProperty={() => editingProperty() as 'text' | 'containerText'}
                 richTextSpans={richTextSpans}
                 setRichTextSpans={setRichTextSpans}
                 setEditText={setEditText}
                 onCommitRichText={commitRichText}
+                onExpand={() => setExpandedEditorOpen(true)}
             />
             <TextEditingOverlay
-                editingId={() => richTextSpans().length > 0 ? null : editingId()}
+                editingId={() => expandedEditorOpen() ? null : (richTextSpans().length > 0 ? null : editingId())}
                 setEditingId={setEditingId}
                 editText={editText}
                 setEditText={setEditText}
@@ -1039,6 +1042,7 @@ const Canvas: Component = () => {
                 canvasRef={canvasRef}
                 onCommitText={commitText}
                 onTextInputRef={(ref) => { textInputRef = ref; }}
+                onExpand={() => setExpandedEditorOpen(true)}
                 onTableCellNavigate={(direction) => {
                     const sel = pState.tableCellSelection;
                     const elId = pState.tableCellSelectionElementId;
@@ -1066,6 +1070,17 @@ const Canvas: Component = () => {
                         (window as any).__tableCellNav?.startEditingCell(elId, nextCell.row, nextCell.col);
                     }
                 }}
+            />
+            <TextEditorModal
+                isOpen={expandedEditorOpen}
+                onClose={() => setExpandedEditorOpen(false)}
+                isRichText={() => richTextSpans().length > 0}
+                richTextSpans={richTextSpans}
+                setRichTextSpans={setRichTextSpans}
+                editText={editText}
+                setEditText={setEditText}
+                onCommit={() => { richTextSpans().length > 0 ? commitRichText() : commitText(); }}
+                element={() => store.elements.find(e => e.id === editingId()) || null}
             />
 
             {/* Context Menu */}

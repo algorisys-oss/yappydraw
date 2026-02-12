@@ -294,7 +294,7 @@ export class RenderPipeline {
     }
 
     static renderText(context: RenderContext, cx: number, cy: number) {
-        const { ctx, element: el } = context;
+        const { ctx, element: el, isDarkMode } = context;
         if (el.isEditing) return; // Don't render text if we're currently editing it
 
         // Rich text path — render per-span formatting
