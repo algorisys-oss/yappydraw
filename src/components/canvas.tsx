@@ -88,7 +88,7 @@ const Canvas: Component = () => {
         // We track font properties and text of selected elements
         store.elements.forEach(el => {
             const isLine = el.type === 'line' || el.type === 'arrow';
-            if (el.isSelected && el.autoResize && el.containerText && !isLine) {
+            if (store.selection.includes(el.id) && el.autoResize && el.containerText && !isLine) {
                 // Tracking these properties
                 el.fontSize;
                 el.fontFamily;
@@ -106,10 +106,10 @@ const Canvas: Component = () => {
             }
 
             // Standalone text elements: recalculate width+height when font properties change
-            if (el.isSelected && el.type === 'text' && el.text) {
+            if (store.selection.includes(el.id) && el.type === 'text' && el.text) {
                 // Track font properties to trigger reactive recalculation
-                const fontSize = el.fontSize || 28;
-                const fontFamily = el.fontFamily || 'hand-drawn';
+                const fontSize = el.fontSize || 20;
+                const fontFamily = el.fontFamily || 'sans-serif';
                 const fontWeight = el.fontWeight === 'bold' ? 'bold ' : '';
                 const fontStyle = el.fontStyle === 'italic' ? 'italic ' : '';
                 const padding = 4; // matches text-renderer.ts
