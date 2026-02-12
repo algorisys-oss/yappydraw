@@ -151,6 +151,7 @@ function renderNode(
     const styleOpts = mapStyleToOptions(mergedStyle);
 
     // Build element options
+    const isDataStructure = resolvedType.startsWith('ds');
     const elementOpts: Record<string, any> = {
         ...styleOpts,
         ...(node.label ? { containerText: node.label } : {}),
@@ -165,7 +166,14 @@ function renderNode(
 
     // Domain-specific properties (BPMN types, DS values, etc.)
     if (node.properties) {
-        Object.assign(elementOpts, node.properties);
+        for (const [key, val] of Object.entries(node.properties)) {
+            // Data structure shapes: dsValues maps to `text` property
+            if (key === 'dsValues' && isDataStructure) {
+                elementOpts.text = val;
+            } else {
+                elementOpts[key] = val;
+            }
+        }
     }
 
     // BPMN shapes use createBpmnShape for proper defaults

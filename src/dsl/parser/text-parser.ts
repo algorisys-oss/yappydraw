@@ -167,7 +167,13 @@ export function parseTextDSL(input: string): ParseResult {
             if (label) node.label = label;
             if (styleStr) {
                 const parsed = parseInlineStyle(styleStr, lineNum, warnings);
-                if (Object.keys(parsed).length > 0) node.style = parsed as DSLNodeStyle;
+                if (Object.keys(parsed).length > 0) {
+                    const { style, dimensions, properties } = splitInlineProps(parsed);
+                    if (Object.keys(style).length > 0) node.style = style as DSLNodeStyle;
+                    if (dimensions.width !== undefined) node.width = dimensions.width;
+                    if (dimensions.height !== undefined) node.height = dimensions.height;
+                    if (Object.keys(properties).length > 0) node.properties = properties;
+                }
             }
             if (poolRef) {
                 const parts = poolRef.split('/');
@@ -282,21 +288,26 @@ function parseFrontmatterLine(
 // ─── Inline Style Parsing ────────────────────────────────
 
 function parseInlineStyle(styleStr: string, _lineNum: number, _warnings: ParseError[]): Record<string, any> {
-    // Parse simple key: value pairs, e.g.: backgroundColor: "#fecaca", strokeWidth: 2
+    // Parse key: value pairs, respecting quoted strings that may contain commas
+    // e.g.: backgroundColor: "#fecaca", dsValues: "10, 20, 30", strokeWidth: 2
     const result: Record<string, any> = {};
-    const pairs = styleStr.split(',');
+    const pairs = splitRespectingQuotes(styleStr);
 
     for (const pair of pairs) {
         const colonIdx = pair.indexOf(':');
         if (colonIdx === -1) continue;
 
         const key = pair.substring(0, colonIdx).trim();
-        let value: string | number = pair.substring(colonIdx + 1).trim();
+        let value: string | number | boolean = pair.substring(colonIdx + 1).trim();
 
         // Strip quotes
         if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
             value = value.slice(1, -1);
         }
+
+        // Parse booleans
+        if (value === 'true') { result[key] = true; continue; }
+        if (value === 'false') { result[key] = false; continue; }
 
         // Try parsing as number
         const num = Number(value);
@@ -308,6 +319,67 @@ function parseInlineStyle(styleStr: string, _lineNum: number, _warnings: ParseEr
     }
 
     return result;
+}
+
+/**
+ * Split a string by commas, but respect quoted strings (double or single quotes).
+ * Commas inside quotes are preserved as part of the value.
+ */
+function splitRespectingQuotes(str: string): string[] {
+    const parts: string[] = [];
+    let current = '';
+    let inQuote: string | null = null;
+
+    for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (inQuote) {
+            current += ch;
+            if (ch === inQuote) inQuote = null;
+        } else if (ch === '"' || ch === "'") {
+            current += ch;
+            inQuote = ch;
+        } else if (ch === ',') {
+            parts.push(current);
+            current = '';
+        } else {
+            current += ch;
+        }
+    }
+    if (current.trim()) parts.push(current);
+
+    return parts;
+}
+
+// ─── Inline Property Splitting ───────────────────────────
+
+/** Property prefixes that go to node.properties (domain-specific) */
+const PROPERTY_PREFIXES = ['ds', 'bpmn', 'code', 'starPoints', 'polygonSides', 'shapeRatio', 'sideRatio', 'depth', 'viewAngle'];
+
+/**
+ * Split parsed inline key-value pairs into style, dimensions, and domain properties.
+ */
+function splitInlineProps(parsed: Record<string, any>): {
+    style: Record<string, any>;
+    dimensions: { width?: number; height?: number };
+    properties: Record<string, any>;
+} {
+    const style: Record<string, any> = {};
+    const dimensions: { width?: number; height?: number } = {};
+    const properties: Record<string, any> = {};
+
+    for (const [key, value] of Object.entries(parsed)) {
+        if (key === 'width') {
+            dimensions.width = typeof value === 'number' ? value : parseInt(value, 10);
+        } else if (key === 'height') {
+            dimensions.height = typeof value === 'number' ? value : parseInt(value, 10);
+        } else if (PROPERTY_PREFIXES.some(p => key.startsWith(p))) {
+            properties[key] = value;
+        } else {
+            style[key] = value;
+        }
+    }
+
+    return { style, dimensions, properties };
 }
 
 // ─── Children → Edges Generation ────────────────────────

@@ -82,6 +82,7 @@ const SHAPE_DEFAULTS: Partial<Record<ElementType, ShapeSize>> = {
     dsStack: { width: 100, height: 200 },
     dsLinkedList: { width: 300, height: 60 },
     dsBinaryTree: { width: 300, height: 200 },
+    dsQueue: { width: 300, height: 80 },
     dsHashTable: { width: 200, height: 160 },
 
     // ─── Common ──────────────────────────────────────────

@@ -65,6 +65,7 @@ export const SHAPE_ALIASES: Record<string, ElementType> = {
     // Data Structures
     'array': 'dsArray',
     'stack': 'dsStack',
+    'ds-queue': 'dsQueue',
     'linked-list': 'dsLinkedList',
     'binary-tree': 'dsBinaryTree',
     'hash-table': 'dsHashTable',
