@@ -119,7 +119,7 @@ All literal `ElementType` names are also accepted (e.g., `bpmnStartEvent`).
 | `tree-right` | Left-to-right tree layout | Done |
 | `tree-up` / `tree-left` | Bottom-up / right-to-left | Done |
 | `grid` | Row-major grid placement | Done |
-| `sequence` | UML sequence diagram layout | Phase 3 |
+| `sequence` | UML sequence diagram layout | Done |
 | `radial` | Radial tree layout | Done |
 | `mindmap-right` | Mindmap layout | Done |
 | `force` | Force-directed graph layout | Phase 8 |
@@ -127,7 +127,7 @@ All literal `ElementType` names are also accepted (e.g., `bpmnStartEvent`).
 
 ---
 
-## DSL Text Syntax (Phase 4)
+## DSL Text Syntax [DONE]
 
 ```
 ---
@@ -207,20 +207,24 @@ if (result.success) {
 - Grid layout: row-major with configurable columns
 - Integrated into DSL engine (replaced inline position computation)
 
-### Phase 3: Grid + Sequence Layouts
-**New files:** `layout/strategies/grid-layout.ts`, `layout/strategies/sequence-layout.ts`
+### Phase 3: Sequence Layout [DONE]
+**Files created:** `layout/strategies/sequence-layout.ts`
 
-- Grid layout: row-major, auto columns from sqrt(nodeCount)
-- Sequence layout: horizontal lifelines, vertical messages
-- **Test:** wireframe grid + basic sequence diagram
+- Sequence layout: horizontal lifeline placement with vertical message spacing
+- Wired into layout manager
 
-### Phase 4: Compact Text Parser
-**New files:** `parser/text-parser.ts`
+### Phase 4: Compact Text Parser [DONE]
+**Files created:** `parser/text-parser.ts`
 
-- Regex-based line-by-line parser
-- Node declarations, edge declarations, frontmatter, indentation hierarchy, pool/lane syntax
-- Error reporting with line numbers
-- **Test:** Author flowcharts in text syntax via console
+- Regex-based line-by-line parser with auto-detection (JSON vs text)
+- Frontmatter (`---` delimited) for title, layout, spacing
+- Node: `id [shape] "label" { style }` — shape defaults to rect
+- Edge operators: `->` arrow, `--` line, `~>` bezier, `=>` elbow
+- Inline styles: `{ backgroundColor: "#fecaca", strokeWidth: 3 }`
+- Indentation-based children for mindmaps/org charts
+- Pool/lane declarations + `@poolId/laneId` assignment
+- Comments (`#`) and empty line handling
+- 9 Playwright tests: parsing, frontmatter, edge operators, styles, hierarchy, pools, end-to-end
 
 ### Phase 5: UI — Import Dialog
 **New files:** `src/components/dsl-import-dialog.tsx`, `dsl-import-dialog.css`

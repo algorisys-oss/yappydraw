@@ -12,7 +12,7 @@ export type {
 } from './types';
 
 // Parser
-export { parseDSL, parseJsonDSL, validateDiagram } from './parser';
+export { parseDSL, parseJsonDSL, parseTextDSL, validateDiagram } from './parser';
 
 // Engine
 export { renderDiagram } from './engine/dsl-engine';

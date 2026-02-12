@@ -8,6 +8,7 @@ import type { ElementType } from '../../types';
 import { resolveShapeType } from '../shape-aliases';
 import { getShapeDefaults } from '../shape-defaults';
 import { computeTreeLayout } from './strategies/tree-layout';
+import { computeSequenceLayout } from './strategies/sequence-layout';
 
 /**
  * Flatten nested children into a single node list.
@@ -49,6 +50,9 @@ export function computeLayout(diagram: DSLDiagram): LayoutPositionMap {
 
         case 'grid':
             return computeGridLayout(allNodes, config);
+
+        case 'sequence':
+            return computeSequenceLayout(allNodes, edges, config);
 
         case 'manual':
         default:

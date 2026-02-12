@@ -5,10 +5,11 @@
 
 import type { ParseResult } from '../types';
 import { parseJsonDSL } from './json-parser';
+import { parseTextDSL } from './text-parser';
 
 /**
  * Parse DSL input (auto-detects format).
- * Currently supports JSON format. Text format will be added in Phase 4.
+ * JSON input starts with '{'; everything else is treated as text DSL.
  */
 export function parseDSL(input: string): ParseResult {
     const trimmed = input.trim();
@@ -21,15 +22,15 @@ export function parseDSL(input: string): ParseResult {
         };
     }
 
-    // Auto-detect: JSON starts with { or [
+    // Auto-detect: JSON starts with {
     if (trimmed.startsWith('{')) {
         return parseJsonDSL(trimmed);
     }
 
-    // Future: text format parser (Phase 4)
-    // For now, attempt JSON parse as fallback
-    return parseJsonDSL(trimmed);
+    // Text DSL format
+    return parseTextDSL(trimmed);
 }
 
 export { parseJsonDSL } from './json-parser';
+export { parseTextDSL } from './text-parser';
 export { validateDiagram } from './schema-validator';
