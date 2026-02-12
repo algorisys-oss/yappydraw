@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Image Editing & Crop Tool (2026-02-12)
+
+- **Canvas `ctx.filter` for image effects**: CSS filter functions (`brightness()`, `contrast()`, `saturate()`, `blur()`, `hue-rotate()`, `invert()`, `sepia()`) can be applied to canvas rendering via `ctx.filter`. The filter is part of canvas state managed by `ctx.save()`/`ctx.restore()`, so it's properly scoped per element. Applied in `applyTransformations()` for image elements only.
+- **SolidJS reactive tracking for new properties**: `createEffect` in SolidJS requires explicit property reads to establish reactive dependencies. When adding new properties (e.g., `filterBrightness`, `crop`), they MUST be read inside the reactive tracking block in `canvas.tsx` — otherwise slider/property changes won't trigger canvas re-renders. This is a common pitfall with SolidJS fine-grained reactivity.
+- **Filter preset pattern**: Filter presets (like gradient presets) map a preset ID to a set of property values. When selecting a preset, all filter values update atomically. When any individual slider changes, the preset auto-switches to "Custom". This provides both quick presets and fine-grained control.
+- **Crop coordinate system**: Image crop uses element-local coordinates (0,0 = element top-left, el.width/el.height = bottom-right) for the interactive overlay, then converts to source image pixel coordinates for storage. The ratio `img.naturalWidth / el.width` maps between the two. This avoids issues when images are resized on canvas.
+- **Crop overlay rendering**: The crop overlay draws: (1) full image at 30% opacity, (2) dark dim rectangles around the crop area, (3) cropped portion at full opacity, (4) rule-of-thirds grid, (5) 8 resize handles. Drawing the overlay after the normal render in the draw loop means it stacks correctly.
+- **Desktop file drag/drop**: Browser `dataTransfer.files` provides `File` objects for desktop drops. Check `file.type.startsWith('image/')` to filter, then use `FileReader.readAsDataURL()` → compress via offscreen canvas → create element. This is separate from `dataTransfer.getData('text/plain')` which handles URL/color drops.
+- **Tool types vs element types**: `ToolType = ElementType | 'lasso' | 'crop'` — tools that don't create elements need to be added to the `TOOL_TYPES` array in quick-toolbar-config.ts so `getElementFamily()` returns null for them (preventing them from being treated as shape/connector families).
+
 ## Cloud Storage Provider System (2026-02-12)
 
 - **PKCE OAuth for static sites**: Google Drive supports OAuth 2.0 with PKCE (Proof Key for Code Exchange), which runs entirely client-side with no server or client secret. Generate `code_verifier` (random bytes, base64url), SHA-256 hash it to `code_challenge`, and send both through the flow. The token exchange uses `code_verifier` instead of a client secret.
