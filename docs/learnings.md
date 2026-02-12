@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Cloud Storage Provider System (2026-02-12)
+
+- **PKCE OAuth for static sites**: Google Drive supports OAuth 2.0 with PKCE (Proof Key for Code Exchange), which runs entirely client-side with no server or client secret. Generate `code_verifier` (random bytes, base64url), SHA-256 hash it to `code_challenge`, and send both through the flow. The token exchange uses `code_verifier` instead of a client secret.
+- **Popup vs redirect for OAuth**: Using a popup window preserves the user's unsaved drawing state. The popup opens Google's consent page, redirects to a static `oauth-callback.html` that posts the auth code back via `window.opener.postMessage()`, then closes automatically.
+- **Provider interface pattern**: Defining a `CloudStorageProvider` interface that all providers implement (Google Drive, Dropbox, etc.) decouples the UI from any specific cloud API. The UI codes against the interface; adding a new provider means implementing the interface and registering it — zero UI changes.
+- **Token expiry with PKCE**: Google's PKCE public client flow does NOT return refresh tokens. Access tokens expire in 1 hour. Handle this gracefully with expiry checking (5-minute buffer) and a "session expired" toast prompting re-auth.
+- **Google Drive multipart upload**: Creating a file with metadata uses `uploadType=multipart` with a `FormData` containing a JSON metadata blob and the file blob. Updating uses `uploadType=media` with `PATCH`. Both support `supportsAllDrives=true` for Shared Drives.
+- **Feature flags for progressive rollout**: Gating cloud features behind `VITE_ENABLE_CLOUD_STORAGE` and `VITE_ENABLE_GOOGLE_DRIVE` flags allows disabling cloud features entirely for specific deployments (e.g., air-gapped environments, OSS builds) without code changes.
+- **SaaS-ready design**: The `CloudStorageProvider` interface can later front a backend API (`BackendStorageProvider`) without changing any UI components. Auth migrates from client-side PKCE to server-side OAuth, but the `AuthState` interface stays identical.
+
 ## BPMN Shape Library Implementation (2026-02-11)
 
 - **Dedicated renderer for domain shapes**: Created `BpmnRenderer` extending `ShapeRenderer` — this is the cleanest pattern for domain-specific shape sets (12 shapes) rather than the data-driven approach used for UI/UX shapes. The switch-based rendering in a dedicated class keeps all BPMN logic centralized.

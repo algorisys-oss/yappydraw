@@ -16,6 +16,9 @@ npm install
 | Variable | Default | Description |
 |---|---|---|
 | `VITE_ENABLE_WORKSPACE_PERSISTENCE` | `true` | Save/load drawings from browser IndexedDB. Set to `false` for static demos. |
+| `VITE_ENABLE_CLOUD_STORAGE` | `true` | Master toggle for all cloud storage features. |
+| `VITE_ENABLE_GOOGLE_DRIVE` | `true` | Enable Google Drive as a cloud storage provider. |
+| `VITE_GOOGLE_CLIENT_ID` | (none) | Google OAuth 2.0 Client ID. Required for Google Drive. See [Cloud Storage setup](cloud-storage.md#14-google-cloud-console-setup). |
 
 Variables are compile-time only (Vite `import.meta.env`). Set them before `npm run build`.
 
