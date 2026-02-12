@@ -34,40 +34,72 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         }
     }
 
-    // ─── Compute layout positions ────────────────────────
-    const positions = computeLayout(diagram);
+    const allNodes = flattenNodes(diagram.nodes);
+    const hasPools = diagram.pools && diagram.pools.length > 0;
 
-    // ─── Render pools first (they need to exist for containment) ──
-    if (diagram.pools && diagram.pools.length > 0) {
-        for (const pool of diagram.pools) {
-            const poolElementId = renderPool(pool, positions, diagram, options);
+    if (hasPools) {
+        // ─── Pool-aware rendering ─────────────────────────
+        const poolNodes = allNodes.filter(n => n.pool);
+        const freeNodes = allNodes.filter(n => !n.pool);
+
+        // Compute pool layout: sizes, positions, and node placement within lanes
+        const poolLayout = computePoolLayout(diagram, poolNodes, options);
+
+        // Render pools
+        for (const pool of diagram.pools!) {
+            const pl = poolLayout.pools.get(pool.id);
+            if (!pl) continue;
+            const poolElementId = renderPoolSized(pool, pl.x, pl.y, pl.width, pl.height, diagram);
             if (poolElementId) {
                 poolIdMap.set(pool.id, poolElementId);
                 elementCount++;
             }
         }
-    }
 
-    // ─── Render nodes ────────────────────────────────────
-    const allNodes = flattenNodes(diagram.nodes);
-    for (const node of allNodes) {
-        const pos = positions.get(node.id);
-        const elementId = renderNode(node, pos, diagram, options);
-        if (elementId) {
-            nodeIdMap.set(node.id, elementId);
-            elementCount++;
+        // Render pool-assigned nodes at their lane positions
+        for (const node of poolNodes) {
+            const pos = poolLayout.nodePositions.get(node.id);
+            const elementId = renderNode(node, pos, diagram, options);
+            if (elementId) {
+                nodeIdMap.set(node.id, elementId);
+                elementCount++;
 
-            // Pool containment
-            if (node.pool) {
-                const poolCanvasId = poolIdMap.get(node.pool.poolId);
-                if (poolCanvasId) {
-                    const laneIndex = typeof node.pool.lane === 'number'
-                        ? node.pool.lane
-                        : findLaneIndex(diagram, node.pool.poolId, node.pool.lane);
-                    if (laneIndex >= 0) {
-                        YappyAPI.assignToPoolLane(elementId, poolCanvasId, laneIndex);
+                // Assign containment
+                if (node.pool) {
+                    const poolCanvasId = poolIdMap.get(node.pool.poolId);
+                    if (poolCanvasId) {
+                        const laneIndex = typeof node.pool.lane === 'number'
+                            ? node.pool.lane
+                            : findLaneIndex(diagram, node.pool.poolId, node.pool.lane);
+                        if (laneIndex >= 0) {
+                            YappyAPI.assignToPoolLane(elementId, poolCanvasId, laneIndex);
+                        }
                     }
                 }
+            }
+        }
+
+        // Render free nodes (no pool) using regular layout
+        if (freeNodes.length > 0) {
+            const positions = computeLayout(diagram);
+            for (const node of freeNodes) {
+                const pos = positions.get(node.id);
+                const elementId = renderNode(node, pos, diagram, options);
+                if (elementId) {
+                    nodeIdMap.set(node.id, elementId);
+                    elementCount++;
+                }
+            }
+        }
+    } else {
+        // ─── Regular rendering (no pools) ─────────────────
+        const positions = computeLayout(diagram);
+        for (const node of allNodes) {
+            const pos = positions.get(node.id);
+            const elementId = renderNode(node, pos, diagram, options);
+            if (elementId) {
+                nodeIdMap.set(node.id, elementId);
+                elementCount++;
             }
         }
     }
@@ -180,17 +212,119 @@ function renderEdge(
     return connectorId;
 }
 
+// ─── Pool Layout Computation ────────────────────────────
+
+interface PoolLayoutResult {
+    pools: Map<string, { x: number; y: number; width: number; height: number }>;
+    nodePositions: Map<string, NodePosition>;
+}
+
+const POOL_LABEL_WIDTH = 40;   // Space for rotated pool label
+const LANE_LABEL_WIDTH = 30;   // Space for rotated lane label
+const LANE_PADDING = 20;       // Padding inside lanes
+const NODE_H_SPACING = 30;     // Horizontal spacing between nodes in a lane
+const NODE_V_PADDING = 20;     // Vertical padding within a lane
+
+/**
+ * Compute pool sizes, lane sizes, and node positions within lanes.
+ * Horizontal pools: lanes stacked vertically, nodes flow left-to-right within each lane.
+ */
+function computePoolLayout(
+    diagram: DSLDiagram,
+    poolNodes: DSLNode[],
+    options?: RenderOptions
+): PoolLayoutResult {
+    const pools = new Map<string, { x: number; y: number; width: number; height: number }>();
+    const nodePositions = new Map<string, NodePosition>();
+
+    const originX = (options?.offsetX ?? 0) + 100;
+    let currentY = (options?.offsetY ?? 0) + 100;
+    const poolGap = 30;
+
+    // Group nodes by pool and lane
+    const poolLaneNodes = new Map<string, Map<string, DSLNode[]>>();
+    for (const node of poolNodes) {
+        if (!node.pool) continue;
+        const { poolId, lane } = node.pool;
+        const laneId = String(lane);
+        if (!poolLaneNodes.has(poolId)) poolLaneNodes.set(poolId, new Map());
+        const laneMap = poolLaneNodes.get(poolId)!;
+        if (!laneMap.has(laneId)) laneMap.set(laneId, []);
+        laneMap.get(laneId)!.push(node);
+    }
+
+    for (const pool of diagram.pools ?? []) {
+        const laneMap = poolLaneNodes.get(pool.id) ?? new Map();
+        const laneCount = pool.lanes.length;
+        const hasLaneLabels = laneCount > 1;
+        const contentOffsetX = POOL_LABEL_WIDTH + (hasLaneLabels ? LANE_LABEL_WIDTH : 0);
+
+        // Compute required width and per-lane height
+        let maxContentWidth = 0;
+        const laneHeights: number[] = [];
+
+        for (let li = 0; li < laneCount; li++) {
+            const laneId = pool.lanes[li].id;
+            const nodes = laneMap.get(laneId) ?? [];
+
+            // Calculate total width needed for nodes in this lane
+            let totalNodeWidth = 0;
+            let maxNodeHeight = 0;
+            for (const node of nodes) {
+                const type = resolveShapeType(node.shape) as ElementType;
+                const defaults = getShapeDefaults(type);
+                const w = node.width ?? defaults.width;
+                const h = node.height ?? defaults.height;
+                totalNodeWidth += w + NODE_H_SPACING;
+                maxNodeHeight = Math.max(maxNodeHeight, h);
+            }
+            totalNodeWidth = Math.max(totalNodeWidth - NODE_H_SPACING, 0); // Remove trailing spacing
+
+            maxContentWidth = Math.max(maxContentWidth, totalNodeWidth + LANE_PADDING * 2);
+            laneHeights.push(Math.max(maxNodeHeight + NODE_V_PADDING * 2, 80));
+        }
+
+        const poolWidth = contentOffsetX + Math.max(maxContentWidth, 300);
+        const poolHeight = laneHeights.reduce((sum, h) => sum + h, 0);
+
+        pools.set(pool.id, { x: originX, y: currentY, width: poolWidth, height: poolHeight });
+
+        // Position nodes within each lane
+        let laneY = currentY;
+        for (let li = 0; li < laneCount; li++) {
+            const laneId = pool.lanes[li].id;
+            const nodes = laneMap.get(laneId) ?? [];
+            const laneH = laneHeights[li];
+
+            let nodeX = originX + contentOffsetX + LANE_PADDING;
+            for (const node of nodes) {
+                const type = resolveShapeType(node.shape) as ElementType;
+                const defaults = getShapeDefaults(type);
+                const w = node.width ?? defaults.width;
+                const h = node.height ?? defaults.height;
+
+                // Center node vertically within lane
+                const nodeY = laneY + (laneH - h) / 2;
+                nodePositions.set(node.id, { x: nodeX, y: nodeY, width: w, height: h });
+                nodeX += w + NODE_H_SPACING;
+            }
+
+            laneY += laneH;
+        }
+
+        currentY += poolHeight + poolGap;
+    }
+
+    return { pools, nodePositions };
+}
+
 // ─── Pool Rendering ──────────────────────────────────────
 
-function renderPool(
+function renderPoolSized(
     pool: DSLPool,
-    _positions: Map<string, NodePosition>,
-    diagram: DSLDiagram,
-    options?: RenderOptions
+    x: number, y: number, width: number, height: number,
+    diagram: DSLDiagram
 ): string | null {
-    const x = (options?.offsetX ?? 0) + 100;
-    const y = (options?.offsetY ?? 0) + 100;
-
     const poolOpts: Record<string, any> = {
         containerText: pool.label ?? pool.id,
         bpmnLaneCount: pool.lanes.length,
@@ -217,7 +351,7 @@ function renderPool(
         Object.assign(poolOpts, mapStyleToOptions(mergedStyle));
     }
 
-    return YappyAPI.createBpmnShape('bpmnPool', x, y, 600, 300, poolOpts);
+    return YappyAPI.createBpmnShape('bpmnPool', x, y, width, height, poolOpts);
 }
 
 // ─── Helpers ─────────────────────────────────────────────
