@@ -13,6 +13,7 @@ import "./dsl-import-dialog.css";
 interface DSLImportDialogProps {
     isOpen: boolean;
     onClose: () => void;
+    initialText?: string;
 }
 
 const LAYOUT_OPTIONS: { value: DSLLayoutStrategy | ''; label: string }[] = [
@@ -45,6 +46,11 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
             };
             window.addEventListener('keydown', handleKeyDown);
             onCleanup(() => window.removeEventListener('keydown', handleKeyDown));
+
+            // Load initial text if provided
+            if (props.initialText) {
+                setInputText(props.initialText);
+            }
 
             // Focus textarea on open
             requestAnimationFrame(() => textareaRef?.focus());

@@ -30,7 +30,7 @@ const RELATIONSHIP_RE = /^(\S+)\s+([|o}{]+)--([|o}{]+)\s+(\S+)\s*:\s*(.+)$/;
 const ENTITY_BLOCK_RE = /^(\S+)\s*\{$/;
 
 // Entity attribute: type name [PK|FK|UK]
-const ATTR_RE = /^\s+(\S+)\s+(\S+)(?:\s+(PK|FK|UK))?\s*$/;
+const ATTR_RE = /^\s*(\S+)\s+(\S+)(?:\s+(PK|FK|UK))?\s*$/;
 
 /** Map cardinality symbols to human-readable labels */
 function cardinalityLabel(c: string): string {

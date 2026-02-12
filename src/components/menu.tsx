@@ -46,6 +46,7 @@ export const [showSettings, setShowSettings] = createSignal(false);
 export const [isCloudDialogOpen, setIsCloudDialogOpen] = createSignal(false);
 export const [cloudDialogMode, setCloudDialogMode] = createSignal<'save' | 'load'>('load');
 export const [isDSLImportOpen, setIsDSLImportOpen] = createSignal(false);
+export const [dslImportInitialText, setDslImportInitialText] = createSignal('');
 
 // Exported handlers for App.tsx integration
 let sharedSetSaveIntent: (intent: 'workspace' | 'disk' | 'disk-json') => void = () => { };
@@ -206,6 +207,15 @@ const Menu: Component = () => {
                 return;
             }
         }
+
+        // DSL-based template: open import dialog with code pre-loaded
+        if (template.dslContent) {
+            setIsTemplateBrowserOpen(false);
+            setDslImportInitialText(template.dslContent);
+            setIsDSLImportOpen(true);
+            return;
+        }
+
         loadTemplate(template.data);
         setIsTemplateBrowserOpen(false);
         showToast(`Template "${template.metadata.name}" loaded`, 'success');
@@ -461,7 +471,8 @@ const Menu: Component = () => {
 
                 <DSLImportDialog
                     isOpen={isDSLImportOpen()}
-                    onClose={() => setIsDSLImportOpen(false)}
+                    onClose={() => { setIsDSLImportOpen(false); setDslImportInitialText(''); }}
+                    initialText={dslImportInitialText()}
                 />
             </Suspense>
 
