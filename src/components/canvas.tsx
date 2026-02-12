@@ -377,6 +377,10 @@ const Canvas: Component = () => {
             e.shadowEnabled; e.shadowColor; e.shadowBlur; e.shadowOffsetX; e.shadowOffsetY;
             // Effects
             e.blendMode;
+            // Image filter properties
+            e.filterBrightness; e.filterContrast; e.filterSaturate;
+            e.filterBlur; e.filterHueRotate; e.filterInvert; e.filterSepia;
+            e.filterPreset;
             // Table properties
             e.tableRows; e.tableCols; e.tableHeaders; e.tableData;
             e.tableColWidths; e.tableRowHeights; e.tableColOrder;

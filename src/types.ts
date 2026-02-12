@@ -196,6 +196,16 @@ export interface DrawingElement {
     dataURL?: string;
     mimeType?: string;
 
+    // Image Filter Properties
+    filterBrightness?: number;   // 0-200, default 100 (CSS brightness %)
+    filterContrast?: number;     // 0-200, default 100 (CSS contrast %)
+    filterSaturate?: number;     // 0-200, default 100 (CSS saturate %)
+    filterBlur?: number;         // 0-20, default 0 (CSS blur in px)
+    filterHueRotate?: number;    // 0-360, default 0 (CSS hue-rotate in degrees)
+    filterInvert?: number;       // 0-100, default 0 (CSS invert %)
+    filterSepia?: number;        // 0-100, default 0 (CSS sepia %)
+    filterPreset?: string;       // Preset ID or 'custom'
+
     // Meta
     groupIds?: string[];
     boundElements?: { id: string; type: 'arrow' | 'text' | 'organicBranch' }[] | null;
