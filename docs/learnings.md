@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## DSL Template Browser Integration & Mermaid Parser Fixes (2026-02-13)
+
+- **CSS specificity wars with global button styles**: Global `button { }` rules in `index.css` (background, border, box-shadow, border-radius) override component-scoped selectors at equal specificity. Fixed by increasing specificity with `.template-browser-dialog button.template-category-tab` — the parent class + element + class selector beats a bare element selector. Also needed explicit `box-shadow: none` to override `var(--shadow-sm)`.
+- **Regex anchors and trimmed strings**: The ER parser's `ATTR_RE = /^\s+.../` required leading whitespace, but lines were `.trim()`-ed before matching. Always check whether input is pre-processed before writing regex anchors. Changed `^\s+` to `^\s*`.
+- **Canvas state corruption from renderer throws**: If a shape renderer throws between `ctx.save()` and `ctx.restore()`, the canvas state stack is permanently corrupted (wrong transforms, wrong clipping). Fixed with try-finally wrapping in ShapeRenderer to guarantee `restoreTransformations()` runs.
+- **SolidJS ternary in JSX**: In SolidJS, ternary expressions in JSX (`{condition ? <A/> : <B/>}`) work correctly as render expressions. Used this for DSL vs non-DSL placeholder icons in template cards.
+- **Template architecture for DSL content**: Added `dslContent?: string` to the `Template` interface. DSL templates store text content instead of pre-built element arrays. When selected, the text is passed to the Import Dialog (via `initialText` prop) rather than rendered directly — this lets users see, learn from, and modify the DSL before importing.
+- **Layer state reset for DSL imports**: `renderDiagram()` with `clearCanvas: true` only deletes elements but doesn't reset layers. This left stale layer state (hidden, locked) causing "Can't draw hidden layer" errors. Fix: call `loadTemplate()` with fresh default layer before running the DSL engine.
+- **organicBranch connector limitation**: The `organicBranch` path renderer requires `el.controlPoints` (bezier control points array) — if missing or < 2 entries, `renderCommon()` returns early at line 53 and nothing draws. `YappyAPI.connect()` doesn't compute control points, so `type: 'line'` with `curveType: 'bezier'` is the correct approach for programmatic connections.
+
 ## Image Editing & Crop Tool (2026-02-12)
 
 - **Canvas `ctx.filter` for image effects**: CSS filter functions (`brightness()`, `contrast()`, `saturate()`, `blur()`, `hue-rotate()`, `invert()`, `sepia()`) can be applied to canvas rendering via `ctx.filter`. The filter is part of canvas state managed by `ctx.save()`/`ctx.restore()`, so it's properly scoped per element. Applied in `applyTransformations()` for image elements only.

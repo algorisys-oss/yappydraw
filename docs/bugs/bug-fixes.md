@@ -1,5 +1,34 @@
 # Bug Fixes Log
 
+## 2026-02-13
+
+### 27. ER parser attributes not recognized ("Unrecognized attribute" warnings)
+
+**Files modified:** `src/dsl/adapters/mermaid/er-parser.ts`
+
+**Observation:** Mermaid ER diagram entity attributes like `string id PK`, `string name` etc. were reported as "Unrecognized attribute" warnings instead of being parsed correctly.
+
+**Root cause:** The attribute regex `ATTR_RE = /^\s+(\S+)\s+(\S+)(?:\s+(PK|FK|UK))?\s*$/` required at least one leading whitespace character (`\s+`). But earlier in the parsing loop (line 61), the line was already trimmed with `.trim()`, removing all leading whitespace. So the regex never matched.
+
+**Resolution:** Changed `^\s+` to `^\s*` (zero or more whitespace) so the regex matches trimmed lines. The constraint part (`PK|FK|UK`) was already optional and unaffected.
+
+---
+
+### 28. Negative radius crash in data structure renderer
+
+**Files modified:** `src/shapes/renderers/data-structure-renderer.ts`, `src/utils/render-element.ts`, `src/shapes/base/shape-renderer.ts`
+
+**Observation:** `RangeError: Failed to execute 'roundRect' on 'CanvasRenderingContext2D': Radius value -12.8 is negative` — crashed the entire canvas rendering when data structure elements had very small dimensions.
+
+**Root cause:** `drawRoundedRect` computed `r = Math.min(r, w/2, h/2)` which became negative when cell dimensions were negative (e.g., during resize). The `ctx.roundRect()` API throws on negative radius values.
+
+**Resolution:** Three-layer fix:
+1. Clamped w, h, r to non-negative in `drawRoundedRect`: `w = Math.max(0, w)`, `h = Math.max(0, h)`, `r = Math.max(0, ...)`.
+2. Added try-catch around `renderer.render()` in `renderElement` to prevent one element's error from stopping all rendering.
+3. Added try-finally in `ShapeRenderer.render()` to ensure `restoreTransformations()` always runs even if rendering throws, preventing canvas state corruption.
+
+---
+
 ## 2026-02-12
 
 ### 26. Group toolbar/submenus not working on mobile and Safari
