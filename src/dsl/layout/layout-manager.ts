@@ -46,7 +46,7 @@ export function computeLayout(diagram: DSLDiagram): LayoutPositionMap {
         case 'tree-left':
         case 'radial':
         case 'mindmap-right':
-            return computeTreeLayout(allNodes, edges, strategy, config);
+            return computeTreeLayout(allNodes, edges, strategy, config, diagram.nodes);
 
         case 'grid':
             return computeGridLayout(allNodes, config);

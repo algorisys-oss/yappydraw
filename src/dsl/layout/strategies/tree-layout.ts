@@ -26,23 +26,35 @@ type TreeDirection = 'down' | 'up' | 'right' | 'left';
 
 /**
  * Compute tree layout positions for DSL nodes.
+ * @param originalNodes — optional non-flattened nodes with children hierarchy (for mindmaps)
  */
 export function computeTreeLayout(
     nodes: DSLNode[],
     edges: DSLEdge[],
     strategy: DSLLayoutStrategy,
-    config: LayoutConfig
+    config: LayoutConfig,
+    originalNodes?: DSLNode[]
 ): LayoutPositionMap {
     const positions: LayoutPositionMap = new Map();
     if (nodes.length === 0) return positions;
 
+    // Check if we have a children-based hierarchy (mindmaps, org charts)
+    const hasChildrenHierarchy = originalNodes?.some(n => n.children && n.children.length > 0);
+
     // Build adjacency (from → to[])
     const adjacency = new Map<string, string[]>();
     const hasIncoming = new Set<string>();
-    for (const edge of edges) {
-        if (!adjacency.has(edge.from)) adjacency.set(edge.from, []);
-        adjacency.get(edge.from)!.push(edge.to);
-        hasIncoming.add(edge.to);
+
+    if (hasChildrenHierarchy) {
+        // Build adjacency from DSLNode.children hierarchy
+        buildAdjacencyFromChildren(originalNodes!, adjacency, hasIncoming);
+    } else {
+        // Build adjacency from edges
+        for (const edge of edges) {
+            if (!adjacency.has(edge.from)) adjacency.set(edge.from, []);
+            adjacency.get(edge.from)!.push(edge.to);
+            hasIncoming.add(edge.to);
+        }
     }
 
     // Find roots (nodes with no incoming edges)
@@ -152,6 +164,27 @@ function buildTree(
     }
 
     return node;
+}
+
+/**
+ * Build adjacency map from DSLNode.children hierarchy (for mindmaps/org charts).
+ */
+function buildAdjacencyFromChildren(
+    nodes: DSLNode[],
+    adjacency: Map<string, string[]>,
+    hasIncoming: Set<string>
+) {
+    for (const node of nodes) {
+        if (node.children && node.children.length > 0) {
+            const childIds = node.children.map(c => c.id);
+            adjacency.set(node.id, childIds);
+            for (const childId of childIds) {
+                hasIncoming.add(childId);
+            }
+            // Recurse into children
+            buildAdjacencyFromChildren(node.children, adjacency, hasIncoming);
+        }
+    }
 }
 
 // ─── Vertical Layout (down/up) ───────────────────────────

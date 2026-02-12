@@ -212,6 +212,9 @@ export function parseTextDSL(input: string): ParseResult {
         errors.push({ line: lines.length, message: 'Unclosed frontmatter (missing closing ---). ' });
     }
 
+    // Auto-generate edges from children hierarchy (for mindmaps/org charts)
+    generateEdgesFromChildren(nodes, edges);
+
     // Build diagram
     const layout: DSLLayoutConfig = {
         strategy: (layoutConfig as any).strategy || 'manual',
@@ -305,4 +308,35 @@ function parseInlineStyle(styleStr: string, _lineNum: number, _warnings: ParseEr
     }
 
     return result;
+}
+
+// ─── Children → Edges Generation ────────────────────────
+
+/**
+ * Walk children hierarchy and generate edges for each parent→child relationship.
+ * Only adds edges that don't already exist.
+ */
+function generateEdgesFromChildren(nodes: DSLNode[], edges: DSLEdge[]) {
+    const existingEdges = new Set(edges.map(e => `${e.from}->${e.to}`));
+
+    function walk(parentNodes: DSLNode[]) {
+        for (const node of parentNodes) {
+            if (node.children && node.children.length > 0) {
+                for (const child of node.children) {
+                    const key = `${node.id}->${child.id}`;
+                    if (!existingEdges.has(key)) {
+                        edges.push({
+                            from: node.id,
+                            to: child.id,
+                            type: 'arrow',
+                        });
+                        existingEdges.add(key);
+                    }
+                }
+                walk(node.children);
+            }
+        }
+    }
+
+    walk(nodes);
 }

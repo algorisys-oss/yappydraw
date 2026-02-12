@@ -120,6 +120,9 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         }
     }
 
+    // ─── Establish parent-child hierarchy (for mindmap toggle icons) ──
+    setParentChildRelationships(diagram.nodes, nodeIdMap);
+
     // ─── Zoom to fit ─────────────────────────────────────
     if (options?.zoomToFit !== false) {
         requestAnimationFrame(() => YappyAPI.zoomToFit());
@@ -368,6 +371,30 @@ function flattenNodes(nodes: DSLNode[]): DSLNode[] {
         }
     }
     return result;
+}
+
+/**
+ * Walk DSLNode children hierarchy and set parentId on canvas elements.
+ * This enables toggle (expand/collapse) icons on mindmap/tree nodes.
+ */
+function setParentChildRelationships(nodes: DSLNode[], nodeIdMap: Map<string, string>) {
+    function walk(parentNodes: DSLNode[]) {
+        for (const node of parentNodes) {
+            if (node.children && node.children.length > 0) {
+                const parentCanvasId = nodeIdMap.get(node.id);
+                if (!parentCanvasId) continue;
+
+                for (const child of node.children) {
+                    const childCanvasId = nodeIdMap.get(child.id);
+                    if (childCanvasId) {
+                        YappyAPI.setParent(childCanvasId, parentCanvasId);
+                    }
+                }
+                walk(node.children);
+            }
+        }
+    }
+    walk(nodes);
 }
 
 /**
