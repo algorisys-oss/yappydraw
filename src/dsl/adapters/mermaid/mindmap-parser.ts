@@ -1,6 +1,7 @@
 /**
  * Mermaid Mindmap Parser
- * Parses `mindmap` syntax into DSL IR with tree-right layout.
+ * Parses `mindmap` syntax into DSL IR with mindmap-right layout.
+ * Builds nested children hierarchy for expand/collapse support.
  *
  * Supported:
  *   mindmap
@@ -25,9 +26,7 @@ import type { AdapterResult } from '../adapter-interface';
 
 interface MindmapEntry {
     indent: number;
-    id: string;
-    shape: string;
-    label: string;
+    node: DSLNode;
 }
 
 export function parseMermaidMindmap(input: string): AdapterResult {
@@ -61,7 +60,10 @@ export function parseMermaidMindmap(input: string): AdapterResult {
         const { shape, label } = parseMindmapNode(trimmed);
         const id = `mm_${nodeCounter++}`;
 
-        entries.push({ indent, id, shape, label });
+        entries.push({
+            indent,
+            node: { id, shape, label, children: [] },
+        });
     }
 
     if (entries.length === 0) {
@@ -69,11 +71,9 @@ export function parseMermaidMindmap(input: string): AdapterResult {
         return { success: false, errors, warnings };
     }
 
-    // Build hierarchy from indentation
-    const nodes: DSLNode[] = [];
-    const edges: DSLEdge[] = [];
-
-    // Stack tracks parent chain: [{entry, indent}]
+    // Build nested hierarchy from indentation
+    // Root nodes are top-level, stack tracks parent chain
+    const roots: DSLNode[] = [];
     const stack: MindmapEntry[] = [];
 
     for (const entry of entries) {
@@ -82,36 +82,49 @@ export function parseMermaidMindmap(input: string): AdapterResult {
             stack.pop();
         }
 
-        const node: DSLNode = {
-            id: entry.id,
-            shape: entry.shape,
-            label: entry.label,
-        };
-        nodes.push(node);
-
-        // Create curved connector from parent to this node
         if (stack.length > 0) {
+            // Add as child of current parent
             const parent = stack[stack.length - 1];
-            edges.push({
-                from: parent.id,
-                to: entry.id,
-                type: 'line',
-                curveType: 'bezier',
-            });
+            if (!parent.node.children) parent.node.children = [];
+            parent.node.children.push(entry.node);
+        } else {
+            // Root level node
+            roots.push(entry.node);
         }
 
         stack.push(entry);
     }
 
+    // Generate edges from children hierarchy
+    const edges: DSLEdge[] = [];
+    generateEdges(roots, edges);
+
     const diagram: DSLDiagram = {
         version: 1,
         meta: { title: 'Mermaid Mindmap', sourceFormat: 'mermaid' },
         layout: { strategy: 'mindmap-right', hSpacing: 120, vSpacing: 40 },
-        nodes,
+        nodes: roots,
         edges,
     };
 
     return { success: true, diagram, errors: [], warnings };
+}
+
+/** Walk children hierarchy and generate edges */
+function generateEdges(nodes: DSLNode[], edges: DSLEdge[]) {
+    for (const node of nodes) {
+        if (node.children && node.children.length > 0) {
+            for (const child of node.children) {
+                edges.push({
+                    from: node.id,
+                    to: child.id,
+                    type: 'line',
+                    curveType: 'bezier',
+                });
+            }
+            generateEdges(node.children, edges);
+        }
+    }
 }
 
 /** Parse a mindmap node line into shape + label */
