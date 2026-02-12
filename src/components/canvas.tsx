@@ -559,7 +559,14 @@ const Canvas: Component = () => {
         getWorldCoordinates, canInteractWithElement, applyMasterProjection
     };
 
-    const commitText = () => commitTextHandler(textEditCtx);
+    const commitText = () => {
+        // Route to rich text commit when rich text editing is active
+        if (richTextSpans().length > 0) {
+            commitRichTextHandler(textEditCtx);
+        } else {
+            commitTextHandler(textEditCtx);
+        }
+    };
     const commitRichText = () => commitRichTextHandler(textEditCtx);
 
     const pHelpers: import("../utils/pointer-helpers").PointerHelpers = {

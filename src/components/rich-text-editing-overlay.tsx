@@ -49,10 +49,19 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         });
     };
 
+    /** Sync the richTextSpans signal with the current contenteditable DOM */
+    const syncSpans = () => {
+        if (editorRef && props.editingId()) {
+            const spans = htmlToSpans(editorRef);
+            props.setRichTextSpans(spans);
+        }
+    };
+
     const execFormat = (command: string, value?: string) => {
         editorRef?.focus();
         document.execCommand(command, false, value);
         updateActiveFormats();
+        syncSpans();
     };
 
     const handleCommit = () => {
@@ -99,25 +108,31 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         }
     });
 
-    // Populate editor with initial HTML and focus
+    // Populate editor with initial HTML and focus (only when editing starts)
+    let lastPopulatedId: string | null = null;
     createEffect(() => {
         const id = props.editingId();
-        const spans = props.richTextSpans();
-        if (id && editorRef && spans.length > 0) {
-            requestAnimationFrame(() => {
-                if (!editorRef) return;
-                editorRef.innerHTML = spansToHtml(spans);
-                editorRef.focus();
-                // Select all text
-                const sel = window.getSelection();
-                if (sel) {
-                    const range = document.createRange();
-                    range.selectNodeContents(editorRef);
-                    sel.removeAllRanges();
-                    sel.addRange(range);
-                }
-                updateActiveFormats();
-            });
+        if (id && id !== lastPopulatedId && editorRef) {
+            const spans = props.richTextSpans();
+            if (spans.length > 0) {
+                lastPopulatedId = id;
+                requestAnimationFrame(() => {
+                    if (!editorRef) return;
+                    editorRef.innerHTML = spansToHtml(spans);
+                    editorRef.focus();
+                    // Select all text
+                    const sel = window.getSelection();
+                    if (sel) {
+                        const range = document.createRange();
+                        range.selectNodeContents(editorRef);
+                        sel.removeAllRanges();
+                        sel.addRange(range);
+                    }
+                    updateActiveFormats();
+                });
+            }
+        } else if (!id) {
+            lastPopulatedId = null;
         }
     });
 
@@ -209,7 +224,7 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                             }}
                             onBlur={handleBlur}
                             onKeyDown={handleKeyDown}
-                            onInput={() => updateActiveFormats()}
+                            onInput={() => { updateActiveFormats(); syncSpans(); }}
                             onMouseUp={() => updateActiveFormats()}
                         />
                     </div>
