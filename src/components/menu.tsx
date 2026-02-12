@@ -27,6 +27,7 @@ const CloudStorageDialogLazy = lazy(() => import("./cloud-storage-dialog").then(
 import SettingsDialog from "./settings-dialog";
 import { features } from "../config/features";
 import { cloudStorageManager } from "../storage/cloud";
+import type { CloudFileInfo } from "../storage/cloud/types";
 import { migrateToSlideFormat, isSlideDocument } from "../utils/migration";
 import type { SlideDocument } from "../types/slide-types";
 import type { Template } from "../types/template-types";
@@ -445,7 +446,7 @@ const Menu: Component = () => {
                             showToast(e.message || 'Failed to load from Google Drive', 'error');
                         }
                     }}
-                    onSaveComplete={(fileInfo) => {
+                    onSaveComplete={(fileInfo: CloudFileInfo) => {
                         setDrawingId(fileInfo.name);
                     }}
                 />

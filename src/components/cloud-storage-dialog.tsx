@@ -8,7 +8,7 @@
 
 import { createSignal, createEffect, onCleanup, Show, For } from 'solid-js';
 import {
-    X, Cloud, FileText, Trash2, FolderOpen, Loader2, AlertCircle, Search, LogOut,
+    X, Cloud, FileText, Trash2, FolderOpen, Loader2, AlertCircle, LogOut,
 } from 'lucide-solid';
 import { cloudStorageManager } from '../storage/cloud';
 import type { AuthState, CloudFileInfo } from '../storage/cloud/types';

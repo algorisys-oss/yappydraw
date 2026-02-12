@@ -47,6 +47,8 @@ import {
 } from "./utils/object-context-actions";
 import { generateId } from "./utils/id-generator";
 import { forceAutoSave, clearAutoSave } from "./storage/auto-save";
+import { cloudStorageManager } from "./storage/cloud";
+import { drawingId } from "./components/menu";
 import { assignToPoolLane, unassignFromPool, shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert } from "./utils/pool-containment";
 import { getUIShapeDef } from "./config/ui-shape-defs";
 import {
@@ -1634,19 +1636,16 @@ export const YappyAPI = {
     cloudStorage: {
         /** Get the active provider ID (e.g. "google-drive") or null. */
         getActiveProvider(): string | null {
-            const { cloudStorageManager } = require('./storage/cloud');
             return cloudStorageManager.getActiveProvider()?.id ?? null;
         },
 
         /** Check if the active provider is authenticated. */
         isAuthenticated(): boolean {
-            const { cloudStorageManager } = require('./storage/cloud');
             return cloudStorageManager.getAuthState().isAuthenticated;
         },
 
         /** Sign in to the active (or specified) provider. */
         async signIn(providerId?: string): Promise<void> {
-            const { cloudStorageManager } = require('./storage/cloud');
             if (providerId && !cloudStorageManager.getActiveProvider()) {
                 await cloudStorageManager.setActiveProvider(providerId);
             }
@@ -1655,18 +1654,16 @@ export const YappyAPI = {
 
         /** Sign out of the active provider. */
         async signOut(): Promise<void> {
-            const { cloudStorageManager } = require('./storage/cloud');
             return cloudStorageManager.signOut();
         },
 
         /** Save the current document to the cloud. */
         async save(options?: { fileName?: string; folderId?: string }): Promise<any> {
-            const { cloudStorageManager } = require('./storage/cloud');
             saveActiveSlide();
             const doc: SlideDocument = {
                 version: 4,
                 metadata: {
-                    name: options?.fileName || store.drawingId || 'untitled',
+                    name: options?.fileName || drawingId() || 'untitled',
                     updatedAt: new Date().toISOString(),
                     docType: store.docType,
                 },
@@ -1682,14 +1679,12 @@ export const YappyAPI = {
 
         /** Load a document from the cloud by file ID. */
         async load(fileId: string): Promise<void> {
-            const { cloudStorageManager } = require('./storage/cloud');
             const doc = await cloudStorageManager.load(fileId);
             loadDocument(doc);
         },
 
         /** List files in the cloud. */
         async list(options?: { query?: string; pageSize?: number }): Promise<any> {
-            const { cloudStorageManager } = require('./storage/cloud');
             return cloudStorageManager.list(options);
         },
     },

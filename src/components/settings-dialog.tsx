@@ -1,5 +1,5 @@
 import { type Component, Show, createEffect, onCleanup, createSignal } from "solid-js";
-import { X, Cloud, LogOut } from "lucide-solid";
+import { X } from "lucide-solid";
 import { store, updateDefaultStyles, resetDefaultStyles, updateGlobalSettings } from "../store/app-store";
 import { features } from "../config/features";
 import { cloudStorageManager } from "../storage/cloud";
