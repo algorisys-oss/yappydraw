@@ -1,0 +1,278 @@
+# YappyDraw DSL + Mermaid Adapter Architecture
+
+## Overview
+
+YappyDraw DSL is a declarative format for creating diagrams programmatically. It uses an **intermediate representation (IR)** that decouples source formats from the rendering engine.
+
+```
+Mermaid text  ──→  MermaidAdapter  ──┐
+PlantUML text ──→  PlantUMLAdapter ──┼──→  DSL IR  ──→  DSLEngine  ──→  YappyAPI  ──→  Canvas
+User DSL text ──→  DSL Parser      ──┘
+```
+
+## Design Decisions
+
+1. **Hybrid format** — JSON for adapters/programmatic use, compact text syntax for human authoring. Both parse to the same IR.
+2. **IR maps closely to YappyAPI** — Shape names (with aliases) map directly to `ElementType`. Style properties match `ElementOptions`. The engine is a thin loop calling `createElement()` and `connect()`.
+3. **Layout is separate from parsing** — Parser produces IR with logical structure (nodes + edges). Layout engine computes coordinates.
+4. **No external parser generators** — Hand-written regex-based parsers. Keeps bundle small.
+5. **Reuse existing code** — Tree layout wraps `MindmapLayoutEngine`. Element creation goes through `YappyAPI`.
+6. **Progressive build** — Phase 1 delivers working JSON DSL via console API. Each phase adds capabilities.
+
+---
+
+## File Structure
+
+```
+src/dsl/
+  index.ts                          # Public exports
+  types.ts                          # DSLDiagram, DSLNode, DSLEdge IR interfaces
+  shape-aliases.ts                  # Alias map + resolveShapeType()
+  shape-defaults.ts                 # Default w/h per ElementType
+
+  parser/
+    index.ts                        # parseDSL() — auto-detect JSON vs text
+    json-parser.ts                  # JSON.parse + validate
+    text-parser.ts                  # Compact text syntax parser (Phase 4)
+    schema-validator.ts             # Lightweight IR validation
+
+  engine/
+    dsl-engine.ts                   # renderDiagram() — IR → canvas elements via YappyAPI
+    render-helpers.ts               # Style merging, shape routing
+
+  layout/
+    types.ts                        # LayoutResult, NodePosition
+    layout-manager.ts               # Strategy dispatcher
+    strategies/
+      tree-layout.ts                # Wraps MindmapLayoutEngine
+      grid-layout.ts                # Row/col placement
+      sequence-layout.ts            # Vertical timeline
+      swimlane-layout.ts            # BPMN pool/lane
+      force-layout.ts               # Fruchterman-Reingold
+
+  adapters/
+    adapter-interface.ts            # DSLAdapter interface
+    adapter-registry.ts             # Singleton registry + auto-detection
+    mermaid/
+      mermaid-adapter.ts            # Dispatch by diagram type
+      flowchart-parser.ts           # graph TD/LR → DSL IR
+      sequence-parser.ts            # sequenceDiagram → DSL IR
+      class-parser.ts               # classDiagram → DSL IR
+      state-parser.ts               # stateDiagram → DSL IR
+
+src/components/
+  dsl-import-dialog.tsx             # Import dialog UI
+  dsl-import-dialog.css             # Dialog styles
+```
+
+---
+
+## DSL IR Format (JSON)
+
+### Example: Simple Flowchart
+
+```json
+{
+  "version": 1,
+  "meta": { "title": "Login Flow" },
+  "layout": { "strategy": "tree-down" },
+  "nodes": [
+    { "id": "start", "shape": "circle", "label": "Start" },
+    { "id": "login", "shape": "rect", "label": "Login Form" },
+    { "id": "check", "shape": "decision", "label": "Valid?" },
+    { "id": "ok", "shape": "rect", "label": "Dashboard" },
+    { "id": "fail", "shape": "rect", "label": "Error", "style": { "backgroundColor": "#fecaca" } }
+  ],
+  "edges": [
+    { "from": "start", "to": "login" },
+    { "from": "login", "to": "check" },
+    { "from": "check", "to": "ok", "label": "Yes" },
+    { "from": "check", "to": "fail", "label": "No" }
+  ]
+}
+```
+
+### Shape Aliases
+
+| Alias | ElementType | Category |
+|-------|------------|----------|
+| `rect`, `box`, `process` | `rectangle` | Flowchart |
+| `oval`, `ellipse` | `circle` | Flowchart |
+| `decision`, `condition` | `diamond` | Flowchart |
+| `terminal` | `capsule` | Flowchart |
+| `io` | `parallelogram` | Flowchart |
+| `start-event`, `end-event`, `task` | `bpmn*` | BPMN |
+| `gateway`, `xor-gateway` | `bpmnExclusiveGateway` | BPMN |
+| `class`, `interface`, `actor` | `uml*` | UML |
+| `db`, `server`, `lb`, `queue` | infra types | Infrastructure |
+| `array`, `stack`, `linked-list` | `ds*` | Data Structures |
+| `note`, `sticky` | `stickyNote` | Common |
+
+All literal `ElementType` names are also accepted (e.g., `bpmnStartEvent`).
+
+### Layout Strategies
+
+| Strategy | Description | Status |
+|----------|-------------|--------|
+| `manual` | Explicit x/y coordinates, auto-grid fallback | Done |
+| `tree-down` | Top-to-bottom tree layout | Done |
+| `tree-right` | Left-to-right tree layout | Done |
+| `tree-up` / `tree-left` | Bottom-up / right-to-left | Done |
+| `grid` | Row-major grid placement | Done |
+| `sequence` | UML sequence diagram layout | Phase 3 |
+| `radial` | Radial tree layout | Done |
+| `mindmap-right` | Mindmap layout | Done |
+| `force` | Force-directed graph layout | Phase 8 |
+| `swimlane` | BPMN pool/lane layout | Phase 8 |
+
+---
+
+## DSL Text Syntax (Phase 4)
+
+```
+---
+title: Login Flow
+layout: tree-down
+---
+
+# Nodes
+start [circle] "Start"
+login [rect] "Login Form"
+check [decision] "Valid?"
+ok [circle] "Dashboard"
+fail [rect] "Error" { backgroundColor: "#fecaca" }
+
+# Edges
+start -> login
+login -> check
+check -> ok "Yes"
+check -> fail "No"
+```
+
+**Grammar:**
+- `---` delimited frontmatter for meta/layout
+- `#` lines are comments/headers (ignored)
+- **Node**: `<id> [<shape>] "<label>" { <style JSON> }`
+- **Edge**: `<from> -> <to> "<label>"` — operators: `->` arrow, `--` line, `~>` bezier, `=>` elbow
+
+---
+
+## API Usage
+
+### Console / Programmatic
+
+```javascript
+// Import from JSON DSL
+Yappy.importDSL(JSON.stringify({
+  version: 1,
+  layout: { strategy: "manual" },
+  nodes: [
+    { id: "a", shape: "rect", label: "Hello", x: 100, y: 100 },
+    { id: "b", shape: "circle", label: "World", x: 400, y: 100 }
+  ],
+  edges: [{ from: "a", to: "b" }]
+}));
+
+// Parse without rendering (validation)
+const result = Yappy.parseDSL(jsonString);
+if (result.success) {
+  console.log("Valid diagram:", result.diagram);
+} else {
+  console.error("Errors:", result.errors);
+}
+```
+
+---
+
+## Implementation Phases
+
+### Phase 1: Foundation — IR + JSON Parser + Engine [DONE]
+**Files created:** `src/dsl/types.ts`, `shape-aliases.ts`, `shape-defaults.ts`, `parser/index.ts`, `parser/json-parser.ts`, `parser/schema-validator.ts`, `engine/dsl-engine.ts`, `engine/render-helpers.ts`, `index.ts`
+**Modified:** `src/api.ts` — added `importDSL()`, `parseDSL()`
+
+- DSLDiagram IR interfaces
+- Shape alias map (60+ friendly names → ElementType)
+- Shape defaults (width/height per type)
+- JSON parser + schema validator (duplicate IDs, unknown node refs, invalid strategies)
+- DSL engine: node creation, edge creation, pool creation, style merging
+- Auto-grid fallback for unpositioned nodes
+- `Yappy.importDSL()` and `Yappy.parseDSL()` on console API
+
+### Phase 2: Tree Layout [DONE]
+**Files created:** `layout/types.ts`, `layout/layout-manager.ts`, `layout/strategies/tree-layout.ts`
+
+- LayoutManager dispatches: manual, tree-down/up/right/left, radial, mindmap-right, grid
+- Tree layout: builds virtual tree from DSL edges, finds roots, computes positions
+- Handles multiple disconnected trees and orphan nodes
+- Grid layout: row-major with configurable columns
+- Integrated into DSL engine (replaced inline position computation)
+
+### Phase 3: Grid + Sequence Layouts
+**New files:** `layout/strategies/grid-layout.ts`, `layout/strategies/sequence-layout.ts`
+
+- Grid layout: row-major, auto columns from sqrt(nodeCount)
+- Sequence layout: horizontal lifelines, vertical messages
+- **Test:** wireframe grid + basic sequence diagram
+
+### Phase 4: Compact Text Parser
+**New files:** `parser/text-parser.ts`
+
+- Regex-based line-by-line parser
+- Node declarations, edge declarations, frontmatter, indentation hierarchy, pool/lane syntax
+- Error reporting with line numbers
+- **Test:** Author flowcharts in text syntax via console
+
+### Phase 5: UI — Import Dialog
+**New files:** `src/components/dsl-import-dialog.tsx`, `dsl-import-dialog.css`
+**Modified:** `menu.tsx`, `command-registry.ts`
+
+- Modal dialog: textarea, format auto-detect + tabs, layout override dropdown, error panel
+- Wire into menu ("Import from Text") and command palette
+- **Test:** End-to-end: open dialog → paste text → click Import → see diagram
+
+### Phase 6: Mermaid Adapter — Flowchart
+**New files:** `adapters/adapter-interface.ts`, `adapter-registry.ts`, `mermaid/mermaid-adapter.ts`, `mermaid/flowchart-parser.ts`, `mermaid/mermaid-utils.ts`
+
+- Define adapter interface + registry
+- Mermaid flowchart parser (`graph TD/LR`, nodes, edges, subgraphs)
+- Map Mermaid node shapes: `[text]`→rect, `{text}`→diamond, `(text)`→circle, `[(text)]`→database
+- Map edge operators: `-->`→arrow, `---`→line, `-.->` →dashed arrow
+- Register adapter, wire auto-detection
+- Add `importMermaid()` to YappyAPI
+- **Test:** Paste Mermaid flowchart in import dialog
+
+### Phase 7: Mermaid — Sequence, Class, State
+**New files:** `mermaid/sequence-parser.ts`, `mermaid/class-parser.ts`, `mermaid/state-parser.ts`
+
+- Sequence: participants → lifelines, messages → edges
+- Class: class definitions → `umlClass` with sections, relationships → edges
+- State: `[*]` → start/end circles, states → `umlState`, transitions → labeled edges
+- **Test:** Each diagram type independently
+
+### Phase 8: Swimlane + Force Layouts
+**New files:** `layout/strategies/swimlane-layout.ts`, `layout/strategies/force-layout.ts`
+
+- Swimlane: create pool, divide into lanes, place nodes within assigned lanes
+- Force-directed: Fruchterman-Reingold algorithm (~100 iterations, no dependency)
+- **Test:** BPMN pool diagrams + network graphs
+
+### Phase 9: Polish
+- DSL export: serialize canvas elements back to DSL IR (round-tripping)
+- Example snippets in import dialog
+- Keyboard shortcut (`Ctrl+Shift+I`) for import
+- Edge cases: duplicate IDs, missing nodes, cyclic graphs
+- Update help docs
+
+---
+
+## Verification Checklist
+
+1. Console API: `Yappy.importDSL(jsonString)` creates correct elements
+2. Text syntax: Compact text parses to same IR as equivalent JSON
+3. Tree layout: 5-node flowchart renders top-to-bottom with no overlaps
+4. Mermaid flowchart: Standard `graph TD` renders correctly
+5. Mermaid sequence: Participants as lifelines, messages as arrows
+6. Import dialog: Paste → auto-detect → Import → elements on canvas → zoom to fit
+7. Pool containment: BPMN diagram with pools assigns nodes to correct lanes
+8. Error handling: Invalid DSL shows user-friendly parse errors with line numbers
+9. Round-trip: Export → re-import produces equivalent diagram

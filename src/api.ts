@@ -51,6 +51,8 @@ import { cloudStorageManager } from "./storage/cloud";
 import { drawingId } from "./components/menu";
 import { assignToPoolLane, unassignFromPool, shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert } from "./utils/pool-containment";
 import { getUIShapeDef } from "./config/ui-shape-defs";
+import { parseDSL as dslParse, renderDiagram } from "./dsl";
+import type { RenderOptions, RenderResult } from "./dsl";
 import {
     defaultColWidths, defaultRowHeights,
     insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
@@ -1691,6 +1693,36 @@ export const YappyAPI = {
         async list(options?: { query?: string; pageSize?: number }): Promise<any> {
             return cloudStorageManager.list(options);
         },
+    },
+
+    // ─── DSL Import ──────────────────────────────────────
+
+    /**
+     * Parse and render a DSL diagram from JSON string.
+     * @param input - JSON DSL string
+     * @param options - Render options (clearCanvas, offsetX/Y, zoomToFit)
+     * @returns RenderResult with id maps, or null on parse error
+     */
+    importDSL(input: string, options?: RenderOptions): RenderResult | null {
+        const parsed = dslParse(input);
+        if (!parsed.success || !parsed.diagram) {
+            console.error('[YappyDSL] Parse errors:', parsed.errors);
+            if (parsed.warnings.length > 0) console.warn('[YappyDSL] Warnings:', parsed.warnings);
+            return null;
+        }
+        if (parsed.warnings.length > 0) {
+            console.warn('[YappyDSL] Warnings:', parsed.warnings);
+        }
+        return renderDiagram(parsed.diagram, options);
+    },
+
+    /**
+     * Parse DSL input without rendering (for validation/preview).
+     * @param input - DSL string (JSON or text format)
+     * @returns ParseResult with success, diagram IR, errors, warnings
+     */
+    parseDSL(input: string) {
+        return dslParse(input);
     },
 };
 
