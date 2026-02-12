@@ -1,5 +1,5 @@
 import { type Component, Show, createMemo, For, createSignal, createEffect, Index } from "solid-js";
-import { store, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, updateGridSettings, setGridStyle, alignSelectedElements, distributeSelectedElements, togglePropertyPanel, minimizePropertyPanel, setMaxLayers, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme } from "../store/app-store";
+import { store, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, updateGridSettings, setGridStyle, alignSelectedElements, distributeSelectedElements, togglePropertyPanel, minimizePropertyPanel, setMaxLayers, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop } from "../store/app-store";
 import { slideTransitionManager } from "../utils/animation";
 import type { Slide } from "../types/slide-types";
 import type { DrawingElement } from "../types";
@@ -1122,6 +1122,64 @@ const PropertyPanel: Component = () => {
                                                         return renderControl(prop);
                                                     }}
                                                 </For>
+                                                {/* Crop button for image elements in filter group */}
+                                                <Show when={group === 'filter' && (() => {
+                                                    const target = activeTarget();
+                                                    if (!target) return false;
+                                                    if (target.type === 'element') return target.data.type === 'image';
+                                                    return false;
+                                                })()}>
+                                                    <div class="control-row" style={{ "margin-top": "8px", gap: "6px" }}>
+                                                        <button
+                                                            style={{
+                                                                flex: "1",
+                                                                "font-size": "12px",
+                                                                padding: "6px 12px",
+                                                                background: "var(--bg-secondary)",
+                                                                border: "1px solid var(--border-color)",
+                                                                "border-radius": "4px",
+                                                                color: "var(--text-primary)",
+                                                                cursor: "pointer",
+                                                            }}
+                                                            onClick={() => {
+                                                                const target = activeTarget();
+                                                                if (target?.type === 'element') {
+                                                                    enterCropMode(target.data.id!);
+                                                                }
+                                                            }}
+                                                            title="Crop image (Enter to apply, Escape to cancel)"
+                                                        >
+                                                            Crop Image
+                                                        </button>
+                                                        <Show when={(() => {
+                                                            const target = activeTarget();
+                                                            if (target?.type === 'element') return !!target.data.crop;
+                                                            return false;
+                                                        })()}>
+                                                            <button
+                                                                style={{
+                                                                    flex: "1",
+                                                                    "font-size": "12px",
+                                                                    padding: "6px 12px",
+                                                                    background: "var(--bg-secondary)",
+                                                                    border: "1px solid var(--border-color)",
+                                                                    "border-radius": "4px",
+                                                                    color: "var(--text-secondary)",
+                                                                    cursor: "pointer",
+                                                                }}
+                                                                onClick={() => {
+                                                                    const target = activeTarget();
+                                                                    if (target?.type === 'element') {
+                                                                        resetCrop(target.data.id!);
+                                                                    }
+                                                                }}
+                                                                title="Remove crop and show full image"
+                                                            >
+                                                                Reset Crop
+                                                            </button>
+                                                        </Show>
+                                                    </div>
+                                                </Show>
                                             </Show>
                                         </div>
                                     )}
