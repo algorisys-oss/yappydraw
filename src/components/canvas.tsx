@@ -3,7 +3,7 @@ import { calculateAllAnimatedStates } from "../utils/animation-utils";
 import { projectMasterPosition } from "../utils/slide-utils";
 import { animationEngine } from "../utils/animation/animation-engine";
 import rough from 'roughjs'; // Hand-drawn style
-import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, exitCropMode, updateCropRect } from "../store/app-store";
+import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect } from "../store/app-store";
 import { normalizePoints } from "../utils/render-element";
 import type { DrawingElement } from "../types";
 import ContextMenu from "./context-menu";
@@ -38,6 +38,7 @@ import { commitText as commitTextHandler, handleDoubleClick as handleDoubleClick
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, measureColumnOptimalWidth, getNextCell } from "../utils/table-utils";
 import { handleDragOver, handleDrop as handleDropHandler, handleWheel, type CanvasEventContext } from "../utils/tool-handlers/canvas-event-handlers";
 import { showToast } from "./toast";
+import { hitTestElement } from "../utils/hit-testing";
 import { renderCropOverlay, hitTestCropHandle, applyCropDrag, getCropHandleCursor, finalizeCropRect, type CropHandle } from "../utils/image-crop-utils";
 import { perfMonitor } from "../utils/performance-monitor";
 import { fitShapeToText, measureWrappedTextHeight } from "../utils/text-utils";
@@ -614,6 +615,31 @@ const Canvas: Component = () => {
         }
 
 
+
+        // Crop tool: click on image → enter crop mode
+        if (store.selectedTool === 'crop') {
+            const threshold = 10 / store.viewState.scale;
+            const elementMap = new Map<string, DrawingElement>();
+            for (const el of store.elements) elementMap.set(el.id, el);
+
+            // Find top-most element under cursor
+            let hitEl: DrawingElement | null = null;
+            for (let i = store.elements.length - 1; i >= 0; i--) {
+                const el = store.elements[i];
+                if (hitTestElement(el, x, y, threshold, store.elements, elementMap)) {
+                    hitEl = el;
+                    break;
+                }
+            }
+
+            if (hitEl && hitEl.type === 'image' && hitEl.dataURL) {
+                enterCropMode(hitEl.id);
+                requestAnimationFrame(draw);
+            } else if (hitEl) {
+                showToast('Crop only works on image elements', 'info');
+            }
+            return;
+        }
 
         if (store.selectedTool === 'selection' || store.selectedTool === 'lasso') {
             selectionOnDown(e, x, y, pState, pHelpers, pSignals);

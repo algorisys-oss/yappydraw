@@ -18,7 +18,7 @@ export type ElementType = 'rectangle' | 'circle' | 'line' | 'arrow' | 'text' | '
 | 'bpmnDataObject' | 'bpmnAnnotation' | 'bpmnPool'
 | 'bpmnEventGateway' | 'bpmnDataStore' | 'bpmnGroup';
 
-export type ToolType = ElementType | 'lasso';
+export type ToolType = ElementType | 'lasso' | 'crop';
 
 export type AppMode = 'design' | 'presentation' | 'prototype' | 'embed';
 export type FillStyle = 'hachure' | 'solid' | 'cross-hatch' | 'zigzag' | 'dots' | 'dashed' | 'zigzag-line' | 'linear' | 'radial' | 'conic' | 'image';
