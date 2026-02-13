@@ -2,6 +2,14 @@ import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import { getShapeGeometry } from "../../utils/shape-geometry";
 import type { RenderContext } from "../base/types";
+import type { DrawingElement } from "../../types";
+
+/** Pie slice data from Mermaid pie DSL. */
+interface PieSlice {
+    label: string;
+    value: number;
+    color?: string;
+}
 
 export class DataMetricsRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, cx: number, cy: number): void {
@@ -41,28 +49,33 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 break;
             }
             case 'pieChart': {
-                // Pie chart with 4 slices
-                const ccx = x + w / 2, ccy = y + h / 2;
-                const r = Math.min(w, h) / 2;
-                const slices = [0, 0.3, 0.55, 0.8]; // start fractions
-
-                if (options.fill && options.fill !== 'transparent' && options.fill !== 'none') {
-                    ctx.fillStyle = options.fill;
+                const pieSlices = (el as any).pieSlices as PieSlice[] | undefined;
+                if (pieSlices && pieSlices.length > 0) {
+                    this.renderDataPieArchitectural(ctx, el, pieSlices, isDarkMode);
+                    // Data-driven pie renders its own title + legend — skip base renderText
+                    return;
+                } else {
+                    // Fallback: decorative pie for generic tool shape
+                    const ccx = x + w / 2, ccy = y + h / 2;
+                    const r = Math.min(w, h) / 2;
+                    const placeholderSlices = [0, 0.3, 0.55, 0.8];
+                    if (options.fill && options.fill !== 'transparent' && options.fill !== 'none') {
+                        ctx.fillStyle = options.fill;
+                        ctx.beginPath();
+                        ctx.ellipse(ccx, ccy, r, r, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
                     ctx.beginPath();
                     ctx.ellipse(ccx, ccy, r, r, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-                ctx.beginPath();
-                ctx.ellipse(ccx, ccy, r, r, 0, 0, Math.PI * 2);
-                ctx.stroke();
-                // Slice dividers
-                for (const s of slices) {
-                    const angle = s * Math.PI * 2 - Math.PI / 2;
-                    ctx.beginPath();
-                    ctx.moveTo(ccx, ccy);
-                    ctx.lineTo(ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r);
                     ctx.stroke();
+                    for (const s of placeholderSlices) {
+                        const angle = s * Math.PI * 2 - Math.PI / 2;
+                        ctx.beginPath();
+                        ctx.moveTo(ccx, ccy);
+                        ctx.lineTo(ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r);
+                        ctx.stroke();
+                    }
                 }
                 break;
             }
@@ -292,13 +305,21 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 break;
             }
             case 'pieChart': {
-                const ccx = x + w / 2, ccy = y + h / 2;
-                const r = Math.min(w, h) / 2;
-                rc.circle(ccx, ccy, r * 2, options);
-                const slices = [0, 0.3, 0.55, 0.8];
-                for (const s of slices) {
-                    const angle = s * Math.PI * 2 - Math.PI / 2;
-                    rc.line(ccx, ccy, ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r, { ...options, fill: 'none' });
+                const pieSlices = (el as any).pieSlices as PieSlice[] | undefined;
+                if (pieSlices && pieSlices.length > 0) {
+                    this.renderDataPieSketch(context, pieSlices);
+                    // Data-driven pie renders its own title + legend — skip base renderText
+                    return;
+                } else {
+                    // Fallback: decorative pie
+                    const ccx = x + w / 2, ccy = y + h / 2;
+                    const r = Math.min(w, h) / 2;
+                    rc.circle(ccx, ccy, r * 2, options);
+                    const placeholderSlices = [0, 0.3, 0.55, 0.8];
+                    for (const s of placeholderSlices) {
+                        const angle = s * Math.PI * 2 - Math.PI / 2;
+                        rc.line(ccx, ccy, ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r, { ...options, fill: 'none' });
+                    }
                 }
                 break;
             }
@@ -406,6 +427,176 @@ export class DataMetricsRenderer extends ShapeRenderer {
         }
 
         RenderPipeline.renderText(context, cx, cy);
+    }
+
+    // ─── Data-Driven Pie Chart Rendering ──────────────────────────
+
+    private renderDataPieArchitectural(
+        ctx: CanvasRenderingContext2D,
+        el: DrawingElement,
+        slices: PieSlice[],
+        isDarkMode: boolean
+    ): void {
+        const x = el.x, y = el.y, w = el.width, h = el.height;
+        const total = slices.reduce((s, sl) => s + sl.value, 0);
+        if (total === 0) return;
+
+        // Layout: pie on the left, legend on the right
+        const legendW = Math.min(w * 0.45, 160);
+        const pieAreaW = w - legendW;
+        // Round to integer pixels to prevent sub-pixel jitter during pan/zoom
+        const pieR = Math.round(Math.min(pieAreaW, h) / 2 * 0.85);
+        const pieCx = Math.round(x + pieAreaW / 2);
+        const pieCy = Math.round(y + h / 2);
+
+        // Draw title
+        const titleText = el.containerText || el.text || '';
+        if (titleText) {
+            ctx.save();
+            ctx.font = `bold ${Math.max(12, Math.min(16, h * 0.06))}px sans-serif`;
+            ctx.fillStyle = isDarkMode ? '#e5e7eb' : '#1f2937';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(titleText, Math.round(x + w / 2), Math.round(y + 4));
+            ctx.restore();
+        }
+
+        // Draw filled arc slices
+        let startAngle = -Math.PI / 2; // start at 12 o'clock
+        const strokeColor = RenderPipeline.adjustColor(el.strokeColor || '#374151', isDarkMode);
+
+        for (const slice of slices) {
+            const sweepAngle = (slice.value / total) * Math.PI * 2;
+            const color = slice.color || '#94a3b8';
+
+            // Fill arc
+            ctx.beginPath();
+            ctx.moveTo(pieCx, pieCy);
+            ctx.arc(pieCx, pieCy, pieR, startAngle, startAngle + sweepAngle);
+            ctx.closePath();
+            ctx.fillStyle = isDarkMode ? this.adjustForDark(color) : color;
+            ctx.fill();
+
+            // Stroke arc
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            startAngle += sweepAngle;
+        }
+
+        // Draw legend
+        const legendX = Math.round(x + pieAreaW + 8);
+        const legendFontSize = Math.max(10, Math.min(13, h * 0.045));
+        const lineH = legendFontSize + 6;
+        const legendStartY = Math.round(y + Math.max(24, h * 0.08));
+        const swatchSize = Math.round(legendFontSize * 0.8);
+
+        ctx.save();
+        ctx.font = `${legendFontSize}px sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < slices.length; i++) {
+            const ly = Math.round(legendStartY + i * lineH);
+            const pct = ((slices[i].value / total) * 100).toFixed(1);
+            const color = slices[i].color || '#94a3b8';
+
+            // Color swatch
+            ctx.fillStyle = isDarkMode ? this.adjustForDark(color) : color;
+            ctx.fillRect(legendX, ly - swatchSize / 2, swatchSize, swatchSize);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(legendX, ly - swatchSize / 2, swatchSize, swatchSize);
+
+            // Label text
+            ctx.fillStyle = isDarkMode ? '#d1d5db' : '#374151';
+            const label = `${slices[i].label} (${pct}%)`;
+            ctx.fillText(label, legendX + swatchSize + 6, ly);
+        }
+        ctx.restore();
+    }
+
+    private renderDataPieSketch(
+        context: RenderContext,
+        slices: PieSlice[]
+    ): void {
+        const { rc, ctx, element: el, isDarkMode } = context;
+        const x = el.x, y = el.y, w = el.width, h = el.height;
+        const total = slices.reduce((s, sl) => s + sl.value, 0);
+        if (total === 0) return;
+
+        const legendW = Math.min(w * 0.45, 160);
+        const pieAreaW = w - legendW;
+        // Round to integer pixels to prevent sub-pixel jitter during pan/zoom
+        const pieR = Math.round(Math.min(pieAreaW, h) / 2 * 0.85);
+        const pieCx = Math.round(x + pieAreaW / 2);
+        const pieCy = Math.round(y + h / 2);
+        const strokeColor = RenderPipeline.adjustColor(el.strokeColor || '#374151', isDarkMode);
+
+        // Title
+        const titleText = el.containerText || el.text || '';
+        if (titleText) {
+            ctx.save();
+            ctx.font = `bold ${Math.max(12, Math.min(16, h * 0.06))}px sans-serif`;
+            ctx.fillStyle = isDarkMode ? '#e5e7eb' : '#1f2937';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(titleText, Math.round(x + w / 2), Math.round(y + 4));
+            ctx.restore();
+        }
+
+        // Draw filled arcs using rough-js
+        let startAngle = -Math.PI / 2;
+        for (const slice of slices) {
+            const sweepAngle = (slice.value / total) * Math.PI * 2;
+            const color = isDarkMode ? this.adjustForDark(slice.color || '#94a3b8') : (slice.color || '#94a3b8');
+            rc.arc(pieCx, pieCy, pieR * 2, pieR * 2, startAngle, startAngle + sweepAngle, true, {
+                fill: color,
+                fillStyle: 'solid',
+                stroke: strokeColor,
+                strokeWidth: 1,
+            });
+            startAngle += sweepAngle;
+        }
+
+        // Legend (use native canvas for crisp text)
+        const legendX = Math.round(x + pieAreaW + 8);
+        const legendFontSize = Math.max(10, Math.min(13, h * 0.045));
+        const lineH = legendFontSize + 6;
+        const legendStartY = Math.round(y + Math.max(24, h * 0.08));
+        const swatchSize = Math.round(legendFontSize * 0.8);
+
+        ctx.save();
+        ctx.font = `${legendFontSize}px sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < slices.length; i++) {
+            const ly = Math.round(legendStartY + i * lineH);
+            const pct = ((slices[i].value / total) * 100).toFixed(1);
+            const color = isDarkMode ? this.adjustForDark(slices[i].color || '#94a3b8') : (slices[i].color || '#94a3b8');
+
+            ctx.fillStyle = color;
+            ctx.fillRect(legendX, ly - swatchSize / 2, swatchSize, swatchSize);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(legendX, ly - swatchSize / 2, swatchSize, swatchSize);
+
+            ctx.fillStyle = isDarkMode ? '#d1d5db' : '#374151';
+            ctx.fillText(`${slices[i].label} (${pct}%)`, legendX + swatchSize + 6, ly);
+        }
+        ctx.restore();
+    }
+
+    /** Lighten a hex color for dark mode readability. */
+    private adjustForDark(hex: string): string {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        // Boost brightness by ~20%
+        const boost = (v: number) => Math.min(255, Math.round(v + (255 - v) * 0.2));
+        return `#${boost(r).toString(16).padStart(2, '0')}${boost(g).toString(16).padStart(2, '0')}${boost(b).toString(16).padStart(2, '0')}`;
     }
 
     protected definePath(ctx: CanvasRenderingContext2D, el: any): void {

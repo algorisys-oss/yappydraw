@@ -295,6 +295,8 @@ export interface DrawingElement {
     dsHighlightColor2?: string;    // Color token for second highlight
     dsSortedBoundary?: number;     // Items with index < this are sorted (green tint, from left)
     dsSortedBoundaryEnd?: number;  // Items with index >= this are sorted (green tint, from right)
+    // Pie Chart data (from Mermaid pie DSL)
+    pieSlices?: Array<{ label: string; value: number; color?: string }>;
     skewX?: number; // -1 to 1 (X offset of back face)
     skewY?: number; // -1 to 1 (Y offset of back face)
     frontTaper?: number; // 0-1 (Scaling of front face)

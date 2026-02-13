@@ -119,6 +119,9 @@ interface ElementOptions {
     dsSortedBoundary?: number;
     dsSortedBoundaryEnd?: number;
 
+    // Pie Chart data
+    pieSlices?: Array<{ label: string; value: number; color?: string }>;
+
     // Advanced Styling
     fillDensity?: number;
     shadowEnabled?: boolean;
