@@ -2,6 +2,22 @@
 
 ## 2026-02-13
 
+### 31. Google OAuth popup fails with Cross-Origin-Opener-Policy (COOP)
+
+**Files modified:** `src/storage/cloud/providers/google-drive-auth.ts`, `public/oauth-callback.html`
+
+**Observation:** After Google OAuth approval, the auth code never reached the parent window. Console showed repeated "Cross-Origin-Opener-Policy policy would block the window.closed call" errors. Upload to Google Drive failed because no valid tokens were obtained.
+
+**Root cause:** When COOP headers are active (set by the browser, hosting platform, or default policy), the `window.opener` reference is severed when the popup navigates cross-origin to `accounts.google.com`. When Google redirects back to `oauth-callback.html`, `window.opener` is `null`, so `postMessage()` silently fails. The auth code from Google is lost. Additionally, `popup.closed` access from the parent window is blocked or unreliable under COOP, causing console error spam.
+
+**Resolution:** Added a dual-channel communication strategy:
+1. **localStorage fallback**: The callback page now always writes the auth result to `localStorage` under key `yappy:oauth:result`, regardless of whether `window.opener` is available. This works because localStorage is shared across same-origin windows regardless of COOP.
+2. **Parent-side polling**: The parent window now polls `localStorage` every 500ms in addition to listening for `postMessage` and `storage` events. This catches the result even if the `storage` event doesn't fire (e.g., popup closes immediately after writing).
+3. **Graceful COOP handling**: `popup.closed` check is wrapped in try-catch. localStorage check runs first each tick, so even if COOP blocks `popup.closed`, the auth code is retrieved.
+4. **Cleanup**: The `yappy:oauth:result` key is cleared on both flow start and cleanup to prevent stale results.
+
+---
+
 ### 30. SVG export missing 80+ shape types, fonts not embedded, flip/crop/diamond broken
 
 **Files modified:** `src/utils/export.ts`
