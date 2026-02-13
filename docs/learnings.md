@@ -2,6 +2,15 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## SVG Export — Canvas Fallback Strategy (2026-02-13)
+
+- **Dual rendering paths diverge over time**: The SVG export had a hand-coded rendering path that only covered basic shapes (rectangle, circle, line, arrow, text, freehand, image). The canvas pipeline used a shape registry with 80+ shape types. As new shapes were added to the registry, the SVG export silently fell further behind. Lesson: when two codepaths render the same content, either unify them or add a fallback bridge.
+- **Canvas-to-SVG fallback**: For shapes without native SVG handlers, render to an offscreen canvas at 2x via `renderElement()` and embed as `<image>` in the SVG. This provides 100% shape coverage — rasterized rather than vector, but vastly better than missing shapes. The key insight: `renderElement()` already handles all shape types, opacity, rotation, flip, shadow, container text, etc., so the fallback automatically inherits all features.
+- **Avoiding double-transform in canvas fallback**: Canvas `renderElement()` bakes in opacity, rotation, flip, and shadow via `RenderPipeline.applyTransformations()`. The SVG export then normally applies these as SVG attributes. For canvas fallback nodes, skip SVG-level attributes — otherwise properties are applied twice (rotated twice, double opacity reduction, etc.).
+- **Canvas padding for rotated elements**: A rotated element's rendered output extends beyond its original bounding box. The maximum extent is `sqrt(w² + h²)/2` from center. Add extra padding = `ceil((sqrt(w² + h²) - min(w, h)) / 2)` for rotated elements to prevent clipping.
+- **Font embedding in SVG**: SVG text relies on fonts being available on the viewer's machine. Adding `@import url(...)` in a `<defs><style>` block lets standalone SVGs load fonts from Google Fonts CDN. This makes text render correctly when opening the SVG in any modern browser, design tool, or image viewer.
+- **Image crop handling**: Native SVG `<image>` can't do source-rect cropping. Let cropped images fall through to the canvas fallback, which handles crop via `ctx.drawImage(img, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH)`.
+
 ## DSL Template Browser Integration & Mermaid Parser Fixes (2026-02-13)
 
 - **CSS specificity wars with global button styles**: Global `button { }` rules in `index.css` (background, border, box-shadow, border-radius) override component-scoped selectors at equal specificity. Fixed by increasing specificity with `.template-browser-dialog button.template-category-tab` — the parent class + element + class selector beats a bare element selector. Also needed explicit `box-shadow: none` to override `var(--shadow-sm)`.

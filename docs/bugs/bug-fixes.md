@@ -2,6 +2,31 @@
 
 ## 2026-02-13
 
+### 30. SVG export missing 80+ shape types, fonts not embedded, flip/crop/diamond broken
+
+**Files modified:** `src/utils/export.ts`
+
+**Observation:** SVG export only rendered a handful of shape types (rectangle, circle, line, arrow, text, freehand, image). All other shapes — diamond, stickyNote, polygons, flowchart shapes, sketchnote shapes, infra shapes, specialty shapes, UML, people, status, cloud infra, data structures, BPMN, tables, code blocks, and more — were completely absent from exported SVGs. Additionally:
+- Diamond shape had no SVG handler
+- `ink` freehand type was not included with other freehand tools
+- Image crop was not handled (cropped images exported at full size)
+- `flipX`/`flipY` transforms were not applied to native SVG shapes
+- Fonts were not embedded, causing text to fall back to system defaults when the SVG was opened outside the browser
+- Canvas fallback shapes had opacity/rotation/container-text applied twice (once from canvas render, once from SVG attributes)
+
+**Root cause:** The SVG export had a separate, hand-coded rendering path that only covered the original basic shape types. As new shape types were added to the canvas rendering pipeline (via the shape registry), they were never added to the SVG export. PNG/JPG/PDF/PPTX exports were unaffected because they use `renderElement()` which delegates to the shape registry.
+
+**Resolution:**
+1. **Canvas fallback for all unhandled shapes**: Any shape type without a native SVG handler is now rendered to an offscreen canvas at 2x resolution via `renderElement()` and embedded as an `<image>` element in the SVG. This provides 100% shape coverage. Padding accounts for rotation bounds extension and drop shadows.
+2. **Diamond shape**: Added native vector SVG rendering via `rc.polygon()` with the four diamond vertices.
+3. **`ink` freehand type**: Added to the freehand condition alongside fineliner, inkbrush, and marker.
+4. **Image crop**: Images with `el.crop` now fall through to the canvas fallback (which handles crop via `ctx.drawImage` source rect), instead of rendering uncropped.
+5. **Font embedding**: Added `<defs><style>` with `@import url(...)` for all Google Fonts used by the app (Handlee, Inter, Source Code Pro, Caveat, Poppins, Merriweather, Permanent Marker, JetBrains Mono).
+6. **Flip support**: Added `translate/scale/translate` transform for `flipX`/`flipY` on native SVG shapes.
+7. **Canvas fallback isolation**: Canvas fallback nodes skip SVG-level opacity, rotation, flip, and container text (these are already baked into the canvas render).
+
+---
+
 ### 29. DSL/Mermaid diagrams not loading correctly in production (silent failures)
 
 **Files modified:** `src/dsl/index.ts`, `src/dsl/engine/dsl-engine.ts`, `src/dsl/parser/text-parser.ts`, `src/dsl/adapters/mermaid/state-parser.ts`, `src/components/dsl-import-dialog.tsx`
