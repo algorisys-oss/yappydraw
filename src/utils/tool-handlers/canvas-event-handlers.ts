@@ -5,10 +5,9 @@
  */
 
 import type { DrawingElement } from '../../types';
-import { store, setStore, setViewState, updateElement, pushToHistory, updateSlideBackground, isLayerVisible } from '../../store/app-store';
+import { store, setViewState, updateElement, pushToHistory, updateSlideBackground, isLayerVisible } from '../../store/app-store';
 import { calculateAllAnimatedStates } from '../animation-utils';
 import { hitTestElement } from '../hit-testing';
-import { pasteImageFromBlob } from '../object-context-actions';
 
 /**
  * Context needed by drop handler from canvas component closures.

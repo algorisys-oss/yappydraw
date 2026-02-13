@@ -638,7 +638,7 @@ const App: Component = () => {
     // HTML5 D&D requires preventDefault on BOTH dragenter AND dragover for drops to work
     let _dragOverCount = 0;
     let _dragHasFiles = false; // Track whether current drag contains files (from dragover types)
-    let _lastDragCoords = { x: 0, y: 0 }; // Last known drag position for fallback file picker
+    // _lastDragCoords removed — was unused (reserved for future fallback file picker positioning)
     const handleGlobalDragEnter = (e: DragEvent) => {
       e.preventDefault();
       ++_dragOverCount;
@@ -661,7 +661,7 @@ const App: Component = () => {
           _dragHasFiles = true;
         }
       }
-      _lastDragCoords = { x: e.clientX, y: e.clientY };
+      // _lastDragCoords tracking removed — reserved for future fallback file picker positioning
     };
 
     /**

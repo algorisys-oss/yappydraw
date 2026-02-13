@@ -7,13 +7,16 @@
 
 import { RuntimeError, type SourceLocation } from './errors';
 
-export type YSLValue = string | number | boolean | YSLValue[] | Record<string, YSLValue> | null | undefined;
+export type YSLValue = string | number | boolean | YSLValue[] | Record<string, unknown> | null | undefined;
 
 export class Environment {
     private values = new Map<string, YSLValue>();
     private constants = new Set<string>();
+    parent: Environment | null;
 
-    constructor(public parent: Environment | null = null) {}
+    constructor(parent: Environment | null = null) {
+        this.parent = parent;
+    }
 
     /** Define a new variable in the current scope. */
     define(name: string, value: YSLValue, isConst: boolean, loc: SourceLocation): void {

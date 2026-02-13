@@ -85,17 +85,6 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         }
     };
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            handleCommit();
-            setSelectedTool('selection');
-            return;
-        }
-        // Update format state after key combo
-        setTimeout(updateActiveFormats, 0);
-    };
-
     // Close color picker on outside click
     const handleDocClick = (e: MouseEvent) => {
         if (showColorPicker() && !(e.target as HTMLElement)?.closest('.rt-color-wrapper')) {

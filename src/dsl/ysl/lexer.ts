@@ -10,86 +10,88 @@ import { LexerError, type SourceLocation } from './errors';
 
 // ─── Token Types ─────────────────────────────────────────────────────
 
-export enum TokenType {
+export const TokenType = {
     // Keywords
-    LET = 'LET',
-    CONST = 'CONST',
-    FN = 'FN',
-    END = 'END',
-    FOR = 'FOR',
-    IN = 'IN',
-    IF = 'IF',
-    ELSE = 'ELSE',
-    RETURN = 'RETURN',
-    TEMPLATE = 'TEMPLATE',
-    USE = 'USE',
-    GROUP = 'GROUP',
-    POOL = 'POOL',
-    LANE = 'LANE',
-    ANIMATE = 'ANIMATE',
-    PARALLEL = 'PARALLEL',
-    AWAIT = 'AWAIT',
-    STAGGER = 'STAGGER',
-    ON = 'ON',
-    TRUE = 'TRUE',
-    FALSE = 'FALSE',
+    LET: 'LET',
+    CONST: 'CONST',
+    FN: 'FN',
+    END: 'END',
+    FOR: 'FOR',
+    IN: 'IN',
+    IF: 'IF',
+    ELSE: 'ELSE',
+    RETURN: 'RETURN',
+    TEMPLATE: 'TEMPLATE',
+    USE: 'USE',
+    GROUP: 'GROUP',
+    POOL: 'POOL',
+    LANE: 'LANE',
+    ANIMATE: 'ANIMATE',
+    PARALLEL: 'PARALLEL',
+    AWAIT: 'AWAIT',
+    STAGGER: 'STAGGER',
+    ON: 'ON',
+    TRUE: 'TRUE',
+    FALSE: 'FALSE',
 
     // Literals
-    IDENT = 'IDENT',
-    STRING = 'STRING',
-    NUMBER = 'NUMBER',
+    IDENT: 'IDENT',
+    STRING: 'STRING',
+    NUMBER: 'NUMBER',
 
     // Edge operators
-    ARROW = 'ARROW',         // ->
-    LINE_OP = 'LINE_OP',     // --
-    BEZIER = 'BEZIER',       // ~>
-    ELBOW = 'ELBOW',         // =>
+    ARROW: 'ARROW',         // ->
+    LINE_OP: 'LINE_OP',     // --
+    BEZIER: 'BEZIER',       // ~>
+    ELBOW: 'ELBOW',         // =>
 
     // Delimiters
-    LBRACKET = 'LBRACKET',   // [
-    RBRACKET = 'RBRACKET',   // ]
-    LBRACE = 'LBRACE',       // {
-    RBRACE = 'RBRACE',       // }
-    LPAREN = 'LPAREN',       // (
-    RPAREN = 'RPAREN',       // )
+    LBRACKET: 'LBRACKET',   // [
+    RBRACKET: 'RBRACKET',   // ]
+    LBRACE: 'LBRACE',       // {
+    RBRACE: 'RBRACE',       // }
+    LPAREN: 'LPAREN',       // (
+    RPAREN: 'RPAREN',       // )
 
     // Punctuation
-    COMMA = 'COMMA',
-    DOT = 'DOT',
-    COLON = 'COLON',
-    AT = 'AT',               // @
-    HASH = 'HASH',           // # (comment start)
-    RANGE = 'RANGE',         // ..
+    COMMA: 'COMMA',
+    DOT: 'DOT',
+    COLON: 'COLON',
+    AT: 'AT',               // @
+    HASH: 'HASH',           // # (comment start)
+    RANGE: 'RANGE',         // ..
 
     // Operators
-    PLUS = 'PLUS',
-    MINUS = 'MINUS',
-    STAR = 'STAR',
-    SLASH = 'SLASH',
-    PERCENT = 'PERCENT',
-    ASSIGN = 'ASSIGN',       // =
-    EQ = 'EQ',               // ==
-    NEQ = 'NEQ',             // !=
-    LT = 'LT',
-    GT = 'GT',
-    LTE = 'LTE',             // <=
-    GTE = 'GTE',             // >=
-    AND = 'AND',             // &&
-    OR = 'OR',               // ||
-    NOT = 'NOT',             // !
+    PLUS: 'PLUS',
+    MINUS: 'MINUS',
+    STAR: 'STAR',
+    SLASH: 'SLASH',
+    PERCENT: 'PERCENT',
+    ASSIGN: 'ASSIGN',       // =
+    EQ: 'EQ',               // ==
+    NEQ: 'NEQ',             // !=
+    LT: 'LT',
+    GT: 'GT',
+    LTE: 'LTE',             // <=
+    GTE: 'GTE',             // >=
+    AND: 'AND',             // &&
+    OR: 'OR',               // ||
+    NOT: 'NOT',             // !
 
     // Structure
-    NEWLINE = 'NEWLINE',
-    INDENT = 'INDENT',       // leading whitespace (value = indent level)
-    FRONTMATTER = 'FRONTMATTER', // --- delimiter
+    NEWLINE: 'NEWLINE',
+    INDENT: 'INDENT',       // leading whitespace (value = indent level)
+    FRONTMATTER: 'FRONTMATTER', // --- delimiter
 
     // Interpolation
-    INTERP_START = 'INTERP_START',  // ${
-    INTERP_END = 'INTERP_END',     // }  (inside interpolation)
-    VAR_REF = 'VAR_REF',           // {varName} in node IDs
+    INTERP_START: 'INTERP_START',  // ${
+    INTERP_END: 'INTERP_END',     // }  (inside interpolation)
+    VAR_REF: 'VAR_REF',           // {varName} in node IDs
 
-    EOF = 'EOF',
-}
+    EOF: 'EOF',
+} as const;
+
+export type TokenType = typeof TokenType[keyof typeof TokenType];
 
 const KEYWORDS: Record<string, TokenType> = {
     'let': TokenType.LET,
@@ -372,11 +374,13 @@ function shouldBeNegativeNumber(tokens: Token[]): boolean {
     if (tokens.length === 0) return true;
     const last = tokens[tokens.length - 1];
     // After operators, opening brackets, assignment, or line start → negative number
-    return [
-        TokenType.ASSIGN, TokenType.PLUS, TokenType.MINUS, TokenType.STAR,
-        TokenType.SLASH, TokenType.PERCENT, TokenType.LPAREN, TokenType.COMMA,
-        TokenType.COLON, TokenType.NEWLINE, TokenType.INDENT,
-        TokenType.EQ, TokenType.NEQ, TokenType.LT, TokenType.GT,
-        TokenType.LTE, TokenType.GTE, TokenType.AND, TokenType.OR,
-    ].includes(last.type);
+    return (
+        [
+            TokenType.ASSIGN, TokenType.PLUS, TokenType.MINUS, TokenType.STAR,
+            TokenType.SLASH, TokenType.PERCENT, TokenType.LPAREN, TokenType.COMMA,
+            TokenType.COLON, TokenType.NEWLINE, TokenType.INDENT,
+            TokenType.EQ, TokenType.NEQ, TokenType.LT, TokenType.GT,
+            TokenType.LTE, TokenType.GTE, TokenType.AND, TokenType.OR,
+        ] as TokenType[]
+    ).includes(last.type);
 }

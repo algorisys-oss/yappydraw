@@ -49,7 +49,7 @@ export class Interpreter {
     private meta: { title?: string; description?: string } = {};
     private layoutConfig: Partial<DSLLayoutConfig> = {};
     private functions = new Map<string, FnDecl>();
-    private templateCounter = new Map<string, number>();
+    // templateCounter reserved for Phase 3: template auto-namespacing
     private currentPool: DSLPool | null = null;
     private errors: { line: number; column?: number; message: string }[] = [];
     private warnings: { line: number; column?: number; message: string }[] = [];
@@ -445,7 +445,7 @@ export class Interpreter {
             }
 
             default:
-                throw new RuntimeError(`Unknown expression type: ${(expr as any).type}.`, expr.loc);
+                throw new RuntimeError(`Unknown expression type: ${(expr as any).type}.`, (expr as any).loc);
         }
     }
 
@@ -489,14 +489,14 @@ export class Interpreter {
 
     // ─── Helpers ─────────────────────────────────────────────────
 
-    private evalExprToString(expr: Expression, loc: SourceLocation): string {
+    private evalExprToString(expr: Expression, _loc: SourceLocation): string {
         const val = this.evalExpr(expr);
         return val == null ? '' : String(val);
     }
 
     private evalInlineStyle(
         styleExprs: Record<string, Expression>,
-        loc: SourceLocation
+        _loc: SourceLocation
     ): { style: Record<string, any>; dimensions: { width?: number; height?: number }; properties: Record<string, any> } {
         const style: Record<string, any> = {};
         const dimensions: { width?: number; height?: number } = {};

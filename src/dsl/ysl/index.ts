@@ -7,7 +7,7 @@
 
 import { tokenize } from './lexer';
 import { Parser } from './parser';
-import { Interpreter, type InterpretResult } from './interpreter';
+import { Interpreter } from './interpreter';
 import type { ParseResult } from '../types';
 import { YSLError } from './errors';
 

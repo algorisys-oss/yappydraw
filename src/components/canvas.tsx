@@ -906,7 +906,7 @@ const Canvas: Component = () => {
         // Drag-and-drop for color/URL drops on canvas elements (image file drops handled globally in app.tsx)
         // Attach to parent wrapper div instead of canvas directly — canvas is a weak drop target on Linux/Wayland
         const dropHandler = (e: DragEvent) => handleDropHandler(e, canvasEventCtx);
-        const dropZone = canvasRef.parentElement!;
+        const dropZone = canvasRef!.parentElement!;
         dropZone.addEventListener('dragover', handleDragOver);
         dropZone.addEventListener('drop', dropHandler);
 

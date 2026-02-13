@@ -13,12 +13,11 @@ import type {
     LetDecl, ConstDecl, NodeDecl, EdgeDecl, PoolDecl, LaneDecl,
     ForLoop, IfStatement, FnDecl, FnCall, GroupBlock,
     TemplateDecl, UseTemplate, AnimateBlock, EventHandler, ApiCall,
-    StringLiteral, NumberLiteral, BoolLiteral, Identifier,
-    InterpolatedString,
+    Identifier,
 } from './ast';
 
 // Edge operators that the parser recognizes
-const EDGE_OPS = new Set([TokenType.ARROW, TokenType.LINE_OP, TokenType.BEZIER, TokenType.ELBOW]);
+const EDGE_OPS = new Set<TokenType>([TokenType.ARROW, TokenType.LINE_OP, TokenType.BEZIER, TokenType.ELBOW]);
 
 // ─── Parser Class ────────────────────────────────────────────────────
 
@@ -396,9 +395,6 @@ export class Parser {
         }
 
         // Look ahead to determine: node declaration, edge, or function call
-        // Save position for backtracking
-        const savedPos = this.pos;
-
         // Try to parse as identifier
         if (this.peekType() !== TokenType.IDENT) {
             throw new ParseError(
@@ -571,7 +567,7 @@ export class Parser {
 
     private parseComparison(): Expression {
         let left = this.parseAdditive();
-        while ([TokenType.LT, TokenType.GT, TokenType.LTE, TokenType.GTE].includes(this.peekType())) {
+        while (([TokenType.LT, TokenType.GT, TokenType.LTE, TokenType.GTE] as TokenType[]).includes(this.peekType())) {
             const loc = this.loc();
             const op = this.advance().value as '<' | '>' | '<=' | '>=';
             const right = this.parseAdditive();

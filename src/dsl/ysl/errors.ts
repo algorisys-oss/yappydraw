@@ -9,13 +9,18 @@ export interface SourceLocation {
 }
 
 export class YSLError extends Error {
+    loc: SourceLocation;
+    kind: 'lexer' | 'parser' | 'runtime';
+
     constructor(
         message: string,
-        public loc: SourceLocation,
-        public kind: 'lexer' | 'parser' | 'runtime' = 'runtime'
+        loc: SourceLocation,
+        kind: 'lexer' | 'parser' | 'runtime' = 'runtime'
     ) {
         super(`[YSL ${kind} error] Line ${loc.line}:${loc.column} — ${message}`);
         this.name = 'YSLError';
+        this.loc = loc;
+        this.kind = kind;
     }
 }
 
