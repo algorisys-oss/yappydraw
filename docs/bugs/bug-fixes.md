@@ -2,6 +2,30 @@
 
 ## 2026-02-13
 
+### 29. DSL/Mermaid diagrams not loading correctly in production (silent failures)
+
+**Files modified:** `src/dsl/index.ts`, `src/dsl/engine/dsl-engine.ts`, `src/dsl/parser/text-parser.ts`, `src/dsl/adapters/mermaid/state-parser.ts`, `src/components/dsl-import-dialog.tsx`
+
+**Observation:** After deploying to production, many DSL and Mermaid diagrams failed to load without any visible error messages. Diagrams that worked in development sometimes failed silently in production.
+
+**Root causes identified:**
+1. **Module side-effect registration**: MermaidAdapter was registered via a module-level side effect in `parser/index.ts`. Production builds with tree-shaking/code-splitting could skip this registration.
+2. **Global module state**: State diagram parser used module-level counters (`startCounter`, `endCounter`) that could cause issues with concurrent parses or HMR differences between dev/prod.
+3. **Silent edge skipping**: Edges referencing missing nodes were silently skipped without any warning.
+4. **No error handling in render engine**: `renderDiagram()` had no try-catch, so any exception would fail silently.
+5. **Default layout 'manual'**: Text parser defaulted to 'manual' layout which requires explicit x/y positions — nodes would stack at (0,0) without them.
+6. **Incomplete format detection**: UI format badge detection missed `erDiagram`, `pie`, and `mindmap` Mermaid types.
+
+**Resolution:**
+1. Added explicit adapter registration guard in `dsl/index.ts` that runs on module load, ensuring MermaidAdapter is always registered regardless of tree-shaking.
+2. Moved `startCounter`/`endCounter` inside `parseMermaidState()` function scope to avoid module-level state.
+3. Added `console.warn` when edges are skipped due to missing nodes, showing which node is missing.
+4. Wrapped entire `renderDiagram()` in try-catch with `console.error` logging.
+5. Changed default layout from 'manual' to 'tree-down' for automatic positioning.
+6. Updated format detection regex to include all Mermaid diagram types: `erDiagram|pie|mindmap`.
+
+---
+
 ### 27. ER parser attributes not recognized ("Unrecognized attribute" warnings)
 
 **Files modified:** `src/dsl/adapters/mermaid/er-parser.ts`
