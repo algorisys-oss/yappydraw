@@ -2,6 +2,52 @@
 
 ## 2026-02-13
 
+### 33. Image drag-and-drop from file manager unreliable on Linux/Wayland
+
+**Files modified:** `src/app.tsx`, `src/components/canvas.tsx`, `src/utils/tool-handlers/canvas-event-handlers.ts`
+
+**Observation:** Dragging images from Ubuntu file manager (Nautilus) to the canvas works intermittently. Sometimes the image appears, sometimes nothing happens. The drop event fires but `e.dataTransfer.files` is empty (`types: Array(0)`).
+
+**Root cause:** Multiple compounding issues on Linux (especially Wayland):
+1. **Nautilus/DataTransfer inconsistency**: Ubuntu's file manager (Nautilus) does not consistently populate the `Files` type in the DataTransfer. It may send `text/uri-list`, `text/plain`, or sometimes nothing at all.
+2. **Canvas is a weak drop target**: The HTML `<canvas>` element is less reliable as a drop target on Linux compared to `<div>` elements. The browser may not fully populate the DataTransfer when the drop target is a canvas.
+3. **Wayland DnD protocol bugs**: On Wayland sessions (`XDG_SESSION_TYPE=wayland`), cross-application drag-and-drop is notoriously unreliable. The browser sometimes receives an empty DataTransfer from the compositor.
+4. **Async handler clearing**: The original drop handler was `async`, which on some browser/OS combos causes the DataTransfer to be cleared before file data can be read.
+
+**Resolution (partial — Wayland bug is an OS-level issue):**
+1. Wrapped `<canvas>` in a `<div class="canvas-drop-zone">` and attached drag handlers to the wrapper div instead of the canvas directly — div is a stronger drop target on Linux.
+2. Made drop handlers non-async: all DataTransfer reading (`files`, `items`, `getData()`) is done synchronously in `extractDropData()`, then async processing happens separately.
+3. Added `e.dataTransfer.items` API fallback when `files` is empty (more reliable on some Linux setups).
+4. Added `text/uri-list` and `text/plain` URL fallback — fetches image URLs as blobs when file APIs fail.
+5. Added visible "Click to select image" fallback prompt when DataTransfer is completely empty but drag activity was detected.
+6. Always call `e.preventDefault()` on the drop event to prevent browser navigation.
+
+**Status:** Works reliably when the OS/browser delivers the DataTransfer data. The Wayland empty DataTransfer bug is an OS-level issue that cannot be fully resolved in JavaScript. Fallback prompt provides a workaround. Recommend testing with `echo $XDG_SESSION_TYPE` — if `wayland`, suggest user try X11/Xorg session for reliable DnD.
+
+---
+
+### 32. First Enter key press doesn't create newline in text editors
+
+**Files modified:** `src/components/text-editing-overlay.tsx`, `src/components/rich-text-editing-overlay.tsx`
+
+**Observation:** When editing text on canvas elements (both plain textarea and rich text contenteditable), the first Enter key press is swallowed — no newline is created. Subsequent Enter presses work correctly.
+
+**Root cause:** SolidJS event delegation combined with the app's global keyboard handler creates a complex event flow:
+1. The app registers a capture-phase `keydown` handler on `window` (for global hotkeys like Delete, Ctrl+Z, etc.).
+2. SolidJS delegates `onKeyDown` handlers to the `document` element (bubbling phase), not on the target element.
+3. The global capture-phase handler fires BEFORE the textarea/contenteditable can process the key. While it checks `isInputFocused()` and returns early for most keys, the Enter key was still being intercepted by the mindmap sibling-node creation code.
+4. Even after fixing the capture handler, SolidJS's delegated `onKeyDown` fires at the document level, which can conflict with native textarea behavior.
+
+**Resolution:** Replaced SolidJS JSX `onKeyDown` with native `addEventListener('keydown', ...)` in the `ref` callback for both text editors. The native handler:
+1. Always manually handles Enter — calls `e.preventDefault()` + `e.stopImmediatePropagation()` and manually inserts `\n` (textarea) or `document.execCommand('insertLineBreak')` (contenteditable).
+2. Stops immediate propagation for ALL keys to prevent global hotkeys from interfering.
+3. Handles Escape to commit text and switch to selection tool.
+4. Preserves table cell navigation (Tab/Enter for cell movement).
+
+This guarantees newlines work regardless of capture-phase interference, SolidJS delegation, or any other event handler in the chain.
+
+---
+
 ### 31. Google OAuth popup fails with Cross-Origin-Opener-Policy (COOP)
 
 **Files modified:** `src/storage/cloud/providers/google-drive-auth.ts`, `public/oauth-callback.html`

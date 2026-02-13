@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Linux Drag-and-Drop & SolidJS Event Handling (2026-02-13)
+
+- **Canvas is a weak drop target on Linux**: The `<canvas>` element is less reliable as a drop target than `<div>` on Linux, especially under Wayland. Always wrap canvas in a div and attach drag handlers to the wrapper div, not the canvas directly.
+- **Wayland DnD is fundamentally unreliable**: On Ubuntu Wayland sessions, the OS compositor sometimes delivers an empty `DataTransfer` to the browser during drop events. `types`, `files`, `items`, and `getData()` all return empty. This is an OS-level bug — no JavaScript workaround can recover the lost data. Provide fallback UI (file picker prompt) when this happens.
+- **Nautilus exports `text/uri-list` not always `Files`**: Ubuntu's file manager (Nautilus) may send `text/uri-list` with `file:///path/to/image.png` instead of populating the `Files` type. Always check both `e.dataTransfer.files` and `e.dataTransfer.getData('text/uri-list')` as fallbacks.
+- **Never use async drop handlers**: Declare drop event handlers as non-async functions. Extract ALL DataTransfer data (`files`, `items`, `getData()`) synchronously before any async operations. Some browsers aggressively clear the DataTransfer after the synchronous event handler returns — `async` handlers may lose data. Pattern: `extractDropData()` (sync) → `processExtractedDrop()` (async with already-captured data).
+- **`e.dataTransfer.items` as fallback for `files`**: The `DataTransferItemList` API (`items`) with `getAsFile()` can succeed when the `FileList` API (`files`) is empty on certain Linux setups. Always try both.
+- **SolidJS event delegation vs native handlers**: SolidJS delegates common events (`onClick`, `onKeyDown`, etc.) to the `document` element, not to the target. This means SolidJS `onKeyDown` fires in the document bubbling phase, AFTER window capture-phase handlers and AFTER native `addEventListener` handlers on the element. For keyboard handling that must take priority (like Enter in a textarea), use native `el.addEventListener('keydown', ...)` in the `ref` callback with `e.stopImmediatePropagation()` to prevent interference from global hotkeys.
+- **Always manually handle Enter in text editors**: Don't rely on the browser's default Enter behavior in textareas or contenteditables when there are capture-phase keyboard handlers in the app. Call `e.preventDefault()`, `e.stopImmediatePropagation()`, and manually insert `\n` or `document.execCommand('insertLineBreak')`. This is the only reliable approach when multiple event handlers compete for keyboard events.
+
 ## SVG Export — Canvas Fallback Strategy (2026-02-13)
 
 - **Dual rendering paths diverge over time**: The SVG export had a hand-coded rendering path that only covered basic shapes (rectangle, circle, line, arrow, text, freehand, image). The canvas pipeline used a shape registry with 80+ shape types. As new shapes were added to the registry, the SVG export silently fell further behind. Lesson: when two codepaths render the same content, either unify them or add a fallback bridge.
