@@ -26,6 +26,20 @@
 
 ---
 
+### 33. Rich text first newline lost on save
+
+**Files modified:** `src/utils/rich-text-utils.ts`
+
+**Observation:** When editing rich text (contenteditable), multiline text loses its first newline on save. The canvas renders "HelloWorld" instead of "Hello\nWorld" after committing.
+
+**Root cause:** The `htmlToSpans()` DOM parser only handled newlines AFTER `<div>`/`<p>` block elements (when `nextSibling` exists). It did NOT add a newline BEFORE a block element preceded by a non-block sibling (text node, `<span>`, etc.).
+
+Browsers (especially Chrome) can structure contenteditable DOM as `text<div>next line</div>` — wrapping subsequent lines in `<div>` blocks while leaving the first line as a bare text node. The visual line break before the `<div>` was not captured, so `htmlToSpans` produced `"textNext line"` instead of `"text\nNext line"`.
+
+**Resolution:** Added a pre-block newline check in `htmlToSpans`: before recursing into a `<div>`/`<p>`, check if `previousSibling` exists and is NOT another block element or `<br>` (which already emits its own `\n`). If so, push a `{text: '\n'}` span before the block's content. This ensures all DOM layouts — `text<div>`, `<div><div>`, `<span><div>`, `<br><div>` — produce correct newlines.
+
+---
+
 ### 32. First Enter key press doesn't create newline in text editors
 
 **Files modified:** `src/components/text-editing-overlay.tsx`, `src/components/rich-text-editing-overlay.tsx`
