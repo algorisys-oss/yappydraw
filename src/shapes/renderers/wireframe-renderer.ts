@@ -6,7 +6,7 @@ import type { IRenderer } from "../../rendering/IRenderer";
 
 export class WireframeRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, cx: number, cy: number): void {
-        const { renderer, ctx, element: el, isDarkMode } = context;
+        const { renderer, element: el, isDarkMode } = context;
         const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
         const backgroundColor = el.backgroundColor === 'transparent' ? undefined : RenderPipeline.adjustColor(el.backgroundColor, isDarkMode);
         const x = el.x, y = el.y, w = el.width, h = el.height;
@@ -59,7 +59,7 @@ export class WireframeRenderer extends ShapeRenderer {
                     renderer.save();
                     renderer.textAlign = 'left';
                     const leftX = x + 25;
-                    const metrics = measureContainerText(ctx, el, el.containerText, w - 30);
+                    const metrics = measureContainerText(renderer, el, el.containerText, w - 30);
                     const startY = y + (h - metrics.textHeight) / 2 + metrics.lineHeight / 2;
                     renderer.fillStyle = strokeColor;
                     metrics.lines.forEach((line, index) => {

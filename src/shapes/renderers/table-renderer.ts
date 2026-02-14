@@ -348,7 +348,7 @@ export class TableRenderer extends ShapeRenderer {
 
                 // Wrap text and render multiple lines
                 const maxTextWidth = cellBounds.w - padding * 2;
-                const lines = wrapText(renderer as unknown as CanvasRenderingContext2D, cellText, maxTextWidth);
+                const lines = wrapText(renderer, cellText, maxTextWidth);
                 const lineHeight = fontSize * 1.2;
                 const totalTextHeight = lines.length * lineHeight;
 
@@ -769,7 +769,7 @@ export class TableRenderer extends ShapeRenderer {
                 }
 
                 const maxTextWidth = cellBounds3.w - padding * 2;
-                const lines = wrapText(renderer as unknown as CanvasRenderingContext2D, cellText, maxTextWidth);
+                const lines = wrapText(renderer, cellText, maxTextWidth);
                 const lineHeight = fontSize * 1.2;
                 const totalTextHeight = lines.length * lineHeight;
                 const startY = cellBounds3.y + (cellBounds3.h - totalTextHeight) / 2 + lineHeight / 2;
@@ -997,7 +997,7 @@ export class TableRenderer extends ShapeRenderer {
             else if (align === 'right') { textX = cell.x + cell.w - padding; renderer.textAlign = 'right'; }
             else { textX = cell.x + cell.w / 2; renderer.textAlign = 'center'; }
             const maxTextWidth = cell.w - padding * 2;
-            const lines = wrapText(renderer as unknown as CanvasRenderingContext2D, cellText, maxTextWidth);
+            const lines = wrapText(renderer, cellText, maxTextWidth);
             const lineHeight = fontSize * 1.2;
             const totalTextHeight = lines.length * lineHeight;
             const startTY = (y - headerOffset) + (headerH - totalTextHeight) / 2 + lineHeight / 2;
@@ -1195,7 +1195,7 @@ export class TableRenderer extends ShapeRenderer {
             }
 
             const maxTextWidth = cb.w - padding * 2;
-            const lines = wrapText(renderer as unknown as CanvasRenderingContext2D, cellText, maxTextWidth);
+            const lines = wrapText(renderer, cellText, maxTextWidth);
             const lineHeight = fontSize * 1.2;
             const totalTextHeight = lines.length * lineHeight;
             const startTY = cb.y + (cb.h - totalTextHeight) / 2 + lineHeight / 2;
@@ -1314,7 +1314,7 @@ export class TableRenderer extends ShapeRenderer {
                 else { textX = cb.x + cb.w / 2; renderer.textAlign = 'center'; }
 
                 const maxTextWidth = cb.w - padding * 2;
-                const lines = wrapText(renderer as unknown as CanvasRenderingContext2D, cellText, maxTextWidth);
+                const lines = wrapText(renderer, cellText, maxTextWidth);
                 const lineHeight = fontSize * 1.2;
                 const totalTextHeight = lines.length * lineHeight;
                 const startTY = cb.y + (cb.h - totalTextHeight) / 2 + lineHeight / 2;
@@ -1549,7 +1549,7 @@ export class TableRenderer extends ShapeRenderer {
             }
 
             const maxTextWidth = cb.w - padding * 2;
-            const lines = wrapText(renderer as unknown as CanvasRenderingContext2D, cellText, maxTextWidth);
+            const lines = wrapText(renderer, cellText, maxTextWidth);
             const lineHeight = fontSize * 1.2;
             const totalTextHeight = lines.length * lineHeight;
             const startTY = cb.y + (cb.h - totalTextHeight) / 2 + lineHeight / 2;

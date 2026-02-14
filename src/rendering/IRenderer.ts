@@ -97,4 +97,6 @@ export interface IRenderer {
 
     // ── Images ──
     drawImage(image: any, dx: number, dy: number, dw?: number, dh?: number): void;
+    /** Draw with source cropping (9-arg Canvas drawImage). */
+    drawImageCropped(image: any, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void;
 }

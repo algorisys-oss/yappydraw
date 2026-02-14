@@ -295,7 +295,7 @@ export class RenderPipeline {
     }
 
     static renderText(context: RenderContext, cx: number, cy: number) {
-        const { renderer, ctx, element: el, isDarkMode } = context;
+        const { renderer, element: el, isDarkMode } = context;
         if (el.isEditing) return; // Don't render text if we're currently editing it
 
         // Rich text path — render per-span formatting
@@ -331,8 +331,7 @@ export class RenderPipeline {
             }
         }
 
-        // measureContainerText still uses raw ctx for text measurement
-        const metrics = measureContainerText(ctx, el, textStr, maxWidth);
+        const metrics = measureContainerText(renderer, el, textStr, maxWidth);
 
         renderer.font = getFontString(el);
 
@@ -412,7 +411,7 @@ export class RenderPipeline {
      * Render rich text (per-span formatting) inside a shape container.
      */
     static renderRichText(context: RenderContext, cx: number, cy: number) {
-        const { renderer, ctx, element: el, isDarkMode } = context;
+        const { renderer, element: el, isDarkMode } = context;
         const spans = el.richContainerText!;
 
         renderer.save();
@@ -439,8 +438,7 @@ export class RenderPipeline {
         }
 
         const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn' };
-        // layoutRichText still uses raw ctx for text measurement
-        const layout = layoutRichText(ctx, spans, maxWidth, defaults);
+        const layout = layoutRichText(renderer, spans, maxWidth, defaults);
 
         const textAlign = el.textAlign || 'center';
         const startY = cy - layout.totalHeight / 2 + startYOffset;

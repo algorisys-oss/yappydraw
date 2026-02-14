@@ -42,6 +42,7 @@ import { hitTestElement } from "../utils/hit-testing";
 import { renderCropOverlay, hitTestCropHandle, applyCropDrag, getCropHandleCursor, finalizeCropRect, type CropHandle } from "../utils/image-crop-utils";
 import { perfMonitor } from "../utils/performance-monitor";
 import { fitShapeToText, measureWrappedTextHeight } from "../utils/text-utils";
+import { CanvasRenderer } from "../rendering/CanvasRenderer";
 import { effectiveTime } from "../utils/animation/animation-engine";
 import RecordingOverlay from "./recording-overlay";
 import { setupRecording } from "../utils/recording-manager";
@@ -84,6 +85,7 @@ const Canvas: Component = () => {
         if (!canvasRef) return;
         const ctx = canvasRef.getContext("2d");
         if (!ctx) return;
+        const renderer = new CanvasRenderer(ctx);
 
         // We track font properties and text of selected elements
         store.elements.forEach(el => {
@@ -96,7 +98,7 @@ const Canvas: Component = () => {
                 el.fontStyle;
                 el.containerText;
 
-                const dims = fitShapeToText(ctx, el, el.containerText);
+                const dims = fitShapeToText(renderer, el, el.containerText);
                 if (Math.abs(dims.width - el.width) > 2 || Math.abs(dims.height - el.height) > 2) {
                     untrack(() => updateElement(el.id, {
                         width: dims.width,
@@ -815,11 +817,12 @@ const Canvas: Component = () => {
                 if (colEdge) {
                     // Auto-fit the column to the right of the edge (colIndex is the left column)
                     const targetCol = colEdge.colIndex;
-                    const ctx = canvasRef.getContext('2d');
-                    if (ctx && selEl.tableData) {
+                    const rawCtx = canvasRef.getContext('2d');
+                    if (rawCtx && selEl.tableData) {
+                        const renderer = new CanvasRenderer(rawCtx);
                         const fontSize = selEl.fontSize ?? 14;
                         const optimalWidth = measureColumnOptimalWidth(
-                            ctx,
+                            renderer,
                             selEl.tableData,
                             targetCol,
                             fontSize,

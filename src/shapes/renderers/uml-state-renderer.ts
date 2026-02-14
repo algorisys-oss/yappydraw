@@ -1,13 +1,13 @@
 import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
-import { getFontString, measureContainerText, getMeasurementContext } from "../../utils/text-utils";
+import { getFontString, measureContainerText } from "../../utils/text-utils";
 import type { DrawingElement } from "../../types";
 import type { IRenderer } from "../../rendering/IRenderer";
 
 export class UmlStateRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
-        const { renderer, ctx, element: el, isDarkMode } = context;
+        const { renderer, element: el, isDarkMode } = context;
         const radius = this.getRadius(el);
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
 
@@ -26,8 +26,7 @@ export class UmlStateRenderer extends ShapeRenderer {
         renderer.strokeStyle = options.stroke || '#000000';
         renderer.stroke();
 
-        // calculateLayout needs raw ctx for measureContainerText
-        const layout = this.calculateLayout(ctx, el);
+        const layout = this.calculateLayout(context.renderer, el);
         this.drawDivider(renderer, el, layout, options.stroke || '#000000', false);
         this.renderTexts(context, el, layout);
     }
@@ -45,9 +44,7 @@ export class UmlStateRenderer extends ShapeRenderer {
             rc.rectangle(el.x, el.y, el.width, el.height, options);
         }
 
-        // Layout
-        const ctx = getMeasurementContext();
-        const layout = this.calculateLayout(ctx, el);
+        const layout = this.calculateLayout(context.renderer, el);
 
         this.drawDivider(null, el, layout, options.stroke || '#000000', true, rc, options);
         this.renderTexts(context, el, layout);
@@ -72,12 +69,12 @@ export class UmlStateRenderer extends ShapeRenderer {
         return `M ${x + rX} ${y} L ${x + w - rX} ${y} Q ${x + w} ${y} ${x + w} ${y + rY} L ${x + w} ${y + h - rY} Q ${x + w} ${y + h} ${x + w - rX} ${y + h} L ${x + rX} ${y + h} Q ${x} ${y + h} ${x} ${y + h - rY} L ${x} ${y + rY} Q ${x} ${y} ${x + rX} ${y}`;
     }
 
-    private calculateLayout(ctx: CanvasRenderingContext2D, el: DrawingElement) {
+    private calculateLayout(renderer: IRenderer, el: DrawingElement) {
         const headerText = el.containerText || '';
         let headerHeight = Math.min(el.height, 35); // Default min header height
 
         if (headerText) {
-            const metrics = measureContainerText(ctx, el, headerText, el.width - 20);
+            const metrics = measureContainerText(renderer, el, headerText, el.width - 20);
             headerHeight = Math.max(headerHeight, metrics.textHeight + 15);
         }
 
@@ -102,11 +99,11 @@ export class UmlStateRenderer extends ShapeRenderer {
 
     private renderTexts(context: RenderContext, el: DrawingElement, layout: any) {
         if (el.isEditing) return;
-        const { renderer, ctx, isDarkMode } = context;
+        const { renderer, isDarkMode } = context;
 
         // Name (Header)
         if (el.containerText) {
-            this.renderSectionText(renderer, ctx, el, el.containerText,
+            this.renderSectionText(renderer, el, el.containerText,
                 el.x + el.width / 2,
                 el.y + layout.headerHeight / 2,
                 el.width - 20,
@@ -120,7 +117,7 @@ export class UmlStateRenderer extends ShapeRenderer {
         if (el.attributesText) {
             const yPos = el.y + layout.headerHeight + 5;
             const fontSize = (el.fontSize || 20) * 0.9;
-            this.renderSectionText(renderer, ctx, { ...el, fontSize }, el.attributesText,
+            this.renderSectionText(renderer, { ...el, fontSize }, el.attributesText,
                 el.x + 10,
                 yPos,
                 el.width - 20,
@@ -133,7 +130,6 @@ export class UmlStateRenderer extends ShapeRenderer {
 
     private renderSectionText(
         renderer: IRenderer,
-        ctx: CanvasRenderingContext2D,
         el: Partial<DrawingElement>,
         text: string,
         x: number,
@@ -152,8 +148,7 @@ export class UmlStateRenderer extends ShapeRenderer {
         renderer.textAlign = align;
         renderer.textBaseline = align === 'center' ? 'middle' : 'top';
 
-        // measureContainerText needs raw CanvasRenderingContext2D
-        const metrics = measureContainerText(ctx, el as DrawingElement, text, maxWidth);
+        const metrics = measureContainerText(renderer, el as DrawingElement, text, maxWidth);
 
         metrics.lines.forEach((line, i) => {
             const lineY = y + (i * metrics.lineHeight) - (align === 'center' ? (metrics.lines.length - 1) * metrics.lineHeight / 2 : 0);

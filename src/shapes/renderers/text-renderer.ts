@@ -46,7 +46,7 @@ export class TextRenderer extends ShapeRenderer {
 
         // Rich text path — render per-span formatting
         if (el.richText && el.richText.length > 0) {
-            this.renderRichTextElement(context.ctx, renderer, el, isDarkMode);
+            this.renderRichTextElement(renderer, el, isDarkMode);
             renderer.restore();
             return;
         }
@@ -64,7 +64,7 @@ export class TextRenderer extends ShapeRenderer {
             if (para === '') {
                 lines.push('');
             } else {
-                lines.push(...wrapText(context.ctx, para, availableWidth));
+                lines.push(...wrapText(context.renderer, para, availableWidth));
             }
         });
 
@@ -143,7 +143,6 @@ export class TextRenderer extends ShapeRenderer {
     }
 
     private renderRichTextElement(
-        ctx: CanvasRenderingContext2D,
         renderer: IRenderer,
         el: DrawingElement,
         isDarkMode: boolean
@@ -152,7 +151,7 @@ export class TextRenderer extends ShapeRenderer {
         const padding = 4;
         const availableWidth = Math.max(el.width - padding * 2, 20);
         const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' };
-        const layout = layoutRichText(ctx, spans, availableWidth, defaults);
+        const layout = layoutRichText(renderer, spans, availableWidth, defaults);
 
         const textAlign = el.textAlign || 'left';
         const verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);

@@ -110,7 +110,7 @@ export const renderElement = (
     if (shapeRenderer) {
         try {
             const renderer = new CanvasRenderer(ctx);
-            shapeRenderer.render({ rc, ctx, renderer, element: el, isDarkMode, layerOpacity });
+            shapeRenderer.render({ rc, renderer, element: el, isDarkMode, layerOpacity });
         } catch (err) {
             console.warn(`Render error for ${el.type} (${el.id}):`, err);
         }

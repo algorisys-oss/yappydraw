@@ -154,4 +154,8 @@ export class CanvasRenderer implements IRenderer {
             this.ctx.drawImage(image, dx, dy);
         }
     }
+
+    drawImageCropped(image: any, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number): void {
+        this.ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
 }

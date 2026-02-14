@@ -4,7 +4,6 @@ import type { IRenderer } from "../../rendering/IRenderer";
 
 export interface RenderContext {
     rc: RoughCanvas;
-    ctx: CanvasRenderingContext2D;
     renderer: IRenderer;
     element: DrawingElement;
     isDarkMode: boolean;

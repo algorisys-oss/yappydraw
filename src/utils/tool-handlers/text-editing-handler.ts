@@ -10,6 +10,7 @@ import { store, updateElement, deleteElements, isLayerVisible } from '../../stor
 import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition } from '../handle-detection';
 import { fitShapeToText, measureContainerText, measureWrappedTextHeight } from '../text-utils';
+import { CanvasRenderer } from '../../rendering/CanvasRenderer';
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestTableCell } from '../table-utils';
 import { spansToPlainText } from '../rich-text-utils';
 
@@ -108,7 +109,7 @@ export function commitText(ctx: TextEditingContext): void {
         if (el.autoResize && ctx.canvasRef && !isLine && prop === 'containerText') {
             const canvasCtx = ctx.canvasRef.getContext("2d");
             if (canvasCtx) {
-                const dims = fitShapeToText(canvasCtx, el, newText);
+                const dims = fitShapeToText(new CanvasRenderer(canvasCtx), el, newText);
                 updateElement(id, {
                     [prop]: newText,
                     width: dims.width,
@@ -156,7 +157,7 @@ export function commitRichText(ctx: TextEditingContext): void {
         if (el.autoResize && ctx.canvasRef) {
             const canvasCtx = ctx.canvasRef.getContext("2d");
             if (canvasCtx) {
-                const dims = fitShapeToText(canvasCtx, el, plainText);
+                const dims = fitShapeToText(new CanvasRenderer(canvasCtx), el, plainText);
                 updateElement(id, {
                     [richKey]: spans,
                     [textKey]: plainText,
@@ -276,15 +277,16 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                 if (el.type === 'umlClass') {
                     const clickYRelativeToShape = y - el.y;
                     const canvasCtx = ctx.canvasRef?.getContext("2d");
+                    const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
                     let headerHeight = 30;
-                    if (el.containerText && canvasCtx) {
-                        const metrics = measureContainerText(canvasCtx, el, el.containerText, el.width - 10);
+                    if (el.containerText && renderer) {
+                        const metrics = measureContainerText(renderer, el, el.containerText, el.width - 10);
                         headerHeight = Math.max(30, metrics.textHeight + 20);
                     }
 
                     let attrHeight = 20;
-                    if (el.attributesText && canvasCtx) {
-                        const metrics = measureContainerText(canvasCtx, { ...el, fontSize: (el.fontSize || 28) * 0.9 }, el.attributesText, el.width - 10);
+                    if (el.attributesText && renderer) {
+                        const metrics = measureContainerText(renderer, { ...el, fontSize: (el.fontSize || 28) * 0.9 }, el.attributesText, el.width - 10);
                         attrHeight = Math.max(20, metrics.textHeight + 10);
                     }
 
@@ -301,9 +303,10 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                 } else if (el.type === 'umlState') {
                     const clickYRelativeToShape = y - el.y;
                     const canvasCtx = ctx.canvasRef?.getContext("2d");
+                    const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
                     let headerHeight = 35;
-                    if (el.containerText && canvasCtx) {
-                        const metrics = measureContainerText(canvasCtx, el, el.containerText, el.width - 20);
+                    if (el.containerText && renderer) {
+                        const metrics = measureContainerText(renderer, el, el.containerText, el.width - 20);
                         headerHeight = Math.max(35, metrics.textHeight + 15);
                     }
                     if (clickYRelativeToShape < headerHeight) {

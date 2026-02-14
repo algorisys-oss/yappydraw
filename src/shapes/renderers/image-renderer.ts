@@ -20,8 +20,7 @@ export class ImageRenderer extends ShapeRenderer {
         if (img) {
             if (el.crop) {
                 // Draw cropped region: source rect → destination rect
-                // Use raw ctx for 9-arg drawImage (crop) which IRenderer doesn't support
-                context.ctx.drawImage(
+                renderer.drawImageCropped(
                     img,
                     el.crop.x, el.crop.y, el.crop.width, el.crop.height,
                     el.x, el.y, el.width, el.height

@@ -28,7 +28,7 @@ export class UIComponentRenderer extends ShapeRenderer {
         return {
             strokeColor,
             backgroundColor,
-            applyStroke: (_ctx) => RenderPipeline.applyStrokeStyle(renderer, el, isDarkMode),
+            applyStroke: (_renderer) => RenderPipeline.applyStrokeStyle(renderer, el, isDarkMode),
             buildRoughOptions: () => RenderPipeline.buildRenderOptions(el, isDarkMode),
             getRoundedRectPath: this.getRoundedRectPath,
             shadeColor: (color, percent) => RenderPipeline.shadeColor(color, percent),
@@ -50,7 +50,7 @@ export class UIComponentRenderer extends ShapeRenderer {
 
         const bounds = this.buildBounds(context.element);
         const helpers = this.buildHelpers(context);
-        def.renderArchitectural(context.ctx, context.element, bounds, helpers);
+        def.renderArchitectural(context.renderer, context.element, bounds, helpers);
 
         if (def.customTextRendering) return;
 
@@ -63,7 +63,7 @@ export class UIComponentRenderer extends ShapeRenderer {
 
         const bounds = this.buildBounds(context.element);
         const helpers = this.buildHelpers(context);
-        def.renderSketch(context.rc, context.element, bounds, helpers, context.ctx);
+        def.renderSketch(context.rc, context.element, bounds, helpers, context.renderer);
 
         if (def.customTextRendering) return;
         RenderPipeline.renderText(context, cx, cy);
@@ -75,6 +75,6 @@ export class UIComponentRenderer extends ShapeRenderer {
             renderer.rect(el.x, el.y, el.width, el.height);
             return;
         }
-        def.definePath(renderer as any, el);
+        def.definePath(renderer, el);
     }
 }
