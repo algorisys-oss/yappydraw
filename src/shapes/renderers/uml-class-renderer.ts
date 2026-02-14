@@ -3,26 +3,27 @@ import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
 import { getFontString, measureContainerText } from "../../utils/text-utils";
 import type { DrawingElement } from "../../types";
+import type { IRenderer } from "../../rendering/IRenderer";
 
 export class UmlClassRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
-        const { ctx, element: el, isDarkMode } = context;
+        const { renderer, ctx, element: el, isDarkMode } = context;
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
 
         // Draw main box
-        ctx.beginPath();
-        ctx.rect(el.x, el.y, el.width, el.height);
-        ctx.fillStyle = options.fill || 'transparent'; // Ensure background for text readability
+        renderer.beginPath();
+        renderer.rect(el.x, el.y, el.width, el.height);
+        renderer.fillStyle = options.fill || 'transparent'; // Ensure background for text readability
         if (options.fill && options.fill !== 'none') {
-            ctx.fill();
+            renderer.fill();
         }
-        RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-        ctx.stroke();
+        RenderPipeline.applyStrokeStyle(renderer, el, isDarkMode);
+        renderer.stroke();
 
-        // Calculate layout
+        // Calculate layout (needs raw ctx for measureContainerText)
         const layout = this.calculateLayout(ctx, el);
 
-        this.drawDividers(ctx, el, layout, options.stroke || '#000000', isDarkMode);
+        this.drawDividers(renderer, el, layout, options.stroke || '#000000', isDarkMode);
         this.renderTexts(context, el, layout);
     }
 
@@ -43,8 +44,8 @@ export class UmlClassRenderer extends ShapeRenderer {
         this.renderTexts(context, el, layout);
     }
 
-    protected definePath(ctx: CanvasRenderingContext2D, el: any): void {
-        ctx.rect(el.x, el.y, el.width, el.height);
+    protected definePath(renderer: IRenderer, el: any): void {
+        renderer.rect(el.x, el.y, el.width, el.height);
     }
 
     private calculateLayout(ctx: CanvasRenderingContext2D, el: DrawingElement) {
@@ -79,23 +80,23 @@ export class UmlClassRenderer extends ShapeRenderer {
         };
     }
 
-    private drawDividers(ctx: CanvasRenderingContext2D, el: DrawingElement, layout: any, stroke: string, isDarkMode: boolean) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1; // Thinner lines for dividers? Or same as border? Let's match border for consistency
+    private drawDividers(renderer: IRenderer, el: DrawingElement, layout: any, stroke: string, isDarkMode: boolean) {
+        renderer.strokeStyle = stroke;
+        renderer.lineWidth = 1; // Thinner lines for dividers? Or same as border? Let's match border for consistency
 
         // Header Divider
         const y1 = el.y + layout.headerHeight;
         if (y1 < el.y + el.height) {
-            RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-            ctx.stroke();
+            RenderPipeline.applyStrokeStyle(renderer, el, isDarkMode);
+            renderer.stroke();
         }
 
         // Attributes Divider (only if we have methods section or just generally for class)
         if (layout.hasAttributes && layout.hasMethods) {
             const y2 = y1 + layout.attrHeight;
             if (y2 < el.y + el.height) {
-                RenderPipeline.applyStrokeStyle(ctx, el, isDarkMode);
-                ctx.stroke();
+                RenderPipeline.applyStrokeStyle(renderer, el, isDarkMode);
+                renderer.stroke();
             }
         }
     }
@@ -118,13 +119,13 @@ export class UmlClassRenderer extends ShapeRenderer {
 
     private renderTexts(context: RenderContext, el: DrawingElement, layout: any) {
         if (el.isEditing) return;
-        const { ctx, isDarkMode } = context;
+        const { renderer, ctx, isDarkMode } = context;
 
         // 1. Header (Centered, bold usually)
         if (el.containerText) {
             // We can reuse RenderPipeline.renderText but we need to trick it into rendering at the top part
             // Actually it's easier to just call manual text rendering here to control position accurately
-            this.renderSectionText(ctx, el, el.containerText,
+            this.renderSectionText(renderer, ctx, el, el.containerText,
                 el.x + el.width / 2,
                 el.y + layout.headerHeight / 2,
                 el.width - 10,
@@ -139,7 +140,7 @@ export class UmlClassRenderer extends ShapeRenderer {
             const yPos = el.y + layout.headerHeight + 10; // Top padding of section
             // Use slightly smaller font?
             const fontSize = (el.fontSize || 20) * 0.9;
-            this.renderSectionText(ctx, { ...el, fontSize }, el.attributesText,
+            this.renderSectionText(renderer, ctx, { ...el, fontSize }, el.attributesText,
                 el.x + 10, // Left padding
                 yPos,
                 el.width - 20,
@@ -153,7 +154,7 @@ export class UmlClassRenderer extends ShapeRenderer {
         if (el.methodsText) {
             const yPos = el.y + layout.headerHeight + layout.attrHeight + 10;
             const fontSize = (el.fontSize || 20) * 0.9;
-            this.renderSectionText(ctx, { ...el, fontSize }, el.methodsText,
+            this.renderSectionText(renderer, ctx, { ...el, fontSize }, el.methodsText,
                 el.x + 10,
                 yPos,
                 el.width - 20,
@@ -165,6 +166,7 @@ export class UmlClassRenderer extends ShapeRenderer {
     }
 
     private renderSectionText(
+        renderer: IRenderer,
         ctx: CanvasRenderingContext2D,
         el: Partial<DrawingElement>,
         text: string,
@@ -177,20 +179,21 @@ export class UmlClassRenderer extends ShapeRenderer {
     ) {
         if (!text) return;
 
-        ctx.save();
-        ctx.font = getFontString({ ...el, fontWeight: isBold ? 'bold' : el.fontWeight });
+        renderer.save();
+        renderer.font = getFontString({ ...el, fontWeight: isBold ? 'bold' : el.fontWeight });
         const textColor = RenderPipeline.adjustColor(el.strokeColor || '#000', isDarkMode);
-        ctx.fillStyle = textColor;
-        ctx.textAlign = align;
-        ctx.textBaseline = align === 'center' ? 'middle' : 'top'; // Center for header, top for lists
+        renderer.fillStyle = textColor;
+        renderer.textAlign = align;
+        renderer.textBaseline = align === 'center' ? 'middle' : 'top'; // Center for header, top for lists
 
+        // measureContainerText needs raw CanvasRenderingContext2D
         const metrics = measureContainerText(ctx, el, text, maxWidth);
 
         metrics.lines.forEach((line, i) => {
             const lineY = y + (i * metrics.lineHeight) - (align === 'center' ? (metrics.lines.length - 1) * metrics.lineHeight / 2 : 0);
-            ctx.fillText(line, x, lineY);
+            renderer.fillText(line, x, lineY);
         });
 
-        ctx.restore();
+        renderer.restore();
     }
 }

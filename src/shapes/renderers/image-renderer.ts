@@ -1,5 +1,6 @@
 import { ShapeRenderer } from "../base/shape-renderer";
 import type { RenderContext } from "../base/types";
+import type { IRenderer } from "../../rendering/IRenderer";
 import { getImage } from "../../utils/image-cache";
 
 export class ImageRenderer extends ShapeRenderer {
@@ -12,34 +13,35 @@ export class ImageRenderer extends ShapeRenderer {
     }
 
     private renderCommon(context: RenderContext): void {
-        const { ctx, element: el } = context;
+        const { renderer, element: el } = context;
         if (!el.dataURL) return;
 
         const img = getImage(el.dataURL);
         if (img) {
             if (el.crop) {
                 // Draw cropped region: source rect → destination rect
-                ctx.drawImage(
+                // Use raw ctx for 9-arg drawImage (crop) which IRenderer doesn't support
+                context.ctx.drawImage(
                     img,
                     el.crop.x, el.crop.y, el.crop.width, el.crop.height,
                     el.x, el.y, el.width, el.height
                 );
             } else {
-                ctx.drawImage(img, el.x, el.y, el.width, el.height);
+                renderer.drawImage(img, el.x, el.y, el.width, el.height);
             }
         } else {
             // Placeholder while loading
-            ctx.save();
-            ctx.fillStyle = "#e5e5e5";
-            ctx.fillRect(el.x, el.y, el.width, el.height);
-            ctx.fillStyle = "#999";
-            ctx.font = "12px sans-serif";
-            ctx.fillText("Loading image...", el.x + 10, el.y + 20);
-            ctx.restore();
+            renderer.save();
+            renderer.fillStyle = "#e5e5e5";
+            renderer.fillRect(el.x, el.y, el.width, el.height);
+            renderer.fillStyle = "#999";
+            renderer.font = "12px sans-serif";
+            renderer.fillText("Loading image...", el.x + 10, el.y + 20);
+            renderer.restore();
         }
     }
 
-    protected definePath(ctx: CanvasRenderingContext2D, el: any): void {
-        ctx.rect(el.x, el.y, el.width, el.height);
+    protected definePath(renderer: IRenderer, el: any): void {
+        renderer.rect(el.x, el.y, el.width, el.height);
     }
 }
