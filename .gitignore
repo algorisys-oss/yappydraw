@@ -28,4 +28,4 @@ dist-ssr
 *.sw?
 
 # Rust
-renderers/raylib/target/
+renderers/raylib/rust/target/
