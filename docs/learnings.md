@@ -1418,6 +1418,35 @@ Adding a new shape category (like BPMN) requires touching ~12 files in a specifi
 ### RoughJS Cache Hash Must Include All Visual Properties
 The `computeElementHash` function in `rough-cache.ts` determines whether cached RoughJS drawables are reused. If a property affects visual rendering but isn't in the hash, changing that property won't invalidate the cache, causing stale renders. Always add new visual properties to the hash.
 
+## Raylib Renderer in Rust — Cross-Language Rendering (2026-02-14)
+
+### Rust Lifetime Separation for Raylib Draw Handles
+**Problem**: `RaylibRenderer<'d>` with `d: &'d mut RaylibDrawHandle<'d>` (same lifetime) causes the borrow to extend to struct drop, preventing any further use of the draw handle.
+**Solution**: Use three separate lifetimes: `RaylibRenderer<'d, 'h, 'r>` where `d: &'d mut RaylibDrawHandle<'h>` separates the reference lifetime from the handle's inner lifetime. This lets the renderer be dropped and the draw handle reused (e.g., for HUD overlay drawing).
+
+### raylib-rs API Differs from C Raylib
+- `draw_rectangle_rounded_lines` in raylib-rs v5.x takes 4 args (no separate line width), not 5 like C Raylib. Use manual path-based stroke for rounded rect outlines.
+- `measure_text_ex` is not a free function — it's `font.measure_text(text, font_size, spacing)` via the `RaylibFont` trait.
+- `rl.get_font_default()` returns `WeakFont`, not `Font`. All function signatures must use `&WeakFont`.
+
+### Bindgen stdarg.h Fix for Clang on Linux
+Clang's bundled include directory may not have `stdarg.h`, causing `raylib-sys` bindgen to fail. Fix: create `.cargo/config.toml` with `BINDGEN_EXTRA_CLANG_ARGS = "-I/usr/lib/gcc/x86_64-linux-gnu/13/include"` to point bindgen at GCC's headers. This makes the fix permanent across sessions.
+
+### Manual Transform Stack for Stateless Renderers
+Raylib has no `save()`/`restore()` state stack. Implement manually with `Vec<Transform2D>` where `Transform2D` is a 2D affine matrix (a, b, c, d, tx, ty). Each point is transformed via `transform_point()` before drawing. Push/pop the stack on save/restore. This approach works for any stateless rendering backend.
+
+### Bezier Curve Flattening via De Casteljau
+Raylib has no native filled bezier paths. Flatten cubic beziers to line segments using recursive De Casteljau subdivision: split the curve at the midpoint, check if the control points are close enough to the line between endpoints (flatness threshold), recurse if not flat enough. Typically produces 20-50 line segments per curve with a flatness of 0.5.
+
+### .yappy File Format is Gzipped JSON
+The `.yappy` format is gzip-compressed JSON (v4). Use `flate2::read::GzDecoder` in Rust. Fall back to plain JSON parsing if gzip decompression fails — older files or debug exports may be uncompressed.
+
+### serde flatten for Forward Compatibility
+Use `#[serde(flatten)] pub extra: HashMap<String, serde_json::Value>` on Rust structs to capture unknown JSON fields without failing deserialization. This lets the Rust renderer load .yappy files with newer properties it doesn't yet support, rather than erroring on unknown fields.
+
+### Folder Structure for Multi-Language Renderers
+Structure as `renderers/<backend>/<language>/` (e.g., `renderers/raylib/rust/`) to support future implementations in Zig, C#, etc. under the same backend folder. Each language subfolder is an independent project with its own build system.
+
 ### Shape Geometry Uses Local Coordinates (Center = 0,0)
 All geometry in `getShapeGeometry()` uses local coordinates where the center is at (0,0). Use `mw = w/2`, `mh = h/2`, `x = -mw`, `y = -mh`. Never reference `cx`/`cy` — those don't exist in this scope.
 
