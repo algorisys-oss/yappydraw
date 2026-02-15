@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Image Pixel Effects — Canvas ImageData API (2026-02-15)
+
+- **ImageData API for pixel manipulation**: The Canvas `getImageData()` and `putImageData()` APIs allow direct pixel-level manipulation, enabling effects that go beyond CSS filters. Each pixel is represented as RGBA values (4 bytes per pixel) in a flat Uint8ClampedArray.
+- **Temporary canvas for processing**: When applying pixel effects, create a temporary canvas to process the image independently. Draw the image to the temp canvas, extract ImageData, apply transformations, then draw the result back. This prevents contaminating the main canvas during processing.
+- **Mask-based composition**: Separate the pixel selection logic (mask generation) from the image composition. Generate a mask ImageData where the alpha channel determines pixel visibility (0-255), then compose it with the source image. This separation makes effects reusable and easier to debug.
+- **Seeded randomness for consistent animations**: For effects like "random-pixels" or "dissolve", use seeded random functions (e.g., `Math.sin(seed) * 10000`) instead of `Math.random()`. This ensures the same pixels appear in the same order each time, creating smooth, deterministic animations that can be scrubbed or looped.
+- **Performance considerations**: `getImageData()` and `putImageData()` are CPU-intensive. For large images (>1000x1000px), these operations can cause frame drops. During animation, the effect runs every frame, so optimize the mask generation algorithms and consider downsampling very large images.
+- **Integration with existing animation system**: Pixel effects integrate cleanly with the existing animation engine by animating a `pixelEffectProgress` property (0-1). The renderer checks this property each frame and applies the corresponding pixel mask. When animation completes, the property can be removed to resume normal rendering.
+- **Canvas-only limitation**: Pixel effects require `CanvasRenderingContext2D` and won't work with alternative renderers (like the Rust Raylib renderer). Add fallback logic to detect the renderer type and skip pixel effects when not using canvas.
+- **Effect parameters**: Different effects need different parameters (scan line height, block size, glitch intensity, wave count). Store these in a flexible `pixelEffectParams` object on the element, allowing each effect to access its specific configuration.
+- **Preset functions for UX**: While the low-level `animatePixelEffect()` provides full control, preset functions (like `pixelEffectPresets.glitch()`) improve developer experience by providing sensible defaults for common use cases. Each preset is just a wrapper that calls the core function with pre-tuned parameters.
+- **Reversible effects**: All effects support a `reverse` flag to animate from visible→hidden instead of hidden→visible. This is implemented by inverting the progress value (1 - progress) rather than duplicating effect logic.
+- **Algorithmic effect patterns**:
+  - Sequential effects use simple threshold comparisons (`x < threshold`)
+  - Wave effects use distance calculations and trigonometric functions for ripples
+  - Random effects use position-based seeds for deterministic randomness
+  - Glitch effects combine horizontal slicing with offset displacement
+  - Spiral effects combine polar coordinates (distance + angle) for spiral patterns
+
 ## Linux Drag-and-Drop & SolidJS Event Handling (2026-02-13)
 
 - **Canvas is a weak drop target on Linux**: The `<canvas>` element is less reliable as a drop target than `<div>` on Linux, especially under Wayland. Always wrap canvas in a div and attach drag handlers to the wrapper div, not the canvas directly.

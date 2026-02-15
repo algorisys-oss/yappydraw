@@ -817,6 +817,10 @@ export const properties: PropertyConfig[] = [
         defaultValue: 0
     },
 
+    // Note: Pixel effects are integrated into the Animation system
+    // Quick preview buttons appear when an image is selected
+    // Use Animation Panel to add persistent pixel effects with triggers (on-load, on-click, etc.)
+
     // Text Specific
     {
         key: 'fontSize',

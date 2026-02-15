@@ -221,6 +221,20 @@ export interface DrawingElement {
     filterSepia?: number;        // 0-100, default 0 (CSS sepia %)
     filterPreset?: string;       // Preset ID or 'custom'
 
+    // Image Pixel Effect Properties (animated reveal/transform)
+    pixelEffect?: 'sequential-ltr' | 'sequential-rtl' | 'sequential-ttb' | 'sequential-btt' |
+                  'random-pixels' | 'wave-center' | 'wave-corner' | 'scan-lines' |
+                  'block-reveal' | 'spiral' | 'glitch' | 'curtain-vertical' |
+                  'curtain-horizontal' | 'dissolve';
+    pixelEffectProgress?: number; // 0-1, current progress of pixel effect animation
+    pixelEffectDuration?: number; // Duration in ms for pixel effect animation
+    pixelEffectParams?: {         // Effect-specific parameters
+        lineHeight?: number;      // For scan-lines
+        blockSize?: number;       // For block-reveal
+        glitchIntensity?: number; // For glitch (0-1)
+        waveCount?: number;       // For wave effects
+    };
+
     // Meta
     groupIds?: string[];
     boundElements?: { id: string; type: 'arrow' | 'text' | 'organicBranch' }[] | null;
