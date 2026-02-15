@@ -108,7 +108,8 @@ const Canvas: Component = () => {
             }
 
             // Standalone text elements: recalculate width+height when font properties change
-            if (store.selection.includes(el.id) && el.type === 'text' && el.text) {
+            // Skip during manual resize to avoid overriding user's vertical resize
+            if (store.selection.includes(el.id) && el.type === 'text' && el.text && !pState.isDragging) {
                 // Track font properties to trigger reactive recalculation
                 const fontSize = el.fontSize || 20;
                 const fontFamily = el.fontFamily || 'sans-serif';
