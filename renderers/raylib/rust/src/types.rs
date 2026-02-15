@@ -1,5 +1,23 @@
 use serde::Deserialize;
 
+/// A span of rich text with per-span formatting.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct RichTextSpan {
+    pub text: String,
+    #[serde(default)]
+    pub bold: bool,
+    #[serde(default)]
+    pub italic: bool,
+    #[serde(default)]
+    pub underline: bool,
+    #[serde(default)]
+    pub strikethrough: bool,
+    pub color: Option<String>,
+    pub font_size: Option<f64>,
+    pub font_family: Option<String>,
+}
+
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct DrawingElement {
@@ -44,6 +62,17 @@ pub struct DrawingElement {
     pub text_color: Option<String>,
     pub font_weight: Option<serde_json::Value>,
     pub font_style: Option<serde_json::Value>,
+
+    // Rich text
+    pub rich_text: Option<Vec<RichTextSpan>>,
+    pub rich_container_text: Option<Vec<RichTextSpan>>,
+
+    // Text highlight
+    #[serde(default)]
+    pub text_highlight_enabled: bool,
+    pub text_highlight_color: Option<String>,
+    pub text_highlight_padding: Option<f64>,
+    pub text_highlight_radius: Option<f64>,
 
     // Linear elements (lines, arrows, connectors)
     pub points: Option<serde_json::Value>,

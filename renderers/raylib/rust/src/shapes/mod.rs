@@ -24,7 +24,7 @@ pub fn render_element(renderer: &mut RaylibRenderer, el: &DrawingElement, font: 
         "circle" => circle::render(renderer, el),
         "diamond" => diamond::render(renderer, el),
         "triangle" | "rightTriangle" => triangle::render(renderer, el),
-        "text" => text::render(renderer, el, font),
+        "text" | "richtext" => text::render(renderer, el, font),
         "line" | "arrow" => connector::render(renderer, el),
         "connector" | "bezier" | "polyline" | "elbow" => connector::render(renderer, el),
         "stickyNote" => sticky_note::render(renderer, el, font),

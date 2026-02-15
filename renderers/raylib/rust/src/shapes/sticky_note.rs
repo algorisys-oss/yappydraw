@@ -1,7 +1,7 @@
 use crate::color::parse_css_color;
 use crate::render_pipeline::*;
 use crate::renderer::RaylibRenderer;
-use crate::text as text_utils;
+use crate::shapes::rectangle;
 use crate::types::DrawingElement;
 use raylib::prelude::*;
 
@@ -28,28 +28,6 @@ pub fn render(renderer: &mut RaylibRenderer, el: &DrawingElement, font: &WeakFon
     apply_stroke_style(renderer, el);
     renderer.stroke_rect(x, y, w, h);
 
-    // Text
-    let text = el.container_text.as_deref().or(el.text.as_deref());
-    if let Some(text) = text {
-        if !text.is_empty() {
-            let font_size = get_font_size(el);
-            let text_color = get_text_color(el);
-            let line_height = font_size * 1.2;
-            let padding = 12.0;
-            let available_width = w - padding * 2.0;
-
-            let lines = text_utils::wrap_text(font, text, font_size, available_width);
-            let total_height = lines.len() as f32 * line_height;
-            let start_y = y + (h - total_height) * 0.5;
-
-            renderer.set_fill_color(text_color);
-            renderer.set_font_size(font_size);
-            renderer.set_text_align(crate::renderer::TextAlign::Center);
-
-            for (i, line) in lines.iter().enumerate() {
-                let ly = start_y + i as f32 * line_height;
-                renderer.fill_text(line, x + w * 0.5, ly);
-            }
-        }
-    }
+    // Container text (supports rich text via shared helper)
+    rectangle::render_container_text(renderer, el, font);
 }
