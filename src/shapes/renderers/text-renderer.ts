@@ -69,14 +69,15 @@ export class TextRenderer extends ShapeRenderer {
         });
 
         // Calculate vertical offset based on verticalAlign property
-        const totalTextHeight = lines.length * lineHeight;
+        // Use fontSize * lines for visual height (not lineHeight which includes spacing)
+        const totalTextHeight = lines.length * fontSize;
         const verticalAlign = el.verticalAlign || 'middle';
         let verticalPadding = 0;
 
         if (verticalAlign === 'middle') {
             verticalPadding = Math.max(0, (el.height - totalTextHeight) / 2);
         } else if (verticalAlign === 'bottom') {
-            verticalPadding = Math.max(0, el.height - totalTextHeight);
+            verticalPadding = Math.max(0, el.height - totalTextHeight - (lineHeight - fontSize));
         }
         // For 'top', verticalPadding remains 0
 
