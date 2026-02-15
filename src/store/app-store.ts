@@ -149,6 +149,7 @@ const initialState: AppState = {
             fontWeight: false,
             fontStyle: false,
             textAlign: 'center',
+            verticalAlign: 'middle',
             startArrowhead: null,
             endArrowhead: null,
             startArrowheadSize: 12,

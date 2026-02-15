@@ -68,15 +68,23 @@ export class TextRenderer extends ShapeRenderer {
             }
         });
 
-        // Calculate vertical offset for centering text within element height
+        // Calculate vertical offset based on verticalAlign property
         const totalTextHeight = lines.length * lineHeight;
-        const verticalPadding = Math.max(0, (el.height - totalTextHeight) / 2);
+        const verticalAlign = el.verticalAlign || 'middle';
+        let verticalPadding = 0;
+
+        if (verticalAlign === 'middle') {
+            verticalPadding = Math.max(0, (el.height - totalTextHeight) / 2);
+        } else if (verticalAlign === 'bottom') {
+            verticalPadding = Math.max(0, el.height - totalTextHeight);
+        }
+        // For 'top', verticalPadding remains 0
 
         const textColorRaw = el.textColor || el.strokeColor;
         const textColor = RenderPipeline.adjustColor(textColorRaw, isDarkMode);
 
         // Apply text alignment
-        const textAlign = el.textAlign || 'left';
+        const textAlign = el.textAlign || 'center';
         renderer.textAlign = textAlign;
         renderer.textBaseline = 'hanging';
 
@@ -153,8 +161,16 @@ export class TextRenderer extends ShapeRenderer {
         const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' };
         const layout = layoutRichText(renderer, spans, availableWidth, defaults);
 
-        const textAlign = el.textAlign || 'left';
-        const verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
+        const textAlign = el.textAlign || 'center';
+        const verticalAlign = el.verticalAlign || 'middle';
+        let verticalPadding = 0;
+
+        if (verticalAlign === 'middle') {
+            verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
+        } else if (verticalAlign === 'bottom') {
+            verticalPadding = Math.max(0, el.height - layout.totalHeight);
+        }
+        // For 'top', verticalPadding remains 0
 
         let lineY = el.y + verticalPadding;
         for (let lineIdx = 0; lineIdx < layout.lineCount; lineIdx++) {
