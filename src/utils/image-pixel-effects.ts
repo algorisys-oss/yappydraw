@@ -617,9 +617,15 @@ export function updateParticles(
     }
 }
 
+// Store particle state per element (avoids re-renders)
+const particleStateCache = new Map<string, {
+    particles: any[];
+    brightnessGrid: number[][];
+}>();
+
 /**
  * Render brightness flow effect directly to canvas
- * Returns updated particles and brightness grid for next frame
+ * Manages particles internally to avoid triggering re-renders
  */
 export function renderBrightnessFlow(
     ctx: CanvasRenderingContext2D,
@@ -631,36 +637,35 @@ export function renderBrightnessFlow(
         particleDetail?: number;
         particles?: any[];
         brightnessGrid?: number[][];
+        elementId?: string; // Used for caching
     }
-): { particles: any[]; brightnessGrid: number[][] } {
-    const particleCount = params.particleCount || 12000;
+): void {
+    const particleCount = params.particleCount || 5000; // Reduced from 12000 for performance
     const detail = params.particleDetail || 1;
+    const cacheKey = params.elementId || `${width}x${height}`;
 
-    // Initialize brightness grid if not exists
-    let brightnessGrid = params.brightnessGrid;
-    if (!brightnessGrid) {
-        brightnessGrid = initializeBrightnessGrid(imageData, detail);
-    }
-
-    // Initialize particles if not exists
-    let particles = params.particles;
-    if (!particles || particles.length === 0) {
-        particles = initializeParticles(width, particleCount);
+    // Get or create cached state
+    let state = particleStateCache.get(cacheKey);
+    if (!state) {
+        state = {
+            brightnessGrid: initializeBrightnessGrid(imageData, detail),
+            particles: initializeParticles(width, particleCount)
+        };
+        particleStateCache.set(cacheKey, state);
     }
 
     // Update particle positions
-    updateParticles(particles, brightnessGrid, width, height, detail);
+    updateParticles(state.particles, state.brightnessGrid, width, height, detail);
 
-    // Clear canvas with dark background and motion blur
-    ctx.globalAlpha = 0.05;
+    // Clear canvas with less aggressive motion blur for better visibility
+    ctx.globalAlpha = 0.15; // Increased from 0.05 for more persistent particles
     ctx.fillStyle = 'rgb(0, 0, 0)';
     ctx.fillRect(0, 0, width, height);
 
     // Draw particles with actual image colors (reveals the image)
-    ctx.globalAlpha = 0.3;
     const pixels = imageData.data;
 
-    for (const particle of particles) {
+    for (const particle of state.particles) {
         // Get pixel color from original image at particle position
         const px = Math.floor(particle.x);
         const py = Math.floor(particle.y);
@@ -671,8 +676,8 @@ export function renderBrightnessFlow(
             const g = pixels[idx + 1];
             const b = pixels[idx + 2];
 
-            // Use particle speed to control alpha (brighter areas = more visible)
-            ctx.globalAlpha = particle.speed * 0.4;
+            // Increased alpha for better visibility
+            ctx.globalAlpha = Math.max(0.5, particle.speed * 0.6);
             ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
             ctx.beginPath();
             ctx.arc(particle.x, particle.y, particle.size, 0, 2 * Math.PI);
@@ -682,6 +687,11 @@ export function renderBrightnessFlow(
 
     // Reset global alpha
     ctx.globalAlpha = 1.0;
+}
 
-    return { particles, brightnessGrid };
+/**
+ * Clear cached particle state for an element
+ */
+export function clearBrightnessFlowCache(elementId: string): void {
+    particleStateCache.delete(elementId);
 }

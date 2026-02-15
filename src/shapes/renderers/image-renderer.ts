@@ -3,7 +3,6 @@ import type { RenderContext } from "../base/types";
 import type { IRenderer } from "../../rendering/IRenderer";
 import { getImage } from "../../utils/image-cache";
 import { generatePixelMask, applyPixelMaskToImage, renderBrightnessFlow } from "../../utils/image-pixel-effects";
-import { updateElement } from "../../store/app-store";
 
 export class ImageRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
@@ -86,22 +85,14 @@ export class ImageRenderer extends ShapeRenderer {
 
             // Handle brightness-flow effect (continuous particle animation)
             if (el.pixelEffect === 'brightness-flow') {
-                const { particles, brightnessGrid } = renderBrightnessFlow(
+                // Render brightness flow (particles are managed internally, no state updates needed)
+                renderBrightnessFlow(
                     tempCtx,
                     imageData,
                     tempCanvas.width,
                     tempCanvas.height,
-                    el.pixelEffectParams || {}
+                    { ...el.pixelEffectParams, elementId: el.id }
                 );
-
-                // Update element params with new particle state
-                updateElement(el.id, {
-                    pixelEffectParams: {
-                        ...el.pixelEffectParams,
-                        particles,
-                        brightnessGrid
-                    }
-                }, false);
 
                 // Draw to main canvas
                 ctx.drawImage(tempCanvas, el.x, el.y);

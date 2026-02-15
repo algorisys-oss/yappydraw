@@ -4987,6 +4987,7 @@ export function dsPointerWalk(elementId: string, _duration: number = 2000, confi
 // IMAGE PIXEL EFFECT ANIMATIONS
 // ==============================================
 import { animatePixelEffect, startContinuousPixelEffect, stopContinuousPixelEffect } from './pixel-effect-animator';
+import { clearBrightnessFlowCache } from '../image-pixel-effects';
 
 /**
  * Pixel Reveal Left to Right
@@ -5199,4 +5200,5 @@ export function brightnessFlow(
  */
 export function stopBrightnessFlow(elementId: string): void {
     stopContinuousPixelEffect(elementId, true);
+    clearBrightnessFlowCache(elementId); // Clear particle cache to free memory
 }
