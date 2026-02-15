@@ -105,6 +105,14 @@ const shapeProperties: QuickPropertyDef[] = [
             { value: 'right', icon: 'alignRight', label: 'Right' },
         ]
     },
+    {
+        key: 'verticalAlign', controlType: 'icon-select', label: 'Vertical Align',
+        options: [
+            { value: 'top', icon: 'alignTop', label: 'Top' },
+            { value: 'middle', icon: 'alignMiddle', label: 'Middle' },
+            { value: 'bottom', icon: 'alignBottom', label: 'Bottom' },
+        ]
+    },
 ];
 
 /** Quick properties for connectors (line, arrow, bezier) */
@@ -167,6 +175,14 @@ const textProperties: QuickPropertyDef[] = [
             { value: 'left', icon: 'alignLeft', label: 'Left' },
             { value: 'center', icon: 'alignCenter', label: 'Center' },
             { value: 'right', icon: 'alignRight', label: 'Right' },
+        ]
+    },
+    {
+        key: 'verticalAlign', controlType: 'icon-select', label: 'Vertical Align',
+        options: [
+            { value: 'top', icon: 'alignTop', label: 'Top' },
+            { value: 'middle', icon: 'alignMiddle', label: 'Middle' },
+            { value: 'bottom', icon: 'alignBottom', label: 'Bottom' },
         ]
     },
 ];
