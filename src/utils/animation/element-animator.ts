@@ -5159,3 +5159,20 @@ export function pixelCurtainH(elementId: string, duration: number = 1500, config
         onComplete: config.onComplete
     });
 }
+
+/**
+ * Pixel Rain Effect (Matrix-style digital rain)
+ */
+export function pixelRain(elementId: string, duration: number = 2500, config: ElementAnimationConfig = {}): string {
+    return animatePixelEffect(elementId, {
+        effectType: 'pixel-rain',
+        duration,
+        easing: 'linear',
+        params: {
+            columnCount: 12,
+            columnWidth: 3,
+            trailLength: undefined // Use default (30% of height)
+        },
+        onComplete: config.onComplete
+    });
+}

@@ -225,7 +225,7 @@ export interface DrawingElement {
     pixelEffect?: 'sequential-ltr' | 'sequential-rtl' | 'sequential-ttb' | 'sequential-btt' |
                   'random-pixels' | 'wave-center' | 'wave-corner' | 'scan-lines' |
                   'block-reveal' | 'spiral' | 'glitch' | 'curtain-vertical' |
-                  'curtain-horizontal' | 'dissolve';
+                  'curtain-horizontal' | 'dissolve' | 'pixel-rain';
     pixelEffectProgress?: number; // 0-1, current progress of pixel effect animation
     pixelEffectDuration?: number; // Duration in ms for pixel effect animation
     pixelEffectParams?: {         // Effect-specific parameters
@@ -233,6 +233,9 @@ export interface DrawingElement {
         blockSize?: number;       // For block-reveal
         glitchIntensity?: number; // For glitch (0-1)
         waveCount?: number;       // For wave effects
+        columnCount?: number;     // For pixel-rain: number of columns
+        columnWidth?: number;     // For pixel-rain: width of each column
+        trailLength?: number;     // For pixel-rain: trail length
     };
 
     // Meta

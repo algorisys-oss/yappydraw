@@ -17,7 +17,8 @@ export type PixelEffectType =
     | 'glitch'            // Digital glitch assembly
     | 'curtain-vertical'  // Vertical curtain open from center
     | 'curtain-horizontal'// Horizontal curtain open from center
-    | 'dissolve';         // Random dissolve in/out
+    | 'dissolve'          // Random dissolve in/out
+    | 'pixel-rain';       // Matrix-style digital rain columns
 
 export interface PixelEffectConfig {
     type: PixelEffectType;
@@ -37,6 +38,12 @@ export interface PixelEffectConfig {
         glitchIntensity?: number;
         /** For wave: wave count */
         waveCount?: number;
+        /** For pixel-rain: number of rain columns */
+        columnCount?: number;
+        /** For pixel-rain: width of each column */
+        columnWidth?: number;
+        /** For pixel-rain: trail length (pixels revealed behind rain head) */
+        trailLength?: number;
     };
 }
 
@@ -102,6 +109,9 @@ export function generatePixelMask(
             break;
         case 'dissolve':
             applyDissolve(width, height, progress, setPixel);
+            break;
+        case 'pixel-rain':
+            applyPixelRain(width, height, progress, setPixel, params.columnCount, params.columnWidth, params.trailLength);
             break;
         default:
             // Fallback: instant full reveal
@@ -409,6 +419,68 @@ function applyDissolve(
                 // Smooth gradient in transition zone
                 const t = (threshold + delta - noise) / (2 * delta);
                 alpha = Math.floor(t * 255);
+            }
+
+            setPixel(x, y, alpha);
+        }
+    }
+}
+
+function applyPixelRain(
+    width: number,
+    height: number,
+    progress: number,
+    setPixel: (x: number, y: number, alpha: number) => void,
+    columnCount?: number,
+    columnWidth?: number,
+    trailLength?: number
+) {
+    // Matrix-style digital rain effect
+    const numColumns = columnCount || Math.max(8, Math.floor(width / 20));
+    const colWidth = columnWidth || Math.max(1, Math.floor(width / numColumns));
+    const trail = trailLength || Math.floor(height * 0.3);
+
+    // Generate deterministic column positions and speeds
+    const columns: Array<{ x: number; speed: number; offset: number }> = [];
+    for (let i = 0; i < numColumns; i++) {
+        const seed = i * 12345;
+        const x = Math.floor((seededRandom(seed) * (width - colWidth)));
+        const speed = 0.5 + seededRandom(seed + 1) * 1.5; // Vary speed
+        const offset = seededRandom(seed + 2); // Start offset for stagger
+        columns.push({ x, speed, offset });
+    }
+
+    // Current progress determines how far rain has fallen
+    const maxFall = height + trail;
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            let alpha = 0;
+
+            // Check each rain column
+            for (const col of columns) {
+                // Check if x is within this column
+                if (x >= col.x && x < col.x + colWidth) {
+                    // Calculate rain head position for this column
+                    const adjustedProgress = Math.max(0, (progress - col.offset * 0.3) / (1 - col.offset * 0.3));
+                    const rainHead = adjustedProgress * maxFall * col.speed;
+
+                    // Distance from current pixel to rain head
+                    const distanceFromHead = rainHead - y;
+
+                    if (distanceFromHead >= 0) {
+                        // Pixel has been passed by the rain
+                        if (distanceFromHead <= trail) {
+                            // Within trail - fade in effect
+                            const trailProgress = distanceFromHead / trail;
+                            alpha = Math.floor((1 - trailProgress) * 255);
+                        } else {
+                            // Beyond trail - fully visible
+                            alpha = 255;
+                        }
+                        break; // Column found, no need to check others
+                    }
+                }
             }
 
             setPixel(x, y, alpha);

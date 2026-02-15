@@ -126,7 +126,8 @@ export {
     pixelSpiral,
     pixelGlitch,
     pixelCurtainV,
-    pixelCurtainH
+    pixelCurtainH,
+    pixelRain
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';
