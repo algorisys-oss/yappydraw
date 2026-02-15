@@ -127,9 +127,7 @@ export {
     pixelGlitch,
     pixelCurtainV,
     pixelCurtainH,
-    pixelRain,
-    brightnessFlow,
-    stopBrightnessFlow
+    pixelRain
 } from './element-animator';
 
 export type { StaggerConfig } from './element-animator';

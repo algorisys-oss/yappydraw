@@ -60,7 +60,7 @@ const IMAGE_PIXEL_PRESETS = [
     'pixelScanLines', 'pixelBlockReveal',
     'pixelSpiral', 'pixelGlitch',
     'pixelCurtainV', 'pixelCurtainH',
-    'pixelRain', 'brightnessFlow'
+    'pixelRain'
 ];
 
 // Get applicable presets based on element type

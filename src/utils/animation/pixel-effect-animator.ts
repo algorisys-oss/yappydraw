@@ -116,44 +116,6 @@ export function stopPixelEffect(
 }
 
 /**
- * Start continuous pixel effect (for effects like brightness-flow)
- * These effects run continuously and don't need progress animation
- */
-export function startContinuousPixelEffect(
-    elementId: string,
-    effectType: DrawingElement['pixelEffect'],
-    params: DrawingElement['pixelEffectParams'] = {}
-): void {
-    if (!effectType) {
-        console.warn('No pixel effect type specified');
-        return;
-    }
-
-    console.log(`[PixelEffect] Starting continuous effect: ${effectType} on ${elementId}`);
-
-    // Set the effect - renderer will handle continuous animation
-    updateElement(elementId, {
-        pixelEffect: effectType,
-        pixelEffectParams: params
-    }, false);
-}
-
-/**
- * Stop continuous pixel effect
- */
-export function stopContinuousPixelEffect(
-    elementId: string,
-    reset: boolean = true
-): void {
-    if (reset) {
-        updateElement(elementId, {
-            pixelEffect: undefined,
-            pixelEffectParams: undefined
-        }, false);
-    }
-}
-
-/**
  * Quick preset animations for common effects
  */
 export const pixelEffectPresets = {
