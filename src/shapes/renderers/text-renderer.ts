@@ -69,10 +69,7 @@ export class TextRenderer extends ShapeRenderer {
         });
 
         // Calculate vertical offset based on verticalAlign property
-        // For accurate centering: only the last line uses fontSize, others use lineHeight
-        const totalTextHeight = lines.length > 0
-            ? (lines.length - 1) * lineHeight + fontSize
-            : 0;
+        const totalTextHeight = lines.length * lineHeight;
         const verticalAlign = el.verticalAlign || 'middle';
         let verticalPadding = 0;
 
