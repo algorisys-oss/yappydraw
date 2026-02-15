@@ -656,14 +656,28 @@ export function renderBrightnessFlow(
     ctx.fillStyle = 'rgb(0, 0, 0)';
     ctx.fillRect(0, 0, width, height);
 
-    // Draw particles
-    ctx.globalAlpha = 0.2;
+    // Draw particles with actual image colors (reveals the image)
+    ctx.globalAlpha = 0.3;
+    const pixels = imageData.data;
+
     for (const particle of particles) {
-        ctx.globalAlpha = particle.speed * 0.3;
-        ctx.beginPath();
-        ctx.fillStyle = 'white';
-        ctx.arc(particle.x, particle.y, particle.size, 0, 2 * Math.PI);
-        ctx.fill();
+        // Get pixel color from original image at particle position
+        const px = Math.floor(particle.x);
+        const py = Math.floor(particle.y);
+
+        if (px >= 0 && px < width && py >= 0 && py < height) {
+            const idx = (py * width + px) * 4;
+            const r = pixels[idx];
+            const g = pixels[idx + 1];
+            const b = pixels[idx + 2];
+
+            // Use particle speed to control alpha (brighter areas = more visible)
+            ctx.globalAlpha = particle.speed * 0.4;
+            ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+            ctx.beginPath();
+            ctx.arc(particle.x, particle.y, particle.size, 0, 2 * Math.PI);
+            ctx.fill();
+        }
     }
 
     // Reset global alpha
