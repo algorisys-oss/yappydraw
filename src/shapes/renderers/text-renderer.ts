@@ -45,7 +45,8 @@ export class TextRenderer extends ShapeRenderer {
         }
 
         // Rich text path — render per-span formatting
-        if (el.richText && el.richText.length > 0) {
+        // For richtext elements or elements with richText property
+        if ((el.type === 'richtext' && el.richText) || (el.richText && el.richText.length > 0)) {
             this.renderRichTextElement(renderer, el, isDarkMode);
             renderer.restore();
             return;
@@ -69,17 +70,23 @@ export class TextRenderer extends ShapeRenderer {
         });
 
         // Calculate vertical offset based on verticalAlign property
-        // Use fontSize * lines for visual height (not lineHeight which includes spacing)
-        const totalTextHeight = lines.length * fontSize;
+        // Total height = (N-1) * lineHeight + fontSize for the last line
+        // This matches the actual rendering which uses index * lineHeight
+        const totalTextHeight = lines.length > 0
+            ? (lines.length - 1) * lineHeight + fontSize
+            : 0;
         const verticalAlign = el.verticalAlign || 'middle';
         let verticalPadding = 0;
 
-        if (verticalAlign === 'middle') {
+        if (verticalAlign === 'top') {
+            // Add padding to keep text inside top boundary
+            verticalPadding = padding;
+        } else if (verticalAlign === 'middle') {
             verticalPadding = Math.max(0, (el.height - totalTextHeight) / 2);
         } else if (verticalAlign === 'bottom') {
-            verticalPadding = Math.max(0, el.height - totalTextHeight - (lineHeight - fontSize));
+            // Subtract padding to keep text inside bottom boundary
+            verticalPadding = Math.max(0, el.height - totalTextHeight - padding);
         }
-        // For 'top', verticalPadding remains 0
 
         const textColorRaw = el.textColor || el.strokeColor;
         const textColor = RenderPipeline.adjustColor(textColorRaw, isDarkMode);
@@ -166,12 +173,15 @@ export class TextRenderer extends ShapeRenderer {
         const verticalAlign = el.verticalAlign || 'middle';
         let verticalPadding = 0;
 
-        if (verticalAlign === 'middle') {
+        if (verticalAlign === 'top') {
+            // Add padding to keep text inside top boundary
+            verticalPadding = padding;
+        } else if (verticalAlign === 'middle') {
             verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
         } else if (verticalAlign === 'bottom') {
-            verticalPadding = Math.max(0, el.height - layout.totalHeight);
+            // Subtract padding to keep text inside bottom boundary
+            verticalPadding = Math.max(0, el.height - layout.totalHeight - padding);
         }
-        // For 'top', verticalPadding remains 0
 
         let lineY = el.y + verticalPadding;
         for (let lineIdx = 0; lineIdx < layout.lineCount; lineIdx++) {

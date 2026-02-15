@@ -972,8 +972,8 @@ function handleResize(
     const firstEl = store.elements.find(e => e.id === store.selection[0]);
     let isConstrained = e.shiftKey || (store.selection.length === 1 && firstEl?.constrained);
 
-    // Text elements don't use aspect ratio lock - they freely resize width and recalculate height
-    if (store.selection.length === 1 && firstEl?.type === 'text') {
+    // Text/richtext elements don't use aspect ratio lock - they freely resize width and recalculate height
+    if (store.selection.length === 1 && (firstEl?.type === 'text' || firstEl?.type === 'richtext')) {
         isConstrained = false;
     }
 
@@ -1276,7 +1276,7 @@ function applyResize(
             }
 
             const element = store.elements.find(e => e.id === selId);
-            if (element && element.type === 'text') {
+            if (element && (element.type === 'text' || element.type === 'richtext')) {
                 updates.fontSize = Math.max(8, (init.fontSize || 28) * scaleY);
             }
 
@@ -1291,11 +1291,11 @@ function applyResize(
             const scaleX = pState.initialElementWidth === 0 ? 1 : newWidth / pState.initialElementWidth;
             const scaleY = pState.initialElementHeight === 0 ? 1 : newHeight / pState.initialElementHeight;
 
-            // Text elements: keep font size constant
+            // Text/richtext elements: keep font size constant
             // - Horizontal resize (lm, rm): recalculate height based on wrapped text
             // - Vertical resize (tm, bm): allow free height adjustment
             // - Corner resize (tl, tr, bl, br): allow completely free resize (like Excalidraw)
-            if (singleEl.type === 'text' && singleEl.text) {
+            if ((singleEl.type === 'text' || singleEl.type === 'richtext') && singleEl.text) {
                 const fontSize = singleEl.fontSize || 28;
                 const isHorizontalOnly = pState.draggingHandle === 'lm' || pState.draggingHandle === 'rm';
 

@@ -885,7 +885,7 @@ export const properties: PropertyConfig[] = [
         label: 'Content',
         type: 'textarea',
         group: 'text',
-        applicableTo: ['text', 'codeBlock', 'dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'],
+        applicableTo: ['text', 'richtext', 'codeBlock', 'dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'],
         defaultValue: ''
     },
     {

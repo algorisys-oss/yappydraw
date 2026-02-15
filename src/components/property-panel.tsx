@@ -18,7 +18,6 @@ import { getImageFilterPreset } from "../config/image-filter-presets";
 import { getOpenBoxPreset } from "../config/openbox-presets";
 import { showToast } from "./toast";
 import { playSequence } from "../utils/animation/orchestrator";
-import { plainTextToSpans, spansToPlainText } from "../utils/rich-text-utils";
 import { AnimationPanel } from "./animation-panel";
 import { resizeTableData, defaultColWidths, defaultRowHeights, defaultTableData } from "../utils/table-utils";
 import {
@@ -1193,51 +1192,6 @@ const PropertyPanel: Component = () => {
                                                         return renderControl(prop);
                                                     }}
                                                 </For>
-                                                {/* Rich Text toggle for text elements */}
-                                                <Show when={group === 'text' && (() => {
-                                                    const target = activeTarget();
-                                                    if (!target) return false;
-                                                    if (target.type === 'element') {
-                                                        return target.data.type === 'text' || !!target.data.containerText || !!target.data.richContainerText;
-                                                    }
-                                                    return false;
-                                                })()}>
-                                                    <div class="control-row">
-                                                        <label>Rich Text</label>
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={(() => {
-                                                                const target = activeTarget();
-                                                                if (target?.type === 'element') {
-                                                                    const d = target.data;
-                                                                    return !!(d.richText?.length || d.richContainerText?.length);
-                                                                }
-                                                                return false;
-                                                            })()}
-                                                            onChange={(e) => {
-                                                                const target = activeTarget();
-                                                                if (target?.type !== 'element') return;
-                                                                const d = target.data;
-                                                                const id = d.id;
-                                                                if (e.currentTarget.checked) {
-                                                                    // Enable: convert plain text to single rich span
-                                                                    if (d.type === 'text') {
-                                                                        updateElement(id, { richText: plainTextToSpans(d.text || '') }, true);
-                                                                    } else {
-                                                                        updateElement(id, { richContainerText: plainTextToSpans(d.containerText || '') }, true);
-                                                                    }
-                                                                } else {
-                                                                    // Disable: convert back to plain text
-                                                                    if (d.type === 'text' && d.richText) {
-                                                                        updateElement(id, { text: spansToPlainText(d.richText), richText: undefined }, true);
-                                                                    } else if (d.richContainerText) {
-                                                                        updateElement(id, { containerText: spansToPlainText(d.richContainerText), richContainerText: undefined }, true);
-                                                                    }
-                                                                }
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </Show>
                                                 {/* Crop button for image elements in filter group */}
                                                 <Show when={group === 'filter' && (() => {
                                                     const target = activeTarget();

@@ -15,7 +15,9 @@ import {
     presentationOnDown, presentationOnMove, presentationOnUp,
     panOnDown, panOnMove, panOnUp,
     laserOnDown, laserOnMove, laserOnUp,
-    textOnDown, textOnMove, textOnUp, inkOnDown,
+    textOnDown, textOnMove, textOnUp,
+    richTextOnDown, richTextOnMove, richTextOnUp,
+    inkOnDown,
     eraserOnDown, eraserOnMove,
     connectorHandleOnUp,
     handleAutoScroll
@@ -552,7 +554,7 @@ const Canvas: Component = () => {
         draw, setCursor, setTableCellSelection
     };
     const pSignals: import("../utils/pointer-helpers").PointerSignals = {
-        editingId, setEditingId, setEditText,
+        editingId, setEditingId, setEditText, setRichTextSpans,
         selectionBox, setSelectionBox,
         lassoPoints, setLassoPoints,
         suggestedBinding, setSuggestedBinding,
@@ -647,6 +649,7 @@ const Canvas: Component = () => {
         }
 
         if (store.selectedTool === 'text') { textOnDown(x, y, pState, pSignals); return; }
+        if (store.selectedTool === 'richtext') { richTextOnDown(x, y, pState, pSignals); return; }
         if (store.selectedTool === 'laser') { laserOnDown(x, y, pState); return; }
         if (store.selectedTool === 'ink') { inkOnDown(x, y, pState); return; }
         if (store.selectedTool === 'eraser') { eraserOnDown(x, y, pState, pHelpers); return; }
@@ -694,6 +697,12 @@ const Canvas: Component = () => {
 
         if (store.selectedTool === 'text' && pState.isDrawing) {
             textOnMove(x, y, pState);
+            requestAnimationFrame(draw);
+            return;
+        }
+
+        if (store.selectedTool === 'richtext' && pState.isDrawing) {
+            richTextOnMove(x, y, pState);
             requestAnimationFrame(draw);
             return;
         }
@@ -758,6 +767,11 @@ const Canvas: Component = () => {
 
         if (store.selectedTool === 'text') {
             textOnUp(pState, pSignals);
+            return;
+        }
+
+        if (store.selectedTool === 'richtext') {
+            richTextOnUp(pState, pSignals);
             return;
         }
 
@@ -1007,7 +1021,14 @@ const Canvas: Component = () => {
 
             <ScrollBackButton canvasRef={canvasRef} />
             <RichTextEditingOverlay
-                editingId={() => expandedEditorOpen() ? null : (richTextSpans().length > 0 ? editingId() : null)}
+                editingId={() => {
+                    if (expandedEditorOpen()) return null;
+                    const id = editingId();
+                    if (!id) return null;
+                    const el = store.elements.find(e => e.id === id);
+                    // Show for richtext elements or when rich text spans are present
+                    return (el?.type === 'richtext' || richTextSpans().length > 0) ? id : null;
+                }}
                 setEditingId={setEditingId}
                 editingProperty={() => editingProperty() as 'text' | 'containerText'}
                 richTextSpans={richTextSpans}
@@ -1017,7 +1038,14 @@ const Canvas: Component = () => {
                 onExpand={() => setExpandedEditorOpen(true)}
             />
             <TextEditingOverlay
-                editingId={() => expandedEditorOpen() ? null : (richTextSpans().length > 0 ? null : editingId())}
+                editingId={() => {
+                    if (expandedEditorOpen()) return null;
+                    const id = editingId();
+                    if (!id) return null;
+                    const el = store.elements.find(e => e.id === id);
+                    // Only show for plain text elements (not richtext) when no rich spans
+                    return (el?.type !== 'richtext' && richTextSpans().length === 0) ? id : null;
+                }}
                 setEditingId={setEditingId}
                 editText={editText}
                 setEditText={setEditText}

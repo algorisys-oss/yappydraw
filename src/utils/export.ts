@@ -248,7 +248,7 @@ export const exportToSvg = (onlySelected: boolean) => {
             } else {
                 node = rc.line(el.x, el.y, endX, endY, options);
             }
-        } else if (el.type === 'text' && (el.text || (el.richText && el.richText.length > 0))) {
+        } else if ((el.type === 'text' || el.type === 'richtext') && (el.text || (el.richText && el.richText.length > 0))) {
             const textGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             const fontSize = el.fontSize || 20;
             const fontFamily = resolveFontFamily(el.fontFamily);

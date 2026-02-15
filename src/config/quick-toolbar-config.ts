@@ -49,7 +49,7 @@ const TOOL_TYPES: (ElementType | 'lasso' | 'crop')[] = ['eraser', 'pan', 'select
 export function getElementFamily(type: ElementType): ElementFamily | null {
     if (TOOL_TYPES.includes(type)) return null;
     if (CONNECTOR_TYPES.includes(type)) return 'connector';
-    if (type === 'text') return 'text';
+    if (type === 'text' || type === 'richtext') return 'text';
     if (DRAWING_TYPES.includes(type)) return 'drawing';
     if (type === 'image') return 'image';
     return 'shape';
