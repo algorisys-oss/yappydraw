@@ -41,7 +41,7 @@ import { showToast } from "./toast";
 import { hitTestElement } from "../utils/hit-testing";
 import { renderCropOverlay, hitTestCropHandle, applyCropDrag, getCropHandleCursor, finalizeCropRect, type CropHandle } from "../utils/image-crop-utils";
 import { perfMonitor } from "../utils/performance-monitor";
-import { fitShapeToText, measureWrappedTextHeight } from "../utils/text-utils";
+import { fitShapeToText } from "../utils/text-utils";
 import { CanvasRenderer } from "../rendering/CanvasRenderer";
 import { effectiveTime } from "../utils/animation/animation-engine";
 import RecordingOverlay from "./recording-overlay";
@@ -107,42 +107,9 @@ const Canvas: Component = () => {
                 }
             }
 
-            // Standalone text elements: recalculate width+height when font properties change
-            // Skip during manual resize to avoid overriding user's vertical resize
-            if (store.selection.includes(el.id) && el.type === 'text' && el.text && !pState.isDragging) {
-                // Track font properties to trigger reactive recalculation
-                const fontSize = el.fontSize || 20;
-                const fontFamily = el.fontFamily || 'sans-serif';
-                const fontWeight = el.fontWeight === 'bold' ? 'bold ' : '';
-                const fontStyle = el.fontStyle === 'italic' ? 'italic ' : '';
-                const padding = 4; // matches text-renderer.ts
-
-                // Use untrack to prevent width/height from being reactive dependencies
-                // This ensures auto-resize only runs when font properties change, not on manual resize
-                untrack(() => {
-                    ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`;
-
-                    // Ensure width fits the widest word at current font size
-                    const words = el.text!.split(/\s+/).filter((w: string) => w.length > 0);
-                    let maxWordWidth = 0;
-                    for (const word of words) {
-                        maxWordWidth = Math.max(maxWordWidth, ctx.measureText(word).width);
-                    }
-                    const minWidth = maxWordWidth + padding * 2 + 8;
-                    const newWidth = Math.max(el.width || 200, minWidth);
-
-                    const calculatedHeight = measureWrappedTextHeight(el.text!, newWidth, fontSize, fontFamily);
-                    const newHeight = Math.max(calculatedHeight, fontSize * 1.2);
-
-                    const updates: Record<string, number> = {};
-                    if (Math.abs(newWidth - el.width) > 2) updates.width = newWidth;
-                    if (Math.abs(newHeight - el.height) > 2) updates.height = newHeight;
-
-                    if (Object.keys(updates).length > 0) {
-                        updateElement(el.id, updates);
-                    }
-                });
-            }
+            // NOTE: Auto-resize for standalone text elements is disabled
+            // Text elements should have complete manual control like Excalidraw
+            // Auto-height adjustment happens only via left/right middle handles in selection-handler.ts
         });
     });
 
