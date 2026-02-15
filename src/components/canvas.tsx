@@ -117,27 +117,31 @@ const Canvas: Component = () => {
                 const fontStyle = el.fontStyle === 'italic' ? 'italic ' : '';
                 const padding = 4; // matches text-renderer.ts
 
-                ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`;
+                // Use untrack to prevent width/height from being reactive dependencies
+                // This ensures auto-resize only runs when font properties change, not on manual resize
+                untrack(() => {
+                    ctx.font = `${fontStyle}${fontWeight}${fontSize}px ${fontFamily}`;
 
-                // Ensure width fits the widest word at current font size
-                const words = el.text.split(/\s+/).filter((w: string) => w.length > 0);
-                let maxWordWidth = 0;
-                for (const word of words) {
-                    maxWordWidth = Math.max(maxWordWidth, ctx.measureText(word).width);
-                }
-                const minWidth = maxWordWidth + padding * 2 + 8;
-                const newWidth = Math.max(el.width || 200, minWidth);
+                    // Ensure width fits the widest word at current font size
+                    const words = el.text!.split(/\s+/).filter((w: string) => w.length > 0);
+                    let maxWordWidth = 0;
+                    for (const word of words) {
+                        maxWordWidth = Math.max(maxWordWidth, ctx.measureText(word).width);
+                    }
+                    const minWidth = maxWordWidth + padding * 2 + 8;
+                    const newWidth = Math.max(el.width || 200, minWidth);
 
-                const calculatedHeight = measureWrappedTextHeight(el.text, newWidth, fontSize, fontFamily);
-                const newHeight = Math.max(calculatedHeight, fontSize * 1.2);
+                    const calculatedHeight = measureWrappedTextHeight(el.text!, newWidth, fontSize, fontFamily);
+                    const newHeight = Math.max(calculatedHeight, fontSize * 1.2);
 
-                const updates: Record<string, number> = {};
-                if (Math.abs(newWidth - el.width) > 2) updates.width = newWidth;
-                if (Math.abs(newHeight - el.height) > 2) updates.height = newHeight;
+                    const updates: Record<string, number> = {};
+                    if (Math.abs(newWidth - el.width) > 2) updates.width = newWidth;
+                    if (Math.abs(newHeight - el.height) > 2) updates.height = newHeight;
 
-                if (Object.keys(updates).length > 0) {
-                    untrack(() => updateElement(el.id, updates));
-                }
+                    if (Object.keys(updates).length > 0) {
+                        updateElement(el.id, updates);
+                    }
+                });
             }
         });
     });
