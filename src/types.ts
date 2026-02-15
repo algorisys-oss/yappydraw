@@ -225,7 +225,7 @@ export interface DrawingElement {
     pixelEffect?: 'sequential-ltr' | 'sequential-rtl' | 'sequential-ttb' | 'sequential-btt' |
                   'random-pixels' | 'wave-center' | 'wave-corner' | 'scan-lines' |
                   'block-reveal' | 'spiral' | 'glitch' | 'curtain-vertical' |
-                  'curtain-horizontal' | 'dissolve' | 'pixel-rain';
+                  'curtain-horizontal' | 'dissolve' | 'pixel-rain' | 'brightness-flow';
     pixelEffectProgress?: number; // 0-1, current progress of pixel effect animation
     pixelEffectDuration?: number; // Duration in ms for pixel effect animation
     pixelEffectParams?: {         // Effect-specific parameters
@@ -236,6 +236,10 @@ export interface DrawingElement {
         columnCount?: number;     // For pixel-rain: number of columns
         columnWidth?: number;     // For pixel-rain: width of each column
         trailLength?: number;     // For pixel-rain: trail length
+        particleCount?: number;   // For brightness-flow: number of particles
+        particleDetail?: number;  // For brightness-flow: brightness grid detail (1-10)
+        particles?: any[];        // For brightness-flow: particle state array
+        brightnessGrid?: number[][]; // For brightness-flow: cached brightness grid
     };
 
     // Meta

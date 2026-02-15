@@ -4986,7 +4986,7 @@ export function dsPointerWalk(elementId: string, _duration: number = 2000, confi
 // ==============================================
 // IMAGE PIXEL EFFECT ANIMATIONS
 // ==============================================
-import { animatePixelEffect } from './pixel-effect-animator';
+import { animatePixelEffect, startContinuousPixelEffect, stopContinuousPixelEffect } from './pixel-effect-animator';
 
 /**
  * Pixel Reveal Left to Right
@@ -5175,4 +5175,28 @@ export function pixelRain(elementId: string, duration: number = 2500, config: El
         },
         onComplete: config.onComplete
     });
+}
+
+/**
+ * Brightness Flow Effect (Continuous particle flow based on image brightness)
+ * This effect runs continuously - call stopBrightnessFlow() to stop it
+ */
+export function brightnessFlow(
+    elementId: string,
+    particleCount: number = 12000,
+    particleDetail: number = 1
+): void {
+    startContinuousPixelEffect(elementId, 'brightness-flow', {
+        particleCount,
+        particleDetail,
+        particles: undefined,      // Will be initialized on first render
+        brightnessGrid: undefined  // Will be initialized on first render
+    });
+}
+
+/**
+ * Stop Brightness Flow Effect
+ */
+export function stopBrightnessFlow(elementId: string): void {
+    stopContinuousPixelEffect(elementId, true);
 }

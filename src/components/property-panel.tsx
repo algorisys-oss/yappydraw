@@ -23,7 +23,8 @@ import { AnimationPanel } from "./animation-panel";
 import { resizeTableData, defaultColWidths, defaultRowHeights, defaultTableData } from "../utils/table-utils";
 import {
     pixelRevealLTR, pixelDissolve, pixelWaveCenter, pixelScanLines,
-    pixelGlitch, pixelBlockReveal, pixelSpiral, pixelCurtainV, pixelRandomScatter, pixelRain
+    pixelGlitch, pixelBlockReveal, pixelSpiral, pixelCurtainV, pixelRandomScatter, pixelRain,
+    brightnessFlow
 } from "../utils/animation";
 
 const MindmapActions: Component<{ elementId: string }> = (props) => {
@@ -140,6 +141,7 @@ const ImagePixelEffectActions: Component<{ elementId: string }> = (props) => {
         { fn: () => { console.log('Calling pixelCurtainV'); pixelCurtainV(props.elementId, 1500); }, icon: '🎭', title: 'Curtain' },
         { fn: () => { console.log('Calling pixelRandomScatter'); pixelRandomScatter(props.elementId, 1800); }, icon: '🎲', title: 'Random' },
         { fn: () => { console.log('Calling pixelRain'); pixelRain(props.elementId, 2500); }, icon: '🌧️', title: 'Pixel Rain' },
+        { fn: () => { console.log('Calling brightnessFlow'); brightnessFlow(props.elementId); }, icon: '💧', title: 'Brightness Flow' },
     ];
 
     return (

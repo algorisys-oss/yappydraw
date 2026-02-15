@@ -2,7 +2,8 @@ import { ShapeRenderer } from "../base/shape-renderer";
 import type { RenderContext } from "../base/types";
 import type { IRenderer } from "../../rendering/IRenderer";
 import { getImage } from "../../utils/image-cache";
-import { generatePixelMask, applyPixelMaskToImage } from "../../utils/image-pixel-effects";
+import { generatePixelMask, applyPixelMaskToImage, renderBrightnessFlow } from "../../utils/image-pixel-effects";
+import { updateElement } from "../../store/app-store";
 
 export class ImageRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
@@ -20,7 +21,10 @@ export class ImageRenderer extends ShapeRenderer {
         const img = getImage(el.dataURL);
         if (img) {
             // Check if pixel effect is active
-            if (el.pixelEffect && el.pixelEffectProgress !== undefined) {
+            // brightness-flow doesn't use progress, it's continuous
+            if (el.pixelEffect === 'brightness-flow') {
+                this.renderWithPixelEffect(context, img);
+            } else if (el.pixelEffect && el.pixelEffectProgress !== undefined) {
                 this.renderWithPixelEffect(context, img);
             } else {
                 // Normal rendering without pixel effects
@@ -80,23 +84,46 @@ export class ImageRenderer extends ShapeRenderer {
             // Get image data
             const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
 
-            // Generate pixel mask based on effect type and progress
-            const maskData = generatePixelMask(
-                tempCanvas.width,
-                tempCanvas.height,
-                el.pixelEffectProgress ?? 0,
-                el.pixelEffect!,
-                el.pixelEffectParams
-            );
+            // Handle brightness-flow effect (continuous particle animation)
+            if (el.pixelEffect === 'brightness-flow') {
+                const { particles, brightnessGrid } = renderBrightnessFlow(
+                    tempCtx,
+                    imageData,
+                    tempCanvas.width,
+                    tempCanvas.height,
+                    el.pixelEffectParams || {}
+                );
 
-            // Apply mask to image
-            const maskedImage = applyPixelMaskToImage(imageData, maskData);
+                // Update element params with new particle state
+                updateElement(el.id, {
+                    pixelEffectParams: {
+                        ...el.pixelEffectParams,
+                        particles,
+                        brightnessGrid
+                    }
+                }, false);
 
-            // Put masked image back
-            tempCtx.putImageData(maskedImage, 0, 0);
+                // Draw to main canvas
+                ctx.drawImage(tempCanvas, el.x, el.y);
+            } else {
+                // Standard mask-based effects
+                const maskData = generatePixelMask(
+                    tempCanvas.width,
+                    tempCanvas.height,
+                    el.pixelEffectProgress ?? 0,
+                    el.pixelEffect!,
+                    el.pixelEffectParams
+                );
 
-            // Draw to main canvas
-            ctx.drawImage(tempCanvas, el.x, el.y);
+                // Apply mask to image
+                const maskedImage = applyPixelMaskToImage(imageData, maskData);
+
+                // Put masked image back
+                tempCtx.putImageData(maskedImage, 0, 0);
+
+                // Draw to main canvas
+                ctx.drawImage(tempCanvas, el.x, el.y);
+            }
 
         } catch (error) {
             console.error('Error applying pixel effect:', error);

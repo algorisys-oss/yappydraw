@@ -18,7 +18,8 @@ export type PixelEffectType =
     | 'curtain-vertical'  // Vertical curtain open from center
     | 'curtain-horizontal'// Horizontal curtain open from center
     | 'dissolve'          // Random dissolve in/out
-    | 'pixel-rain';       // Matrix-style digital rain columns
+    | 'pixel-rain'        // Matrix-style digital rain columns
+    | 'brightness-flow';  // Continuous particle flow based on image brightness
 
 export interface PixelEffectConfig {
     type: PixelEffectType;
@@ -44,6 +45,14 @@ export interface PixelEffectConfig {
         columnWidth?: number;
         /** For pixel-rain: trail length (pixels revealed behind rain head) */
         trailLength?: number;
+        /** For brightness-flow: number of particles */
+        particleCount?: number;
+        /** For brightness-flow: brightness grid detail (1-10, lower = more detail) */
+        particleDetail?: number;
+        /** For brightness-flow: particle state array (internal) */
+        particles?: any[];
+        /** For brightness-flow: cached brightness grid (internal) */
+        brightnessGrid?: number[][];
     };
 }
 
@@ -509,4 +518,156 @@ export function applyPixelMaskToImage(
     }
 
     return result;
+}
+
+/**
+ * Calculate brightness from RGB values
+ * Uses perceived brightness formula
+ */
+function calculateBrightness(r: number, g: number, b: number): number {
+    return Math.sqrt(
+        (r * r) * 0.299 +
+        (g * g) * 0.587 +
+        (b * b) * 0.114
+    ) / 100; // Normalize to 0-2.55 range
+}
+
+/**
+ * Initialize brightness grid from image data
+ * Returns 2D array of brightness values (0-2.55)
+ */
+export function initializeBrightnessGrid(
+    imageData: ImageData,
+    detail: number = 1
+): number[][] {
+    const width = imageData.width;
+    const height = imageData.height;
+    const pixels = imageData.data;
+    const grid: number[][] = [];
+
+    for (let y = 0; y < height; y += detail) {
+        const row: number[] = [];
+        for (let x = 0; x < width; x += detail) {
+            const idx = (y * width + x) * 4;
+            const r = pixels[idx];
+            const g = pixels[idx + 1];
+            const b = pixels[idx + 2];
+            const brightness = calculateBrightness(r, g, b);
+            row.push(brightness);
+        }
+        grid.push(row);
+    }
+
+    return grid;
+}
+
+/**
+ * Initialize particles for brightness flow effect
+ */
+export function initializeParticles(
+    width: number,
+    count: number = 12000
+): any[] {
+    const particles = [];
+
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x: Math.random() * width,
+            y: 0,
+            speed: 0,
+            velocity: Math.random() * 0.7,
+            size: Math.random() * 2 + 0.1
+        });
+    }
+
+    return particles;
+}
+
+/**
+ * Update particles based on brightness grid
+ */
+export function updateParticles(
+    particles: any[],
+    brightnessGrid: number[][],
+    width: number,
+    height: number,
+    detail: number
+): void {
+    for (const particle of particles) {
+        // Get brightness at current position
+        const gridX = Math.floor(particle.x / detail);
+        const gridY = Math.floor(particle.y / detail);
+
+        if (gridY >= 0 && gridY < brightnessGrid.length &&
+            gridX >= 0 && gridX < brightnessGrid[0].length) {
+            particle.speed = brightnessGrid[gridY][gridX];
+        } else {
+            particle.speed = 0;
+        }
+
+        // Calculate movement (brighter = slower)
+        const movement = (2.5 - particle.speed) + particle.velocity;
+        particle.y += movement;
+
+        // Reset particle when it reaches bottom
+        if (particle.y >= height) {
+            particle.y = 0;
+            particle.x = Math.random() * width;
+        }
+    }
+}
+
+/**
+ * Render brightness flow effect directly to canvas
+ * Returns updated particles and brightness grid for next frame
+ */
+export function renderBrightnessFlow(
+    ctx: CanvasRenderingContext2D,
+    imageData: ImageData,
+    width: number,
+    height: number,
+    params: {
+        particleCount?: number;
+        particleDetail?: number;
+        particles?: any[];
+        brightnessGrid?: number[][];
+    }
+): { particles: any[]; brightnessGrid: number[][] } {
+    const particleCount = params.particleCount || 12000;
+    const detail = params.particleDetail || 1;
+
+    // Initialize brightness grid if not exists
+    let brightnessGrid = params.brightnessGrid;
+    if (!brightnessGrid) {
+        brightnessGrid = initializeBrightnessGrid(imageData, detail);
+    }
+
+    // Initialize particles if not exists
+    let particles = params.particles;
+    if (!particles || particles.length === 0) {
+        particles = initializeParticles(width, particleCount);
+    }
+
+    // Update particle positions
+    updateParticles(particles, brightnessGrid, width, height, detail);
+
+    // Clear canvas with dark background and motion blur
+    ctx.globalAlpha = 0.05;
+    ctx.fillStyle = 'rgb(0, 0, 0)';
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw particles
+    ctx.globalAlpha = 0.2;
+    for (const particle of particles) {
+        ctx.globalAlpha = particle.speed * 0.3;
+        ctx.beginPath();
+        ctx.fillStyle = 'white';
+        ctx.arc(particle.x, particle.y, particle.size, 0, 2 * Math.PI);
+        ctx.fill();
+    }
+
+    // Reset global alpha
+    ctx.globalAlpha = 1.0;
+
+    return { particles, brightnessGrid };
 }
