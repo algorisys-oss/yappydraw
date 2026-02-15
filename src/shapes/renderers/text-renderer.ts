@@ -31,15 +31,8 @@ export class TextRenderer extends ShapeRenderer {
             renderer.fillRect(el.x, el.y, el.width, el.height);
         }
 
-        // If no text yet (during creation), show a placeholder border
+        // If no text yet, nothing to render
         if (!el.text && !(el.richText && el.richText.length > 0)) {
-            if (el.width > 0) {
-                renderer.strokeStyle = RenderPipeline.adjustColor(el.strokeColor || '#1e90ff', isDarkMode);
-                renderer.lineWidth = 1;
-                renderer.setLineDash([4, 4]);
-                renderer.strokeRect(el.x, el.y, el.width, el.height);
-                renderer.setLineDash([]);
-            }
             renderer.restore();
             return;
         }
@@ -217,6 +210,7 @@ export class TextRenderer extends ShapeRenderer {
                 if (span.underline) {
                     const fontSize = span.fontSize || defaults.fontSize;
                     renderer.beginPath();
+                    renderer.setLineDash([]);
                     renderer.strokeStyle = renderer.fillStyle as string;
                     renderer.lineWidth = Math.max(1, fontSize / 14);
                     renderer.moveTo(xOffset + seg.x, baselineY + fontSize * 0.35);
@@ -227,6 +221,7 @@ export class TextRenderer extends ShapeRenderer {
                 if (span.strikethrough) {
                     const fontSize = span.fontSize || defaults.fontSize;
                     renderer.beginPath();
+                    renderer.setLineDash([]);
                     renderer.strokeStyle = renderer.fillStyle as string;
                     renderer.lineWidth = Math.max(1, fontSize / 14);
                     renderer.moveTo(xOffset + seg.x, baselineY);

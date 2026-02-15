@@ -1,6 +1,6 @@
 import { type Component, createSignal, Show, For, createEffect, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
-import { store, setSelectedTool, setStore } from "../store/app-store";
+import { store, setSelectedTool, setStore, setToolLocked } from "../store/app-store";
 import type { ElementType } from "../types";
 import { Type, FileText, ChevronDown } from "lucide-solid";
 import "./pen-tool-group.css";
@@ -37,10 +37,30 @@ const TextToolGroup: Component = () => {
         return ['text', 'richtext'].includes(store.selectedTool);
     };
 
+    let clickTimeout: ReturnType<typeof setTimeout> | null = null;
+    let lastClickTime = 0;
+    let lastClickType: string | null = null;
+
     const handleSelectText = (textType: TextType) => {
-        setStore('selectedTextType', textType);
-        setSelectedTool(textType as ElementType);
-        setIsOpen(false);
+        const now = Date.now();
+        const isDouble = textType === lastClickType && now - lastClickTime < 400;
+        lastClickTime = now;
+        lastClickType = textType;
+        if (clickTimeout) clearTimeout(clickTimeout);
+        if (isDouble) {
+            clickTimeout = null;
+            setStore('selectedTextType', textType);
+            setSelectedTool(textType as ElementType);
+            setToolLocked(true);
+            setIsOpen(false);
+        } else {
+            clickTimeout = setTimeout(() => {
+                setStore('selectedTextType', textType);
+                setSelectedTool(textType as ElementType);
+                setIsOpen(false);
+                clickTimeout = null;
+            }, 300);
+        }
     };
 
     const handleRightClick = (e: MouseEvent) => {
@@ -70,7 +90,7 @@ const TextToolGroup: Component = () => {
         <div class="pen-tool-group">
             <button
                 ref={buttonRef}
-                class={`toolbar-btn ${isTextToolActive() ? 'active' : ''}`}
+                class={`toolbar-btn ${isTextToolActive() ? 'active' : ''} ${isTextToolActive() && store.toolLocked ? 'tool-locked' : ''}`}
                 on:click={toggleMenu}
                 onContextMenu={handleRightClick}
                 title={`${getCurrentTextTool().label} (Click for more)`}
@@ -95,7 +115,7 @@ const TextToolGroup: Component = () => {
                                 <button
                                     class={`dropdown-item ${store.selectedTextType === tool.type ? 'active' : ''}`}
                                     on:click={() => handleSelectText(tool.type)}
-                                    title={tool.label}
+                                    title={`${tool.label} (double-click to lock)`}
                                 >
                                     <tool.icon size={16} />
                                 </button>

@@ -567,3 +567,58 @@ Other presets (`fadeIn`, `slideIn`, `zoomIn`, `revolve`) worked because they use
 - Updated the main rendering loop to use `projectMasterPosition()` instead of blind `+= sX/sY`
 - Updated all 5 hit-test locations to apply the same projection, so master layer elements are selectable at their rendered position
 - Updated thumbnail rendering to project master layer elements correctly
+
+---
+
+## 2026-02-15
+
+### 34. Rich text formatting lost on blur/commit
+
+**Files modified:** `src/store/app-store.ts`
+
+**Observation:** When editing a rich text element with formatting (bold, italic, underline, strikethrough, color), the formatting displayed correctly in the contenteditable editor. However, as soon as the editor lost focus (blur), all formatting was stripped and only plain text rendered on the canvas.
+
+**Root cause:** The `updateElement()` function in `app-store.ts` had a guard intended for property panel edits:
+```typescript
+if ('text' in updates) {
+    const el = store.elements.find(e => e.id === id);
+    if (el?.type === 'richtext') {
+        updates = { ...updates, richText: undefined };
+    }
+}
+```
+When `commitRichText()` called `updateElement(id, { richText: spans, text: plainText, height })`, the updates object contained **both** `text` and `richText`. The guard saw `'text' in updates`, and since the element was type `'richtext'`, it overwrote `richText` with `undefined` — destroying the formatting spans that were being intentionally saved.
+
+**Resolution:** Added a check to skip the guard when `richText` is already being explicitly set in the same update:
+```typescript
+if ('text' in updates && !('richText' in updates)) {
+```
+This preserves the original intent (clear formatting when plain text is edited via property panel) while allowing `commitRichText()` to save both text and richText together.
+
+---
+
+### 35. Text tool resets to selection despite double-click lock
+
+**Files modified:** `src/components/text-editing-overlay.tsx`, `src/components/rich-text-editing-overlay.tsx`, `src/utils/tool-handlers/draw-handler.ts`
+
+**Observation:** After double-clicking to lock the text or rich text tool, typing in an element and clicking away (blur) would reset the tool to selection mode, breaking the tool-lock behavior.
+
+**Root cause:** Four locations unconditionally called `setSelectedTool('selection')` after text commit/blur/escape without checking `store.toolLocked`:
+1. `text-editing-overlay.tsx` blur handler
+2. `text-editing-overlay.tsx` Escape handler
+3. `rich-text-editing-overlay.tsx` blur handler
+4. `rich-text-editing-overlay.tsx` Escape handler
+
+Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EXEMPT` arrays in `draw-handler.ts`.
+
+**Resolution:** Added `!store.toolLocked` guard to all four reset locations. Added `'richtext'` to both `CONTINUOUS_TOOLS` and `CLICK_EXEMPT` arrays.
+
+---
+
+### 36. Text element displays unnecessary placeholder dashed border
+
+**Files modified:** `src/shapes/renderers/text-renderer.ts`
+
+**Observation:** Empty text elements rendered a double dashed border (green and blue), which was distracting for end users. The rich text element had this fixed previously, but the plain text element still showed it.
+
+**Resolution:** Removed the placeholder dashed border rendering code from the empty text check in `text-renderer.ts`. Now empty text elements simply render nothing (early return).

@@ -600,8 +600,8 @@ export const updateGlobalTickerState = () => {
 export const updateElement = (id: string, updates: Partial<DrawingElement>, recordHistory = false) => {
     if (recordHistory) pushToHistory();
 
-    // If updating text on a richtext element via property panel, clear richText formatting
-    if ('text' in updates) {
+    // If updating text on a richtext element via property panel (without richText), clear richText formatting
+    if ('text' in updates && !('richText' in updates)) {
         const el = store.elements.find(e => e.id === id);
         if (el?.type === 'richtext') {
             updates = { ...updates, richText: undefined };

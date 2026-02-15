@@ -21,6 +21,14 @@ This document captures key lessons learned during the development of Yappy, part
   - Glitch effects combine horizontal slicing with offset displacement
   - Spiral effects combine polar coordinates (distance + angle) for spiral patterns
 
+## Store Mutation Guards & Rich Text Pipeline (2026-02-15)
+
+- **Store mutation guards can silently destroy data**: The `updateElement()` function had a guard to clear `richText` when `text` was updated from the property panel. But `commitRichText()` sent both `text` and `richText` in the same update, triggering the guard and wiping formatting. Always scope guards with negative checks: `if ('text' in updates && !('richText' in updates))`.
+- **Tool-lock must be checked at all reset points**: When implementing double-click-to-lock for a tool, every `setSelectedTool('selection')` call in blur handlers, Escape handlers, and commit callbacks must check `!store.toolLocked`. Missing even one reset point breaks the entire feature.
+- **New tool types need CONTINUOUS_TOOLS registration**: When adding a new tool type like `'richtext'`, it must be added to `CONTINUOUS_TOOLS` (prevents auto-switch to selection after drawing) and `CLICK_EXEMPT` (prevents deletion of small elements created by click). Forgetting these arrays causes the tool to behave incorrectly.
+- **Rich text has a 4-step pipeline, each can lose data**: DOM (contenteditable) → `htmlToSpans()` → Store (`updateElement`) → Canvas renderer. When formatting "works while editing but breaks on canvas", trace the pipeline step by step. The bug is usually in the store mutation step, not the rendering step.
+- **Raylib Rust renderer must mirror JS renderer features**: When adding rich text support to the TypeScript renderer, the Rust Raylib renderer needs matching updates: new struct definitions, dispatcher entries, and rendering logic. Use the same layout algorithm approach (tokenize spans → word-wrap → position segments → render per-segment).
+
 ## Linux Drag-and-Drop & SolidJS Event Handling (2026-02-13)
 
 - **Canvas is a weak drop target on Linux**: The `<canvas>` element is less reliable as a drop target than `<div>` on Linux, especially under Wayland. Always wrap canvas in a div and attach drag handlers to the wrapper div, not the canvas directly.

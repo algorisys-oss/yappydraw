@@ -27,6 +27,10 @@ import "./toolbar.css";
 const navTools: { type: ToolType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'pan', icon: Hand, label: 'Pan Tool (H)' },
     { type: 'selection', icon: MousePointer2, label: 'Selection (V or 1)' },
+];
+
+// Lasso & Crop tools (rendered after connector/line toolgroup)
+const selectUtilTools: { type: ToolType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'lasso', icon: Lasso, label: 'Lasso Select (Shift+L)' },
     { type: 'crop', icon: Crop, label: 'Crop Image (Shift+C)' },
 ];
@@ -202,7 +206,7 @@ const Toolbar: Component = () => {
                 accept="image/*"
                 style={{ display: 'none' }}
             />
-            {/* Pan, Selection, Lasso */}
+            {/* Pan, Selection */}
             <For each={navTools}>
                 {(tool) => (
                     <button
@@ -221,6 +225,20 @@ const Toolbar: Component = () => {
 
             {/* Connector Tool Group (Arrow, Line, Bezier, Polyline) */}
             <ConnectorToolGroup />
+
+            {/* Lasso & Crop (after lines) */}
+            <For each={selectUtilTools}>
+                {(tool) => (
+                    <button
+                        class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
+                        onClick={() => handleToolClick(tool.type)}
+                        onContextMenu={handleRightClick}
+                        title={tool.label}
+                    >
+                        <tool.icon size={18} />
+                    </button>
+                )}
+            </For>
 
             {/* Shape Tool Group (Rectangle, Circle, Diamond, Triangle, Hexagon, etc.) */}
             <ShapeToolGroup />

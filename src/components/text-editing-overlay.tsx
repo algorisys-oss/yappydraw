@@ -40,8 +40,8 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
     const handleTextBlur = () => {
         if (props.editingId()) {
             props.onCommitText();
-            // After creating a new text element, switch back to selection
-            if (store.selectedTool === 'text') {
+            // After creating a new text element, switch back to selection (unless tool is locked)
+            if (store.selectedTool === 'text' && !store.toolLocked) {
                 setSelectedTool('selection');
             }
         }
@@ -219,7 +219,9 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                                         e.preventDefault();
                                         e.stopImmediatePropagation();
                                         props.onCommitText();
-                                        setSelectedTool('selection');
+                                        if (!store.toolLocked) {
+                                            setSelectedTool('selection');
+                                        }
                                         return;
                                     }
                                     // Table cell navigation

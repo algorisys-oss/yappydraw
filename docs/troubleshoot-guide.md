@@ -24,8 +24,9 @@
 14. [Browser DevTools from the CLI](#14-browser-devtools-from-the-cli)
 15. [Canvas & Rendering Debugging](#15-canvas--rendering-debugging)
 16. [Regex Patterns for Code Analysis](#16-regex-patterns-for-code-analysis)
-17. [Investigation Patterns (Thinking Framework)](#17-investigation-patterns)
-18. [Quick Reference Cheat Sheet](#18-quick-reference-cheat-sheet)
+17. [Reactive Store & Data Flow Debugging](#17-reactive-store--data-flow-debugging)
+18. [Investigation Patterns (Thinking Framework)](#18-investigation-patterns)
+19. [Quick Reference Cheat Sheet](#19-quick-reference-cheat-sheet)
 
 ---
 
@@ -1080,7 +1081,84 @@ grep -rn "[a-zA-Z]!" src/ --include="*.ts" | grep -v "!=\|!=" | head -20
 
 ---
 
-## 17. Investigation Patterns
+## 17. Reactive Store & Data Flow Debugging
+
+When a feature works in one UI layer (e.g., contenteditable editor) but breaks in another (e.g., canvas rendering), the bug is usually in the data pipeline between them.
+
+### Trace a data commit pipeline end-to-end
+```bash
+# 1. Find the commit handler (what saves data to the store)
+grep -rn "commitRichText\|commitText" src/ --include="*.ts" --include="*.tsx"
+
+# 2. Find the updateElement function (the store mutation)
+grep -rn "function updateElement\|const updateElement" src/store/
+
+# 3. Check for guards/interceptors that may modify the update
+grep -rn -A 10 "updateElement" src/store/app-store.ts | head -40
+
+# 4. Find the renderer that reads the data back
+grep -rn "el\.richText\|el\.text" src/shapes/renderers/text-renderer.ts
+```
+**Purpose**: When data is correct in the editor but wrong on canvas, the bug is in steps 2-3 (store mutation interceptors). In this project, `updateElement` had a guard that cleared `richText` when `text` was present in updates — even when `richText` was being intentionally set.
+
+### Debug SolidJS store mutations
+```bash
+# Find all places that call updateElement with specific fields
+grep -rn "updateElement.*richText\|updateElement.*text" src/
+
+# Find store interceptors (guards that transform updates)
+grep -rn "if.*'text' in updates\|if.*'richText' in updates" src/store/
+
+# Check for signal resets that may clear data
+grep -rn "setRichTextSpans\(\[\]\)" src/
+```
+**Purpose**: SolidJS stores can have mutation interceptors. A common bug pattern: a guard meant for one code path (property panel) accidentally triggers in another (commit handler).
+
+### Trace rich text formatting flow
+```bash
+# 1. HTML → Spans: Check the parser extracts formatting
+grep -rn "htmlToSpans\|walk.*inherited" src/utils/rich-text-utils.ts
+
+# 2. Spans → Store: Check the commit saves spans
+grep -rn "richText: spans\|richText:" src/utils/tool-handlers/text-editing-handler.ts
+
+# 3. Store → Renderer: Check the renderer reads spans
+grep -rn "el\.richText\|span\.underline\|span\.bold\|span\.italic\|span\.strikethrough" src/shapes/renderers/
+
+# 4. Layout engine: Check segments preserve span references
+grep -rn "span:.*token\.span\|seg\.span" src/utils/rich-text-utils.ts
+```
+**Purpose**: Rich text has a 4-step pipeline: DOM → Spans → Store → Canvas. Each step can lose formatting. Trace through each step to find where data drops.
+
+### Debug "works in editor, broken on canvas" issues
+```bash
+# Check if the rendering condition matches the element type
+grep -rn "el\.type === 'richtext'\|el\.type === 'text'" src/shapes/renderers/text-renderer.ts
+
+# Check if the editor overlay is shown for the right element types
+grep -rn "el?.type === 'richtext'\|richTextSpans" src/components/canvas.tsx | head -10
+
+# Check if blur/commit handlers are called correctly
+grep -rn "handleBlur\|handleCommit\|onCommitRichText" src/components/rich-text-editing-overlay.tsx
+```
+**Purpose**: The overlay (contenteditable) and the canvas renderer may have different conditions for when rich text is active. Mismatches cause "works while editing, broken after blur."
+
+### Find tool-lock and tool-reset issues
+```bash
+# Find all places that reset the selected tool to 'selection'
+grep -rn "setSelectedTool.*selection\|setSelectedTool('selection')" src/
+
+# Check which tools are in the CONTINUOUS_TOOLS list
+grep -rn "CONTINUOUS_TOOLS" src/utils/tool-handlers/
+
+# Check for toolLocked guards
+grep -rn "store\.toolLocked\|toolLocked" src/
+```
+**Purpose**: When a tool resets unexpectedly after an action, search for all `setSelectedTool('selection')` calls. Each should check `!store.toolLocked` before resetting.
+
+---
+
+## 18. Investigation Patterns (Thinking Framework)
 
 ### The Thinking Framework
 
@@ -1163,7 +1241,7 @@ When approaching any codebase investigation, follow this systematic pattern:
 
 ---
 
-## 18. Quick Reference Cheat Sheet
+## 19. Quick Reference Cheat Sheet
 
 ### Shell Operators
 | Operator | Meaning |

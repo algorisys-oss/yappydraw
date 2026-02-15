@@ -80,7 +80,7 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         if (related?.closest('.rt-toolbar')) return;
         if (related?.closest('.rt-color-popover')) return;
         handleCommit();
-        if (store.selectedTool === 'text' || store.selectedTool === 'richtext') {
+        if ((store.selectedTool === 'text' || store.selectedTool === 'richtext') && !store.toolLocked) {
             setSelectedTool('selection');
         }
     };
@@ -221,7 +221,9 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                         e.preventDefault();
                                         e.stopImmediatePropagation();
                                         handleCommit();
-                                        setSelectedTool('selection');
+                                        if (!store.toolLocked) {
+                                            setSelectedTool('selection');
+                                        }
                                         return;
                                     }
                                     // Always manually handle Enter — don't rely on browser default
