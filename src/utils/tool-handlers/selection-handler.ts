@@ -1293,24 +1293,18 @@ function applyResize(
 
             // Text elements: keep font size constant
             // - Horizontal resize (lm, rm): recalculate height based on wrapped text
-            // - Vertical resize (tm, bm): allow free height adjustment (padding)
-            // - Corner resize (tl, tr, bl, br): allow free resize of both dimensions
+            // - Vertical resize (tm, bm): allow free height adjustment
+            // - Corner resize (tl, tr, bl, br): allow completely free resize (like Excalidraw)
             if (singleEl.type === 'text' && singleEl.text) {
                 const fontSize = singleEl.fontSize || 28;
                 const isHorizontalOnly = pState.draggingHandle === 'lm' || pState.draggingHandle === 'rm';
-                const isCorner = ['tl', 'tr', 'bl', 'br'].includes(pState.draggingHandle!);
 
                 if (isHorizontalOnly) {
                     // Horizontal resize: recalculate height based on wrapped text
                     const calculatedHeight = measureWrappedTextHeight(singleEl.text, newWidth, fontSize, singleEl.fontFamily);
                     updates.height = Math.max(calculatedHeight, fontSize * 1.2);
-                } else if (isCorner) {
-                    // Corner resize: allow free resize, but ensure minimum dimensions
-                    const minHeight = measureWrappedTextHeight(singleEl.text, newWidth, fontSize, singleEl.fontFamily);
-                    updates.height = Math.max(newHeight, minHeight);
-                    updates.width = Math.max(newWidth, 20);
                 }
-                // Vertical resize (tm, bm): height is already set by newHeight, no changes needed
+                // For all other handles (corners and vertical), allow free resize
                 // Don't scale font size - keep it constant
             }
 
