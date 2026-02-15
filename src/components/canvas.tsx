@@ -339,7 +339,7 @@ const Canvas: Component = () => {
             e.angle; e.opacity; e.flipX; e.flipY;
             e.strokeColor; e.backgroundColor; e.lidColor; e.fillStyle; e.strokeWidth; e.strokeStyle;
             e.roughness; e.roundness;
-            e.text; e.fontSize; e.fontFamily; e.textAlign;
+            e.text; e.fontSize; e.fontFamily; e.textAlign; e.verticalAlign;
             e.fontWeight; e.fontStyle;
             e.textColor; e.textHighlightEnabled; e.textHighlightColor; e.textHighlightPadding; e.textHighlightRadius;
             e.startArrowhead; e.endArrowhead;
