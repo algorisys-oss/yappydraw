@@ -84,8 +84,8 @@ interface ElementOptions {
     seed?: number;
     layerId?: string;
     curveType?: 'straight' | 'bezier' | 'elbow';
-    startBinding?: { elementId: string; focus: number; gap: number; position?: string } | null;
-    endBinding?: { elementId: string; focus: number; gap: number; position?: string } | null;
+    startBinding?: { elementId: string; focus: number; gap: number; position?: string; anchorFractionX?: number; anchorFractionY?: number } | null;
+    endBinding?: { elementId: string; focus: number; gap: number; position?: string; anchorFractionX?: number; anchorFractionY?: number } | null;
 
     // New Attributes
     text?: string;
