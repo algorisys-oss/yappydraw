@@ -1,6 +1,44 @@
 # Bug Fixes Log
 
-## 2026-02-13
+## 2026-02-17
+
+### 48. Puzzle piece shape invisible in architectural mode when dragged left/right
+
+**Files modified:** `src/shapes/renderers/connection-rel-renderer.ts`
+
+**Observation:** The puzzle piece shape renders correctly in sketch mode and can be resized by dragging in any direction. In architectural mode, dragging the shape edges left or upward (creating negative width/height) causes the shape to become invisible.
+
+**Root cause:** The `renderArchitectural` method used raw `el.width` and `el.height` directly for coordinate calculations and `arc()` radius parameters. When the user drags a handle to the left of the origin, `el.width` becomes negative. The Canvas 2D `arc()` API silently rejects negative radius values (e.g., `w * 0.15` = negative), causing the entire path to not render. All coordinate calculations (`x + w * 0.35`, etc.) also invert, producing a degenerate path.
+
+**Resolution:** Normalized dimensions at the top of `renderArchitectural`: `w = Math.abs(el.width)`, `h = Math.abs(el.height)`, with `x`/`y` adjusted to the correct top-left corner when dimensions are negative. This fixes all 8 shapes in the connection-rel renderer (puzzlePiece, chainLink, bridge, magnet, scale, seedling, tree, mountain).
+
+---
+
+### 47. Arrow connections fail for BPMN/UML shapes — binding resolution returns null
+
+**Files modified:** `src/utils/geometry.ts`, `src/api.ts`
+
+**Observation:** Arrows connecting BPMN shapes (tasks, events, gateways) and UML shapes (classes, interfaces) don't properly bind. When shapes are moved, arrows may not follow or may drift to incorrect positions. The `connect()` API creates arrows that lack precise anchor data.
+
+**Root cause:** Two issues:
+1. `intersectElementWithLine()` in `geometry.ts` had explicit type checks for known shapes (rectangle, circle, diamond, and a long list of polygon types) but returned `null` for ALL BPMN types (bpmnStartEvent, bpmnTask, bpmnExclusiveGateway, etc.), ALL UML types (umlClass, umlInterface, etc.), ALL data structure types, and many other shape types. When `refreshBoundLine` called `resolveBindingPoint` for these shapes, the intersection fallback returned `null`, breaking binding resolution.
+2. The `connect()` method in `api.ts` created bindings without `anchorFractionX`/`anchorFractionY`, forcing the binding system to rely solely on the intersection fallback (which failed for unhandled types).
+
+**Resolution:**
+1. Added BPMN circular shapes (start/end/intermediate events, data store) and UML use-case to the ellipse intersection branch. Added BPMN gateway shapes to the diamond intersection branch. Added a default bounding-box fallback at the end of the function for any unrecognized type — no more `return null`.
+2. Added anchor fraction computation to `connect()` so all programmatic connections (API, DSL import, AI drawing) have precise, stable bindings. Also added `anchorFractionX`/`anchorFractionY` to the `ElementOptions` binding type.
+
+---
+
+### 46. AI Drawing Engine — new feature (not a bug fix)
+
+**Files created:** `src/ai/ai-settings.ts`, `src/ai/ai-providers.ts`, `src/ai/system-prompt.ts`, `src/ai/drawing-engine.ts`, `src/components/ai-prompt-dialog.tsx`, `src/components/ai-prompt-dialog.css`, `src/components/ai-settings-dialog.tsx`, `src/components/ai-settings-dialog.css`
+
+**Files modified:** `src/components/menu.tsx`, `src/app.tsx`, `src/api.ts`
+
+**Description:** Added AI Drawing Engine that generates entire diagrams from natural language prompts. Users configure their own API keys (OpenAI, Google Gemini, Anthropic) via AI Settings dialog. The engine sends prompts to the LLM with a condensed API spec, receives JSON DSL, validates with `parseDSL()`, and renders with `renderDiagram()`. Supports domain-specific shapes (BPMN, UML, infrastructure). Accessible via menu or `Ctrl+Shift+A`. Also exposed as `window.Yappy.generateDiagram()`.
+
+---
 
 ### 33. Image drag-and-drop from file manager unreliable on Linux/Wayland
 

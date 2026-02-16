@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## AI Drawing Engine — LLM-to-Canvas Pipeline (2026-02-17)
+
+- **Leverage existing DSL pipeline**: Instead of having the LLM generate raw JS code or direct API calls, have it generate the validated JSON DSL format. This gives you free validation via `parseDSL()`, free layout via `computeLayout()`, and free rendering via `renderDiagram()`. The LLM only needs to learn one schema.
+- **System prompt size matters for token cost**: The system prompt is sent with every request. Keep it condensed (~2-3K tokens). Group shape aliases by category, use one-line descriptions for layout strategies, and provide 3-4 complete examples covering different diagram types.
+- **Domain-specific shape guidance is essential**: Without explicit instructions, LLMs default to generic `rect`/`oval` for everything. Add an "IMPORTANT" section listing BPMN shapes for business processes, UML shapes for OOP, infra shapes for architecture. Include property syntax (`bpmnTaskType`, `sections` for UML classes).
+- **3-tier JSON extraction handles LLM quirks**: LLMs don't always return clean JSON — they may add markdown fences, leading text, or trailing explanation. Use a 3-tier extraction: (1) direct parse if starts with `{`, (2) regex for ```json fences, (3) find first `{` to last `}` substring.
+- **Code-split AI modules**: AI code (providers, system prompt, settings) is only needed when the user first opens the AI dialog. Use dynamic `import()` in the API method to avoid loading ~12KB of AI code on app startup.
+- **Anthropic browser CORS requires special header**: Anthropic's API requires `anthropic-dangerous-direct-browser-access: true` header for direct browser calls. Without it, CORS preflight fails silently.
+- **Base64 key obfuscation, not encryption**: Storing API keys in localStorage with `btoa()`/`atob()` is obfuscation, not security. It prevents casual shoulder-surfing but not determined access. This is acceptable for user-owned keys stored in their own browser.
+
+## Shape Intersection — Default Fallback for All Types (2026-02-17)
+
+- **Every new shape type breaks intersection if not listed**: `intersectElementWithLine()` had explicit type checks with no default fallback, returning `null` for any unrecognized type. Every new shape added to the app (BPMN, UML, DS, charts, UI components) silently broke binding resolution. Always add a default bbox fallback so new types work automatically.
+- **Circular shapes need ellipse intersection, not bbox**: BPMN events (start, end, intermediate) and UML use-cases are visually circular. Bbox intersection puts arrow endpoints at rectangle corners, not on the circle boundary. Add these types to the ellipse branch alongside `circle`.
+- **Gateway shapes are diamonds geometrically**: BPMN gateways (exclusive, parallel, inclusive, event) render as rotated squares. They need diamond intersection math, not bbox approximation.
+
+## Architectural Rendering — Normalize Negative Dimensions (2026-02-17)
+
+- **Canvas `arc()` silently rejects negative radius**: Unlike SVG path `A` commands which can handle some negative values, the Canvas 2D `arc(x, y, radius, ...)` API silently does nothing when `radius < 0`. This makes shapes invisible without any error.
+- **Normalize at method entry, not per-shape**: When `el.width`/`el.height` can be negative (from drag-to-left/up), normalize once at the top of the render method: `w = Math.abs(el.width)`, `x = el.width < 0 ? el.x + el.width : el.x`. This fixes all shapes in the renderer, not just the reported one.
+- **Sketch renderers are more forgiving**: RoughJS path rendering handles some negative dimension scenarios better than direct Canvas 2D API calls. This is why sketch mode "works" while architectural mode breaks — don't assume both modes have the same failure patterns.
+
 ## Document Load — State Reset Order Matters (2026-02-16)
 
 - **Always reset transient state in `loadDocument`**: Store properties like `canvasBackgroundColor` are transient mirrors of document data (synced from `slide.backgroundColor`). If `loadDocument` doesn't explicitly reset them, values from the previous document bleed into the new one. Every transient state property must be reset to its default during load.
