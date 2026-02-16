@@ -272,11 +272,8 @@ export function refreshBoundLine(
     let eY = line.y + line.height;
     let changed = false;
 
-    const startEl = line.startBinding ? elements.find(e => e.id === line.startBinding?.elementId) : null;
-    const endEl = line.endBinding ? elements.find(e => e.id === line.endBinding?.elementId) : null;
-
     if (line.startBinding) {
-        const el = startEl || elements.find(e => e.id === line.startBinding!.elementId);
+        const el = elements.find(e => e.id === line.startBinding!.elementId);
         if (el) {
             const p = resolveBindingPoint(line.startBinding, el, { x: eX, y: eY });
             if (p) { sX = p.x; sY = p.y; changed = true; }
@@ -284,7 +281,7 @@ export function refreshBoundLine(
     }
 
     if (line.endBinding) {
-        const el = endEl || elements.find(e => e.id === line.endBinding!.elementId);
+        const el = elements.find(e => e.id === line.endBinding!.elementId);
         if (el) {
             const p = resolveBindingPoint(line.endBinding, el, { x: sX, y: sY });
             if (p) { eX = p.x; eY = p.y; changed = true; }
