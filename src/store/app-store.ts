@@ -699,6 +699,12 @@ export const setSelectedTool = (tool: ToolType) => {
     } else {
         updateDefaultStyles({ autoResize: false });
     }
+
+    // Auto-show property panel when a drawing tool is selected
+    const NON_DRAWING_TOOLS = ['selection', 'lasso', 'pan', 'eraser'];
+    if (!NON_DRAWING_TOOLS.includes(tool) && !store.showPropertyPanel) {
+        setStore('showPropertyPanel', true);
+    }
 };
 
 export const setToolLocked = (locked: boolean) => {
