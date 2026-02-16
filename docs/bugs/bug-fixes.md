@@ -570,6 +570,62 @@ Other presets (`fadeIn`, `slideIn`, `zoomIn`, `revolve`) worked because they use
 
 ---
 
+## 2026-02-16
+
+### 41. Connector convergence from smart flip auto-switching anchors
+
+**Files modified:** `src/utils/binding-logic.ts`
+
+**Observation:** When moving shapes left/right or top/bottom, connectors would converge to a single point instead of maintaining their spread positions. Multiple arrows between shapes would overlap or fan into one spot.
+
+**Root cause:** The `smartFlipBinding()` function in `refreshBoundLine` ran on every reactive refresh when shapes were on opposite sides of each other. It flipped ALL connectors sharing the same edge to the same new position, causing them to converge. The flip could not distinguish between intentional anchor placement and positions needing correction, and it overrode manual anchor changes.
+
+**Resolution:** Removed the smart flip logic entirely. The anchor fraction system (`anchorFractionX`/`anchorFractionY`) already handles movement correctly — each connector maintains its exact relative position on the shape surface. Connectors stretch or compress when shapes move but never auto-switch edges.
+
+---
+
+### 40. Settings dialog strokeWidth default shows 2 instead of 4
+
+**Files modified:** `src/components/settings-dialog.tsx`, `src/shapes/renderers/data-structure-renderer.ts`
+
+**Observation:** The global settings dialog showed stroke width default as 2, and data structure shapes used a fallback of 1 for stroke width, inconsistent with the intended default of 4.
+
+**Resolution:** Updated settings dialog fallback from 2 to 4. Updated all 6 `el.strokeWidth || 1` fallbacks in `data-structure-renderer.ts` to `|| 4`.
+
+---
+
+### 39. Connectors bunch/overlap when shapes are moved
+
+**Files modified:** `src/utils/binding-logic.ts`, `src/types.ts`, `src/utils/pointer-state.ts`, `src/utils/tool-handlers/draw-handler.ts`, `src/utils/tool-handlers/minor-handlers.ts`
+
+**Observation:** Connectors between shapes would overlap and bunch to the same point when shapes were moved. The original dynamic anchor switching automatically recalculated anchor positions on every move, causing all connectors to converge. Edge-type bindings recalculated dynamically from the other endpoint, drifting on each refresh.
+
+**Root cause:** Three issues: (1) Dynamic anchor switching changed anchor positions on every `refreshBoundLine` call, overriding user-placed positions. (2) Edge-type bindings (`position: 'edge'`) computed intersection points dynamically, causing drift. (3) When `checkBinding` snapped endpoints to anchor centers during drawing, all connectors to the same anchor got identical coordinates.
+
+**Resolution:** Introduced anchor fractions (`anchorFractionX`/`anchorFractionY`) — 0-1 values relative to shape bounding box — for precise, stable endpoint positioning. Resolution priority: fractions > named anchor > edge intersection fallback. Raw mouse position (`lastRawEndX`/`lastRawEndY` in PointerState) is tracked before anchor snapping to compute unique fractions per connector. Sibling spread logic offsets connectors sharing identical anchor positions.
+
+---
+
+### 38. Connector handle drag defaults to plain line instead of arrow
+
+**Files modified:** `src/utils/tool-handlers/minor-handlers.ts`
+
+**Observation:** Dragging from the connector handle icon on shapes created a plain line without an arrowhead, unlike the manual arrow tool which defaulted to arrow endpoints.
+
+**Resolution:** Added `endArrowhead: 'arrow'` to the element creation in `connectorHandleOnDown`.
+
+---
+
+### 37. Kubernetes shape fill color leaks + zen mode exit button missing
+
+**Files modified:** Various
+
+**Observation:** Kubernetes shapes had fill color leaking between shapes. Zen mode had no visible exit button.
+
+**Resolution:** Fixed fill state management in kubernetes shape renderer. Added zen mode exit button.
+
+---
+
 ## 2026-02-15
 
 ### 34. Rich text formatting lost on blur/commit

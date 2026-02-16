@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Connector Anchor System — Fraction-Based Positioning (2026-02-16)
+
+- **Dynamic anchor switching is fragile**: Auto-switching anchor positions on every `refreshBoundLine` call causes connectors to converge when multiple connectors share the same edge. Users expect connectors to stay where they placed them. Remove auto-switching in favor of stable stored positions.
+- **Edge-type bindings drift**: Bindings with `position: 'edge'` compute intersection points dynamically from the other endpoint's current position. On each refresh, the intersection point shifts slightly, causing cumulative drift. Replace edge bindings with precise stored coordinates at creation time.
+- **Anchor fractions for sub-anchor precision**: Named anchors ('left', 'right', 'top-right') are too coarse for multiple connectors on the same edge. Store `anchorFractionX`/`anchorFractionY` (0-1 relative to shape bbox) for pixel-precise positioning. Resolution priority: fractions > named anchor > edge intersection fallback.
+- **Raw mouse position vs snapped position**: `checkBinding` snaps endpoints to the nearest anchor center. If you compute fractions from snapped coordinates, all connectors to the same anchor get identical fractions. Track the raw mouse position separately (`lastRawEndX`/`lastRawEndY` in PointerState) and use that for fraction computation.
+- **Smart flip causes more harm than good**: Auto-flipping anchor positions when shapes cross to opposite sides sounds useful, but it triggers on every reactive refresh, can't distinguish intentional from accidental placement, and causes all connectors to converge to the same flipped position. Removed in favor of manual anchor control with stable fractions.
+- **Sibling spread for identical anchors**: When multiple connectors share the exact same start and end anchor positions, apply perpendicular offset (spread) based on sibling index. Compare both position strings — connectors with different end positions don't need spreading since they naturally diverge.
+- **Default strokeWidth consistency**: When changing a default value (like strokeWidth from 1 to 4), search ALL fallback patterns across the codebase: `?? 1`, `|| 1`, `?? 2`, `|| 2`. Common locations: api.ts, migration.ts, settings dialog, shape renderers. Missing even one creates inconsistent rendering.
+
 ## Image Pixel Effects — Canvas ImageData API (2026-02-15)
 
 - **ImageData API for pixel manipulation**: The Canvas `getImageData()` and `putImageData()` APIs allow direct pixel-level manipulation, enabling effects that go beyond CSS filters. Each pixel is represented as RGBA values (4 bytes per pixel) in a flat Uint8ClampedArray.
