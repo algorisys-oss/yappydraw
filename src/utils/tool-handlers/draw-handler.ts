@@ -386,19 +386,34 @@ export function drawOnUp(
             signals.setSuggestedBinding(null);
         }
 
-        // Finalize elbow routing: use refreshBoundLine for smart anchor switching + routing
-        if (el.curveType === 'elbow' && pState.currentId) {
-            if (el.startBinding && el.endBinding) {
-                // refreshBoundLine picks ideal anchor positions (left/right/top/bottom)
-                // based on relative shape positions, then routes accordingly
+        // Finalize routing: refresh bound lines for smart anchor switching, routing & spread
+        if (pState.currentId) {
+            const updatedEl = store.elements.find(e => e.id === pState.currentId);
+            if (updatedEl && updatedEl.startBinding && updatedEl.endBinding) {
+                // refreshBoundLine picks ideal anchor positions and spreads parallel connectors
                 helpers.refreshBoundLine(pState.currentId);
-            } else {
-                const updatedEl = store.elements.find(e => e.id === pState.currentId);
-                if (updatedEl) {
-                    const pts = helpers.refreshLinePoints(updatedEl);
-                    if (pts) {
-                        updateElement(pState.currentId, { points: pts });
+
+                // Also refresh sibling connectors so they re-spread
+                const startTarget = store.elements.find(e => e.id === updatedEl.startBinding!.elementId);
+                if (startTarget?.boundElements) {
+                    for (const b of startTarget.boundElements) {
+                        if (b.id !== pState.currentId) {
+                            const sibling = store.elements.find(e => e.id === b.id);
+                            if (sibling?.startBinding && sibling?.endBinding) {
+                                const sameShapePair =
+                                    (sibling.startBinding.elementId === updatedEl.startBinding!.elementId &&
+                                     sibling.endBinding.elementId === updatedEl.endBinding!.elementId) ||
+                                    (sibling.startBinding.elementId === updatedEl.endBinding!.elementId &&
+                                     sibling.endBinding.elementId === updatedEl.startBinding!.elementId);
+                                if (sameShapePair) helpers.refreshBoundLine(b.id);
+                            }
+                        }
                     }
+                }
+            } else if (updatedEl && el.curveType === 'elbow') {
+                const pts = helpers.refreshLinePoints(updatedEl);
+                if (pts) {
+                    updateElement(pState.currentId, { points: pts });
                 }
             }
         }

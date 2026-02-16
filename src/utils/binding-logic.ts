@@ -143,6 +143,79 @@ export function refreshLinePoints(
     return undefined;
 }
 
+// ── Multi-Connector Sibling Detection & Spread ──────────────────────
+
+const CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'organicBranch']);
+const SPREAD_SPACING = 16;
+
+/** Count all connectors between the same two shapes (any anchor positions) */
+function getSiblingConnectorCount(
+    startElId: string,
+    endElId: string,
+    elements: DrawingElement[]
+): number {
+    return elements.filter(el => {
+        if (!el.startBinding || !el.endBinding) return false;
+        if (!CONNECTOR_TYPES.has(el.type)) return false;
+        const sId = el.startBinding.elementId;
+        const eId = el.endBinding.elementId;
+        return (sId === startElId && eId === endElId) ||
+               (sId === endElId && eId === startElId);
+    }).length;
+}
+
+/** Find connectors sharing the exact same anchor positions (these overlap visually) */
+function getOverlappingSiblingIndex(
+    lineId: string,
+    startElId: string,
+    endElId: string,
+    startPos: string | undefined,
+    endPos: string | undefined,
+    elements: DrawingElement[]
+): { index: number; total: number } {
+    const siblings = elements.filter(el => {
+        if (!el.startBinding || !el.endBinding) return false;
+        if (!CONNECTOR_TYPES.has(el.type)) return false;
+        const sId = el.startBinding.elementId;
+        const eId = el.endBinding.elementId;
+        const sPos = el.startBinding.position;
+        const ePos = el.endBinding.position;
+        // Same shape pair AND same anchor positions
+        return ((sId === startElId && eId === endElId && sPos === startPos && ePos === endPos) ||
+                (sId === endElId && eId === startElId && sPos === endPos && ePos === startPos));
+    });
+
+    if (siblings.length <= 1) return { index: 0, total: 1 };
+
+    siblings.sort((a, b) => a.id.localeCompare(b.id));
+    const index = siblings.findIndex(s => s.id === lineId);
+    return { index: Math.max(0, index), total: siblings.length };
+}
+
+function computeSpreadOffset(
+    index: number,
+    total: number,
+    startPos: string | undefined,
+    sX: number, sY: number,
+    eX: number, eY: number
+): { dx: number; dy: number } {
+    if (total <= 1) return { dx: 0, dy: 0 };
+
+    const offset = (index - (total - 1) / 2) * SPREAD_SPACING;
+
+    if (startPos === 'left' || startPos === 'right') {
+        return { dx: 0, dy: offset };
+    } else if (startPos === 'top' || startPos === 'bottom') {
+        return { dx: offset, dy: 0 };
+    }
+
+    // Fallback: perpendicular to start→end vector
+    const vx = eX - sX;
+    const vy = eY - sY;
+    const len = Math.sqrt(vx * vx + vy * vy) || 1;
+    return { dx: (-vy / len) * offset, dy: (vx / len) * offset };
+}
+
 /**
  * Update a bound line's geometry when its connected shape(s) have moved.
  * Handles dynamic anchor switching and control point adjustments.
@@ -171,36 +244,43 @@ export function refreshBoundLine(
 
     // Dynamic Anchor Switching: Snap to the closest cardinal anchor
     // Skip when both endpoints bind to the same element (e.g., partition lines inside a shape)
+    // Skip when multiple connectors exist between the same shapes — preserve user's
+    // manual anchor positioning so arrows don't collapse to the same point
     if (startEl && endEl && startEl.id !== endEl.id) {
-        const startCenterX = startEl.x + startEl.width / 2;
-        const startCenterY = startEl.y + startEl.height / 2;
-        const endCenterX = endEl.x + endEl.width / 2;
-        const endCenterY = endEl.y + endEl.height / 2;
+        const hasSiblings = line.startBinding && line.endBinding &&
+            getSiblingConnectorCount(line.startBinding.elementId, line.endBinding.elementId, elements) > 1;
 
-        const dx = endCenterX - startCenterX;
-        const dy = endCenterY - startCenterY;
+        if (!hasSiblings) {
+            const startCenterX = startEl.x + startEl.width / 2;
+            const startCenterY = startEl.y + startEl.height / 2;
+            const endCenterX = endEl.x + endEl.width / 2;
+            const endCenterY = endEl.y + endEl.height / 2;
 
-        const currentStartPos = line.startBinding?.position;
-        const currentEndPos = line.endBinding?.position;
+            const dx = endCenterX - startCenterX;
+            const dy = endCenterY - startCenterY;
 
-        let idealStartPos: string;
-        let idealEndPos: string;
+            const currentStartPos = line.startBinding?.position;
+            const currentEndPos = line.endBinding?.position;
 
-        if (Math.abs(dx) > Math.abs(dy)) {
-            idealStartPos = dx > 0 ? 'right' : 'left';
-            idealEndPos = dx > 0 ? 'left' : 'right';
-        } else {
-            idealStartPos = dy > 0 ? 'bottom' : 'top';
-            idealEndPos = dy > 0 ? 'top' : 'bottom';
-        }
+            let idealStartPos: string;
+            let idealEndPos: string;
 
-        if (currentStartPos !== idealStartPos || currentEndPos !== idealEndPos) {
-            updateElementFn(line.id, {
-                startBinding: { ...line.startBinding!, position: idealStartPos as any },
-                endBinding: { ...line.endBinding!, position: idealEndPos as any }
-            }, false);
-            // Re-fetch to get updated positions
-            return refreshBoundLine(lineId, getElements, updateElementFn);
+            if (Math.abs(dx) > Math.abs(dy)) {
+                idealStartPos = dx > 0 ? 'right' : 'left';
+                idealEndPos = dx > 0 ? 'left' : 'right';
+            } else {
+                idealStartPos = dy > 0 ? 'bottom' : 'top';
+                idealEndPos = dy > 0 ? 'top' : 'bottom';
+            }
+
+            if (currentStartPos !== idealStartPos || currentEndPos !== idealEndPos) {
+                updateElementFn(line.id, {
+                    startBinding: { ...line.startBinding!, position: idealStartPos as any },
+                    endBinding: { ...line.endBinding!, position: idealEndPos as any }
+                }, false);
+                // Re-fetch to get updated positions
+                return refreshBoundLine(lineId, getElements, updateElementFn);
+            }
         }
     }
 
@@ -231,6 +311,25 @@ export function refreshBoundLine(
             }
             if (!p) p = intersectElementWithLine(el, { x: sX, y: sY }, line.endBinding.gap);
             if (p) { eX = p.x; eY = p.y; changed = true; }
+        }
+    }
+
+    // Spread connectors that share the exact same anchor positions (would overlap visually)
+    if (line.startBinding && line.endBinding &&
+        line.startBinding.elementId !== line.endBinding.elementId) {
+        const { index, total } = getOverlappingSiblingIndex(
+            line.id, line.startBinding.elementId, line.endBinding.elementId,
+            line.startBinding.position, line.endBinding.position, elements
+        );
+        if (total > 1) {
+            const spread = computeSpreadOffset(
+                index, total, line.startBinding.position, sX, sY, eX, eY
+            );
+            sX += spread.dx;
+            sY += spread.dy;
+            eX += spread.dx;
+            eY += spread.dy;
+            changed = true;
         }
     }
 
