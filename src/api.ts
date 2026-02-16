@@ -1771,6 +1771,16 @@ export const YappyAPI = {
         }
         return renderDiagram(result.diagram, options);
     },
+
+    // ─── AI Drawing ────────────────────────────────────────
+    /**
+     * Generate a diagram using AI from a natural language prompt.
+     * Requires API keys configured in AI Settings.
+     */
+    async generateDiagram(prompt: string, options?: { clearCanvas?: boolean; provider?: string; model?: string }) {
+        const { generateDiagram: gen } = await import('./ai/drawing-engine');
+        return gen(prompt, options as any);
+    },
 };
 
 declare global {
