@@ -1020,7 +1020,7 @@ export const properties: PropertyConfig[] = [
         max: 100,
         group: 'style',
         applicableTo: ['arrow', 'line', 'organicBranch'],
-        defaultValue: 12,
+        defaultValue: 28,
         dependsOn: { key: 'startArrowhead', value: ['arrow', 'triangle', 'diamond', 'diamondFilled', 'crowsfoot', 'circle', 'dot', 'bar'] }
     },
     {
@@ -1050,7 +1050,7 @@ export const properties: PropertyConfig[] = [
         max: 100,
         group: 'style',
         applicableTo: ['arrow', 'line', 'organicBranch'],
-        defaultValue: 12,
+        defaultValue: 28,
         dependsOn: { key: 'endArrowhead', value: ['arrow', 'triangle', 'diamond', 'diamondFilled', 'crowsfoot', 'circle', 'dot', 'bar'] }
     },
     {
