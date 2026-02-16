@@ -375,6 +375,7 @@ export interface DrawingElement {
     flowStyle?: 'dashes' | 'dots' | 'pulse';
     flowColor?: string;
     flowDensity?: number;        // 1 to 10
+    flowReverse?: boolean;       // Reverse flow direction
 
     // NEW: Persistent Animations
     spinEnabled?: boolean;

@@ -139,6 +139,15 @@ export const properties: PropertyConfig[] = [
         defaultValue: 3,
         dependsOn: 'flowAnimation'
     },
+    {
+        key: 'flowReverse',
+        label: 'Reverse',
+        type: 'toggle',
+        group: 'motion',
+        applicableTo: 'all',
+        defaultValue: false,
+        dependsOn: 'flowAnimation'
+    },
 
     // Canvas Properties
     {

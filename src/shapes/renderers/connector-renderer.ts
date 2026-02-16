@@ -468,7 +468,8 @@ export class ConnectorRenderer extends ShapeRenderer {
 
         const time = (window as any).yappyGlobalTime || performance.now();
         const speed = (el.flowSpeed ?? 2) * 50; // Normalize speed
-        const offset = (time / 1000 * speed);
+        const direction = el.flowReverse ? -1 : 1;
+        const offset = (time / 1000 * speed) * direction;
         const color = RenderPipeline.adjustColor(el.flowColor || el.strokeColor, isDarkMode);
         const pulseSize = Math.max(2, el.strokeWidth * 1.5);
         const gap = 100 / (el.flowDensity || 3);

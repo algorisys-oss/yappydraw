@@ -172,6 +172,7 @@ interface ElementOptions {
     flowStyle?: 'dashes' | 'dots' | 'pulse';
     flowColor?: string;
     flowDensity?: number;
+    flowReverse?: boolean;
 
     // Text Styling
     textColor?: string;
