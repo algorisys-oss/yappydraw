@@ -714,3 +714,18 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** In `drawOnUp`, start binding fraction computation (`computeAnchorFractions`) was inside the `suggestedBinding()` block. If no end binding was created, start fractions were never computed. Without fractions, `resolveBindingPoint` falls back to `intersectElementWithLine(el, otherEnd, ...)` which depends on the other endpoint's position — causing drift.
 
 **Resolution:** Moved start binding fraction computation outside the `suggestedBinding()` block in both `draw-handler.ts` and `minor-handlers.ts`, so fractions are always computed when a start binding exists.
+
+---
+
+### 45. Canvas background color bleeds between documents on load/new
+
+**Files modified:** `src/store/app-store.ts`
+
+**Observation:** When loading a new document or creating a new drawing after having a document with a custom canvas/slide background, the previous document's background color persisted. The new document would inherit the old background instead of resetting to white.
+
+**Root cause:** `loadDocument()` set `activeSlideIndex = 0` directly without calling `setActiveSlide()`, which normally syncs `canvasBackgroundColor` from the slide's `backgroundColor`. The store's `canvasBackgroundColor` was never reset during document load, so it retained whatever value the previous document had set.
+
+**Resolution:** Added a 3-step background initialization in `loadDocument`:
+1. Reset `canvasBackgroundColor` to `#ffffff` (default) before theme application
+2. Let `setTheme()` adjust for focus theme (white → dark automatically)
+3. Override with first slide's explicit `backgroundColor` if one is saved

@@ -2,6 +2,11 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Document Load — State Reset Order Matters (2026-02-16)
+
+- **Always reset transient state in `loadDocument`**: Store properties like `canvasBackgroundColor` are transient mirrors of document data (synced from `slide.backgroundColor`). If `loadDocument` doesn't explicitly reset them, values from the previous document bleed into the new one. Every transient state property must be reset to its default during load.
+- **Theme → slide override ordering**: When loading a document, apply settings in dependency order: (1) reset to defaults, (2) apply theme (which may adjust defaults like focus dark bg), (3) apply document-specific overrides. Reversing steps 2 and 3 causes theme adjustments to be clobbered; skipping step 1 causes bleed from previous state.
+
 ## HTML Export & Standalone Player (2026-02-16)
 
 - **Standalone HTML must replicate all external resources**: The HTML export template is a self-contained file. Any external resources loaded via `<link>` in the main `index.html` (e.g., Google Fonts) must be explicitly duplicated in the export template. The embedded player CSS/JS are injected, but external CDN links are not — they must be added manually to the template's `<head>`.

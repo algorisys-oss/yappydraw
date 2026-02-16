@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-02-16
+
+### Fixed
+- **Canvas background bleed between documents** — `loadDocument` now resets `canvasBackgroundColor` to default before applying theme and slide backgrounds, preventing previous document's background from persisting into newly loaded/created documents
+
 ## [1.19.0] - 2026-02-16
 
 ### Added
