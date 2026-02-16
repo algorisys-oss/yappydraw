@@ -678,3 +678,39 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Observation:** Empty text elements rendered a double dashed border (green and blue), which was distracting for end users. The rich text element had this fixed previously, but the plain text element still showed it.
 
 **Resolution:** Removed the placeholder dashed border rendering code from the empty text check in `text-renderer.ts`. Now empty text elements simply render nothing (early return).
+
+---
+
+## 2026-02-16 (v1.19.0)
+
+### 42. HTML export missing fonts — standalone player uses wrong fonts
+
+**Files modified:** `src/utils/export-to-html.ts`
+
+**Observation:** Exported standalone HTML files rendered text in browser default fonts instead of the correct Google Fonts (Handlee, Inter, Caveat, etc.). The main `index.html` includes Google Fonts `<link>` tags, but the HTML export template did not.
+
+**Resolution:** Added Google Fonts preconnect and stylesheet `<link>` tags to the exported HTML `<head>`, matching the same font families loaded in the main app's `index.html`.
+
+---
+
+### 43. First slide on-load animation not playing in exported HTML player
+
+**Files modified:** `src/components/player-app.tsx`
+
+**Observation:** When opening an exported HTML file, the first slide's on-load animations do not trigger. Navigating away and back to slide 1 correctly plays them. The player sets `appMode = "presentation"` directly but never calls `slideBuildManager.init()` / `playInitial()`.
+
+**Root cause:** In the main app, `togglePresentationMode()` and `setActiveSlide()` both call `slideBuildManager.init()` and `playInitial()`. The player bypasses both functions and sets store values directly, so animations are never initialized for the first slide.
+
+**Resolution:** Added `slideBuildManager.init()` and `playInitial()` calls in a `setTimeout(300ms)` after `setIsReady(true)`. The delay is necessary because `setIsReady(true)` triggers SolidJS's `<Show>` → Canvas → onMount chain, and the Canvas must be fully mounted before animations can run.
+
+---
+
+### 44. Manual arrow start point drifts when connected shape moves
+
+**Files modified:** `src/utils/tool-handlers/draw-handler.ts`, `src/utils/tool-handlers/minor-handlers.ts`
+
+**Observation:** When drawing a manual arrow from shape A to shape B, then moving shape B downward, the arrow's start point on shape A shifted down too. The connector handle (green icons) did not have this issue.
+
+**Root cause:** In `drawOnUp`, start binding fraction computation (`computeAnchorFractions`) was inside the `suggestedBinding()` block. If no end binding was created, start fractions were never computed. Without fractions, `resolveBindingPoint` falls back to `intersectElementWithLine(el, otherEnd, ...)` which depends on the other endpoint's position — causing drift.
+
+**Resolution:** Moved start binding fraction computation outside the `suggestedBinding()` block in both `draw-handler.ts` and `minor-handlers.ts`, so fractions are always computed when a start binding exists.

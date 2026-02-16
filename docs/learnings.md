@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## HTML Export & Standalone Player (2026-02-16)
+
+- **Standalone HTML must replicate all external resources**: The HTML export template is a self-contained file. Any external resources loaded via `<link>` in the main `index.html` (e.g., Google Fonts) must be explicitly duplicated in the export template. The embedded player CSS/JS are injected, but external CDN links are not — they must be added manually to the template's `<head>`.
+- **Player animation init requires Canvas mount**: In the standalone player, `setIsReady(true)` triggers SolidJS conditional rendering (`<Show>`) which schedules Canvas mount. `requestAnimationFrame` fires too early — before Canvas's `onMount` completes. Use `setTimeout(300ms)` to allow the full `Show → Canvas → onMount` chain to complete before calling `slideBuildManager.init()`.
+- **Player bypasses app-store lifecycle functions**: The player sets store values directly (`setStore("appMode", "presentation")`) instead of calling `togglePresentationMode()`. This means any side effects in those functions (like animation init, zoom-to-fit, hide reveal elements) must be explicitly replicated in the player's `onMount`.
+
+## Layer Panel UX — Lock Toggle (2026-02-16)
+
+- **Quick-access vs context menu**: Features used frequently (like lock/unlock) should have inline toggle buttons, not just context menu entries. The visibility toggle was already inline; the lock toggle was context-menu-only, making it hard to discover and slow to use.
+- **Visual state indicators on active rows**: When a layer row is selected (active, blue background), icon colors need to be adjusted for contrast. Use white/light colors for active rows and standard theme colors for inactive rows. For "danger" states like locked, use a lighter variant (e.g., `#fca5a5` on blue vs `#ef4444` on neutral).
+
 ## Connector Anchor System — Fraction-Based Positioning (2026-02-16)
 
 - **Dynamic anchor switching is fragile**: Auto-switching anchor positions on every `refreshBoundLine` call causes connectors to converge when multiple connectors share the same edge. Users expect connectors to stay where they placed them. Remove auto-switching in favor of stable stored positions.
