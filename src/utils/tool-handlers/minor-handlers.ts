@@ -851,14 +851,6 @@ export function connectorHandleOnUp(
             );
             updateElement(pState.currentId, { endBinding: endBindingData });
 
-            // Compute fractions for start binding from original start position
-            if (el.startBinding) {
-                const startFractions = computeAnchorFractions(
-                    el.startBinding, pState.startX, pState.startY, store.elements
-                );
-                updateElement(pState.currentId, { startBinding: startFractions });
-            }
-
             const target = store.elements.find(e => e.id === binding.elementId);
             if (target) {
                 const existing = target.boundElements || [];
@@ -866,6 +858,14 @@ export function connectorHandleOnUp(
                     updateElement(target.id, { boundElements: [...existing, { id: pState.currentId, type: 'arrow' }] });
                 }
             }
+        }
+
+        // Always compute start binding fractions (stable anchoring regardless of end binding)
+        if (el.startBinding) {
+            const startFractions = computeAnchorFractions(
+                el.startBinding, pState.startX, pState.startY, store.elements
+            );
+            updateElement(pState.currentId, { startBinding: startFractions });
         }
 
         // Finalize: refresh bound line to snap endpoints to actual anchor positions

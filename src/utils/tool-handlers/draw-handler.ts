@@ -383,20 +383,20 @@ export function drawOnUp(
             );
             updateElement(pState.currentId, { endBinding: endBindingData });
 
-            // Compute fractions for start binding from original start position
-            if (el.startBinding) {
-                const startFractions = computeAnchorFractions(
-                    el.startBinding, pState.startX, pState.startY, store.elements
-                );
-                updateElement(pState.currentId, { startBinding: startFractions });
-            }
-
             const target = store.elements.find(e => e.id === binding.elementId);
             if (target) {
                 const existing = target.boundElements || [];
                 updateElement(target.id, { boundElements: [...existing, { id: pState.currentId, type: el.type as any }] });
             }
             signals.setSuggestedBinding(null);
+        }
+
+        // Always compute start binding fractions (stable anchoring regardless of end binding)
+        if (el.startBinding && (el.type === 'arrow' || el.type === 'organicBranch' || (el.type === 'line' && el.curveType === 'bezier'))) {
+            const startFractions = computeAnchorFractions(
+                el.startBinding, pState.startX, pState.startY, store.elements
+            );
+            updateElement(pState.currentId, { startBinding: startFractions });
         }
 
         // Finalize routing & re-spread siblings
