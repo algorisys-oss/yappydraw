@@ -93,7 +93,7 @@ Optional object passed to creation methods.
     strokeColor?: string;       // e.g. "#000000"
     backgroundColor?: string;   // e.g. "transparent", "#ff0000"
     fillStyle?: 'hachure' | 'solid' | 'dots' | 'zigzag';
-    strokeWidth?: number;       // default 1
+    strokeWidth?: number;       // default 4
     strokeStyle?: 'solid' | 'dashed' | 'dotted';
     opacity?: number;           // 0-100
     roughness?: number;         // 0 (clean) - 2 (sketchy)

@@ -14,6 +14,7 @@ import { getHandleAtPosition } from '../handle-detection';
 import { generateId } from '../id-generator';
 import { animateElement } from '../animation/element-animator';
 import { normalizePoints } from '../render-element';
+import { computeAnchorFractions } from '../binding-logic';
 
 // ─── OpenBox Click-to-Open Animation ─────────────────────────────────
 
@@ -821,6 +822,7 @@ export function connectorHandleOnDown(
         seed: Math.floor(Math.random() * 2 ** 31),
         layerId: store.activeLayerId,
         curveType: store.defaultElementStyles.curveType || 'straight',
+        endArrowhead: 'arrow',
         startBinding: { elementId: sourceEl.id, focus: 0, gap: 5, position: anchorPosition }
     } as DrawingElement;
 
@@ -841,14 +843,51 @@ export function connectorHandleOnUp(
     if (el) {
         if (signals.suggestedBinding()) {
             const binding = signals.suggestedBinding()!;
-            const bindingData = { elementId: binding.elementId, focus: 0, gap: 5, position: binding.position };
-            updateElement(pState.currentId, { endBinding: bindingData });
+            // Use raw mouse position (not snap point) for fractions so each connector
+            // preserves the user's intended position, even when snapped to the same anchor
+            const endBindingData = computeAnchorFractions(
+                { elementId: binding.elementId, focus: 0, gap: 5, position: binding.position },
+                pState.lastRawEndX, pState.lastRawEndY, store.elements
+            );
+            updateElement(pState.currentId, { endBinding: endBindingData });
+
+            // Compute fractions for start binding from original start position
+            if (el.startBinding) {
+                const startFractions = computeAnchorFractions(
+                    el.startBinding, pState.startX, pState.startY, store.elements
+                );
+                updateElement(pState.currentId, { startBinding: startFractions });
+            }
 
             const target = store.elements.find(e => e.id === binding.elementId);
             if (target) {
                 const existing = target.boundElements || [];
                 if (!existing.find(b => b.id === pState.currentId)) {
                     updateElement(target.id, { boundElements: [...existing, { id: pState.currentId, type: 'arrow' }] });
+                }
+            }
+        }
+
+        // Finalize: refresh bound line to snap endpoints to actual anchor positions
+        const updatedEl = store.elements.find(e => e.id === pState.currentId);
+        if (updatedEl && updatedEl.startBinding && updatedEl.endBinding) {
+            helpers.refreshBoundLine(pState.currentId);
+
+            // Refresh sibling connectors so they re-spread
+            const startTarget = store.elements.find(e => e.id === updatedEl.startBinding!.elementId);
+            if (startTarget?.boundElements) {
+                for (const b of startTarget.boundElements) {
+                    if (b.id !== pState.currentId) {
+                        const sibling = store.elements.find(e => e.id === b.id);
+                        if (sibling?.startBinding && sibling?.endBinding) {
+                            const sameShapePair =
+                                (sibling.startBinding.elementId === updatedEl.startBinding!.elementId &&
+                                 sibling.endBinding.elementId === updatedEl.endBinding!.elementId) ||
+                                (sibling.startBinding.elementId === updatedEl.endBinding!.elementId &&
+                                 sibling.endBinding.elementId === updatedEl.startBinding!.elementId);
+                            if (sameShapePair) helpers.refreshBoundLine(b.id);
+                        }
+                    }
                 }
             }
         }

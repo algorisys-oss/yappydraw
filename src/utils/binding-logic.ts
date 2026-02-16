@@ -143,26 +143,58 @@ export function refreshLinePoints(
     return undefined;
 }
 
-// ── Multi-Connector Sibling Detection & Spread ──────────────────────
+/**
+ * Compute anchor fractions (0-1) for a binding endpoint relative to a shape's bbox.
+ * These fractions allow precise, stable repositioning when shapes move.
+ */
+export function computeAnchorFractions(
+    binding: { elementId: string; focus: number; gap: number; position?: string; anchorFractionX?: number; anchorFractionY?: number },
+    endpointX: number,
+    endpointY: number,
+    elements: DrawingElement[]
+): typeof binding {
+    const el = elements.find(e => e.id === binding.elementId);
+    if (!el || el.width === 0 || el.height === 0) return binding;
+
+    const fx = (endpointX - el.x) / el.width;
+    const fy = (endpointY - el.y) / el.height;
+
+    return { ...binding, anchorFractionX: fx, anchorFractionY: fy };
+}
+
+/**
+ * Resolve a binding to an absolute point on the target shape.
+ * Priority: anchorFractions > named anchor > edge intersection fallback.
+ */
+function resolveBindingPoint(
+    binding: { position?: string; gap: number; anchorFractionX?: number; anchorFractionY?: number },
+    el: DrawingElement,
+    otherEnd: { x: number; y: number }
+): { x: number; y: number } | null {
+    // 1. Precise fractions — always preferred when available
+    if (binding.anchorFractionX != null && binding.anchorFractionY != null) {
+        return {
+            x: el.x + binding.anchorFractionX * el.width,
+            y: el.y + binding.anchorFractionY * el.height
+        };
+    }
+
+    // 2. Named anchor position
+    const pos = binding.position;
+    if (pos && pos !== 'edge') {
+        const anchors = getAnchorPoints(el);
+        const anchor = anchors.find(a => a.position === pos);
+        if (anchor) return { x: anchor.x, y: anchor.y };
+    }
+
+    // 3. Edge intersection fallback (legacy 'edge' bindings without fractions)
+    return intersectElementWithLine(el, otherEnd, binding.gap);
+}
+
+// ── Sibling spread: offset connectors sharing the same anchors ───────
 
 const CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'organicBranch']);
 const SPREAD_SPACING = 16;
-
-/** Count all connectors between the same two shapes (any anchor positions) */
-function getSiblingConnectorCount(
-    startElId: string,
-    endElId: string,
-    elements: DrawingElement[]
-): number {
-    return elements.filter(el => {
-        if (!el.startBinding || !el.endBinding) return false;
-        if (!CONNECTOR_TYPES.has(el.type)) return false;
-        const sId = el.startBinding.elementId;
-        const eId = el.endBinding.elementId;
-        return (sId === startElId && eId === endElId) ||
-               (sId === endElId && eId === startElId);
-    }).length;
-}
 
 /** Find connectors sharing the exact same anchor positions (these overlap visually) */
 function getOverlappingSiblingIndex(
@@ -180,7 +212,6 @@ function getOverlappingSiblingIndex(
         const eId = el.endBinding.elementId;
         const sPos = el.startBinding.position;
         const ePos = el.endBinding.position;
-        // Same shape pair AND same anchor positions
         return ((sId === startElId && eId === endElId && sPos === startPos && ePos === endPos) ||
                 (sId === endElId && eId === startElId && sPos === endPos && ePos === startPos));
     });
@@ -218,10 +249,12 @@ function computeSpreadOffset(
 
 /**
  * Update a bound line's geometry when its connected shape(s) have moved.
- * Handles dynamic anchor switching and control point adjustments.
+ * Resolves stored anchor positions to actual coordinates — no automatic
+ * anchor switching. Connectors stick to whatever anchors the user set.
+ * Applies perpendicular spread to sibling connectors sharing identical anchors.
  *
  * @param lineId         The line element ID to refresh
- * @param getElements    Getter returning the current elements array (needed for recursive re-fetch after store mutation)
+ * @param getElements    Getter returning the current elements array
  * @param updateElementFn Store mutation function for updating element properties
  */
 export function refreshBoundLine(
@@ -242,59 +275,10 @@ export function refreshBoundLine(
     const startEl = line.startBinding ? elements.find(e => e.id === line.startBinding?.elementId) : null;
     const endEl = line.endBinding ? elements.find(e => e.id === line.endBinding?.elementId) : null;
 
-    // Dynamic Anchor Switching: Snap to the closest cardinal anchor
-    // Skip when both endpoints bind to the same element (e.g., partition lines inside a shape)
-    // Skip when multiple connectors exist between the same shapes — preserve user's
-    // manual anchor positioning so arrows don't collapse to the same point
-    if (startEl && endEl && startEl.id !== endEl.id) {
-        const hasSiblings = line.startBinding && line.endBinding &&
-            getSiblingConnectorCount(line.startBinding.elementId, line.endBinding.elementId, elements) > 1;
-
-        if (!hasSiblings) {
-            const startCenterX = startEl.x + startEl.width / 2;
-            const startCenterY = startEl.y + startEl.height / 2;
-            const endCenterX = endEl.x + endEl.width / 2;
-            const endCenterY = endEl.y + endEl.height / 2;
-
-            const dx = endCenterX - startCenterX;
-            const dy = endCenterY - startCenterY;
-
-            const currentStartPos = line.startBinding?.position;
-            const currentEndPos = line.endBinding?.position;
-
-            let idealStartPos: string;
-            let idealEndPos: string;
-
-            if (Math.abs(dx) > Math.abs(dy)) {
-                idealStartPos = dx > 0 ? 'right' : 'left';
-                idealEndPos = dx > 0 ? 'left' : 'right';
-            } else {
-                idealStartPos = dy > 0 ? 'bottom' : 'top';
-                idealEndPos = dy > 0 ? 'top' : 'bottom';
-            }
-
-            if (currentStartPos !== idealStartPos || currentEndPos !== idealEndPos) {
-                updateElementFn(line.id, {
-                    startBinding: { ...line.startBinding!, position: idealStartPos as any },
-                    endBinding: { ...line.endBinding!, position: idealEndPos as any }
-                }, false);
-                // Re-fetch to get updated positions
-                return refreshBoundLine(lineId, getElements, updateElementFn);
-            }
-        }
-    }
-
     if (line.startBinding) {
         const el = startEl || elements.find(e => e.id === line.startBinding!.elementId);
         if (el) {
-            const pos = line.startBinding.position;
-            let p;
-            if (pos && pos !== 'edge') {
-                const anchors = getAnchorPoints(el);
-                const anchor = anchors.find(a => a.position === pos);
-                if (anchor) p = { x: anchor.x, y: anchor.y };
-            }
-            if (!p) p = intersectElementWithLine(el, { x: eX, y: eY }, line.startBinding.gap);
+            const p = resolveBindingPoint(line.startBinding, el, { x: eX, y: eY });
             if (p) { sX = p.x; sY = p.y; changed = true; }
         }
     }
@@ -302,19 +286,12 @@ export function refreshBoundLine(
     if (line.endBinding) {
         const el = endEl || elements.find(e => e.id === line.endBinding!.elementId);
         if (el) {
-            const pos = line.endBinding.position;
-            let p;
-            if (pos && pos !== 'edge') {
-                const anchors = getAnchorPoints(el);
-                const anchor = anchors.find(a => a.position === pos);
-                if (anchor) p = { x: anchor.x, y: anchor.y };
-            }
-            if (!p) p = intersectElementWithLine(el, { x: sX, y: sY }, line.endBinding.gap);
+            const p = resolveBindingPoint(line.endBinding, el, { x: sX, y: sY });
             if (p) { eX = p.x; eY = p.y; changed = true; }
         }
     }
 
-    // Spread connectors that share the exact same anchor positions (would overlap visually)
+    // Spread connectors that share the exact same anchor positions
     if (line.startBinding && line.endBinding &&
         line.startBinding.elementId !== line.endBinding.elementId) {
         const { index, total } = getOverlappingSiblingIndex(
