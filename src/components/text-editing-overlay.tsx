@@ -47,12 +47,17 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
         }
     };
 
-    // Auto-resize textarea to fit content (skip for table cells which have fixed height)
+    // Auto-resize textarea to fit content (skip for table cells and standalone text elements)
     createEffect(() => {
         void props.editText(); // track text changes for re-run
         if (props.editingId() && textInputRef) {
+            const el = activeTextElement();
             if (props.editingProperty() === 'tableCell') {
                 // Table cells have a fixed height — don't auto-resize
+                return;
+            }
+            if (el && (el.type === 'text' || el.type === 'richtext')) {
+                // Standalone text elements use computed vertical padding — don't auto-resize
                 return;
             }
             textInputRef.style.height = 'auto';
@@ -86,7 +91,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 let centerX = (elX + elW / 2) * scale + panX;
                 let centerY = (elY + elH / 2) * scale + panY;
                 let textAlign = el.textAlign || 'center';
-                let fontSizeVal = el.fontSize || 28;
+                let fontSizeVal = el.fontSize || (el.type === 'text' ? 20 : 28);
                 let textareaWidth = elW * scale;
 
                 // Table cell positioning — anchor to top-left of cell
@@ -164,20 +169,51 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     : elH * scale;
                 const lineHeightPx = fontSizeVal * scale * 1.2;
 
+                // For standalone text/richtext: compute vertical padding to match canvas renderer
+                const isStandaloneText = el.type === 'text' || el.type === 'richtext';
+                let textPaddingTop = 4; // default textarea padding
+                if (isStandaloneText) {
+                    const scaledFontSize = fontSizeVal * scale;
+                    const numLines = Math.max(1, (props.editText() || '').split('\n').length);
+                    const totalTextH = (numLines - 1) * lineHeightPx + scaledFontSize;
+                    const vAlign = el.verticalAlign || 'middle';
+                    if (vAlign === 'top') {
+                        textPaddingTop = 4 * scale;
+                    } else if (vAlign === 'middle') {
+                        textPaddingTop = Math.max(0, (textareaHeight - totalTextH) / 2);
+                    } else if (vAlign === 'bottom') {
+                        textPaddingTop = Math.max(0, textareaHeight - totalTextH - 4 * scale);
+                    }
+                }
+
+                // For text/richtext: anchor at element top-left with exact dimensions
+                // to avoid translate(-50%,-50%) depending on rendered content size
+                const posTop = isStandaloneText
+                    ? elY * scale + panY
+                    : isTableCell ? centerY : centerY;
+                const posLeft = isStandaloneText
+                    ? elX * scale + panX
+                    : isTableCell ? centerX : centerX;
+                const posTransform = isStandaloneText
+                    ? 'none'
+                    : isTableCell ? 'none' : 'translate(-50%, -50%)';
+
                 return (
                     <div
                         style={{
                             position: 'absolute',
-                            top: `${centerY}px`,
-                            left: `${centerX}px`,
-                            transform: isTableCell ? 'none' : 'translate(-50%, -50%)',
+                            top: `${posTop}px`,
+                            left: `${posLeft}px`,
+                            transform: posTransform,
                             width: `${Math.max(50, textareaWidth)}px`,
-                            'min-height': `${textareaHeight}px`,
+                            height: isStandaloneText ? `${textareaHeight}px` : undefined,
+                            'min-height': isStandaloneText ? undefined : `${textareaHeight}px`,
                             display: 'flex',
-                            'align-items': 'center',
+                            'align-items': isStandaloneText ? 'flex-start' : 'center',
                             'justify-content': 'center',
                             'box-sizing': 'border-box',
-                            border: '1px dashed #007acc',
+                            border: isStandaloneText ? 'none' : '1px dashed #007acc',
+                            overflow: isStandaloneText ? 'hidden' : undefined,
                             background: isTableCell ? 'rgba(255,255,255,0.95)'
                                 : (el.type?.startsWith('ds') ? 'rgba(255,255,255,0.9)' : 'transparent'),
                         }}
@@ -265,6 +301,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                             onBlur={handleTextBlur}
                             style={{
                                 width: '100%',
+                                height: isStandaloneText ? '100%' : undefined,
                                 'box-sizing': 'border-box',
                                 font: `${fontStyle} ${fontWeight} ${fontSizeVal * scale}px ${fontFamily}`,
                                 color: el.textColor || el.strokeColor,
@@ -272,7 +309,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                                 border: 'none',
                                 outline: 'none',
                                 margin: 0,
-                                padding: '4px',
+                                padding: isStandaloneText ? `${textPaddingTop}px 4px 0 4px` : '4px',
                                 resize: 'none',
                                 overflow: 'hidden',
                                 'text-align': textAlign as any,
