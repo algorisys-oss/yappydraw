@@ -1057,7 +1057,13 @@ function handleControlPointDrag(
         } else {
             newControlPoints[index] = { x: x, y: y };
         }
-        updateElement(element.id, { controlPoints: newControlPoints });
+        // Auto-convert straight to bezier when user drags a control point
+        const updates: any = { controlPoints: newControlPoints };
+        if ((element.curveType === 'straight' || !element.curveType) &&
+            (element.type === 'line' || element.type === 'arrow')) {
+            updates.curveType = 'bezier';
+        }
+        updateElement(element.id, updates);
     }
 
     // Handle Custom Control Handles (Virtual handles like Top Control for Cube)

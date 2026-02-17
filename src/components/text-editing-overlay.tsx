@@ -125,6 +125,29 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                         textareaWidth = Math.max(200, Math.abs(elW) * scale);
                     }
                     fontSizeVal = el.fontSize || 16;
+                } else if ((el.type === 'line' || el.type === 'arrow') && el.controlPoints && el.controlPoints.length > 0) {
+                    // Position at bezier curve midpoint for lines/arrows with control points
+                    const startPt = { x: elX, y: elY };
+                    const endPt = { x: elX + elW, y: elY + elH };
+                    const cp = el.controlPoints[0];
+
+                    if (el.controlPoints.length === 1) {
+                        // Quadratic bezier midpoint
+                        const midX = 0.25 * startPt.x + 0.5 * cp.x + 0.25 * endPt.x;
+                        const midY = 0.25 * startPt.y + 0.5 * cp.y + 0.25 * endPt.y;
+                        centerX = midX * scale + panX;
+                        centerY = (midY - 15) * scale + panY;
+                    } else {
+                        // Cubic bezier midpoint (2 CPs)
+                        const cp2 = el.controlPoints[1];
+                        const t = 0.5, k = 0.5;
+                        const midX = k*k*k*startPt.x + 3*k*k*t*cp.x + 3*k*t*t*cp2.x + t*t*t*endPt.x;
+                        const midY = k*k*k*startPt.y + 3*k*k*t*cp.y + 3*k*t*t*cp2.y + t*t*t*endPt.y;
+                        centerX = midX * scale + panX;
+                        centerY = (midY - 15) * scale + panY;
+                    }
+                    textareaWidth = Math.max(200, Math.abs(elW) * scale);
+                    fontSizeVal = el.fontSize || 14;
                 } else if (el.type === 'umlClass') {
                     const prop = props.editingProperty();
                     if (prop === 'attributesText' || prop === 'methodsText') {
@@ -164,8 +187,9 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 const fontStyle = el.fontStyle || 'normal';
 
                 // For text elements and shapes, use element height for vertical centering
+                const isConnectorType = el.type === 'organicBranch' || ((el.type === 'line' || el.type === 'arrow') && el.controlPoints && el.controlPoints.length > 0);
                 const textareaHeight = isTableCell ? cellHeight
-                    : el.type === 'organicBranch' ? Math.max(40, fontSizeVal * scale * 2)
+                    : isConnectorType ? Math.max(40, fontSizeVal * scale * 2)
                     : elH * scale;
                 const lineHeightPx = fontSizeVal * scale * 1.2;
 

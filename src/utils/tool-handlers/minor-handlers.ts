@@ -892,6 +892,14 @@ export function connectorHandleOnUp(
             }
         }
 
+        // Auto-initialize center control point (visible by default when selected)
+        const finalArrow = store.elements.find(e => e.id === pState.currentId);
+        if (finalArrow && !finalArrow.controlPoints && finalArrow.curveType !== 'elbow') {
+            const sx = finalArrow.x, sy = finalArrow.y;
+            const ex = finalArrow.x + finalArrow.width, ey = finalArrow.y + finalArrow.height;
+            updateElement(pState.currentId!, { controlPoints: [{ x: (sx + ex) / 2, y: (sy + ey) / 2 }] });
+        }
+
         setStore('selection', [pState.currentId]);
     }
 

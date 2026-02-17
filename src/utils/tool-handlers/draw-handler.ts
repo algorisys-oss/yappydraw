@@ -452,6 +452,32 @@ export function drawOnUp(
             normalizeOrganicBranch(pState.currentId, el);
         }
 
+        // Auto-initialize a center control point for line/arrow (not elbow, not organicBranch)
+        // so control points are visible by default when selected
+        if ((el.type === 'line' || el.type === 'arrow') && el.curveType !== 'elbow' && el.type !== 'organicBranch') {
+            const finalEl = store.elements.find(e => e.id === pState.currentId);
+            if (finalEl && !finalEl.controlPoints) {
+                const startX = finalEl.x;
+                const startY = finalEl.y;
+                const endX = finalEl.x + finalEl.width;
+                const endY = finalEl.y + finalEl.height;
+                const midX = (startX + endX) / 2;
+                const midY = (startY + endY) / 2;
+
+                if (finalEl.curveType === 'bezier') {
+                    // For bezier tool: offset CP from midpoint for visible curve
+                    const dx = endX - startX;
+                    const dy = endY - startY;
+                    const offsetX = Math.abs(dx) > Math.abs(dy) ? 0 : dy * 0.3;
+                    const offsetY = Math.abs(dx) > Math.abs(dy) ? -dx * 0.3 : 0;
+                    updateElement(pState.currentId!, { controlPoints: [{ x: midX + offsetX, y: midY + offsetY }] });
+                } else {
+                    // For straight line/arrow: CP at midpoint (visually straight)
+                    updateElement(pState.currentId!, { controlPoints: [{ x: midX, y: midY }] });
+                }
+            }
+        }
+
         // Discard shapes created by click without drag (too small)
         // Excludes pen tools (fineliner/inkbrush/marker/ink), line/arrow, organicBranch, and text
         const CLICK_EXEMPT = ['fineliner', 'inkbrush', 'marker', 'ink', 'line', 'arrow', 'organicBranch', 'text', 'richtext'];
