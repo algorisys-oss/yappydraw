@@ -12,6 +12,7 @@ import { measureContainerText, resolveFontFamily } from "../utils/text-utils";
 import { CanvasRenderer } from "../rendering/CanvasRenderer";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 import { normalizePoints } from "../utils/render-element";
+import { getUIShapeDef } from "../config/ui-shape-defs";
 import type { TableEditingCell } from "../utils/tool-handlers/text-editing-handler";
 
 interface TextEditingOverlayProps {
@@ -47,7 +48,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
         }
     };
 
-    // Auto-resize textarea to fit content (skip for table cells and standalone text elements)
+    // Auto-resize textarea to fit content (skip for fixed-height elements)
     createEffect(() => {
         void props.editText(); // track text changes for re-run
         if (props.editingId() && textInputRef) {
@@ -58,6 +59,11 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
             }
             if (el && (el.type === 'text' || el.type === 'richtext')) {
                 // Standalone text elements use computed vertical padding — don't auto-resize
+                return;
+            }
+            // Container shapes use fixed height matching element — don't auto-resize
+            const isConnector = el && (el.type === 'organicBranch' || ((el.type === 'line' || el.type === 'arrow') && el.controlPoints && el.controlPoints.length > 0));
+            if (el && !isConnector && props.editingProperty() === 'containerText') {
                 return;
             }
             textInputRef.style.height = 'auto';
@@ -193,9 +199,17 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     : elH * scale;
                 const lineHeightPx = fontSizeVal * scale * 1.2;
 
-                // For standalone text/richtext: compute vertical padding to match canvas renderer
                 const isStandaloneText = el.type === 'text' || el.type === 'richtext';
+                // Container shapes: editing containerText on regular shapes (not connectors)
+                const isContainerShape = !isStandaloneText && !isTableCell && !isConnectorType
+                    && props.editingProperty() === 'containerText';
+                // Use top-left anchoring for text elements AND container shapes
+                const useTopLeftAnchor = isStandaloneText || isContainerShape;
+
                 let textPaddingTop = 4; // default textarea padding
+                let textPaddingH = 4; // horizontal padding
+
+                // For standalone text/richtext: compute vertical padding to match canvas renderer
                 if (isStandaloneText) {
                     const scaledFontSize = fontSizeVal * scale;
                     const numLines = Math.max(1, (props.editText() || '').split('\n').length);
@@ -210,15 +224,41 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     }
                 }
 
-                // For text/richtext: anchor at element top-left with exact dimensions
-                // to avoid translate(-50%,-50%) depending on rendered content size
-                const posTop = isStandaloneText
+                // For container shapes: compute vertical padding matching render-pipeline.ts
+                // Canvas formula: startY = cy - textHeight/2 + lineHeight/2 + startYOffset
+                if (isContainerShape) {
+                    const rawCtx = props.canvasRef ? props.canvasRef.getContext("2d") : null;
+                    const renderer = rawCtx ? new CanvasRenderer(rawCtx) : null;
+                    if (renderer) {
+                        const maxWidth = elW - 20;
+                        const text = props.editText() || ' ';
+                        const metrics = measureContainerText(renderer, el, text, maxWidth);
+
+                        // Shape-specific Y offset (matching render-pipeline.ts)
+                        let startYOffset = 0;
+                        if (el.type === 'doubleBanner') startYOffset = -(elH * 0.1);
+                        else if (el.type === 'starPerson') startYOffset = elH * 0.15;
+                        else if (el.type === 'lightbulb') startYOffset = -(elH * 0.1);
+                        else if (el.type === 'signpost') startYOffset = -(elH * 0.15);
+                        else {
+                            const uiDef = getUIShapeDef(el.type);
+                            if (uiDef?.textYOffset) startYOffset = uiDef.textYOffset(el);
+                        }
+
+                        textPaddingTop = Math.max(0, (elH / 2 - metrics.textHeight / 2 + startYOffset) * scale);
+                    }
+                    textPaddingH = 10 * scale; // match canvas 10px horizontal margin
+                }
+
+                // Anchor at element top-left for text and shapes to avoid
+                // translate(-50%,-50%) depending on rendered content size
+                const posTop = useTopLeftAnchor
                     ? elY * scale + panY
                     : isTableCell ? centerY : centerY;
-                const posLeft = isStandaloneText
+                const posLeft = useTopLeftAnchor
                     ? elX * scale + panX
                     : isTableCell ? centerX : centerX;
-                const posTransform = isStandaloneText
+                const posTransform = useTopLeftAnchor
                     ? 'none'
                     : isTableCell ? 'none' : 'translate(-50%, -50%)';
 
@@ -230,14 +270,14 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                             left: `${posLeft}px`,
                             transform: posTransform,
                             width: `${Math.max(50, textareaWidth)}px`,
-                            height: isStandaloneText ? `${textareaHeight}px` : undefined,
-                            'min-height': isStandaloneText ? undefined : `${textareaHeight}px`,
+                            height: useTopLeftAnchor ? `${textareaHeight}px` : undefined,
+                            'min-height': useTopLeftAnchor ? undefined : `${textareaHeight}px`,
                             display: 'flex',
-                            'align-items': isStandaloneText ? 'flex-start' : 'center',
+                            'align-items': useTopLeftAnchor ? 'flex-start' : 'center',
                             'justify-content': 'center',
                             'box-sizing': 'border-box',
-                            border: isStandaloneText ? 'none' : '1px dashed #007acc',
-                            overflow: isStandaloneText ? 'hidden' : undefined,
+                            border: useTopLeftAnchor ? 'none' : '1px dashed #007acc',
+                            overflow: useTopLeftAnchor ? 'hidden' : undefined,
                             background: isTableCell ? 'rgba(255,255,255,0.95)'
                                 : (el.type?.startsWith('ds') ? 'rgba(255,255,255,0.9)' : 'transparent'),
                         }}
@@ -325,7 +365,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                             onBlur={handleTextBlur}
                             style={{
                                 width: '100%',
-                                height: isStandaloneText ? '100%' : undefined,
+                                height: useTopLeftAnchor ? '100%' : undefined,
                                 'box-sizing': 'border-box',
                                 font: `${fontStyle} ${fontWeight} ${fontSizeVal * scale}px ${fontFamily}`,
                                 color: el.textColor || el.strokeColor,
@@ -333,7 +373,9 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                                 border: 'none',
                                 outline: 'none',
                                 margin: 0,
-                                padding: isStandaloneText ? `${textPaddingTop}px 4px 0 4px` : '4px',
+                                padding: useTopLeftAnchor
+                                    ? `${textPaddingTop}px ${textPaddingH}px 0 ${textPaddingH}px`
+                                    : '4px',
                                 resize: 'none',
                                 overflow: 'hidden',
                                 'text-align': textAlign as any,
