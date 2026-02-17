@@ -81,7 +81,7 @@ export class TextRenderer extends ShapeRenderer {
             verticalPadding = Math.max(0, el.height - totalTextHeight - padding);
         }
 
-        const textColorRaw = el.textColor || el.strokeColor;
+        const textColorRaw = el.textColor || el.strokeColor || '#000000';
         const textColor = RenderPipeline.adjustColor(textColorRaw, isDarkMode);
 
         // Apply text alignment

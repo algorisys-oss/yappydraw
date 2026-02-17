@@ -336,7 +336,7 @@ export class RenderPipeline {
         renderer.font = getFontString(el);
 
         // Resolve Text Color
-        const textColorRaw = el.textColor || el.strokeColor;
+        const textColorRaw = el.textColor || el.strokeColor || '#000000';
         const textColor = this.adjustColor(textColorRaw, isDarkMode);
 
         // Apply text alignment (default to center for containerText)
