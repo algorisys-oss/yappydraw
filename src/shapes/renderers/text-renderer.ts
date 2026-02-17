@@ -31,16 +31,11 @@ export class TextRenderer extends ShapeRenderer {
             renderer.fillRect(el.x, el.y, el.width, el.height);
         }
 
-        // If no text yet, draw a dashed outline so the element is visible during drag
+        // If no text yet, show a subtle filled area so the drag region is visible
         if (!el.text && !(el.richText && el.richText.length > 0)) {
             if (el.width > 0 && el.height > 0) {
-                renderer.strokeStyle = RenderPipeline.adjustColor(
-                    el.textColor || el.strokeColor || '#000000', isDarkMode
-                );
-                renderer.lineWidth = 1;
-                renderer.setLineDash([4, 4]);
-                renderer.strokeRect(el.x, el.y, el.width, el.height);
-                renderer.setLineDash([]);
+                renderer.fillStyle = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
+                renderer.fillRect(el.x, el.y, el.width, el.height);
             }
             renderer.restore();
             return;
