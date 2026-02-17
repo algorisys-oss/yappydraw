@@ -1028,7 +1028,7 @@ function handleControlPointDrag(
     y: number,
     id: string,
     pState: PointerState,
-    _helpers: PointerHelpers
+    helpers: PointerHelpers
 ): void {
     const index = parseInt(pState.draggingHandle!.replace('control-', ''), 10);
     const element = store.elements.find(e => e.id === id);
@@ -1064,6 +1064,7 @@ function handleControlPointDrag(
             updates.curveType = 'bezier';
         }
         updateElement(element.id, updates);
+        requestAnimationFrame(helpers.draw);
     }
 
     // Handle Custom Control Handles (Virtual handles like Top Control for Cube)
