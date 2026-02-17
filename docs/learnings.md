@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Text Editing Overlay — Top-Left Anchoring for Container Shapes (2026-02-17)
+
+- **`translate(-50%, -50%)` is content-size-dependent**: When using CSS `translate(-50%, -50%)` to center an overlay, the position depends on the rendered content size. If the overlay content (textarea) renders differently than the canvas text, the overlay visually jumps. Switch to top-left anchoring with computed padding for pixel-perfect alignment.
+- **Match the canvas renderer's formula exactly**: The canvas renders containerText at `startY = cy - textHeight/2 + lineHeight/2 + startYOffset`. The editing overlay must replicate this formula using `measureContainerText()` to compute `textHeight`, then set `paddingTop = (elH/2 - textHeight/2 + startYOffset) * scale`. Any approximation causes visible mismatch.
+- **Shape-specific Y offsets live in multiple places**: The render pipeline has hardcoded offsets for doubleBanner, starPerson, lightbulb, signpost. UI shapes (browserWindow, mobilePhone, card) use `getUIShapeDef().textYOffset()`. The overlay must check both sources.
+- **Disable auto-resize for container shapes**: Container shapes have fixed dimensions — the text should wrap and scroll within the shape, not expand the textarea beyond shape boundaries.
+
+## Elbow Line Drawing — Simplicity Over Flexibility (2026-02-17)
+
+- **Low BEND_THRESHOLD causes mouse wobble artifacts**: A 15px threshold for committing bend points during interactive drawing is too sensitive — normal mouse movement easily exceeds it. Increase thresholds or simplify the algorithm.
+- **L-shape is good enough for interactive drawing**: Users expect clean orthogonal paths. A simple 3-point L-shape (detect initial direction, then one bend) produces cleaner results than complex multi-bend algorithms. The A* smart routing handles obstacle avoidance for bound connectors separately.
+- **Initial direction detection needs a dead zone**: Use a 20px threshold before committing to horizontal or vertical direction. Below this threshold, show a straight diagonal line. This prevents direction oscillation from small movements.
+
+## SolidJS Reactive Tracking — Explicit Property Access (2026-02-17)
+
+- **Every tracked property must be explicitly accessed**: SolidJS only tracks properties that are read within a `createEffect`. If you add `controlPoints` to an element but never access `e.controlPoints` in the draw effect, changes won't trigger redraws. This is easy to miss when adding new properties.
+- **Selection handlers may not trigger the general draw path**: In yappy, `selectionOnMove` returns early before the general canvas draw check. Control point drag, segment drag, and other selection-specific operations need their own `requestAnimationFrame(helpers.draw)` call.
+
 ## AI Drawing Engine — LLM-to-Canvas Pipeline (2026-02-17)
 
 - **Leverage existing DSL pipeline**: Instead of having the LLM generate raw JS code or direct API calls, have it generate the validated JSON DSL format. This gives you free validation via `parseDSL()`, free layout via `computeLayout()`, and free rendering via `renderDiagram()`. The LLM only needs to learn one schema.

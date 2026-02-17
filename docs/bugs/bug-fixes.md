@@ -2,6 +2,102 @@
 
 ## 2026-02-17
 
+### 55. Text jumping when editing containerText on shapes
+
+**Files modified:** `src/components/text-editing-overlay.tsx`
+
+**Observation:** When double-clicking to edit containerText on shapes (rectangles, circles, banners, etc.), the text visually jumped from its canvas position when the editing overlay appeared. The same issue had been fixed for standalone text/richtext elements but not for shapes with containerText.
+
+**Root cause:** The text editing overlay used `translate(-50%, -50%)` CSS transform for container shapes, which centers the overlay relative to its own rendered size. Since the rendered size depends on text content, any change in content causes a position shift. Additionally, the overlay didn't account for the canvas renderer's vertical centering formula (`startY = cy - textHeight/2 + lineHeight/2 + startYOffset`) or shape-specific Y offsets.
+
+**Resolution:** Extended the top-left anchoring approach (already used for standalone text) to container shapes. Added computed vertical padding using `measureContainerText()` metrics to match the canvas renderer's positioning formula. Included shape-specific Y offsets for doubleBanner, starPerson, lightbulb, signpost, and UI shapes (via `getUIShapeDef`). Set horizontal padding to `10 * scale` to match canvas margins. Disabled auto-resize for container shapes since they have fixed dimensions.
+
+---
+
+### 54. Control point drag does not show real-time preview
+
+**Files modified:** `src/components/canvas.tsx`, `src/utils/tool-handlers/selection-handler.ts`
+
+**Observation:** When dragging control points on bezier curves, the canvas did not update in real-time. The curve only snapped to the new position after releasing the mouse.
+
+**Root cause:** Two issues: (1) `controlPoints` and `curveType` were not accessed in the reactive `createEffect` in canvas.tsx that triggers redraws — SolidJS requires explicit property access to track dependencies. (2) `handleControlPointDrag` in selection-handler.ts did not call `requestAnimationFrame(helpers.draw)` after updating element state. The `helpers` parameter was even named `_helpers` (indicating unused).
+
+**Resolution:** Added `e.controlPoints; e.curveType;` to the reactive tracking effect in canvas.tsx. Renamed `_helpers` to `helpers` and added `requestAnimationFrame(helpers.draw)` call in `handleControlPointDrag`.
+
+---
+
+### 53. Elbow line drawing creates too many bends from mouse wobble
+
+**Files modified:** `src/utils/tool-handlers/draw-handler.ts`
+
+**Observation:** When drawing elbow lines interactively, normal mouse movement produced messy paths with many unnecessary turns instead of clean L-shaped paths. Small mouse wobbles triggered new bend points.
+
+**Root cause:** The elbow drawing algorithm tracked `elbowCommittedPoints` and committed a new bend every time perpendicular movement exceeded `BEND_THRESHOLD = 15px`. Normal mouse wobble easily triggers 15px changes, creating many spurious bends.
+
+**Resolution:** Replaced the complex multi-bend direction-tracking algorithm with a simple L-shaped path. The new algorithm: (1) Detects initial direction (horizontal or vertical) based on first significant movement (threshold increased to 20px). (2) Produces a clean 3-point path with exactly 1 bend — horizontal-then-vertical or vertical-then-horizontal based on initial drag direction. Bound connectors (A* routing) are unaffected.
+
+---
+
+### 52. Line/arrow/bezier refactor — default control points and text editing
+
+**Files modified:** `src/utils/tool-handlers/draw-handler.ts`, `src/utils/tool-handlers/minor-handlers.ts`, `src/utils/tool-handlers/selection-handler.ts`, `src/utils/tool-handlers/text-editing-handler.ts`, `src/components/text-editing-overlay.tsx`
+
+**Description:** Refactored line/arrow/bezier elements to always have default control points at creation time. Previously, control points were only added when converting from straight to bezier. Now lines and arrows get 2 default cubic bezier control points positioned at 1/3 and 2/3 along the line. Added double-click text editing support for lines and arrows (editing containerText). Updated text-editing-overlay to handle connector elements with special sizing and positioning.
+
+---
+
+### 51. Consistent fontSize default (20) for text element creation
+
+**Files modified:** `src/utils/tool-handlers/minor-handlers.ts`
+
+**Observation:** Text elements created via different code paths (click-to-create, property panel) used inconsistent fontSize defaults — some used 16, others used the store default.
+
+**Resolution:** Unified all text element creation paths to use `store.defaults?.fontSize ?? 20` as the default.
+
+---
+
+### 50. Text editing overlay positioning — no jump, no double border
+
+**Files modified:** `src/components/text-editing-overlay.tsx`, `src/utils/canvas-renderer.ts`
+
+**Observation:** When double-clicking a text element to edit, the textarea visually jumped from the canvas text position. The overlay also showed a double border (canvas text border + overlay border).
+
+**Root cause:** The overlay used `translate(-50%, -50%)` CSS transform to center itself, which depends on rendered content size. When the textarea appeared with different dimensions than the canvas text, the position shifted. The canvas renderer continued drawing the text element border even during editing.
+
+**Resolution:** Switched standalone text elements to top-left anchoring with computed vertical padding matching the canvas renderer's formula. Set `isEditing = true` on the rendered element so the canvas renderer skips drawing text during editing, eliminating the double border.
+
+---
+
+### 49. Text drag preview shows dashed outline instead of subtle fill
+
+**Files modified:** `src/shapes/renderers/text-renderer.ts`
+
+**Observation:** When dragging text elements, a distracting dashed outline was shown as the preview.
+
+**Resolution:** Replaced the dashed outline with a subtle semi-transparent fill for a cleaner drag preview appearance.
+
+---
+
+### 48.5. Rich text editing — bullet lists, text color, drag visibility
+
+**Files modified:** `src/components/rich-text-editing-overlay.tsx`, `src/components/rich-text-editing-overlay.css`, `src/components/text-editor-modal.tsx`, `src/components/text-editor-modal.css`, `src/shapes/base/render-pipeline.ts`, `src/shapes/renderers/text-renderer.ts`, `src/types.ts`, `src/utils/rich-text-utils.ts`
+
+**Description:** Fixed multiple rich text editing issues: bullet list rendering and indentation, text color application in the editor matching canvas rendering, and drag visibility for rich text elements. Extended the rich text span types and rendering pipeline.
+
+---
+
+### 48.1. Text elements invisible due to missing textColor default
+
+**Files modified:** `src/shapes/base/render-pipeline.ts`, `src/shapes/renderers/text-renderer.ts`, `src/store/app-store.ts`
+
+**Observation:** Newly created text elements were invisible on the canvas despite being selectable.
+
+**Root cause:** Text rendering used `el.textColor` for fill color, but newly created elements had `textColor: undefined`. The renderer set `fillStyle = undefined`, which the canvas treated as transparent.
+
+**Resolution:** Added `textColor: '#000000'` to default element properties in app-store.ts. Updated text-renderer.ts and render-pipeline.ts to fall back to `el.strokeColor` when `el.textColor` is undefined.
+
+---
+
 ### 48. Puzzle piece shape invisible in architectural mode when dragged left/right
 
 **Files modified:** `src/shapes/renderers/connection-rel-renderer.ts`
