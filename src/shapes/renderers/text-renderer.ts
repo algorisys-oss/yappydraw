@@ -31,8 +31,17 @@ export class TextRenderer extends ShapeRenderer {
             renderer.fillRect(el.x, el.y, el.width, el.height);
         }
 
-        // If no text yet, nothing to render
+        // If no text yet, draw a dashed outline so the element is visible during drag
         if (!el.text && !(el.richText && el.richText.length > 0)) {
+            if (el.width > 0 && el.height > 0) {
+                renderer.strokeStyle = RenderPipeline.adjustColor(
+                    el.textColor || el.strokeColor || '#000000', isDarkMode
+                );
+                renderer.lineWidth = 1;
+                renderer.setLineDash([4, 4]);
+                renderer.strokeRect(el.x, el.y, el.width, el.height);
+                renderer.setLineDash([]);
+            }
             renderer.restore();
             return;
         }
@@ -198,6 +207,10 @@ export class TextRenderer extends ShapeRenderer {
 
             const baselineY = lineY + lineHeight / 2;
 
+            // Track if we've drawn a list marker for this line
+            let listMarkerDrawn = false;
+            const INDENT_SIZE = 20;
+
             for (const seg of lineSegments) {
                 const span = seg.span;
                 renderer.font = buildSpanFontString(span, defaults);
@@ -205,6 +218,21 @@ export class TextRenderer extends ShapeRenderer {
                 renderer.fillStyle = RenderPipeline.adjustColor(color, isDarkMode);
                 renderer.textBaseline = 'middle';
                 renderer.textAlign = 'left';
+
+                // Draw list marker (bullet or number) before first segment of list item
+                if (!listMarkerDrawn && span.listType && span.listType !== 'none') {
+                    const listLevel = span.listLevel || 0;
+                    const indent = listLevel * INDENT_SIZE;
+                    const markerX = xOffset + indent;
+
+                    if (span.listType === 'bullet') {
+                        renderer.fillText('\u2022', markerX, baselineY);
+                    } else if (span.listType === 'ordered') {
+                        renderer.fillText(`${span.listIndex || 1}.`, markerX, baselineY);
+                    }
+                    listMarkerDrawn = true;
+                }
+
                 renderer.fillText(seg.text, xOffset + seg.x, baselineY);
 
                 if (span.underline) {
