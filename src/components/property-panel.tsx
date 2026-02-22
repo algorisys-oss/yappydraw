@@ -25,6 +25,70 @@ import {
     pixelGlitch, pixelBlockReveal, pixelSpiral, pixelCurtainV, pixelRandomScatter, pixelRain
 } from "../utils/animation";
 
+// ─── UML Add Menu ──────────────────────────────────────────────
+
+const UML_ATTR_TEMPLATES = [
+    { label: '+ public', line: '+ name: string' },
+    { label: '- private', line: '- name: string' },
+    { label: '# protected', line: '# name: string' },
+];
+
+const UML_METHOD_TEMPLATES = [
+    { label: '+ public', line: '+ method(): void' },
+    { label: '- private', line: '- method(): void' },
+    { label: '# protected', line: '# method(): void' },
+];
+
+const UmlAddMenu: Component<{
+    section: 'attributesText' | 'methodsText';
+    onAdd: (line: string) => void;
+}> = (props) => {
+    const [open, setOpen] = createSignal(false);
+    let ref: HTMLDivElement | undefined;
+
+    const templates = () => props.section === 'attributesText' ? UML_ATTR_TEMPLATES : UML_METHOD_TEMPLATES;
+
+    const handleClickOutside = (e: MouseEvent) => {
+        if (ref && !ref.contains(e.target as Node)) setOpen(false);
+    };
+
+    createEffect(() => {
+        if (open()) {
+            document.addEventListener('mousedown', handleClickOutside);
+        } else {
+            document.removeEventListener('mousedown', handleClickOutside);
+        }
+    });
+
+    return (
+        <div ref={ref} style={{ position: 'relative' }}>
+            <button
+                class="uml-add-btn"
+                title={`Add ${props.section === 'attributesText' ? 'attribute' : 'method'}`}
+                onClick={() => setOpen(!open())}
+            >
+                <Plus size={14} />
+            </button>
+            <Show when={open()}>
+                <div class="uml-add-dropdown">
+                    <For each={templates()}>
+                        {(t) => (
+                            <button
+                                class="uml-add-option"
+                                onClick={() => { props.onAdd(t.line); setOpen(false); }}
+                            >
+                                {t.label}
+                            </button>
+                        )}
+                    </For>
+                </div>
+            </Show>
+        </div>
+    );
+};
+
+// ─── Mindmap Actions ────────────────────────────────────────────
+
 const MindmapActions: Component<{ elementId: string }> = (props) => {
     const el = createMemo(() => store.elements.find(e => e.id === props.elementId));
 
@@ -966,19 +1030,39 @@ const PropertyPanel: Component = () => {
                         />
                     </div>
                 );
-            case 'textarea':
+            case 'textarea': {
+                const isUmlField = (prop.key === 'attributesText' || prop.key === 'methodsText')
+                    && activeTarget()?.type === 'element'
+                    && activeTarget()?.data?.type === 'umlClass';
+
+                const appendLine = (line: string) => {
+                    const current = (getPropertyValue(prop) || '') as string;
+                    const newVal = current ? current + '\n' + line : line;
+                    handleChange(prop.key, newVal, activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined);
+                };
+
                 return (
                     <div class="control-col">
-                        <label>{prop.label}</label>
+                        <div style={{ display: 'flex', 'align-items': 'center', 'justify-content': 'space-between' }}>
+                            <label>{prop.label}</label>
+                            <Show when={isUmlField}>
+                                <UmlAddMenu
+                                    section={prop.key as 'attributesText' | 'methodsText'}
+                                    onAdd={appendLine}
+                                />
+                            </Show>
+                        </div>
                         <div class="textarea-wrapper">
                             <textarea
                                 value={getPropertyValue(prop) || ''}
                                 onInput={(e) => handleChange(prop.key, e.currentTarget.value, activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined)}
+                                onKeyDown={(e) => e.stopPropagation()}
                                 rows={3}
                             />
                         </div>
                     </div>
                 );
+            }
             case 'number':
                 return (
                     <div class="control-row">

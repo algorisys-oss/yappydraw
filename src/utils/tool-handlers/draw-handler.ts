@@ -186,6 +186,13 @@ export function drawOnDown(
         newElement.textColor = isFocus ? '#e2e8f0' : '#000000';
     }
 
+    // Apply specific defaults for UML Class
+    if (actualType === 'umlClass') {
+        newElement.containerText = 'ClassName';
+        newElement.attributesText = '+ attribute: type';
+        newElement.methodsText = '+ method(): void';
+    }
+
     // Apply specific defaults for Code Block
     if (actualType === 'codeBlock') {
         newElement.backgroundColor = '#1e293b';

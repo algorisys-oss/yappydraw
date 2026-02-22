@@ -59,6 +59,13 @@ export interface PointerState {
     poolHeaderResizeStartPos: number;               // start X (horizontal) or Y (vertical)
     poolHeaderResizeInitialSize: number;             // initial size in px
 
+    // UML Class section divider resize
+    umlDividerType: 'header' | 'attr' | null;
+    umlDividerElementId: string | null;
+    umlDividerStartPos: number;
+    umlDividerInitialHeaderHeight: number;
+    umlDividerInitialAttrHeight: number;
+
     // 3D shape view angle control (Alt+drag)
     initial3DViewAngle: number | undefined;
     initial3DDepth: number | undefined;
@@ -122,6 +129,11 @@ export function createPointerState(): PointerState {
         poolHeaderResizeElementId: null,
         poolHeaderResizeStartPos: 0,
         poolHeaderResizeInitialSize: 0,
+        umlDividerType: null,
+        umlDividerElementId: null,
+        umlDividerStartPos: 0,
+        umlDividerInitialHeaderHeight: 0,
+        umlDividerInitialAttrHeight: 0,
         initial3DViewAngle: undefined,
         initial3DDepth: undefined,
         initial3DStartX: undefined,

@@ -1,0 +1,149 @@
+/**
+ * Rocket Backend Export Types
+ *
+ * Types for the Rocket Backend import JSON schema.
+ * Matches the format expected by POST /api/:app/_admin/import
+ */
+
+// ─── Export Result ──────────────────────────────────────────────
+
+export interface RocketExportResult {
+    success: boolean;
+    schema: RocketImportSchema | null;
+    errors: RocketExportMessage[];
+    warnings: RocketExportMessage[];
+}
+
+export interface RocketExportMessage {
+    message: string;
+    nodeId?: string;
+    edgeId?: string;
+}
+
+// ─── Import Schema (matches Rocket Backend's expected format) ──
+
+export interface RocketImportSchema {
+    version: 1;
+    exported_at: string;
+    entities: RocketEntity[];
+    relations: RocketRelation[];
+    rules: RocketRule[];
+    state_machines: RocketStateMachine[];
+    workflows: any[];
+    permissions: any[];
+    webhooks: any[];
+}
+
+// ─── Entity ─────────────────────────────────────────────────────
+
+export interface RocketEntity {
+    name: string;
+    table: string;
+    primary_key: RocketPrimaryKey;
+    soft_delete: boolean;
+    fields: RocketField[];
+}
+
+export interface RocketPrimaryKey {
+    field: string;
+    type: string;       // uuid, int, bigint, string
+    generated: boolean;
+}
+
+export interface RocketField {
+    name: string;
+    type: string;       // uuid, string, text, int, bigint, float, decimal, boolean, timestamp, date, json, file
+    required?: boolean;
+    unique?: boolean;
+    default?: any;
+    nullable?: boolean;
+    enum?: string[];
+    precision?: number; // for decimal
+    auto?: string;      // "create" or "update"
+}
+
+// ─── Relation ───────────────────────────────────────────────────
+
+export interface RocketRelation {
+    name: string;
+    type: string;               // one_to_one, one_to_many, many_to_many
+    source: string;
+    target: string;
+    source_key: string;
+    target_key?: string;
+    join_table?: string;        // for many_to_many
+    source_join_key?: string;   // for many_to_many
+    target_join_key?: string;   // for many_to_many
+    ownership: string;          // source, target, none
+    on_delete: string;          // cascade, set_null, restrict, detach
+}
+
+// ─── Rule ───────────────────────────────────────────────────────
+
+export interface RocketRule {
+    entity: string;
+    hook: string;               // before_write, after_write, before_delete
+    type: string;               // field, expression, computed
+    definition: any;
+    priority: number;
+    active: boolean;
+}
+
+// ─── State Machine ──────────────────────────────────────────────
+
+export interface RocketStateMachine {
+    entity: string;
+    field: string;
+    definition: {
+        initial: string;
+        transitions: RocketTransition[];
+    };
+    active: boolean;
+}
+
+export interface RocketTransition {
+    from: string | string[];
+    to: string;
+    roles?: string[];
+    actions?: RocketTransitionAction[];
+}
+
+export interface RocketTransitionAction {
+    type: string;               // set_field, webhook, create_record
+    field?: string;
+    value?: any;
+}
+
+// ─── Parsed Field (intermediate, before converting to RocketField) ──
+
+export interface ParsedField {
+    name: string;
+    type: string;
+    required: boolean;
+    unique: boolean;
+    primaryKey: boolean;
+    default?: any;
+    enum?: string[];
+    precision?: number;
+    auto?: string;
+    visibility?: '+' | '-' | '#';
+}
+
+// ─── Parsed Relation (intermediate) ────────────────────────────
+
+export interface ParsedRelation {
+    name: string;
+    cardinality: 'one_to_one' | 'one_to_many' | 'many_to_many';
+    onDelete: string;
+    foreignKey?: string;        // custom FK name
+    joinTable?: string;         // custom join table name
+}
+
+// ─── Parsed Method (from UML methodsText) ──────────────────────
+
+export interface ParsedMethod {
+    name: string;
+    visibility: '+' | '-' | '#';
+    params: string;
+    returnType?: string;
+}

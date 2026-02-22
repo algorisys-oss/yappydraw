@@ -233,3 +233,45 @@ export const fitShapeToText = (
 
     return { width: finalWidth, height: finalHeight };
 };
+
+/**
+ * Calculate the required height for a UML class shape based on all three sections.
+ * Matches the renderer's calculateLayout exactly so there's no extra space.
+ * Width is preserved; only height adjusts to fit content.
+ */
+export const fitUmlClassToContent = (
+    ctx: IRenderer,
+    el: Partial<DrawingElement>
+): { width: number, height: number } => {
+    const width = el.width || 200;
+    const availWidth = width - 10; // match renderer padding
+
+    // Header — same as renderer: Math.max(30, textHeight + 20)
+    const headerText = el.containerText || '';
+    let headerHeight = 30;
+    if (headerText) {
+        const metrics = measureContainerText(ctx, el, headerText, availWidth);
+        headerHeight = Math.max(30, metrics.textHeight + 20);
+    }
+
+    // Attributes — same as renderer: Math.max(20, textHeight + 10)
+    const attrText = (el as any).attributesText || '';
+    let attrHeight = 20;
+    if (attrText) {
+        const attrEl = { ...el, fontSize: (el.fontSize || 20) * 0.9 };
+        const metrics = measureContainerText(ctx, attrEl, attrText, availWidth);
+        attrHeight = Math.max(20, metrics.textHeight + 10);
+    }
+
+    // Methods — same padding as attributes: textHeight + 10
+    const methodsText = (el as any).methodsText || '';
+    let methodsHeight = 20;
+    if (methodsText) {
+        const methodEl = { ...el, fontSize: (el.fontSize || 20) * 0.9 };
+        const metrics = measureContainerText(ctx, methodEl, methodsText, availWidth);
+        methodsHeight = Math.max(20, metrics.textHeight + 10);
+    }
+
+    const totalHeight = headerHeight + attrHeight + methodsHeight;
+    return { width, height: Math.max(totalHeight, 70) };
+};

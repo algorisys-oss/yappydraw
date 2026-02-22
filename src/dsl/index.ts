@@ -32,6 +32,10 @@ export { parseMermaidXYChart } from './adapters/mermaid/xychart-parser';
 export { parseMermaidBlock } from './adapters/mermaid/block-parser';
 export type { DSLAdapter, AdapterResult } from './adapters/adapter-interface';
 
+// Rocket Backend Exporter
+export { exportToRocket, rocketSchemaToDSL } from './adapters/rocket/rocket-exporter';
+export type { RocketExportResult, RocketImportSchema, RocketEntity, RocketField, RocketRelation } from './adapters/rocket/types';
+
 // YSL Scripting Language
 export { parseYSL, isYSLScript } from './ysl';
 

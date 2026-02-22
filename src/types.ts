@@ -207,6 +207,12 @@ export interface DrawingElement {
     attributesText?: string;
     methodsText?: string;
 
+    // UML Class section layout (persisted when user drags dividers)
+    umlHeaderHeight?: number;
+    umlAttrHeight?: number;
+    umlAttrScrollY?: number;
+    umlMethodsScrollY?: number;
+
     // Specific to Image
     fileId?: string | null;
     scale?: [number, number]; // [x, y]

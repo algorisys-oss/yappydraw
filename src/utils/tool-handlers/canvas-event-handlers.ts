@@ -8,6 +8,9 @@ import type { DrawingElement } from '../../types';
 import { store, setViewState, updateElement, pushToHistory, updateSlideBackground, isLayerVisible } from '../../store/app-store';
 import { calculateAllAnimatedStates } from '../animation-utils';
 import { hitTestElement } from '../hit-testing';
+import { calculateUmlClassLayout } from '../uml-layout-utils';
+import { CanvasRenderer } from '../../rendering/CanvasRenderer';
+import type { IRenderer } from '../../rendering/IRenderer';
 
 /**
  * Context needed by drop handler from canvas component closures.
@@ -122,10 +125,69 @@ export async function handleDrop(e: DragEvent, ctx: CanvasEventContext): Promise
     }
 }
 
+// ─── UML Section Scroll Context ──────────────────────────────────────
+
+export interface WheelContext {
+    getWorldCoordinates: (cx: number, cy: number) => { x: number; y: number };
+    renderer: IRenderer;
+}
+
+function handleUmlSectionScroll(e: WheelEvent, ctx: WheelContext): boolean {
+    if (e.ctrlKey || e.metaKey) return false;
+
+    const { x, y } = ctx.getWorldCoordinates(e.clientX, e.clientY);
+
+    for (let i = store.elements.length - 1; i >= 0; i--) {
+        const el = store.elements[i];
+        if (el.type !== 'umlClass') continue;
+        if (x < el.x || x > el.x + el.width || y < el.y || y > el.y + el.height) continue;
+
+        const layout = calculateUmlClassLayout(ctx.renderer, el);
+        const relY = y - el.y;
+
+        if (relY < layout.headerHeight) return false;
+
+        const multiplier = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1);
+        const delta = e.deltaY * multiplier * 0.5;
+
+        // Attributes section
+        if (relY < layout.headerHeight + layout.attrHeight) {
+            if (!layout.attrOverflows) return false;
+            const maxScroll = Math.max(0, layout.attrContentHeight - layout.attrHeight);
+            const cur = el.umlAttrScrollY || 0;
+            const next = Math.max(0, Math.min(maxScroll, cur + delta));
+            if (Math.abs(next - cur) > 0.5) {
+                updateElement(el.id, { umlAttrScrollY: next });
+                return true;
+            }
+            return false;
+        }
+
+        // Methods section
+        if (!layout.methodsOverflows) return false;
+        const maxScroll = Math.max(0, layout.methodsContentHeight - layout.methodsHeight);
+        const cur = el.umlMethodsScrollY || 0;
+        const next = Math.max(0, Math.min(maxScroll, cur + delta));
+        if (Math.abs(next - cur) > 0.5) {
+            updateElement(el.id, { umlMethodsScrollY: next });
+            return true;
+        }
+        return false;
+    }
+    return false;
+}
+
 // ─── Wheel Handler (Zoom & Pan) ─────────────────────────────────────
 
-export function handleWheel(e: WheelEvent): void {
+export function handleWheel(e: WheelEvent, wheelCtx?: WheelContext): void {
     if (store.appMode === 'presentation' && store.docType === 'slides') return;
+
+    // UML section scroll interception
+    if (wheelCtx && handleUmlSectionScroll(e, wheelCtx)) {
+        e.preventDefault();
+        return;
+    }
+
     e.preventDefault();
 
     // Normalize delta values based on deltaMode

@@ -140,6 +140,7 @@ export interface DSLEdge {
     startArrowhead?: ArrowHead;
     endArrowhead?: ArrowHead;
     style?: DSLEdgeStyle;
+    properties?: Record<string, any>;
 }
 
 export interface DSLEdgeStyle {

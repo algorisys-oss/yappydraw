@@ -38,12 +38,12 @@ import { getContextMenuItems } from "../utils/context-menu-builder";
 import PathEditorOverlay from "./path-editor-overlay";
 import { commitText as commitTextHandler, commitRichText as commitRichTextHandler, handleDoubleClick as handleDoubleClickHandler, type TextEditingContext } from "../utils/tool-handlers/text-editing-handler";
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, measureColumnOptimalWidth, getNextCell } from "../utils/table-utils";
-import { handleDragOver, handleDrop as handleDropHandler, handleWheel, type CanvasEventContext } from "../utils/tool-handlers/canvas-event-handlers";
+import { handleDragOver, handleDrop as handleDropHandler, handleWheel, type CanvasEventContext, type WheelContext } from "../utils/tool-handlers/canvas-event-handlers";
 import { showToast } from "./toast";
 import { hitTestElement } from "../utils/hit-testing";
 import { renderCropOverlay, hitTestCropHandle, applyCropDrag, getCropHandleCursor, finalizeCropRect, type CropHandle } from "../utils/image-crop-utils";
 import { perfMonitor } from "../utils/performance-monitor";
-import { fitShapeToText } from "../utils/text-utils";
+import { fitShapeToText, fitUmlClassToContent } from "../utils/text-utils";
 import { CanvasRenderer } from "../rendering/CanvasRenderer";
 import { effectiveTime } from "../utils/animation/animation-engine";
 import RecordingOverlay from "./recording-overlay";
@@ -92,7 +92,21 @@ const Canvas: Component = () => {
         // We track font properties and text of selected elements
         store.elements.forEach(el => {
             const isLine = el.type === 'line' || el.type === 'arrow';
-            if (store.selection.includes(el.id) && el.autoResize && el.containerText && !isLine) {
+
+            // UML class: auto-grow only when NOT in fixed-size mode (no persisted section heights)
+            if (el.type === 'umlClass' && store.selection.includes(el.id)) {
+                el.fontSize; el.fontFamily; el.fontWeight; el.fontStyle;
+                el.containerText; el.attributesText; el.methodsText;
+
+                if (el.umlHeaderHeight === undefined && el.umlAttrHeight === undefined) {
+                    const dims = fitUmlClassToContent(renderer, el);
+                    if (dims.height > el.height + 2) {
+                        untrack(() => updateElement(el.id, { height: dims.height }));
+                    }
+                }
+            }
+            // Regular shapes with autoResize
+            else if (store.selection.includes(el.id) && el.autoResize && el.containerText && !isLine) {
                 // Tracking these properties
                 el.fontSize;
                 el.fontFamily;
@@ -346,7 +360,8 @@ const Canvas: Component = () => {
             e.textColor; e.textHighlightEnabled; e.textHighlightColor; e.textHighlightPadding; e.textHighlightRadius;
             e.startArrowhead; e.endArrowhead;
             e.controlPoints; e.curveType; // Track control points and curve type for bezier lines
-            e.containerText; e.labelPosition; // Track label properties for immediate updates
+            e.containerText; e.attributesText; e.methodsText; e.labelPosition; // Track label properties for immediate updates
+            e.umlHeaderHeight; e.umlAttrHeight; e.umlAttrScrollY; e.umlMethodsScrollY; // Track UML section layout + scroll
             e.isCollapsed; e.parentId; // Track hierarchy state for immediate updates
             e.starPoints; // Track star points for parametric stars
             e.polygonSides; // Track polygon sides for parametric polygons
@@ -463,6 +478,15 @@ const Canvas: Component = () => {
         };
     };
 
+    // Lazily-initialized wheel context for UML section scroll
+    let _wheelMeasureCanvas: HTMLCanvasElement | null = null;
+    const getWheelCtx = (): WheelContext => {
+        if (!_wheelMeasureCanvas) _wheelMeasureCanvas = document.createElement('canvas');
+        const ctx2d = _wheelMeasureCanvas.getContext('2d')!;
+        return { getWorldCoordinates, renderer: new CanvasRenderer(ctx2d) };
+    };
+
+    const onWheel = (e: WheelEvent) => handleWheel(e, getWheelCtx());
 
     // Helper: Normalize pencil points to be relative to bounding box
     const normalizePencil = (el: DrawingElement) => {
@@ -984,7 +1008,7 @@ const Canvas: Component = () => {
             <div class="canvas-drop-zone" style={{ position: "relative", width: "100%", height: "100%" }}>
                 <canvas
                     ref={canvasRef}
-                    onWheel={handleWheel}
+                    onWheel={onWheel}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}

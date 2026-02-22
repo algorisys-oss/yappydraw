@@ -9,7 +9,7 @@ import type { DrawingElement, RichTextSpan } from '../../types';
 import { store, updateElement, deleteElements, isLayerVisible } from '../../store/app-store';
 import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition } from '../handle-detection';
-import { fitShapeToText, measureContainerText, measureWrappedTextHeight } from '../text-utils';
+import { fitShapeToText, fitUmlClassToContent, measureContainerText, measureWrappedTextHeight } from '../text-utils';
 import { CanvasRenderer } from '../../rendering/CanvasRenderer';
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestTableCell } from '../table-utils';
 import { spansToPlainText, plainTextToSpans } from '../rich-text-utils';
@@ -106,7 +106,31 @@ export function commitText(ctx: TextEditingContext): void {
         const isLine = el.type === 'line' || el.type === 'arrow' || el.type === 'organicBranch';
         const prop = ctx.editingProperty();
 
-        if (el.autoResize && ctx.canvasRef && !isLine && prop === 'containerText') {
+        // UML class: update text + reset scroll for edited section
+        if (el.type === 'umlClass') {
+            const scrollResets: Record<string, any> = {};
+            if (prop === 'attributesText') scrollResets.umlAttrScrollY = 0;
+            if (prop === 'methodsText') scrollResets.umlMethodsScrollY = 0;
+
+            // Auto-grow only in non-fixed-size mode
+            if (el.umlHeaderHeight === undefined && el.umlAttrHeight === undefined && ctx.canvasRef) {
+                const canvasCtx = ctx.canvasRef.getContext("2d");
+                if (canvasCtx) {
+                    const updated = { ...el, [prop]: newText } as Partial<DrawingElement>;
+                    const dims = fitUmlClassToContent(new CanvasRenderer(canvasCtx), updated);
+                    const newHeight = dims.height > el.height ? dims.height : el.height;
+                    updateElement(id, {
+                        [prop]: newText,
+                        ...scrollResets,
+                        ...(newHeight !== el.height && { height: newHeight }),
+                    }, true);
+                } else {
+                    updateElement(id, { [prop]: newText, ...scrollResets }, true);
+                }
+            } else {
+                updateElement(id, { [prop]: newText, ...scrollResets }, true);
+            }
+        } else if (el.autoResize && ctx.canvasRef && !isLine && prop === 'containerText') {
             const canvasCtx = ctx.canvasRef.getContext("2d");
             if (canvasCtx) {
                 const dims = fitShapeToText(new CanvasRenderer(canvasCtx), el, newText);
@@ -258,18 +282,33 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
 
                 if (el.type === 'umlClass') {
                     const clickYRelativeToShape = y - el.y;
-                    const canvasCtx = ctx.canvasRef?.getContext("2d");
-                    const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
-                    let headerHeight = 30;
-                    if (el.containerText && renderer) {
-                        const metrics = measureContainerText(renderer, el, el.containerText, el.width - 10);
-                        headerHeight = Math.max(30, metrics.textHeight + 20);
+
+                    // Use persisted heights if available, otherwise calculate dynamically
+                    let headerHeight: number;
+                    let attrHeight: number;
+
+                    if (el.umlHeaderHeight !== undefined) {
+                        headerHeight = el.umlHeaderHeight;
+                    } else {
+                        headerHeight = 30;
+                        const canvasCtx = ctx.canvasRef?.getContext("2d");
+                        const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
+                        if (el.containerText && renderer) {
+                            const metrics = measureContainerText(renderer, el, el.containerText, el.width - 10);
+                            headerHeight = Math.max(30, metrics.textHeight + 20);
+                        }
                     }
 
-                    let attrHeight = 20;
-                    if (el.attributesText && renderer) {
-                        const metrics = measureContainerText(renderer, { ...el, fontSize: (el.fontSize || 28) * 0.9 }, el.attributesText, el.width - 10);
-                        attrHeight = Math.max(20, metrics.textHeight + 10);
+                    if (el.umlAttrHeight !== undefined) {
+                        attrHeight = el.umlAttrHeight;
+                    } else {
+                        attrHeight = 20;
+                        const canvasCtx = ctx.canvasRef?.getContext("2d");
+                        const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
+                        if (el.attributesText && renderer) {
+                            const metrics = measureContainerText(renderer, { ...el, fontSize: (el.fontSize || 28) * 0.9 }, el.attributesText, el.width - 10);
+                            attrHeight = Math.max(20, metrics.textHeight + 10);
+                        }
                     }
 
                     if (clickYRelativeToShape < headerHeight) {

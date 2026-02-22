@@ -1,0 +1,18 @@
+{
+  "name": "yappy-mcp-server",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MCP server for YappyDraw — read, create, and analyze diagrams; export to Rocket Backend",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3"
+  }
+}

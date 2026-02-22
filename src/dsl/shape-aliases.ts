@@ -36,6 +36,7 @@ export const SHAPE_ALIASES: Record<string, ElementType> = {
     'annotation': 'bpmnAnnotation',
 
     // UML
+    'entity': 'umlClass',
     'class': 'umlClass',
     'interface': 'umlInterface',
     'actor': 'umlActor',

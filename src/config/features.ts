@@ -25,4 +25,11 @@ export const features = {
      * Defaults to true if not specified.
      */
     enableGoogleDrive: import.meta.env.VITE_ENABLE_GOOGLE_DRIVE !== 'false',
+
+    /**
+     * Enable "Export to Rocket" in the Export/Save dialog.
+     * Converts entity diagrams (UML Class / Table shapes) to Rocket Backend import JSON.
+     * Defaults to true if not specified.
+     */
+    enableRocketExport: import.meta.env.VITE_ENABLE_ROCKET_EXPORT !== 'false',
 };

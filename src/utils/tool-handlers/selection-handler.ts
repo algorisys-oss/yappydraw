@@ -25,6 +25,18 @@ import { connectorHandleOnDown } from './minor-handlers';
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, hitTestRowEdge, hitTestTableCell, sortTableData, reorderColumns } from '../table-utils';
 import { measureWrappedTextHeight } from '../text-utils';
 import { hitTestPoolLane, assignToPoolLane, unassignFromPool } from '../pool-containment';
+import { calculateUmlClassLayout } from '../uml-layout-utils';
+import { CanvasRenderer } from '../../rendering/CanvasRenderer';
+
+// Lazy measurement renderer for UML layout calculation
+let _measureCanvas: HTMLCanvasElement | null = null;
+function getMeasureRenderer(): CanvasRenderer | null {
+    if (!_measureCanvas) {
+        _measureCanvas = document.createElement('canvas');
+    }
+    const ctx = _measureCanvas.getContext('2d');
+    return ctx ? new CanvasRenderer(ctx) : null;
+}
 
 // ─── Helper: Capture initial positions for move/resize ──────────────
 
@@ -410,6 +422,99 @@ export function selectionOnDown(
         }
     }
 
+    // UML Class scroll arrow click + section divider resize detection
+    if (store.selection.length === 1) {
+        const selEl = store.elements.find(e => e.id === store.selection[0]);
+        if (selEl && selEl.type === 'umlClass') {
+            const measureRenderer = getMeasureRenderer();
+            if (measureRenderer) {
+                const layout = calculateUmlClassLayout(measureRenderer, selEl);
+                const SCROLL_STEP = 30;
+                const btnSize = 10;
+                const btnX = selEl.x + selEl.width - btnSize - 4;
+
+                // Scroll arrow click detection for attributes section
+                if (layout.attrOverflows) {
+                    const sectionTop = selEl.y + layout.headerHeight;
+                    const sectionHeight = layout.attrHeight;
+                    const scrollY = selEl.umlAttrScrollY || 0;
+                    const maxScroll = Math.max(0, layout.attrContentHeight - sectionHeight);
+
+                    // Up arrow area
+                    if (scrollY > 0.5 &&
+                        x >= btnX - 1 && x <= btnX + btnSize + 1 &&
+                        y >= sectionTop + 2 && y <= sectionTop + 2 + btnSize + 2) {
+                        updateElement(selEl.id, { umlAttrScrollY: Math.max(0, scrollY - SCROLL_STEP) });
+                        return;
+                    }
+                    // Down arrow area
+                    const downBtnY = sectionTop + sectionHeight - btnSize - 5;
+                    if (scrollY < maxScroll - 0.5 &&
+                        x >= btnX - 1 && x <= btnX + btnSize + 1 &&
+                        y >= downBtnY - 1 && y <= downBtnY + btnSize + 1) {
+                        updateElement(selEl.id, { umlAttrScrollY: Math.min(maxScroll, scrollY + SCROLL_STEP) });
+                        return;
+                    }
+                }
+
+                // Scroll arrow click detection for methods section
+                if (layout.methodsOverflows) {
+                    const sectionTop = selEl.y + layout.headerHeight + layout.attrHeight;
+                    const sectionHeight = layout.methodsHeight;
+                    const scrollY = selEl.umlMethodsScrollY || 0;
+                    const maxScroll = Math.max(0, layout.methodsContentHeight - sectionHeight);
+
+                    // Up arrow area
+                    if (scrollY > 0.5 &&
+                        x >= btnX - 1 && x <= btnX + btnSize + 1 &&
+                        y >= sectionTop + 2 && y <= sectionTop + 2 + btnSize + 2) {
+                        updateElement(selEl.id, { umlMethodsScrollY: Math.max(0, scrollY - SCROLL_STEP) });
+                        return;
+                    }
+                    // Down arrow area
+                    const downBtnY = sectionTop + sectionHeight - btnSize - 5;
+                    if (scrollY < maxScroll - 0.5 &&
+                        x >= btnX - 1 && x <= btnX + btnSize + 1 &&
+                        y >= downBtnY - 1 && y <= downBtnY + btnSize + 1) {
+                        updateElement(selEl.id, { umlMethodsScrollY: Math.min(maxScroll, scrollY + SCROLL_STEP) });
+                        return;
+                    }
+                }
+
+                // Header-Attributes divider
+                const dividerThreshold = 6 / store.viewState.scale;
+                const divider1Y = selEl.y + layout.headerHeight;
+                if (Math.abs(y - divider1Y) < dividerThreshold &&
+                    x >= selEl.x && x <= selEl.x + selEl.width) {
+                    pushToHistory();
+                    pState.umlDividerType = 'header';
+                    pState.umlDividerElementId = selEl.id;
+                    pState.umlDividerStartPos = y;
+                    pState.umlDividerInitialHeaderHeight = layout.headerHeight;
+                    pState.umlDividerInitialAttrHeight = layout.attrHeight;
+                    pState.isDragging = true;
+                    return;
+                }
+
+                // Attributes-Methods divider
+                if (layout.hasAttributes && layout.hasMethods) {
+                    const divider2Y = selEl.y + layout.headerHeight + layout.attrHeight;
+                    if (Math.abs(y - divider2Y) < dividerThreshold &&
+                        x >= selEl.x && x <= selEl.x + selEl.width) {
+                        pushToHistory();
+                        pState.umlDividerType = 'attr';
+                        pState.umlDividerElementId = selEl.id;
+                        pState.umlDividerStartPos = y;
+                        pState.umlDividerInitialHeaderHeight = layout.headerHeight;
+                        pState.umlDividerInitialAttrHeight = layout.attrHeight;
+                        pState.isDragging = true;
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
     // Hit Test Body
     let hitId: string | null = null;
     const threshold = 10 / store.viewState.scale;
@@ -783,6 +888,38 @@ export function selectionOnMove(
         return;
     }
 
+    // UML Class section divider drag
+    if (pState.isDragging && pState.umlDividerElementId && pState.umlDividerType) {
+        const el = store.elements.find(e => e.id === pState.umlDividerElementId);
+        if (!el) return;
+
+        const dy = y - pState.umlDividerStartPos;
+        const MIN_SECTION = 25;
+
+        if (pState.umlDividerType === 'header') {
+            // Dragging header-attr divider: changes headerHeight
+            let newHeaderH = pState.umlDividerInitialHeaderHeight + dy;
+            newHeaderH = Math.max(MIN_SECTION, Math.min(newHeaderH, el.height - MIN_SECTION * 2));
+            let newAttrH = pState.umlDividerInitialAttrHeight;
+            const methodsH = el.height - newHeaderH - newAttrH;
+            if (methodsH < MIN_SECTION) {
+                newAttrH = el.height - newHeaderH - MIN_SECTION;
+            }
+            newAttrH = Math.max(MIN_SECTION, newAttrH);
+            updateElement(el.id, { umlHeaderHeight: newHeaderH, umlAttrHeight: newAttrH });
+        } else {
+            // Dragging attr-methods divider: changes attrHeight
+            const headerH = pState.umlDividerInitialHeaderHeight;
+            let newAttrH = pState.umlDividerInitialAttrHeight + dy;
+            newAttrH = Math.max(MIN_SECTION, Math.min(newAttrH, el.height - headerH - MIN_SECTION));
+            updateElement(el.id, { umlAttrHeight: newAttrH });
+        }
+
+        helpers.setCursor('row-resize');
+        requestAnimationFrame(helpers.draw);
+        return;
+    }
+
     // Table column/row edge cursor on hover (non-dragging)
     if (!pState.isDragging && store.selection.length === 1) {
         const selEl = store.elements.find(e => e.id === store.selection[0]);
@@ -858,6 +995,26 @@ export function selectionOnMove(
                             helpers.setCursor('row-resize');
                             break;
                         }
+                    }
+                }
+            }
+        }
+
+        // UML Class divider hover cursors
+        if (selEl && selEl.type === 'umlClass') {
+            const dividerThreshold = 6 / store.viewState.scale;
+            const measureRenderer = getMeasureRenderer();
+            if (measureRenderer) {
+                const layout = calculateUmlClassLayout(measureRenderer, selEl);
+                const divider1Y = selEl.y + layout.headerHeight;
+                if (Math.abs(y - divider1Y) < dividerThreshold &&
+                    x >= selEl.x && x <= selEl.x + selEl.width) {
+                    helpers.setCursor('row-resize');
+                } else if (layout.hasAttributes && layout.hasMethods) {
+                    const divider2Y = selEl.y + layout.headerHeight + layout.attrHeight;
+                    if (Math.abs(y - divider2Y) < dividerThreshold &&
+                        x >= selEl.x && x <= selEl.x + selEl.width) {
+                        helpers.setCursor('row-resize');
                     }
                 }
             }
@@ -1846,6 +2003,12 @@ export function selectionOnUp(
         pState.poolHeaderResizeType = null;
         pState.poolHeaderResizeElementId = null;
         pState.poolHeaderResizeInitialSize = 0;
+    }
+
+    // UML Class divider resize cleanup
+    if (pState.umlDividerElementId) {
+        pState.umlDividerType = null;
+        pState.umlDividerElementId = null;
     }
 
     // Cell selection drag cleanup (keep selection, just stop dragging)

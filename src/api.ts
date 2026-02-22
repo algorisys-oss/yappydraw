@@ -56,8 +56,9 @@ import { cloudStorageManager } from "./storage/cloud";
 import { drawingId } from "./components/menu";
 import { assignToPoolLane, unassignFromPool, shiftLaneIndicesOnRemove, shiftLaneIndicesOnInsert } from "./utils/pool-containment";
 import { getUIShapeDef } from "./config/ui-shape-defs";
-import { parseDSL as dslParse, renderDiagram, adapterRegistry } from "./dsl";
+import { parseDSL as dslParse, renderDiagram, adapterRegistry, exportToRocket as rocketExport, rocketSchemaToDSL as rocketToDSL } from "./dsl";
 import type { RenderOptions, RenderResult } from "./dsl";
+import type { RocketExportResult, RocketExportMessage } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
     insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
@@ -1776,6 +1777,80 @@ export const YappyAPI = {
             console.warn('[YappyDSL] Warnings:', result.warnings);
         }
         return renderDiagram(result.diagram, options);
+    },
+
+    // ─── Rocket Backend Export ──────────────────────────────
+
+    /**
+     * Export the current diagram as a Rocket Backend import schema.
+     * Extracts entities from UML Class / Table shapes and relations from connectors.
+     * The output JSON can be imported into Rocket Backend via POST /api/:app/_admin/import.
+     *
+     * @param options.appName - Rocket Backend app name (for context)
+     * @param options.softDelete - Enable soft delete (adds deleted_at field)
+     * @returns RocketExportResult with schema, errors, and warnings
+     */
+    exportToRocket(options?: { appName?: string; softDelete?: boolean }): RocketExportResult {
+        const elements = store.elements;
+        const ENTITY_TYPES = new Set(['umlClass', 'table']);
+        const CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'elbow', 'polyline', 'organicBranch']);
+
+        // Build DSLDiagram IR from current canvas elements
+        const nodes: any[] = [];
+        const edges: any[] = [];
+
+        for (const el of elements) {
+            if (ENTITY_TYPES.has(el.type)) {
+                const node: any = {
+                    id: el.id,
+                    shape: el.type === 'umlClass' ? 'entity' : 'table',
+                    label: el.containerText || el.text || el.id,
+                };
+                if (el.attributesText) {
+                    node.sections = { attributes: el.attributesText };
+                    if (el.methodsText) node.sections.methods = el.methodsText;
+                }
+                if (el.tableData) {
+                    node.properties = { tableData: el.tableData, tableHeaders: el.tableHeaders };
+                }
+                nodes.push(node);
+            } else if (CONNECTOR_TYPES.has(el.type)) {
+                if (!el.startBinding?.elementId || !el.endBinding?.elementId) continue;
+                const edge: any = {
+                    id: el.id,
+                    from: el.startBinding.elementId,
+                    to: el.endBinding.elementId,
+                    type: el.type === 'line' ? 'line' : 'arrow',
+                };
+                if (el.containerText) edge.label = el.containerText;
+                if (el.startArrowhead) edge.startArrowhead = el.startArrowhead;
+                if (el.endArrowhead) edge.endArrowhead = el.endArrowhead;
+                edges.push(edge);
+            }
+        }
+
+        const diagram = {
+            version: 1 as const,
+            meta: { sourceFormat: 'yappy-canvas' },
+            layout: { strategy: 'manual' as const },
+            nodes,
+            edges,
+        };
+
+        return rocketExport(diagram, options);
+    },
+
+    /**
+     * Import a Rocket Backend schema as a visual diagram.
+     * Converts entities to UML Class shapes and relations to connectors.
+     *
+     * @param schema - Rocket Backend import/export JSON
+     * @param options - Render options
+     * @returns RenderResult or null on error
+     */
+    importRocketSchema(schema: any, options?: RenderOptions): RenderResult | null {
+        const diagram = rocketToDSL(schema);
+        return renderDiagram(diagram, options);
     },
 
     // ─── AI Drawing ────────────────────────────────────────

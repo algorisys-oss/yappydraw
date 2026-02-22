@@ -100,6 +100,10 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 let fontSizeVal = el.fontSize || (el.type === 'text' ? 20 : 28);
                 let textareaWidth = elW * scale;
 
+                // UML class section positioning
+                let isUmlSection = false;
+                let umlSectionHeight = 0;
+
                 // Table cell positioning — anchor to top-left of cell
                 let isTableCell = false;
                 let cellHeight = 0;
@@ -160,7 +164,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                         textAlign = 'left';
                         fontSizeVal = fontSizeVal * 0.9;
 
-                        // Re-calculate layout to find Y position
+                        // Re-calculate layout to find section Y position and height
                         const rawCtx = props.canvasRef ? props.canvasRef.getContext("2d") : null;
                         const renderer = rawCtx ? new CanvasRenderer(rawCtx) : null;
                         let headerHeight = 30;
@@ -169,7 +173,6 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                             headerHeight = Math.max(30, metrics.textHeight + 20);
                         }
 
-                        let attrOffsetY = headerHeight;
                         let attrHeight = 20;
                         if (el.attributesText && renderer) {
                             const metrics = measureContainerText(renderer, { ...el, fontSize: fontSizeVal }, el.attributesText, el.width - 10);
@@ -177,14 +180,18 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                         }
 
                         if (prop === 'attributesText') {
-                            centerY = (elY + attrOffsetY + attrHeight / 2) * scale + panY;
-                            centerX = (elX + elW / 2) * scale + panX; // Keep X center but align text left
+                            // Anchor at top-left of attributes section
+                            centerX = elX * scale + panX;
+                            centerY = (elY + headerHeight) * scale + panY;
+                            umlSectionHeight = attrHeight * scale;
                         } else if (prop === 'methodsText') {
-                            // Methods start after attributes
-                            const methodOffsetY = attrOffsetY + attrHeight;
-                            centerY = (elY + methodOffsetY + 20) * scale + panY;
-                            centerX = (elX + elW / 2) * scale + panX;
+                            // Anchor at top-left of methods section
+                            const methodOffsetY = headerHeight + attrHeight;
+                            centerX = elX * scale + panX;
+                            centerY = (elY + methodOffsetY) * scale + panY;
+                            umlSectionHeight = (elH - methodOffsetY) * scale;
                         }
+                        isUmlSection = true;
                     }
                 }
 
@@ -195,6 +202,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 // For text elements and shapes, use element height for vertical centering
                 const isConnectorType = el.type === 'organicBranch' || ((el.type === 'line' || el.type === 'arrow') && el.controlPoints && el.controlPoints.length > 0);
                 const textareaHeight = isTableCell ? cellHeight
+                    : isUmlSection ? umlSectionHeight
                     : isConnectorType ? Math.max(40, fontSizeVal * scale * 2)
                     : elH * scale;
                 const lineHeightPx = fontSizeVal * scale * 1.2;
@@ -203,11 +211,18 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 // Container shapes: editing containerText on regular shapes (not connectors)
                 const isContainerShape = !isStandaloneText && !isTableCell && !isConnectorType
                     && props.editingProperty() === 'containerText';
-                // Use top-left anchoring for text elements AND container shapes
-                const useTopLeftAnchor = isStandaloneText || isContainerShape;
+                // Use top-left anchoring for text elements, container shapes, and UML sections
+                let useTopLeftAnchor = isStandaloneText || isContainerShape;
 
                 let textPaddingTop = 4; // default textarea padding
                 let textPaddingH = 4; // horizontal padding
+
+                // For UML class sections: use section-specific height and top-left anchor
+                if (isUmlSection) {
+                    useTopLeftAnchor = true;
+                    textPaddingTop = 5 * scale;
+                    textPaddingH = 10 * scale;
+                }
 
                 // For standalone text/richtext: compute vertical padding to match canvas renderer
                 if (isStandaloneText) {

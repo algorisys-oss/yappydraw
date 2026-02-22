@@ -1,7 +1,7 @@
 import { type Component, createSignal, Show, createEffect, onCleanup } from "solid-js";
 import {
     X, Upload, Download, FolderOpen, Save, FileText, ClipboardPaste,
-    Image as ImageIcon, HelpCircle, AlertTriangle, Cloud
+    Image as ImageIcon, HelpCircle, AlertTriangle, Cloud, Rocket
 } from "lucide-solid";
 import "./load-export-dialog.css";
 import { features } from "../config/features";
@@ -18,6 +18,7 @@ interface LoadExportDialogProps {
     onSaveDiskJson: () => void;
     onExportImage: () => void;
     onExportHtml: () => void;
+    onExportRocket?: () => void;
     onLoadCloud?: () => void;
     onSaveCloud?: () => void;
 }
@@ -238,6 +239,19 @@ const LoadExportDialog: Component<LoadExportDialogProps> = (props) => {
                                     </div>
                                     <button class="action-trigger secondary">Export HTML</button>
                                 </div>
+
+                                <Show when={features.enableRocketExport}>
+                                    <div class="option-card compact" onClick={props.onExportRocket}>
+                                        <div class="option-icon image">
+                                            <Rocket size={24} />
+                                        </div>
+                                        <div class="option-info">
+                                            <h4>Export to Rocket</h4>
+                                            <p>Generate Rocket Backend import schema from entities</p>
+                                        </div>
+                                        <button class="action-trigger secondary">Export Rocket</button>
+                                    </div>
+                                </Show>
 
                                 <Show when={features.enableCloudStorage && features.enableGoogleDrive}>
                                     <div class="option-card compact" onClick={props.onSaveCloud}>
