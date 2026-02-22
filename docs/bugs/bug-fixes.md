@@ -1,5 +1,43 @@
 # Bug Fixes Log
 
+## 2026-02-22
+
+### 58. Toast messages overlapped by slide toolbar
+
+**Files modified:** `frontend/src/components/toast.css`
+
+**Observation:** In slide document mode, toast messages (e.g., "layer locked", validation errors) were hidden behind the Slide Control Toolbar and other toolbars. Users couldn't see important status messages.
+
+**Root cause:** Toast had `z-index: 2000` while the Slide Control Toolbar used `z-index: 10002`, Quick Toolbar used `10000–10002`, and Presentation Controls used `10000`. Any toast appearing while toolbars were visible was rendered behind them.
+
+**Resolution:** Raised toast `z-index` from `2000` to `10010`, placing it above all toolbars in the z-index stack. The z-index hierarchy is now: toasts (10010) > toolbars (10002) > presentation controls (10000).
+
+---
+
+### 57. Rocket UI not gated behind feature flag
+
+**Files modified:** `frontend/src/components/ai-prompt-dialog.tsx`, `frontend/src/components/menu.tsx`, `.env.example`
+
+**Observation:** The "Generate for Rocket Backend" checkbox, Rocket Settings link, and RocketSettingsDialog were always visible regardless of the `VITE_ENABLE_ROCKET_EXPORT` feature flag setting.
+
+**Root cause:** The Rocket-specific UI elements added in the AI Rocket mode feature were not wrapped in `<Show when={features.enableRocketExport}>` guards, unlike the existing "Export to Rocket" and "Deploy to Rocket" options in the export dialog.
+
+**Resolution:** Wrapped the Rocket mode checkbox and Rocket Settings link in `ai-prompt-dialog.tsx`, and the `RocketSettingsDialog` in `menu.tsx`, behind `features.enableRocketExport`. Added `VITE_ENABLE_ROCKET_EXPORT` documentation to `.env.example`.
+
+---
+
+### 56. Preserve leading whitespace in text element rendering
+
+**Files modified:** `frontend/src/utils/text-utils.ts` (or related renderer)
+
+**Observation:** Text elements with leading whitespace (indentation) lost their whitespace when rendered on the canvas.
+
+**Root cause:** The text wrapping/rendering pipeline trimmed or ignored leading whitespace characters.
+
+**Resolution:** Updated text rendering to preserve leading whitespace in text elements.
+
+---
+
 ## 2026-02-17
 
 ### 55. Text jumping when editing containerText on shapes

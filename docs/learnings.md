@@ -2,6 +2,30 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Rocket Backend Integration — AI + Export + Deploy Pipeline (2026-02-22)
+
+- **Separate system prompt addendums for domain modes**: Rather than one bloated system prompt, compose prompts from a base `buildSystemPrompt()` plus mode-specific addendums (e.g., `ROCKET_ADDENDUM`). This keeps the default prompt small (~2-3K tokens) while allowing specialized modes to add domain-specific DSL syntax, entity field conventions, state diagram patterns, and BPMN containerText conventions.
+- **Increase maxTokens for domain-specific generation**: Rocket mode generates entities + state diagrams + BPMN workflows in a single response, which needs significantly more output tokens (8192 vs 4096 default). Match maxTokens to the expected output complexity of the mode.
+- **Shape aliases bridge AI naming to internal types**: LLMs naturally generate kebab-case names like `state-start`, but the renderer expects `stateStart`. A simple alias map in `shape-aliases.ts` transparently bridges this gap without modifying the parser or renderer.
+- **Feature flags must gate ALL UI surfaces**: When adding a feature behind an env flag, audit every component that references the feature — not just the primary dialog. The Rocket checkbox in the AI dialog and the settings dialog in menu.tsx were initially missed because they were added in a separate feature from the export dialog.
+- **Base64 obfuscation pattern for credentials**: Reuse the same `btoa()`/`atob()` localStorage pattern for any credentials (API keys, passwords). It's not encryption but prevents casual exposure in devtools. The pattern from `ai-settings.ts` was directly reusable for `rocket-settings.ts`.
+- **Login → ensure app → import schema**: The 3-step Rocket deploy flow (authenticate, create app if missing, push schema) maps cleanly to separate API client functions. Each step can fail independently with a clear error message, making the deploy flow debuggable.
+
+## Monorepo Reorganization — Frontend/Backend Split (2026-02-22)
+
+- **Move frontend into subdirectory without breaking imports**: When reorganizing from flat to `frontend/` + `backend/` structure, all relative imports within the frontend continue to work because they're relative to each other. Only build config (`vite.config.ts`, `tsconfig.json`) and CI paths need updating.
+
+## Z-Index Management in Complex UIs (2026-02-22)
+
+- **Document the z-index stack**: With multiple overlapping layers (canvas, toolbars, quick-toolbar, presentation controls, toasts, modals), z-index conflicts are inevitable. Maintain a mental or documented hierarchy: canvas (0-1000) < status bar (100) < toolbars (10000-10002) < toasts (10010) < modals (2000+). When adding new layers, check the stack.
+- **Toasts must be above ALL interactive UI**: Toast messages are transient notifications that users need to see immediately. If they render behind toolbars or controls, users miss critical feedback (like "layer locked"). Always place toasts at the top of the z-index stack, above toolbars and presentation controls.
+
+## UML Compartmented Shapes — Scrollable Sections with Draggable Dividers (2026-02-22)
+
+- **Sections as first-class data**: UML class/enum/interface shapes store `sections[]` with typed entries (attributes, methods). This makes export to structured formats (Rocket entities, JSON schema) straightforward — no text parsing needed.
+- **Draggable dividers require hit-test integration**: Section dividers are interactive elements within a shape. They need their own hit-test logic and cursor feedback, separate from the shape's bounding-box selection.
+- **Scrollable overflow within fixed shapes**: When section content exceeds the allocated height, add per-section scroll offset and clip rendering to the section bounds. This prevents content from bleeding into adjacent sections.
+
 ## Text Editing Overlay — Top-Left Anchoring for Container Shapes (2026-02-17)
 
 - **`translate(-50%, -50%)` is content-size-dependent**: When using CSS `translate(-50%, -50%)` to center an overlay, the position depends on the rendered content size. If the overlay content (textarea) renders differently than the canvas text, the overlay visually jumps. Switch to top-left anchoring with computed padding for pixel-perfect alignment.
