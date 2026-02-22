@@ -8,6 +8,7 @@ import { generateDiagram, type GenerateResult } from "../ai/drawing-engine";
 import { hasAnyApiKey, loadAIConfig, PROVIDER_LABELS } from "../ai/ai-settings";
 import { setShowAISettings } from "./ai-settings-dialog";
 import { setShowRocketSettings } from "./rocket-settings-dialog";
+import { features } from "../config/features";
 import "./ai-prompt-dialog.css";
 
 interface AIPromptDialogProps {
@@ -142,22 +143,24 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
                                 />
                                 <span>Clear canvas before generating</span>
                             </label>
-                            <label class="ai-prompt-checkbox">
-                                <input
-                                    type="checkbox"
-                                    checked={rocketMode()}
-                                    onChange={(e) => setRocketMode(e.currentTarget.checked)}
-                                    disabled={isGenerating()}
-                                />
-                                <span>Generate for Rocket Backend</span>
-                            </label>
+                            <Show when={features.enableRocketExport}>
+                                <label class="ai-prompt-checkbox">
+                                    <input
+                                        type="checkbox"
+                                        checked={rocketMode()}
+                                        onChange={(e) => setRocketMode(e.currentTarget.checked)}
+                                        disabled={isGenerating()}
+                                    />
+                                    <span>Generate for Rocket Backend</span>
+                                </label>
+                            </Show>
                         </div>
                         <div class="ai-prompt-settings-links">
                             <button class="ai-prompt-settings-link" onClick={openSettings}>
                                 <Settings size={13} />
                                 <span>AI Settings</span>
                             </button>
-                            <Show when={rocketMode()}>
+                            <Show when={features.enableRocketExport && rocketMode()}>
                                 <button class="ai-prompt-settings-link" onClick={openRocketSettings}>
                                     <Rocket size={13} />
                                     <span>Rocket Settings</span>

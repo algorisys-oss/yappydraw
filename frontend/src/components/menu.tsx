@@ -570,10 +570,12 @@ const Menu: Component = () => {
                     isOpen={showAISettings()}
                     onClose={() => setShowAISettings(false)}
                 />
-                <RocketSettingsDialog
-                    isOpen={showRocketSettings()}
-                    onClose={() => setShowRocketSettings(false)}
-                />
+                <Show when={features.enableRocketExport}>
+                    <RocketSettingsDialog
+                        isOpen={showRocketSettings()}
+                        onClose={() => setShowRocketSettings(false)}
+                    />
+                </Show>
             </Suspense>
 
             <Show when={!store.zenMode}>
