@@ -79,7 +79,7 @@ function pluralize(str: string): string {
 function extractEntityFromNode(
     node: DSLNode,
     options: RocketExportOptions,
-    errors: RocketExportMessage[],
+    _errors: RocketExportMessage[],
     warnings: RocketExportMessage[]
 ): RocketEntity | null {
     const entityName = toSnakeCase(node.label || node.id);

@@ -58,7 +58,7 @@ import { assignToPoolLane, unassignFromPool, shiftLaneIndicesOnRemove, shiftLane
 import { getUIShapeDef } from "./config/ui-shape-defs";
 import { parseDSL as dslParse, renderDiagram, adapterRegistry, exportToRocket as rocketExport, rocketSchemaToDSL as rocketToDSL } from "./dsl";
 import type { RenderOptions, RenderResult } from "./dsl";
-import type { RocketExportResult, RocketExportMessage } from "./dsl/adapters/rocket/types";
+import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
     insertTableRow, deleteTableRow, insertTableColumn, deleteTableColumn,
@@ -1901,10 +1901,40 @@ export const YappyAPI = {
     /**
      * Generate a diagram using AI from a natural language prompt.
      * Requires API keys configured in AI Settings.
+     *
+     * @param options.rocketMode - Enable Rocket Backend mode (extended prompt for entities, state machines, workflows)
      */
-    async generateDiagram(prompt: string, options?: { clearCanvas?: boolean; provider?: string; model?: string }) {
+    async generateDiagram(prompt: string, options?: { clearCanvas?: boolean; provider?: string; model?: string; rocketMode?: boolean }) {
         const { generateDiagram: gen } = await import('./ai/drawing-engine');
         return gen(prompt, options as any);
+    },
+
+    // ─── Deploy to Rocket ──────────────────────────────────
+    /**
+     * Deploy the current diagram to a Rocket Backend instance.
+     * Exports the schema, logs in, ensures the app exists, and imports.
+     */
+    async deployToRocket() {
+        const { loadRocketConfig, hasRocketConfig, rocketLogin, rocketEnsureApp, rocketImportSchema } = await import('./ai/rocket-settings');
+        if (!hasRocketConfig()) {
+            throw new Error('Rocket Backend not configured. Open Rocket Settings first.');
+        }
+        const exportResult = this.exportToRocket();
+        if (!exportResult.success) {
+            throw new Error(exportResult.errors?.map(e => e.message).join(', ') || 'Export failed');
+        }
+        const config = loadRocketConfig();
+        const loginResult = await rocketLogin(config);
+        if (!loginResult.success || !loginResult.accessToken) {
+            throw new Error(`Login failed: ${loginResult.error}`);
+        }
+        const token = loginResult.accessToken;
+        await rocketEnsureApp(config, token);
+        const importResult = await rocketImportSchema(config, token, exportResult.schema!);
+        if (!importResult.success) {
+            throw new Error(`Import failed: ${importResult.error}`);
+        }
+        return { success: true, appName: config.appName };
     },
 };
 

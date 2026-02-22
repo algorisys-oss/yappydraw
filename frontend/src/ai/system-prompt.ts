@@ -128,3 +128,110 @@ Backgrounds: #dbeafe, #dcfce7, #fef3c7, #fce7f3, #f3e8ff, #e0f2fe
 ### UML Class Diagram Example
 {"version":1,"meta":{"title":"User System"},"layout":{"strategy":"tree-down","hSpacing":200,"vSpacing":120},"nodes":[{"id":"user","shape":"class","label":"User","sections":{"attributes":"+ name: string\\n+ email: string\\n- password: string","methods":"+ login(): boolean\\n+ logout(): void"},"style":{"backgroundColor":"#dbeafe","strokeColor":"#3498db"}},{"id":"admin","shape":"class","label":"Admin","sections":{"attributes":"+ role: string\\n+ permissions: string[]","methods":"+ manageUsers(): void\\n+ viewLogs(): void"},"style":{"backgroundColor":"#dcfce7","strokeColor":"#27ae60"}},{"id":"profile","shape":"class","label":"Profile","sections":{"attributes":"+ avatar: string\\n+ bio: string\\n+ createdAt: Date","methods":"+ update(): void"},"style":{"backgroundColor":"#fef3c7","strokeColor":"#f59e0b"}}],"edges":[{"from":"admin","to":"user","type":"arrow","label":"extends"},{"from":"user","to":"profile","type":"arrow","label":"has"}]}`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Rocket Backend Addendum                                            */
+/* ------------------------------------------------------------------ */
+
+const ROCKET_ADDENDUM = `
+
+## ROCKET BACKEND MODE
+
+You are generating diagrams that will be exported to a Rocket low-code backend.
+Follow these ADDITIONAL rules strictly — they layer on top of everything above.
+
+### Entity Diagrams (UML Class shapes)
+Use "class" shapes. The "sections.attributes" block defines database fields.
+Each attribute line follows this syntax:
+  name: type [constraints]
+
+Field types: string, text, int, float, decimal(N), boolean, date, datetime, json, file, image
+Constraints (append after type):
+  [PK]           — primary key (auto-added as "id" if you omit it)
+  *              — required (NOT NULL)
+  [enum1,enum2]  — enum values
+  = defaultVal   — default value
+  [unique]       — unique constraint
+
+Examples:
+  + id: int [PK]
+  + name: string *
+  + status: string [draft,active,archived]
+  + price: decimal(2)
+  + created_at: datetime = now()
+  + email: string * [unique]
+
+Do NOT put methods in entities — leave "sections.methods" empty or omit it.
+
+### Relations (edges between entities)
+Use edge labels to encode cardinality and behavior:
+  "1:1"          — one-to-one
+  "1:N"          — one-to-many (most common)
+  "M:N"          — many-to-many (creates a join table)
+  "1:N cascade"  — cascade delete
+
+### State Diagrams (for state machines)
+Use these shapes for states:
+  "state-start"  — filled black circle (initial pseudo-state)
+  "state-end"    — bullseye circle (final pseudo-state)
+  "state"        — rounded rectangle (actual states)
+  "state-sync"   — synchronization bar (fork/join)
+
+Edge labels encode transitions: "event [guard] / effect"
+  - event: what triggers the transition (e.g. "submit", "approve")
+  - [guard]: optional condition in brackets (e.g. "[amount > 1000]")
+  - / effect: optional side-effect after slash (e.g. "/ send_email")
+
+Example edges:
+  { "from": "draft", "to": "pending", "label": "submit" }
+  { "from": "pending", "to": "approved", "label": "approve [amount <= 1000] / notify_requester" }
+
+### BPMN Workflows
+Use BPMN shapes. The "label" field uses a containerText convention:
+Line 1 = display name, subsequent lines = key: value configuration.
+
+**Start Event** containerText:
+  Order Start
+  entity: orders
+  field: status
+  to: pending
+  (Optional: cron: 0 9 * * *, event: order_created, context.amount: > 0)
+
+**Service Task** (bpmnTaskType: "service") containerText:
+  Process Payment
+  set_field: orders.status = processing
+  webhook: https://pay.example.com/charge
+  create_record: audit_logs { action: "payment", ref: orders.id }
+  send_event: payment_processed
+
+**User Task** (bpmnTaskType: "user") containerText:
+  Manager Approval
+  role: manager
+  timeout: 48h
+
+**Script Task** (bpmnTaskType: "script") containerText:
+  Calculate Total
+  set_field: orders.total = orders.subtotal * 1.1
+
+**Gateway** (xor-gateway, and-gateway, or-gateway) containerText:
+  Check Amount
+  amount > 1000
+  (Non key:value lines are raw expressions for gateway conditions)
+
+**Edge labels for gateways**: "Yes" / "No" for conditions, "Approve" / "Reject" for approvals.
+
+### Combined Diagram Example
+When asked to build a "system" or "application", generate ALL three diagram types together:
+1. Entity diagrams (UML class shapes) for data model
+2. State diagram(s) for entities with lifecycle states
+3. BPMN workflow(s) for business processes
+
+{"version":1,"meta":{"title":"Order Management System"},"layout":{"strategy":"grid","hSpacing":200,"vSpacing":120},"nodes":[{"id":"order","shape":"class","label":"Order","sections":{"attributes":"+ id: int [PK]\\n+ customer_id: int *\\n+ status: string [draft,pending,approved,shipped,delivered]\\n+ total: decimal(2)\\n+ notes: text\\n+ created_at: datetime = now()"},"style":{"backgroundColor":"#dbeafe","strokeColor":"#3498db"}},{"id":"order-item","shape":"class","label":"OrderItem","sections":{"attributes":"+ id: int [PK]\\n+ order_id: int *\\n+ product: string *\\n+ quantity: int *\\n+ unit_price: decimal(2)"},"style":{"backgroundColor":"#dcfce7","strokeColor":"#27ae60"}},{"id":"customer","shape":"class","label":"Customer","sections":{"attributes":"+ id: int [PK]\\n+ name: string *\\n+ email: string * [unique]\\n+ tier: string [standard,premium,vip]"},"style":{"backgroundColor":"#fef3c7","strokeColor":"#f59e0b"}},{"id":"s-start","shape":"state-start","label":"","style":{"backgroundColor":"#1e293b"}},{"id":"s-draft","shape":"state","label":"Draft","style":{"backgroundColor":"#f1f5f9","strokeColor":"#64748b"}},{"id":"s-pending","shape":"state","label":"Pending","style":{"backgroundColor":"#fef3c7","strokeColor":"#f59e0b"}},{"id":"s-approved","shape":"state","label":"Approved","style":{"backgroundColor":"#dcfce7","strokeColor":"#27ae60"}},{"id":"s-shipped","shape":"state","label":"Shipped","style":{"backgroundColor":"#dbeafe","strokeColor":"#3498db"}},{"id":"s-delivered","shape":"state","label":"Delivered","style":{"backgroundColor":"#d1fae5","strokeColor":"#10b981"}},{"id":"s-end","shape":"state-end","label":"","style":{"backgroundColor":"#1e293b"}},{"id":"w-start","shape":"start-event","label":"Order Start\\nentity: orders\\nfield: status\\nto: pending","style":{"backgroundColor":"#10b981","textColor":"#ffffff"},"properties":{"bpmnEventType":"message"}},{"id":"w-validate","shape":"task","label":"Validate Order\\nset_field: orders.validated = true","style":{"backgroundColor":"#3498db","textColor":"#ffffff"},"properties":{"bpmnTaskType":"service"}},{"id":"w-check","shape":"xor-gateway","label":"Check Amount\\namount > 500","style":{"backgroundColor":"#f59e0b"}},{"id":"w-approve","shape":"task","label":"Manager Approval\\nrole: manager\\ntimeout: 24h","style":{"backgroundColor":"#8b5cf6","textColor":"#ffffff"},"properties":{"bpmnTaskType":"user"}},{"id":"w-ship","shape":"task","label":"Ship Order\\nset_field: orders.status = shipped\\nsend_event: order_shipped","style":{"backgroundColor":"#6366f1","textColor":"#ffffff"},"properties":{"bpmnTaskType":"service"}},{"id":"w-end","shape":"end-event","label":"Complete","style":{"backgroundColor":"#ef4444","textColor":"#ffffff"}}],"edges":[{"from":"customer","to":"order","type":"arrow","label":"1:N"},{"from":"order","to":"order-item","type":"arrow","label":"1:N cascade"},{"from":"s-start","to":"s-draft","type":"arrow"},{"from":"s-draft","to":"s-pending","type":"arrow","label":"submit"},{"from":"s-pending","to":"s-approved","type":"arrow","label":"approve"},{"from":"s-approved","to":"s-shipped","type":"arrow","label":"ship"},{"from":"s-shipped","to":"s-delivered","type":"arrow","label":"deliver"},{"from":"s-delivered","to":"s-end","type":"arrow"},{"from":"w-start","to":"w-validate","type":"arrow"},{"from":"w-validate","to":"w-check","type":"arrow"},{"from":"w-check","to":"w-approve","type":"arrow","label":"Yes"},{"from":"w-check","to":"w-ship","type":"arrow","label":"No"},{"from":"w-approve","to":"w-ship","type":"arrow","label":"Approve"},{"from":"w-ship","to":"w-end","type":"arrow"}]}`;
+
+/**
+ * Build system prompt with Rocket Backend addendum for generating
+ * diagrams that export cleanly to the Rocket low-code platform.
+ */
+export function buildRocketSystemPrompt(): string {
+    return buildSystemPrompt() + ROCKET_ADDENDUM;
+}

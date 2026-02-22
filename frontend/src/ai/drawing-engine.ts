@@ -6,7 +6,7 @@
 
 import { callLLM, type LLMResponse } from './ai-providers';
 import { loadAIConfig, getApiKey, type AIProvider } from './ai-settings';
-import { buildSystemPrompt } from './system-prompt';
+import { buildSystemPrompt, buildRocketSystemPrompt } from './system-prompt';
 import { parseDSL, renderDiagram } from '../dsl';
 import type { RenderResult, ParseResult } from '../dsl';
 
@@ -14,6 +14,7 @@ export interface GenerateOptions {
     clearCanvas?: boolean;
     provider?: AIProvider;
     model?: string;
+    rocketMode?: boolean;
 }
 
 export interface GenerateResult {
@@ -48,7 +49,8 @@ export async function generateDiagram(
     }
 
     const model = options?.model ?? providerConfig.model;
-    const systemPrompt = buildSystemPrompt();
+    const systemPrompt = options?.rocketMode ? buildRocketSystemPrompt() : buildSystemPrompt();
+    const maxTokens = options?.rocketMode ? 8192 : 4096;
 
     // 2. Call LLM
     let llmResponse: LLMResponse;
@@ -60,7 +62,7 @@ export async function generateDiagram(
             systemPrompt,
             userPrompt,
             temperature: 0.3,
-            maxTokens: 4096,
+            maxTokens,
         });
     } catch (err: any) {
         return {

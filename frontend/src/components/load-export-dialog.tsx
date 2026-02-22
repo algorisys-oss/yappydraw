@@ -19,6 +19,7 @@ interface LoadExportDialogProps {
     onExportImage: () => void;
     onExportHtml: () => void;
     onExportRocket?: () => void;
+    onDeployRocket?: () => void;
     onLoadCloud?: () => void;
     onSaveCloud?: () => void;
 }
@@ -250,6 +251,16 @@ const LoadExportDialog: Component<LoadExportDialogProps> = (props) => {
                                             <p>Generate Rocket Backend import schema from entities</p>
                                         </div>
                                         <button class="action-trigger secondary">Export Rocket</button>
+                                    </div>
+                                    <div class="option-card compact" onClick={props.onDeployRocket}>
+                                        <div class="option-icon cloud">
+                                            <Rocket size={24} />
+                                        </div>
+                                        <div class="option-info">
+                                            <h4>Deploy to Rocket</h4>
+                                            <p>Export and push schema directly to your Rocket instance</p>
+                                        </div>
+                                        <button class="action-trigger secondary">Deploy</button>
                                     </div>
                                 </Show>
 

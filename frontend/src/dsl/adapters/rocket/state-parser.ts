@@ -23,9 +23,7 @@ import type {
     ParsedStateMachine,
     RocketStateMachine,
     RocketTransition,
-    RocketTransitionAction,
     RocketEntity,
-    RocketField,
 } from './types';
 
 // ─── Transition Label Parsing ──────────────────────────────────
@@ -128,8 +126,6 @@ export function parseStateDiagram(
         ...pseudoNodes.map(n => n.id),
     ]);
     const pseudoNodeMap = new Map(pseudoNodes.map(n => [n.id, n]));
-    const stateNodeMap = new Map(stateNodes.map(n => [n.id, n]));
-
     // Filter edges to only those connecting state/pseudo nodes
     const stateEdges = edges.filter(e => allNodeIds.has(e.from) && allNodeIds.has(e.to));
 
@@ -317,7 +313,7 @@ export function associateWithEntity(
             if (!field.enum || field.enum.length < 2) continue;
 
             // Score: how many enum values match state names
-            const enumSet = new Set(field.enum.map(v => toSnakeCase(v)));
+            const enumSet = new Set(field.enum.map((v: string) => toSnakeCase(v)));
             let matches = 0;
             for (const name of stateNames) {
                 if (enumSet.has(name)) matches++;

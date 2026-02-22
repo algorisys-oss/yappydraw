@@ -28,8 +28,10 @@ const CloudStorageDialogLazy = lazy(() => import("./cloud-storage-dialog").then(
 const DSLImportDialog = lazy(() => import("./dsl-import-dialog"));
 const AIPromptDialog = lazy(() => import("./ai-prompt-dialog"));
 const AISettingsDialog = lazy(() => import("./ai-settings-dialog"));
+const RocketSettingsDialog = lazy(() => import("./rocket-settings-dialog"));
 import SettingsDialog from "./settings-dialog";
 import { showAISettings, setShowAISettings } from "./ai-settings-dialog";
+import { showRocketSettings, setShowRocketSettings } from "./rocket-settings-dialog";
 import { features } from "../config/features";
 import { cloudStorageManager } from "../storage/cloud";
 import type { CloudFileInfo } from "../storage/cloud/types";
@@ -37,7 +39,8 @@ import { migrateToSlideFormat, isSlideDocument } from "../utils/migration";
 import type { SlideDocument } from "../types/slide-types";
 import type { Template } from "../types/template-types";
 import { exportToHtml } from "../utils/export-to-html";
-import { exportToRocket as rocketExport } from "../dsl";
+import { YappyAPI } from "../api";
+import { loadRocketConfig, hasRocketConfig, rocketLogin, rocketEnsureApp, rocketImportSchema } from "../ai/rocket-settings";
 import "./menu.css";
 
 // Exported signals for App.tsx integration
@@ -319,57 +322,7 @@ const Menu: Component = () => {
             showToast('Generating Rocket schema...', 'loading', 0);
             saveActiveSlide();
 
-            const elements = store.elements;
-            const ENTITY_TYPES = new Set(['umlClass', 'table']);
-            const CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'elbow', 'polyline', 'organicBranch']);
-
-            const nodes: any[] = [];
-            const edges: any[] = [];
-
-            for (const el of elements) {
-                if (ENTITY_TYPES.has(el.type)) {
-                    const node: any = {
-                        id: el.id,
-                        shape: el.type === 'umlClass' ? 'entity' : 'table',
-                        label: el.containerText || el.text || el.id,
-                    };
-                    if (el.attributesText) {
-                        node.sections = { attributes: el.attributesText };
-                        if (el.methodsText) node.sections.methods = el.methodsText;
-                    }
-                    if (el.tableData) {
-                        node.properties = { tableData: el.tableData, tableHeaders: el.tableHeaders };
-                    }
-                    nodes.push(node);
-                } else if (CONNECTOR_TYPES.has(el.type)) {
-                    if (!el.startBinding?.elementId || !el.endBinding?.elementId) continue;
-                    const edge: any = {
-                        id: el.id,
-                        from: el.startBinding.elementId,
-                        to: el.endBinding.elementId,
-                        type: el.type === 'line' ? 'line' : 'arrow',
-                    };
-                    if (el.containerText) edge.label = el.containerText;
-                    if (el.startArrowhead) edge.startArrowhead = el.startArrowhead;
-                    if (el.endArrowhead) edge.endArrowhead = el.endArrowhead;
-                    edges.push(edge);
-                }
-            }
-
-            if (nodes.length === 0) {
-                showToast('No entities found. Draw UML Class or Table shapes first.', 'error');
-                return;
-            }
-
-            const dslDiagram = {
-                version: 1,
-                meta: { sourceFormat: 'yappy-canvas' },
-                layout: { strategy: 'manual' },
-                nodes,
-                edges,
-            };
-
-            const result = rocketExport(dslDiagram);
+            const result = YappyAPI.exportToRocket();
 
             if (!result.success) {
                 const msg = result.errors?.map((e: any) => e.message).join(', ') || 'Export failed';
@@ -394,6 +347,49 @@ const Menu: Component = () => {
         } catch (e) {
             console.error(e);
             showToast(`Rocket export failed: ${e instanceof Error ? e.message : String(e)}`, 'error');
+        }
+    };
+
+    const handleDeployToRocket = async () => {
+        try {
+            // Check config — open settings dialog if unconfigured
+            if (!hasRocketConfig()) {
+                setIsLoadExportOpen(false);
+                setShowRocketSettings(true);
+                return;
+            }
+
+            showToast('Deploying to Rocket...', 'loading', 0);
+            saveActiveSlide();
+
+            const result = YappyAPI.exportToRocket();
+            if (!result.success) {
+                const msg = result.errors?.map((e: any) => e.message).join(', ') || 'Export failed';
+                showToast(msg, 'error');
+                return;
+            }
+
+            const config = loadRocketConfig();
+            const loginResult = await rocketLogin(config);
+            if (!loginResult.success || !loginResult.accessToken) {
+                showToast(`Rocket login failed: ${loginResult.error}`, 'error');
+                return;
+            }
+
+            const token = loginResult.accessToken;
+            await rocketEnsureApp(config, token);
+
+            const importResult = await rocketImportSchema(config, token, result.schema!);
+            if (!importResult.success) {
+                showToast(`Import failed: ${importResult.error}`, 'error');
+                return;
+            }
+
+            showToast(`Deployed to Rocket app "${config.appName}"!`, 'success');
+            setIsLoadExportOpen(false);
+        } catch (e) {
+            console.error(e);
+            showToast(`Deploy failed: ${e instanceof Error ? e.message : String(e)}`, 'error');
         }
     };
 
@@ -527,6 +523,7 @@ const Menu: Component = () => {
                     onExportImage={() => { setIsLoadExportOpen(false); setIsExportOpen(true); }}
                     onExportHtml={handleExportHtml}
                     onExportRocket={handleExportRocket}
+                    onDeployRocket={handleDeployToRocket}
                     onLoadCloud={() => { setIsLoadExportOpen(false); setCloudDialogMode('load'); setIsCloudDialogOpen(true); }}
                     onSaveCloud={() => { setIsLoadExportOpen(false); setCloudDialogMode('save'); setIsCloudDialogOpen(true); }}
                 />
@@ -572,6 +569,10 @@ const Menu: Component = () => {
                 <AISettingsDialog
                     isOpen={showAISettings()}
                     onClose={() => setShowAISettings(false)}
+                />
+                <RocketSettingsDialog
+                    isOpen={showRocketSettings()}
+                    onClose={() => setShowRocketSettings(false)}
                 />
             </Suspense>
 

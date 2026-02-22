@@ -9,7 +9,6 @@ import { store, setViewState, updateElement, pushToHistory, updateSlideBackgroun
 import { calculateAllAnimatedStates } from '../animation-utils';
 import { hitTestElement } from '../hit-testing';
 import { calculateUmlClassLayout, calculateUml2SectionLayout } from '../uml-layout-utils';
-import { CanvasRenderer } from '../../rendering/CanvasRenderer';
 import type { IRenderer } from '../../rendering/IRenderer';
 
 /**

@@ -3,10 +3,11 @@
  */
 
 import { type Component, createSignal, createEffect, onCleanup, Show } from "solid-js";
-import { X, Sparkles, Loader2, AlertTriangle, Check, Settings } from "lucide-solid";
+import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Rocket } from "lucide-solid";
 import { generateDiagram, type GenerateResult } from "../ai/drawing-engine";
 import { hasAnyApiKey, loadAIConfig, PROVIDER_LABELS } from "../ai/ai-settings";
 import { setShowAISettings } from "./ai-settings-dialog";
+import { setShowRocketSettings } from "./rocket-settings-dialog";
 import "./ai-prompt-dialog.css";
 
 interface AIPromptDialogProps {
@@ -28,6 +29,7 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
     const [isGenerating, setIsGenerating] = createSignal(false);
     const [result, setResult] = createSignal<GenerateResult | null>(null);
     const [clearCanvas, setClearCanvas] = createSignal(true);
+    const [rocketMode, setRocketMode] = createSignal(false);
 
     // Escape key + Ctrl+Enter handling
     createEffect(() => {
@@ -69,7 +71,7 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
         setResult(null);
 
         try {
-            const res = await generateDiagram(text, { clearCanvas: clearCanvas() });
+            const res = await generateDiagram(text, { clearCanvas: clearCanvas(), rocketMode: rocketMode() });
             setResult(res);
             if (res.success) {
                 // Close after brief success display
@@ -87,6 +89,11 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
     const openSettings = () => {
         props.onClose();
         setShowAISettings(true);
+    };
+
+    const openRocketSettings = () => {
+        props.onClose();
+        setShowRocketSettings(true);
     };
 
     const activeProviderLabel = () => {
@@ -125,19 +132,38 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
 
                     {/* Options */}
                     <div class="ai-prompt-options">
-                        <label class="ai-prompt-checkbox">
-                            <input
-                                type="checkbox"
-                                checked={clearCanvas()}
-                                onChange={(e) => setClearCanvas(e.currentTarget.checked)}
-                                disabled={isGenerating()}
-                            />
-                            <span>Clear canvas before generating</span>
-                        </label>
-                        <button class="ai-prompt-settings-link" onClick={openSettings}>
-                            <Settings size={13} />
-                            <span>AI Settings</span>
-                        </button>
+                        <div class="ai-prompt-checkboxes">
+                            <label class="ai-prompt-checkbox">
+                                <input
+                                    type="checkbox"
+                                    checked={clearCanvas()}
+                                    onChange={(e) => setClearCanvas(e.currentTarget.checked)}
+                                    disabled={isGenerating()}
+                                />
+                                <span>Clear canvas before generating</span>
+                            </label>
+                            <label class="ai-prompt-checkbox">
+                                <input
+                                    type="checkbox"
+                                    checked={rocketMode()}
+                                    onChange={(e) => setRocketMode(e.currentTarget.checked)}
+                                    disabled={isGenerating()}
+                                />
+                                <span>Generate for Rocket Backend</span>
+                            </label>
+                        </div>
+                        <div class="ai-prompt-settings-links">
+                            <button class="ai-prompt-settings-link" onClick={openSettings}>
+                                <Settings size={13} />
+                                <span>AI Settings</span>
+                            </button>
+                            <Show when={rocketMode()}>
+                                <button class="ai-prompt-settings-link" onClick={openRocketSettings}>
+                                    <Rocket size={13} />
+                                    <span>Rocket Settings</span>
+                                </button>
+                            </Show>
+                        </div>
                     </div>
 
                     {/* Status */}

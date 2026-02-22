@@ -113,7 +113,6 @@ const NON_ACTION_KEYS = new Set([
  */
 export function parseActionConfig(config: Record<string, string>): RocketWorkflowAction[] {
     const actions: RocketWorkflowAction[] = [];
-    let pendingMethod: string | undefined;
 
     for (const [key, value] of Object.entries(config)) {
         const lk = key.toLowerCase().trim();
@@ -122,7 +121,7 @@ export function parseActionConfig(config: Record<string, string>): RocketWorkflo
         if (NON_ACTION_KEYS.has(lk) || lk.startsWith('context.')) continue;
 
         if (lk === 'method') {
-            pendingMethod = value;
+            // Method is consumed by webhook action via config['method']
             continue;
         }
 
@@ -152,7 +151,6 @@ export function parseActionConfig(config: Record<string, string>): RocketWorkflo
         }
     }
 
-    // If there was a method without a webhook, ignore it (pendingMethod unused)
     return actions;
 }
 

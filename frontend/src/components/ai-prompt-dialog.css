@@ -119,6 +119,12 @@
     flex-shrink: 0;
 }
 
+.ai-prompt-checkboxes {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
 .ai-prompt-checkbox {
     display: flex;
     align-items: center;
@@ -131,6 +137,12 @@
 .ai-prompt-checkbox input {
     accent-color: var(--primary-color, #3b82f6);
     cursor: pointer;
+}
+
+.ai-prompt-settings-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .ai-prompt-settings-link {
