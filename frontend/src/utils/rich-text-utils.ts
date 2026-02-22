@@ -390,6 +390,7 @@ export function layoutRichText(
     let currentLineIndex = 0;
     let currentLineHeight = 0;
     let currentListIndent = 0; // Track current list indentation
+    let lineFromNewline = true; // Track if current line started from an explicit newline
 
     // Tokenize spans into words and whitespace
     const tokens: Token[] = [];
@@ -413,16 +414,17 @@ export function layoutRichText(
         }
     }
 
-    const finishLine = () => {
+    const finishLine = (fromNewline: boolean) => {
         lineHeights.push(currentLineHeight || getLineHeight(elementDefaults.fontSize || 28));
         currentLineIndex++;
         currentX = currentListIndent; // Reset to indent position, not 0
         currentLineHeight = 0;
+        lineFromNewline = fromNewline;
     };
 
     for (const token of tokens) {
         if (token.isNewline) {
-            finishLine();
+            finishLine(true);
             continue;
         }
 
@@ -449,12 +451,12 @@ export function layoutRichText(
 
         // Word wrap
         if (!token.isWhitespace && currentX + measured.width > maxWidth && currentX > currentListIndent) {
-            finishLine();
+            finishLine(false);
             currentLineHeight = Math.max(currentLineHeight, lh);
         }
 
-        // Skip leading whitespace on new line
-        if (token.isWhitespace && currentX === currentListIndent) continue;
+        // Skip leading whitespace only after word-wrap, not after explicit newlines
+        if (token.isWhitespace && currentX === currentListIndent && !lineFromNewline) continue;
 
         segments.push({
             text: token.text,

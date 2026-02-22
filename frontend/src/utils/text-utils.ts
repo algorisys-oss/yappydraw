@@ -65,18 +65,22 @@ export const wrapText = (
     text: string,
     maxWidth: number,
 ): string[] => {
-    const words = text.split(/\s+/);
+    // Split while preserving whitespace segments (captures spaces as separate tokens)
+    const parts = text.split(/(\s+)/);
     const lines: string[] = [];
     let currentLine = '';
 
-    for (const word of words) {
-        if (!word) continue;
-        const testLine = currentLine ? `${currentLine} ${word}` : word;
+    for (const part of parts) {
+        if (!part) continue;
+
+        const isSpace = /^\s+$/.test(part);
+        const testLine = currentLine + part;
         const metrics = ctx.measureText(testLine);
 
-        if (metrics.width > maxWidth && currentLine) {
-            lines.push(currentLine);
-            currentLine = word;
+        if (!isSpace && metrics.width > maxWidth && currentLine.trim()) {
+            // Wrap: push current line (trim trailing whitespace) and start new with this word
+            lines.push(currentLine.replace(/\s+$/, ''));
+            currentLine = part;
         } else {
             currentLine = testLine;
         }
