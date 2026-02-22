@@ -2,7 +2,7 @@ import { type Component, Show, For } from "solid-js";
 import { store, setViewState, undo, redo, togglePresentationMode } from "../store/app-store";
 import { drawingId } from "./menu";
 import { Plus, Minus, Undo2, Redo2, Play } from "lucide-solid";
-import pkg from '../../package.json';
+import pkg from '../../../package.json';
 import "./status-bar.css";
 
 /** Contextual modifier hint: key combo + action description */
