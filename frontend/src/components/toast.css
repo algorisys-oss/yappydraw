@@ -11,7 +11,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    z-index: 2000;
+    z-index: 10010;
     user-select: none;
     font-size: 14px;
     font-weight: 500;
