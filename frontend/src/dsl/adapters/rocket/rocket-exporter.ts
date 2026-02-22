@@ -23,6 +23,13 @@ import type {
 } from './types';
 import { parseAttributes } from './field-parser';
 import { parseRelation, isReversedCardinality } from './relation-parser';
+import {
+    isStateNode,
+    isPseudoStateNode,
+    parseStateDiagram,
+    associateWithEntity,
+    convertToRocketStateMachine,
+} from './state-parser';
 
 // ─── Options ────────────────────────────────────────────────────
 
@@ -288,20 +295,26 @@ export function exportToRocket(
     const errors: RocketExportMessage[] = [];
     const warnings: RocketExportMessage[] = [];
 
-    // 1. Extract entities from nodes
+    // 1. Classify nodes: entities, state nodes, pseudo-state nodes
     const entityNodeMap = new Map<string, { node: DSLNode; entity: RocketEntity }>();
+    const stateNodes: DSLNode[] = [];
+    const pseudoNodes: DSLNode[] = [];
 
     for (const node of diagram.nodes) {
-        if (!isEntityNode(node)) continue;
-
-        const entity = extractEntityFromNode(node, options, errors, warnings);
-        if (entity) {
-            entityNodeMap.set(node.id, { node, entity });
+        if (isEntityNode(node)) {
+            const entity = extractEntityFromNode(node, options, errors, warnings);
+            if (entity) {
+                entityNodeMap.set(node.id, { node, entity });
+            }
+        } else if (isStateNode(node)) {
+            stateNodes.push(node);
+        } else if (isPseudoStateNode(node)) {
+            pseudoNodes.push(node);
         }
     }
 
-    if (entityNodeMap.size === 0) {
-        errors.push({ message: 'No entity nodes found in diagram. Use [entity], [class], or [table] shapes.' });
+    if (entityNodeMap.size === 0 && stateNodes.length === 0) {
+        errors.push({ message: 'No entity or state nodes found in diagram. Use [entity], [class], [table], or [state] shapes.' });
         return { success: false, schema: null, errors, warnings };
     }
 
@@ -311,15 +324,32 @@ export function exportToRocket(
         nodeIdToEntity.set(nodeId, entity);
     }
 
-    // 3. Extract relations from edges
-    const relations: RocketRelation[] = [];
+    // 3. Separate edges: entity-to-entity for relations, state-related for state parsing
+    const allStateNodeIds = new Set([
+        ...stateNodes.map(n => n.id),
+        ...pseudoNodes.map(n => n.id),
+    ]);
+    const entityEdges: DSLEdge[] = [];
+    const stateEdges: DSLEdge[] = [];
 
     for (const edge of diagram.edges) {
+        const fromIsState = allStateNodeIds.has(edge.from);
+        const toIsState = allStateNodeIds.has(edge.to);
+        if (fromIsState || toIsState) {
+            stateEdges.push(edge);
+        } else {
+            entityEdges.push(edge);
+        }
+    }
+
+    // 4. Extract relations from entity-to-entity edges
+    const relations: RocketRelation[] = [];
+
+    for (const edge of entityEdges) {
         const sourceEntity = nodeIdToEntity.get(edge.from);
         const targetEntity = nodeIdToEntity.get(edge.to);
 
         if (!sourceEntity || !targetEntity) {
-            // Edge connects to a non-entity node — skip silently
             continue;
         }
 
@@ -345,14 +375,11 @@ export function exportToRocket(
         };
 
         if (parsed.cardinality === 'one_to_one' || parsed.cardinality === 'one_to_many') {
-            // FK on target entity
             const fkName = parsed.foreignKey || `${source.name}_id`;
             relation.target_key = fkName;
 
-            // Add FK field to target entity if not present
             const hasFk = target.fields.some(f => f.name === fkName);
             if (!hasFk) {
-                // Insert FK before timestamp fields
                 const timestampIdx = target.fields.findIndex(f => f.auto);
                 const fkField: RocketField = {
                     name: fkName,
@@ -376,11 +403,40 @@ export function exportToRocket(
         relations.push(relation);
     }
 
-    // 4. Detect state machines from enum fields
+    // 5. Detect state machines
     const entities = Array.from(entityNodeMap.values()).map(e => e.entity);
-    const stateMachines = detectStateMachines(entities);
+    let stateMachines: RocketStateMachine[];
 
-    // 5. Build final schema
+    if (stateNodes.length > 0) {
+        // Diagram-aware: parse actual UML State diagram
+        const parsedMachines = parseStateDiagram(stateNodes, pseudoNodes, stateEdges);
+        stateMachines = parsedMachines.map(pm => {
+            const assoc = associateWithEntity(pm, entities);
+            const entityName = assoc?.entity || 'unknown';
+            const fieldName = assoc?.field || 'status';
+
+            // If associated, ensure the entity has the enum field with state values
+            if (assoc) {
+                const entity = entities.find(e => e.name === assoc.entity);
+                if (entity) {
+                    const existingField = entity.fields.find(f => f.name === assoc.field);
+                    if (existingField && !existingField.enum) {
+                        // Backfill enum values from state names
+                        existingField.enum = pm.states
+                            .filter(s => !s.isFinal)
+                            .map(s => s.name);
+                    }
+                }
+            }
+
+            return convertToRocketStateMachine(pm, entityName, fieldName);
+        });
+    } else {
+        // Fallback: detect from enum fields (primitive heuristic)
+        stateMachines = detectStateMachines(entities);
+    }
+
+    // 6. Build final schema
     const schema: RocketImportSchema = {
         version: 1,
         exported_at: new Date().toISOString(),

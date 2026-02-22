@@ -104,6 +104,8 @@ export interface RocketStateMachine {
 export interface RocketTransition {
     from: string | string[];
     to: string;
+    event?: string;             // trigger name from UML state transition label
+    guard?: string;             // condition from [guard] in UML label
     roles?: string[];
     actions?: RocketTransitionAction[];
 }
@@ -146,4 +148,28 @@ export interface ParsedMethod {
     visibility: '+' | '-' | '#';
     params: string;
     returnType?: string;
+}
+
+// ─── Parsed State (intermediate, from UML state diagram) ────────
+
+export interface ParsedState {
+    id: string;
+    name: string;
+    actions?: { entry?: string; doActivity?: string; exit?: string };
+    isInitial?: boolean;
+    isFinal?: boolean;
+}
+
+export interface ParsedTransition {
+    from: string;
+    to: string;
+    event?: string;
+    guard?: string;
+    effects?: string[];
+}
+
+export interface ParsedStateMachine {
+    states: ParsedState[];
+    transitions: ParsedTransition[];
+    initial?: string;
 }
