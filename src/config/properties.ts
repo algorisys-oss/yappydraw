@@ -910,7 +910,7 @@ export const properties: PropertyConfig[] = [
         label: 'Attributes',
         type: 'textarea',
         group: 'text',
-        applicableTo: ['umlClass', 'umlState', 'umlFragment'],
+        applicableTo: ['umlClass', 'umlEnum', 'umlState', 'umlFragment'],
         defaultValue: ''
     },
     {

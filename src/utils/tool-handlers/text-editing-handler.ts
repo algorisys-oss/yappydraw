@@ -130,6 +130,16 @@ export function commitText(ctx: TextEditingContext): void {
             } else {
                 updateElement(id, { [prop]: newText, ...scrollResets }, true);
             }
+        } else if (el.type === 'umlInterface') {
+            // Reset methods scroll on edit
+            const scrollResets: Record<string, any> = {};
+            if (prop === 'methodsText') scrollResets.umlMethodsScrollY = 0;
+            updateElement(id, { [prop]: newText, ...scrollResets }, true);
+        } else if (el.type === 'umlEnum' || el.type === 'umlState') {
+            // Reset body scroll on edit
+            const scrollResets: Record<string, any> = {};
+            if (prop === 'attributesText') scrollResets.umlAttrScrollY = 0;
+            updateElement(id, { [prop]: newText, ...scrollResets }, true);
         } else if (el.autoResize && ctx.canvasRef && !isLine && prop === 'containerText') {
             const canvasCtx = ctx.canvasRef.getContext("2d");
             if (canvasCtx) {
@@ -321,14 +331,20 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                         prop = 'methodsText';
                         text = el.methodsText || '';
                     }
-                } else if (el.type === 'umlState') {
+                } else if (el.type === 'umlState' || el.type === 'umlEnum') {
+                    // 2-section: header + body (attributesText)
                     const clickYRelativeToShape = y - el.y;
-                    const canvasCtx = ctx.canvasRef?.getContext("2d");
-                    const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
-                    let headerHeight = 35;
-                    if (el.containerText && renderer) {
-                        const metrics = measureContainerText(renderer, el, el.containerText, el.width - 20);
-                        headerHeight = Math.max(35, metrics.textHeight + 15);
+                    let headerHeight: number;
+                    if (el.umlHeaderHeight !== undefined) {
+                        headerHeight = el.umlHeaderHeight;
+                    } else {
+                        headerHeight = 40;
+                        const canvasCtx = ctx.canvasRef?.getContext("2d");
+                        const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
+                        if (el.containerText && renderer) {
+                            const metrics = measureContainerText(renderer, el, el.containerText, el.width - 20);
+                            headerHeight = Math.max(40, metrics.textHeight + 30);
+                        }
                     }
                     if (clickYRelativeToShape < headerHeight) {
                         prop = 'containerText';
@@ -336,6 +352,28 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
                     } else {
                         prop = 'attributesText';
                         text = el.attributesText || '';
+                    }
+                } else if (el.type === 'umlInterface') {
+                    // 2-section: header + body (methodsText)
+                    const clickYRelativeToShape = y - el.y;
+                    let headerHeight: number;
+                    if (el.umlHeaderHeight !== undefined) {
+                        headerHeight = el.umlHeaderHeight;
+                    } else {
+                        headerHeight = 40;
+                        const canvasCtx = ctx.canvasRef?.getContext("2d");
+                        const renderer = canvasCtx ? new CanvasRenderer(canvasCtx) : null;
+                        if (el.containerText && renderer) {
+                            const metrics = measureContainerText(renderer, el, el.containerText, el.width - 20);
+                            headerHeight = Math.max(40, metrics.textHeight + 30);
+                        }
+                    }
+                    if (clickYRelativeToShape < headerHeight) {
+                        prop = 'containerText';
+                        text = el.containerText || '';
+                    } else {
+                        prop = 'methodsText';
+                        text = el.methodsText || '';
                     }
                 } else if (el.type === 'umlFragment') {
                     const clickYRelativeToShape = y - el.y;

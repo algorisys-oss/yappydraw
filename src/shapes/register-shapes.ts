@@ -18,6 +18,8 @@ import { SpecialtyShapeRenderer } from "./renderers/specialty-shape-renderer";
 import { UmlClassRenderer } from "./renderers/uml-class-renderer";
 import { UmlGeneralRenderer } from "./renderers/uml-general-renderer";
 import { UmlStateRenderer } from "./renderers/uml-state-renderer";
+import { UmlInterfaceRenderer } from "./renderers/uml-interface-renderer";
+import { UmlEnumRenderer } from "./renderers/uml-enum-renderer";
 import { PeopleRenderer } from "./renderers/people-renderer";
 import { StatusRenderer } from "./renderers/status-renderer";
 import { CloudInfraRenderer } from "./renderers/cloud-infra-renderer";
@@ -92,8 +94,14 @@ export function registerShapes() {
     const umlStateRenderer = new UmlStateRenderer();
     shapeRegistry.register('umlState', umlStateRenderer);
 
+    const umlInterfaceRenderer = new UmlInterfaceRenderer();
+    shapeRegistry.register('umlInterface', umlInterfaceRenderer);
+
+    const umlEnumRenderer = new UmlEnumRenderer();
+    shapeRegistry.register('umlEnum', umlEnumRenderer);
+
     const umlGeneralRenderer = new UmlGeneralRenderer();
-    const umlTypes = ['umlInterface', 'umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlLifeline', 'umlFragment'] as const;
+    const umlTypes = ['umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlLifeline', 'umlFragment'] as const;
     umlTypes.forEach(type => shapeRegistry.register(type, umlGeneralRenderer));
 
     const peopleRenderer = new PeopleRenderer();

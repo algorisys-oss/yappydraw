@@ -1792,7 +1792,7 @@ export const YappyAPI = {
      */
     exportToRocket(options?: { appName?: string; softDelete?: boolean }): RocketExportResult {
         const elements = store.elements;
-        const ENTITY_TYPES = new Set(['umlClass', 'table']);
+        const ENTITY_TYPES = new Set(['umlClass', 'umlEnum', 'umlInterface', 'table']);
         const CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'elbow', 'polyline', 'organicBranch']);
 
         // Build DSLDiagram IR from current canvas elements
@@ -1801,14 +1801,20 @@ export const YappyAPI = {
 
         for (const el of elements) {
             if (ENTITY_TYPES.has(el.type)) {
+                const shapeMap: Record<string, string> = {
+                    umlClass: 'entity', umlEnum: 'enum', umlInterface: 'interface', table: 'table'
+                };
                 const node: any = {
                     id: el.id,
-                    shape: el.type === 'umlClass' ? 'entity' : 'table',
+                    shape: shapeMap[el.type] || el.type,
                     label: el.containerText || el.text || el.id,
                 };
                 if (el.attributesText) {
                     node.sections = { attributes: el.attributesText };
                     if (el.methodsText) node.sections.methods = el.methodsText;
+                }
+                if (el.methodsText && !node.sections) {
+                    node.sections = { methods: el.methodsText };
                 }
                 if (el.tableData) {
                     node.properties = { tableData: el.tableData, tableHeaders: el.tableHeaders };

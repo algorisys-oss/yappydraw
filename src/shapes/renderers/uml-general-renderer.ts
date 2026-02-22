@@ -15,7 +15,7 @@ export class UmlGeneralRenderer extends ShapeRenderer {
         renderer.beginPath();
         if (el.type === 'umlActor') {
             this.drawActorPath(renderer, x, y, w, h);
-        } else if (el.type === 'umlUseCase' || el.type === 'umlInterface') {
+        } else if (el.type === 'umlUseCase') {
             renderer.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
         } else if (el.type === 'umlPackage') {
             this.drawPackagePath(renderer, x, y, w, h);
@@ -120,7 +120,7 @@ export class UmlGeneralRenderer extends ShapeRenderer {
             rc.line(x, y + h * 0.3, x + w, y + h * 0.3, options);
             rc.line(x + w / 2, y + h * 0.6, x, y + h, options);
             rc.line(x + w / 2, y + h * 0.6, x + w, y + h, options);
-        } else if (el.type === 'umlUseCase' || el.type === 'umlInterface') {
+        } else if (el.type === 'umlUseCase') {
             rc.ellipse(x + w / 2, y + h / 2, w, h, options);
         } else if (el.type === 'umlPackage') {
             const tabH = h * 0.15;
@@ -169,7 +169,7 @@ export class UmlGeneralRenderer extends ShapeRenderer {
     protected definePath(renderer: IRenderer, el: any): void {
         if (el.type === 'umlActor') {
             this.drawActorPath(renderer, el.x, el.y, el.width, el.height);
-        } else if (el.type === 'umlUseCase' || el.type === 'umlInterface') {
+        } else if (el.type === 'umlUseCase') {
             renderer.ellipse(el.x + el.width / 2, el.y + el.height / 2, el.width / 2, el.height / 2, 0, 0, Math.PI * 2);
         } else if (el.type === 'umlPackage') {
             this.drawPackagePath(renderer, el.x, el.y, el.width, el.height);

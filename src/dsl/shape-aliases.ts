@@ -46,6 +46,7 @@ export const SHAPE_ALIASES: Record<string, ElementType> = {
     'lifeline': 'umlLifeline',
     'package': 'umlPackage',
     'fragment': 'umlFragment',
+    'enum': 'umlEnum',
 
     // Infrastructure
     'db': 'database',

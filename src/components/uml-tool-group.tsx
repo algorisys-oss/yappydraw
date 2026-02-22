@@ -3,7 +3,7 @@ import { Portal } from "solid-js/web";
 import { store, setSelectedTool, setSelectedUmlType, setStore, setToolLocked } from "../store/app-store";
 import type { ElementType } from "../types";
 import {
-    Layout, Disc, User, Circle, FileText, Folder, ChevronDown,
+    Layout, Disc, User, Circle, FileText, Folder, ChevronDown, List,
     Component as ComponentIcon, RectangleHorizontal, ArrowDown, Frame,
     ChevronRight, ChevronLeft, CircleDot, CircleDashed
 } from "lucide-solid";
@@ -12,6 +12,7 @@ import "./pen-tool-group.css"; // Reuse existing styles
 const umlTools: { type: ElementType; icon: Component<{ size?: number; color?: string }>; label: string }[] = [
     { type: 'umlClass', icon: Layout, label: 'Class' },
     { type: 'umlInterface', icon: Disc, label: 'Interface' },
+    { type: 'umlEnum', icon: List, label: 'Enum' },
     { type: 'umlActor', icon: User, label: 'Actor' },
     { type: 'umlUseCase', icon: Circle, label: 'Use Case' },
     { type: 'umlNote', icon: FileText, label: 'Note' },

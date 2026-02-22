@@ -4,6 +4,7 @@ import type { RenderContext } from "../base/types";
 import { getFontString, measureContainerText } from "../../utils/text-utils";
 import type { DrawingElement } from "../../types";
 import type { IRenderer } from "../../rendering/IRenderer";
+import { calculateUml2SectionLayout, type Uml2SectionLayout } from "../../utils/uml-layout-utils";
 
 export class UmlStateRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
@@ -26,8 +27,8 @@ export class UmlStateRenderer extends ShapeRenderer {
         renderer.strokeStyle = options.stroke || '#000000';
         renderer.stroke();
 
-        const layout = this.calculateLayout(context.renderer, el);
-        this.drawDivider(renderer, el, layout, options.stroke || '#000000', false);
+        const layout = calculateUml2SectionLayout(context.renderer, el, 'attributesText');
+        this.drawDivider(renderer, el, layout, options.stroke || '#000000');
         this.renderTexts(context, el, layout);
     }
 
@@ -44,9 +45,13 @@ export class UmlStateRenderer extends ShapeRenderer {
             rc.rectangle(el.x, el.y, el.width, el.height, options);
         }
 
-        const layout = this.calculateLayout(context.renderer, el);
+        const layout = calculateUml2SectionLayout(context.renderer, el, 'attributesText');
 
-        this.drawDivider(null, el, layout, options.stroke || '#000000', true, rc, options);
+        // Sketch divider
+        const y1 = el.y + layout.headerHeight;
+        if (y1 < el.y + el.height) {
+            rc.line(el.x, y1, el.x + el.width, y1, options);
+        }
         this.renderTexts(context, el, layout);
     }
 
@@ -69,39 +74,23 @@ export class UmlStateRenderer extends ShapeRenderer {
         return `M ${x + rX} ${y} L ${x + w - rX} ${y} Q ${x + w} ${y} ${x + w} ${y + rY} L ${x + w} ${y + h - rY} Q ${x + w} ${y + h} ${x + w - rX} ${y + h} L ${x + rX} ${y + h} Q ${x} ${y + h} ${x} ${y + h - rY} L ${x} ${y + rY} Q ${x} ${y} ${x + rX} ${y}`;
     }
 
-    private calculateLayout(renderer: IRenderer, el: DrawingElement) {
-        const headerText = el.containerText || '';
-        let headerHeight = Math.min(el.height, 35); // Default min header height
-
-        if (headerText) {
-            const metrics = measureContainerText(renderer, el, headerText, el.width - 20);
-            headerHeight = Math.max(headerHeight, metrics.textHeight + 15);
-        }
-
-        return { headerHeight };
-    }
-
-    private drawDivider(renderer: IRenderer | null, el: DrawingElement, layout: any, stroke: string, isSketch: boolean, rc?: any, options?: any) {
+    private drawDivider(renderer: IRenderer, el: DrawingElement, layout: Uml2SectionLayout, stroke: string) {
         const y = el.y + layout.headerHeight;
         if (y < el.y + el.height) {
-            if (isSketch && rc) {
-                rc.line(el.x, y, el.x + el.width, y, options);
-            } else if (renderer) {
-                renderer.strokeStyle = stroke;
-                renderer.lineWidth = 1;
-                renderer.beginPath();
-                renderer.moveTo(el.x, y);
-                renderer.lineTo(el.x + el.width, y);
-                renderer.stroke();
-            }
+            renderer.strokeStyle = stroke;
+            renderer.lineWidth = 1;
+            renderer.beginPath();
+            renderer.moveTo(el.x, y);
+            renderer.lineTo(el.x + el.width, y);
+            renderer.stroke();
         }
     }
 
-    private renderTexts(context: RenderContext, el: DrawingElement, layout: any) {
+    private renderTexts(context: RenderContext, el: DrawingElement, layout: Uml2SectionLayout) {
         if (el.isEditing) return;
         const { renderer, isDarkMode } = context;
 
-        // Name (Header)
+        // Name (Header) — centered, bold
         if (el.containerText) {
             this.renderSectionText(renderer, el, el.containerText,
                 el.x + el.width / 2,
@@ -113,18 +102,29 @@ export class UmlStateRenderer extends ShapeRenderer {
             );
         }
 
-        // Actions (Attributes text section)
+        // Actions (clipped + scrolled)
         if (el.attributesText) {
-            const yPos = el.y + layout.headerHeight + 5;
+            const sectionTop = el.y + layout.headerHeight;
+            const sectionHeight = layout.bodyHeight;
+            const scrollY = el.umlAttrScrollY || 0;
             const fontSize = (el.fontSize || 20) * 0.9;
+
+            renderer.save();
+            renderer.beginPath();
+            renderer.rect(el.x + 1, sectionTop + 1, el.width - 2, sectionHeight - 2);
+            renderer.clip();
+
             this.renderSectionText(renderer, { ...el, fontSize }, el.attributesText,
-                el.x + 10,
-                yPos,
-                el.width - 20,
-                'left',
-                false,
-                isDarkMode
+                el.x + 10, sectionTop + 10 - scrollY,
+                el.width - 20, 'left', false, isDarkMode
             );
+
+            renderer.restore();
+
+            if (layout.bodyOverflows) {
+                this.renderScrollArrows(renderer, el.x + el.width, sectionTop,
+                    sectionHeight, scrollY, layout.bodyContentHeight, sectionHeight);
+            }
         }
     }
 
@@ -156,5 +156,46 @@ export class UmlStateRenderer extends ShapeRenderer {
         });
 
         renderer.restore();
+    }
+
+    private renderScrollArrows(
+        renderer: IRenderer,
+        sectionRight: number, sectionTop: number, sectionHeight: number,
+        scrollY: number, contentHeight: number, viewHeight: number
+    ) {
+        if (contentHeight <= viewHeight) return;
+        const maxScroll = contentHeight - viewHeight;
+        const btnSize = 10;
+        const btnX = sectionRight - btnSize - 4;
+
+        if (scrollY > 0.5) {
+            const btnY = sectionTop + 3;
+            renderer.fillStyle = 'rgba(100, 100, 100, 0.25)';
+            renderer.beginPath();
+            renderer.roundRect(btnX - 1, btnY - 1, btnSize + 2, btnSize + 2, 2);
+            renderer.fill();
+            renderer.fillStyle = 'rgba(60, 60, 60, 0.7)';
+            renderer.beginPath();
+            renderer.moveTo(btnX + btnSize / 2, btnY + 2);
+            renderer.lineTo(btnX + btnSize - 2, btnY + btnSize - 2);
+            renderer.lineTo(btnX + 2, btnY + btnSize - 2);
+            renderer.closePath();
+            renderer.fill();
+        }
+
+        if (scrollY < maxScroll - 0.5) {
+            const btnY = sectionTop + sectionHeight - btnSize - 5;
+            renderer.fillStyle = 'rgba(100, 100, 100, 0.25)';
+            renderer.beginPath();
+            renderer.roundRect(btnX - 1, btnY - 1, btnSize + 2, btnSize + 2, 2);
+            renderer.fill();
+            renderer.fillStyle = 'rgba(60, 60, 60, 0.7)';
+            renderer.beginPath();
+            renderer.moveTo(btnX + btnSize / 2, btnY + btnSize - 2);
+            renderer.lineTo(btnX + btnSize - 2, btnY + 2);
+            renderer.lineTo(btnX + 2, btnY + 2);
+            renderer.closePath();
+            renderer.fill();
+        }
     }
 }

@@ -160,37 +160,66 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     fontSizeVal = el.fontSize || 14;
                 } else if (el.type === 'umlClass') {
                     const prop = props.editingProperty();
-                    if (prop === 'attributesText' || prop === 'methodsText') {
+                    const rawCtx = props.canvasRef ? props.canvasRef.getContext("2d") : null;
+                    const renderer = rawCtx ? new CanvasRenderer(rawCtx) : null;
+
+                    let headerHeight = el.umlHeaderHeight ?? 30;
+                    if (el.umlHeaderHeight === undefined && el.containerText && renderer) {
+                        const metrics = measureContainerText(renderer, el, el.containerText, el.width - 10);
+                        headerHeight = Math.max(30, metrics.textHeight + 20);
+                    }
+
+                    if (prop === 'containerText') {
+                        // Header section — anchor to top of element, height = headerHeight
+                        centerX = elX * scale + panX;
+                        centerY = elY * scale + panY;
+                        umlSectionHeight = headerHeight * scale;
+                        isUmlSection = true;
+                    } else if (prop === 'attributesText' || prop === 'methodsText') {
                         textAlign = 'left';
                         fontSizeVal = fontSizeVal * 0.9;
 
-                        // Re-calculate layout to find section Y position and height
-                        const rawCtx = props.canvasRef ? props.canvasRef.getContext("2d") : null;
-                        const renderer = rawCtx ? new CanvasRenderer(rawCtx) : null;
-                        let headerHeight = 30;
-                        if (el.containerText && renderer) {
-                            const metrics = measureContainerText(renderer, el, el.containerText, el.width - 10);
-                            headerHeight = Math.max(30, metrics.textHeight + 20);
-                        }
-
-                        let attrHeight = 20;
-                        if (el.attributesText && renderer) {
+                        let attrHeight = el.umlAttrHeight ?? 20;
+                        if (el.umlAttrHeight === undefined && el.attributesText && renderer) {
                             const metrics = measureContainerText(renderer, { ...el, fontSize: fontSizeVal }, el.attributesText, el.width - 10);
                             attrHeight = Math.max(20, metrics.textHeight + 10);
                         }
 
                         if (prop === 'attributesText') {
-                            // Anchor at top-left of attributes section
                             centerX = elX * scale + panX;
                             centerY = (elY + headerHeight) * scale + panY;
                             umlSectionHeight = attrHeight * scale;
                         } else if (prop === 'methodsText') {
-                            // Anchor at top-left of methods section
                             const methodOffsetY = headerHeight + attrHeight;
                             centerX = elX * scale + panX;
                             centerY = (elY + methodOffsetY) * scale + panY;
                             umlSectionHeight = (elH - methodOffsetY) * scale;
                         }
+                        isUmlSection = true;
+                    }
+                } else if (el.type === 'umlInterface' || el.type === 'umlEnum' || el.type === 'umlState') {
+                    const prop = props.editingProperty();
+                    const rawCtx = props.canvasRef ? props.canvasRef.getContext("2d") : null;
+                    const renderer = rawCtx ? new CanvasRenderer(rawCtx) : null;
+                    let headerHeight = el.umlHeaderHeight ?? 40;
+                    if (el.umlHeaderHeight === undefined && el.containerText && renderer) {
+                        const metrics = measureContainerText(renderer, el, el.containerText, el.width - 20);
+                        headerHeight = Math.max(40, metrics.textHeight + 30);
+                    }
+
+                    if (prop === 'containerText') {
+                        // Header section — anchor to top of element, height = headerHeight
+                        centerX = elX * scale + panX;
+                        centerY = elY * scale + panY;
+                        umlSectionHeight = headerHeight * scale;
+                        isUmlSection = true;
+                    } else if ((prop === 'methodsText' && el.type === 'umlInterface') ||
+                               (prop === 'attributesText' && (el.type === 'umlEnum' || el.type === 'umlState'))) {
+                        textAlign = 'left';
+                        fontSizeVal = fontSizeVal * 0.9;
+                        centerX = elX * scale + panX;
+                        centerY = (elY + headerHeight) * scale + panY;
+                        umlSectionHeight = (elH - headerHeight) * scale;
                         isUmlSection = true;
                     }
                 }
@@ -267,11 +296,12 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
 
                 // Anchor at element top-left for text and shapes to avoid
                 // translate(-50%,-50%) depending on rendered content size
-                const posTop = useTopLeftAnchor
-                    ? elY * scale + panY
+                // UML sections override posTop/posLeft with centerY/centerX (section-specific position)
+                const posTop = isUmlSection ? centerY
+                    : useTopLeftAnchor ? elY * scale + panY
                     : isTableCell ? centerY : centerY;
-                const posLeft = useTopLeftAnchor
-                    ? elX * scale + panX
+                const posLeft = isUmlSection ? centerX
+                    : useTopLeftAnchor ? elX * scale + panX
                     : isTableCell ? centerX : centerX;
                 const posTransform = useTopLeftAnchor
                     ? 'none'

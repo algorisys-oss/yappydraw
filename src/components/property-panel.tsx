@@ -1031,9 +1031,11 @@ const PropertyPanel: Component = () => {
                     </div>
                 );
             case 'textarea': {
-                const isUmlField = (prop.key === 'attributesText' || prop.key === 'methodsText')
-                    && activeTarget()?.type === 'element'
-                    && activeTarget()?.data?.type === 'umlClass';
+                const elType = activeTarget()?.type === 'element' ? (activeTarget()?.data as any)?.type : undefined;
+                const isUmlField = elType && (
+                    (prop.key === 'attributesText' && (elType === 'umlClass' || elType === 'umlEnum'))
+                    || (prop.key === 'methodsText' && (elType === 'umlClass' || elType === 'umlInterface'))
+                );
 
                 const appendLine = (line: string) => {
                     const current = (getPropertyValue(prop) || '') as string;

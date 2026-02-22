@@ -8,7 +8,7 @@ import type { DrawingElement } from '../../types';
 import { store, setViewState, updateElement, pushToHistory, updateSlideBackground, isLayerVisible } from '../../store/app-store';
 import { calculateAllAnimatedStates } from '../animation-utils';
 import { hitTestElement } from '../hit-testing';
-import { calculateUmlClassLayout } from '../uml-layout-utils';
+import { calculateUmlClassLayout, calculateUml2SectionLayout } from '../uml-layout-utils';
 import { CanvasRenderer } from '../../rendering/CanvasRenderer';
 import type { IRenderer } from '../../rendering/IRenderer';
 
@@ -132,6 +132,8 @@ export interface WheelContext {
     renderer: IRenderer;
 }
 
+const TWO_SECTION_UML_TYPES = new Set(['umlInterface', 'umlEnum', 'umlState']);
+
 function handleUmlSectionScroll(e: WheelEvent, ctx: WheelContext): boolean {
     if (e.ctrlKey || e.metaKey) return false;
 
@@ -139,40 +141,64 @@ function handleUmlSectionScroll(e: WheelEvent, ctx: WheelContext): boolean {
 
     for (let i = store.elements.length - 1; i >= 0; i--) {
         const el = store.elements[i];
-        if (el.type !== 'umlClass') continue;
         if (x < el.x || x > el.x + el.width || y < el.y || y > el.y + el.height) continue;
 
-        const layout = calculateUmlClassLayout(ctx.renderer, el);
-        const relY = y - el.y;
+        // 3-section: umlClass
+        if (el.type === 'umlClass') {
+            const layout = calculateUmlClassLayout(ctx.renderer, el);
+            const relY = y - el.y;
 
-        if (relY < layout.headerHeight) return false;
+            if (relY < layout.headerHeight) return false;
 
-        const multiplier = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1);
-        const delta = e.deltaY * multiplier * 0.5;
+            const multiplier = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1);
+            const delta = e.deltaY * multiplier * 0.5;
 
-        // Attributes section
-        if (relY < layout.headerHeight + layout.attrHeight) {
-            if (!layout.attrOverflows) return false;
-            const maxScroll = Math.max(0, layout.attrContentHeight - layout.attrHeight);
-            const cur = el.umlAttrScrollY || 0;
+            // Attributes section
+            if (relY < layout.headerHeight + layout.attrHeight) {
+                if (!layout.attrOverflows) return false;
+                const maxScroll = Math.max(0, layout.attrContentHeight - layout.attrHeight);
+                const cur = el.umlAttrScrollY || 0;
+                const next = Math.max(0, Math.min(maxScroll, cur + delta));
+                if (Math.abs(next - cur) > 0.5) {
+                    updateElement(el.id, { umlAttrScrollY: next });
+                    return true;
+                }
+                return false;
+            }
+
+            // Methods section
+            if (!layout.methodsOverflows) return false;
+            const maxScroll = Math.max(0, layout.methodsContentHeight - layout.methodsHeight);
+            const cur = el.umlMethodsScrollY || 0;
             const next = Math.max(0, Math.min(maxScroll, cur + delta));
             if (Math.abs(next - cur) > 0.5) {
-                updateElement(el.id, { umlAttrScrollY: next });
+                updateElement(el.id, { umlMethodsScrollY: next });
                 return true;
             }
             return false;
         }
 
-        // Methods section
-        if (!layout.methodsOverflows) return false;
-        const maxScroll = Math.max(0, layout.methodsContentHeight - layout.methodsHeight);
-        const cur = el.umlMethodsScrollY || 0;
-        const next = Math.max(0, Math.min(maxScroll, cur + delta));
-        if (Math.abs(next - cur) > 0.5) {
-            updateElement(el.id, { umlMethodsScrollY: next });
-            return true;
+        // 2-section: umlInterface, umlEnum, umlState
+        if (TWO_SECTION_UML_TYPES.has(el.type)) {
+            const bodyProp = el.type === 'umlInterface' ? 'methodsText' : 'attributesText';
+            const scrollProp = el.type === 'umlInterface' ? 'umlMethodsScrollY' : 'umlAttrScrollY';
+            const layout = calculateUml2SectionLayout(ctx.renderer, el, bodyProp as any);
+            const relY = y - el.y;
+
+            if (relY < layout.headerHeight) return false;
+            if (!layout.bodyOverflows) return false;
+
+            const multiplier = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 400 : 1);
+            const delta = e.deltaY * multiplier * 0.5;
+            const maxScroll = Math.max(0, layout.bodyContentHeight - layout.bodyHeight);
+            const cur = (el as any)[scrollProp] || 0;
+            const next = Math.max(0, Math.min(maxScroll, cur + delta));
+            if (Math.abs(next - cur) > 0.5) {
+                updateElement(el.id, { [scrollProp]: next });
+                return true;
+            }
+            return false;
         }
-        return false;
     }
     return false;
 }

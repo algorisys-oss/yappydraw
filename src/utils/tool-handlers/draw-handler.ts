@@ -22,7 +22,7 @@ const SOLID_STROKE_SHAPES = [
     'pentagon', 'septagon', 'star', 'cloud', 'heart', 'capsule', 'stickyNote',
     'callout', 'speechBubble', 'database', 'document', 'cylinder',
     'isometricCube', 'solidBlock', 'perspectiveBlock',
-    'umlClass', 'umlInterface', 'umlActor', 'umlComponent', 'umlState',
+    'umlClass', 'umlEnum', 'umlInterface', 'umlActor', 'umlComponent', 'umlState',
     'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive',
     'table', 'codeBlock',
     'dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable',
@@ -186,11 +186,45 @@ export function drawOnDown(
         newElement.textColor = isFocus ? '#e2e8f0' : '#000000';
     }
 
-    // Apply specific defaults for UML Class
+    // Apply specific defaults for UML shapes
     if (actualType === 'umlClass') {
         newElement.containerText = 'ClassName';
         newElement.attributesText = '+ attribute: type';
         newElement.methodsText = '+ method(): void';
+    }
+    if (actualType === 'umlEnum') {
+        newElement.containerText = 'EnumName';
+        newElement.attributesText = 'VALUE_1\nVALUE_2\nVALUE_3';
+    }
+    if (actualType === 'umlInterface') {
+        newElement.containerText = 'InterfaceName';
+        newElement.methodsText = '+ method(): void';
+    }
+    if (actualType === 'umlState') {
+        newElement.containerText = 'StateName';
+        newElement.attributesText = 'entry / action\ndo / activity';
+    }
+    if (actualType === 'umlLifeline') {
+        newElement.containerText = ':Object';
+    }
+    if (actualType === 'umlComponent') {
+        newElement.containerText = 'Component';
+    }
+    if (actualType === 'umlPackage') {
+        newElement.containerText = 'Package';
+    }
+    if (actualType === 'umlNote') {
+        newElement.containerText = 'Note text';
+    }
+    if (actualType === 'umlActor') {
+        newElement.containerText = 'Actor';
+    }
+    if (actualType === 'umlUseCase') {
+        newElement.containerText = 'Use Case';
+    }
+    if (actualType === 'umlFragment') {
+        newElement.containerText = 'alt';
+        newElement.attributesText = '[condition]';
     }
 
     // Apply specific defaults for Code Block
