@@ -19,6 +19,7 @@ import type {
     RocketField,
     RocketRelation,
     RocketStateMachine,
+    RocketWorkflow,
     ParsedField,
 } from './types';
 import { parseAttributes } from './field-parser';
@@ -30,6 +31,11 @@ import {
     associateWithEntity,
     convertToRocketStateMachine,
 } from './state-parser';
+import {
+    isBpmnWorkflowNode,
+    parseWorkflowDiagram,
+    convertToRocketWorkflow,
+} from './workflow-parser';
 
 // ─── Options ────────────────────────────────────────────────────
 
@@ -295,10 +301,11 @@ export function exportToRocket(
     const errors: RocketExportMessage[] = [];
     const warnings: RocketExportMessage[] = [];
 
-    // 1. Classify nodes: entities, state nodes, pseudo-state nodes
+    // 1. Classify nodes: entities, state nodes, pseudo-state nodes, BPMN nodes
     const entityNodeMap = new Map<string, { node: DSLNode; entity: RocketEntity }>();
     const stateNodes: DSLNode[] = [];
     const pseudoNodes: DSLNode[] = [];
+    const bpmnNodes: DSLNode[] = [];
 
     for (const node of diagram.nodes) {
         if (isEntityNode(node)) {
@@ -310,11 +317,13 @@ export function exportToRocket(
             stateNodes.push(node);
         } else if (isPseudoStateNode(node)) {
             pseudoNodes.push(node);
+        } else if (isBpmnWorkflowNode(node)) {
+            bpmnNodes.push(node);
         }
     }
 
-    if (entityNodeMap.size === 0 && stateNodes.length === 0) {
-        errors.push({ message: 'No entity or state nodes found in diagram. Use [entity], [class], [table], or [state] shapes.' });
+    if (entityNodeMap.size === 0 && stateNodes.length === 0 && bpmnNodes.length === 0) {
+        errors.push({ message: 'No entity, state, or BPMN nodes found in diagram.' });
         return { success: false, schema: null, errors, warnings };
     }
 
@@ -324,19 +333,26 @@ export function exportToRocket(
         nodeIdToEntity.set(nodeId, entity);
     }
 
-    // 3. Separate edges: entity-to-entity for relations, state-related for state parsing
+    // 3. Separate edges into three buckets: entity, state, BPMN
     const allStateNodeIds = new Set([
         ...stateNodes.map(n => n.id),
         ...pseudoNodes.map(n => n.id),
     ]);
+    const allBpmnNodeIds = new Set(bpmnNodes.map(n => n.id));
     const entityEdges: DSLEdge[] = [];
     const stateEdges: DSLEdge[] = [];
+    const bpmnEdges: DSLEdge[] = [];
 
     for (const edge of diagram.edges) {
         const fromIsState = allStateNodeIds.has(edge.from);
         const toIsState = allStateNodeIds.has(edge.to);
+        const fromIsBpmn = allBpmnNodeIds.has(edge.from);
+        const toIsBpmn = allBpmnNodeIds.has(edge.to);
+
         if (fromIsState || toIsState) {
             stateEdges.push(edge);
+        } else if (fromIsBpmn || toIsBpmn) {
+            bpmnEdges.push(edge);
         } else {
             entityEdges.push(edge);
         }
@@ -436,7 +452,14 @@ export function exportToRocket(
         stateMachines = detectStateMachines(entities);
     }
 
-    // 6. Build final schema
+    // 6. Parse BPMN workflow diagrams
+    let workflows: RocketWorkflow[] = [];
+    if (bpmnNodes.length > 0) {
+        const parsedWorkflows = parseWorkflowDiagram(bpmnNodes, bpmnEdges, warnings);
+        workflows = parsedWorkflows.map(pw => convertToRocketWorkflow(pw, warnings));
+    }
+
+    // 7. Build final schema
     const schema: RocketImportSchema = {
         version: 1,
         exported_at: new Date().toISOString(),
@@ -444,7 +467,7 @@ export function exportToRocket(
         relations,
         rules: [],
         state_machines: stateMachines,
-        workflows: [],
+        workflows,
         permissions: [],
         webhooks: [],
     };

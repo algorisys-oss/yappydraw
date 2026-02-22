@@ -29,7 +29,7 @@ export interface RocketImportSchema {
     relations: RocketRelation[];
     rules: RocketRule[];
     state_machines: RocketStateMachine[];
-    workflows: any[];
+    workflows: RocketWorkflow[];
     permissions: any[];
     webhooks: any[];
 }
@@ -172,4 +172,100 @@ export interface ParsedStateMachine {
     states: ParsedState[];
     transitions: ParsedTransition[];
     initial?: string;
+}
+
+// ─── Workflow (Rocket Backend target format) ─────────────────────
+
+export interface RocketWorkflow {
+    name: string;
+    trigger: RocketWorkflowTrigger;
+    context: Record<string, string>;
+    steps: RocketWorkflowStep[];
+    active: boolean;
+}
+
+export interface RocketWorkflowTrigger {
+    type: string;               // state_change, timer, message, manual
+    entity?: string;
+    field?: string;
+    to?: string;
+    cron?: string;              // for timer triggers
+    event?: string;             // for message triggers
+}
+
+export interface RocketWorkflowStep {
+    id: string;
+    type: string;               // action, condition, approval
+
+    // Action step
+    actions?: RocketWorkflowAction[];
+    then?: StepGoto;
+
+    // Condition step
+    expression?: string;
+    on_true?: StepGoto;
+    on_false?: StepGoto;
+
+    // Approval step
+    assignee?: RocketWorkflowAssignee;
+    timeout?: string;
+    on_approve?: StepGoto;
+    on_reject?: StepGoto;
+    on_timeout?: StepGoto;
+}
+
+export interface RocketWorkflowAction {
+    type: string;               // set_field, webhook, create_record, send_event
+    entity?: string;
+    record_id?: string;
+    field?: string;
+    value?: any;
+    url?: string;
+    method?: string;
+    event?: string;
+}
+
+export interface RocketWorkflowAssignee {
+    type: string;               // role, user, field
+    path?: string;
+    role?: string;
+    user?: string;
+}
+
+export type StepGoto = { goto: string } | 'end';
+
+// ─── Parsed Workflow (intermediate, from BPMN diagram) ───────────
+
+export type ParsedWorkflowNodeType =
+    | 'start' | 'end' | 'task' | 'gateway' | 'intermediate'
+    | 'subprocess' | 'annotation' | 'pool' | 'artifact';
+
+export interface ParsedWorkflowNode {
+    id: string;
+    name: string;               // snake_cased from containerText line 1
+    displayName: string;        // original first line
+    bpmnShape: string;          // original BPMN shape type
+    nodeType: ParsedWorkflowNodeType;
+    taskType?: string;          // bpmnTaskType
+    eventType?: string;         // bpmnEventType
+    loopType?: string;          // bpmnLoopType
+    config: Record<string, string>;
+    rawExpression?: string;     // non-key:value line (for gateway conditions)
+    poolId?: string;            // containing pool node ID
+}
+
+export interface ParsedWorkflowEdge {
+    id: string;
+    from: string;
+    to: string;
+    label?: string;
+}
+
+export interface ParsedWorkflow {
+    name: string;
+    startNode: ParsedWorkflowNode;
+    endNodes: ParsedWorkflowNode[];
+    nodes: ParsedWorkflowNode[];
+    edges: ParsedWorkflowEdge[];
+    poolName?: string;
 }

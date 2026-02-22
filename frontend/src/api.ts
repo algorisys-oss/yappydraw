@@ -1794,6 +1794,12 @@ export const YappyAPI = {
         const elements = store.elements;
         const ENTITY_TYPES = new Set(['umlClass', 'umlEnum', 'umlInterface', 'table']);
         const STATE_TYPES = new Set(['umlState', 'stateStart', 'stateEnd', 'stateSync']);
+        const BPMN_TYPES = new Set([
+            'bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent',
+            'bpmnExclusiveGateway', 'bpmnParallelGateway', 'bpmnInclusiveGateway', 'bpmnEventGateway',
+            'bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity',
+            'bpmnDataObject', 'bpmnAnnotation', 'bpmnPool', 'bpmnDataStore', 'bpmnGroup',
+        ]);
         const CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'elbow', 'polyline', 'organicBranch']);
 
         // Build DSLDiagram IR from current canvas elements
@@ -1832,6 +1838,24 @@ export const YappyAPI = {
                 };
                 if (el.attributesText) {
                     node.sections = { attributes: el.attributesText };
+                }
+                nodes.push(node);
+            } else if (BPMN_TYPES.has(el.type)) {
+                const node: any = {
+                    id: el.id,
+                    shape: el.type,
+                    label: el.containerText || el.text || el.id,
+                };
+                const bpmnProps: Record<string, any> = {};
+                if (el.bpmnEventType) bpmnProps.bpmnEventType = el.bpmnEventType;
+                if (el.bpmnTaskType) bpmnProps.bpmnTaskType = el.bpmnTaskType;
+                if (el.bpmnLoopType) bpmnProps.bpmnLoopType = el.bpmnLoopType;
+                if (el.bpmnNonInterrupting) bpmnProps.bpmnNonInterrupting = el.bpmnNonInterrupting;
+                if (el.bpmnLaneCount) bpmnProps.bpmnLaneCount = el.bpmnLaneCount;
+                if (el.bpmnLaneLabels) bpmnProps.bpmnLaneLabels = el.bpmnLaneLabels;
+                if (Object.keys(bpmnProps).length > 0) node.properties = bpmnProps;
+                if (el.poolContainerId) {
+                    node.pool = { poolId: el.poolContainerId, lane: el.poolLaneIndex ?? 0 };
                 }
                 nodes.push(node);
             } else if (CONNECTOR_TYPES.has(el.type)) {
