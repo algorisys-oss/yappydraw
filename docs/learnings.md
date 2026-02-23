@@ -2,6 +2,13 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## SolidJS Modal Overlay — Event Delegation vs stopPropagation (2026-02-23)
+
+- **SolidJS event delegation breaks `stopPropagation` for overlay dismiss**: SolidJS delegates `onClick` handlers to the `document` root, not the actual DOM elements. While the framework simulates bubbling by walking the DOM tree and checking `cancelBubble`, this can behave unreliably — especially during text selection interactions in textareas. Never rely solely on `e.stopPropagation()` on a child element to prevent a parent's delegated handler from firing.
+- **Always use `e.target === e.currentTarget` on overlay click handlers**: The standard pattern for "click outside to close" modals is to check `e.target === e.currentTarget` on the overlay div. This ensures the handler only fires when the user clicks directly on the backdrop, not from bubbled child events. This works regardless of event delegation strategy.
+- **Text selection drag can bypass modal boundaries**: When a user clicks inside a textarea and drags to select text, if the mouse exits the modal boundary, the resulting `click` event fires on the nearest common ancestor of the `mousedown`/`mouseup` targets — which is the overlay. This completely bypasses any `stopPropagation` on the modal div because the click never bubbles through the modal.
+- **Apply defensive patterns to ALL modal dialogs, not just the reported ones**: When a bug pattern exists in one dialog, audit all dialogs for the same pattern. In this case, all 11 modal dialogs in the app shared the same vulnerable overlay dismiss code.
+
 ## Rocket Backend Integration — AI + Export + Deploy Pipeline (2026-02-22)
 
 - **Separate system prompt addendums for domain modes**: Rather than one bloated system prompt, compose prompts from a base `buildSystemPrompt()` plus mode-specific addendums (e.g., `ROCKET_ADDENDUM`). This keeps the default prompt small (~2-3K tokens) while allowing specialized modes to add domain-specific DSL syntax, entity field conventions, state diagram patterns, and BPMN containerText conventions.

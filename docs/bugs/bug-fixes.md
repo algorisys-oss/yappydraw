@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-02-23
+
+### 59. Dialogs close when selecting text inside modals
+
+**Files modified:** `frontend/src/components/ai-prompt-dialog.tsx`, `frontend/src/components/dsl-import-dialog.tsx`, `frontend/src/components/template-browser.tsx`, `frontend/src/components/file-open-dialog.tsx`, `frontend/src/components/help-dialog.tsx`, `frontend/src/components/cloud-storage-dialog.tsx`, `frontend/src/components/ai-settings-dialog.tsx`, `frontend/src/components/load-export-dialog.tsx`, `frontend/src/components/export-dialog.tsx`, `frontend/src/components/settings-dialog.tsx`, `frontend/src/components/save-dialog.tsx`
+
+**Observation:** In AI Drawing, Import from Text, and Templates → Text Diagrams → Import Diagram from Text features, clicking inside a textarea to select or edit existing text caused the dialog to close, returning the user to the main canvas.
+
+**Root cause:** All 11 modal dialogs used the pattern `<div class="overlay" onClick={props.onClose}>` on the backdrop, relying solely on `e.stopPropagation()` on the inner modal div to prevent clicks inside the modal from reaching the overlay. This failed because SolidJS uses event delegation — `onClick` handlers are registered on the `document`, not on the elements themselves. The framework simulates bubbling by walking the DOM tree, but `stopPropagation()` can behave unreliably in this delegated context. Additionally, when text selection involves a click-drag where the mouse exits the modal boundary, the resulting `click` event fires on the nearest common ancestor of the `mousedown`/`mouseup` targets (the overlay), completely bypassing the modal's `stopPropagation` handler.
+
+**Resolution:** Added `e.target === e.currentTarget` guard to all 11 overlay `onClick` handlers. This ensures the close handler only fires when the user clicks directly on the dark backdrop (where `e.target` is the overlay div itself), not from any bubbled or misrouted child events. The existing `stopPropagation` on the modal div is retained as a secondary layer of protection.
+
+---
+
 ## 2026-02-22
 
 ### 58. Toast messages overlapped by slide toolbar
