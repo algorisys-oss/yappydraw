@@ -2,6 +2,42 @@
 
 ## 2026-02-23
 
+### 63. Duplicated slide not visible when clicked in slide panel
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** After duplicating a slide, clicking the new slide in the slide panel showed a blank canvas. The slide only became visible after running a slideshow and returning.
+
+**Root cause:** `duplicateSlide()` deep-copies the source slide via `JSON.parse(JSON.stringify(sourceSlide))`, which copies `lastViewState`. This `lastViewState` contains `panX`/`panY`/`scale` pointing the viewport at the source slide's spatial position. But the duplicated slide lives at a new `spatialPosition` (2000px further right). When `applyImmediateSwitch` runs, it uses the inherited `lastViewState` (design mode prefers saved viewport), so the viewport points at the source slide's location while the renderer filters elements based on the duplicate's position — resulting in elements rendered off-screen.
+
+**Resolution:** Added `lastViewState: undefined` to the new slide object in `duplicateSlide()`, forcing `applyImmediateSwitch` to call `calculateSlideViewState()` which computes the correct viewport from the slide's actual spatial position.
+
+---
+
+### 62. Canvas not redrawn when switching slides
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Observation:** When switching between slides in the slide panel, the canvas sometimes didn't update to show the new slide's content.
+
+**Root cause:** The main `createEffect` in `canvas.tsx` that triggers canvas redraws did not track `store.activeSlideIndex` as a reactive dependency. While `viewState` changes usually triggered redraws, `activeSlideIndex` itself — which determines which elements are filtered for rendering in `renderLayersAndElements()` — was not tracked.
+
+**Resolution:** Added `store.activeSlideIndex` to the reactive dependency list in the canvas `createEffect`.
+
+---
+
+### 61. Text animations (scramble, typewriter, wordByWord, lineByLine) not rendering
+
+**Files modified:** `frontend/src/utils/animation/element-animator.ts`
+
+**Observation:** Text animations like textScramble, typewriter, wordByWord, lineByLine appeared to do nothing — the text remained static. Kinetic animations (move, fade, scale) worked fine.
+
+**Root cause:** When text is edited via the text editor modal, both `text` (plain string) and `richText` (formatted spans array) are saved on the element. The text renderer always checks `richText` first (`text-renderer.ts:46`) — if it exists and has length > 0, it uses the rich text rendering path, completely ignoring `el.text`. Text animations only updated the `text` property via `updateElement()`, but never touched `richText`. So the renderer kept showing the unchanged `richText` content while the animated `text` was invisible. The guard in `updateElement` that auto-clears `richText` only applied to `type === 'richtext'` elements, not `type === 'text'` elements that also had `richText` set.
+
+**Resolution:** Updated `getElementText()` to also return `richTextKey` and `savedRichText` when rich text formatting exists. All 8 text animation functions (typewriter, typewriterCursor, wordByWord, textScramble, textDelete, textReplace, textCountUp, lineByLine) now clear `richText`/`richContainerText` at animation start (so the renderer falls back to the plain text path) and restore the original rich text on animation complete (preserving formatting). Also fixed `getElementText` to handle `type === 'richtext'` elements which were previously excluded.
+
+---
+
 ### 60. Dialogs still close when selecting text on Windows/Chrome
 
 **Files modified:** `frontend/src/components/ai-prompt-dialog.tsx`, `frontend/src/components/ai-settings-dialog.tsx`, `frontend/src/components/cloud-storage-dialog.tsx`, `frontend/src/components/command-palette.tsx`, `frontend/src/components/dsl-import-dialog.tsx`, `frontend/src/components/export-dialog.tsx`, `frontend/src/components/file-open-dialog.tsx`, `frontend/src/components/help-dialog.tsx`, `frontend/src/components/load-export-dialog.tsx`, `frontend/src/components/menu.tsx`, `frontend/src/components/rocket-settings-dialog.tsx`, `frontend/src/components/save-dialog.tsx`, `frontend/src/components/settings-dialog.tsx`, `frontend/src/components/template-browser.tsx`, `frontend/src/components/text-editor-modal.tsx`

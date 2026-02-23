@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Text Animations vs Rich Text Rendering — Dual Property Conflict (2026-02-23)
+
+- **Renderers that check multiple text properties create hidden conflicts for animations**: When a text renderer checks `richText` first (array of formatted spans) and falls back to `text` (plain string), any code that only updates `text` will be invisible if `richText` exists. This created a category of bugs where text animations appeared to do nothing — they were updating `text` every frame, but the renderer always used the stale `richText`.
+- **Guard clauses in store update functions must cover all affected element types**: The `updateElement` guard that auto-cleared `richText` when updating `text` only applied to `type === 'richtext'` elements, but `type === 'text'` elements also accumulated `richText` spans from editing. When adding guards, audit all element types that could have the property — not just the obvious one.
+- **Animation functions that modify text should temporarily suppress rich text**: The clean pattern is: save original rich text at animation start, clear `richText` (forcing the renderer to use the plain `text` path), and restore rich text on `onComplete`. This preserves formatting while allowing character-level animation.
+
+## SolidJS Reactive Dependencies — Canvas Redraw Must Track All Rendering Inputs (2026-02-23)
+
+- **Every store property used in `draw()` must appear in the `createEffect` dependency list**: SolidJS reactive effects only re-run when tracked signals/properties change. If `draw()` uses `store.activeSlideIndex` for element filtering, but the `createEffect` doesn't access it, slide switches won't trigger redraws. Audit the dependency list whenever adding new store properties to the rendering pipeline.
+- **Deep-copied objects carry stale viewport state**: When duplicating slides with `JSON.parse(JSON.stringify(source))`, properties like `lastViewState` (containing `panX`/`panY`/`scale`) point to the source's spatial position, not the duplicate's. Always clear position-dependent cached state when creating copies at new locations.
+
+## Vite envDir Must Match .env File Location (2026-02-23)
+
+- **Vite's `root` option changes where `.env` files are loaded from**: When `root: 'frontend'` is set in `vite.config.ts`, Vite looks for `.env*` files inside `frontend/`, not the project root. If `.env.local` lives at the project root (common in monorepos), add `envDir: '..'` to point Vite back to the correct directory. Symptoms: all `import.meta.env.VITE_*` values are `undefined` at runtime.
+
 ## SolidJS Modal Overlay — Event Delegation vs stopPropagation (2026-02-23)
 
 - **SolidJS event delegation breaks `stopPropagation` for overlay dismiss**: SolidJS delegates `onClick` handlers to the `document` root, not the actual DOM elements. While the framework simulates bubbling by walking the DOM tree and checking `cancelBubble`, this can behave unreliably — especially during text selection interactions in textareas. Never rely solely on `e.stopPropagation()` on a child element to prevent a parent's delegated handler from firing.
