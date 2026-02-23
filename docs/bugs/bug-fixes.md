@@ -2,6 +2,18 @@
 
 ## 2026-02-23
 
+### 60. Dialogs still close when selecting text on Windows/Chrome
+
+**Files modified:** `frontend/src/components/ai-prompt-dialog.tsx`, `frontend/src/components/ai-settings-dialog.tsx`, `frontend/src/components/cloud-storage-dialog.tsx`, `frontend/src/components/command-palette.tsx`, `frontend/src/components/dsl-import-dialog.tsx`, `frontend/src/components/export-dialog.tsx`, `frontend/src/components/file-open-dialog.tsx`, `frontend/src/components/help-dialog.tsx`, `frontend/src/components/load-export-dialog.tsx`, `frontend/src/components/menu.tsx`, `frontend/src/components/rocket-settings-dialog.tsx`, `frontend/src/components/save-dialog.tsx`, `frontend/src/components/settings-dialog.tsx`, `frontend/src/components/template-browser.tsx`, `frontend/src/components/text-editor-modal.tsx`
+
+**Observation:** Despite the fix in #59, dialogs were still closing on text selection on Windows/Chrome. Additionally, 4 dialogs (text-editor-modal, rocket-settings-dialog, command-palette, menu backdrop) were missed entirely by fix #59 and had no `e.target === e.currentTarget` guard at all.
+
+**Root cause:** On Windows/Chrome, when a user drag-selects text inside a dialog and the mouse drifts slightly outside the dialog content onto the overlay backdrop, the `mouseup` fires on the overlay. The resulting `click` event has `e.target` set to the overlay itself, so the `e.target === e.currentTarget` guard passes and the dialog closes. This behavior differs between platforms — Linux/Edge handles pointer events differently and does not trigger this issue.
+
+**Resolution:** Added `!window.getSelection()?.toString()` check to all 15 overlay `onClick` handlers. This prevents the close handler from firing whenever text is actively selected, regardless of where the click event target is. Also added the missing `e.target === e.currentTarget` guard to the 4 dialogs that were missed in fix #59.
+
+---
+
 ### 59. Dialogs close when selecting text inside modals
 
 **Files modified:** `frontend/src/components/ai-prompt-dialog.tsx`, `frontend/src/components/dsl-import-dialog.tsx`, `frontend/src/components/template-browser.tsx`, `frontend/src/components/file-open-dialog.tsx`, `frontend/src/components/help-dialog.tsx`, `frontend/src/components/cloud-storage-dialog.tsx`, `frontend/src/components/ai-settings-dialog.tsx`, `frontend/src/components/load-export-dialog.tsx`, `frontend/src/components/export-dialog.tsx`, `frontend/src/components/settings-dialog.tsx`, `frontend/src/components/save-dialog.tsx`
