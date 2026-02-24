@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Auto-Save Skip Logic Must Account for Document Type (2026-02-24)
+
+- **Element count alone is not sufficient to determine if a document is "empty"**: A slides-mode document can have zero drawn elements but still have meaningful slide structure (backgrounds, transitions, ordering). The auto-save skip check `if (elementCount === 0) return false` prevented valid slide documents from being restored, leaving the app in its initial `docType: 'infinite'` state.
+- **Store metadata for quick pre-filter decisions**: Adding `docType` and `slideCount` to the auto-save metadata allows the restore function to make informed skip/load decisions without parsing the full document JSON. Always include enough context in meta to support correct filtering.
+- **Normalize slide order on load**: The `order` property on slides can drift from array indices across saves if any code path doesn't re-index after mutation. Normalizing `slide.order = i` during `loadDocument` prevents order drift.
+
+## Canvas-Level Scale for Text Zoom Animations (2026-02-24)
+
+- **Width/height animations don't visually scale text elements**: Unlike shapes whose geometry is defined by width/height, text elements render at a fixed `fontSize` and wrap within the bounding box. Animating width/height on text just changes the wrapping area, not the visual size of the text. Zoom animations need a different approach for text.
+- **Use canvas `ctx.scale()` for true visual scaling**: Adding a `renderScale` property that applies `ctx.scale(rs, rs)` in the render pipeline (alongside rotation and flip transforms) creates a proper visual zoom that scales everything — text, strokes, fills — uniformly around the element center. This is the correct primitive for zoom effects on any element type where width/height don't control visual scale.
+- **Ensure animatable properties have defined start values**: The `animateElement` function treats `undefined` start values as "immediate apply" rather than animating them. When introducing a new animatable property (like `renderScale`), ensure it has a numeric value before starting the animation — set it explicitly with `updateElement` if the element doesn't have it yet.
+
 ## Text Animations vs Rich Text Rendering — Dual Property Conflict (2026-02-23)
 
 - **Renderers that check multiple text properties create hidden conflicts for animations**: When a text renderer checks `richText` first (array of formatted spans) and falls back to `text` (plain string), any code that only updates `text` will be invisible if `richText` exists. This created a category of bugs where text animations appeared to do nothing — they were updating `text` every frame, but the renderer always used the stale `richText`.

@@ -1,5 +1,35 @@
 # Bug Fixes Log
 
+## 2026-02-24
+
+### 65. Slide panel not visible and numbering absent after localStorage restore
+
+**Files modified:** `frontend/src/storage/auto-save.ts`, `frontend/src/store/app-store.ts`
+
+**Observation:** After restoring a slide document from localStorage auto-save, the slide panel (SlideNavigator) was not visible. Pressing F5 entered presentation mode but without the slide numbering display (PresentationControls).
+
+**Root cause:** `loadAutoSave()` had a guard `if (meta.elementCount === 0) return false;` that skipped restoring documents with zero drawn elements. A slides-mode document with slides but no drawn elements (e.g., just created or with only slide backgrounds) had `elementCount: 0`, so the restore was skipped entirely. The app stayed in its initial state (`docType: 'infinite'`), causing the outer `<Show when={store.docType === 'slides'}>` to be false — hiding both the SlideNavigator and the PresentationControls fallback.
+
+**Resolution:**
+1. Added `docType` and `slideCount` to `AutoSaveMeta` so the skip check can distinguish slides-mode documents from truly empty infinite canvases.
+2. Changed the skip condition to: only skip if `elementCount === 0 AND not a slides document`.
+3. Added bounds validation for `meta.activeSlideIndex` against `store.slides.length` during restore to prevent out-of-bounds index.
+4. Normalized slide `order` property to match array index in `loadDocument()` to prevent order drift.
+
+---
+
+### 64. zoomIn/zoomOut animations not working on text elements
+
+**Files modified:** `frontend/src/types.ts`, `frontend/src/utils/animation/element-animator.ts`, `frontend/src/shapes/base/render-pipeline.ts`
+
+**Observation:** Applying zoomIn or zoomOut animations to text/richtext elements produced no visible zoom effect. The text just appeared in a tiny bounding box or reflowed awkwardly instead of visually scaling.
+
+**Root cause:** Zoom animations worked by animating `width`/`height` of the element. For shape elements (rectangles, circles, etc.), this works because the shape geometry scales with dimensions. But text elements render at a fixed `fontSize` regardless of element width/height — text just wraps within the bounding box. Shrinking width/height to 10% made the bounding box tiny while text stayed the same size, producing no visual zoom.
+
+**Resolution:** Added a `renderScale` property to `DrawingElement` that applies a canvas-level `ctx.scale()` transform around the element center in `RenderPipeline.applyTransformations`. Modified `zoomInEffect`/`zoomOutEffect` to detect text/richtext elements and animate `renderScale` (0.1→1 for zoomIn, 1→0.1 for zoomOut) + `opacity` instead of width/height. Non-text elements retain the original width/height animation behavior. Preview base states updated to save/restore `renderScale`.
+
+---
+
 ## 2026-02-23
 
 ### 63. Duplicated slide not visible when clicked in slide panel
