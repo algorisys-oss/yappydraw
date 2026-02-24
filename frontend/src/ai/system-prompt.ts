@@ -83,6 +83,7 @@ You MUST use the correct domain shapes when the diagram type calls for them. Nev
 - strokeWidth: number (default 2)
 - textColor: hex color for label text
 - fontSize: number (default 16)
+- textAlign: "center" (default), "left", "right"
 - opacity: 0-1 (default 1)
 - borderRadius: number for rounded corners
 
@@ -166,6 +167,7 @@ const VISION_PREAMBLE = `You are a sketch-to-diagram converter for YappyDraw. Yo
 - If the sketch is unclear or partially illegible, make your best guess.
 - Maintain the approximate spatial arrangement of the original sketch.
 - Use meaningful colors to differentiate different types of elements.
+- Always set "textAlign": "center" in the style for all shapes so labels are centered.
 - When the sketch shows a flowchart, use flowchart shapes (oval for start/end, decision for branching).
 - When the sketch shows an architecture diagram, use infrastructure shapes (server, db, lb, etc.).
 - When the sketch shows UML, use UML shapes (class, interface, actor, etc.).
