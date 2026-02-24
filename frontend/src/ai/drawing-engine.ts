@@ -4,7 +4,7 @@
  * and renders the diagram to canvas.
  */
 
-import { callLLM, type LLMResponse, type ImageContent } from './ai-providers';
+import { callLLM, type LLMResponse } from './ai-providers';
 import { loadAIConfig, getApiKey, type AIProvider } from './ai-settings';
 import { buildSystemPrompt, buildRocketSystemPrompt, buildVisionSystemPrompt } from './system-prompt';
 import { processImageForVision } from './image-utils';
