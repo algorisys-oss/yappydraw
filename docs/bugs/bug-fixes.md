@@ -2,6 +2,18 @@
 
 ## 2026-02-24
 
+### 66. Sketch upload immediately cleared in AI Prompt Dialog
+
+**Files modified:** `frontend/src/components/ai-prompt-dialog.tsx`
+
+**Observation:** After uploading or pasting a sketch image in the AI Prompt Dialog, the image was immediately cleared — the preview never appeared and the dialog reverted to the empty upload state.
+
+**Root cause:** The `createEffect` that handles dialog open/close reset called `clearSketch()` to reset state on open. However, `clearSketch()` reads `sketchPreview()` (to revoke the old object URL), and SolidJS automatically tracked this signal read as a dependency of the effect. When the user uploaded an image and `setSketchPreview(url)` fired, the effect re-triggered, calling `clearSketch()` which immediately nullified the just-uploaded image.
+
+**Resolution:** Wrapped `clearSketch()` in `untrack(() => clearSketch())` inside the `createEffect`. `untrack()` executes the callback without tracking any signal reads, preventing `sketchPreview` from becoming a reactive dependency of the effect. The effect now only depends on `props.isOpen` as intended.
+
+---
+
 ### 65. Slide panel not visible and numbering absent after localStorage restore
 
 **Files modified:** `frontend/src/storage/auto-save.ts`, `frontend/src/store/app-store.ts`

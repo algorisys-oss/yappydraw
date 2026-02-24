@@ -2,6 +2,15 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## SolidJS `untrack()` for Non-Reactive Signal Reads Inside Effects (2026-02-24)
+
+- **Signal reads inside `createEffect` are automatically tracked as dependencies**: If a cleanup/reset function reads a signal (e.g., `sketchPreview()` to revoke an object URL), calling that function inside `createEffect` makes the signal a dependency. Any future update to that signal re-triggers the effect.
+- **Symptom**: Uploading a sketch image immediately cleared it. `clearSketch()` read `sketchPreview()` to revoke the old URL. When called inside the effect's "reset on open" block, SolidJS tracked `sketchPreview` as a dependency. When the user uploaded an image and `setSketchPreview(url)` fired, the effect re-ran and called `clearSketch()` again, nuking the just-uploaded image.
+- **Fix**: Wrap the call in `untrack(() => clearSketch())`. `untrack()` executes its callback without tracking any signal reads, preventing unintended reactive subscriptions.
+- **Rule of thumb**: Any signal read inside `createEffect` that's purely for side-effect cleanup (not for driving reactivity) should be wrapped in `untrack()`.
+
+**Location**: `src/components/ai-prompt-dialog.tsx`
+
 ## Vision API Multi-Part Content Is Provider-Specific (2026-02-24)
 
 All three LLM providers (OpenAI, Gemini, Anthropic) support vision/image input, but the request format differs significantly:
