@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Vision API Multi-Part Content Is Provider-Specific (2026-02-24)
+
+All three LLM providers (OpenAI, Gemini, Anthropic) support vision/image input, but the request format differs significantly:
+- **OpenAI**: User content becomes an array of `{ type: 'image_url', image_url: { url: 'data:...;base64,...' } }` and `{ type: 'text', text: '...' }` parts
+- **Gemini**: Parts array with `{ inlineData: { mimeType, data } }` objects alongside `{ text: '...' }` parts
+- **Anthropic**: Content array with `{ type: 'image', source: { type: 'base64', media_type, data } }` and `{ type: 'text', text: '...' }` parts
+
+Making the `images` field optional on `LLMRequest` keeps full backward compatibility — existing text-only callers need zero changes.
+
+**Location**: `src/ai/ai-providers.ts`
+
+### Image Preprocessing for Vision APIs
+
+Vision APIs benefit from images around 2048px max dimension. Larger images increase token cost without much accuracy gain. JPEG at 0.85 quality balances detail vs. payload size. Use offscreen canvas + `toDataURL()` for resize/compress. If the result exceeds 4MB (Anthropic's limit), retry at 1024px.
+
+**Location**: `src/ai/image-utils.ts`
+
 ## Auto-Save Skip Logic Must Account for Document Type (2026-02-24)
 
 - **Element count alone is not sufficient to determine if a document is "empty"**: A slides-mode document can have zero drawn elements but still have meaningful slide structure (backgrounds, transitions, ordering). The auto-save skip check `if (elementCount === 0) return false` prevented valid slide documents from being restored, leaving the app in its initial `docType: 'infinite'` state.
