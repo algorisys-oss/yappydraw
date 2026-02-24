@@ -12,7 +12,7 @@ export function buildSystemPrompt(): string {
   "meta": { "title": "Diagram Title" },
   "layout": { "strategy": "tree-down", "hSpacing": 120, "vSpacing": 100 },
   "nodes": [
-    { "id": "unique-id", "shape": "rect", "label": "Display Text", "style": { "backgroundColor": "#3498db", "textColor": "#ffffff" } }
+    { "id": "unique-id", "shape": "rect", "label": "Display Text", "width": 150, "height": 80, "style": { "backgroundColor": "#3498db", "textColor": "#ffffff" } }
   ],
   "edges": [
     { "from": "source-id", "to": "target-id", "type": "arrow", "label": "optional label" }
@@ -141,8 +141,9 @@ const VISION_PREAMBLE = `You are a sketch-to-diagram converter for YappyDraw. Yo
 2. Map each recognized shape to the closest matching YappyDraw shape (see Available Shapes below).
 3. Recognize connector lines and arrows between shapes — preserve direction and any labels.
 4. Preserve the relative spatial layout (which elements are above/below/left/right of each other).
-5. Read any text written inside or near shapes and use it as the node label.
-6. Choose the most appropriate layout strategy based on the diagram structure.
+5. Preserve relative sizing — if a shape in the sketch is larger or wider than others, set explicit "width" and "height" on that node to reflect the proportions. For example, a wide banner-like rectangle should have a larger width than a small square box.
+6. Read any text written inside or near shapes and use it as the node label.
+7. Choose the most appropriate layout strategy based on the diagram structure.
 
 ## Shape Matching Rules
 - Rectangle/box → "rect"
@@ -166,6 +167,7 @@ const VISION_PREAMBLE = `You are a sketch-to-diagram converter for YappyDraw. Yo
 - Do NOT describe the image. Output ONLY the JSON.
 - If the sketch is unclear or partially illegible, make your best guess.
 - Maintain the approximate spatial arrangement of the original sketch.
+- Preserve relative proportions: set "width" and "height" on nodes when shapes in the sketch differ noticeably in size. Omit them to use defaults when shapes are roughly uniform.
 - Use meaningful colors to differentiate different types of elements.
 - Always set "textAlign": "center" in the style for all shapes so labels are centered.
 - When the sketch shows a flowchart, use flowchart shapes (oval for start/end, decision for branching).

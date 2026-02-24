@@ -3,7 +3,7 @@
  * to generate diagrams with AI.
  */
 
-import { type Component, createSignal, createEffect, onCleanup, Show } from "solid-js";
+import { type Component, createSignal, createEffect, onCleanup, Show, untrack } from "solid-js";
 import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Rocket, ImagePlus } from "lucide-solid";
 import { generateDiagram, generateDiagramFromSketch, type GenerateResult } from "../ai/drawing-engine";
 import { hasAnyApiKey, loadAIConfig, PROVIDER_LABELS } from "../ai/ai-settings";
@@ -66,8 +66,10 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
             // Focus textarea
             requestAnimationFrame(() => textareaRef?.focus());
 
-            // Reset state on open
+            // Reset state on open (untrack prevents clearSketch from
+            // subscribing to sketchPreview, which would re-trigger the effect)
             setResult(null);
+            untrack(() => clearSketch());
         }
     });
 
