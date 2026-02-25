@@ -185,7 +185,7 @@ If `OSS_MESSAGE` is not set, defaults to `chore: sync from upstream YYYY-MM-DD`.
 Override the target branch:
 
 ```bash
-OSS_BRANCH=release OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
+OSS_BRANCH=main OSS_REMOTE=https://github.com/algorisys-oss/yappydraw.git ./scripts/publish-oss.sh --push
 ```
 
 ## Enterprise Server Deployment
