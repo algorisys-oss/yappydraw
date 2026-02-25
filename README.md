@@ -8,7 +8,7 @@ YappyDraw is **vibe-architected** by **Rajesh Pillai**, with every major archite
 
 This is **not** a prompt-generated demo or a throwaway experiment.
 
-The first working version was built over **~100 focused engineering hours across ~15 days**, with continuous iteration, refactoring, and manual review of *every* critical code path. While AI was used as an accelerator, **all structure, boundaries, and correctness decisions were human-driven**.
+The project has been built over **~300+ focused engineering hours across ~40 active days** (1000+ commits), with continuous iteration, refactoring, and manual review of *every* critical code path. While AI was used as an accelerator, **all structure, boundaries, and correctness decisions were human-driven**.
 
 ---
 
