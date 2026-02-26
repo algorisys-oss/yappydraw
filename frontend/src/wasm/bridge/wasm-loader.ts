@@ -127,6 +127,10 @@ function detectAvailableFeatures(exports: WasmExports): WasmFeature[] {
     features.push('sketchEngine');
   }
 
-  // Future phases detected similarly
+  // Phase 7: batchRenderer
+  if (typeof (exports as any).batchViewportCull === 'function') {
+    features.push('batchRenderer');
+  }
+
   return features;
 }

@@ -61,3 +61,14 @@ export {
   sketchLinearPath,
   getSketchCmd,
 } from './sketch-engine';
+
+// Phase 7: Batch Renderer
+export {
+  batchViewportCull,
+  getVisibleIndex,
+  batchComputeShapePaths,
+  getBatchShapePointX,
+  getBatchShapePointY,
+  getBatchShapeOffset,
+  getBatchShapeCount,
+} from './batch-renderer';
