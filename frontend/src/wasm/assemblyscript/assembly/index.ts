@@ -6,5 +6,17 @@ export function add(a: f64, b: f64): f64 {
   return a + b;
 }
 
-// Re-export future modules here:
-// export { isPointInPolygon, distanceToSegment, ... } from './geometry';
+// Phase 1: Geometry
+export {
+  isPointInPolygon,
+  distanceToSegment,
+  cubicBezier,
+  cubicBezierAngle,
+  rotatePoint,
+  isPointInEllipse,
+  isPointNearEllipseStroke,
+  isPointOnPolyline,
+  getBezierPoints,
+  isPointOnBezier,
+  getOrganicBranchPolygon,
+} from './geometry';
