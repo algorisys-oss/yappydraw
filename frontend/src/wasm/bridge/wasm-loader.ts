@@ -117,6 +117,11 @@ function detectAvailableFeatures(exports: WasmExports): WasmFeature[] {
     features.push('snapping');
   }
 
+  // Phase 5: shapePaths
+  if (typeof (exports as any).computeShapePath === 'function') {
+    features.push('shapePaths');
+  }
+
   // Future phases detected similarly
   return features;
 }

@@ -44,3 +44,10 @@ export {
   getGuideCoordinate,
   getGuideType,
 } from './snapping';
+
+// Phase 5: Shape Paths
+export {
+  computeShapePath,
+  getShapePointX,
+  getShapePointY,
+} from './shape-paths';
