@@ -27,3 +27,10 @@ export {
   batchBroadPhase,
   getCandidateAt,
 } from './hit-testing';
+
+// Phase 3: Routing
+export {
+  calculateSmartElbowRoute,
+  getRoutePointX,
+  getRoutePointY,
+} from './routing';
