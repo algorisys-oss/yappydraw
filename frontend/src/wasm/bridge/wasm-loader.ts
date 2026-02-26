@@ -122,6 +122,11 @@ function detectAvailableFeatures(exports: WasmExports): WasmFeature[] {
     features.push('shapePaths');
   }
 
+  // Phase 6: sketchEngine
+  if (typeof (exports as any).sketchRectangle === 'function') {
+    features.push('sketchEngine');
+  }
+
   // Future phases detected similarly
   return features;
 }

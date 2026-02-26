@@ -51,3 +51,13 @@ export {
   getShapePointX,
   getShapePointY,
 } from './shape-paths';
+
+// Phase 6: Sketch Engine
+export {
+  sketchRectangle,
+  sketchPolygon,
+  sketchLine,
+  sketchEllipse,
+  sketchLinearPath,
+  getSketchCmd,
+} from './sketch-engine';
