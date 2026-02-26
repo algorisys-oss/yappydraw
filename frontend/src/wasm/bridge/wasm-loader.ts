@@ -102,8 +102,8 @@ function detectAvailableFeatures(exports: WasmExports): WasmFeature[] {
     features.push('geometry');
   }
 
-  // Phase 2: hitTesting
-  if (typeof (exports as any).batchHitTest === 'function') {
+  // Phase 2: hitTesting — check for hitTestSingle export
+  if (typeof (exports as any).hitTestSingle === 'function') {
     features.push('hitTesting');
   }
 

@@ -20,3 +20,10 @@ export {
   isPointOnBezier,
   getOrganicBranchPolygon,
 } from './geometry';
+
+// Phase 2: Hit Testing
+export {
+  hitTestSingle,
+  batchBroadPhase,
+  getCandidateAt,
+} from './hit-testing';
