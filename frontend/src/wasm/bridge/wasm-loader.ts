@@ -113,7 +113,7 @@ function detectAvailableFeatures(exports: WasmExports): WasmFeature[] {
   }
 
   // Phase 4: snapping
-  if (typeof (exports as any).getSnappingGuides === 'function') {
+  if (typeof (exports as any).computeSnappingGuides === 'function') {
     features.push('snapping');
   }
 

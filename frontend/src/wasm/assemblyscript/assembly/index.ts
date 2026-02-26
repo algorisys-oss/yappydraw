@@ -34,3 +34,13 @@ export {
   getRoutePointX,
   getRoutePointY,
 } from './routing';
+
+// Phase 4: Snapping
+export {
+  computeSnappingGuides,
+  getSnappingDeltaX,
+  getSnappingDeltaY,
+  getGuideElementIndex,
+  getGuideCoordinate,
+  getGuideType,
+} from './snapping';
