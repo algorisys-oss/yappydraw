@@ -1,5 +1,37 @@
 # Bug Fixes Log
 
+## 2026-02-26
+
+### 68. Slide operations (reorder, insert, delete, add) missing undo support and state persistence
+
+**Files modified:** `src/store/app-store.ts`
+
+**Observation:** Dragging slides to rearrange in the slide navigator didn't persist correctly — the active slide's state (background, dimensions) could be lost. Insert, delete, and add slide operations lacked undo support. Additionally, deleting the currently active slide left stale canvas background/dimensions because `setActiveSlide` returned early when the target index equaled the current active index.
+
+**Root cause:** `reorderSlides()` was missing `saveActiveSlide()` (to persist active slide data before reorder) and `pushToHistory()` (for undo). Similarly, `addSlide()` and `insertNewSlide()` lacked `pushToHistory()`. `deleteSlide()` called `setActiveSlide(nextIndex)` inside a batch, but when deleting the active slide, `nextIndex === store.activeSlideIndex` caused the early return, leaving stale background/dimensions.
+
+**Resolution:**
+- Added `saveActiveSlide()`, `pushToHistory()`, bounds validation, and `batch()` to `reorderSlides()`
+- Added `pushToHistory()` to `addSlide()` and `insertNewSlide()`
+- Fixed `deleteSlide()` to temporarily set `activeSlideIndex = -1` when deleting the active slide, forcing `setActiveSlide` to re-sync background/dimensions. Also added `pushToHistory()`.
+
+---
+
+### 67. Animation state not restored when exiting presentation/slideshow mode
+
+**Files modified:** `src/store/app-store.ts`, `src/utils/animation/slide-build-manager.ts`
+
+**Observation:** After running animations in slideshow mode and pressing Escape to exit, elements remained in their mid-animation positions (moved, rotated, faded, etc.) in design mode, even though "restore state" was enabled. Infinite animations (spin, orbit) continued running after exit.
+
+**Root cause:** The exit path called `slideBuildManager.restoreAll()` which ONLY restored opacity for `startHidden` elements. It did NOT: (1) stop running animations via `sequenceAnimator.stopAll()`, (2) restore element properties (x, y, angle, width, height, strokeColor, backgroundColor, etc.) that animations had directly mutated in the store.
+
+**Resolution:**
+- On presentation entry: snapshot all animatable properties (x, y, angle, opacity, width, height, colors, 3D props, etc.) for every element that has animations or physics
+- On exit: call `slideBuildManager.reset()` (which stops all running animations AND restores hidden element opacities), then restore all captured element properties from the snapshot
+- This ensures a clean return to the pre-presentation state regardless of what animations ran
+
+---
+
 ## 2026-02-24
 
 ### 66. Sketch upload immediately cleared in AI Prompt Dialog

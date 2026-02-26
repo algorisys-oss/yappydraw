@@ -1638,3 +1638,13 @@ Canvas `createEffect` in `canvas.tsx` must explicitly access element properties 
 BPMN marker methods (`renderEventIcon`, `renderGatewayMarker`, `renderTaskMarker`, `renderLoopMarker`) use raw Canvas 2D API with `ctx.save()`/`ctx.restore()`, making them work identically in both `renderArchitectural()` and `renderSketch()` modes. This avoids duplicating icon rendering logic for RoughJS.
 
 **Location**: `src/shapes/renderers/bpmn-renderer.ts`, `src/utils/rough-cache.ts`, `src/utils/shape-geometry.ts`, `src/config/properties.ts`
+
+### Animation State Capture for Presentation Mode
+Presentation animations directly mutate element store properties (x, y, angle, opacity, etc.) via `updateElement()`. The `slideBuildManager.restoreAll()` only restores `startHidden` element opacities — it does NOT restore other animated properties or stop running animations. To cleanly exit presentation mode: (1) capture all animatable properties before entering, (2) call `slideBuildManager.reset()` on exit to stop all animations, (3) restore the captured snapshot.
+
+**Location**: `src/store/app-store.ts`, `src/utils/animation/slide-build-manager.ts`
+
+### Slide Operations Must Save Active Slide State
+All slide operations that modify the slide array must call `saveActiveSlide()` before mutating, to persist the current slide's background, dimensions, and thumbnail. They should also call `pushToHistory()` for undo support. When deleting the active slide, `setActiveSlide(nextIndex)` returns early if `nextIndex === store.activeSlideIndex`, so the active index must be temporarily invalidated (set to -1) first.
+
+**Location**: `src/store/app-store.ts`
