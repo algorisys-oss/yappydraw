@@ -3,7 +3,7 @@
 
 import type { Point } from '../../types';
 import { getWasmExports, type WasmExports } from './wasm-loader';
-import { writePoints, getPointBufferPtr, getResultBufferPtr } from './memory-pool';
+import { writePoints, getResultBufferPtr } from './memory-pool';
 
 function exports(): WasmExports | null {
   return getWasmExports();

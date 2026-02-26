@@ -7,7 +7,6 @@ import type { Plugin } from 'vite';
 
 const AS_DIR = path.resolve(__dirname, 'assemblyscript');
 const BUILD_DIR = path.resolve(__dirname, 'build');
-const ASSEMBLY_GLOB = 'assemblyscript/assembly/**/*.ts';
 
 function compileAssemblyScript(target: 'debug' | 'release' = 'debug'): boolean {
   try {

@@ -57,7 +57,7 @@ async function doLoad(): Promise<WasmExports | null> {
 
     const { instance } = await WebAssembly.instantiate(wasmBuffer, {
       env: {
-        abort(msgPtr: number, filePtr: number, line: number, col: number) {
+        abort(_msgPtr: number, _filePtr: number, line: number, col: number) {
           console.error(`[WASM] abort at ${line}:${col}`);
         },
       },
