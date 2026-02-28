@@ -1,4 +1,4 @@
-import type { Template, TemplateCategory, CategoryInfo, PresentationTemplate } from '../types/template-types';
+import type { Template, TemplateCategory, CategoryInfo } from '../types/template-types';
 import * as diagramTemplates from './data/diagrams';
 import * as dslExamples from './data/dsl-examples';
 import * as presentations from './data/presentations';

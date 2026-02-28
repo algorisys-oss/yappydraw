@@ -1931,9 +1931,10 @@ export const YappyAPI = {
      *
      * @param prompt - Topic or description for the presentation
      * @param options.style - Color palette: 'auto' | 'corporate' | 'forest' | 'royal' | 'sunset' | 'dark' | 'minimalist'
-     * @param options.slideCount - Number of slides (0 = auto, or 6/8/10/12)
+     * @param options.slideCount - Number of slides (0 = auto, or 6-50)
+     * @param options.mode - 'quick' (single LLM call, fast) or 'deep' (2-stage agentic, richer content)
      */
-    async generatePresentation(prompt: string, options?: { style?: string; slideCount?: number }) {
+    async generatePresentation(prompt: string, options?: { style?: string; slideCount?: number; mode?: 'quick' | 'deep' }) {
         const { generatePresentation: gen } = await import('./ai/slide-generator');
         return gen(prompt, { ...options, clearCanvas: true });
     },

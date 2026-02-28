@@ -74,6 +74,8 @@ Return ONLY a JSON object (no markdown fences, no explanation) with this exact s
 14. Each slide's title should be short (max 5 words).
 15. For section-break slides, use the palette's secondary color as backgroundColor.
 16. Include at least one "metrics" or "card-grid" slide per deck for visual richness.
+17. **Product expansion**: When multiple products or services are mentioned, give each product its own section-break + dedicated slides. Each product should get at least one "card-grid" slide showing its core features (with icons) and one additional slide (metrics, content, or comparison). Don't collapse multiple products into a single bullet list.
+18. If URLs or websites are mentioned, use your knowledge to extract real product details, features, and capabilities — not generic descriptions.
 `;
 
 /**

@@ -85,5 +85,5 @@ export const darkPro: PresentationTemplate = {
             elements: createClosingElements('Thank You', 'github.com/project  |  @handle', palette),
         },
     ],
-    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false }] },
+    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0 }] },
 };

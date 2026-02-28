@@ -76,5 +76,5 @@ export const teamIntro: PresentationTemplate = {
             elements: createClosingElements('Get In Touch', 'careers@company.com  |  company.com/careers', palette),
         },
     ],
-    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false }] },
+    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0 }] },
 };

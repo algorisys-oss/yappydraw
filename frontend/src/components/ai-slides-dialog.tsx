@@ -49,7 +49,9 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
     const [prompt, setPrompt] = createSignal('');
     const [style, setStyle] = createSignal('auto');
     const [slideCount, setSlideCount] = createSignal(0);
+    const [mode, setMode] = createSignal<'quick' | 'deep'>('quick');
     const [isGenerating, setIsGenerating] = createSignal(false);
+    const [progressStage, setProgressStage] = createSignal('');
     const [result, setResult] = createSignal<GeneratePresResult | null>(null);
 
     const canGenerate = () => prompt().trim() && !isGenerating();
@@ -88,13 +90,15 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
 
         setIsGenerating(true);
         setResult(null);
+        setProgressStage('');
 
         try {
             const res = await generatePresentation(text, {
                 style: style(),
                 slideCount: slideCount() || undefined,
                 clearCanvas: true,
-            });
+                mode: mode(),
+            }, (stage) => setProgressStage(stage));
             setResult(res);
             if (res.success) {
                 setTimeout(() => props.onClose(), 800);
@@ -169,6 +173,23 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
                                 {SLIDE_COUNTS.map(s => <option value={s.value}>{s.label}</option>)}
                             </select>
                         </div>
+                        <div class="ai-slides-option-group">
+                            <label class="ai-slides-label">Mode</label>
+                            <div class="ai-slides-mode-toggle">
+                                <button
+                                    class={`ai-slides-mode-btn ${mode() === 'quick' ? 'active' : ''}`}
+                                    onClick={() => setMode('quick')}
+                                    disabled={isGenerating()}
+                                    title="Single LLM call — fast"
+                                >Quick</button>
+                                <button
+                                    class={`ai-slides-mode-btn ${mode() === 'deep' ? 'active' : ''}`}
+                                    onClick={() => setMode('deep')}
+                                    disabled={isGenerating()}
+                                    title="2-stage agentic — richer content"
+                                >Deep</button>
+                            </div>
+                        </div>
                         <div style={{ flex: 1 }} />
                         <button class="ai-slides-settings-link" onClick={openSettings}>
                             <Settings size={13} />
@@ -209,7 +230,7 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
                     <Show when={isGenerating()}>
                         <div class="ai-slides-generating">
                             <Loader2 size={16} class="ai-slides-spinner" />
-                            <span>Generating slides...</span>
+                            <span>{progressStage() || 'Generating slides...'}</span>
                         </div>
                     </Show>
 

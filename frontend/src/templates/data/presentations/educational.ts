@@ -84,5 +84,5 @@ export const educational: PresentationTemplate = {
             elements: createClosingElements('Key Takeaways', 'Review · Practice · Apply — Questions welcome!', palette),
         },
     ],
-    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false }] },
+    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0 }] },
 };

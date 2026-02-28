@@ -4,7 +4,7 @@
 import type { PresentationTemplate, SlidePalette } from '../../../types/template-types';
 import {
     createTitleSlideElements, createContentSlideElements,
-    createTwoColumnElements, createQuoteElements,
+    createTwoColumnElements,
     createSectionBreakElements, createClosingElements,
     createMetricsSlideElements, createTimelineSlideElements,
 } from '../../../utils/slide-element-factory';
@@ -110,5 +110,5 @@ export const pitchDeck: PresentationTemplate = {
             elements: createClosingElements('Thank You', 'contact@company.com  |  company.com', palette),
         },
     ],
-    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false }] },
+    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0 }] },
 };

@@ -70,5 +70,5 @@ export const creative: PresentationTemplate = {
             elements: createClosingElements('Let\'s Create Together', 'hello@designer.com  |  portfolio.design', palette),
         },
     ],
-    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false }] },
+    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0 }] },
 };

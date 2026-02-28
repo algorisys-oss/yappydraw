@@ -94,5 +94,5 @@ export const businessReport: PresentationTemplate = {
             elements: createClosingElements('Questions?', 'Thank you for your time and support', palette),
         },
     ],
-    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false }] },
+    data: { elements: [], layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0 }] },
 };

@@ -291,6 +291,43 @@
     cursor: not-allowed;
 }
 
+/* Mode toggle */
+.ai-slides-mode-toggle {
+    display: flex;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.ai-slides-mode-btn {
+    padding: 3px 10px;
+    font-size: 12px;
+    border: none;
+    background: var(--bg-panel, #ffffff);
+    color: var(--text-secondary, #6b7280);
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+}
+
+.ai-slides-mode-btn:first-child {
+    border-right: 1px solid var(--border-color, #d1d5db);
+}
+
+.ai-slides-mode-btn.active {
+    background: var(--primary-color, #3b82f6);
+    color: white;
+}
+
+.ai-slides-mode-btn:hover:not(.active):not(:disabled) {
+    background: var(--bg-hover, #f3f4f6);
+}
+
+.ai-slides-mode-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 /* Spinner */
 .ai-slides-spinner {
     animation: ai-slides-spin 1s linear infinite;
