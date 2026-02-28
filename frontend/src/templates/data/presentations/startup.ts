@@ -4,15 +4,19 @@
 import type { PresentationTemplate, SlidePalette } from '../../../types/template-types';
 import {
     createTitleSlideElements, createContentSlideElements,
-    createTwoColumnElements, createQuoteElements,
+    createQuoteElements,
     createSectionBreakElements, createClosingElements,
-    createImageTextElements,
+    createImageTextElements, createCardGridSlideElements,
+    createTimelineSlideElements, createMetricsSlideElements,
 } from '../../../utils/slide-element-factory';
 
 const palette: SlidePalette = {
     primary: '#f97316', secondary: '#7c2d12', accent: '#3b82f6',
     background: '#fffbeb', text: '#1e293b',
+    primaryLight: '#f9731615', accentLight: '#3b82f620',
+    gradientFrom: '#f97316', gradientTo: '#7c2d12',
 };
+const darkBgPalette: SlidePalette = { ...palette, text: '#f1f5f9' };
 
 export const startup: PresentationTemplate = {
     metadata: {
@@ -28,7 +32,7 @@ export const startup: PresentationTemplate = {
         {
             name: 'Launch',
             backgroundColor: palette.secondary,
-            elements: createTitleSlideElements('Product Launch', 'Introducing the next big thing', palette),
+            elements: createTitleSlideElements('Product Launch', 'Introducing the next big thing', darkBgPalette),
         },
         {
             name: 'The Vision',
@@ -42,8 +46,8 @@ export const startup: PresentationTemplate = {
             name: 'Problem',
             backgroundColor: palette.background,
             elements: createContentSlideElements('The Problem We Solve', [
-                'Teams waste 30% of their time on coordination overhead',
-                'Information silos prevent effective collaboration',
+                'Teams waste 30% of their time on coordination',
+                'Information silos prevent collaboration',
                 'Existing tools are complex and fragmented',
                 'Remote work amplifies these challenges',
             ], undefined, palette),
@@ -56,35 +60,40 @@ export const startup: PresentationTemplate = {
                 palette),
         },
         {
-            name: 'How It Works',
+            name: 'Key Features',
             backgroundColor: palette.background,
-            elements: createContentSlideElements('How It Works', [
-                'Connect — Link your existing tools and data sources',
-                'Organize — AI automatically structures your workflows',
-                'Collaborate — Real-time shared workspaces for every team',
-                'Analyze — Actionable insights from your activity data',
-            ], undefined, palette),
+            elements: createCardGridSlideElements('Key Features', [
+                { title: 'Smart Connect', body: 'Link all your existing tools and data sources seamlessly', icon: 'gear' },
+                { title: 'AI Workflows', body: 'Automatically structures and optimizes your team processes', icon: 'lightbulb' },
+                { title: 'Real-time Collab', body: 'Shared workspaces with live editing and commenting', icon: 'target' },
+                { title: 'Deep Analytics', body: 'Actionable insights from your team activity data', icon: 'chart' },
+            ], palette),
         },
         {
             name: 'Early Results',
             backgroundColor: palette.background,
-            elements: createTwoColumnElements('Early Results',
-                ['500 beta users', '92% daily active rate', '4.9★ satisfaction', '45 min saved/day'],
-                ['30+ integrations', '< 2 min onboarding', '99.9% uptime', 'SOC 2 compliant'],
-                palette),
-        },
-        {
-            name: 'Pricing',
-            backgroundColor: palette.background,
-            elements: createTwoColumnElements('Simple Pricing',
-                ['Free — Up to 5 users', 'Unlimited projects', 'Core integrations', 'Community support'],
-                ['Pro — $12/user/month', 'Unlimited everything', 'Advanced AI features', 'Priority support + SLA'],
-                palette),
+            elements: createMetricsSlideElements('Early Results', [
+                { value: '500', label: 'Beta Users' },
+                { value: '92%', label: 'Daily Active Rate' },
+                { value: '4.9★', label: 'User Satisfaction' },
+                { value: '45min', label: 'Saved per Day' },
+            ], palette),
         },
         {
             name: 'Roadmap',
+            backgroundColor: palette.background,
+            elements: createTimelineSlideElements('Product Roadmap', [
+                { year: 'Q1 2025', text: 'Public beta launch' },
+                { year: 'Q2 2025', text: 'Mobile app release' },
+                { year: 'Q3 2025', text: 'Enterprise features' },
+                { year: 'Q4 2025', text: 'API platform & marketplace' },
+                { year: '2026', text: 'International expansion' },
+            ], palette),
+        },
+        {
+            name: 'CTA',
             backgroundColor: palette.secondary,
-            elements: createSectionBreakElements('What\'s Next', 'Q2: Mobile App  ·  Q3: Enterprise  ·  Q4: API Platform', palette),
+            elements: createSectionBreakElements('Ready to Transform?', 'Join 500+ teams already using our product', palette),
         },
         {
             name: 'Get Started',

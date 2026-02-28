@@ -6,11 +6,14 @@ import {
     createTitleSlideElements, createContentSlideElements,
     createTwoColumnElements, createQuoteElements,
     createSectionBreakElements, createClosingElements,
+    createMetricsSlideElements, createTimelineSlideElements,
 } from '../../../utils/slide-element-factory';
 
 const palette: SlidePalette = {
     primary: '#3498db', secondary: '#1e3a5f', accent: '#e74c3c',
     background: '#ffffff', text: '#1e293b',
+    primaryLight: '#3498db15', accentLight: '#e74c3c20',
+    gradientFrom: '#3498db', gradientTo: '#1e3a5f',
 };
 
 export const pitchDeck: PresentationTemplate = {
@@ -58,15 +61,14 @@ export const pitchDeck: PresentationTemplate = {
                 palette),
         },
         {
-            name: 'Product',
+            name: 'Traction',
             backgroundColor: palette.background,
-            elements: createContentSlideElements('Product Overview', [
-                'Core feature: Intelligent automation engine',
-                'Dashboard with real-time analytics',
-                'Collaboration tools built in',
-                'Mobile-first design',
-                'Enterprise-grade security',
-            ], undefined, palette),
+            elements: createMetricsSlideElements('Traction', [
+                { value: '500+', label: 'Paying Customers' },
+                { value: '$2M', label: 'Annual Recurring Revenue' },
+                { value: '20%', label: 'Month-over-Month Growth' },
+                { value: '72', label: 'Net Promoter Score' },
+            ], palette),
         },
         {
             name: 'Business Model',
@@ -77,15 +79,15 @@ export const pitchDeck: PresentationTemplate = {
                 palette),
         },
         {
-            name: 'Traction',
+            name: 'Milestones',
             backgroundColor: palette.background,
-            elements: createContentSlideElements('Traction & Milestones', [
-                '500+ paying customers in 12 months',
-                '$2M ARR, growing 20% month-over-month',
-                'Key partnerships with industry leaders',
-                'Featured in TechCrunch, Forbes, Product Hunt #1',
-                'NPS score: 72',
-            ], undefined, palette),
+            elements: createTimelineSlideElements('Key Milestones', [
+                { year: '2023', text: 'Company founded, seed round' },
+                { year: 'Q2 2024', text: 'Beta launch, 100 users' },
+                { year: 'Q4 2024', text: '$1M ARR milestone' },
+                { year: 'Q2 2025', text: '500+ customers, Series A' },
+                { year: '2026', text: 'International expansion' },
+            ], palette),
         },
         {
             name: 'Team',

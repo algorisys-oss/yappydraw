@@ -1925,6 +1925,10 @@ export const YappyAPI = {
      * Generate a full slide deck from a text prompt using AI.
      * Requires an API key configured in AI Settings.
      *
+     * Slide types generated: title, content, bullets, two-column, quote, section-break,
+     * closing, image-text, metrics, timeline, card-grid, comparison.
+     * All slides include gradients, shadows, and decorative shapes for rich visuals.
+     *
      * @param prompt - Topic or description for the presentation
      * @param options.style - Color palette: 'auto' | 'corporate' | 'forest' | 'royal' | 'sunset' | 'dark' | 'minimalist'
      * @param options.slideCount - Number of slides (0 = auto, or 6/8/10/12)

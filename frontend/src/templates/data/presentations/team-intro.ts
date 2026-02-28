@@ -12,6 +12,7 @@ const palette: SlidePalette = {
     primary: '#0d9488', secondary: '#134e4a', accent: '#f43f5e',
     background: '#f0fdfa', text: '#1e293b',
 };
+const darkBgPalette: SlidePalette = { ...palette, text: '#f1f5f9' };
 
 export const teamIntro: PresentationTemplate = {
     metadata: {
@@ -27,7 +28,7 @@ export const teamIntro: PresentationTemplate = {
         {
             name: 'Title',
             backgroundColor: palette.secondary,
-            elements: createTitleSlideElements('Meet Our Team', 'The people behind the product', palette),
+            elements: createTitleSlideElements('Meet Our Team', 'The people behind the product', darkBgPalette),
         },
         {
             name: 'Mission',

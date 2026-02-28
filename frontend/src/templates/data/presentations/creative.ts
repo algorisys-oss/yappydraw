@@ -12,6 +12,7 @@ const palette: SlidePalette = {
     primary: '#8b5cf6', secondary: '#3b1f6e', accent: '#f59e0b',
     background: '#faf5ff', text: '#1e293b',
 };
+const darkBgPalette: SlidePalette = { ...palette, text: '#f1f5f9' };
 
 export const creative: PresentationTemplate = {
     metadata: {
@@ -27,7 +28,7 @@ export const creative: PresentationTemplate = {
         {
             name: 'Cover',
             backgroundColor: palette.secondary,
-            elements: createTitleSlideElements('Creative Portfolio', 'Design · Illustration · Photography', palette),
+            elements: createTitleSlideElements('Creative Portfolio', 'Design · Illustration · Photography', darkBgPalette),
         },
         {
             name: 'About',

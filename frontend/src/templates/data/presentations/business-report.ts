@@ -5,13 +5,17 @@ import type { PresentationTemplate, SlidePalette } from '../../../types/template
 import {
     createTitleSlideElements, createContentSlideElements,
     createTwoColumnElements, createSectionBreakElements,
-    createClosingElements,
+    createClosingElements, createMetricsSlideElements,
+    createComparisonSlideElements,
 } from '../../../utils/slide-element-factory';
 
 const palette: SlidePalette = {
     primary: '#1e3a5f', secondary: '#0f1d30', accent: '#2ecc71',
     background: '#f8fafc', text: '#1e293b',
+    primaryLight: '#1e3a5f15', accentLight: '#2ecc7120',
+    gradientFrom: '#1e3a5f', gradientTo: '#0f1d30',
 };
+const darkBgPalette: SlidePalette = { ...palette, text: '#f1f5f9' };
 
 export const businessReport: PresentationTemplate = {
     metadata: {
@@ -27,7 +31,7 @@ export const businessReport: PresentationTemplate = {
         {
             name: 'Cover',
             backgroundColor: palette.secondary,
-            elements: createTitleSlideElements('Annual Business Report', 'FY 2025 — Performance & Strategy', palette),
+            elements: createTitleSlideElements('Annual Business Report', 'FY 2025 — Performance & Strategy', darkBgPalette),
         },
         {
             name: 'Agenda',
@@ -42,19 +46,14 @@ export const businessReport: PresentationTemplate = {
             ], undefined, palette),
         },
         {
-            name: 'Executive Summary',
+            name: 'Key Metrics',
             backgroundColor: palette.background,
-            elements: createContentSlideElements('Executive Summary', undefined,
-                'This fiscal year delivered strong results across all key metrics. Revenue grew 35% year-over-year, driven by new product launches and geographic expansion. Customer retention remained above 95%, and we successfully entered two new markets. Our focus on operational efficiency improved gross margins by 400 basis points.',
-                palette),
-        },
-        {
-            name: 'Financial Performance',
-            backgroundColor: palette.background,
-            elements: createTwoColumnElements('Financial Performance',
-                ['Revenue: $48M (+35%)', 'Gross Margin: 78%', 'Operating Income: $8.5M', 'Free Cash Flow: $6.2M'],
-                ['Customers: 2,400 (+45%)', 'ARR per Customer: $20K', 'Churn Rate: 4.8%', 'Net Retention: 125%'],
-                palette),
+            elements: createMetricsSlideElements('Financial Highlights', [
+                { value: '$48M', label: 'Total Revenue (+35% YoY)' },
+                { value: '78%', label: 'Gross Margin' },
+                { value: '2,400', label: 'Total Customers (+45%)' },
+                { value: '125%', label: 'Net Revenue Retention' },
+            ], palette),
         },
         {
             name: 'Key Achievements',
@@ -73,6 +72,15 @@ export const businessReport: PresentationTemplate = {
             elements: createTwoColumnElements('Market Analysis',
                 ['Market size: $25B (2025)', 'Growth rate: 18% CAGR', 'Our market share: 3.2%', 'Top 3 competitor threat: Moderate'],
                 ['Emerging opportunity: AI/ML', 'Regulatory tailwind: Favorable', 'Customer demand: Strong', 'Pricing power: Increasing'],
+                palette),
+        },
+        {
+            name: 'YoY Comparison',
+            backgroundColor: palette.background,
+            elements: createComparisonSlideElements('Year-over-Year',
+                'FY 2024', 'FY 2025',
+                ['Revenue: $35.5M', 'Customers: 1,650', 'Gross Margin: 74%', 'Churn: 6.2%', 'Team Size: 78'],
+                ['Revenue: $48M (+35%)', 'Customers: 2,400 (+45%)', 'Gross Margin: 78%', 'Churn: 4.8% (-1.4%)', 'Team Size: 120'],
                 palette),
         },
         {

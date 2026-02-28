@@ -12,6 +12,7 @@ const palette: SlidePalette = {
     primary: '#4f46e5', secondary: '#1e1b4b', accent: '#06b6d4',
     background: '#eef2ff', text: '#1e293b',
 };
+const darkBgPalette: SlidePalette = { ...palette, text: '#f1f5f9' };
 
 export const techArchitecture: PresentationTemplate = {
     metadata: {
@@ -27,7 +28,7 @@ export const techArchitecture: PresentationTemplate = {
         {
             name: 'Title',
             backgroundColor: palette.secondary,
-            elements: createTitleSlideElements('System Architecture', 'Technical Design Review — v2.0', palette),
+            elements: createTitleSlideElements('System Architecture', 'Technical Design Review — v2.0', darkBgPalette),
         },
         {
             name: 'Overview',

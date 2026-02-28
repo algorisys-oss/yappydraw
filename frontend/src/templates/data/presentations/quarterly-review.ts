@@ -5,13 +5,17 @@ import type { PresentationTemplate, SlidePalette } from '../../../types/template
 import {
     createTitleSlideElements, createContentSlideElements,
     createTwoColumnElements, createSectionBreakElements,
-    createClosingElements,
+    createClosingElements, createMetricsSlideElements,
+    createComparisonSlideElements,
 } from '../../../utils/slide-element-factory';
 
 const palette: SlidePalette = {
     primary: '#475569', secondary: '#1e293b', accent: '#0ea5e9',
     background: '#f8fafc', text: '#1e293b',
+    primaryLight: '#47556915', accentLight: '#0ea5e920',
+    gradientFrom: '#475569', gradientTo: '#1e293b',
 };
+const darkBgPalette: SlidePalette = { ...palette, text: '#f1f5f9' };
 
 export const quarterlyReview: PresentationTemplate = {
     metadata: {
@@ -27,7 +31,17 @@ export const quarterlyReview: PresentationTemplate = {
         {
             name: 'Cover',
             backgroundColor: palette.secondary,
-            elements: createTitleSlideElements('Q4 2025 Review', 'Department Name — Quarterly Business Review', palette),
+            elements: createTitleSlideElements('Q4 2025 Review', 'Department Name — Quarterly Business Review', darkBgPalette),
+        },
+        {
+            name: 'Key Metrics',
+            backgroundColor: palette.background,
+            elements: createMetricsSlideElements('Quarter at a Glance', [
+                { value: '$12.4M', label: 'Revenue (+18% QoQ)' },
+                { value: '340', label: 'New Customers (+22%)' },
+                { value: '3.1%', label: 'Churn Rate (-0.8%)' },
+                { value: '74', label: 'Net Promoter Score' },
+            ], palette),
         },
         {
             name: 'Highlights',
@@ -35,51 +49,44 @@ export const quarterlyReview: PresentationTemplate = {
             elements: createContentSlideElements('Quarter Highlights', [
                 'Revenue target exceeded by 12%',
                 'Launched 2 major product features',
-                'Customer satisfaction at all-time high (NPS 74)',
+                'Customer satisfaction at all-time high',
                 'Team expanded by 8 new hires',
                 'Zero P0 incidents this quarter',
             ], undefined, palette),
         },
         {
-            name: 'KPIs',
-            backgroundColor: palette.background,
-            elements: createTwoColumnElements('Key Performance Indicators',
-                ['Revenue: $12.4M (↑18%)', 'New Customers: 340 (↑22%)', 'Churn: 3.1% (↓0.8%)', 'ARPU: $3,200 (↑12%)'],
-                ['DAU: 45K (↑30%)', 'Support CSAT: 94%', 'Deploy Frequency: 4x/week', 'Time to Resolution: 2.1h'],
-                palette),
-        },
-        {
             name: 'Wins',
             backgroundColor: palette.background,
             elements: createContentSlideElements('Key Wins', [
-                'Closed largest enterprise deal in company history ($1.2M ACV)',
+                'Closed largest enterprise deal ($1.2M ACV)',
                 'Product featured at industry conference keynote',
-                'Reduced infrastructure costs by 25% via optimization',
+                'Reduced infrastructure costs by 25%',
                 'Achieved ISO 27001 certification ahead of schedule',
             ], undefined, palette),
+        },
+        {
+            name: 'Q3 vs Q4',
+            backgroundColor: palette.background,
+            elements: createComparisonSlideElements('Quarter Comparison',
+                'Q3 2025', 'Q4 2025',
+                ['Revenue: $10.5M', 'New Customers: 280', 'Churn: 3.9%', 'DAU: 35K', 'NPS: 68'],
+                ['Revenue: $12.4M (+18%)', 'New Customers: 340 (+22%)', 'Churn: 3.1% (-0.8%)', 'DAU: 45K (+30%)', 'NPS: 74 (+6)'],
+                palette),
         },
         {
             name: 'Challenges',
             backgroundColor: palette.background,
             elements: createContentSlideElements('Challenges & Learnings', [
-                'Hiring velocity below target — adjusted recruiting strategy',
-                'Feature X delayed 3 weeks due to scope creep — improved scoping process',
-                'APAC expansion slower than planned — pivoting go-to-market approach',
-                'Technical debt in legacy module — dedicated sprint planned',
+                'Hiring velocity below target — adjusted strategy',
+                'Feature X delayed 3 weeks — improved scoping',
+                'APAC expansion slower — pivoting GTM approach',
+                'Technical debt in legacy module — sprint planned',
             ], undefined, palette),
         },
         {
             name: 'Next Quarter',
             backgroundColor: palette.secondary,
             elements: createSectionBreakElements('Q1 2026 Goals', 'Growth · Product · Team', palette),
-        },
-        {
-            name: 'Goals',
-            backgroundColor: palette.background,
-            elements: createTwoColumnElements('Q1 2026 Priorities',
-                ['Hit $14M revenue target', 'Launch mobile app (GA)', 'Expand to 3 new markets', 'Hire 12 roles'],
-                ['Reduce churn to < 2.5%', 'Ship AI features v1', 'Complete SOC 2 audit', 'Improve NPS to 78'],
-                palette),
         },
         {
             name: 'Closing',

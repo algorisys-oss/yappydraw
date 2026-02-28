@@ -69,6 +69,11 @@ export interface SlidePalette {
     accent: string;       // Contrasting pop color
     background: string;   // Slide background
     text: string;         // Primary text color
+    // Optional tints — auto-derived if missing
+    primaryLight?: string;   // Tinted primary (e.g. primary at 15% opacity)
+    accentLight?: string;    // Tinted accent (e.g. accent at 20% opacity)
+    gradientFrom?: string;   // Gradient start color
+    gradientTo?: string;     // Gradient end color
 }
 
 /**
