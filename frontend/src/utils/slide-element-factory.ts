@@ -77,14 +77,15 @@ function rectEl(
     x: number, y: number, w: number, h: number,
     opts: { backgroundColor?: string; strokeColor?: string; borderRadius?: number; opacity?: number } = {}
 ): Partial<DrawingElement> {
+    const stroke = opts.strokeColor ?? 'transparent';
     return {
         id: genId('rect'),
         type: 'rectangle',
         x, y, width: w, height: h,
-        strokeColor: opts.strokeColor ?? 'transparent',
+        strokeColor: stroke,
         backgroundColor: opts.backgroundColor ?? '#3498db',
         fillStyle: 'solid',
-        strokeWidth: 0,
+        strokeWidth: stroke !== 'transparent' ? 1 : 0,
         strokeStyle: 'solid',
         opacity: opts.opacity ?? 100,
         seed: Math.floor(Math.random() * 2 ** 31),
@@ -100,16 +101,17 @@ function gradientRectEl(
     stops: GradientStop[], direction: number = 0,
     opts: { borderRadius?: number; opacity?: number; strokeColor?: string } = {}
 ): Partial<DrawingElement> {
+    const stroke = opts.strokeColor ?? 'transparent';
     return {
         id: genId('grad'),
         type: 'rectangle',
         x, y, width: w, height: h,
-        strokeColor: opts.strokeColor ?? 'transparent',
+        strokeColor: stroke,
         backgroundColor: stops[0]?.color ?? '#3498db',
         fillStyle: 'linear' as any,
         gradientStops: stops,
         gradientDirection: direction,
-        strokeWidth: 0,
+        strokeWidth: stroke !== 'transparent' ? 1 : 0,
         strokeStyle: 'solid',
         opacity: opts.opacity ?? 100,
         seed: Math.floor(Math.random() * 2 ** 31),
@@ -127,14 +129,15 @@ function cardEl(
         shadowColor?: string; shadowBlur?: number; strokeColor?: string;
     } = {}
 ): Partial<DrawingElement> {
+    const stroke = opts.strokeColor ?? 'transparent';
     return {
         id: genId('card'),
         type: 'rectangle',
         x, y, width: w, height: h,
-        strokeColor: opts.strokeColor ?? 'transparent',
+        strokeColor: stroke,
         backgroundColor: opts.backgroundColor ?? '#ffffff',
         fillStyle: 'solid',
-        strokeWidth: 0,
+        strokeWidth: stroke !== 'transparent' ? 1 : 0,
         strokeStyle: 'solid',
         opacity: opts.opacity ?? 100,
         seed: Math.floor(Math.random() * 2 ** 31),
@@ -154,14 +157,15 @@ function shapeEl(
     type: ElementType, x: number, y: number, w: number, h: number,
     opts: { backgroundColor?: string; strokeColor?: string; opacity?: number; borderRadius?: number } = {}
 ): Partial<DrawingElement> {
+    const stroke = opts.strokeColor ?? 'transparent';
     return {
         id: genId('shape'),
         type,
         x, y, width: w, height: h,
-        strokeColor: opts.strokeColor ?? 'transparent',
+        strokeColor: stroke,
         backgroundColor: opts.backgroundColor ?? '#3498db',
         fillStyle: 'solid',
-        strokeWidth: 0,
+        strokeWidth: stroke !== 'transparent' ? 1 : 0,
         strokeStyle: 'solid',
         opacity: opts.opacity ?? 100,
         seed: Math.floor(Math.random() * 2 ** 31),

@@ -328,6 +328,17 @@
     cursor: not-allowed;
 }
 
+/* Token usage */
+.ai-slides-usage {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary, #9ca3af);
+}
+
+.ai-slides-usage-detail {
+    opacity: 0.7;
+}
+
 /* Spinner */
 .ai-slides-spinner {
     animation: ai-slides-spin 1s linear infinite;

@@ -320,6 +320,17 @@
     background: var(--bg-hover, #f3f4f6);
 }
 
+/* Token usage */
+.ai-prompt-usage {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-secondary, #9ca3af);
+}
+
+.ai-prompt-usage-detail {
+    opacity: 0.7;
+}
+
 /* Footer */
 .ai-prompt-footer {
     display: flex;

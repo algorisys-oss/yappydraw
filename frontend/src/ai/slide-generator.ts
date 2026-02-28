@@ -30,12 +30,18 @@ export interface GenerateOptions {
     mode?: 'quick' | 'deep';  // generation mode (default: 'quick')
 }
 
+export interface TokenUsage {
+    promptTokens: number;
+    completionTokens: number;
+}
+
 export interface GeneratePresResult {
     success: boolean;
     slideCount?: number;
     title?: string;
     error?: string;
     duration?: number;
+    usage?: TokenUsage;
 }
 
 /**
@@ -97,7 +103,7 @@ async function generatePresentationQuick(
     const spec = parseSlideSpec(llmResponse.content);
     if (!spec.success) return { success: false, error: spec.error };
 
-    return buildSlideDocument(spec.data!, startTime);
+    return buildSlideDocument(spec.data!, startTime, llmResponse.usage);
 }
 
 // ── Deep Mode (2-stage agentic pipeline) ──────────────────
@@ -140,6 +146,12 @@ async function generatePresentationDeep(
         return { success: false, error: `Content agent failed: ${contentResponse.error || 'Unknown error'}` };
     }
 
+    // Accumulate usage from both stages
+    const totalUsage: TokenUsage = {
+        promptTokens: contentResponse.usage?.promptTokens || 0,
+        completionTokens: contentResponse.usage?.completionTokens || 0,
+    };
+
     // Parse content agent output
     let contentSpec: any;
     try {
@@ -176,8 +188,12 @@ async function generatePresentationDeep(
         // Fallback: try heuristic mapping instead of failing
         onProgress?.('Visual agent failed, applying heuristic layout...');
         const fallbackSpec = heuristicVisualMapping(contentSpec, options.style);
-        return buildSlideDocument(fallbackSpec, startTime);
+        return buildSlideDocument(fallbackSpec, startTime, totalUsage);
     }
+
+    // Add visual agent usage
+    totalUsage.promptTokens += visualResponse.usage?.promptTokens || 0;
+    totalUsage.completionTokens += visualResponse.usage?.completionTokens || 0;
 
     // Parse visual agent output
     const spec = parseSlideSpec(visualResponse.content);
@@ -185,10 +201,10 @@ async function generatePresentationDeep(
         // Fallback on parse failure too
         onProgress?.('Applying heuristic layout...');
         const fallbackSpec = heuristicVisualMapping(contentSpec, options.style);
-        return buildSlideDocument(fallbackSpec, startTime);
+        return buildSlideDocument(fallbackSpec, startTime, totalUsage);
     }
 
-    return buildSlideDocument(spec.data!, startTime);
+    return buildSlideDocument(spec.data!, startTime, totalUsage);
 }
 
 // ── Shared Utilities ──────────────────────────────────────
@@ -234,6 +250,7 @@ function parseSlideSpec(content: string): {
 function buildSlideDocument(
     spec: { title?: string; colorPalette?: string; slides: AISlideContent[] },
     startTime: number,
+    usage?: TokenUsage,
 ): GeneratePresResult {
     const paletteName = spec.colorPalette || 'corporate';
     const palette: SlidePalette = PALETTES[paletteName] || PALETTES.corporate;
@@ -278,6 +295,7 @@ function buildSlideDocument(
         slideCount: spec.slides.length,
         title: spec.title,
         duration,
+        usage,
     };
 }
 
