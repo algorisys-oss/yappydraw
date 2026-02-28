@@ -457,48 +457,7 @@ export const WelcomeScreen: Component = () => {
                     "align-items": "center",
                     "gap": "1rem"
                 }}>
-                    <svg
-                        width={windowSize().width < 768 ? "64" : "96"}
-                        height={windowSize().width < 768 ? "64" : "96"}
-                        viewBox="0 0 96 96"
-                        fill="none"
-                        style={{
-                            "opacity": "0",
-                            "animation": "welcomeScaleIn 0.6s ease-out 0s forwards"
-                        }}
-                    >
-                        <rect width="96" height="96" rx="22" fill="url(#welcomeLogoBg)"/>
-                        <path d="M62 28L34 56L28 68L40 62L68 34L62 28Z" fill="white" opacity="0.95"/>
-                        <path d="M28 68L34 56L40 62L28 68Z" fill="white" opacity="0.7"/>
-                        <path d="M62 28L68 34L71 31L65 25L62 28Z" fill="white" opacity="0.6"/>
-                        <defs>
-                            <linearGradient id="welcomeLogoBg" x1="0" y1="0" x2="96" y2="96">
-                                <stop stop-color="#4f6df5"/>
-                                <stop offset="1" stop-color="#6366f1"/>
-                            </linearGradient>
-                        </defs>
-                    </svg>
-                    <h1 style={{
-                        "font-size": windowSize().width < 768 ? "2.5rem" : "5rem",
-                        "margin": "0",
-                        "line-height": "1.2",
-                        "display": "flex",
-                        "align-items": "baseline",
-                        "gap": "0.2rem",
-                        "opacity": "0",
-                        "animation": "welcomeScaleIn 0.7s ease-out 0.1s forwards"
-                    }}>
-                        <span style={{
-                            "background": "linear-gradient(135deg, color(display-p3 0 0.5 1), color(display-p3 0.2 0.6 1))",
-                            "-webkit-background-clip": "text",
-                            "-webkit-text-fill-color": "transparent"
-                        }}>Yappy</span>
-                        <span style={{
-                            "background": "linear-gradient(135deg, color(display-p3 1 0.8 0), color(display-p3 1 0.9 0.2))",
-                            "-webkit-background-clip": "text",
-                            "-webkit-text-fill-color": "transparent"
-                        }}>Draw</span>
-                    </h1>
+                    
                     <p style={{
                         "font-size": windowSize().width < 768 ? "0.9rem" : "1.2rem",
                         "opacity": "0",
