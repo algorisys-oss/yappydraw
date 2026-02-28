@@ -17,7 +17,7 @@ import { generateId } from '../utils/id-generator';
 
 export interface GenerateOptions {
     style?: string;       // 'auto' | 'corporate' | 'forest' | 'royal' | 'sunset' | 'dark' | 'minimalist'
-    slideCount?: number;  // 0 = auto, else 6/8/10/12
+    slideCount?: number;  // 0 = auto, or specific count (6-50)
     clearCanvas?: boolean;
 }
 
@@ -48,6 +48,10 @@ export async function generatePresentation(
         slideCount: options.slideCount || undefined,
     });
 
+    // Scale maxTokens based on slide count (~250 tokens per slide)
+    const requestedSlides = options.slideCount || 10;
+    const maxTokens = Math.min(Math.max(requestedSlides * 250, 4096), 16384);
+
     // Call LLM
     const llmResponse = await callLLM({
         provider,
@@ -56,7 +60,7 @@ export async function generatePresentation(
         systemPrompt: SLIDE_SYSTEM_PROMPT,
         userPrompt: userMsg,
         temperature: 0.7,
-        maxTokens: 4096,
+        maxTokens,
     });
 
     if (!llmResponse.success) {

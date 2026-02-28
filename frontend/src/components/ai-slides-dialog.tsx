@@ -38,6 +38,10 @@ const SLIDE_COUNTS = [
     { value: 8, label: '8' },
     { value: 10, label: '10' },
     { value: 12, label: '12' },
+    { value: 15, label: '15' },
+    { value: 20, label: '20' },
+    { value: 30, label: '30' },
+    { value: 50, label: '50' },
 ];
 
 const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {

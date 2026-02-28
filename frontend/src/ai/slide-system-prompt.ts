@@ -58,7 +58,7 @@ Return ONLY a JSON object (no markdown fences, no explanation) with this exact s
 - minimalist: Clean slate (#334155 primary, white background)
 
 ## Rules
-1. Generate 6–12 slides depending on content complexity.
+1. Generate the number of slides requested by the user. If no count is specified, default to 6–12 slides based on content complexity. For large decks (20+ slides), organize content into clear sections with section-break slides between them.
 2. Always start with a "title" slide and end with a "closing" slide.
 3. Use at least 3 different slide types per deck for visual variety.
 4. Keep bullet points concise (max 8 words each, max 6 bullets per slide).
