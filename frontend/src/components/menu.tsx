@@ -26,6 +26,7 @@ const SaveDialog = lazy(() => import("./save-dialog"));
 const TemplateBrowser = lazy(() => import("./template-browser"));
 const CloudStorageDialogLazy = lazy(() => import("./cloud-storage-dialog").then(m => ({ default: m.CloudStorageDialog as any })));
 const DSLImportDialog = lazy(() => import("./dsl-import-dialog"));
+const UnsavedChangesDialog = lazy(() => import("./unsaved-changes-dialog"));
 const AIPromptDialog = lazy(() => import("./ai-prompt-dialog"));
 const AISlidesDialog = lazy(() => import("./ai-slides-dialog"));
 const AISettingsDialog = lazy(() => import("./ai-settings-dialog"));
@@ -58,6 +59,10 @@ export const [isDSLImportOpen, setIsDSLImportOpen] = createSignal(false);
 export const [dslImportInitialText, setDslImportInitialText] = createSignal('');
 export const [isAIPromptOpen, setIsAIPromptOpen] = createSignal(false);
 export const [isAISlidesOpen, setIsAISlidesOpen] = createSignal(false);
+export const [isUnsavedDialogOpen, setIsUnsavedDialogOpen] = createSignal(false);
+
+// Pending action to execute after save/discard in unsaved changes dialog
+let pendingUnsavedAction: (() => void) | null = null;
 
 // Exported handlers for App.tsx integration
 let sharedSetSaveIntent: (intent: 'workspace' | 'disk' | 'disk-json') => void = () => { };
@@ -69,10 +74,18 @@ export const handleSaveRequest = (intent: 'workspace' | 'disk' | 'disk-json') =>
 };
 
 export const handleNew = (docType: 'infinite' | 'slides' = 'slides') => {
-    if (confirm(`Start new ${docType === 'slides' ? 'presentation' : 'sketch'}? Unsaved changes will be lost.`)) {
+    const proceed = () => {
         resetToNewDocument(docType);
         setDrawingId('Untitled');
+    };
+
+    if (!store.isDirty) {
+        proceed();
+        return;
     }
+
+    pendingUnsavedAction = proceed;
+    setIsUnsavedDialogOpen(true);
 };
 
 const Menu: Component = () => {
@@ -84,6 +97,26 @@ const Menu: Component = () => {
     const [saveIntent, setSaveIntent] = createSignal<'workspace' | 'disk' | 'disk-json'>('workspace');
     sharedSetSaveIntent = setSaveIntent;
     const [isTemplateBrowserOpen, setIsTemplateBrowserOpen] = createSignal(false);
+
+    const handleUnsavedCancel = () => {
+        pendingUnsavedAction = null;
+        setIsUnsavedDialogOpen(false);
+    };
+
+    const handleUnsavedDiscard = () => {
+        const action = pendingUnsavedAction;
+        pendingUnsavedAction = null;
+        setIsUnsavedDialogOpen(false);
+        if (action) action();
+    };
+
+    const handleUnsavedSave = () => {
+        // Close unsaved dialog, open the standard export/save dialog.
+        // The pending action will execute after the user completes the save.
+        setIsUnsavedDialogOpen(false);
+        setLoadExportInitialTab('save');
+        setIsLoadExportOpen(true);
+    };
     const [isP3PickerOpen, setIsP3PickerOpen] = createSignal(false);
     let p3PickerRef: HTMLDivElement | undefined;
 
@@ -212,13 +245,7 @@ const Menu: Component = () => {
     };
 
 
-    const handleTemplateSelect = (template: Template) => {
-        if (store.elements.length > 0) {
-            if (!confirm('Loading a template will clear the current canvas. Continue?')) {
-                return;
-            }
-        }
-
+    const loadTemplateAction = (template: Template) => {
         // DSL-based template: open import dialog with code pre-loaded
         if (template.dslContent) {
             setIsTemplateBrowserOpen(false);
@@ -239,6 +266,15 @@ const Menu: Component = () => {
         loadTemplate(template.data);
         setIsTemplateBrowserOpen(false);
         showToast(`Template "${template.metadata.name}" loaded`, 'success');
+    };
+
+    const handleTemplateSelect = (template: Template) => {
+        if (store.isDirty) {
+            pendingUnsavedAction = () => loadTemplateAction(template);
+            setIsUnsavedDialogOpen(true);
+            return;
+        }
+        loadTemplateAction(template);
     };
 
     const handleOpenJson = async (e: Event) => {
@@ -591,6 +627,13 @@ const Menu: Component = () => {
                         onClose={() => setShowRocketSettings(false)}
                     />
                 </Show>
+
+                <UnsavedChangesDialog
+                    isOpen={isUnsavedDialogOpen()}
+                    onCancel={handleUnsavedCancel}
+                    onDiscard={handleUnsavedDiscard}
+                    onSave={handleUnsavedSave}
+                />
             </Suspense>
 
             <Show when={!store.zenMode}>
