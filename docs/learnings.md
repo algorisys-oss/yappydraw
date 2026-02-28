@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Agentic Slide Generation, Token Usage & UX Polish (2026-02-28)
+
+### 2-Stage Agentic Pipeline (Deep Mode)
+Splitting AI slide generation into two LLM calls — Content Agent (temperature 0.7, high token budget) and Visual Agent (temperature 0.3, lower budget) — produces significantly richer content. The Content Agent focuses purely on research, narrative arc, and substantive data. The Visual Agent maps `intent` fields (stats, comparison, roadmap) to `slideType` values. A heuristic fallback (`heuristicVisualMapping()`) catches Stage 2 failures without losing Stage 1 content.
+
+### Token Usage Propagation Pattern
+`LLMResponse.usage` was already collected by all 3 providers but stripped before reaching the UI. To surface it: add `usage?: TokenUsage` to the result types (`GeneratePresResult`, `GenerateResult`), pass `llmResponse.usage` through the processing pipeline, and accumulate across multiple LLM calls in deep mode (`totalUsage.promptTokens += response.usage?.promptTokens || 0`).
+
+### Element Factory strokeWidth Must Match strokeColor
+Setting `strokeColor` without a corresponding `strokeWidth > 0` produces invisible strokes. The fix: element factory helpers should derive `strokeWidth` from whether a non-transparent `strokeColor` was provided (`stroke !== 'transparent' ? 1 : 0`).
+
+### Module-Level Signals for Cross-Component Dialog Control
+The unsaved changes dialog needed to be triggered from exported functions (`handleNew`, `handleTemplateSelect`) that run outside the component's render scope. Solution: declare `createSignal` at module level (`isUnsavedDialogOpen`) with a `pendingUnsavedAction` callback variable. The exported function sets the pending action and opens the dialog; the dialog's handlers execute/discard the pending action.
+
+### Global CSS Specificity Overrides Component Styles
+A global `button:hover { background-color: var(--btn-hover) }` in `index.css` overrode component-specific button hover styles (e.g., the blue save button turned white on hover). Fix: explicitly re-declare `background` on component-specific `:hover` and `:active` pseudo-classes.
+
 ## AI Presentation Generator, Template Library & Markdown Import (2026-02-28)
 
 ### Slide Element Factory Pattern

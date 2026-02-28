@@ -1,5 +1,31 @@
 # Bug Fixes Log
 
+## 2026-02-28
+
+### 70. Slide element strokes invisible despite strokeColor being set
+
+**Files modified:** `src/utils/slide-element-factory.ts`
+
+**Observation:** AI-generated slide elements that had an explicit `strokeColor` (e.g., card-grid icons with `p.primary`, two-column cards with `p.primary + '33'`) showed no visible stroke/border.
+
+**Root cause:** All element factory helpers (`rectEl`, `gradientRectEl`, `cardEl`, `shapeEl`) hardcoded `strokeWidth: 0` regardless of whether a `strokeColor` was provided.
+
+**Resolution:** Each helper now derives `strokeWidth` from the resolved `strokeColor`: `stroke !== 'transparent' ? 1 : 0`. Elements without an explicit stroke still default to transparent/0.
+
+---
+
+### 69. Unsaved changes dialog Save & Continue button turns white on hover
+
+**Files modified:** `src/components/unsaved-changes-dialog.css`
+
+**Observation:** Hovering over the blue "Save & Continue" button in the unsaved changes dialog turned it white instead of maintaining its blue background.
+
+**Root cause:** Global `button:hover { background-color: var(--btn-hover) }` rule in `index.css` (line 98) overrides the component's `.unsaved-btn-save` blue background on hover.
+
+**Resolution:** Explicitly set `background: var(--primary-color)` on `.unsaved-btn-save:hover` and `.unsaved-btn-save:active`. Also fixed `.unsaved-btn-discard` hover/active states with explicit background colors.
+
+---
+
 ## 2026-02-26
 
 ### 68. Slide operations (reorder, insert, delete, add) missing undo support and state persistence
