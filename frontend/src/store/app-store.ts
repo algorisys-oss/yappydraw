@@ -2205,7 +2205,10 @@ const ANIMATED_PROPS = [
     'strokeColor', 'backgroundColor', 'strokeWidth', 'roughness',
     'depth', 'viewAngle', 'openAmount', 'taper', 'skewX', 'skewY',
     'frontTaper', 'frontSkewX', 'frontSkewY', 'shapeRatio', 'sideRatio',
-    'drawProgress', 'renderScale'
+    'drawProgress', 'renderScale',
+    // Text properties — text animations temporarily clear/modify these during playback.
+    // Without snapshotting, exiting presentation mid-animation leaves partial/empty text.
+    'text', 'containerText', 'richText', 'richContainerText'
 ];
 
 export const togglePresentationMode = async (visible?: boolean, fromSlide?: number) => {
