@@ -18,6 +18,8 @@ import {
 } from '../utils/slide-element-factory';
 import type { SlidePalette } from '../types/template-types';
 import type { DrawingElement } from '../types';
+import type { SlideTransition } from '../types/slide-types';
+import type { PresetAnimation } from '../types/motion-types';
 import { loadDocument } from '../store/app-store';
 import { generateId } from '../utils/id-generator';
 
@@ -245,7 +247,9 @@ function buildSlideDocument(
         const relativeElements = createSlideElements(slideSpec, palette);
         const positioned = offsetElements(relativeElements, spatialX, 0);
 
-        allElements.push(...positioned);
+        // Apply entrance animations to elements
+        const animated = applySlideAnimations(positioned as DrawingElement[], slideSpec.slideType);
+        allElements.push(...animated);
 
         slides.push({
             id: generateId('slide'),
@@ -254,6 +258,7 @@ function buildSlideDocument(
             dimensions: { width: 1920, height: 1080 },
             order: index,
             backgroundColor: slideSpec.backgroundColor || palette.background,
+            transition: getSlideTransition(slideSpec.slideType, index),
         });
     });
 
@@ -274,6 +279,201 @@ function buildSlideDocument(
         title: spec.title,
         duration,
     };
+}
+
+// ── Slide Transitions ─────────────────────────────────────
+
+/** Assign a slide transition based on slide type and position. */
+function getSlideTransition(slideType: string, index: number): SlideTransition {
+    // First slide: fade in from black
+    if (index === 0) {
+        return { type: 'fade', duration: 600, easing: 'easeInOutCubic' };
+    }
+
+    switch (slideType) {
+        case 'title':
+        case 'closing':
+            return { type: 'fade', duration: 600, easing: 'easeInOutCubic' };
+        case 'section-break':
+            return { type: 'zoom-in', duration: 500, easing: 'easeOutCubic' };
+        case 'quote':
+            return { type: 'fade', duration: 700, easing: 'easeInOutQuad' };
+        default:
+            // Alternate between slide-left and fade for content variety
+            return index % 3 === 0
+                ? { type: 'fade', duration: 500, easing: 'easeInOutQuad' }
+                : { type: 'slide-left', duration: 450, easing: 'easeOutCubic' };
+    }
+}
+
+// ── Element Animations ────────────────────────────────────
+
+/** Create a preset animation config. */
+function presetAnim(
+    name: string,
+    opts: { trigger?: 'on-load' | 'on-click' | 'after-prev' | 'with-prev'; delay?: number; duration?: number; easing?: string; startHidden?: boolean } = {}
+): PresetAnimation {
+    return {
+        id: generateId('anim'),
+        type: 'preset',
+        name,
+        trigger: opts.trigger || 'on-load',
+        delay: opts.delay || 0,
+        duration: opts.duration || 600,
+        easing: (opts.easing || 'easeOutCubic') as any,
+        startHidden: opts.startHidden ?? true,
+    };
+}
+
+/**
+ * Apply entrance animations to slide elements based on slide type.
+ * Classifies elements by their id prefix and properties, then assigns
+ * appropriate animations with staggered delays.
+ */
+function applySlideAnimations(elements: DrawingElement[], slideType: string): DrawingElement[] {
+    // Classify elements into roles
+    const classified = elements.map(el => ({
+        el,
+        role: classifyElement(el),
+    }));
+
+    // Track stagger counters per role
+    let contentIndex = 0;
+
+    for (const { el, role } of classified) {
+        switch (role) {
+            case 'decorative':
+                // Background shapes, gradients — subtle fade, no startHidden
+                el.animations = [presetAnim('fadeIn', { duration: 800, delay: 0, startHidden: false })];
+                break;
+
+            case 'title':
+                // Main title text — slide down into view
+                el.animations = [presetAnim('slideInDown', { duration: 500, delay: 100 })];
+                break;
+
+            case 'subtitle':
+                // Subtitle — fade in after title
+                el.animations = [presetAnim('fadeIn', { duration: 500, delay: 300 })];
+                break;
+
+            case 'content-card':
+                // Card backgrounds — zoom in with stagger
+                el.animations = [presetAnim('zoomIn', { duration: 400, delay: 200 + contentIndex * 120 })];
+                contentIndex++;
+                break;
+
+            case 'content-text':
+                // Bullet points, body text — slide in from left with stagger
+                el.animations = [presetAnim('slideInLeft', { duration: 400, delay: 200 + contentIndex * 100 })];
+                contentIndex++;
+                break;
+
+            case 'metric-value':
+                // Large metric numbers — zoom in with punch
+                el.animations = [presetAnim('zoomIn', { duration: 500, delay: 200 + contentIndex * 150, easing: 'easeOutBack' })];
+                contentIndex++;
+                break;
+
+            case 'shape-icon':
+                // Icon shapes in cards — zoom in with content
+                el.animations = [presetAnim('zoomIn', { duration: 400, delay: 200 + contentIndex * 120 })];
+                contentIndex++;
+                break;
+
+            case 'timeline-dot':
+                // Timeline milestone dots — pop in sequentially
+                el.animations = [presetAnim('zoomIn', { duration: 300, delay: 300 + contentIndex * 150, easing: 'easeOutBack' })];
+                contentIndex++;
+                break;
+
+            case 'accent':
+                // Accent bars, dividers — slide in
+                el.animations = [presetAnim('slideInLeft', { duration: 400, delay: 150, startHidden: false })];
+                break;
+
+            default:
+                // Fallback — simple fade
+                el.animations = [presetAnim('fadeIn', { duration: 500, delay: 100 + contentIndex * 80 })];
+                contentIndex++;
+                break;
+        }
+    }
+
+    // Override animations for specific slide types
+    if (slideType === 'section-break') {
+        // Section breaks: everything fades in together, no stagger
+        for (const { el, role } of classified) {
+            if (role === 'title') {
+                el.animations = [presetAnim('zoomIn', { duration: 600, delay: 100, easing: 'easeOutBack' })];
+            } else if (role === 'subtitle') {
+                el.animations = [presetAnim('fadeIn', { duration: 500, delay: 400 })];
+            } else {
+                el.animations = [presetAnim('fadeIn', { duration: 600, delay: 0, startHidden: false })];
+            }
+        }
+    }
+
+    if (slideType === 'quote') {
+        for (const { el, role } of classified) {
+            if (role === 'title') {
+                // Quote text — slow fade for impact
+                el.animations = [presetAnim('fadeIn', { duration: 800, delay: 200 })];
+            } else if (role === 'subtitle') {
+                el.animations = [presetAnim('fadeIn', { duration: 500, delay: 600 })];
+            }
+        }
+    }
+
+    return elements;
+}
+
+type ElementRole = 'decorative' | 'title' | 'subtitle' | 'content-card' | 'content-text' | 'metric-value' | 'shape-icon' | 'timeline-dot' | 'accent' | 'unknown';
+
+/** Classify an element's role based on its id prefix, type, and properties. */
+function classifyElement(el: DrawingElement): ElementRole {
+    const id = el.id || '';
+    const type = el.type;
+
+    // Decorative background shapes (low opacity, large, shapes)
+    if (id.startsWith('shape-') && (el.opacity ?? 100) <= 20) return 'decorative';
+    if (id.startsWith('grad-')) return 'decorative';
+
+    // Gradient rects used as backgrounds (full-width or very large)
+    if (id.startsWith('rect-') && el.width >= 1800 && el.height >= 900) return 'decorative';
+
+    // Card backgrounds
+    if (id.startsWith('card-')) return 'content-card';
+
+    // Shape icons (small shapes inside cards, not decorative)
+    if (id.startsWith('shape-') && (el.opacity ?? 100) > 20) {
+        if (el.width <= 60 && el.height <= 60) return 'shape-icon';
+        // Timeline dots (circles on timeline bar)
+        if (type === 'circle' && el.width <= 30) return 'timeline-dot';
+        return 'shape-icon';
+    }
+
+    // Text classification by fontSize
+    if (type === 'text') {
+        const fontSize = el.fontSize || 28;
+
+        // Large title text (≥36px)
+        if (fontSize >= 36) return 'title';
+        // Subtitle / attribution (14-20px, centered or specific patterns)
+        if (fontSize <= 20) return 'subtitle';
+        // Metric values (large bold text, 48+)
+        if (fontSize >= 48) return 'metric-value';
+        // Default text = content
+        return 'content-text';
+    }
+
+    // Thin accent rectangles (accent bars, dividers)
+    if (id.startsWith('rect-') && (el.height <= 6 || el.width <= 6)) return 'accent';
+
+    // Remaining rectangles — likely backgrounds or containers
+    if (id.startsWith('rect-')) return 'decorative';
+
+    return 'unknown';
 }
 
 // ── Heuristic Fallback ────────────────────────────────────
