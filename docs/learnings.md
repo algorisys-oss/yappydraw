@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Branding Refresh — SVG Logo Pipeline (2026-03-01)
+
+### Clean Logo Design
+Replaced complex multi-element logos (pencil, canvas, shapes, sparkles, lettermark) with a minimal "YD" monogram on a blue-to-indigo linear gradient rounded rect. Same design across favicon (32px), logo.svg (512px), and logo.png (512px rasterized).
+
+### SVG-to-PNG Conversion
+ImageMagick `convert` doesn't render SVG gradients or text correctly (produces black backgrounds, missing glyphs). Inkscape CLI (`--export-type=png`) works but requires careful flag selection depending on version. Headless Chrome (`google-chrome --headless --hide-scrollbars --screenshot`) produces the most accurate renders but needs an HTML wrapper to avoid scrollbar artifacts. Best approach: wrap SVG in a minimal HTML page with `overflow:hidden`, then screenshot at target dimensions.
+
+### Key Files
+- `frontend/public/favicon.svg` — 32x32 browser tab icon
+- `frontend/public/logo.svg` — 512x512 vector logo
+- `frontend/public/logo.png` — 512x512 rasterized logo
+
 ## Video Element — Two-Layer Canvas Approach (2026-02-28)
 
 ### Canvas Can't Play Video Natively
