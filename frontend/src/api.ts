@@ -1921,6 +1921,34 @@ export const YappyAPI = {
         return gen(imageFile, options as any);
     },
 
+    /**
+     * Generate a full slide deck from a text prompt using AI.
+     * Requires an API key configured in AI Settings.
+     *
+     * @param prompt - Topic or description for the presentation
+     * @param options.style - Color palette: 'auto' | 'corporate' | 'forest' | 'royal' | 'sunset' | 'dark' | 'minimalist'
+     * @param options.slideCount - Number of slides (0 = auto, or 6/8/10/12)
+     */
+    async generatePresentation(prompt: string, options?: { style?: string; slideCount?: number }) {
+        const { generatePresentation: gen } = await import('./ai/slide-generator');
+        return gen(prompt, { ...options, clearCanvas: true });
+    },
+
+    /**
+     * Import markdown text as a slide deck.
+     * Headings become slide titles, bullets become content, `---` creates slide breaks.
+     *
+     * @param markdown - Markdown-formatted text
+     * @param palette - Optional color palette name
+     */
+    async importMarkdownSlides(markdown: string, palette?: string) {
+        const { parseMarkdownToSlides } = await import('./utils/markdown-to-slides');
+        const { loadDocument } = await import('./store/app-store');
+        const doc = parseMarkdownToSlides(markdown, palette);
+        loadDocument(doc);
+        return { success: true, slideCount: doc.slides?.length || 0 };
+    },
+
     // ─── Deploy to Rocket ──────────────────────────────────
     /**
      * Deploy the current diagram to a Rocket Backend instance.

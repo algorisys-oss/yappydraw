@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## AI Presentation Generator, Template Library & Markdown Import (2026-02-28)
+
+### Slide Element Factory Pattern
+Created a shared `slide-element-factory.ts` that all three features (templates, AI generator, markdown import) use for consistent element positioning within 1920×1080 slides. Functions like `createTitleSlideElements()`, `createContentSlideElements()`, etc. return `Partial<DrawingElement>[]` with coordinates relative to slide origin (0,0). The `offsetElements()` helper then shifts them to absolute spatial positions (slides spaced 2000px apart). This avoids duplicating layout logic across features.
+
+### PresentationTemplate vs Template Type
+`PresentationTemplate` extends the template system with a `slides[]` array of `PresentationSlideTemplate` objects, each containing `elements: Partial<DrawingElement>[]`. To register these in the existing `TemplateRegistry` (which expects `Template`), we cast via `as unknown as Template`. The `isPresentationTemplate()` guard (`t.slides?.length > 0`) detects them at runtime for special handling in the template browser and menu.
+
+### loadPresentationTemplate → loadDocument Pipeline
+Rather than building a parallel loading path, `loadPresentationTemplate()` constructs a v4 `SlideDocument` (via `createSlideDocument()`) and delegates to the existing `loadDocument()`. This ensures all document initialization logic (view state, slide navigator, theme application) runs consistently.
+
+### AI Slide Generation JSON Parsing
+LLMs sometimes wrap JSON in markdown code fences. The slide generator strips ```` ```json ``` ```` before `JSON.parse()`. The system prompt explicitly says "Return ONLY a JSON object (no markdown fences)" but a fallback strip is still necessary for reliability.
+
+### Markdown → Slides Detection
+`isMarkdownSlideContent()` checks for `^#{1,3}\s+` headings or `^---+\s*$` horizontal rules. When detected in the DSL import dialog, it bypasses DSL parsing entirely and routes to `parseMarkdownToSlides()`. The format badge changes to "Markdown → Slides" and the import button changes to "Import Slides".
+
 ## SolidJS `untrack()` for Non-Reactive Signal Reads Inside Effects (2026-02-24)
 
 - **Signal reads inside `createEffect` are automatically tracked as dependencies**: If a cleanup/reset function reads a signal (e.g., `sketchPreview()` to revoke an object URL), calling that function inside `createEffect` makes the signal a dependency. Any future update to that signal re-triggers the effect.

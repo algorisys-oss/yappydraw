@@ -1,0 +1,302 @@
+/* AI Slides Dialog — reuses ai-prompt-dialog patterns */
+.ai-slides-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    backdrop-filter: blur(2px);
+}
+
+.ai-slides-modal {
+    background: var(--bg-panel, #ffffff);
+    color: var(--text-primary, #1f2937);
+    border-radius: 12px;
+    width: 560px;
+    max-width: 92vw;
+    max-height: 85vh;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border-color, #e5e7eb);
+}
+
+/* Header */
+.ai-slides-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+    flex-shrink: 0;
+}
+
+.ai-slides-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ai-slides-title h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.ai-slides-provider-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--bg-hover, #f3f4f6);
+    color: var(--text-secondary, #6b7280);
+    font-weight: 500;
+}
+
+.ai-slides-header .close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary, #6b7280);
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+}
+
+.ai-slides-header .close-btn:hover {
+    background: var(--bg-hover, #f3f4f6);
+}
+
+.ai-slides-header .close-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Body */
+.ai-slides-body {
+    flex: 1;
+    min-height: 140px;
+}
+
+.ai-slides-textarea {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 140px;
+    padding: 16px 20px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary, #1f2937);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: none;
+}
+
+.ai-slides-textarea::placeholder {
+    color: var(--text-secondary, #9ca3af);
+    opacity: 0.5;
+}
+
+.ai-slides-textarea:disabled {
+    opacity: 0.6;
+}
+
+/* Options row */
+.ai-slides-options {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 20px;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+    flex-shrink: 0;
+}
+
+.ai-slides-option-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ai-slides-label {
+    font-size: 12px;
+    color: var(--text-secondary, #6b7280);
+    font-weight: 500;
+}
+
+.ai-slides-select {
+    padding: 4px 8px;
+    font-size: 12px;
+    border: 1px solid var(--border-color, #d1d5db);
+    border-radius: 5px;
+    background: var(--bg-panel, #ffffff);
+    color: var(--text-primary, #1f2937);
+    cursor: pointer;
+    outline: none;
+}
+
+.ai-slides-select:focus {
+    border-color: var(--primary-color, #3b82f6);
+}
+
+.ai-slides-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ai-slides-settings-link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-secondary, #6b7280);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.ai-slides-settings-link:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover, #f3f4f6);
+}
+
+/* Status */
+.ai-slides-status {
+    padding: 8px 20px;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+.ai-slides-success {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #16a34a;
+    font-weight: 500;
+}
+
+.ai-slides-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    color: #dc2626;
+    line-height: 1.5;
+}
+
+.ai-slides-error svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.ai-slides-configure-btn {
+    margin-top: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--primary-color, #3b82f6);
+    cursor: pointer;
+}
+
+.ai-slides-configure-btn:hover {
+    background: var(--bg-hover, #f3f4f6);
+}
+
+/* Generating indicator */
+.ai-slides-generating {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+    font-size: 13px;
+    color: var(--primary-color, #3b82f6);
+    background: var(--bg-hover, #f9fafb);
+}
+
+/* Footer */
+.ai-slides-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+    flex-shrink: 0;
+}
+
+.ai-slides-hint {
+    font-size: 11px;
+    color: var(--text-secondary, #9ca3af);
+}
+
+.ai-slides-footer-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.ai-slides-cancel-btn {
+    padding: 6px 16px;
+    background: transparent;
+    color: var(--text-secondary, #6b7280);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.ai-slides-cancel-btn:hover {
+    background: var(--bg-hover, #f3f4f6);
+}
+
+.ai-slides-cancel-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ai-slides-generate-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 20px;
+    background: var(--primary-color, #3b82f6);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.15s;
+}
+
+.ai-slides-generate-btn:hover:not(:disabled) {
+    background: var(--primary-hover, #2563eb);
+    color: white;
+}
+
+.ai-slides-generate-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Spinner */
+.ai-slides-spinner {
+    animation: ai-slides-spin 1s linear infinite;
+}
+
+@keyframes ai-slides-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}

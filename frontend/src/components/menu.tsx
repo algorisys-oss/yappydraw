@@ -4,7 +4,7 @@ import { storage } from "../storage/file-system-storage";
 import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleMinimap, toggleStatePanel, toggleSlideToolbar,
-    toggleUtilityToolbar, loadTemplate, loadDocument, resetToNewDocument, saveActiveSlide, setIsExportOpen,
+    toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
     toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
@@ -27,6 +27,7 @@ const TemplateBrowser = lazy(() => import("./template-browser"));
 const CloudStorageDialogLazy = lazy(() => import("./cloud-storage-dialog").then(m => ({ default: m.CloudStorageDialog as any })));
 const DSLImportDialog = lazy(() => import("./dsl-import-dialog"));
 const AIPromptDialog = lazy(() => import("./ai-prompt-dialog"));
+const AISlidesDialog = lazy(() => import("./ai-slides-dialog"));
 const AISettingsDialog = lazy(() => import("./ai-settings-dialog"));
 const RocketSettingsDialog = lazy(() => import("./rocket-settings-dialog"));
 import SettingsDialog from "./settings-dialog";
@@ -56,6 +57,7 @@ export const [cloudDialogMode, setCloudDialogMode] = createSignal<'save' | 'load
 export const [isDSLImportOpen, setIsDSLImportOpen] = createSignal(false);
 export const [dslImportInitialText, setDslImportInitialText] = createSignal('');
 export const [isAIPromptOpen, setIsAIPromptOpen] = createSignal(false);
+export const [isAISlidesOpen, setIsAISlidesOpen] = createSignal(false);
 
 // Exported handlers for App.tsx integration
 let sharedSetSaveIntent: (intent: 'workspace' | 'disk' | 'disk-json') => void = () => { };
@@ -222,6 +224,15 @@ const Menu: Component = () => {
             setIsTemplateBrowserOpen(false);
             setDslImportInitialText(template.dslContent);
             setIsDSLImportOpen(true);
+            return;
+        }
+
+        // Presentation template: multi-slide deck
+        if ((template as any).slides?.length > 0) {
+            loadPresentationTemplate(template as any);
+            setIsTemplateBrowserOpen(false);
+            const slideCount = (template as any).slides.length;
+            showToast(`"${template.metadata.name}" loaded — ${slideCount} slides`, 'success');
             return;
         }
 
@@ -566,6 +577,10 @@ const Menu: Component = () => {
                     isOpen={isAIPromptOpen()}
                     onClose={() => setIsAIPromptOpen(false)}
                 />
+                <AISlidesDialog
+                    isOpen={isAISlidesOpen()}
+                    onClose={() => setIsAISlidesOpen(false)}
+                />
                 <AISettingsDialog
                     isOpen={showAISettings()}
                     onClose={() => setShowAISettings(false)}
@@ -633,6 +648,10 @@ const Menu: Component = () => {
                                         <div class="menu-item-right">
                                             <span class="shortcut">Ctrl+Shift+A</span>
                                         </div>
+                                    </button>
+                                    <button class="menu-item" onClick={() => { setIsAISlidesOpen(true); setIsMenuOpen(false); }}>
+                                        <Sparkles size={16} />
+                                        <span class="label">AI Presentation</span>
                                     </button>
                                     <div class="menu-separator"></div>
                                     <button class="menu-item" onClick={() => { setLoadExportInitialTab('load'); setIsLoadExportOpen(true); setIsMenuOpen(false); }}>
