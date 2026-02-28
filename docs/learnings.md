@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Video Element — Two-Layer Canvas Approach (2026-02-28)
+
+### Canvas Can't Play Video Natively
+HTML5 Canvas has no built-in video playback capability. We solved this with a two-layer approach:
+1. **Design mode**: Render poster/thumbnail as an image on the canvas with a play button overlay (via `VideoRenderer`). The poster is fetched from YouTube thumbnails (`img.youtube.com/vi/{ID}/hqdefault.jpg`), Vimeo oEmbed API, or captured from direct video's first frame.
+2. **Playback mode**: Overlay a positioned HTML `<video>` or `<iframe>` element on top of the canvas at the element's screen coordinates. YouTube/Vimeo use iframes; direct MP4/WebM use the `<video>` tag with native controls.
+
+### Provider Detection Pattern
+URL parsing with regex (`YOUTUBE_REGEX`, `VIMEO_REGEX`, `DIRECT_VIDEO_REGEX`) to auto-detect provider. The `videoProvider` field on `DrawingElement` branches rendering logic: direct → `<video>`, youtube/vimeo → `<iframe>` with embed URLs.
+
+### Image Cache Reuse
+The existing `getImage()` from `image-cache.ts` works perfectly for caching poster thumbnails. Calling `getImage(posterURL)` triggers async loading and caches the result, with automatic redraw on load via the existing `onImageLoadCallback`.
+
+### Key Files
+- `utils/video-utils.ts` — URL parsing, provider detection, poster fetching
+- `shapes/renderers/video-renderer.ts` — Canvas rendering (poster + play button)
+- `components/video-overlay.tsx` — HTML overlay for playback
+- `components/video-url-dialog.tsx` — URL input modal
+
 ## Agentic Slide Generation, Token Usage & UX Polish (2026-02-28)
 
 ### 2-Stage Agentic Pipeline (Deep Mode)

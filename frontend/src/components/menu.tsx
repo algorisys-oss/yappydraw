@@ -655,11 +655,14 @@ const Menu: Component = () => {
                             <div class="drag-handle sm">
                                 <div class="drag-dots"></div>
                             </div>
-                            <img
-                                src="/logo.svg"
-                                alt="YappyDraw"
-                                style={{ width: '24px', height: '24px', 'border-radius': '4px', 'flex-shrink': '0' }}
-                            />
+                            <div class="text-logo" title="YappyDraw">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ "flex-shrink": "0" }}>
+                                    <path d="M12.5 2L4.5 10L3 13L6 11.5L14 3.5L12.5 2Z" fill="var(--logo-accent, #4f6df5)" opacity="0.9"/>
+                                    <path d="M3 13L4.5 10L6 11.5L3 13Z" fill="var(--logo-accent-dark, #3b5de7)"/>
+                                    <path d="M12.5 2L14 3.5L14.5 3L13 1.5L12.5 2Z" fill="var(--text-secondary)"/>
+                                </svg>
+                                <span class="text-logo-yappy">Yappy</span><span class="text-logo-draw">Draw</span>
+                            </div>
                             <button class={`menu-btn ${isMenuOpen() ? 'active' : ''}`} title="Menu" onClick={() => setIsMenuOpen(!isMenuOpen())}>
                                 <MenuIcon size={18} />
                             </button>

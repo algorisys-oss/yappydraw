@@ -457,17 +457,27 @@ export const WelcomeScreen: Component = () => {
                     "align-items": "center",
                     "gap": "1rem"
                 }}>
-                    <img
-                        src="/logo.svg"
-                        alt="YappyDraw Logo"
+                    <svg
+                        width={windowSize().width < 768 ? "64" : "96"}
+                        height={windowSize().width < 768 ? "64" : "96"}
+                        viewBox="0 0 96 96"
+                        fill="none"
                         style={{
-                            "width": windowSize().width < 768 ? "64px" : "96px",
-                            "height": windowSize().width < 768 ? "64px" : "96px",
-                            "border-radius": "18px",
                             "opacity": "0",
                             "animation": "welcomeScaleIn 0.6s ease-out 0s forwards"
                         }}
-                    />
+                    >
+                        <rect width="96" height="96" rx="22" fill="url(#welcomeLogoBg)"/>
+                        <path d="M62 28L34 56L28 68L40 62L68 34L62 28Z" fill="white" opacity="0.95"/>
+                        <path d="M28 68L34 56L40 62L28 68Z" fill="white" opacity="0.7"/>
+                        <path d="M62 28L68 34L71 31L65 25L62 28Z" fill="white" opacity="0.6"/>
+                        <defs>
+                            <linearGradient id="welcomeLogoBg" x1="0" y1="0" x2="96" y2="96">
+                                <stop stop-color="#4f6df5"/>
+                                <stop offset="1" stop-color="#6366f1"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
                     <h1 style={{
                         "font-size": windowSize().width < 768 ? "2.5rem" : "5rem",
                         "margin": "0",
