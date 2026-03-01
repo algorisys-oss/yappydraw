@@ -148,6 +148,7 @@ const initialState: AppState = {
             opacity: 100,
             angle: 0,
             roundness: null,
+            borderRadius: 9,
             locked: false,
             fontSize: 28,
             fontFamily: 'hand-drawn',
