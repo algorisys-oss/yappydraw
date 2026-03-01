@@ -1007,7 +1007,6 @@ export const setActiveSlide = async (index: number, skipAnimation?: boolean) => 
         }
     }
 
-    showToast(`Slide ${index + 1}`, 'info');
 };
 
 /**
