@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Slide Viewport — Fullscreen Exit Race Condition (2026-03-01)
+
+### The Problem
+Exiting presentation mode left slides invisible because `appMode` switches to `'design'` synchronously inside `togglePresentationMode()`, but `document.exitFullscreen()` fires asynchronously. By the time the `fullscreenchange` event triggers `handleResize`, the app is already in design mode — and the resize handler only called `zoomToFitSlide()` for presentation mode.
+
+### Key Insight
+Viewport re-fitting after fullscreen exit should be based on the **document type** (`store.docType === 'slides'`), not the **app mode** (`store.appMode === 'presentation'`). Slides need to be re-centered regardless of whether the user is presenting or designing.
+
+### Secondary Issue
+`setActiveSlide()` had an early-return guard (`index === store.activeSlideIndex`) that prevented re-centering when clicking the already-active slide. Adding a `zoomToFitSlide()` call before the return gives users a way to snap back to a drifted slide.
+
+### Key Files
+- `frontend/src/components/canvas.tsx` — `handleResize` now zooms for all slide docs
+- `frontend/src/store/app-store.ts` — `setActiveSlide` re-centers on same-slide click
+
 ## Branding Refresh — SVG Logo Pipeline (2026-03-01)
 
 ### Clean Logo Design

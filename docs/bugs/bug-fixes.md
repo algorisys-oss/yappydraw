@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-03-01
+
+### 71. Slide content invisible after exiting presentation mode
+
+**Files modified:** `src/components/canvas.tsx`, `src/store/app-store.ts`
+
+**Observation:** After exiting slideshow presentation and returning to design mode, clicking on slides in the navigator showed a blank canvas — the slide content existed but was out of the viewport.
+
+**Root cause:** When exiting presentation mode, `appMode` switches to `'design'` before `exitFullscreen()` fires. The `fullscreenchange` → `handleResize` handler only called `zoomToFitSlide()` when `appMode === 'presentation'`, so the viewport was never re-fitted to the smaller design-mode window. Additionally, clicking the already-active slide in the navigator early-returned without correcting the viewport.
+
+**Resolution:** (1) Changed `handleResize` to zoom-to-fit for all slide documents (`store.docType === 'slides'`) regardless of app mode. (2) When clicking the already-active slide in the navigator, call `zoomToFitSlide()` before returning to re-center the viewport.
+
+---
+
 ## 2026-02-28
 
 ### 70. Slide element strokes invisible despite strokeColor being set
