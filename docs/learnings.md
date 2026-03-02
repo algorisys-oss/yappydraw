@@ -2,6 +2,32 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## JavaScript Negative Modulo in Animation (2026-03-02)
+
+### The Problem
+Flow animation reverse direction rendered as a solid dark line instead of animated dashes moving backwards.
+
+### Key Insight
+JavaScript's `%` operator preserves the sign of the dividend: `(-5) % 100 === -5`, not `95`. When computing animated dash positions with a negative offset (reversed direction), the modulo check `(d + offset) % gap < threshold` becomes `negative < positive_threshold`, which is always true — drawing every single pulse and producing a solid line.
+
+### Fix Pattern
+Use the double-modulo idiom for positive results: `((x % n) + n) % n`. This is a common pitfall in any animation, wrapping, or periodic calculation where the input can go negative.
+
+## SolidJS Reactivity and CPU — Animation Engine Signals (2026-03-02)
+
+### The Problem
+Idle canvas consumed high CPU despite no user interaction, no flow animations, and no presentation mode.
+
+### Key Insight
+The animation engine's rAF loop had `this.animations.size > 0` in its continuation condition, so paused or idle animations that hadn't been explicitly `stop()`-ed kept the loop alive. Every tick unconditionally wrote to SolidJS signals (`setGlobalTime`, `setEffectiveTime`), which triggered the main canvas `createEffect` (tracking `effectiveTime()`) to schedule a full-scene redraw at 60fps — even with nothing visually changing.
+
+### Lessons
+1. **SolidJS signal writes are never free** — even if the value doesn't change conceptually, calling a setter like `setEffectiveTime(t => t + delta)` always triggers subscribers.
+2. **Guard signal updates** behind a `shouldUpdate` check: only write when there are running animations or the forceTicker is on.
+3. **rAF loop conditions** should distinguish between "animations exist" and "animations are running" — paused/idle entries in a Map shouldn't keep the loop alive.
+4. **Always-on intervals** (like a 500ms `setInterval` for ink cleanup) should be demand-based: start when needed, stop when work is done.
+5. **Store write coalescing** — high-frequency store writes (cursor position at 60+/sec) should be batched via `requestAnimationFrame` to limit downstream reactive effects to once per frame.
+
 ## Slide Viewport — Fullscreen Exit Race Condition (2026-03-01)
 
 ### The Problem

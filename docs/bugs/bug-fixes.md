@@ -1,5 +1,31 @@
 # Bug Fixes Log
 
+## 2026-03-02
+
+### 73. Flow animation reverse shows solid dark line instead of animated dashes
+
+**Files modified:** `frontend/src/shapes/renderers/connector-renderer.ts`, `frontend/src/shapes/renderers/path-renderer.ts`
+
+**Observation:** Enabling flow animation on an arrow/connector and then toggling "Reverse" produced a solid dark line instead of dashes flowing in the opposite direction.
+
+**Root cause:** JavaScript's modulo operator (`%`) returns negative values for negative operands. When `flowReverse = true`, the offset becomes negative, making `(d + offset) % gap` return negative results that always satisfy `< speed / 10` — so every pulse/dot is drawn, creating a solid line.
+
+**Resolution:** Changed all modulo checks from `(d + offset) % gap` to `((d + offset) % gap + gap) % gap` (positive modulo) in connector-renderer (3 occurrences: bezier, elbow, straight) and path-renderer (1 occurrence).
+
+---
+
+### 72. High CPU usage on idle canvas (no animations, no interaction)
+
+**Files modified:** `frontend/src/utils/animation/animation-engine.ts`, `frontend/src/store/app-store.ts`, `frontend/src/components/canvas.tsx`, `frontend/src/utils/tool-handlers/minor-handlers.ts`, `frontend/src/utils/recording-manager.ts`
+
+**Observation:** Chrome/Edge tabs running yappydraw showed elevated CPU even when the canvas was idle with no active features.
+
+**Root cause:** Multiple issues: (1) Animation engine rAF loop continued running when paused/idle animations existed in the map (condition `this.animations.size > 0`), and unconditionally updated SolidJS signals (`effectiveTime`, `globalTime`) every frame, triggering the main canvas createEffect to schedule full-scene redraws at 60fps. (2) Ink overlay cleanup `setInterval` ran every 500ms forever, scanning all elements. (3) `setCursorPosition` updated the SolidJS store on every pointermove (60+/sec). (4) Recording manager thumbnail effect tracked `store.elements` proxy, firing on every deep property change.
+
+**Resolution:** (1) Changed loop condition to `hasRunningAnimations || this.forceTicker` and gated signal updates behind the same check. (2) Converted ink cleanup to demand-based interval that starts when ink elements are created and stops when none remain. (3) Coalesced cursor position updates via `requestAnimationFrame`. (4) Changed thumbnail effect to track `store.elements.length` instead of `store.elements`.
+
+---
+
 ## 2026-03-01
 
 ### 71. Slide content invisible after exiting presentation mode
