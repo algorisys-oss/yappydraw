@@ -285,20 +285,6 @@ const Toolbar: Component = () => {
             {/* Connector Tool Group (Arrow, Line, Bezier, Polyline) */}
             <ConnectorToolGroup />
 
-            {/* Lasso & Crop (after lines) */}
-            <For each={selectUtilTools}>
-                {(tool) => (
-                    <button
-                        class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
-                        onClick={() => handleToolClick(tool.type)}
-                        onContextMenu={handleRightClick}
-                        title={tool.label}
-                    >
-                        <tool.icon size={18} />
-                    </button>
-                )}
-            </For>
-
             {/* Shape Tool Group (Rectangle, Circle, Diamond, Triangle, Hexagon, etc.) */}
             <ShapeToolGroup />
 
@@ -340,6 +326,20 @@ const Toolbar: Component = () => {
 
             {/* Text Tool Group (Text, Rich Text) */}
             <TextToolGroup />
+
+            {/* Lasso & Crop */}
+            <For each={selectUtilTools}>
+                {(tool) => (
+                    <button
+                        class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
+                        onClick={() => handleToolClick(tool.type)}
+                        onContextMenu={handleRightClick}
+                        title={tool.label}
+                    >
+                        <tool.icon size={18} />
+                    </button>
+                )}
+            </For>
 
             {/* Image, Eraser, Laser, Ink */}
             <For each={utilityTools}>
