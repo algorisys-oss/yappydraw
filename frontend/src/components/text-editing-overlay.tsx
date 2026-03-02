@@ -7,8 +7,8 @@
 
 import { type Component, createEffect, Show } from "solid-js";
 import { Maximize2 } from "lucide-solid";
-import { store, setSelectedTool } from "../store/app-store";
-import { measureContainerText, resolveFontFamily } from "../utils/text-utils";
+import { store, setSelectedTool, updateElement } from "../store/app-store";
+import { measureContainerText, measureWrappedTextHeight, resolveFontFamily } from "../utils/text-utils";
 import { CanvasRenderer } from "../rendering/CanvasRenderer";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 import { normalizePoints } from "../utils/render-element";
@@ -58,7 +58,39 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 return;
             }
             if (el && (el.type === 'text' || el.type === 'richtext')) {
-                // Standalone text elements use computed vertical padding — don't auto-resize
+                // Auto-grow height based on text content
+                const text = props.editText();
+                const fontSize = el.fontSize || (el.type === 'text' ? 20 : 28);
+                const existingWidth = el.width || 200;
+                const measuredHeight = measureWrappedTextHeight(text, existingWidth, fontSize, el.fontFamily);
+                const newHeight = Math.max(measuredHeight, fontSize * 1.2);
+
+                // Update element height in store (no history — commit records history)
+                if (Math.abs(newHeight - el.height) > 1) {
+                    updateElement(el.id, { height: newHeight });
+                }
+
+                // Update overlay container and textarea padding to match new height
+                const { scale } = store.viewState;
+                const textareaHeight = newHeight * scale;
+                const containerDiv = textInputRef.parentElement as HTMLDivElement;
+                if (containerDiv) {
+                    containerDiv.style.height = `${textareaHeight}px`;
+                }
+
+                // Recalculate vertical padding to match canvas renderer
+                const scaledFontSize = fontSize * scale;
+                const lineHeightPx = fontSize * scale * 1.2;
+                const numLines = Math.max(1, (text || '').split('\n').length);
+                const totalTextH = (numLines - 1) * lineHeightPx + scaledFontSize;
+                const vAlign = el.verticalAlign || 'middle';
+                let textPaddingTop = 4 * scale;
+                if (vAlign === 'middle') {
+                    textPaddingTop = Math.max(0, (textareaHeight - totalTextH) / 2);
+                } else if (vAlign === 'bottom') {
+                    textPaddingTop = Math.max(0, textareaHeight - totalTextH - 4 * scale);
+                }
+                textInputRef.style.padding = `${textPaddingTop}px 4px 0 4px`;
                 return;
             }
             // Container shapes use fixed height matching element — don't auto-resize
