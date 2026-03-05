@@ -2,6 +2,18 @@
 
 ## 2026-03-05
 
+### 75. Slide panel drag-to-rearrange not working
+
+**Files modified:** `frontend/src/app.tsx`
+
+**Observation:** In the slide navigator panel, dragging slides to rearrange their order did nothing — the drop never registered.
+
+**Root cause:** Three global drag-and-drop handlers in `app.tsx` (for image file drops onto the canvas) were registered on `window` in capture phase. `handleGlobalDrop` called `e.preventDefault()` + `e.stopPropagation()` on every drop event, killing it before the slide navigator's `handleDrop` could fire. `handleGlobalDragEnter` and `handleGlobalDragOver` also overrode `dropEffect` to `'copy'`.
+
+**Resolution:** Added early-return guards to all three global handlers: if the event target is inside `.slide-navigator` or `.layer-panel`, the global handler steps aside and lets the component handle its own drag-to-rearrange logic.
+
+---
+
 ### 74. Presentation mode: clicking locked elements selects instead of advancing slide
 
 **Files modified:** `frontend/src/utils/tool-handlers/minor-handlers.ts`
