@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-03-05
+
+### 74. Presentation mode: clicking locked elements selects instead of advancing slide
+
+**Files modified:** `frontend/src/utils/tool-handlers/minor-handlers.ts`
+
+**Observation:** In slide presentation mode (F5), clicking anywhere on a slide with locked elements would select the topmost element rather than advancing to the next slide. Clicking outside the slide boundary (empty canvas) worked correctly.
+
+**Root cause:** In `presentationOnDown()`, the hit-test loop iterates elements top-to-bottom. When a hit is found, it checks for special types (openBox, DS elements) then falls through with `return false`, passing control to `selectionOnDown` which selects the element. Locked elements were not exempted from this path.
+
+**Resolution:** Added `if (el.locked) break;` before the `return false` fallthrough. When a locked element is hit, the loop breaks out, skips to the deselect/dismiss logic, and falls through to `advancePresentation()`. Unlocked elements (ink annotations, moved shapes) remain interactive.
+
+---
+
 ## 2026-03-02
 
 ### 73. Flow animation reverse shows solid dark line instead of animated dashes

@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Presentation Mode Hit-Testing and Locked Elements (2026-03-05)
+
+### The Problem
+Clicking on slide content in presentation mode selected elements instead of advancing the slide.
+
+### Key Insight
+The `presentationOnDown` handler has a hit-test loop that checks if the click landed on an element. For special types (openBox, DS elements), it handles the click directly. For all others, it returns `false` to let `selectionOnDown` handle select/move. But in presentation mode, locked elements (which are the majority of slide content) should be transparent to clicks — the user intent is to advance the slide, not interact with a locked shape.
+
+### Fix Pattern
+Check `el.locked` after special-type handling but before the `return false` fallthrough. Use `break` (not `continue`) to exit the loop entirely, allowing the code to reach the `advancePresentation()` call. This preserves interactivity for unlocked elements (annotations drawn during presentation) while making locked content click-through.
+
 ## JavaScript Negative Modulo in Animation (2026-03-02)
 
 ### The Problem
