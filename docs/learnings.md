@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Agentic 2-Stage Pipeline for Richer AI Output (2026-03-06)
+
+### The Pattern
+When a single LLM call produces shallow output (e.g., a diagram with only 5-15 generic nodes), splitting into a 2-stage agentic pipeline dramatically improves quality:
+- **Stage 1 (Research/Content Agent):** Focused purely on understanding the topic — outputs structured JSON with deep component breakdowns, data flows, and annotations. Higher temperature (0.5) for creative exploration.
+- **Stage 2 (Visual/Composer Agent):** Focused purely on mapping research to visual output — outputs valid DSL/JSON. Lower temperature (0.3) for precision.
+
+### Key Design Decisions
+- Each stage gets its own dedicated system prompt file for maintainability.
+- Research output is validated as parseable JSON before passing to Stage 2.
+- Token usage is accumulated across both stages for accurate reporting.
+- The `onProgress` callback provides real-time stage feedback to the UI.
+- Both modes (quick/deep) share the same post-LLM pipeline (`processLLMResponse`) — only the pre-pipeline differs.
+- This pattern mirrors the existing AI Presentation deep mode (`slide-generator.ts`) which uses Content Agent → Visual Agent.
+
 ## Presentation Mode Hit-Testing and Locked Elements (2026-03-05)
 
 ### The Problem
