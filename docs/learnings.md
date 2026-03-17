@@ -2,6 +2,39 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pre-layout Auto-Sizing: Measure Text Before Positioning (2026-03-17)
+
+### The Problem
+AI-generated diagrams had nodes with fixed default sizes (e.g., 150x80) regardless of label length. Long labels overflowed their containers, and the layout engine spaced nodes based on these undersized defaults, causing overlaps.
+
+### The Solution
+Add a **pre-layout pass** (`applyAutoSizing`) that runs before `computeLayout()`:
+1. Walk the DSLNode tree (including children for mindmaps)
+2. For nodes without explicit width/height, use `fitShapeToText()` with `getMeasurementRenderer()` (offscreen canvas singleton) to compute text-fitted dimensions
+3. Stamp the computed sizes directly on the DSLNode objects
+4. Layout engine then uses these correct sizes for spacing
+
+### Key Insight
+The sizing must happen **before** the layout engine, not after rendering. If you resize nodes after layout, they'll overlap because the layout already allocated space based on default sizes. By mutating `node.width`/`node.height` on the DSLNode IR before layout runs, all downstream consumers (layout strategies, pool layout, renderNode) automatically use correct dimensions.
+
+### Architectural Note
+`fitShapeToText()` and `getMeasurementRenderer()` already existed in `text-utils.ts` for interactive auto-resize on text editing. Reusing them for DSL rendering avoided duplicating text measurement logic. The offscreen canvas singleton avoids DOM overhead.
+
+## Extending an Agentic Pipeline: Vision as a New Stage 1 (2026-03-17)
+
+### The Pattern
+When a 2-stage agentic pipeline already exists for text input (Research → Composer), extending it to image input requires only a **new Stage 1** — Stage 2 can be reused unchanged, because both stages communicate through the same intermediate JSON schema.
+
+### How It Worked
+- Text Deep Mode: `DRAWING_RESEARCH_PROMPT` (text analysis) → research JSON → `buildDeepDiagramSystemPrompt()` (composer)
+- Image Deep Mode: `VISION_RESEARCH_PROMPT` (image analysis) → **same** research JSON → **same** composer
+
+### Key Design Decision
+The vision research prompt focuses on image-specific tasks (OCR, color extraction, spatial analysis, shape recognition) but outputs the identical JSON schema as the text research prompt. This means the diagram composer doesn't know or care whether the research came from text analysis or image analysis — it just maps components to shapes.
+
+### Practical Benefit
+Adding image deep mode required: 1 new system prompt, 1 new user prompt builder, 1 new pipeline function, and a UI toggle change. Zero changes to the composer, DSL parser, layout engine, or renderer.
+
 ## Agentic 2-Stage Pipeline for Richer AI Output (2026-03-06)
 
 ### The Pattern
