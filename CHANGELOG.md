@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Improved
 - **Auto-sizing nodes to fit text** — DSL-rendered nodes now automatically compute text-fitted dimensions using offscreen canvas measurement before layout; shapes expand to contain their labels instead of using fixed defaults, producing cleaner diagrams across all modes (quick, deep, sketch)
+- **Brainstorm Mode** — toggle on the toolbar to switch between full toolbar (16 tool groups) and a compact 10-tool flat bar (Selection, Pen, Line, Arrow, Rectangle, Diamond, Ellipse, Text, Image, Eraser); defaults to brainstorm mode; preference persisted in localStorage; all hotkeys work in both modes
 
 ## [0.25.7] - 2026-03-06
 
