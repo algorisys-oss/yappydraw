@@ -1129,3 +1129,63 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 1. Reset `canvasBackgroundColor` to `#ffffff` (default) before theme application
 2. Let `setTheme()` adjust for focus theme (white → dark automatically)
 3. Override with first slide's explicit `backgroundColor` if one is saved
+
+---
+
+### 46. Backend path traversal guard bypassable for sibling directories
+
+**Files modified:** `backend/server/index.ts`
+
+**Observation:** A request like `../data2/secrets` resolves to a sibling path such as `/.../data2/...`, which still starts with the string `/.../data` and therefore passes the `startsWith(DATA_DIR)` check even though it is outside the intended data directory.
+
+**Root cause:** `DATA_DIR` does not end with a path separator, so `startsWith(DATA_DIR)` matches any path sharing the same prefix (e.g. `data2`, `data-backup`).
+
+**Resolution:** Introduced `DATA_DIR_PREFIX = DATA_DIR + path.sep` and replaced all `startsWith(DATA_DIR)` checks with `startsWith(DATA_DIR_PREFIX)` across GET, POST, and DELETE endpoints.
+
+---
+
+### 47. Deleting a slide does not remove elements belonging to that slide
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** After deleting a slide, elements that were spatially inside the slide's bounds remained in the document as orphans. They could reappear on other slides or cause unexpected behavior.
+
+**Root cause:** `deleteSlide()` removed the slide entry and updated indices, but never filtered out elements whose centers fell within the deleted slide's bounding box — unlike `duplicateSlide()` which correctly identifies slide membership geometrically.
+
+**Resolution:** Added spatial element cleanup in `deleteSlide()`: before removing the slide, identify all elements whose center `(x + width/2, y + height/2)` lies within the slide's `spatialPosition` and `dimensions`, then filter them out in the same batch update.
+
+---
+
+### 48. Undo/redo snapshots exclude slides, states, and document metadata
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** Undoing a slide operation (add, delete, reorder) restored elements and layers but not the slides array itself. Users could undo a slide deletion and end up with the original elements but a missing slide frame.
+
+**Root cause:** `HistorySnapshot` only stored `elements` and `layers`, but `pushToHistory()` was called before slide and state operations. Undo/redo couldn't restore `slides`, `states`, `gridSettings`, `canvasBackgroundColor`, or `docType`.
+
+**Resolution:** Expanded `HistorySnapshot` to include all document-level fields. Extracted `captureSnapshot()` and `restoreSnapshot()` helpers used by `pushToHistory()`, `undo()`, and `redo()`.
+
+---
+
+### 49. Autosave misses slide metadata and display state edits
+
+**Files modified:** `frontend/src/store/app-store.ts`, `frontend/src/storage/auto-save.ts`
+
+**Observation:** Changing slide transitions, slide backgrounds, or display states and then refreshing the page lost those edits. The autosave dirty detection didn't fire because these mutations don't change array lengths or push history.
+
+**Root cause:** The autosave reactive watcher only tracked `undoStackLength`, `elements.length`, `slides.length`, `layers.length`, and `docType`. Mutations like `updateSlideTransition`, `updateSlideBackground`, `addDisplayState`, `updateDisplayState`, and `deleteDisplayState` were invisible.
+
+**Resolution:** Added a `dirtyRevision` monotonic counter to the store. Silent mutators now call `bumpDirtyRevision()` after their `setStore` calls. The autosave watcher additionally tracks `states.length` and `dirtyRevision`.
+
+---
+
+### 50. Duplicating a layer does not remap internal bindings
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** After duplicating a layer containing connected elements (e.g. arrows bound to shapes), the duplicated connectors still referenced the original layer's element IDs. Moving or deleting original elements could corrupt the duplicated ones.
+
+**Root cause:** `duplicateLayer()` gave elements new IDs via spread but copied `startBinding`, `endBinding`, `boundElements`, and `parentId` references verbatim. Unlike `duplicateSlide()` which builds an `idMap` for remapping.
+
+**Resolution:** Applied the same ID-remapping pattern from `duplicateSlide()`: build an `idMap` from old→new IDs, then remap `startBinding.elementId`, `endBinding.elementId`, `boundElements[].id`, and `parentId` in each duplicated element. External references (to elements outside the layer) are dropped.

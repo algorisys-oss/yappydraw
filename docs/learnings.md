@@ -2,6 +2,39 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Path Traversal: Always Append a Separator to Directory Prefixes (2026-03-18)
+
+### The Problem
+Validating file paths with `filePath.startsWith(DATA_DIR)` is insufficient when `DATA_DIR` doesn't end with a path separator. A path like `/app/data2/secrets` passes a check against `/app/data` because the string prefix matches, even though the file is in a sibling directory.
+
+### The Solution
+Always compare against `DATA_DIR + path.sep` (e.g. `/app/data/`). This ensures the path must traverse *into* the target directory, not merely share a common prefix.
+
+### Key Insight
+This is a common security pitfall in Node.js file-serving code. `path.join()` normalizes `..` components, but the resulting path can still escape the intended directory if the prefix check doesn't account for directory boundaries. The fix is trivially simple but easy to overlook.
+
+## History Snapshots Must Match the Scope of Undoable Operations (2026-03-18)
+
+### The Problem
+Undo/redo snapshots only included `elements` and `layers`, but `pushToHistory()` was called before slide operations (add, delete, reorder) and state operations. Undoing these operations restored elements but not the slides array, leaving the document in an inconsistent state.
+
+### The Solution
+Expand the snapshot to include every field that any undoable operation can mutate: `slides`, `states`, `gridSettings`, `canvasBackgroundColor`, `docType`. Extract `captureSnapshot()` and `restoreSnapshot()` helpers to avoid code duplication across `pushToHistory`, `undo`, and `redo`.
+
+### Key Insight
+When adding new undoable state to an application, always audit the snapshot scope. If a `pushToHistory()` call precedes a mutation, the snapshot must capture whatever that mutation will change. A mismatch means undo "works" but produces a Frankenstein state that's worse than no undo at all.
+
+## Autosave Dirty Detection Must Cover All Mutation Paths (2026-03-18)
+
+### The Problem
+Autosave watched reactive signals (`elements.length`, `slides.length`, etc.) to detect changes. But mutations like `updateSlideTransition` or `addDisplayState` modify properties in-place or change arrays not in the watch list, so they were invisible to autosave.
+
+### The Solution
+Added a `dirtyRevision` monotonic counter to the store. Mutations that don't otherwise trigger the watched signals call `bumpDirtyRevision()`. The autosave watcher includes `dirtyRevision` in its signal list.
+
+### Key Insight
+In SolidJS, reactive watchers only fire when tracked signals change. Array-length tracking misses in-place property mutations. A revision counter is a lightweight escape hatch: it's cheap to increment, cheap to compare, and works with any reactive framework's change detection.
+
 ## Pre-layout Auto-Sizing: Measure Text Before Positioning (2026-03-17)
 
 ### The Problem
