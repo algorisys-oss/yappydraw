@@ -314,6 +314,27 @@ hachure, solid, cross-hatch, zigzag, dots, dashed, zigzag-line, linear gradient,
 
 ---
 
+## Bulk Editing & Selection
+
+### Multi-Select Property Editing
+- **Common property panel**: When multiple elements are selected, shows only properties shared by ALL selected types
+- **Mixed value detection**: Properties with differing values show "Mixed" indicators (badges, placeholders, indeterminate checkboxes)
+- **Bulk apply**: Changing any property value applies to all selected elements at once
+- **Selection summary**: Header shows count and type breakdown (e.g., "3 rectangle, 2 arrow")
+
+### Select by Type (Context Menu)
+- **Category shortcuts**: All Lines & Arrows, Text & Notes, Images, Videos, All Shapes
+- **Per-type selection**: Individual type entries with element counts
+- **All Same Type**: Expand selection to all elements matching current selection's type(s)
+- Available from both canvas and element right-click menus
+
+### Select by Same Property (Context Menu)
+- **Property matching**: Right-click a single element to find all elements sharing a property value
+- **Matchable properties**: Fill Color, Stroke Color, Text Color, Stroke Width, Font Size, Font Family, Opacity, Fill Style, Stroke Style, Drawing Style
+- **Count indicators**: Shows how many elements share each property value
+
+---
+
 ## Unique Differentiators Summary
 
 1. **Physics-based animation engine** with spring easing

@@ -117,6 +117,50 @@ function buildSelectByTypeMenu(): MenuItem[] {
     return items;
 }
 
+// Properties to match against for "Select by Same Property"
+const MATCHABLE_PROPERTIES: { key: string; label: string; format?: (v: any) => string }[] = [
+    { key: 'backgroundColor', label: 'Fill Color', format: v => v || 'transparent' },
+    { key: 'strokeColor', label: 'Stroke Color' },
+    { key: 'textColor', label: 'Text Color' },
+    { key: 'strokeWidth', label: 'Stroke Width', format: v => `${v}px` },
+    { key: 'fontSize', label: 'Font Size', format: v => `${v}px` },
+    { key: 'fontFamily', label: 'Font Family' },
+    { key: 'opacity', label: 'Opacity', format: v => `${Math.round((v ?? 1) * 100)}%` },
+    { key: 'fillStyle', label: 'Fill Style' },
+    { key: 'strokeStyle', label: 'Stroke Style' },
+    { key: 'renderStyle', label: 'Drawing Style' },
+];
+
+function buildSelectBySamePropertyMenu(): MenuItem[] {
+    if (store.selection.length !== 1) return [];
+    const el = store.elements.find(e => e.id === store.selection[0]);
+    if (!el) return [];
+
+    const items: MenuItem[] = [];
+
+    for (const prop of MATCHABLE_PROPERTIES) {
+        const val = (el as any)[prop.key];
+        if (val === undefined && prop.key !== 'backgroundColor') continue;
+
+        const matching = store.elements.filter(e => {
+            const v = (e as any)[prop.key];
+            if (val == null && v == null) return true;
+            return v === val;
+        });
+
+        // Only show if there are other elements with the same value
+        if (matching.length > 1) {
+            const displayVal = prop.format ? prop.format(val) : String(val ?? 'none');
+            items.push({
+                label: `Same ${prop.label}: ${displayVal} (${matching.length})`,
+                onClick: () => setStore('selection', matching.map(e => e.id))
+            });
+        }
+    }
+
+    return items;
+}
+
 export function getContextMenuItems(
     redrawFn: () => void,
     worldX?: number,
@@ -948,8 +992,14 @@ export function getContextMenuItems(
             items.push({ label: 'Ungroup', shortcut: 'Ctrl+Shift+G', onClick: ungroupSelected });
         }
 
-        // Select by Type
+        // Select by Type / Same Property
         items.push({ label: 'Select by Type', submenu: buildSelectByTypeMenu() });
+        if (selectionCount === 1) {
+            const samePropertyMenu = buildSelectBySamePropertyMenu();
+            if (samePropertyMenu.length > 0) {
+                items.push({ label: 'Select by Same Property', submenu: samePropertyMenu });
+            }
+        }
 
         items.push({ separator: true });
 
