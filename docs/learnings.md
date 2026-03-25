@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## containerText and verticalAlign Must Be Treated Separately from Text Elements (2026-03-25)
+
+### The Problem
+`containerText` (labels inside shapes) shared the `verticalAlign` property with standalone text elements, but the rendering path in `render-pipeline.ts` never read it — it hardcoded vertical centering. Meanwhile `text-renderer.ts` fully implemented `verticalAlign` for standalone text. This created a confusing inconsistency where the property existed but did nothing for shape labels.
+
+### The Solution
+Added the same top/middle/bottom vertical alignment logic to both `renderText()` and `renderRichText()` in the render pipeline. This also unblocked the new `arrowAnchorAlign` property — shapes can now position text at the top while arrows connect at a different vertical position.
+
+### Key Insight
+When the same property (`verticalAlign`) is defined on a type but rendered through multiple code paths, each path must handle it. Properties that silently do nothing are worse than missing properties — they mislead users into thinking the feature is broken rather than unimplemented.
+
 ## Path Traversal: Always Append a Separator to Directory Prefixes (2026-03-18)
 
 ### The Problem

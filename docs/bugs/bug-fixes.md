@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-03-25
+
+### 76. containerText verticalAlign ignored — text always centered, overlapping arrows
+
+**Files modified:** `frontend/src/shapes/base/render-pipeline.ts`
+
+**Observation:** Shapes with `containerText` and bound arrows had text rendering at the vertical center, overlapping with arrows passing through the shape. Setting `verticalAlign: 'top'` or `'bottom'` had no effect.
+
+**Root cause:** `renderText()` calculated `startY` as `cy - metrics.textHeight / 2 + metrics.lineHeight / 2`, always centering at the shape's center point. The `verticalAlign` property was never read for containerText (only worked for standalone text elements in `text-renderer.ts`). Same issue in `renderRichText()`.
+
+**Resolution:** Added verticalAlign support to both `renderText()` and `renderRichText()` in render-pipeline.ts. When `verticalAlign` is `'top'`, text starts at `cy - height/2 + padding`. When `'bottom'`, text positions near the bottom edge. Default `'middle'` preserves existing behavior.
+
+---
+
 ## 2026-03-05
 
 ### 75. Slide panel drag-to-rearrange not working
