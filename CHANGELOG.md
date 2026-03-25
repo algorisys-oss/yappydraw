@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-03-25
+
+### Added
+- **Quick Tool Finder** — press `/` to instantly search and select any of 160+ shapes and tools; fuzzy search by name (e.g. "api gateway", "uml class", "database"); `Ctrl+K` command palette now also includes all shapes
+- Help dialog updated with `/` shortcut
+
 ## [0.26.1] - 2026-03-25
 
 ### Added
