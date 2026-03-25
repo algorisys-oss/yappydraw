@@ -667,6 +667,15 @@ export const updateElement = (id: string, updates: Partial<DrawingElement>, reco
     if ('flowAnimation' in updates) {
         updateGlobalTickerState();
     }
+    // When arrowAnchorAlign changes, refresh all bound connectors
+    if ('arrowAnchorAlign' in updates) {
+        const el = store.elements.find(e => e.id === id);
+        if (el?.boundElements) {
+            for (const b of el.boundElements) {
+                refreshBoundLine(b.id, () => store.elements, (bid, upd) => updateElement(bid, upd, false));
+            }
+        }
+    }
 };
 
 export const updateAnimation = (elementId: string, animationId: string, updates: Partial<ElementAnimation>, recordHistory = false) => {
