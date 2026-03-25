@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "CRM — Lead Ingestion + AI Enrichment",
+    "name": "CRM \u2014 Lead Ingestion + AI Enrichment",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 30,
       "width": 600,
       "height": 40,
-      "text": "CRM — Lead Ingestion + AI Enrichment",
+      "text": "CRM \u2014 Lead Ingestion + AI Enrichment",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -34,7 +34,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "lead-source",
       "type": "externalEntity",
@@ -56,7 +55,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -71,7 +70,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-lead-api", "type": "arrow" }
+        {
+          "id": "arrow-lead-api",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -95,7 +97,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -110,8 +112,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-lead-api", "type": "arrow" },
-        { "id": "arrow-api-queue", "type": "arrow" }
+        {
+          "id": "arrow-lead-api",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-api-queue",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -135,7 +143,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -150,8 +158,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-api-queue", "type": "arrow" },
-        { "id": "arrow-queue-worker", "type": "arrow" }
+        {
+          "id": "arrow-api-queue",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-queue-worker",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -175,7 +189,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -190,12 +204,20 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-queue-worker", "type": "arrow" },
-        { "id": "arrow-worker-db", "type": "arrow" },
-        { "id": "arrow-worker-ai", "type": "arrow" }
+        {
+          "id": "arrow-queue-worker",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-worker-db",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-worker-ai",
+          "type": "arrow"
+        }
       ]
     },
-
     {
       "id": "database",
       "type": "database",
@@ -217,7 +239,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -232,12 +254,20 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-worker-db", "type": "arrow" },
-        { "id": "arrow-ai-db", "type": "arrow" },
-        { "id": "arrow-db-dashboard", "type": "arrow" }
+        {
+          "id": "arrow-worker-db",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-ai-db",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-db-dashboard",
+          "type": "arrow"
+        }
       ]
     },
-
     {
       "id": "ai-service",
       "type": "gear",
@@ -259,7 +289,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -274,8 +304,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-worker-ai", "type": "arrow" },
-        { "id": "arrow-ai-db", "type": "arrow" }
+        {
+          "id": "arrow-worker-ai",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-ai-db",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -305,7 +341,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "crm-dashboard",
       "type": "browser",
@@ -327,7 +362,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -342,10 +377,12 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-db-dashboard", "type": "arrow" }
+        {
+          "id": "arrow-db-dashboard",
+          "type": "arrow"
+        }
       ]
     },
-
     {
       "id": "arrow-lead-api",
       "type": "arrow",
@@ -382,9 +419,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "flowAnimation": true,
-      "startBinding": { "elementId": "lead-source", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "ingestion-api", "focus": 0, "gap": 5 },
-      "points": [0, 0, 80, 0]
+      "startBinding": {
+        "elementId": "lead-source",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "ingestion-api",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        80,
+        0
+      ]
     },
     {
       "id": "label-lead-api",
@@ -413,7 +463,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-api-queue",
       "type": "arrow",
@@ -450,9 +499,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "flowAnimation": true,
-      "startBinding": { "elementId": "ingestion-api", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "message-queue", "focus": 0, "gap": 5 },
-      "points": [0, 0, 80, 0]
+      "startBinding": {
+        "elementId": "ingestion-api",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "message-queue",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        80,
+        0
+      ]
     },
     {
       "id": "label-api-queue",
@@ -481,7 +543,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-queue-worker",
       "type": "arrow",
@@ -518,9 +579,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "flowAnimation": true,
-      "startBinding": { "elementId": "message-queue", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "worker", "focus": 0, "gap": 5 },
-      "points": [0, 0, 80, 0]
+      "startBinding": {
+        "elementId": "message-queue",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "worker",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        80,
+        0
+      ]
     },
     {
       "id": "label-queue-worker",
@@ -549,7 +623,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-worker-db",
       "type": "arrow",
@@ -586,9 +659,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "flowAnimation": true,
-      "startBinding": { "elementId": "worker", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "database", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 100]
+      "startBinding": {
+        "elementId": "worker",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "database",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        100
+      ]
     },
     {
       "id": "label-worker-db",
@@ -617,7 +703,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-worker-ai",
       "type": "arrow",
@@ -654,9 +739,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "flowAnimation": true,
-      "startBinding": { "elementId": "worker", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "ai-service", "focus": 0, "gap": 5 },
-      "points": [0, 0, 130, 100]
+      "startBinding": {
+        "elementId": "worker",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "ai-service",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        130,
+        100
+      ]
     },
     {
       "id": "label-worker-ai",
@@ -685,7 +783,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-ai-db",
       "type": "arrow",
@@ -721,9 +818,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "ai-service", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "database", "focus": 0, "gap": 5 },
-      "points": [0, 0, -90, 0]
+      "startBinding": {
+        "elementId": "ai-service",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "database",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -90,
+        0
+      ]
     },
     {
       "id": "label-ai-db",
@@ -752,7 +862,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-db-dashboard",
       "type": "arrow",
@@ -788,9 +897,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "database", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "crm-dashboard", "focus": 0, "gap": 5 },
-      "points": [0, 0, 130, -105]
+      "startBinding": {
+        "elementId": "database",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "crm-dashboard",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        130,
+        -105
+      ]
     },
     {
       "id": "label-db-dashboard",
@@ -819,7 +941,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "failure-boundary",
       "type": "rectangle",
@@ -890,7 +1011,7 @@
       "y": 570,
       "width": 350,
       "height": 20,
-      "text": "Lead Source down → retry with backoff",
+      "text": "Lead Source down \u2192 retry with backoff",
       "strokeColor": "#64748b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -917,7 +1038,7 @@
       "y": 600,
       "width": 350,
       "height": 20,
-      "text": "Queue overload → backpressure (429)",
+      "text": "Queue overload \u2192 backpressure (429)",
       "strokeColor": "#64748b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -944,7 +1065,7 @@
       "y": 630,
       "width": 380,
       "height": 20,
-      "text": "Worker crash → at-least-once redelivery",
+      "text": "Worker crash \u2192 at-least-once redelivery",
       "strokeColor": "#64748b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -971,7 +1092,7 @@
       "y": 660,
       "width": 350,
       "height": 20,
-      "text": "AI slow → store without enrichment",
+      "text": "AI slow \u2192 store without enrichment",
       "strokeColor": "#64748b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -998,7 +1119,7 @@
       "y": 690,
       "width": 300,
       "height": 20,
-      "text": "DB slow → write-behind cache",
+      "text": "DB slow \u2192 write-behind cache",
       "strokeColor": "#64748b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",

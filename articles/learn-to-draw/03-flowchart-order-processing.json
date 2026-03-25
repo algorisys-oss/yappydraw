@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "Flowchart — Order Processing",
+    "name": "Flowchart \u2014 Order Processing",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 30,
       "width": 500,
       "height": 40,
-      "text": "Flowchart — Order Processing",
+      "text": "Flowchart \u2014 Order Processing",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -55,7 +55,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 20,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -70,7 +70,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-start-receive", "type": "arrow" }
+        {
+          "id": "arrow-start-receive",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -94,7 +97,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -109,8 +112,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-start-receive", "type": "arrow" },
-        { "id": "arrow-receive-valid", "type": "arrow" }
+        {
+          "id": "arrow-start-receive",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-receive-valid",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -134,7 +143,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -149,9 +158,18 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-receive-valid", "type": "arrow" },
-        { "id": "arrow-valid-yes-stock", "type": "arrow" },
-        { "id": "arrow-valid-no-reject", "type": "arrow" }
+        {
+          "id": "arrow-receive-valid",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-valid-yes-stock",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-valid-no-reject",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -175,7 +193,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -190,9 +208,18 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-valid-yes-stock", "type": "arrow" },
-        { "id": "arrow-stock-yes-payment", "type": "arrow" },
-        { "id": "arrow-stock-no-backorder", "type": "arrow" }
+        {
+          "id": "arrow-valid-yes-stock",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-stock-yes-payment",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-stock-no-backorder",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -216,7 +243,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -231,8 +258,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-stock-yes-payment", "type": "arrow" },
-        { "id": "arrow-payment-payok", "type": "arrow" }
+        {
+          "id": "arrow-stock-yes-payment",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-payment-payok",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -256,7 +289,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -271,9 +304,18 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-payment-payok", "type": "arrow" },
-        { "id": "arrow-payok-yes-ship", "type": "arrow" },
-        { "id": "arrow-payok-no-notify", "type": "arrow" }
+        {
+          "id": "arrow-payment-payok",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-payok-yes-ship",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-payok-no-notify",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -297,7 +339,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -312,8 +354,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-payok-yes-ship", "type": "arrow" },
-        { "id": "arrow-ship-end", "type": "arrow" }
+        {
+          "id": "arrow-payok-yes-ship",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-ship-end",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -337,7 +385,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 20,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -352,10 +400,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-ship-end", "type": "arrow" },
-        { "id": "arrow-notify-end", "type": "arrow" },
-        { "id": "arrow-backorder-end", "type": "arrow" },
-        { "id": "arrow-reject-end", "type": "arrow" }
+        {
+          "id": "arrow-ship-end",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-notify-end",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-backorder-end",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-reject-end",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -379,7 +439,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -394,8 +454,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-payok-no-notify", "type": "arrow" },
-        { "id": "arrow-notify-end", "type": "arrow" }
+        {
+          "id": "arrow-payok-no-notify",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-notify-end",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -419,7 +485,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -434,8 +500,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-stock-no-backorder", "type": "arrow" },
-        { "id": "arrow-backorder-end", "type": "arrow" }
+        {
+          "id": "arrow-stock-no-backorder",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-backorder-end",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -459,7 +531,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -474,11 +546,16 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-valid-no-reject", "type": "arrow" },
-        { "id": "arrow-reject-end", "type": "arrow" }
+        {
+          "id": "arrow-valid-no-reject",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-reject-end",
+          "type": "arrow"
+        }
       ]
     },
-
     {
       "id": "arrow-start-receive",
       "type": "arrow",
@@ -514,9 +591,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "start-node", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "receive-order", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 40]
+      "startBinding": {
+        "elementId": "start-node",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "receive-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        40
+      ]
     },
     {
       "id": "arrow-receive-valid",
@@ -553,9 +643,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "receive-order", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "valid-decision", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 40]
+      "startBinding": {
+        "elementId": "receive-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "valid-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        40
+      ]
     },
     {
       "id": "arrow-valid-yes-stock",
@@ -592,9 +695,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "valid-decision", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "stock-decision", "focus": 0, "gap": 5 },
-      "points": [0, 0, 45, 0]
+      "startBinding": {
+        "elementId": "valid-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "stock-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        45,
+        0
+      ]
     },
     {
       "id": "label-valid-yes",
@@ -658,9 +774,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "valid-decision", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "reject-order", "focus": 0, "gap": 5 },
-      "points": [0, 0, -125, 105]
+      "startBinding": {
+        "elementId": "valid-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "reject-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -125,
+        105
+      ]
     },
     {
       "id": "label-valid-no",
@@ -724,9 +853,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "stock-decision", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "process-payment", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 40]
+      "startBinding": {
+        "elementId": "stock-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "process-payment",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        40
+      ]
     },
     {
       "id": "label-stock-yes",
@@ -790,9 +932,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "stock-decision", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "backorder", "focus": 0, "gap": 5 },
-      "points": [0, 0, 100, 0]
+      "startBinding": {
+        "elementId": "stock-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "backorder",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        100,
+        0
+      ]
     },
     {
       "id": "label-stock-no",
@@ -856,9 +1011,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-payment", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "payok-decision", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 40]
+      "startBinding": {
+        "elementId": "process-payment",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "payok-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        40
+      ]
     },
     {
       "id": "arrow-payok-yes-ship",
@@ -895,9 +1063,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "payok-decision", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "ship-order", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 40]
+      "startBinding": {
+        "elementId": "payok-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "ship-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        40
+      ]
     },
     {
       "id": "label-payok-yes",
@@ -961,9 +1142,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "payok-decision", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "notify-user", "focus": 0, "gap": 5 },
-      "points": [0, 0, 100, 0]
+      "startBinding": {
+        "elementId": "payok-decision",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "notify-user",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        100,
+        0
+      ]
     },
     {
       "id": "label-payok-no",
@@ -1027,9 +1221,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "ship-order", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "end-node", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 40]
+      "startBinding": {
+        "elementId": "ship-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "end-node",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        40
+      ]
     },
     {
       "id": "arrow-notify-end",
@@ -1066,9 +1273,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "notify-user", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "end-node", "focus": 0, "gap": 5 },
-      "points": [0, 0, -255, 195]
+      "startBinding": {
+        "elementId": "notify-user",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "end-node",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -255,
+        195
+      ]
     },
     {
       "id": "arrow-backorder-end",
@@ -1105,9 +1325,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "backorder", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "end-node", "focus": 0, "gap": 5 },
-      "points": [0, 0, -255, 445]
+      "startBinding": {
+        "elementId": "backorder",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "end-node",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -255,
+        445
+      ]
     },
     {
       "id": "arrow-reject-end",
@@ -1144,9 +1377,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "reject-order", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "end-node", "focus": 0, "gap": 5 },
-      "points": [0, 0, 395, 340]
+      "startBinding": {
+        "elementId": "reject-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "end-node",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        395,
+        340
+      ]
     }
   ],
   "layers": [

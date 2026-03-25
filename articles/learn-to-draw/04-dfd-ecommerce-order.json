@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "DFD — E-commerce Order",
+    "name": "DFD \u2014 E-commerce Order",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 30,
       "width": 600,
       "height": 40,
-      "text": "Data Flow Diagram — E-commerce Order",
+      "text": "Data Flow Diagram \u2014 E-commerce Order",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -55,7 +55,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -70,8 +70,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-customer-validate", "type": "arrow" },
-        { "id": "arrow-ship-customer", "type": "arrow" }
+        {
+          "id": "arrow-customer-validate",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-ship-customer",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -95,7 +101,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -110,8 +116,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-payment-gw", "type": "arrow" },
-        { "id": "arrow-gw-payment", "type": "arrow" }
+        {
+          "id": "arrow-payment-gw",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-gw-payment",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -135,7 +147,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -150,10 +162,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-customer-validate", "type": "arrow" },
-        { "id": "arrow-validate-payment", "type": "arrow" },
-        { "id": "arrow-validate-store", "type": "arrow" },
-        { "id": "arrow-validate-inventory", "type": "arrow" }
+        {
+          "id": "arrow-customer-validate",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-validate-payment",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-validate-store",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-validate-inventory",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -177,7 +201,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -192,10 +216,22 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-validate-payment", "type": "arrow" },
-        { "id": "arrow-payment-gw", "type": "arrow" },
-        { "id": "arrow-gw-payment", "type": "arrow" },
-        { "id": "arrow-payment-ship", "type": "arrow" }
+        {
+          "id": "arrow-validate-payment",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-payment-gw",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-gw-payment",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-payment-ship",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -219,7 +255,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -234,9 +270,18 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-payment-ship", "type": "arrow" },
-        { "id": "arrow-ship-customer", "type": "arrow" },
-        { "id": "arrow-store-ship", "type": "arrow" }
+        {
+          "id": "arrow-payment-ship",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-ship-customer",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-store-ship",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -260,7 +305,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -275,8 +320,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-validate-store", "type": "arrow" },
-        { "id": "arrow-store-ship", "type": "arrow" }
+        {
+          "id": "arrow-validate-store",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-store-ship",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -300,7 +351,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 16,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -315,7 +366,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-validate-inventory", "type": "arrow" }
+        {
+          "id": "arrow-validate-inventory",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -353,9 +407,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "entity-customer", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "process-validate", "focus": 0, "gap": 5 },
-      "points": [0, 0, 130, -10]
+      "startBinding": {
+        "elementId": "entity-customer",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "process-validate",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        130,
+        -10
+      ]
     },
     {
       "id": "label-customer-validate",
@@ -419,9 +486,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-validate", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "process-payment", "focus": 0, "gap": 5 },
-      "points": [0, 0, 110, 0]
+      "startBinding": {
+        "elementId": "process-validate",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "process-payment",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        110,
+        0
+      ]
     },
     {
       "id": "label-validate-payment",
@@ -485,9 +565,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-payment", "focus": 0.5, "gap": 5 },
-      "endBinding": { "elementId": "entity-payment-gw", "focus": -0.3, "gap": 5 },
-      "points": [0, 0, 100, 100]
+      "startBinding": {
+        "elementId": "process-payment",
+        "focus": 0.5,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "entity-payment-gw",
+        "focus": -0.3,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        100,
+        100
+      ]
     },
     {
       "id": "label-payment-gw",
@@ -551,9 +644,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "entity-payment-gw", "focus": -0.3, "gap": 5 },
-      "endBinding": { "elementId": "process-payment", "focus": 0.5, "gap": 5 },
-      "points": [0, 0, -80, -80]
+      "startBinding": {
+        "elementId": "entity-payment-gw",
+        "focus": -0.3,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "process-payment",
+        "focus": 0.5,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -80,
+        -80
+      ]
     },
     {
       "id": "label-gw-payment",
@@ -617,9 +723,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-payment", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "process-ship", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 120]
+      "startBinding": {
+        "elementId": "process-payment",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "process-ship",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        120
+      ]
     },
     {
       "id": "label-payment-ship",
@@ -683,9 +802,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-ship", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "entity-customer", "focus": 0, "gap": 5 },
-      "points": [0, 0, -380, -200]
+      "startBinding": {
+        "elementId": "process-ship",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "entity-customer",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -380,
+        -200
+      ]
     },
     {
       "id": "label-ship-customer",
@@ -749,9 +881,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-validate", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "store-order", "focus": 0, "gap": 5 },
-      "points": [0, 0, 10, 120]
+      "startBinding": {
+        "elementId": "process-validate",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "store-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        10,
+        120
+      ]
     },
     {
       "id": "label-validate-store",
@@ -815,9 +960,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "store-order", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "process-ship", "focus": 0, "gap": 5 },
-      "points": [0, 0, 90, 20]
+      "startBinding": {
+        "elementId": "store-order",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "process-ship",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        90,
+        20
+      ]
     },
     {
       "id": "label-store-ship",
@@ -881,9 +1039,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "process-validate", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "store-inventory", "focus": 0, "gap": 5 },
-      "points": [0, 0, -130, 140]
+      "startBinding": {
+        "elementId": "process-validate",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "store-inventory",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -130,
+        140
+      ]
     },
     {
       "id": "label-validate-inventory",

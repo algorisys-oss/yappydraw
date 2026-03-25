@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "ER Diagram — Blog System",
+    "name": "ER Diagram \u2014 Blog System",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 50,
       "width": 500,
       "height": 40,
-      "text": "ER Diagram — Blog System",
+      "text": "ER Diagram \u2014 Blog System",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -55,7 +55,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": null,
       "locked": false,
@@ -70,8 +70,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-user-post", "type": "arrow" },
-        { "id": "arrow-user-comment", "type": "arrow" }
+        {
+          "id": "arrow-user-post",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-user-comment",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -203,7 +209,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": null,
       "locked": false,
@@ -218,8 +224,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-user-post", "type": "arrow" },
-        { "id": "arrow-post-comment", "type": "arrow" }
+        {
+          "id": "arrow-user-post",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-post-comment",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -378,7 +390,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": null,
       "locked": false,
@@ -393,8 +405,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-post-comment", "type": "arrow" },
-        { "id": "arrow-user-comment", "type": "arrow" }
+        {
+          "id": "arrow-post-comment",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-user-comment",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -567,9 +585,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "user-entity", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "post-entity", "focus": 0, "gap": 5 },
-      "points": [0, 0, 120, 0]
+      "startBinding": {
+        "elementId": "user-entity",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "post-entity",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        120,
+        0
+      ]
     },
     {
       "id": "label-user-post",
@@ -578,7 +609,7 @@
       "y": 215,
       "width": 90,
       "height": 20,
-      "text": "1 ──* writes",
+      "text": "1 \u2500\u2500* writes",
       "strokeColor": "#334155",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -633,9 +664,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "post-entity", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "comment-entity", "focus": 0, "gap": 5 },
-      "points": [0, 0, 120, 0]
+      "startBinding": {
+        "elementId": "post-entity",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "comment-entity",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        120,
+        0
+      ]
     },
     {
       "id": "label-post-comment",
@@ -644,7 +688,7 @@
       "y": 215,
       "width": 80,
       "height": 20,
-      "text": "1 ──* has",
+      "text": "1 \u2500\u2500* has",
       "strokeColor": "#334155",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -699,9 +743,24 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "user-entity", "focus": 0.5, "gap": 5 },
-      "endBinding": { "elementId": "comment-entity", "focus": 0.5, "gap": 5 },
-      "points": [0, 0, 320, 80, 640, 0]
+      "startBinding": {
+        "elementId": "user-entity",
+        "focus": 0.5,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "comment-entity",
+        "focus": 0.5,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        320,
+        80,
+        640,
+        0
+      ]
     },
     {
       "id": "label-user-comment",
@@ -710,7 +769,7 @@
       "y": 395,
       "width": 110,
       "height": 20,
-      "text": "1 ──* authors",
+      "text": "1 \u2500\u2500* authors",
       "strokeColor": "#64748b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",

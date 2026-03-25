@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "Component Diagram — SaaS Application",
+    "name": "Component Diagram \u2014 SaaS Application",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 30,
       "width": 500,
       "height": 40,
-      "text": "Component Diagram — SaaS Application",
+      "text": "Component Diagram \u2014 SaaS Application",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -55,7 +55,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -70,7 +70,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-web-gw", "type": "arrow" }
+        {
+          "id": "arrow-web-gw",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -94,7 +97,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -109,7 +112,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-mobile-gw", "type": "arrow" }
+        {
+          "id": "arrow-mobile-gw",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -133,7 +139,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -148,11 +154,26 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-web-gw", "type": "arrow" },
-        { "id": "arrow-mobile-gw", "type": "arrow" },
-        { "id": "arrow-gw-auth", "type": "arrow" },
-        { "id": "arrow-gw-core", "type": "arrow" },
-        { "id": "arrow-gw-billing", "type": "arrow" }
+        {
+          "id": "arrow-web-gw",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-mobile-gw",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-gw-auth",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-gw-core",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-gw-billing",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -176,7 +197,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -191,8 +212,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-gw-auth", "type": "arrow" },
-        { "id": "arrow-auth-userdb", "type": "arrow" }
+        {
+          "id": "arrow-gw-auth",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-auth-userdb",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -216,7 +243,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -231,8 +258,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-gw-core", "type": "arrow" },
-        { "id": "arrow-core-maindb", "type": "arrow" }
+        {
+          "id": "arrow-gw-core",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-core-maindb",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -256,7 +289,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -271,8 +304,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-gw-billing", "type": "arrow" },
-        { "id": "arrow-billing-stripe", "type": "arrow" }
+        {
+          "id": "arrow-gw-billing",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-billing-stripe",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -296,7 +335,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -311,7 +350,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-auth-userdb", "type": "arrow" }
+        {
+          "id": "arrow-auth-userdb",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -335,7 +377,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -350,7 +392,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-core-maindb", "type": "arrow" }
+        {
+          "id": "arrow-core-maindb",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -374,7 +419,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -389,7 +434,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-billing-stripe", "type": "arrow" }
+        {
+          "id": "arrow-billing-stripe",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -427,9 +475,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "web-app", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "api-gateway", "focus": -0.3, "gap": 5 },
-      "points": [0, 0, 140, 70]
+      "startBinding": {
+        "elementId": "web-app",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "api-gateway",
+        "focus": -0.3,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        140,
+        70
+      ]
     },
     {
       "id": "label-web-gw",
@@ -493,9 +554,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "mobile-app", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "api-gateway", "focus": 0.3, "gap": 5 },
-      "points": [0, 0, -140, 70]
+      "startBinding": {
+        "elementId": "mobile-app",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "api-gateway",
+        "focus": 0.3,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -140,
+        70
+      ]
     },
     {
       "id": "label-mobile-gw",
@@ -559,9 +633,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "api-gateway", "focus": -0.5, "gap": 5 },
-      "endBinding": { "elementId": "auth-module", "focus": 0, "gap": 5 },
-      "points": [0, 0, -175, 80]
+      "startBinding": {
+        "elementId": "api-gateway",
+        "focus": -0.5,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "auth-module",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        -175,
+        80
+      ]
     },
     {
       "id": "label-gw-auth",
@@ -625,9 +712,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "api-gateway", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "core-api", "focus": 0, "gap": 5 },
-      "points": [0, 0, 0, 80]
+      "startBinding": {
+        "elementId": "api-gateway",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "core-api",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        0,
+        80
+      ]
     },
     {
       "id": "label-gw-core",
@@ -691,9 +791,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "api-gateway", "focus": 0.5, "gap": 5 },
-      "endBinding": { "elementId": "billing-service", "focus": 0, "gap": 5 },
-      "points": [0, 0, 170, 80]
+      "startBinding": {
+        "elementId": "api-gateway",
+        "focus": 0.5,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "billing-service",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        170,
+        80
+      ]
     },
     {
       "id": "label-gw-billing",
@@ -757,9 +870,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "auth-module", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "user-db", "focus": 0, "gap": 5 },
-      "points": [0, 0, 5, 80]
+      "startBinding": {
+        "elementId": "auth-module",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "user-db",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        5,
+        80
+      ]
     },
     {
       "id": "label-auth-userdb",
@@ -823,9 +949,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "core-api", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "main-db", "focus": 0, "gap": 5 },
-      "points": [0, 0, 15, 80]
+      "startBinding": {
+        "elementId": "core-api",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "main-db",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        15,
+        80
+      ]
     },
     {
       "id": "label-core-maindb",
@@ -889,9 +1028,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "billing-service", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "stripe-api", "focus": 0, "gap": 5 },
-      "points": [0, 0, 10, 80]
+      "startBinding": {
+        "elementId": "billing-service",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "stripe-api",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        10,
+        80
+      ]
     },
     {
       "id": "label-billing-stripe",

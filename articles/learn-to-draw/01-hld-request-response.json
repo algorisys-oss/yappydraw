@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "HLD — Request-Response Architecture",
+    "name": "HLD \u2014 Request-Response Architecture",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 30,
       "width": 600,
       "height": 40,
-      "text": "High-Level Architecture — Request-Response",
+      "text": "High-Level Architecture \u2014 Request-Response",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -55,7 +55,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 20,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -70,7 +70,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-client-lb", "type": "arrow" }
+        {
+          "id": "arrow-client-lb",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -94,7 +97,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 18,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -109,8 +112,14 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-client-lb", "type": "arrow" },
-        { "id": "arrow-lb-api", "type": "arrow" }
+        {
+          "id": "arrow-client-lb",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-lb-api",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -134,7 +143,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 20,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -149,9 +158,18 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-lb-api", "type": "arrow" },
-        { "id": "arrow-api-cache", "type": "arrow" },
-        { "id": "arrow-api-db", "type": "arrow" }
+        {
+          "id": "arrow-lb-api",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-api-cache",
+          "type": "arrow"
+        },
+        {
+          "id": "arrow-api-db",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -175,7 +193,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 20,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -190,7 +208,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-api-cache", "type": "arrow" }
+        {
+          "id": "arrow-api-cache",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -214,7 +235,7 @@
       "fontFamily": "hand-drawn",
       "fontSize": 20,
       "textAlign": "center",
-      "verticalAlign": "middle",
+      "verticalAlign": "top",
       "startArrowhead": null,
       "endArrowhead": "arrow",
       "locked": false,
@@ -229,7 +250,10 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false,
       "boundElements": [
-        { "id": "arrow-api-db", "type": "arrow" }
+        {
+          "id": "arrow-api-db",
+          "type": "arrow"
+        }
       ]
     },
     {
@@ -267,9 +291,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "client-box", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "lb-box", "focus": 0, "gap": 5 },
-      "points": [0, 0, 110, 0]
+      "startBinding": {
+        "elementId": "client-box",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "lb-box",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        110,
+        0
+      ]
     },
     {
       "id": "label-client-lb",
@@ -333,9 +370,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "lb-box", "focus": 0, "gap": 5 },
-      "endBinding": { "elementId": "api-box", "focus": 0, "gap": 5 },
-      "points": [0, 0, 110, 0]
+      "startBinding": {
+        "elementId": "lb-box",
+        "focus": 0,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "api-box",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        110,
+        0
+      ]
     },
     {
       "id": "label-lb-api",
@@ -399,9 +449,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "api-box", "focus": -0.5, "gap": 5 },
-      "endBinding": { "elementId": "cache-box", "focus": 0, "gap": 5 },
-      "points": [0, 0, 110, -30]
+      "startBinding": {
+        "elementId": "api-box",
+        "focus": -0.5,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "cache-box",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        110,
+        -30
+      ]
     },
     {
       "id": "label-api-cache",
@@ -465,9 +528,22 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "startBinding": { "elementId": "api-box", "focus": 0.5, "gap": 5 },
-      "endBinding": { "elementId": "db-box", "focus": 0, "gap": 5 },
-      "points": [0, 0, 110, 45]
+      "startBinding": {
+        "elementId": "api-box",
+        "focus": 0.5,
+        "gap": 5
+      },
+      "endBinding": {
+        "elementId": "db-box",
+        "focus": 0,
+        "gap": 5
+      },
+      "points": [
+        0,
+        0,
+        110,
+        45
+      ]
     },
     {
       "id": "label-api-db",
