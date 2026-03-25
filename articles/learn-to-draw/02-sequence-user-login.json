@@ -1,7 +1,7 @@
 {
   "version": 4,
   "metadata": {
-    "name": "Sequence Diagram — User Login",
+    "name": "Sequence Diagram \u2014 User Login",
     "createdAt": "2026-03-25T00:00:00.000Z",
     "updatedAt": "2026-03-25T00:00:00.000Z",
     "docType": "infinite"
@@ -14,7 +14,7 @@
       "y": 30,
       "width": 550,
       "height": 40,
-      "text": "Sequence Diagram — User Login",
+      "text": "Sequence Diagram \u2014 User Login",
       "strokeColor": "#1e293b",
       "backgroundColor": "transparent",
       "fillStyle": "solid",
@@ -34,7 +34,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "participant-user",
       "type": "rectangle",
@@ -179,7 +178,6 @@
       "shadowEnabled": false,
       "textHighlightEnabled": false
     },
-
     {
       "id": "lifeline-user",
       "type": "line",
@@ -215,7 +213,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 0, 350]
+      "points": [
+        0,
+        0,
+        0,
+        350
+      ]
     },
     {
       "id": "lifeline-frontend",
@@ -252,7 +255,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 0, 350]
+      "points": [
+        0,
+        0,
+        0,
+        350
+      ]
     },
     {
       "id": "lifeline-authapi",
@@ -289,7 +297,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 0, 350]
+      "points": [
+        0,
+        0,
+        0,
+        350
+      ]
     },
     {
       "id": "lifeline-database",
@@ -326,9 +339,13 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 0, 350]
+      "points": [
+        0,
+        0,
+        0,
+        350
+      ]
     },
-
     {
       "id": "arrow-user-frontend",
       "type": "arrow",
@@ -364,7 +381,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 220, 0]
+      "points": [
+        0,
+        0,
+        220,
+        0
+      ]
     },
     {
       "id": "label-user-frontend",
@@ -393,7 +415,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-frontend-authapi",
       "type": "arrow",
@@ -429,7 +450,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 220, 0]
+      "points": [
+        0,
+        0,
+        220,
+        0
+      ]
     },
     {
       "id": "label-frontend-authapi",
@@ -458,7 +484,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-authapi-database",
       "type": "arrow",
@@ -494,7 +519,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, 220, 0]
+      "points": [
+        0,
+        0,
+        220,
+        0
+      ]
     },
     {
       "id": "label-authapi-database",
@@ -523,7 +553,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-database-authapi",
       "type": "arrow",
@@ -559,7 +588,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, -220, 0]
+      "points": [
+        0,
+        0,
+        -220,
+        0
+      ]
     },
     {
       "id": "label-database-authapi",
@@ -588,7 +622,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-authapi-frontend",
       "type": "arrow",
@@ -624,7 +657,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, -220, 0]
+      "points": [
+        0,
+        0,
+        -220,
+        0
+      ]
     },
     {
       "id": "label-authapi-frontend",
@@ -653,7 +691,6 @@
       "link": null,
       "layerId": "default-layer"
     },
-
     {
       "id": "arrow-frontend-user",
       "type": "arrow",
@@ -689,7 +726,12 @@
       "constrained": false,
       "shadowEnabled": false,
       "textHighlightEnabled": false,
-      "points": [0, 0, -220, 0]
+      "points": [
+        0,
+        0,
+        -220,
+        0
+      ]
     },
     {
       "id": "label-frontend-user",
