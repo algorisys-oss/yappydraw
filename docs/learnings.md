@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Per-Slide Settings Must Live on the Slide, Not the Store (2026-04-11)
+
+### The Problem
+`canvasTexture` lived only as a global field on the `AppState` store. A "Canvas Texture" dropdown appeared in the canvas property panel, implying it was per-canvas, but the value was never written to the active slide, never restored on slide switch, and never serialized into the v4 document. Reloading the file — or even just flipping slides — silently reset it to `'none'`, making the setting appear broken.
+
+### The Solution
+Mirror the `backgroundColor` flow: add `canvasTexture?` to the `Slide` interface, then teach the store to treat it as a live projection of the active slide:
+1. `setCanvasTexture` writes to both `store.canvasTexture` and `store.slides[active].canvasTexture` (plus `bumpDirtyRevision`).
+2. `saveActiveSlide` includes `canvasTexture` in the snapshot.
+3. `setActiveSlide` hydrates `store.canvasTexture` from the incoming slide (falling back to `'none'`).
+4. `loadDocument` applies `slides[0].canvasTexture` after migration.
+
+Also added a new `'notebook'` texture (faint blue ruled horizontal lines), rendered in `renderCanvasTexture` alongside `dots`/`grid`/`graph` so it benefits from the same pan/zoom math. No vertical margin rule — in infinite-canvas mode there's no natural anchor for it, and a fixed screen-space vertical line would drift arbitrarily with the pan.
+
+### Key Insight
+"Per-canvas" in the UI has to mean "per-slide on disk". A store field that is only mutated from a property panel but never round-tripped through save/load/switch will feel broken the first time the user reloads — and the bug is invisible in a single-slide session. When adding a setting that's scoped to a slide, audit **all four** touchpoints: setter, `saveActiveSlide`, `setActiveSlide`, and `loadDocument`. If any one is missing, the setting is effectively transient.
+
 ## containerText and verticalAlign Must Be Treated Separately from Text Elements (2026-03-25)
 
 ### The Problem

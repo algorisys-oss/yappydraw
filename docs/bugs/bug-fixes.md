@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-04-11
+
+### 77. Canvas Texture dropdown not persisted — reset on reload or slide switch
+
+**Files modified:** `frontend/src/types/slide-types.ts`, `frontend/src/store/app-store.ts`, `frontend/src/config/properties.ts`, `frontend/src/utils/canvas-renderer.ts`, `frontend/src/components/canvas.tsx`, `frontend/src/api.ts`
+
+**Observation:** The Canvas Texture dropdown (None / Dots / Grid / Graph Paper / Recycled Paper) in the canvas property panel appeared to "work" in a single session, but choosing a texture was forgotten on reload. Switching slides did not carry the choice either — the texture silently reverted to `'none'`.
+
+**Root cause:** `canvasTexture` was a global field on the `AppState` store only. It was never mirrored onto the active slide, never included in `saveActiveSlide`, never restored in `setActiveSlide` / `loadDocument`, and the `Slide` interface had no `canvasTexture` field, so the v4 document format had nowhere to hold it.
+
+**Resolution:** Promoted `canvasTexture` to a per-slide setting. Added the field to `Slide`, updated `setCanvasTexture` to write through to the active slide (+ `bumpDirtyRevision`), taught `saveActiveSlide` / `setActiveSlide` / `loadDocument` to round-trip it, and kept the store field as a reactive projection of the active slide so the renderer path is unchanged. Also added a new `'notebook'` texture option (faint blue ruled horizontal lines) for classroom-notebook style canvases. Intentionally no vertical margin rule — infinite canvas has no meaningful anchor for a single vertical line.
+
+---
+
 ## 2026-03-25
 
 ### 76. containerText verticalAlign ignored — text always centered, overlapping arrows
