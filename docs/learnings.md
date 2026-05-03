@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Theme Should Invert at Render Time, Not Mutate Stored Colors (2026-05-03)
+
+### The Problem
+The previous `dark` theme only re-skinned UI chrome; the canvas stayed white. A real dark drawing surface only existed in `focus` mode, and even there a light-mode drawing's black strokes were invisible on the dark canvas. The "fix" had been to flip the *default* stroke color to white when entering focus mode — which made new shapes visible but left existing shapes broken, and polluted persisted defaults so users would unexpectedly draw white-on-white if they later switched themes.
+
+### The Solution
+Adopt Excalidraw's model: treat stored colors as **theme-canonical** (light-mode), and apply a CSS `invert(93%) hue-rotate(180deg)` filter on the host `<canvas>` element when the resolved theme is `dark` or `focus`. Black strokes render near-white; colored shapes hue-rotate to perceptual dark equivalents; user-chosen backgrounds invert too — all without mutating a single stored value. A scene round-tripped through a theme switch is byte-identical.
+
+Also separated the user's *choice* (`store.theme`: `light | dark | focus | system`) from the *resolved* theme that drives rendering (`store.resolvedTheme`: `light | dark | focus`). A `matchMedia('(prefers-color-scheme: dark)')` listener at app boot re-resolves live whenever the OS flips and the user's choice is `system`.
+
+### Key Insight
+Once you accept "stored data is canonical, presentation is a transform," the implementation collapses dramatically. The earlier code had: a stroke-flip in `setTheme`, a per-tool stroke-cache flush, a focus-mode canvas-bg swap with reverse logic, and a per-render dark-canvas branch — all gone, replaced by one CSS filter line plus a small resolver. The catch is that the inversion is global to the canvas, so embedded raster images get inverted too; either pre-invert them on draw (cancels the host filter) or document the limitation. Don't try to "fix" inversion bugs by mutating defaults — that always loses information.
+
 ## Per-Slide Settings Must Live on the Slide, Not the Store (2026-04-11)
 
 ### The Problem

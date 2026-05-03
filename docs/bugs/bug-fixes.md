@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-05-03
+
+### 78. Dark mode only re-skinned UI; no system theme; legacy drawings invisible on dark canvas
+
+**Files modified:** `frontend/src/types/slide-types.ts`, `frontend/src/store/app-store.ts`, `frontend/src/utils/canvas-renderer.ts`, `frontend/src/components/canvas.tsx`, `frontend/src/components/menu.tsx`, `frontend/src/components/property-panel.tsx`, `frontend/src/config/properties.ts`, `frontend/src/utils/command-registry.ts`, `docs/dark-light-theme.md`
+
+**Observation:** The `dark` theme only restyled UI chrome — the canvas stayed white. A real dark drawing surface only existed in `focus` mode, and even there a black-stroked drawing imported from light mode was invisible until manually re-colored. There was also no way to follow the OS theme.
+
+**Root cause:** `setTheme()` treated only `focus` as "dark" for canvas purposes, and yappy painted shape colors as-is — there was no concept of theme-canonical colors or render-time inversion. No `prefers-color-scheme` listener existed.
+
+**Resolution:** Adopted Excalidraw's model. Added a `system` choice and a `resolvedTheme` derived value (light/dark/focus). Stored colors are now treated as canonical (light-mode); a CSS `invert(93%) hue-rotate(180deg)` filter applied to the host `<canvas>` element handles dark presentation without mutating any stored data. A `matchMedia` listener re-resolves live when the OS flips and the user's choice is `system`. One-time migration (gated by `theme-canonical-v1` localStorage flag) flips any saved `#ffffff` default stroke/text back to `#000000` so older focus-mode users don't regress. Toggle now cycles `light → dark → focus → system`. Known limitation: embedded raster images appear inverted in dark/focus until per-image counter-inversion is implemented (TODO marker in `canvas.tsx`).
+
+---
+
 ## 2026-04-11
 
 ### 77. Canvas Texture dropdown not persisted — reset on reload or slide switch
