@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## iPad / Apple Pencil: Palm Rejection and Smoothness (2026-05-06)
+
+### The Problem
+On iPad with Apple Pencil, two distinct issues showed up: a resting palm popped open the canvas context menu or a tool's property panel, and Apple Pencil strokes felt visibly laggy and jittery despite the codebase already collecting coalesced events.
+
+### Three Things to Get Right
+1. **Filter `contextmenu` to `e.button === 2`.** iOS Safari synthesizes a `contextmenu` MouseEvent on every long-press — palm rest, finger long-hold, or stylus long-hold. The synthesized event has `button === 0`; only a real desktop right-click reports `button === 2`. Without that one check, every long contact opens menus you never wanted to open. This applies to both the canvas surface and every toolbar button that uses right-click as a shortcut to open the property panel.
+2. **Track `pointerType` and ignore `'touch'` events while a `'pen'` is in flight.** Browsers expose `e.pointerType` on every pointer event. The canonical palm-rejection trick is: record `lastPenInputAt` on every pen event, and reject touch events while a pen is active or was used in the last ~700ms. Apple Pencil's palm contact arrives as `pointerType: 'touch'`; the pencil tip arrives as `pointerType: 'pen'`. Filtering on this single attribute eliminates almost all palm interference without any device sniffing.
+3. **Coalesced events + no extra throttle.** `getCoalescedEvents()` already surfaces every Apple Pencil sample (~120Hz) captured between RAF frames, so you keep full input resolution by buffering them. But adding a wall-clock throttle on top of a RAF-scheduled draw can leave a sample sitting one full frame longer than necessary — exactly the kind of "feels off" lag users notice with a stylus. Let RAF be the only batcher; flush the buffer to the store on every pointermove.
+
+### Key Insight
+The right primitive for input differentiation is `e.pointerType`, not user-agent sniffing or feature flags. Once you commit to it, palm rejection becomes a 700ms window check in three handlers, and the rest of the app stays oblivious to whether the user has a Pencil, a finger, or a mouse. Also: any handler that opens UI on `contextmenu` must filter `e.button === 2`, otherwise iOS will fire it from every long-press and quietly trash the experience.
+
+### CSS that Helps
+On the drawing surface, set `touch-action: none` (which the canvas already had), `user-select: none`, plus the WebKit-prefixed `-webkit-user-select: none` and `-webkit-touch-callout: none`. The last one suppresses iOS's own copy/look-up callout that otherwise interrupts long strokes.
+
+---
+
 ## Theme Should Invert at Render Time, Not Mutate Stored Colors (2026-05-03)
 
 ### The Problem

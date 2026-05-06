@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-05-06
+
+### 79. iPad / Apple Pencil: palm rest opens context UI; pen drawing feels laggy
+
+**Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/utils/pointer-state.ts`, `frontend/src/utils/tool-handlers/pen-handler.ts`, plus `handleRightClick` filter added to all 17 toolbar/tool-group components (`toolbar.tsx`, `pen-tool-group.tsx`, `shape-tool-group.tsx`, `text-tool-group.tsx`, `connector-tool-group.tsx`, `infra-tool-group.tsx`, `cloud-infra-tool-group.tsx`, `data-metrics-tool-group.tsx`, `connection-rel-tool-group.tsx`, `wireframe-tool-group.tsx`, `sketchnote-tool-group.tsx`, `status-tool-group.tsx`, `mindmap-tool-group.tsx`, `bpmn-tool-group.tsx`, `uml-tool-group.tsx`, `ds-tool-group.tsx`, `technical-tool-group.tsx`).
+
+**Observation:** On iPad, resting a palm on the screen while drawing with Apple Pencil (a) opened the canvas context menu / property panel (depending on which surface the palm landed on) and (b) drew/dragged through the palm contact. Separately, Apple Pencil strokes felt jittery and laggy compared to native iPadOS apps.
+
+**Root cause:**
+- iOS Safari synthesizes a `contextmenu` MouseEvent (with `button === 0`) from any long-press, including a resting palm. The canvas `onContextMenu` handler and every toolbar button's `handleRightClick` blindly opened menus on any contextmenu — desktop or touch.
+- No code looked at `e.pointerType` anywhere — palm touches and the Pencil were treated identically, so a palm landing during a stroke generated competing `pointerdown`/`move` events.
+- `pen-handler.ts` buffered coalesced events but flushed the store at most once per 16ms wall-clock (`PEN_UPDATE_THROTTLE_MS`). Combined with the outer pointermove RAF, an Apple Pencil sample at ~120Hz could sit one full frame in the buffer before being drawn — visibly laggy and stuttery.
+
+**Resolution:**
+1. **Palm rejection.** Added `lastPenInputAt` / `activePenPointerId` / `lastPointerType` to `PointerState`. `handlePointerDown/Move/Up` now record pen contact and ignore any `pointerType === 'touch'` event while a pen is active or was used within the last 700ms. The canvas `<canvas>` also gains `-webkit-user-select: none` and `-webkit-touch-callout: none` inline styles to suppress iOS's own callout.
+2. **Context menu filter.** Both the canvas `onContextMenu` and every toolbar `handleRightClick` now early-return unless `e.button === 2` — only a real mouse right-click opens menus. Touch/pen long-press is silently swallowed.
+3. **Pen smoothness.** Removed the 16ms wall-clock throttle in `pen-handler.ts`. Coalesced events are still collected (so no resolution is lost), but the store flush now runs on every pointermove and naturally batches with the existing RAF draw scheduled by `handlePointerMove`. Apple Pencil samples no longer wait a frame before becoming visible.
+
+The `PEN_UPDATE_THROTTLE_MS` constant in `canvas.tsx` is preserved for now but unused inside `penOnMove` (parameter renamed to `_PEN_UPDATE_THROTTLE_MS` to mark deprecated).
+
+---
+
 ## 2026-05-03
 
 ### 78. Dark mode only re-skinned UI; no system theme; legacy drawings invisible on dark canvas
