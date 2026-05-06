@@ -2,6 +2,23 @@
 
 ## 2026-05-06
 
+### 82. iPad: alternate Apple Pencil strokes dropped when writing fast; Canvas Settings unreachable
+
+**Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/components/menu.tsx`
+
+**Observation:** With Apple Pencil on iPad, writing characters quickly produced a "skip every other one" pattern — first character draws, next empty, third draws, fourth empty. Cursive (one continuous stroke) was fine. Separately, since v0.27.1's `e.button === 2` filter on the canvas `onContextMenu`, iPad users had no way to open Canvas Settings (the only entry point was the canvas right-click menu).
+
+**Root cause #1 (alternate strokes):** iPad Safari occasionally misclassifies the first `pointerdown` of a rapid consecutive Apple Pencil tap as `pointerType: 'touch'` instead of `'pen'`. v0.27.1's palm rejection blocked such events whenever a pen had been used in the last 700 ms — exactly the situation between fast strokes — so `drawOnDown` never ran. Subsequent `pointermove` and `pointerup` events arrived correctly as `'pen'` but had nothing to attach to (`isDrawing` was still false), so the whole stroke disappeared.
+
+**Root cause #2 (Canvas Settings access):** `setShowCanvasProperties(true)` was only wired to the "Canvas Settings" item in the canvas context menu (`context-menu-builder.ts:1135`). After the v0.27.1 contextmenu filter blocked touch/pen long-press, iPad had no path to it.
+
+**Resolution:**
+- **Heuristic palm rejection:** added `isPencilSizedTouch(e)` checking `PointerEvent.width` and `height`. Apple Pencil tip reports ~1-2 px; finger ~25-40 px; palm 50+. Touch events with `width ≤ 5 && height ≤ 5` are treated as misclassified Pencil contact — they pass the rejection filter and also promote `activePenPointerId` so palm contacts in the same stroke are still blocked. Real palm contacts (large contact area) remain rejected.
+- **Pointer cancel:** added `onPointerCancel={handlePointerUp}` so iOS-initiated stroke cancellations don't leave `isDrawing: true` and `currentId` set.
+- **Menu entry:** added "Canvas Settings" to the main hamburger menu (alongside Properties Panel). Clearing selection + opening the property panel in canvas-properties mode is the same effect as the context-menu item.
+
+---
+
 ### 81. iPad fast-write with Apple Pencil pops iOS "Copy / Look Up / Translate" menu
 
 **Files modified:** `frontend/src/index.css`
