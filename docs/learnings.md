@@ -2,6 +2,43 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## High-Frequency Input + Reactive Stores: Cap Mutations at the Display Refresh (2026-05-06, hotfix)
+
+### What Went Wrong
+A "smoothness fix" for Apple Pencil removed the throttle on store writes during a stroke and called `updateElement` on every `pointermove`. Apple Pencil's ~120 Hz event rate meant 120 Solid `setStore` calls per second, each cascading through every reactive subscriber on the canvas. The iPad's JS main thread saturated and started dropping `pointerdown` events between strokes — the user could write one letter, the next would silently fail, and the third would work again. Inkbrush rendered incomplete frames that looked like the stroke was being erased to white.
+
+Desktop mouse was fine — mouse fires at ~60 Hz, so the store wasn't overwhelmed there.
+
+### The Right Pattern
+For high-frequency input feeding into a reactive store, **the store mutation rate should be capped at the display refresh rate, not the input rate**:
+
+```js
+// On every pointermove: just append to a plain JS buffer (cheap).
+buffer.push(...coalescedPoints);
+
+// Schedule at most one store flush per animation frame.
+if (!flushPending) {
+    flushPending = true;
+    requestAnimationFrame(() => {
+        flushPending = false;
+        store.update({ points: existing.concat(buffer) });
+        buffer.length = 0;
+    });
+}
+```
+
+Two important properties of this shape:
+- **No input resolution is lost.** `getCoalescedEvents()` still surfaces every Pencil sample between frames; they all go into the buffer.
+- **No extra latency.** The flush hits the *next* vsync; there's no wall-clock branch that can leave a sample waiting an extra frame for a 16 ms window to elapse.
+
+### Don't Pair RAF with a Wall-Clock Throttle
+The pre-regression code had `if (elapsed >= 16ms) flushSync(); else if (!pending) RAF(flush);`. The wall-clock branch was the worse of two worlds: it caused sample latency to depend on the timing relationship between input arrival and the last sync flush, and it didn't reduce mutation rate beyond what RAF alone gives you. RAF alone is enough.
+
+### General Rule
+Whenever you find yourself writing to a reactive store from an event handler that can fire faster than the display refresh — pointer, scroll, resize, mouse-wheel-deltas — coalesce in a plain buffer and flush from `requestAnimationFrame`. If the store has a fine-grained reconcile (Solid, MobX), the wasted cycles are still real because subscribers re-run.
+
+---
+
 ## iPad / Apple Pencil: Palm Rejection and Smoothness (2026-05-06)
 
 ### The Problem

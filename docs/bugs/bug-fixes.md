@@ -2,6 +2,20 @@
 
 ## 2026-05-06
 
+### 80. iPad / Apple Pencil: 0.27.1 dropped strokes between letters; inkbrush flickered white
+
+**Files modified:** `frontend/src/utils/tool-handlers/pen-handler.ts`
+
+**Observation (regression introduced by #79 in 0.27.1):** With fineliner on iPad + Apple Pencil, the first letter rendered fine, the next sometimes produced nothing, the third worked again — clearly a dropped `pointerdown`. Cursive (one continuous stroke) was fine. Inkbrush appeared to "erase" itself with white as the user wrote. Desktop mouse was unaffected.
+
+**Root cause:** #79 removed the 16 ms wall-clock throttle in `penOnMove` and replaced it with a synchronous `flushPenPoints()` on **every** `pointermove`. Apple Pencil fires `pointermove` at ~120 Hz on iPad; that meant 120 Solid `setStore` calls per second, each cascading through every reactive subscriber on the canvas. The JS main thread saturated, occasionally swallowing the next stroke's `pointerdown` and rendering inkbrush mid-update (which paints multiple semi-transparent passes — caught half-way it looks like a white wash). Mouse worked because mouse fires at ~60 Hz so the store wasn't overwhelmed.
+
+**Resolution:** Replaced sync flush with a RAF-coalesced flush. Coalesced events still push every Pencil sample into `penPointsBuffer` (no input resolution lost), but the buffer is flushed to the store at most once per animation frame via `requestAnimationFrame`. Mutation rate is now capped at display refresh (~60 Hz), the main thread stays responsive for pointer events, and inkbrush only sees complete points arrays per draw.
+
+The implementation is tighter than 0.27.0's original code — no wall-clock branch, just the RAF path — so Pencil samples never wait an *extra* frame; they hit the very next vsync.
+
+---
+
 ### 79. iPad / Apple Pencil: palm rest opens context UI; pen drawing feels laggy
 
 **Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/utils/pointer-state.ts`, `frontend/src/utils/tool-handlers/pen-handler.ts`, plus `handleRightClick` filter added to all 17 toolbar/tool-group components (`toolbar.tsx`, `pen-tool-group.tsx`, `shape-tool-group.tsx`, `text-tool-group.tsx`, `connector-tool-group.tsx`, `infra-tool-group.tsx`, `cloud-infra-tool-group.tsx`, `data-metrics-tool-group.tsx`, `connection-rel-tool-group.tsx`, `wireframe-tool-group.tsx`, `sketchnote-tool-group.tsx`, `status-tool-group.tsx`, `mindmap-tool-group.tsx`, `bpmn-tool-group.tsx`, `uml-tool-group.tsx`, `ds-tool-group.tsx`, `technical-tool-group.tsx`).
