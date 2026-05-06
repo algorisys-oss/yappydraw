@@ -2,6 +2,20 @@
 
 ## 2026-05-06
 
+### 83. iPad: no gesture to open per-tool defaults (right-click was the only path)
+
+**Files modified:** `frontend/src/components/toolbar.tsx` and all 16 tool-group components (`pen-tool-group.tsx`, `shape-tool-group.tsx`, `text-tool-group.tsx`, `connector-tool-group.tsx`, `infra-tool-group.tsx`, `cloud-infra-tool-group.tsx`, `data-metrics-tool-group.tsx`, `connection-rel-tool-group.tsx`, `wireframe-tool-group.tsx`, `sketchnote-tool-group.tsx`, `status-tool-group.tsx`, `mindmap-tool-group.tsx`, `bpmn-tool-group.tsx`, `uml-tool-group.tsx`, `ds-tool-group.tsx`, `technical-tool-group.tsx`).
+
+**Observation:** Right-clicking a toolbar button on desktop opens the property panel for that tool, with the panel auto-switching into "Defaults" mode — anything set there is saved to `store.toolStyles[tool]` and applied to future strokes drawn with that tool. iPad users had no equivalent gesture; the v0.27.1 `if (e.button !== 2) return` filter (added to suppress canvas palm-rest contextmenu) was inadvertently blocking iPadOS's native long-press → contextmenu mapping on toolbar buttons too.
+
+**Resolution:**
+- Removed the `e.button === 2` filter from every toolbar `handleRightClick`. iPad long-press now opens the property panel via the native contextmenu pathway. Toolbar buttons aren't a palm-rest target, so re-enabling this doesn't reintroduce the v0.27.1 canvas issue (canvas `onContextMenu` keeps its filter).
+- Added `onDblClick={handleRightClick}` to every toolbar button. Two quick taps on a tool button also opens its defaults panel — faster than long-press for users who learn the gesture.
+
+The two gestures share a handler so behavior is identical.
+
+---
+
 ### 82. iPad: alternate Apple Pencil strokes dropped when writing fast; Canvas Settings unreachable
 
 **Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/components/menu.tsx`
