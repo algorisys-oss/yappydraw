@@ -2,6 +2,18 @@
 
 ## 2026-05-06
 
+### 81. iPad fast-write with Apple Pencil pops iOS "Copy / Look Up / Translate" menu
+
+**Files modified:** `frontend/src/index.css`
+
+**Observation:** Writing quickly with Apple Pencil on iPad would intermittently surface iOS Safari's native text-selection callout (Copy / Find Selection / Look Up / Translate), interrupting the stroke and breaking the user's flow.
+
+**Root cause:** v0.27.1 set `-webkit-touch-callout: none` and `-webkit-user-select: none` **inline on the `<canvas>` element only**. The callout-suppress rules don't reach the `.canvas-drop-zone` wrapper or any other element on the page; rapid Pencil contact that briefly lands on the wrapper (or any chrome under it) is enough for iPadOS Safari to interpret it as the start of a text-selection gesture and surface the menu.
+
+**Resolution:** Moved the suppression up to `html, body` in `index.css`, where the inheritable properties (`-webkit-touch-callout`, `-webkit-user-select`, `user-select`) cascade to every descendant. Added explicit `input, textarea, [contenteditable]` overrides so editable surfaces keep working as text fields. Also added `-webkit-tap-highlight-color: transparent` (kills iOS's grey tap flash) and `overscroll-behavior: none` (kills the rubber-band that can also be misread as a gesture). `touch-action` is intentionally left default so scrollable panels still scroll on touch — only the canvas itself opts into `touch-action: none`.
+
+---
+
 ### 80. iPad / Apple Pencil: 0.27.1 dropped strokes between letters; inkbrush flickered white
 
 **Files modified:** `frontend/src/utils/tool-handlers/pen-handler.ts`
