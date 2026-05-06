@@ -2,6 +2,68 @@
 
 ## 2026-05-06
 
+### 92. iPad Apple Pencil strict alternate-empty-stroke pattern — touchend self-heal
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Observation:** User report after v0.27.13: writing 1-2-3-4-5 with Apple Pencil produced **only odd strokes** (1, 3, 5). Strict alternation is the diagnostic — it means stroke 2's `touchstart` was reaching the handler but bailing on the `pState.isDrawing` early-return.
+
+**Root cause:** v0.27.11 added a `findTouchById(e, activeTouchIdentifier)` gate to `handleTouchEnd` for palm safety. On iPad, `touchend` events sometimes don't carry the tracked identifier in `changedTouches` — and when that happens, the gate silently dropped the legitimate end. `pState.isDrawing` and `touchDrivingPenStroke` stayed stuck. Stroke 2 then saw the stuck state and bailed. After its silent failure the state reset, stroke 3 started clean, stroke 4 hit the same trap, etc.
+
+**Resolution:** Two fixes.
+1. `handleTouchEnd` now finalizes unconditionally when `touchDrivingPenStroke` is true. iPadOS's system-level palm rejection filters non-pen touches when an Apple Pencil is paired, so the gate was over-defensive.
+2. `handleTouchStart` self-heals any stuck state at the top via a `finalizeTouchStroke()` helper. A stuck flag from any cause now resolves on the next touch instead of blocking every subsequent stroke.
+
+---
+
+### 91. iPad Apple Pencil stroke latency — sync flush + sync draw in touchmove
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Observation:** Even after v0.27.12 reduced the reactive-cascade cost, user reported persistent visible lag — same on Chrome on iPad (which uses WebKit on iOS, so it's engine-wide). The reference demo at https://github.com/shuding/apple-pencil-safari-api-test runs perfectly because it draws synchronously inside `touchmove`.
+
+**Root cause:** Our `handleTouchMove` was scheduling `flushPenPoints` and `draw` via `requestAnimationFrame`, adding 1-2 frames of delay between pen tip and visible stroke.
+
+**Resolution:** Switched `handleTouchMove` to call `flushPenPoints()` and `draw()` synchronously, matching the demo's pattern. With v0.27.12's O(1) reactive cascade, sync flush is sub-ms and sync draw fits inside a frame at typical doc sizes. The compositor picks up the canvas at next vsync — same latency profile as the demo.
+
+---
+
+### 90. iPad Apple Pencil stroke latency — O(n × 80) per-element property iteration in main redraw effect
+
+**Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/store/app-store.ts`
+
+**Observation:** User reported persistent stroke lag with Apple Pencil on **both Safari and Chrome on iPad**. Both use WebKit on iOS, so the bottleneck is engine-wide.
+
+**Root cause:** The canvas's main redraw effect was iterating every element and reading 80+ properties on each one (`e.x; e.y; ... e.bpmnEventType; ... e.orbitDirection;`) to subscribe to all possible per-property change triggers. Solid stores its proxy traversal cost per access. At Apple Pencil's ~120 Hz event rate every `flushPenPoints` triggered the effect; with even 50 elements that's 4000 proxy reads per flush, tens of thousands per second. JS thread saturation, visible stroke lag.
+
+**Resolution:** Replaced the per-element forEach with a single dependency on `store.dirtyRevision`. `updateElement` (and `addElement` / `deleteElements`) bump it on every mutation. The effect fires the same way as before but at O(1) cost instead of O(elements × properties). The 80-property reads were a maintenance liability anyway — every time someone added a property they had to remember to add a tracking line here.
+
+---
+
+### 89. iPad palm + pen multi-touch dropped strokes — pick stylus from changedTouches
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Observation:** v0.27.9's TouchEvent path didn't fully fix the alternate-empty-stroke pattern when the user wrote with Apple Pencil while resting their palm on the canvas.
+
+**Root cause:** `handleTouchStart` bailed early on `e.touches.length !== 1`, which is true whenever palm + pen are both on the screen. The TouchEvent path then deferred to PointerEvents, which is the broken path on iPad.
+
+**Resolution:** Pick the `touchType: 'stylus'` Touch from `changedTouches` (Apple Pencil reports `'stylus'`, finger reports `'direct'`), track it by `identifier` for the rest of the stroke, and ignore moves/ends for any other touch (palm shifting, palm lift). Also call `requestAnimationFrame(draw)` per `touchmove` to match the pointer-path's draw cadence.
+
+---
+
+### 88. Apple Pencil hover triggered drawing
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Observation:** After v0.27.9, Apple Pencil 2 / Pro made marks on the canvas just from hovering, before actually touching.
+
+**Root cause:** Apple Pencil 2 / Pro fire `pointermove` events with `pointerType: 'pen'` and `pressure: 0` while hovering near the screen. v0.27.8's pointermove recovery branch synthesized a `drawOnDown` from any pen pointermove without an active stroke — when the `pressure > 0` check was loosened in a follow-up iteration, hovers started triggering strokes.
+
+**Resolution:** Removed the pointermove recovery branch entirely. v0.27.9's TouchEvent path is the load-bearing fix for missed-pointerdown on Apple Pencil; the pointermove synthesizer was a redundant safety net that became hover-active.
+
+---
+
 ### 87. iPad Apple Pencil alternate-stroke loss — TRUE fix: switch pen tools to TouchEvents
 
 **Files modified:** `frontend/src/components/canvas.tsx`

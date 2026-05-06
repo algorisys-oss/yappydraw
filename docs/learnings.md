@@ -2,6 +2,52 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## iPad / Apple Pencil Drawing on the Web: The Whole Saga (2026-05-06, v0.27.1 → v0.27.14)
+
+Fourteen iterations to get pen-tool drawing right on iPad with Apple Pencil. Worth recording in one place because each mistake teaches something different about web events on iOS.
+
+### Final architecture (what works)
+
+For pen-drawing tools (fineliner / inkbrush / marker / ink) on iPad:
+
+1. **TouchEvents drive the stroke**, not PointerEvents. `touchstart` / `touchmove` / `touchend` listeners attached on the canvas with `passive: false`. Apple's Pencil Safari API surfaces all pen data (`force`, `touchType: 'stylus'`, `altitudeAngle`, `azimuthAngle`) through TouchEvents — they're the first-class API. iPad Safari's PointerEvent delivery has quirks for Apple Pencil that TouchEvents don't have.
+2. **Sync flush + sync draw** inside `touchmove`. No RAF chain. The compositor takes the canvas state at next vsync — same latency profile as a plain `<canvas>` demo.
+3. **Pick the stylus** from `changedTouches` by `touchType === 'stylus'`. Track the identifier across the stroke so palm moves and palm lifts don't interfere.
+4. **Self-heal on touchstart**. If a previous stroke is somehow stuck (a touchend that didn't carry our identifier, a thrown handler, anything), force-finalize before starting the new stroke. Don't trust state to be clean.
+5. **PointerEvents continue to handle everything else** — selection, pan, shapes, text — and desktop mouse. Two event families coexist via a `touchDrivingPenStroke` flag that lets pointer handlers skip when touch is in flight.
+6. **Coarse reactive cascade**. The canvas redraw effect tracks one signal (`store.dirtyRevision`) bumped by `updateElement` etc., not 80+ properties × N elements. O(1) instead of O(n × props) per mutation.
+7. **`-webkit-touch-callout: none` and `-webkit-user-select: none` on `html, body`** to suppress iOS's native text-selection callout that fast Pencil writes can trigger.
+8. **Suppress canvas contextmenu on touch/pen long-press** (`e.button === 2` filter) so palm rest doesn't pop the canvas context menu.
+
+### Things I tried that didn't work, and why
+
+| Attempt                                                                 | Why it failed                                                                                                                                                       |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time-window palm rejection (700 ms)                                     | Blocked legitimate Apple Pencil pointerdowns iPad Safari occasionally ships as misclassified `touch` events.                                                          |
+| Width-heuristic palm rejection (`width ≤ 5`)                            | Pencil events sometimes arrive with `width: 0` or no width info — heuristic missed them. The whole palm-rejection-via-pointertype layer turned out to be unnecessary because iPadOS's system-level palm rejection handles it when a Pencil is paired. |
+| Replacing `JSON.parse(JSON.stringify(...))` history snapshot with shallow copy | Real performance win, but the alternate-stroke bug had multiple causes — fixing one didn't fix the symptom.                                                  |
+| `try/catch` around `setPointerCapture`                                  | Real safety improvement (it can throw `InvalidStateError` on rapid lift+contact), but again only one piece.                                                          |
+| Synthesizing `drawOnDown` from a pointermove with no active stroke      | Worked for the case where pointerdown was missed but pointermove still fired. Then started misfiring on Apple Pencil hover (`pressure: 0` events) — removed.        |
+| `touch-action: none` on `html, body`                                    | Broke scrolling inside property panels and other scrollable UI. Keep it on the canvas only.                                                                          |
+| Bailing out on `e.touches.length !== 1` in touchstart                   | Bailed when palm + pen were both on the screen — the exact case we needed to handle. Pick the stylus from the multi-touch list instead.                              |
+| `findTouchById` gate on touchend                                        | iPad sometimes fires `touchend` whose `changedTouches` doesn't carry the tracked identifier. The gate silently dropped legitimate ends, leaving state stuck.         |
+
+### Lessons
+
+**TouchEvents > PointerEvents for Apple Pencil on iPad.** PointerEvents are the modern unified API and the right choice on desktop, but Apple's pen support is delivered through TouchEvents and they're more reliable for pen-specific interactions. The reference demo at https://github.com/shuding/apple-pencil-safari-api-test makes this obvious — it works perfectly on the same iPad where our PointerEvent path was failing.
+
+**Don't over-defend.** Several of the bugs were caused by over-engineered defensive checks (palm rejection windows, identifier-matching gates, contact-area heuristics) that blocked legitimate input. iPadOS already does system-level palm rejection when a Pencil is paired. Trust it; only filter when you have evidence palm input is reaching you.
+
+**Reactive stores need coarse change signals for high-frequency input.** Solid's per-property tracking is great for normal app state but expensive when an input source updates a property at 120 Hz. A single `dirtyRevision` counter that all mutations bump gives you the same redraw triggering at O(1) instead of O(n × props) per mutation.
+
+**Sync over RAF for low-latency drawing.** The reference demo's secret is that it calls `drawOnCanvas` synchronously inside `touchmove`. RAF chains are great for batching, but each layer of `requestAnimationFrame` adds a frame of latency. For a pen tool where the user expects ink to appear under the tip, sync draw inside the event handler is the right pattern — provided the work fits inside a frame.
+
+**Strict alternation is a state-stuck signature.** When 1, 3, 5 work and 2, 4 don't, it's not flaky input — it's a flag that gets set on every odd stroke and isn't reset before the next one. Look for the gate that's blocking the second touchstart, and add a self-heal so a stuck flag from any cause resolves itself instead of cascading.
+
+**Hover events exist now.** Apple Pencil 2 / Pro fire `pointermove` with `pointerType: 'pen'` and `pressure: 0` when hovering near the screen. Anything that synthesizes drawing from "any pen pointermove" needs a `pressure > 0` guard or it will paint on hover.
+
+---
+
 ## High-Frequency Input + Reactive Stores: Cap Mutations at the Display Refresh (2026-05-06, hotfix)
 
 ### What Went Wrong
