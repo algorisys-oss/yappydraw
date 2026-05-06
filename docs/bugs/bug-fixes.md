@@ -2,6 +2,29 @@
 
 ## 2026-05-06
 
+### 85. iPad alternate-stroke loss — defensive triple (capture throw, palm window, RAF flag)
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Observation:** Even after v0.27.6's history-snapshot fix, fast non-cursive writing on iPad with Apple Pencil still showed every-other-stroke going empty. Cursive (one continuous stroke) remained fine. Mouse on desktop fine.
+
+**Root cause(s) — three independent failures, each enough to drop a stroke:**
+
+1. **`setPointerCapture` throwing `InvalidStateError`.** When iPad hasn't fully released the previous pointer by the time the next `pointerdown` fires very quickly, calling `setPointerCapture(newPointerId)` can throw. An uncaught throw inside an event handler aborts the rest of the handler, so `drawOnDown` never ran and the stroke was silently lost.
+
+2. **Palm-rejection 700 ms grace window.** v0.27.1 rejected any `pointerType: 'touch'` event for 700 ms after a pen contact. iPad Safari occasionally re-classifies an Apple Pencil tap as `touch` with `width: 0` (no contact-area data) — v0.27.4's width heuristic only caught events with explicit small width, not the no-width case. The window was filtering legitimate Pencil downs between rapid strokes.
+
+3. **`penUpdatePending` RAF flag stuck.** If the previous stroke's scheduled `requestAnimationFrame` hadn't fired by the time the next stroke started, the flag remained `true` and the new stroke's first pointermoves skipped scheduling their own flush. Doesn't lose data outright (the stale RAF eventually flushes to the current stroke), but combined with the other two failures this could mask which one was actually firing.
+
+**Resolution:**
+1. Wrapped `setPointerCapture` and `releasePointerCapture` in try/catch. Capture failure no longer aborts the handler — `drawOnDown` always gets to run.
+2. Dropped the 700 ms time window. Touch events are now only blocked while a pen is **currently** in contact (`activePenPointerId !== null`). Relies on iPadOS's system-level palm rejection (which is excellent for paired Apple Pencils) as the primary defense; this JS check is now just a safety net for during-stroke palm interference.
+3. Reset `pState.penUpdatePending = false` and `pState.penPointsBuffer = []` on every `pointerdown` so each stroke starts with a clean RAF state.
+
+The v0.27.4 `isPencilSizedTouch` heuristic and v0.27.6 structural-share history snapshot remain in place — both are correct fixes for separate problems. The "alternate empty strokes" bug was a stack of four independent issues, with each release peeling off one layer.
+
+---
+
 ### 84. iPad/Apple Pencil alternate-stroke loss — REAL root cause: pushToHistory deep clone
 
 **Files modified:** `frontend/src/store/app-store.ts`
