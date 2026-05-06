@@ -2,6 +2,25 @@
 
 ## 2026-05-06
 
+### 87. iPad Apple Pencil alternate-stroke loss — TRUE fix: switch pen tools to TouchEvents
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Critical user reference:** https://github.com/shuding/apple-pencil-safari-api-test works perfectly on iPad with Apple Pencil. That demo uses **TouchEvents** (`touchstart`/`touchmove`/`touchend`), not PointerEvents.
+
+**Root cause:** iPad Safari's PointerEvent delivery for Apple Pencil drops alternate events on rapid lift+recontact. The OS swallows the next `pointerdown` while it checks for system gestures (Apple Pencil double-tap shortcut, etc.). No JavaScript palm-rejection logic, snapshot optimization, capture try/catch, or pointermove fallback can rescue the stroke if the events never reach the page. **TouchEvents are unaffected** — Apple's Pencil Safari API is designed around TouchEvents and surfaces all pen-specific data (`force`, `touchType: 'stylus'`, `altitudeAngle`, `azimuthAngle`) through them.
+
+**Resolution:** Added native TouchEvent listeners on the canvas (registered with `passive: false` so `preventDefault()` works). For pen-drawing tools (fineliner, inkbrush, marker, ink), TouchEvents drive the entire stroke:
+- `touchstart` → preventDefault, mark `touchDrivingPenStroke = true`, call `drawOnDown` with the touch's coordinates.
+- `touchmove` → push to `penPointsBuffer`, schedule RAF flush.
+- `touchend` / `touchcancel` → flush buffer, `drawOnUp`, clear flag.
+
+The `touchDrivingPenStroke` flag tells the existing PointerEvent handlers to skip cleanly. iOS fires both PointerEvents and TouchEvents for the same physical contact; without the flag, the same stroke would be processed twice. For non-drawing tools (selection, pan, shapes, etc.) and for desktop mouse, PointerEvents continue to drive everything — no behavioral change.
+
+The chain of prior partial fixes (v0.27.4, v0.27.6, v0.27.7, v0.27.8) each addressed a real but secondary issue and are carried over. None of them could fully solve the symptom because the underlying PointerEvent suppression was at the OS level, beyond JS's reach. The TouchEvent path bypasses it entirely.
+
+---
+
 ### 86. iPad Apple Pencil alternate-stroke loss — REAL cause: iPadOS double-tap gesture suppression
 
 **Files modified:** `frontend/src/components/canvas.tsx`
