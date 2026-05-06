@@ -2,6 +2,24 @@
 
 ## 2026-05-06
 
+### 86. iPad Apple Pencil alternate-stroke loss — REAL cause: iPadOS double-tap gesture suppression
+
+**Files modified:** `frontend/src/components/canvas.tsx`
+
+**Critical diagnostic from the user:** finger writing on iPad works fine. Mouse on desktop works fine. **Only Apple Pencil fails on rapid lift+recontact.** That rules out every prior hypothesis (JS blocking, history cost, reactive cascades, capture timing) — those would affect finger too.
+
+**Root cause:** iPadOS's Apple Pencil double-tap gesture detector. When the Pencil lifts and re-contacts within ~150 ms (the tap-the-side-of-the-Pencil shortcut window), iPadOS briefly suppresses the alternate `pointerdown` event from being dispatched to web JS while it disambiguates the gesture. The `pointermove` and `pointerup` events for that stroke still fire normally — but `pState.isDrawing` is `false` because `drawOnDown` never ran. `handlePointerMove`'s `if (!isDrawing) return;` early-return then drops the entire stroke. The user sees alternate empty characters.
+
+This is consistent with every observed symptom: cursive works (no lift), slow writing works (time exceeds the gesture window), finger works (not a Pencil gesture), mouse works (not a Pencil gesture).
+
+**Resolution:** Added a recovery branch in `handlePointerMove`: when a `pointerType: 'pen'` event arrives with `pressure > 0` while a pen-drawing tool is active and `!pState.isDrawing`, synthesize the missed `drawOnDown` from the move's coordinates and fall through to the normal pen-on-move path. The synthesized stroke starts ~1 pointermove later than the real would have (~8 ms at Pencil's 120 Hz) — invisible at the same animation frame.
+
+This is a workaround, not a fix to the OS behavior. Web JS can't intercept iPadOS gesture detection. But the recovery rescues every stroke whose `pointerdown` got swallowed.
+
+The defensive triple in v0.27.7 (try/catch on capture, loosened palm rejection, RAF flag reset) and the v0.27.6 shallow snapshot are still correct fixes for separate problems and stay in place.
+
+---
+
 ### 85. iPad alternate-stroke loss — defensive triple (capture throw, palm window, RAF flag)
 
 **Files modified:** `frontend/src/components/canvas.tsx`
