@@ -1,5 +1,21 @@
 # Bug Fixes Log
 
+## 2026-05-07
+
+### 93. Ink Brush — earlier strokes appeared lightened/erased where a new stroke crossed them
+
+**Files modified:** `frontend/src/shapes/renderers/freehand-renderer.ts`
+
+**Observation:** On iPad the user reported that drawing a new ink brush stroke that crossed an existing ink brush stroke made the **older** stroke look partially erased / lighter at the overlap region. Fineliner had no such artifact.
+
+**Root cause:** `renderInkbrush` built a single closed polygon — left edge (forward) → end-cap arc → right edge (reversed) → start-cap arc — and filled it once. The edges go through perpendicular blending (`blend = 0.6`) and two passes of `smoothEdge`, and the path itself uses `quadraticCurveTo`. On curvy or back-tracking strokes the resulting polygon was self-intersecting. Under the canvas default `nonzero` fill rule, regions with even winding count don't fill, leaving small holes inside the new stroke. Where a hole sat over an earlier stroke, the gap revealed the canvas behind, and the user read that as the earlier stroke being "lightened/erased" at the overlap. Fineliner uses `stroke()` with rounded caps so it is immune to this class of artifact.
+
+**Resolution:** Replaced the single-polygon-and-fill with per-segment trapezoids + per-point joint circles. Variable width and velocity-based taper are preserved unchanged. Joint circles also serve as round start/end caps.
+
+**First pass had a winding bug — fixed in second pass:** initial implementation batched all trapezoids and circles into ONE path with a single `fill()`, expecting nonzero to sum windings. It did not work: trapezoids ordered `A-left → B-left → B-right → A-right` are visually CCW on screen, while `arc(x, y, r, 0, 2π)` with the canvas-default `counterclockwise=false` is visually CW. Under nonzero, opposite windings *cancel* where they overlap. The result was a beaded chain — every joint circle cancelled the trapezoid stretch beneath it, leaving the stroke as discrete pearls separated by gaps. Switched to one `beginPath() + fill()` per trapezoid and per circle; independent fills compose via `source-over` regardless of winding, and the per-stroke fill cost is bounded (a typical stroke has tens-to-low-hundreds of small convex fills).
+
+---
+
 ## 2026-05-06
 
 ### 92. iPad Apple Pencil strict alternate-empty-stroke pattern — touchend self-heal

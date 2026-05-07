@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Variable-Width Stroke Rendering: Single Polygon vs Per-Segment Quads (2026-05-07)
+
+The ink brush built one closed polygon per stroke — left edge forward, right edge reversed, arcs at the caps — and filled it in one shot. With smoothed edges and `quadraticCurveTo` on both sides, that polygon could self-intersect on curvy or back-tracking strokes. The canvas default `nonzero` fill rule treats self-intersection regions with even winding count as "outside" — they don't fill. Result: small holes inside the new stroke at the crossing region. Where a hole landed over an earlier stroke, the canvas background bled through and the earlier stroke read as "erased / lightened" at the overlap.
+
+Fineliner uses `stroke()` with `lineCap: 'round'` and is immune. Strokes are inherently a swept tube — there's no concept of "inside" to leave unfilled.
+
+**Fix that worked: per-segment trapezoids + per-point joint circles, batched into one path with one fill.**
+- Each trapezoid uses its own per-segment perpendicular (no cross-segment blending), so the four corners are always convex.
+- Joint circles at every point are start/end caps and also fill the wedge gap whenever two adjacent trapezoids use different perpendiculars (i.e. at every turn).
+- All subpaths wound the same way (CW). Under `nonzero`, multiple overlapping CW subpaths *sum* windings — every covered pixel stays opaque no matter how many strokes overlap it. No holes possible.
+- Single `beginPath()` + many subpaths + single `fill()` keeps the per-frame fill count at 1 per stroke (not 1 per segment).
+
+**Generalizable rule:** for variable-width swept paths on canvas 2D, prefer compositing convex subpaths via `fill()` over building one big closed polygon. The single-polygon approach is fragile in two ways — self-intersection holes from curvy strokes, and `arc()` cap directionality bugs when start/end angles are nearly equal — and both are eliminated by the per-segment + joint-circle approach.
+
+**Sub-learning (v0.27.16 first pass): don't batch mixed primitives into one nonzero fill if their windings differ.** I tried to be clever: build all trapezoids and all joint circles as subpaths in a single `beginPath()`, then one `fill()`. It rendered as a beaded chain — discrete pearls with gaps between. Reason: the trapezoid corner ordering I used (`A-left → B-left → B-right → A-right`) is visually CCW on screen, but `arc(x, y, r, 0, 2π, false)` is visually CW (canvas default). Under nonzero, opposite-winding subpaths *cancel* where they overlap — so each joint circle erased the trapezoid stretch beneath it. The fix is either (a) match windings by passing `counterclockwise=true` to the arc, or (b) just use independent `beginPath() + fill()` per primitive and let `source-over` compose them. Option (b) is the more robust default — winding analysis is easy to get wrong, and the per-fill overhead is small for typical stroke sizes. Option (a) is a single-character change but only works as long as nothing else in the path adds a subpath with yet another winding.
+
 ## iPad / Apple Pencil Drawing on the Web: The Whole Saga (2026-05-06, v0.27.1 → v0.27.14)
 
 Fourteen iterations to get pen-tool drawing right on iPad with Apple Pencil. Worth recording in one place because each mistake teaches something different about web events on iOS.
