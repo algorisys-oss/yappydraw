@@ -59,6 +59,24 @@ Use a consistent visual vocabulary. Do not randomly change shape meaning between
 | Thick arrow | Main journey | user request, process pipeline, deployment flow |
 | Colored tag | Quick label | local, global, private, router, port, status |
 | Blue/grey floor plane | Spatial base | gives physical concept-map feeling |
+| **Spine-labeled object cube** | A named object with structured fields | class instance, lead, employee, person, customer, caretaker, adapter |
+| **Stacked sub-cubes inside a parent** | A list/collection owned by a parent | array property, child items, modification history |
+| **Layered cabinet** | Multi-floor runtime/process map | JS engine (engine/global/heap/stack), C process map (code/data/heap/stack) |
+| **Side cloud tag on a layer** | Names a layer or region from outside | "Heap", "Stack", "Global Area", "RAM", "JavaScript Engine" |
+| **Torn / wavy banner** | Title or emphasis label | slide title ("Memento", "Adapter", "Functional Programming"), warning callouts |
+| **Torn-paper class card** | Class declaration / module | `class ContactApp`, `class AddressBook`, library files |
+| **Code panel (red border)** | Imperative / problematic / "before" code | nested loops, switch ladders, mutation |
+| **Code panel (green border)** | Functional / good / "after" code | reduce/map, declarative pipeline, refactor target |
+| **Inline red numbered circle** | Step marker placed *on* the artifact | step ① on the dictionary, step ② next to the function note |
+| **Open-circle arrow origin** | Implements / binds-to / uses-interface | adapter → interface, class → contract |
+| **Red X over an arrow** | Blocked / cannot happen / type mismatch | "Object does not implement method" |
+| **Annotation bracket** with byte/size label | Concrete dimension of an object in memory | `← 4 →` under an int cube, `← 8 →` under a long cube |
+| **Rule capsule** | Side note stating a constraint/invariant | "short ≤ int ≤ long", "Float is IEEE 754" |
+| **Person figure** (stick or silhouette) | A role / actor invoking the system | Client Code, Caller, User, Notifier |
+| **Disk cylinder + DISK cloud** | Persistent storage | database, file on disk, executable on disk |
+| **Stack-frame strip** | A sequence of stack frames laid out left→right | function call frames with locals/params/return |
+| **Mini-cube with literal text** | A concrete value living in a slot | `5`, `7`, `"Brendan"`, `"approved"` |
+| **Branding chip** at corner | Channel / author attribution | `t.me/svworkshops`, "© Author 2026" |
 
 ---
 
@@ -87,6 +105,21 @@ Example:
 - Tool execution = red/pink
 - Goal monitor = yellow/green
 - Runtime/orchestration = purple
+
+### Spine-color semantics (for spine-labeled object cubes)
+
+When an object is rendered with a vertical colored "spine" on its left face, the spine color carries the same role meaning, but applied to *that specific role of the object*:
+
+| Spine | Meaning |
+|---|---|
+| Green spine | The object whose state we are reading / the "good" / current actor (Object, Person, Employee) |
+| Red / pink spine | The object whose private state is unsafe / immutable / "do not touch" (`private data`, prototype, Caretaker in Memento) |
+| Blue spine | A neutral system / runtime object (eich, Function, Object root, Web Server) |
+| Orange spine | A cross-cutting / adapting / interface-bridging object (Adapter, AddressBook, Object C) |
+| Yellow spine | A factory / creator / route handler |
+| Pink spine | A coordinator role (Caretaker, Mediator) |
+
+This pattern lets the reader decode the role of an object **before** reading its name — the color carries half the meaning.
 
 ---
 
@@ -965,7 +998,326 @@ External:
 
 ---
 
-## 24. Final Principle
+---
+
+## 24. Spine-Labeled Object Cube (the signature shape)
+
+This is the most distinctive shape in this style. Use it whenever a diagram needs to show **a named object that owns structured data**.
+
+### Anatomy
+
+```text
++--+----------------+
+|  |  Key  | Value  |
+|S |  ___proto___   |   <- top row (often shown red, indicates inheritance)
+|p +-------+--------+
+|i |  id   |   1    |
+|n +-------+--------+
+|e |  name | "Eich" |
+|  +-------+--------+
++--+----------------+
+```
+
+- **Spine (left band)**: vertically rotated text giving the object's *role/name* (`Object`, `Person`, `Employee`, `Caretaker`, `Adapter`, `Caller`).
+- **Body**: a 2-column key/value table on the front face.
+- **Top row** is often `__proto__` (red) for prototype-bearing objects, or the most important field.
+- **Cells point outward** to small cubes (literal values) or other spine cubes (references) via thin black/dotted arrows.
+
+### Use it for
+
+- Class instances in OOP diagrams (Customer, Employee, Lead).
+- The "object under discussion" in a design pattern diagram.
+- An entity record in CRM/ERP/payroll diagrams.
+- A JS object on the heap (with `__proto__` row).
+
+### Spine color → role
+
+See the spine-color table in §3. Pick the spine color first based on the object's role; pick the body fill to match (light tint of the spine color).
+
+### Companion shapes
+
+- **Cell-to-value arrow**: a short black arrow from a cell to a small cube containing the literal (`5`, `"Brendan"`).
+- **Cell-to-function arrow**: a short black arrow from a cell to a folded-paper note containing a function body.
+- **Cell-to-other-object arrow**: a thin black solid arrow ending at another spine cube.
+- **`__proto__` arrow**: a curved red dotted arrow from the `__proto__` row up to the prototype object.
+
+### Avoid
+
+- More than 6–8 rows per object. Beyond that, summarize with `...` or split into a separate cube.
+- Mixing spine color with random body colors — keep the body a tint of the spine.
+
+---
+
+## 25. Layered Runtime Cabinet
+
+A multi-floor 3D box used to show a process or runtime memory model.
+
+### Anatomy
+
+```text
++========================================+   <- engine/header band (red/pink)
+|  Memory Mgmt | Interpreter | JIT | GC  |
++========================================+
+|  Global Area / Globals                 |   <- light blue band
++----------------------------------------+
+|  Heap                                  |   <- white/large central band
+|    [object cubes...] [dictionaries]    |
++----------------------------------------+
+|  Stack                                  |   <- light green band
+|    [stackframe] [stackframe] ...        |
++========================================+
+              floor plane
+```
+
+### Side cloud tags
+
+Each band gets a small cloud on the **right edge** naming the band:
+- `JavaScript Engine` (red cloud) on the engine band
+- `Global Area` (blue cloud)
+- `Heap` (white cloud)
+- `Stack` (green cloud)
+- `RAM` (orange cloud) for hardware-level diagrams
+
+### Use it for
+
+- JavaScript engine internals (Memory Mgmt / Interpreter / JIT / GC across the top, Global Area / Heap / Stack as floors).
+- C/C++ process map (CODE / DATA / BSS / HEAP / STACK as floors).
+- Operating-system process layout.
+- Container-runtime / VM internals.
+
+### Sit it on the floor plane
+
+The cabinet should rest on the light-blue floor plane (§16). The floor extends ~10–20% past the cabinet on every side to give the perspective.
+
+---
+
+## 26. Code Panels & Comparison Pairs
+
+Use side-by-side code panels to compare two approaches.
+
+### Convention
+
+| Panel role | Border | Fill | Side label |
+|---|---|---|---|
+| Imperative / "before" / wrong | red `#C95757` | white or `#FFF8F8` | small red cloud `Imperative` |
+| Functional / "after" / right | green `#6BA368` | white or `#F8FFF6` | small green cloud `HoF` / `Pure` |
+| Neutral example | grey `#9AA3AD` | white | none |
+
+### Inside a code panel
+
+- Use a monospace font (size 14–18 for diagrams, larger if it's a hero panel).
+- Apply syntax coloring even in the diagram: keywords blue/purple, strings red/green, numbers blue, comments grey.
+- Keep snippets to ~10 lines max — these are concept teasers, not full programs.
+- Place the small cloud label outside the panel, near a corner, with a leader line if needed.
+
+### Use it for
+
+- Refactor demos (loop → reduce, callback → async/await).
+- Pattern explanations ("without Adapter" vs "with Adapter").
+- Showing the user-facing API alongside the internal model.
+
+---
+
+## 27. Inline Step Markers (Red Numbered Circles)
+
+Small **red filled circles with white numbers** placed *directly on* the artifact being introduced — not at the side of the diagram.
+
+### Difference from regular numbered badges
+
+- Regular `numberedBadge` (§14): a step in the *journey* — placed near arrows and standalone blocks.
+- Inline red marker: a step in the *narrative* — placed on the cube/note/table whose creation or use this step describes.
+
+### Use them when
+
+You are walking the reader through a sequence of object creation, function execution, or memory mutations on a *single* diagram. Drop ① on the dictionary, ② on the function declaration, ③ on the prototype object, etc.
+
+### Visual spec
+
+| Property | Value |
+|---|---|
+| Fill | `#E74C3C` to `#C0392B` |
+| Border | none or 1px white |
+| Number color | white |
+| Size | 18–24px diameter |
+| Placement | overlap the top-left corner of the artifact |
+
+---
+
+## 28. Annotation Patterns
+
+These annotations are part of the style's vocabulary and should be reused verbatim:
+
+### Bracket with size/length
+
+Used to indicate a *concrete dimension* of a memory artifact:
+
+```text
++---------------+
+|   long int    |
++---------------+
+|◄───── 8 ─────►|
+```
+
+Place the bracket **below** the cube. The number sits inside a small yellow chip. Use this for byte sizes, capacities, batch sizes.
+
+### Rule capsule
+
+A small rounded rectangle with a one-line invariant. Always pastel-filled, dark-bordered, dark text.
+
+```text
++---------------------------+
+| short ≤ int ≤ long        |
++---------------------------+
+```
+
+Used for type rules, ordering invariants, mathematical constraints.
+
+### Red X over an arrow
+
+A red `✕` (or two crossed strokes) drawn on top of an arrow's midpoint to mean "this call cannot happen / is forbidden". Pair it with a small red cloud explaining *why*.
+
+### Open-circle arrow origin
+
+A small unfilled circle at the **start** of an arrow (instead of just a tail) to mean "implements" or "binds to" — borrowed from UML interface notation. Use this when an arrow represents a contract, not a runtime call.
+
+---
+
+## 29. Person Figures (Roles)
+
+Stick-figure or silhouette characters represent a *human or external actor* invoking the system.
+
+### Conventions
+
+- Color the figure to match its role: blue for normal user/client code, green for safe/internal actor, orange for an integrating actor, red for an attacker / rogue thread.
+- Place the figure **outside** the system container, with a single arrow into the entry point.
+- Pair with a small label chip (`Client Code`, `Caller`, `User`, `Notifier`, `Rogue One`).
+
+### Avoid
+
+- More than 2–3 figures in a single diagram — they compete for attention.
+- Using them inside the system box; the convention is *external role*.
+
+---
+
+## 30. Multi-Frame Comparison Layout
+
+When the topic has progressively-more-complex variants, lay them out as **N mini-diagrams sitting on one shared floor plane**.
+
+### Example: multitasking → multi-threading → multi-processing
+
+```text
++-----------+  +-----------+  +-----------+  +-----------+
+| Single    |  | Multi-    |  | Multi-    |  | Multi-    |
+| Tasking   |  | Tasking   |  | Threading |  | Processing|
+| [diag 1]  |  | [diag 2]  |  | [diag 3]  |  | [diag 4]  |
++-----------+  +-----------+  +-----------+  +-----------+
+====== shared light-blue floor plane ======
+```
+
+### Rules
+
+- Each mini-diagram uses the same vocabulary (same shape for "process", same color for "code").
+- Mini-diagrams differ only in the *complexity* being introduced — readers learn by diffing.
+- Caption each mini-diagram with a small chip below it.
+- Keep all mini-diagrams the same size; alignment matters more than detail.
+
+Use this for: concurrency models, scaling stages (monolith → modular → microservices → serverless), evolution timelines, progressive disclosure.
+
+---
+
+## 31. Branding & Attribution
+
+Every finished diagram should carry author / source attribution. This is part of the style.
+
+### Placement
+
+| Element | Where |
+|---|---|
+| Title banner (wavy green/blue) | top center |
+| Author / channel chip (`t.me/svworkshops`) | bottom-left, small text |
+| Copyright footer (`Digital Concept Visual, © Author 2026`) | bottom center, light grey |
+| Brand logo (e.g., language logo) | top-right corner if topic is language-specific |
+
+### Avoid
+
+- Heavy watermarks across the canvas.
+- Multiple competing logos.
+
+---
+
+## 32. Title Banner Variants
+
+The title banner is **always wavy/torn-edged**, never a plain rectangle.
+
+| Variant | Use |
+|---|---|
+| Green wavy capsule | Default / positive / "this works" topics (most diagrams) |
+| Red wavy capsule | Warning / cautionary / "what is X (and why it's hard)" topics |
+| Blue wavy capsule | System / runtime / engine topics |
+
+The banner sits **above** the main system container, slightly overlapping it visually (or with a small gap). Title text is dark and sized large (40–48px).
+
+---
+
+## 33. Reusable Subject Patterns (additional)
+
+### JavaScript Runtime Internals
+
+- Container: `JavaScript Engine` (layered cabinet)
+- Engine band: Memory Mgmt | Interpreter | JIT Compiler | Garbage Collector
+- Global Area: a few key/value cubes (`g`, `window`)
+- Heap: spine-labeled object cubes with `__proto__` rows, dotted prototype chains
+- Stack: stack-frame strip with `local`, `arguments` slots
+- External clouds: `Heap`, `Stack`, `Global Area`, `RAM`
+
+### Design Pattern (single pattern)
+
+- Wavy banner: pattern name (Memento / Adapter / Factory / Prototype)
+- Floor plane
+- One spine-labeled object per role (Object/green, Caretaker/pink, Adapter/orange)
+- Small clouds for the *intent* of each move ("Ask object to package data", "How to save & restore data?")
+- Dashed arrows for indirect/conceptual links; solid for direct calls
+- Side rule capsule with the pattern's *consequence*
+
+### C/C++ Memory Model
+
+- Container: process cabinet with floors CODE / DATA / BSS / HEAP / STACK
+- Top floor split: `_main` and `_printf` symbol panels
+- Heap: dynamic-allocation cubes with `8192*` style address tags
+- Stack: stack-frame strip with `return value`, `local variables`, `formal params`, `return address`
+- Side clouds: `RAM` (orange), `CODE`, `DATA`, `HEAP`, `STACK` (color-matched to floors)
+
+### Workshop Cycle (process-cycle diagram)
+
+- Wavy green title banner
+- Big circle with 4 colored discs around it: Visualise (green) → Analyse (blue) → Code (yellow) → Implement (pink)
+- Bold white sketch arrows between discs
+- Outflow arrow at the bottom into a "Capstone" / "Interview Questions" capsule
+
+### Course Outline Slide
+
+- Two columns:
+  - **Left**: a long key/value-style outline table with topic names (light green header, alternating white rows, bold key column)
+  - **Right**: 3–5 small thumbnails of representative diagrams from the course
+- Title at top using the wavy banner style
+- Branding chip bottom-left
+
+---
+
+## 34. Anti-patterns observed (extra "don'ts")
+
+In addition to §21, avoid:
+
+- Mixing flat 2D shapes and 3D shapes for the *same role* in one diagram (pick one and stay).
+- Spine-labeling shapes that aren't objects (don't put a spine on a "Queue" — that's an envelope stack).
+- Using a layered cabinet for fewer than 3 layers — a 1-floor cabinet is just a box.
+- Numbered red inline circles without a corresponding sentence in the legend / caption explaining the order.
+- Code panels longer than ~12 lines — past that, screenshot a real editor instead.
+- Floor planes under *every* small block — the floor is a single shared base, not a per-element decoration.
+
+---
+
+## 35. Final Principle
 
 The style is not about decoration. It is about **spatial understanding**.
 
