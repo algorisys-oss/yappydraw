@@ -151,6 +151,41 @@ Use very subtle vertical or diagonal gradients. The diagrams should look physica
 | 3D side face opacity | `0.75` to `0.9` |
 | Floor plane opacity | `0.55` to `0.75` |
 
+### Typography Defaults
+
+These sizes target a wide diagram (~2200×1360 canvas) viewed at 100% zoom.
+Diagrams that read well at a glance need bigger type than typical UI work —
+small labels disappear inside 3D blocks. Scale proportionally for smaller
+canvases (drop ~15% per ~500px of width reduction).
+
+| Role | Font Size | Use For |
+|---|---:|---|
+| Diagram title | `42–46px` | Main banner title |
+| Subtitle / tagline | `24–28px` | Use-case line under the title |
+| Section / container header | `21–24px` | "Agent Loop", "Memory Store", "Orchestration & Runtime" |
+| Component label | `19–22px` | Top-row module names, runtime row blocks |
+| Sub-component / tool item | `19–22px` | Items inside the Available Tools box |
+| Numbered badge | `19–22px` | Step circles 1–8 |
+| Folded note / sticky body | `15–18px` | Plan / Reason / Act / Observe content |
+| Memory key-value table cell | `15–18px` | Table contents inside Memory Store |
+| Legend text | `15–18px` | Arrow legend at the bottom |
+| Caption / small label | `13–15px` | Tiny tags, small metadata |
+
+**Text color:** default to **black (`#000000`)** for all readable text. The
+pastel palette has strong fill colors and colored borders, so dark grey text
+(`#1F2933`) often blends in. Keep colored text only for status indicators or
+when contrast is verified against the underlying fill.
+
+**Where to apply:**
+- For `type: "text"` elements, set `strokeColor: "#000000"` (this is the text fill on text elements).
+- For shapes carrying `containerText`, set `textColor: "#000000"` so the label stays black even if the shape's `strokeColor` (border) is colored.
+- For `table` elements, prefer dark text on light row colors and white text on the colored header row (`tableHeaderTextColor: "#FFFFFF"`).
+
+**Avoid:**
+- Using `12px` or smaller for labels inside 3D blocks — the depth/shading reduces legibility.
+- Mixing more than three text sizes inside one container — it looks cluttered.
+- Letting a colored border bleed into the label color; always set `textColor` explicitly when the shape border is non-neutral.
+
 ## 4. Layout Pattern
 
 Use this default layout for most diagrams:
