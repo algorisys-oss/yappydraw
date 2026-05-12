@@ -2005,3 +2005,8 @@ Presentation animations directly mutate element store properties (x, y, angle, o
 All slide operations that modify the slide array must call `saveActiveSlide()` before mutating, to persist the current slide's background, dimensions, and thumbnail. They should also call `pushToHistory()` for undo support. When deleting the active slide, `setActiveSlide(nextIndex)` returns early if `nextIndex === store.activeSlideIndex`, so the active index must be temporarily invalidated (set to -1) first.
 
 **Location**: `src/store/app-store.ts`
+
+### Color Palette Resolution in ColorControl (2026-05-12)
+`ColorControl` in `src/components/property-panel.tsx` resolves swatches in this order: per-control local override signal (transient UI state) → `store.globalSettings.colorPalette` → `'default'`. Palettes are pure UI affordances — they only swap which swatches are *displayed*. The stored value on a shape is still the hex/CSS color string the user clicks, so palette switching never retro-colors existing elements. Color properties that define their own `prop.options` (e.g., specialized color presets) keep using those instead of the palette. The active palette ID is persisted via `localStorage('colorPalette')` inside `updateGlobalSettings`, plus carried in the saved doc through `globalSettings`.
+
+**Location**: `src/config/color-palettes.ts`, `src/components/property-panel.tsx`, `src/store/app-store.ts`
