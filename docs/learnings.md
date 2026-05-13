@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## AI Drawing: Adding a Style Mode Without Forking the Prompt Tree (2026-05-13)
+
+Wanted to add a "3D concept-diagram" style toggle to the AI drawing dialog. Three flows had to keep working: text → quick (single LLM call), text → deep (research agent → composer), and sketch → quick/deep (vision). The bad design would be a separate `build3DDeep…`, `build3DSketch…`, `build3DRocket…` for each combination, which fans out as more styles get added.
+
+What worked: treat style as a **preamble** that prepends to whichever base prompt the flow already uses.
+
+- `system-prompt.ts` exports a single `THREE_D_PREAMBLE` constant and a `build3DStyleSystemPrompt()` that returns `THREE_D_PREAMBLE + buildSystemPrompt()`. The preamble is self-contained: shape vocabulary override, pastel palette, color-by-role semantics, layout guidance, "required for 3D mode" checklist.
+- Other prompt builders (`buildDeepDiagramSystemPrompt`, `buildVisionSystemPrompt`) take an opt-in `{ style3D: boolean }` and pick `build3DStyleSystemPrompt()` instead of `buildSystemPrompt()` as their base. The composer/vision preambles still stack on top.
+- The "Available Shapes" block in `buildSystemPrompt()` itself was missing the 3D shapes (`isometricCube`, `solidBlock`, `perspectiveBlock`, `openBox`). Even without the style mode the LLM couldn't have emitted them. Added a `3D:` row with a one-liner per shape and the tunable `properties` keys (`depth`, `viewAngle`, `sideRatio`, `taper`, `openAmount`). This is a baseline improvement independent of the style mode.
+
+**Generalizable rule:** if a feature needs to layer on top of *all* existing prompt variants (style modes, persona modes, domain modes), implement it as a string preamble + a boolean option on the existing builder functions — never as a parallel prompt tree. Adding the next style ("flat infographic", "hand-drawn") then costs one preamble constant and one extra branch in each builder, not N×M new functions.
+
+**Trade-off the LLM still pays:** the preamble lives at the *top* of the system prompt where it has the most attention, but for compositional flows like deep mode the composer's "you are a composer" preamble ends up between the style and the DSL spec. In practice models follow the outer style instruction fine, but if a future style needs surgical instructions about specific shapes, those should be in the base DSL spec (Available Shapes block), not in the preamble.
+
+**UI side:** the "3D Style" checkbox sits next to "Deep Mode" in the dialog. Rocket mode and 3D mode are mutually exclusive (Rocket has its own backend-export semantics that override styling), so the 3D checkbox is disabled and forced-false when Rocket is on. Disabled-and-falsified is better than just disabled — if the user toggles Rocket off later, they don't get a surprise 3D render they forgot was selected.
+
 ## Variable-Width Stroke Rendering: Single Polygon vs Per-Segment Quads (2026-05-07)
 
 The ink brush built one closed polygon per stroke — left edge forward, right edge reversed, arcs at the caps — and filled it in one shot. With smoothed edges and `quadraticCurveTo` on both sides, that polygon could self-intersect on curvy or back-tracking strokes. The canvas default `nonzero` fill rule treats self-intersection regions with even winding count as "outside" — they don't fill. Result: small holes inside the new stroke at the crossing region. Where a hole landed over an earlier stroke, the canvas background bled through and the earlier stroke read as "erased / lightened" at the overlap.
