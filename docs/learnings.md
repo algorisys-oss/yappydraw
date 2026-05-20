@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Two-Finger Pan + Pinch-Zoom on iPad Without Breaking Pen Drawing (2026-05-20)
+
+Adding two-finger canvas pan/pinch on touch devices, on top of a codebase that already had carefully-tuned Apple Pencil palm rejection. The naïve implementation — just listen for `touches.length >= 2` — breaks two things on iPad: it pre-empts Pencil strokes when a palm rests, and it leaves a draft shape on the canvas if the first finger's synthetic `pointerdown` already started a draw before the second finger landed.
+
+Design that worked, layered on top of the existing handlers:
+
+- **Filter contacts by `touchType`, not raw count.** Apple Pencil contacts arrive as `touches[i]` with `touchType: 'stylus'`; finger contacts are `'direct'`. Counting `touches.length` mixes them and misfires the gesture when the user palm-rests while drawing. A `pickFingerTouches(e)` helper strips stylus contacts before deciding whether 2 fingers are on the canvas.
+- **Touch listeners register BEFORE the pen-drawing touch listeners**, so the gesture handler observes 2-finger touchstarts first and can `preventDefault()` before the pen path starts a stroke. Order of `addEventListener` calls matters — the pen handler has an early-return on `pickFingerTouches(e).length >= 2`, but it still relies on the gesture handler being first to set `gestureActive`.
+- **`gestureCooldown` flag for the "one finger still down" gap.** When the user ends a pinch by lifting one finger but leaves the other resting, that remaining finger's `touchend` (or its synthetic `pointermove`/`pointerup`) would otherwise be interpreted as a stroke. Cooldown blocks all single-touch interaction until `e.touches.length === 0`.
+- **Hard-cancel in-flight pointer state, but only delete drafts from draws (not drags).** When the second finger lands ~50ms after the first, finger 1's synthetic `pointerdown` has already run `drawOnDown` and created a draft element via `addElement`. The gesture's `cancelInflightForGesture` removes that draft directly via `setStore("elements", arr => arr.filter(...))` — no `pushToHistory`, because the user never intended to draw. For `isDragging` (moving a pre-existing element), don't touch the element — just clear the flags, leaving the element wherever the brief drag took it.
+- **Pinch math: anchor the previous centroid, not the current one.** Per frame: compute scale ratio from `currDist / prevDist`, apply zoom anchored on the *previous* centroid (so the world point under the centroid stays under it through the zoom step), then translate by `currCentroid - prevCentroid`. Anchoring on the current centroid produces drift because the centroid moves while the scale changes.
+- **Block touch-derived pointer events during gestures, but let mouse/pen through.** `if ((gestureActive || gestureCooldown) && e.pointerType === 'touch') return;` at the top of pointer handlers. A user with a stylus + trackpad can still operate the canvas while a second person's fingers are on the screen — not common, but cheap correctness.
+
+**Generalizable rule:** when adding a new input modality on top of an existing one, the new path needs (a) ownership semantics — who wins when both fire, (b) cancellation semantics — how to bail out of work the loser already started, and (c) a cooldown gap — what happens during the transition when neither modality is cleanly "in charge." Skipping any of those produces sporadic, hard-to-repro bugs.
+
 ## AI Drawing: Adding a Style Mode Without Forking the Prompt Tree (2026-05-13)
 
 Wanted to add a "3D concept-diagram" style toggle to the AI drawing dialog. Three flows had to keep working: text → quick (single LLM call), text → deep (research agent → composer), and sketch → quick/deep (vision). The bad design would be a separate `build3DDeep…`, `build3DSketch…`, `build3DRocket…` for each combination, which fans out as more styles get added.
