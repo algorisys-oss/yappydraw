@@ -1,34 +1,5 @@
 # Bug Fixes Log
 
-## 2026-05-20
-
-### 95. Two-finger gesture produced stray stroke instead of pan/pinch when a pen-drawing tool was active
-
-**Files modified:** `frontend/src/components/canvas.tsx`
-
-**Observation:** v0.27.18 shipped two-finger pan + pinch-zoom for iPad. On real devices with fineliner / marker / ink / inkbrush selected, the gesture often left a short stroke on the canvas before the pan/pinch took effect.
-
-**Root cause:** Pen-drawing tools use the TouchEvent path (not synthetic PointerEvents) for low-latency Pencil strokes. When the first finger landed, `handleTouchStart` started a stroke immediately and set `touchDrivingPenStroke = true`. The gesture handler had an early-return `if (touchDrivingPenStroke) return;` originally meant to protect ongoing Apple Pencil strokes from being aborted — but it also blocked the legitimate "user starts a 2-finger gesture with a pen tool selected" case.
-
-**Resolution:** Removed the `touchDrivingPenStroke` early-return. Stylus contacts are still filtered out of the finger-count via `pickFingerTouches` (so palm-rest with Pencil doesn't fake a gesture). `cancelInflightForGesture` now captures `pState.currentId` before calling `finalizeTouchStroke()` and deletes the resulting draft element via `setStore("elements", ...)` — no `pushToHistory`, since the brief stroke was never intended.
-
-### 96. Pen-tool strokes had a small hook at the start and end
-
-**Files modified:** `frontend/src/shapes/renderers/freehand-renderer.ts`
-
-**Observation:** Fineliner / ink / marker / inkbrush strokes drawn on iPad (and to a lesser extent on desktop) showed a small curl at both ends — most visible on short or fast strokes.
-
-**Root cause:** Two coupled issues, both rooted in the stylus producing 1–2px of jitter immediately after contact and just before lift.
-
-- **Q-spline endpoint overshoot (fineliner / ink / marker):** the midpoint-Q-spline started at `moveTo(pts[0])` and bulged toward `pts[1]` as the first control point. If `pts[1]` was a jitter sample sideways from the real motion direction, the curve curled toward it and back. Same at the tail: the final `quadraticCurveTo` used `pts[last-1]` as control to reach `pts[last]`, and lift-jitter at `pts[last]` yanked the curve.
-- **Taper collapse (inkbrush only):** the variable-width taper multiplier `(i / taperLength) * 0.9 + 0.1` dropped to **10%** of base width at the very endpoints. The last joint circle was a single tiny dot, and the trapezoid perpendicular came from a jittery endpoint segment — the needle-point + perpendicular twist combination read as a "hook."
-
-**Resolution:**
-- Added `trimEndpointJitter(pts)` that drops leading/trailing samples within 1.5px of their neighbor before any rendering. Preserves ≥3 points so the Q-spline / trapezoid paths still have geometry. The 1.5px threshold is well below normal stylus sample spacing (>3px per sample at any usable drawing speed), so legitimate strokes are not touched.
-- Raised the inkbrush taper floor from 0.1 → 0.4 (`(i / taperLength) * 0.6 + 0.4`). The endpoint is still visibly tapered at 40% of base width, but thick enough that the joint circle reads as a clean round cap instead of a curl.
-
----
-
 ## 2026-05-07
 
 ### 93. Ink Brush — earlier strokes appeared lightened/erased where a new stroke crossed them
