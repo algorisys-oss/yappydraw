@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pen-Stroke Endpoint Hooks: The First and Last Samples Are Almost Always Lies (2026-05-20)
+
+User reported "small hooks at the beginning and end of strokes" with the pen tools on iPad. Tracked it to two coupled causes in `FreehandRenderer`, both rooted in the same thing: **the first sample after touchdown and the last sample before lift are almost always jitter**, not real motion.
+
+**Cause 1 (fineliner / ink / marker — Q-spline overshoot).** The midpoint-Q-spline construction is `moveTo(p0); for i in 1..n-3: qCurve(control=pts[i], end=mid(pts[i],pts[i+1])); final qCurve(control=pts[n-2], end=pts[n-1])`. At the **start**, the curve from `pts[0]` bulges toward `pts[1]`. If `pts[1]` sits 1–2px sideways from the real direction of motion (very common — stylus tip twitches when first making contact), the curve curls toward it and back. At the **end**, the last `quadraticCurveTo` uses `pts[n-2]` as the control point reaching `pts[n-1]`, and if `pts[n-1]` is a drift sample taken as the user lifts, that control yanks the curve toward it. Both produce a visible curl.
+
+**Cause 2 (inkbrush only — taper collapse).** The variable-width taper multiplier was `(i / taperLength) * 0.9 + 0.1`, meaning the very endpoint had 10% of base width. The last joint circle at 10% width is a single tiny dot, and the trapezoid's perpendicular comes from a (jittery) endpoint segment. The combination — needle-point + perpendicular twist — reads as a "hook" even though it's technically a width artifact, not a curve artifact.
+
+**Fix that worked: trim endpoint jitter, raise the inkbrush taper floor.**
+- `trimEndpointJitter(pts)` drops leading samples while `dist(pts[start], pts[start+1]) ≤ 1.5px`, and trailing samples while `dist(pts[end-1], pts[end]) ≤ 1.5px`. Always preserves at least 3 points so the Q-spline / trapezoid paths still have geometry. The 1.5px threshold is well below normal stylus sample spacing (>3px per sample at any usable drawing speed), so legitimate strokes aren't touched.
+- Inkbrush taper floor raised from 0.1 → 0.4. The endpoint is still tapered (40% width vs 100% mid-stroke), but it's thick enough that the joint circle reads as a clean round cap.
+
+**Generalizable rule:** for any input that produces a time series (stylus samples, sensor readings, hand-drawn paths), the first and last samples are systematically lower quality than the middle — sensors are still settling, the user hasn't committed to motion, lift hasn't completed. Smoothing in the middle ≠ a fix at the ends. Endpoint handling needs its own logic: trim, or use a wider neighborhood, or use a degenerate fallback (linear segment) at the boundary.
+
 ## Two-Finger Pan + Pinch-Zoom on iPad Without Breaking Pen Drawing (2026-05-20)
 
 Adding two-finger canvas pan/pinch on touch devices, on top of a codebase that already had carefully-tuned Apple Pencil palm rejection. The naïve implementation — just listen for `touches.length >= 2` — breaks two things on iPad: it pre-empts Pencil strokes when a palm rests, and it leaves a draft shape on the canvas if the first finger's synthetic `pointerdown` already started a draw before the second finger landed.
