@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.19] - 2026-05-20
+
+### Fixed
+- **Two-finger gesture preempted by pen-tool stroke** — when a pen-drawing tool (fineliner/marker/ink/inkbrush) was selected and the user started a 2-finger gesture, the first finger's touchstart immediately created a stroke via the TouchEvent path. The gesture handler then bailed out because `touchDrivingPenStroke` was true, so the second finger's contact did nothing and the user saw a stray short stroke instead of a pan/pinch.
+  - Removed the `touchDrivingPenStroke` early-return in `handleTouchStartGesture`. Now any 2-finger landing engages the gesture regardless of whether finger 1 already kicked off a stroke.
+  - `cancelInflightForGesture` now captures `pState.currentId` BEFORE calling `finalizeTouchStroke`, then deletes the resulting element from the store. Result: the brief stray stroke is wiped, the canvas just pans/pinches as intended.
+  - Apple Pencil drawing remains protected: stylus contacts are filtered out by `pickFingerTouches`, so a Pencil + palm-rest still has finger-count of 1 and the gesture doesn't engage.
+
 ## [0.27.18] - 2026-05-20
 
 ### Added
