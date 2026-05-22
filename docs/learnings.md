@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Format auto-detection: strict adapters first, heuristics last (2026-05-22)
+
+`parseDSL` originally checked JSON → YSL → Mermaid → Text. `isYSLScript` was a heuristic — it scanned for any trimmed line starting with `let|const|fn|for|if|else|end|...`. That tripped on real Mermaid sequence diagrams which legitimately contain `end` (closing a `loop`/`alt`/`opt`). YSL then took ownership of the input and its lexer crashed on the first character it didn't recognise (e.g. a Unicode `→` inside an edge label), surfacing a confusing `[YSL lexer error]` for what is actually a valid Mermaid input.
+
+Lesson: when dispatching by auto-detection, run **strict, header-anchored detectors before loose keyword heuristics**. The Mermaid adapter's `canParse` requires `sequenceDiagram`/`flowchart`/`classDiagram`/etc. as the first non-comment line, so it's both more reliable (no false positives on YSL) and more specific than a free-text keyword scan.
+
+Related corollary: when a parser is consulted only because of detection, its error messages cannot be trusted as authoritative about the user's intent. If the detector is wrong, the lexer error is reporting on the wrong language. Always make sure the detector that picks the parser is the most discriminating one available.
+
 ## Two-Finger Pan + Pinch-Zoom on iPad Without Breaking Pen Drawing (2026-05-20)
 
 Adding two-finger canvas pan/pinch on touch devices, on top of a codebase that already had carefully-tuned Apple Pencil palm rejection. The naïve implementation — just listen for `touches.length >= 2` — breaks two things on iPad: it pre-empts Pencil strokes when a palm rests, and it leaves a draft shape on the canvas if the first finger's synthetic `pointerdown` already started a draw before the second finger landed.

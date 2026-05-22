@@ -1,5 +1,38 @@
 # Bug Fixes Log
 
+## 2026-05-22
+
+### 95. Mermaid sequenceDiagram: all messages overlapped on a single horizontal line + label overflow above the head box
+
+**Files modified:** `frontend/src/dsl/layout/strategies/sequence-layout.ts`, `frontend/src/dsl/engine/dsl-engine.ts`, `frontend/src/shapes/renderers/uml-general-renderer.ts`, `frontend/src/dsl/adapters/mermaid/sequence-parser.ts`
+
+**Observation:** Imported Mermaid sequence diagrams rendered the lifeline header boxes correctly across the top, but every message arrow piled up on the same horizontal line below — labels mashed together, completely unreadable.
+
+**Root cause:** Two bugs stacking.
+1. `sequence-layout.ts` only positioned the lifeline nodes (all at `y = originY`) and never produced per-edge Y coordinates. Edges then went through the default `renderEdge → YappyAPI.connect()` path, which computes each connector's start/end by intersecting a straight line from source-center to target-center against the source/target bounding boxes. Because every lifeline shared a center-Y, every message resolved to the same horizontal line.
+2. Compounding it: `umlLifeline`'s head-box was sized as `max(30, h * 0.2)`, so making a lifeline tall enough for many messages (e.g. `h = 1400`) also made its header box ~280 px tall — visually wrong.
+
+**Resolution:**
+- Made `computeSequenceLayout` give all lifelines a uniform tall height = `HEADER_HEIGHT + topPadding + edges.length * vSpacing + bottomPadding`, so their dashed bodies line up.
+- Added a sequence-specific edge renderer `renderSequenceEdge` in the DSL engine. When `diagram.layout.strategy === 'sequence'`, the main edge loop dispatches to it instead of `renderEdge`. It places each message as a standalone arrow at `y = sourceLifelineTop + HEADER_HEIGHT + topPadding + i * vSpacing` going from `sourceCx` to `targetCx`. Self-messages (`A->>A`) render as a 3-segment elbow U-shape on the right side of the lifeline — the conventional UML notation.
+- Capped `umlLifeline`'s head-box at 60 px (`min(60, max(30, h * 0.2))`) so tall sequence lifelines still get a normal-looking header. Backward-compatible: for `h ≤ 300` (all existing usage), the cap is a no-op.
+- Gave `umlLifeline` a custom auto-size path in `computeFittedSize`. The generic `fitShapeToText` targets a square-ish aspect ratio, which made lifelines narrow and forced the label to wrap into 3–4 lines that then spilled out the top of the 60 px head-box. The lifeline path instead measures single-line label width *using the same font string as the renderer* (`getFontString`) and picks `width = ceil(singleLineW / 1.7) + padding` for labels wider than ~260 px (single-line up to that), so the label fits in ≤ 2 lines inside the head-box.
+- Set `fontSize: 16` on lifeline nodes in the Mermaid sequence parser. The shape default is 28 px, and at 28 px a 2-line wrap totals ~67 px — overflowing the 60 px head-box bottom (`UploadFileData)` hanging out the bottom of the Postgres lifeline was the visible symptom). 16 px keeps 2 lines at ~38 px which fits cleanly. The autosize measurement now agrees with the renderer because both use the explicit `fontSize: 16` instead of disagreeing on which default to apply.
+
+---
+
+### 94. Mermaid sequenceDiagram import failed with "YSL lexer error" on Unicode arrows
+
+**Files modified:** `frontend/src/dsl/parser/index.ts`
+
+**Observation:** Pasting a valid Mermaid `sequenceDiagram` containing a `loop ... end` block and Unicode arrows (`→`) into the Import-from-Text dialog produced a YSL lexer error like `Line 17: [YSL lexer error] Line 17:31 — Unexpected character '→'.` The same diagram rendered fine on mermaid.live.
+
+**Root cause:** `parseDSL` ran format detection in the order JSON → YSL → Mermaid → Text. `isYSLScript`'s heuristic flags any input where a trimmed line starts with `let|const|fn|for|if|else|end|template|use|group|animate|on|Yappy.`. Mermaid sequence diagrams legitimately contain `end` (closing a `loop`/`alt`/`opt` block), so the heuristic claimed the input as YSL before the Mermaid adapter ever got a chance. The YSL lexer then crashed on the first non-ASCII character it didn't recognise (`→` inside an edge label).
+
+**Resolution:** Reordered detection so the Mermaid adapter runs before the YSL heuristic. The Mermaid adapter's `canParse` requires a strict diagram header (`sequenceDiagram`, `flowchart`, `classDiagram`, …) on the first non-comment line, so it cannot false-positive on a real YSL script — making it safe to consult first.
+
+---
+
 ## 2026-05-07
 
 ### 93. Ink Brush — earlier strokes appeared lightened/erased where a new stroke crossed them
