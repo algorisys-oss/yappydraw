@@ -1,3 +1,11 @@
+## Navigating this codebase (read this first)
+
+Before grepping or reading broadly, use the repo map at `.repograph/index.txt`
+(terse `path | lang | lines | symbol:line …`, ~91x smaller than the source). Scan
+it to find the exact `path:line` for a symbol/file, then open only those files.
+`.repograph/map.md` is the human-readable variant. Refresh after code changes with
+`bash scripts/repograph-refresh.sh` (no-op if the repograph tool isn't installed).
+
 The main features are in todo.md.  Rest of the filed in docs/ folder are learnings, technical specs etc.
 
 It has all details, to create new shapes, behaviors, minimap, resize, connectors, properties etc.
