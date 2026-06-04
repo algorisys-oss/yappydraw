@@ -30,6 +30,7 @@
     "assemblyscript": "^0.28.9",
     "concurrently": "^9.2.1",
     "gh-pages": "^6.3.0",
+    "repograph": "github:algorisys-oss/repograph#07bb3f84a4e3b1505801ed465be5e7f308eb88e0",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
