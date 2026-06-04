@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Auto-refresh the .repograph/ map before each commit and stage it, so the map
+# stays in sync with the code. Never blocks a commit: the refresh script is a
+# no-op on machines without the repograph tool, and any failure exits 0.
+set -e
+ROOT="$(git rev-parse --show-toplevel)"
+bash "$ROOT/scripts/repograph-refresh.sh" || exit 0
+git add "$ROOT/.repograph/" 2>/dev/null || true
