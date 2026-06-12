@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-06-12
+
+### 96. Partially-erased shape "loses its shape" when resized — erase holes didn't scale
+
+**Files modified:** `frontend/src/utils/tool-handlers/selection-handler.ts`
+
+**Observation:** Draw a circle, partially erase a few gaps into it, then select and drag a resize handle. The erased gaps stayed at their original size/position while the circle grew or shrank, so the resized copy no longer looked like the same erased circle — the erase pattern appeared shifted and mis-scaled.
+
+**Root cause:** Non-destructive erase strokes (`el.eraseStrokes`) store points in element-local **absolute** units (relative to `x/y`). Moving a shape works for free (points are relative to `x/y`), but resizing changes `width/height` without touching the stored points, so holes drift. The deeper trap: `applyResize` reads its initial snapshot from `pState.initialPositions`, which for resize is populated by **inline** `initialPositions.set(...)` calls (one for single-element, one for multi/box resize) — *not* the `captureInitialPositions` helper. The first fix added scaling + captured `eraseStrokes` in the helper, but the inline snapshots still omitted it, so `init.eraseStrokes` was `undefined` and the scaling silently no-opped.
+
+**Resolution:** Added a `scaleEraseStrokes(strokes, scaleX, scaleY)` helper (points scaled by `scaleX/scaleY`, radius by the geometric mean for area-preserving behavior under non-uniform resize) and applied it in both the single-element and group branches of `applyResize`. Crucially, also added `eraseStrokes` capture to **all three** initial-position snapshot sites (the `captureInitialPositions` helper plus the two inline `initialPositions.set` calls). Holes now track the shape through resize and flips. Related: hit-testing now treats a click inside an erased hole as a miss (`isPointInEraseHole` in `hit-testing.ts`).
+
+---
+
 ## 2026-05-22
 
 ### 95. Mermaid sequenceDiagram: all messages overlapped on a single horizontal line + label overflow above the head box
