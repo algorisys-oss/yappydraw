@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## iPad Safari dropped strokes: heal a missed touchstart on the first touchmove (2026-06-14)
+
+iPadOS Safari intermittently drops `touchstart` (and `pointerdown`) on **fast Apple Pencil taps/recontacts** — the classic "alternate strokes go missing" symptom. Yappy already routed pen-drawing tools (`fineliner`/`inkbrush`/`marker`/`ink`) through TouchEvents (reliable on iPad) with a stale-stroke commit on the *next* `touchstart`. But that only recovers a stuck-open stroke; if the `touchstart` never fires, the whole stroke was lost because `handleTouchMove` bailed at `if (!touchDrivingPenStroke) return;`.
+
+Fix (mirrors the `happypaint` project's `pointer-router.ts` heal-on-move): when a touchmove arrives with no open stroke, **begin the stroke from the stylus's current position** instead of discarding it. Extracted `beginTouchPenStroke(t)` so `handleTouchStart` and the heal path set up identically. Critical guards so the heal never starts a *phantom* stroke:
+- skip if a gesture is active or cooling down (`gestureActive`/`gestureCooldown`),
+- require a pen-drawing tool and `< 2` finger contacts,
+- require a **real stylus** touch (`touchType === 'stylus'`) — deliberately NOT `pickStylusTouch`'s finger fallback, so a resting finger jiggling after a legitimate `touchend` can't re-open a stroke (the lifted Pencil sends no further moves; only non-stylus contacts could, and they're excluded).
+
+Lesson: on iPad, treat the *down* event as best-effort. The reliable signal that a stroke exists is "a stylus is moving with the tip engaged" — so the first move must be able to open a stroke, not just extend one. Only the touch path needs this; adding a parallel pointer-path heal would race the touch heal (double-begin) since TouchEvents win for these tools. **Location**: `frontend/src/components/canvas.tsx` (`beginTouchPenStroke`, `handleTouchStart`, `handleTouchMove`).
+
 ## Format auto-detection: strict adapters first, heuristics last (2026-05-22)
 
 `parseDSL` originally checked JSON → YSL → Mermaid → Text. `isYSLScript` was a heuristic — it scanned for any trimmed line starting with `let|const|fn|for|if|else|end|...`. That tripped on real Mermaid sequence diagrams which legitimately contain `end` (closing a `loop`/`alt`/`opt`). YSL then took ownership of the input and its lexer crashed on the first character it didn't recognise (e.g. a Unicode `→` inside an edge label), surfacing a confusing `[YSL lexer error]` for what is actually a valid Mermaid input.
