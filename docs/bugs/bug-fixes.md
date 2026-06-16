@@ -1,5 +1,17 @@
 # Bug Fixes Log
 
+## 2026-06-16
+
+### 97. Freehand stroke becomes invisible after select + resize (stale `pointsEncoding`)
+
+**Files modified:** `frontend/src/utils/tool-handlers/selection-handler.ts`, `frontend/src/components/canvas.tsx` (`normalizePencil`), `frontend/src/utils/export.ts`, `frontend/src/store/app-store.ts`
+
+**Observation:** Draw a freehand line/curve (Pen tools), select it, drag a resize handle → the stroke vanishes.
+
+**Root cause:** On finish, `normalizePencil` rewrites a stroke's `points` from a flat `number[]` to an `{x,y}` **object** array but left `pointsEncoding: 'flat'` stale. The single-element resize branch trusted that flag (`if (el.pointsEncoding === 'flat' || …)`) and scaled each *object* as a number — `pts[i] * scaleX` → `NaN` coordinates → nothing renders. Multi-select resize was unaffected because it already keyed off the runtime type. The same stale flag also broke SVG export and risked shared-reference aliasing on duplicate.
+
+**Resolution:** Two-part. (1) `normalizePencil` now returns `pointsEncoding: undefined` so the flag matches the object output. (2) Defense-in-depth: every consumer that branched on `pointsEncoding === 'flat'` (resize, SVG export, element clone) now detects encoding by the actual runtime type (`typeof points[0] === 'number'`), matching `normalizePoints`. Strokes already on the canvas resize correctly immediately; documents saved with the stale flag also export/clone correctly.
+
 ## 2026-06-12
 
 ### 96. Partially-erased shape "loses its shape" when resized — erase holes didn't scale

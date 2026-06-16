@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Text on path: one arc-length engine for every path type (2026-06-16)
+
+"Curved Text" previously existed only on `organicBranch` and was hard-wired to a single cubic bezier inside `PathRenderer.drawCurvedText` (private, bezier-only). Generalized it so text can follow **any** path — connectors (line/arrow/bezier/elbow/polyline), freehand pen strokes, and closed-shape outlines.
+
+Key decision: **one engine over a polyline of points**, not per-type math. New `frontend/src/utils/text-on-path.ts` exposes `drawTextAlongPath(renderer, text, points, fontSize, opts)` (arc-length table → binary-search locate → per-glyph translate+rotate) plus `getElementTextPath(el)` and `getOutlinePath(el)`. Every caller converts its geometry to an absolute-coordinate `{x,y}[]` and hands it over; beziers are pre-sampled into points (64 steps) and closed shapes into an outline polyline (ellipse 72-pt, rect/diamond/triangle corners, regular-polygon inscribed, ellipse fallback for unsupported). `PathRenderer.drawCurvedText` was reduced to "sample my bezier → call the engine," removing the duplicate implementation.
+
+Hooks are one branch each: `connector-renderer.ts renderConnectorText` (open paths), `render-pipeline.ts renderText` (closed-shape outline — one branch covers every shape since all shape renderers route text through this static method), and `freehand-renderer.ts renderCommon` (text along the smoothed stroke). UX reuses the existing `containerText` + `curvedText` toggle: extended the double-click text-edit allow-list to include `fineliner`/`inkbrush`/`marker`, and `quick-toolbar-config.ts` `curvedText.applicableTo` to the new types. Open paths center the run and flip whole-text for right-to-left readability (preserved original behaviour); closed loops start at `textPathOffset` and flip glyphs per-char to stay upright (so bottom-of-circle text isn't upside-down).
+
+Lesson: when several element types need "the same thing along their geometry," normalize them all to one representation (here: an absolute polyline) at the boundary, and keep a single algorithm. Render-side only — no WASM parity needed (`text-on-path.ts` isn't one of the WASM-mirrored files and runs once per element per frame, not on the hit-test path).
+
 ## Pen-input parity with happypaint: palm rejection, pointer heal, pressure, smart shapes (2026-06-16)
 
 Brought four happypaint behaviours into yappy after reviewing happypaint's `pointer-router.ts` / `quick-shape.ts` (the reference iOS pen app). All four are in `frontend/src/components/canvas.tsx` plus a new recognizer util and the freehand renderer.
