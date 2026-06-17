@@ -1,5 +1,17 @@
 # Bug Fixes Log
 
+## 2026-06-17
+
+### 98. Welcome/landing screen reappears after deleting all elements
+
+**Files modified:** `frontend/src/components/welcome-screen.tsx`
+
+**Observation:** On first visit the landing/welcome screen shows. Drawing a shape hides it (expected). But deleting that shape (returning the canvas to empty) brought the landing screen back — undesired once the user has already started working.
+
+**Root cause:** `isVisible()` gated the welcome screen purely on `store.elements.length === 0` (plus tool/mode flags and `!welcomeDismissed`). Drawing only hid it as a side effect of the element count going above 0; it never set `welcomeDismissed`. So any path back to an empty canvas (delete-all, undo) re-satisfied the condition and the screen returned.
+
+**Resolution:** Added a `createEffect` in `WelcomeScreen` that sets `welcomeDismissed = true` the moment `store.elements.length > 0`. This covers every drawing path (freehand, shapes, paste, etc.) in one place rather than patching each call site, and composes with the existing explicit dismiss calls (image import, drag-drop, example load). Once the user draws anything, the landing screen stays gone for the session even if the canvas is later emptied.
+
 ## 2026-06-16
 
 ### 97. Freehand stroke becomes invisible after select + resize (stale `pointsEncoding`)
