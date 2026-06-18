@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Make a frequently-toggled setting reachable everywhere, not just in Settings (2026-06-18)
+
+Stroke stabilization first shipped with only a Settings → Pen & Input slider. That's wrong for something an inker flips on/off constantly (heavy for a long curve, off for quick marks) — and useless on tablet where there's no keyboard. Surfaced it four ways, matching the Smart Shapes (`Shift+Q`) precedent: keyboard `Shift+S`, a toolbar button that **only renders while a brush tool is active** (`<Show when={BRUSH_TOOLS.includes(store.selectedTool)}>` — the tablet-friendly always-visible surface), a 0–100% slider in the brush properties panel, and a Command Palette entry. The Settings slider stays for setting exact strength.
+
+Two reusable patterns worth remembering:
+- **Toggle that remembers strength.** `togglePenStabilization()` in `app-store.ts` flips between 0 and a module-scoped `lastStabilizationStrength` (seeded from the persisted value, default 0.5), so off→on restores where you were instead of jumping to a fixed value. Right model for any "0..1 strength with an on/off" control.
+- **Surfacing a *global* setting in the per-element property panel.** The panel reads/writes element + `defaultElementStyles`; a global like `penStabilization` doesn't live there. Special-case it exactly like `eraserWidth` does: filter by `applicableTo` (brush tools) so it shows for the active tool's "defaults" target, then add a read branch (`store.globalSettings.penStabilization * 100`) and a write branch (`updateGlobalSettings({ penStabilization: value/100 })`) keyed on the prop name. The slider works in 0–100 while the stored value stays 0–1 — scale at the panel boundary, not in storage.
+
+Lesson: the *discoverability/ergonomics* of a setting is a feature in its own right. A setting that's awkward to reach won't get used; match the access surfaces to how often and where (desktop vs tablet) it's actually toggled.
+
 ## More happypaint/Procreate parity: multi-finger gestures, ColorDrop, lazy-brush stabilizer (2026-06-18)
 
 Three touch/mobile features adapted from happypaint (the reference Procreate-like app), each chosen because it ports cleanly into yappy's *vector* model rather than fighting it. Canvas rotation was explicitly **deferred** — yappy's view model is `{ scale, panX, panY }` and ~219 world↔screen sites (plus every HTML overlay: text edit, path editor, video, minimap) assume an axis-aligned view, so pinch-rotate is a multi-day architectural change, not a gesture add.
