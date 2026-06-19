@@ -1,11 +1,11 @@
 # Canvas (view) rotation — research & decision
 
 **Date:** 2026-06-18
-**Status:** Deferred (not implemented). This note preserves the architecture research so a future effort doesn't have to re-derive it.
+**Status:** **Implemented (2026-06-20) — scoped "sketch mode".** User feedback confirmed that for larger illustrations, rotating the canvas to draw at one's most confident stroke angle is valuable — flipping the cost/benefit below. Built along the recommended scoped path. See the implementation notes at the end.
 
-## Decision
+## Original decision (2026-06-18, superseded)
 
-We evaluated adding **view rotation** (rotate the whole canvas, Procreate-style) and decided **not to build it** for now.
+We evaluated adding **view rotation** (rotate the whole canvas, Procreate-style) and initially decided **not to build it**.
 
 **Rationale**
 
@@ -70,3 +70,49 @@ We evaluated adding **view rotation** (rotate the whole canvas, Procreate-style)
 3. **First introduce a central transform helper** (e.g. `utils/viewport-transforms.ts` with
    `worldToScreen` / `screenToWorld`) and migrate the ~20 inlined `world*scale+pan` sites to it — the math is
    currently duplicated everywhere, which is what makes rotation risky. Centralizing is the prerequisite.
+
+## Implementation notes (2026-06-20)
+
+Built exactly along the recommended scoped path above.
+
+**Model.** `ViewState.rotation?: number` (radians, default 0). The render CTM is
+`Rot(θ, C)·translate(pan)·scale`, where `C` is the viewport centre. `utils/viewport-transforms.ts`
+(`worldToScreen`/`screenToWorld`) is the single source of truth and inverts exactly this; when
+`rotation` is falsy it reduces to the legacy `world*scale+pan`, so the centralization migration was a
+behavioural no-op (shipped first, verified, then rotation layered on).
+
+**Prerequisite refactor (step 0).** Created `viewport-transforms.ts` and migrated the ~20 inlined sites
+(input chokepoint, gesture anchor, app.tsx drag-drop, status-bar, canvas-event-handlers, path-editor,
+text-editing-overlay ×11, rich-text/video/ds-ops overlays, quick-toolbar). Minimap and scroll-back use a
+separate minimap-local / viewport-bounds coordinate system and were intentionally left alone.
+
+**Cheap core.**
+- Input: `getWorldCoordinates` → `screenToWorld(..., viewportTransform())`, where `viewportTransform()`
+  adds `centerX/centerY = canvasRef.width/2, height/2` (canvas is full-window, so screen px = CSS px 1:1).
+- Render: `ctx.rotate` about the centre, applied *outermost* in the existing `save→translate→scale` block
+  at `canvas.tsx`. Added `store.viewState.rotation` to the redraw effect's tracked deps.
+- World-space logic (hit-test, snap, route, marquee, **all WASM**) needed **no changes**, as predicted.
+
+**Controls.**
+- Two-finger twist: `twoFingerMetrics` gained `angle`; `updateGesture` folds rotation into the
+  centroid-anchored pinch/pan solve (`pan = Rot(θ,C)⁻¹(centroidNow) − world·scale`). 5° deadzone so pure
+  pinch/pan doesn't drift; settles to upright within 3° on release.
+- Keyboard: `Shift+,`/`Shift+.` rotate 15°, `Shift+0` resets.
+- UI: a compass dial in the status bar (`status-bar.tsx`) — needle tilts with the view, shows degrees,
+  click resets. Only visible when rotated.
+- Store actions: `rotateView(Δ)` / `resetRotation()` (with a ±2° snap-to-upright detent) in `app-store.ts`;
+  `currentViewport()` exposes viewState + window-centre pivot for DOM overlays.
+
+**Scoped-mode boundary (deferred DOM-overlay tax).** While rotated:
+- **Text editing is blocked** at the `editingId` setter chokepoint (covers double-click, text-tool
+  placement, UML/table cells, and the rich-text overlay) with a "Shift+0 to edit text" toast — the
+  UML-section/table-cell layouts assume axis-aligned and aren't rotation-correct yet.
+- **Path editing is blocked** at `setPathEditing` (the SVG overlay isn't rotation-aware) with a toast.
+- **Quick-toolbar is hidden** (its placement assumes an axis-aligned screen bbox).
+- ds-ops-panel and video-overlay anchor correctly via `currentViewport()` (they hang upright off a true
+  world point).
+
+**Known v1 limitations** (acceptable for the sketch use case; revisit if needed): minimap viewport rect and
+scroll-back-button bounds aren't rotation-aware; the video controls box stays axis-aligned over a rotated
+video; fit/zoom-reset operations replace the view and so reset rotation to 0 (consistent, since their
+framing math assumes upright).
