@@ -1549,3 +1549,15 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** `duplicateLayer()` gave elements new IDs via spread but copied `startBinding`, `endBinding`, `boundElements`, and `parentId` references verbatim. Unlike `duplicateSlide()` which builds an `idMap` for remapping.
 
 **Resolution:** Applied the same ID-remapping pattern from `duplicateSlide()`: build an `idMap` from old→new IDs, then remap `startBinding.elementId`, `endBinding.elementId`, `boundElements[].id`, and `parentId` in each duplicated element. External references (to elements outside the layer) are dropped.
+
+---
+
+### 51. Undo/redo silently no-ops for in-place property edits (text, move, resize, recolor)
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** Double-click a shape, type/edit its text, commit — pressing undo (button enabled) did nothing; the text stayed put. Same for moving, resizing, or recoloring an existing element. Adding and deleting elements *did* undo correctly, which masked the bug.
+
+**Root cause:** `captureSnapshot()` took a *shallow* `store.elements.slice()`, relying on a comment-documented assumption that Solid's `setStore` "replaces references on the modified path (the element object…)". That assumption is false: `setStore("elements", predicate, partialObject)` — the path used by `updateElement` (and `commitText`/`commitRichText`) — **merges in place**, preserving the element's object identity (verified: a reference grabbed before the edit reads the new value after, `sameRef === true`). So the snapshot held references to the very objects a later edit mutated, and `restoreSnapshot` wrote the already-mutated values back. Add/delete/reorder escaped the bug only because they replace the whole `elements` array (function updaters), leaving the pre-op snapshot's old array intact.
+
+**Resolution:** `captureSnapshot()` now shallow-clones every item: `store.elements.map(e => ({ ...e }))` (and likewise for `layers`/`slides`/`states`, which share the same in-place-merge vulnerability). The spread decouples the snapshot's top-level props from later in-place merges. Nested arrays (e.g. a stroke's `points`) stay shared by reference — safe because every code path that changes a nested array assigns a brand-new array, never mutates in place. Cost stays O(elements × props) rather than the O(total points) of the old `JSON.parse(JSON.stringify(...))` deep clone that was removed for iPad drawing performance. Verified with Playwright: text/move/color edits now undo *and* redo; add/delete undo still works.
