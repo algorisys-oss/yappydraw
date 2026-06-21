@@ -1,5 +1,31 @@
 # Bug Fixes Log
 
+## 2026-06-21
+
+### 100. Huion pen cursor invisible on Linux
+
+**Files modified:** `frontend/src/app.tsx`, `frontend/src/index.css`
+
+**Observation:** With a Huion tablet on Linux, the pen had no visible cursor while hovering — over the canvas and over the UI panels — so you couldn't tell where the pen was pointing. Mouse worked fine.
+
+**Root cause:** On Linux, Chromium frequently stops painting the system cursor for a tablet pen while it hovers a page that behaves as a drawing target (our canvas/panels), even though hover/`pointermove` still fire. CSS `cursor` values (crosshair, resize, grab, etc.) are simply not rendered for the pen pointer.
+
+**Resolution:** Ported happypaint's app-drawn pen cursor. A window-level capture-phase `pointermove`/`pointerdown` listener in `app.tsx` tracks `pointerType === 'pen'` and renders a small fixed-position dot (`.pen-cursor` in `index.css`: white fill + dark ring, `pointer-events: none`, top `z-index`) at the pen's client coords across the whole editor. Mouse/touch set the position to `null` so the normal system cursor shows; `pointerout` with no `relatedTarget` and window `blur` hide the dot when the pen leaves.
+
+**Prevention:** Listener is capture-phase on `window`, so it keeps updating even while the canvas holds pointer capture mid-stroke. Scoped to `pointerType === 'pen'` only — mouse/touch are unaffected.
+
+### 99. Huion H64 (Linux): slow/light freehand strokes split into gappy fragments — pen end-grace de-split (REVERTED)
+
+**Files modified:** `frontend/src/components/canvas.tsx` (implemented, then reverted)
+
+**Observation:** Drawing slowly and lightly with a budget digitiser (Huion H64 on Linux, pointer-event path) split one drawn line into several elements/undo entries, left visible gaps at the seams, and occasionally snapped mid-stroke to a smart shape.
+
+**Attempted fix:** Ported happypaint's pen end-grace de-split — defer `drawOnUp` on a pen `pointerup` by a short grace window, buffer the dip's hover moves, and replay them into the same element on a nearby re-contact (sliding proximity anchor).
+
+**Why reverted:** On this Huion the pen emits a continuous hover stream *between deliberate strokes* too, not only during a tip-chatter dip. The sliding anchor then chained across that hover path, so adjacent intentional strokes (dense sketching, hatching, close handwriting) were merged into one element AND the inter-stroke hover path was replayed as an unwanted **connecting line** ("extra strokes"). The discriminator happypaint relies on — "a genuine lift stops the hover stream within 110ms" — does not hold on this hardware. Tuning it reliably isn't possible without the device, and the false-merge artifact is worse than the original gaps, so the de-split was removed entirely (back to immediate `drawOnUp`).
+
+**Status:** Reverted. The unrelated pen-cursor fix (#100) is kept. The original gappy-stroke root cause remains hardware — the real cure is Huion driver tuning (tip-activation force / pressure curve). If revisited in software, the merge must key on something more robust than hover continuity (e.g. an explicit hover-gap timeout that commits aggressively, or a user-toggle defaulted off).
+
 ## 2026-06-17
 
 ### 98. Welcome/landing screen reappears after deleting all elements
