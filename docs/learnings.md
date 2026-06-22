@@ -2,6 +2,12 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Dark mode is a canvas CSS filter — on-canvas DOM editors must replicate it (2026-06-22)
+
+Yappy's dark/focus theme doesn't mutate stored colors. It renders WYSIWYG canonical (light-mode) colors to the `<canvas>` and applies a single CSS `filter: invert(93%) hue-rotate(180deg)` on the host canvas element (`canvas.tsx`) to flip them for presentation (black→white). Stored values stay canonical — that's why the `theme-canonical-v1` migration rewrites old white defaults back to black, and why `adjustColor()` is a no-op.
+
+The gotcha: any editing UI layered *over* the canvas as separate DOM (the plain-text `<textarea>`, the rich-text contenteditable) is **not** inside that filter, so it shows the raw stored color while the committed canvas shows the inverted color. Symptom: text looked black while editing in dark mode, then snapped to white on commit. Fix: replicate the exact same `invert(93%) hue-rotate(180deg)` filter on the text-bearing editing element (not its container — that would invert backgrounds/toolbar chrome) whenever `resolvedTheme` is `dark` or `focus`. Rule of thumb: if you add a DOM overlay that visually sits on the canvas and carries user content colors, it must mirror the canvas dark-mode filter to stay WYSIWYG. See bug #101.
+
 ## Linux drops the system cursor for tablet pens — draw your own dot (2026-06-21)
 
 On Linux, Chromium often stops painting the system cursor for a tablet pen (Huion etc.) while it hovers a page that acts as a drawing surface — hover and `pointermove` still fire, but no cursor (CSS `cursor` values included) is rendered, so the pen "disappears". The portable fix (from happypaint): a window-level **capture-phase** `pointermove`/`pointerdown` listener that, for `pointerType === 'pen'`, renders a small fixed-position dot at the pen's client coords (white fill + dark ring, `pointer-events: none`, high `z-index`); mouse/touch null it out so the normal cursor shows. Capture phase matters — it keeps firing even while the canvas holds `setPointerCapture` mid-stroke. Hide on `pointerout` with no `relatedTarget` (pen left the window) and on window `blur`. This is an app-wide overlay in `app.tsx` (not the per-element canvas cursor), because the cursor is invisible over panels too, not just the canvas. See bug #100.

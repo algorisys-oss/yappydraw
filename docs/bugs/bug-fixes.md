@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-06-22
+
+### 101. Dark theme: text being edited shows wrong color (black) until committed
+
+**Files modified:** `frontend/src/components/text-editing-overlay.tsx`, `frontend/src/components/rich-text-editing-overlay.tsx`
+
+**Observation:** In dark (and focus) theme, while typing into a text element the text appeared black, but as soon as editing was committed it flipped to the correct color (white). The mismatch was only visible during editing.
+
+**Root cause:** Dark/focus presentation is done Excalidraw-style — the host `<canvas>` carries a CSS `filter: invert(93%) hue-rotate(180deg)` (`canvas.tsx`) that visually flips canonically-stored light-mode colors at render time (black→white), without mutating stored values. The text-editing overlays (`<textarea>` for plain text, the contenteditable `.rt-editor` for rich text) are separate DOM elements layered *on top* of the canvas, so the canvas filter doesn't apply to them. They showed the raw stored color (black); only after commit did the glyphs land on the filtered canvas and appear white.
+
+**Resolution:** Mirror the same `invert(93%) hue-rotate(180deg)` filter on the text-bearing editing element while `resolvedTheme` is `dark` or `focus`. Applied to the `<textarea>` and to the `.rt-editor` contenteditable only (not their containers), so backgrounds, borders, and the rich-text toolbar chrome are unaffected. WYSIWYG during editing now matches the committed result.
+
+**Prevention:** Any new on-canvas editing overlay (DOM layered over the canvas) must replicate the canvas dark-mode invert filter on its text element, since stored colors are canonical light-mode and only the canvas filter inverts them for presentation.
+
 ## 2026-06-21
 
 ### 100. Huion pen cursor invisible on Linux
