@@ -2,6 +2,16 @@
 
 ## 2026-06-24
 
+### 103. Connector endpoint stays on the wrong edge after moving a bound shape to the opposite side
+
+**Files modified:** `frontend/src/utils/binding-logic.ts`
+
+**Observation:** Draw two boxes with an arrow (1 → 2), then move box 2 to the left of (or above/below) box 1. The arrow's start point stays pinned to box 1's *right* edge and the end stays on box 2's *left* edge, so the connector crosses through the shapes and looks misaligned instead of re-routing to the facing edges.
+
+**Root cause:** `refreshBoundLine` → `resolveBindingPoint` deliberately did "no automatic anchor switching" — it resolved each endpoint to its stored anchor (`anchorFractionX/Y` for user/`connect()` arrows, or a named `position` for mindmap branches) regardless of where the other shape moved. A right-edge pin stays on the right edge even when the other shape is now on the left.
+
+**Resolution:** Added a dynamic re-facing step. After resolving the stored anchor, compare its outward direction (anchor−center) against the direction to the other endpoint (other−center); if the dot product is negative (the anchor now points *away*, >90°), re-anchor to the boundary point facing the other shape via `intersectElementWithLine`. Anchors that still face correctly are kept (preserves intentional placement), and the original anchor re-applies if the shape returns to a facing position. `refreshBoundLine` now resolves each end toward the *other element's centre* (not the line's current endpoint) so the test is stable and order-independent. Verified with Playwright: dragging box 2 to the upper-left re-faced the start to box 1's left edge (720→595) and the end to box 2's right edge (900→365); no errors.
+
 ### 102. Mindmap: F2 "edit node text" was documented but did nothing; nodes couldn't be labelled by keyboard
 
 **Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/app.tsx`, `frontend/src/help-docs/shapes/mindmap-doc.tsx`, `frontend/src/components/help-dialog.tsx`
