@@ -1,6 +1,6 @@
 # Mindmap: Reaching Whimsical-Level Quality
 
-**Status:** P0 + P1 + P2 all implemented (2026-06-24)
+**Status:** P1 + P2 shipped; P0 implemented but **default OFF** (2026-06-24) — balanced auto-reflow lays out vertically in practice and needs rework before re-enabling.
 **Date:** 2026-06-24
 **Related:** [mindmap.md](mindmap.md) (data model), [mindmap-layout.md](mindmap-layout.md) (layout engine)
 
@@ -17,7 +17,13 @@
 > for new maps. All gated by a `mindmapAutoLayout` setting (Settings → Mindmap; default
 > on) with a default-direction picker; per-tree direction is remembered on the root
 > (`mindmapDir`). Collapsed subtrees are treated as leaves so collapsing frees space.
-> **All three priority tiers are now complete.**
+>
+> **Update 2026-06-24 (P0 turned OFF by default):** In practice the balanced
+> auto-reflow reads as a vertical stack rather than a clean left/right split, so
+> `mindmapAutoLayout` now defaults **off** and the default direction fell back to
+> `horizontal-right`. The code remains (re-enable via Settings → Mindmap). **TODO:**
+> fix the balanced layout — likely `placeBalancedSide` in
+> [mindmap-layout.ts](../frontend/src/utils/mindmap-layout.ts) — before re-enabling.
 
 This document captures *why* Whimsical's mindmap feels better than ours and the
 prioritized plan to close that gap. It is grounded in the current codebase, not

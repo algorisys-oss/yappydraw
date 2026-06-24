@@ -232,8 +232,11 @@ const initialState: AppState = {
         smartShape: (localStorage.getItem('smartShape') ?? '1') !== '0',
         penPressure: (localStorage.getItem('penPressure') ?? '1') !== '0',
         penStabilization: (() => { const v = parseFloat(localStorage.getItem('penStabilization') ?? '0'); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; })(),
-        mindmapAutoLayout: (localStorage.getItem('mindmapAutoLayout') ?? '1') !== '0',
-        mindmapLayoutDirection: (localStorage.getItem('mindmapLayoutDirection') as GlobalSettings['mindmapLayoutDirection']) || 'balanced',
+        // Default OFF for now — the balanced auto-reflow needs more work (lays out
+        // vertically in practice). Re-enable via Settings → Mindmap. Existing explicit
+        // choices in localStorage are still respected.
+        mindmapAutoLayout: (localStorage.getItem('mindmapAutoLayout') ?? '0') !== '0',
+        mindmapLayoutDirection: (localStorage.getItem('mindmapLayoutDirection') as GlobalSettings['mindmapLayoutDirection']) || 'horizontal-right',
     },
     showCanvasProperties: false,
     undoStackLength: 0,
