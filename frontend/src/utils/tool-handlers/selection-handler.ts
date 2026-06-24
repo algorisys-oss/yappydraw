@@ -58,6 +58,7 @@ function captureInitialPositions(
                 fontSize: el.fontSize,
                 points: el.points ? [...el.points] : undefined,
                 controlPoints: el.controlPoints ? el.controlPoints.map(cp => ({ ...cp })) : undefined,
+                pathAnchors: el.pathAnchors ? el.pathAnchors.map(a => ({ ...a })) : undefined,
                 eraseStrokes: el.eraseStrokes ? el.eraseStrokes.map(s => ({ points: [...s.points], radius: s.radius })) : undefined
             });
         }
@@ -85,6 +86,24 @@ function scaleEraseStrokes(
         }
         return { points: np, radius: s.radius * rScale };
     });
+}
+
+/**
+ * Scale an editable path's anchors (and their Bézier handles) with a resize so the
+ * vector geometry tracks the bounding box. Anchors/handles are origin-relative, so a
+ * straight per-axis multiply is correct.
+ */
+function scalePathAnchors(anchors: any[] | undefined, scaleX: number, scaleY: number): any[] | undefined {
+    if (!anchors) return undefined;
+    return anchors.map((a: any) => ({
+        ...a,
+        x: a.x * scaleX,
+        y: a.y * scaleY,
+        ...(a.inX !== undefined ? { inX: a.inX * scaleX } : {}),
+        ...(a.inY !== undefined ? { inY: a.inY * scaleY } : {}),
+        ...(a.outX !== undefined ? { outX: a.outX * scaleX } : {}),
+        ...(a.outY !== undefined ? { outY: a.outY * scaleY } : {}),
+    }));
 }
 
 function initMoveState(
@@ -197,6 +216,7 @@ export function selectionOnDown(
                             height: el.height,
                             fontSize: el.fontSize,
                             points: el.points ? [...el.points] : undefined,
+                            pathAnchors: el.pathAnchors ? el.pathAnchors.map(a => ({ ...a })) : undefined,
                             eraseStrokes: el.eraseStrokes ? el.eraseStrokes.map(s => ({ points: [...s.points], radius: s.radius })) : undefined
                         });
                     }
@@ -220,6 +240,7 @@ export function selectionOnDown(
                     height: el.height,
                     fontSize: el.fontSize,
                     points: el.points ? [...el.points] : undefined,
+                    pathAnchors: el.pathAnchors ? el.pathAnchors.map(a => ({ ...a })) : undefined,
                     eraseStrokes: el.eraseStrokes ? el.eraseStrokes.map(s => ({ points: [...s.points], radius: s.radius })) : undefined
                 });
 
@@ -1548,6 +1569,10 @@ function applyResize(
                 updates.eraseStrokes = scaleEraseStrokes(init.eraseStrokes, scaleX, scaleY);
             }
 
+            if (init.pathAnchors) {
+                updates.pathAnchors = scalePathAnchors(init.pathAnchors, scaleX, scaleY);
+            }
+
             const element = store.elements.find(e => e.id === selId);
             if (element && (element.type === 'text' || element.type === 'richtext')) {
                 updates.fontSize = Math.max(8, (init.fontSize || 28) * scaleY);
@@ -1603,6 +1628,14 @@ function applyResize(
                             ...(p.p !== undefined ? { p: p.p } : {})
                         }));
                     }
+                }
+            }
+
+            // Scale editable vector path anchors + handles with the bbox.
+            if (singleEl.type === 'path') {
+                const init = pState.initialPositions.get(id);
+                if (init?.pathAnchors) {
+                    updates.pathAnchors = scalePathAnchors(init.pathAnchors, scaleX, scaleY);
                 }
             }
 

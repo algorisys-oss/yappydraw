@@ -4,16 +4,14 @@
 > This is *the* keystone: pathfinder booleans, outline-stroke/offset, envelope-warp,
 > shape→path conversion, and convert-text-to-outlines all depend on having a generic,
 > editable vector-path element. **Date:** 2026-06-24.
-> **Status:** Phase 1 (model + render + hit-test + `createPath`/`getPath`) **shipped &
-> verified**; Phases 2–5 (Pen tool, node editing, WASM parity, booleans) pending.
+> **Status:** Phase 1 (model + render + hit-test + resize + `createPath`/`getPath`)
+> **shipped & verified**; Phases 2–5 (Pen tool, node editing, WASM parity, booleans)
+> pending.
 >
-> ⚠️ **Known Phase 1 limitation — resize does not work yet.** Dragging the selection
-> handles updates the element's `width`/`height` but does **not** scale `pathAnchors`,
-> so the rendered path keeps its original size (the geometry is derived from the
-> unscaled anchors). Move/rotate/select/style work; resize is wired in a later phase —
-> the resize handler must scale each anchor (and its handles) by the bbox delta, the
-> same way point-based shapes scale their `points`. Until then, build paths at the
-> intended size via `createPath`.
+> ✅ **Resize now works:** the resize handler scales each anchor (and its in/out Bézier
+> handles) by the bbox delta — same mechanism point-based shapes use for `points`
+> (`scalePathAnchors` in `selection-handler.ts`; initial anchors are snapshotted at
+> drag-start alongside `points`). Move/rotate/select/style/persist all work.
 
 ## Goal
 
