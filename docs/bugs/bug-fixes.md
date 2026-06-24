@@ -2,6 +2,16 @@
 
 ## 2026-06-24
 
+### 104. Architectural drawing style rendered no stroke for SVG-`path` geometry shapes (incl. the new vector path)
+
+**Files modified:** `frontend/src/shapes/renderers/specialty-shape-renderer.ts`
+
+**Observation:** Switching a vector `path` element (and other path-geometry shapes like heart/cloud) to **Architectural** drawing style rendered the fill but **no stroke** — the outline disappeared. Sketch style was fine.
+
+**Root cause:** `renderArchitectural`'s standard 2D path did `beginPath(); renderGeometry(); fill()` then `beginPath(); renderGeometry(); stroke()`. That works for geometries that *append to the current path* (rect/ellipse/points via roundRect/ellipse/moveTo/lineTo). But for `geo.type === 'path'`, `RenderPipeline.renderGeometry` calls `renderer.fillPath(d)` — a **self-contained** `ctx.fill(new Path2D(d))` that fills immediately and leaves the current path empty. So the fill happened to work, but the subsequent `stroke()` had an empty path and drew nothing (and the stroke block re-filled instead).
+
+**Resolution:** In the architectural standard-merged block, special-case path geometry: fill via `renderer.fillPath(d)` and stroke via `renderer.strokePath(d)` (don't route a self-contained Path2D through `beginPath/fill/stroke`). This also restores the missing stroke for every other path-geometry shape in architectural mode. Verified with Playwright: a closed vector path now shows a clean precise stroke in Architectural and a rough hand-drawn stroke in Sketch. Codified the rule in CLAUDE.md (render-style parity).
+
 ### 103. Connector endpoint stays on the wrong edge after moving a bound shape to the opposite side
 
 **Files modified:** `frontend/src/utils/binding-logic.ts`
