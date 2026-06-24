@@ -1641,3 +1641,11 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** A pure click that misses narrow-phase hit-testing falls through to the rectangle marquee. `selectionOnUp` finalized even a **zero-area** marquee with an AABB-intersection test, so a click whose point merely fell inside an element's bounding box selected it. The new even-odd `hitTestPathElement` correctly reported the hole as "outside" — the bug was entirely in the marquee fallback, not the hit-test.
 
 **Resolution:** Require a real drag before AABB marquee selection — `box.w > 3/scale || box.h > 3/scale` in `selectionOnUp`. A no-drag click now relies purely on hit-testing (so holes click through), while genuine drag-marquees keep selecting by bounding box. Verified via Playwright: filled-shape click selects, path ring selects, **hole click-through selects nothing**, and a drag-marquee still selects all enclosed shapes.
+
+## Connector binding targeted the outer container instead of the inner child shape (2026-06-24)
+
+**Symptom:** With a shape nested inside a larger container (e.g. a rect A inside a rounded-rect frame), dragging a connector to A bound to the *container*, not A — so you couldn't connect inner children of two containers.
+
+**Root cause:** `checkBinding` iterated elements in z-order and bound to the **first** element hit within a generous 40px threshold, then `break`-ed. The container and the child both pass the threshold test, and whichever came first in the array won — usually the container.
+
+**Resolution:** `checkBinding` now collects *all* candidates near the point and picks the most specific one: the point being actually *inside* a shape beats merely being near it, then smaller area (the inner/nested child) wins, then higher z-order as a tiebreak. Hovering a container's empty space still binds the container; hovering a child binds the child. Verified via Playwright: an arrow drawn from child rect A (inside frame L) to circle C (inside frame R) binds to A and C, not the frames.
