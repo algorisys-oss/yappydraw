@@ -237,6 +237,7 @@ const initialState: AppState = {
         // choices in localStorage are still respected.
         mindmapAutoLayout: (localStorage.getItem('mindmapAutoLayout') ?? '0') !== '0',
         mindmapLayoutDirection: (localStorage.getItem('mindmapLayoutDirection') as GlobalSettings['mindmapLayoutDirection']) || 'horizontal-right',
+        toolbarVertical: (localStorage.getItem('toolbarVertical') ?? '0') !== '0',
     },
     showCanvasProperties: false,
     undoStackLength: 0,
@@ -1035,6 +1036,9 @@ export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
     }
     if (updates.mindmapLayoutDirection !== undefined) {
         try { localStorage.setItem('mindmapLayoutDirection', updates.mindmapLayoutDirection); } catch { /* ignore */ }
+    }
+    if (updates.toolbarVertical !== undefined) {
+        try { localStorage.setItem('toolbarVertical', updates.toolbarVertical ? '1' : '0'); } catch { /* ignore */ }
     }
 };
 
