@@ -8,6 +8,14 @@
 > 2 (Pen tool), 3 + 3b (full node editing), **4 (WASM hit-test parity)**, and
 > 5 (pathfinder booleans). The editable vector path keystone is feature-complete.
 >
+> ✅ **Convert to Path** (follow-on): any shape → an editable `path` in place (same id /
+> z-order / style / bindings). `utils/shape-to-path.ts` produces clean anchors —
+> ellipse/circle → 4 smooth Bézier anchors, rectangle → 4 corners, polygonal shapes →
+> exact corner anchors, arbitrary `path`/`multi` geometry → sampled outline simplified
+> with Ramer–Douglas–Peucker. `app-store.convertToPath` + `api.convertToPath` +
+> right-click "Convert to Path". Verified: rect→4 corners, circle→4 smooth, star→10
+> anchors, all node-editable.
+>
 > ✅ **WASM hit-test parity:** `path` is registered as a `SHAPE_COMPLEX` shape in
 > `wasm/bridge/hit-testing-bridge.ts`, so WASM does the broad-phase (bbox cull) and
 > delegates the narrow phase to JS — reusing the *same* exported `hitTestPathElement`

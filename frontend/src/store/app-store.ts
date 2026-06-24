@@ -7,6 +7,7 @@ import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
 import { runBooleanOp, ringToPathAnchors, type BooleanOp } from "../utils/path-boolean";
+import { shapeToPath } from "../utils/shape-to-path";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
@@ -3095,6 +3096,33 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
     setStore('selection', created.map(c => c.id));
     showToast(`Pathfinder: ${op}`, 'success');
     return created.map(c => c.id);
+};
+
+/**
+ * Convert shapes to editable vector `path` elements in place (same id, z-order, style,
+ * and connector bindings preserved). Skips elements that are already paths or have no
+ * convertible geometry. Returns the converted ids.
+ */
+export const convertToPath = (ids: string[]): string[] => {
+    const anchorsById = new Map<string, ReturnType<typeof shapeToPath>>();
+    for (const el of store.elements) {
+        if (ids.includes(el.id) && el.type !== 'path') {
+            const r = shapeToPath(el);
+            if (r) anchorsById.set(el.id, r);
+        }
+    }
+    if (anchorsById.size === 0) return [];
+
+    pushToHistory();
+    setStore('elements', list => list.map(el => {
+        const r = anchorsById.get(el.id);
+        if (!r) return el;
+        return { ...el, type: 'path', pathAnchors: r.anchors, pathClosed: r.closed, points: undefined, controlPoints: undefined } as DrawingElement;
+    }));
+    const out = [...anchorsById.keys()];
+    setStore('selection', out);
+    showToast(`Converted ${out.length} to path`, 'success');
+    return out;
 };
 
 export const applyMindmapStyling = (rootId: string) => {
