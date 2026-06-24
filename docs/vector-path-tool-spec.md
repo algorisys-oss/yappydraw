@@ -1,0 +1,205 @@
+# Keystone Spec — Editable Vector Path + Pen Tool
+
+> **Tier 1 #1** of the [Vector Illustration Roadmap](vector-illustration-roadmap.md).
+> This is *the* keystone: pathfinder booleans, outline-stroke/offset, envelope-warp,
+> shape→path conversion, and convert-text-to-outlines all depend on having a generic,
+> editable vector-path element. **Date:** 2026-06-24.
+> **Status:** Phase 1 (model + render + hit-test + `createPath`/`getPath`) **shipped &
+> verified**; Phases 2–5 (Pen tool, node editing, WASM parity, booleans) pending.
+>
+> ⚠️ **Known Phase 1 limitation — resize does not work yet.** Dragging the selection
+> handles updates the element's `width`/`height` but does **not** scale `pathAnchors`,
+> so the rendered path keeps its original size (the geometry is derived from the
+> unscaled anchors). Move/rotate/select/style work; resize is wired in a later phase —
+> the resize handler must scale each anchor (and its handles) by the bbox delta, the
+> same way point-based shapes scale their `points`. Until then, build paths at the
+> intended size via `createPath`.
+
+## Goal
+
+A first-class **`path`** element the user creates with a **Pen** tool (click for
+corners, drag for curves) and edits node-by-node (move/insert/delete anchors, drag
+Bézier handles, convert corner↔smooth, open/close). It renders through the existing
+appearance pipeline (so gradients, blend modes, shadows, dashes work for free) and
+participates in selection/transform/align/snapping like any other element.
+
+## Why it's tractable here
+
+The hard parts already exist and are reusable:
+- **SVG path math** — `utils/math/path-utils.ts` parses `M/L/Q/C/Z`, estimates segment
+  length, samples points along the path (`getPointOnPath`), and smooths/unsmooths.
+- **Node-edit UX** — `components/path-editor-overlay.tsx` already drags anchors and
+  control points, inserts points, and toggles smooth/corner — but is currently bound to
+  an *animation* `pathData`. We rebind it to a *shape* path.
+- **Anchor/handle infra** — `utils/anchor-points.ts`, `utils/handle-detection.ts`,
+  and `selection-handler.ts` `handleControlPointDrag` / `handleSegmentDrag`.
+- **Appearance render** — `shapes/base/render-pipeline.ts` + `rendering/IRenderer.ts`
+  already do fill/stroke/gradient/`clipPath` for every shape.
+
+The genuinely new work is: the **`path` data model**, the **Pen creation tool**, a
+**generic path renderer + hit-test**, and **JS↔WASM geometry parity**.
+
+---
+
+## 1. Data model (`frontend/src/types.ts` + `utils/migration.ts`)
+
+Add `'path'` to the `ElementType` union and store an **editable anchor list** (not a
+raw `d` string — a `d` string is derived for rendering/export):
+
+```ts
+type PathAnchorKind = 'corner' | 'smooth';
+interface PathAnchor {
+  x: number; y: number;            // anchor position, RELATIVE to element origin (x,y)
+  inX?: number; inY?: number;      // incoming Bézier handle, relative to the anchor (absent = no handle)
+  outX?: number; outY?: number;    // outgoing Bézier handle, relative to the anchor
+  kind: PathAnchorKind;            // smooth = handles kept collinear; corner = independent
+}
+// On DrawingElement:
+pathAnchors?: PathAnchor[];
+pathClosed?: boolean;
+```
+
+Notes:
+- Coordinates relative to `element.x/element.y` — matches the existing `points`
+  convention so move/flip/group/snapping keep working unchanged.
+- `width`/`height` are the anchor bbox (kept in sync on every edit) so resize handles,
+  selection box, and snapping operate exactly as for other shapes.
+- **Migration:** add a passthrough line in `utils/migration.ts` `normalizeElement`
+  (`...(el.pathAnchors !== undefined && { pathAnchors: el.pathAnchors })`,
+  `...(el.pathClosed !== undefined && { pathClosed: el.pathClosed })`) — same pattern as
+  `parentId`/`mindmapDir`.
+
+### Anchor ↔ SVG `d`
+
+Add two helpers to `utils/math/path-utils.ts` (it already parses `d`):
+- `anchorsToPathData(anchors, closed, ox, oy): string` — emit `M`, then per segment a
+  cubic `C` when either endpoint has a handle else a line `L`, then `Z` if closed.
+  (Add `ox/oy` = element origin so output is absolute, matching `parsePath`.)
+- `pathDataToAnchors(d): { anchors, closed }` — inverse, for SVG import and
+  shape→path conversion. Reuse the existing `parsePath` tokens.
+
+Keeping the editable model as anchors + deriving `d` on demand avoids re-parsing on
+every drag and keeps node editing exact.
+
+## 2. Pen tool — creation (`utils/tool-handlers/draw-handler.ts`, new tool `'pen'`)
+
+Add `'pen'` to `ToolType` and a toolbar entry (near the bezier/pen-tool group). Pen is a
+**multi-click** tool with its own in-progress state (mirror how polyline/bezier
+multi-point creation is staged today):
+
+| Gesture | Result |
+|---------|--------|
+| Click empty canvas | Add a **corner** anchor (no handles) |
+| Click-drag | Add a **smooth** anchor; the drag sets `out` handle, `in` = mirror (symmetric) |
+| Move (between clicks) | Live **rubber-band** preview segment from last anchor → cursor |
+| Click the **first** anchor | **Close** the path (`pathClosed = true`), finish |
+| `Enter` / double-click | Finish as an **open** path |
+| `Esc` | Cancel the in-progress path |
+| `Backspace` | Remove the last-placed anchor while drawing |
+| Hold `Space` | Pan (existing behavior), pen state preserved |
+
+On finish: commit one `path` element (single history entry), recompute bbox, select it.
+Reuse `pushStabilizedSample`/snapping for anchor placement so Pen snaps to grid/objects
+like other tools.
+
+## 3. Editing — reuse `path-editor-overlay.tsx`
+
+Enter **path-edit mode** by double-clicking a selected `path` (same entry pattern as the
+text/table editors via the canvas double-click handler). Generalize the overlay so it
+operates on a shape's `pathAnchors` instead of an animation `pathData`:
+
+| Gesture | Result |
+|---------|--------|
+| Drag anchor | Move the anchor (handles move with it) — reuse overlay drag + `handleControlPointDrag` |
+| Drag a handle | Reshape the curve; for `smooth` anchors keep the opposite handle collinear |
+| `Alt`-drag a handle | Break symmetry → mark anchor `corner`, move that handle independently |
+| `Alt`-click an anchor | Convert `corner` ↔ `smooth` (smooth derives handles from neighbor tangents — reuse Catmull-Rom logic already in the overlay) |
+| Click a segment | **Insert** an anchor at that parameter (reuse the overlay's add-point + `getPointOnPath`) |
+| Select anchor + `Del` | **Delete** the anchor (re-knit neighbors) |
+| Drag first onto last (or a "close" toggle) | Open ↔ close the path |
+
+Every edit updates `pathAnchors`, recomputes `width/height` (bbox) and the derived `d`,
+and records history. The overlay already renders anchors/handles; we add the
+corner/smooth visual distinction (square vs round) used by every vector editor.
+
+## 4. Rendering, hit-test, bbox
+
+**Render** — one generic path renderer registered like other shapes
+(`shapes/register-shapes.ts` → `RenderPipeline`):
+- `definePath(ctx)` = the serialized `d` (via `anchorsToPathData`), then the standard
+  pipeline applies fill (incl. gradients), stroke (width/dash), opacity, blend mode,
+  shadow, and the existing `clipPath` primitive. No special-casing — appearance comes
+  for free.
+- Rough.js/sketch styling: render the sampled polyline through the existing rough path
+  call so `renderStyle: 'sketch'` works (same as freehand strokes).
+
+**Hit-test + geometry** (`utils/geometry.ts`, `utils/hit-testing.ts`):
+- Phase 1 (JS-only, ship first): sample `d` to a polyline via `path-utils.ts`; bbox =
+  anchor+handle extents; stroke hit = distance-to-polyline ≤ tolerance; fill hit =
+  point-in-polygon on the sampled outline. Selection/move/resize/align/snapping then
+  work with no further changes (they use bbox + points).
+- Phase 2 (per CLAUDE.md WASM-parity rule): mirror the sampler/hit-test in
+  `wasm/assemblyscript/assembly/geometry.ts` + bridge in `wasm/bridge/`, so the JS and
+  WASM paths produce identical results.
+
+## 5. Properties & API
+
+- **Property panel** — `path` reuses the standard stroke/fill/opacity/gradient groups via
+  `config/properties.ts` (declarative — minimal new config). Add an "Edit Path" action
+  (enter node-edit mode) and an "Open/Close" toggle.
+- **Scripting API** — add to `api.ts`: `createPath(anchors, { closed?, ...style })` →
+  id, and `getPath(id)` → `{ anchors, closed }`. Lets tests/automation build paths
+  headlessly (used by the verification below).
+
+## 6. Build phases (incremental, each independently verifiable)
+
+1. **Model + render (read-only):** `path` type, `pathAnchors`/`pathClosed`, migration,
+   `anchorsToPathData`, generic renderer, JS hit-test/bbox, `createPath`/`getPath` API.
+   Verify: `createPath(...)` renders + selects/moves/aligns like any shape.
+2. **Pen tool (creation):** the multi-click tool + rubber-band preview + close/finish.
+   Verify: draw corners and curves by mouse; one undo removes the whole path.
+3. **Node editing:** rebind `path-editor-overlay.tsx`; move/insert/delete anchors,
+   drag handles, convert corner↔smooth, open/close. Verify: each op updates `d`/bbox.
+4. **WASM parity:** port hit-test/sampler; confirm JS == WASM.
+5. **First payoff — booleans (#2):** sample two path outlines → polygon clipping
+   (`polygon-clipping`/`martinez` or a small WASM kernel; weigh licensing +
+   curve→polygon tolerance + self-intersection handling) → emit a new `path`. Then
+   outline-stroke / offset-path, then **convert-shape-to-path** (serialize any renderer's
+   outline via `pathDataToAnchors`).
+
+## 7. Risks / decisions to settle before coding
+
+- **Booleans library** — `polygon-clipping` (MIT, robust) vs `martinez` vs a bespoke
+  WASM kernel. Curves are clipped as sampled polygons → pick a tolerance and re-fit
+  curves after, or accept polyline results initially.
+- **WASM parity cost** — Phase 1 ships JS-only; don't block the tool on WASM. Land
+  parity before the path element is heavily used in large docs.
+- **Sketch rendering of filled paths** — confirm rough.js fills behave on arbitrary
+  closed paths (freehand inkbrush already fills polygons, so precedent exists).
+- **Overlay generalization** — `path-editor-overlay.tsx` assumes an animation context;
+  refactor its data source to a shape adapter so both animation paths and shape paths
+  share it (avoid forking the component).
+
+## 8. Verification (when built)
+
+Drive the running app via Playwright + `window.Yappy` (the approach used for recent
+mindmap/connector fixes):
+- `createPath([...])` → `getPath` returns the anchors; screenshot shows the rendered
+  fill+stroke; move/align behaves like other shapes.
+- Pen tool: scripted mouse clicks/drags produce a path whose `d` matches expectation.
+- Node edit: insert/delete/convert an anchor → assert `pathAnchors` + bbox change.
+- Boolean: union two overlapping paths → one path whose area/bbox matches; round-trip
+  path-based SVG export and re-import for fidelity.
+
+## Key files (touch list)
+
+- `frontend/src/types.ts` — `'path'` type, `pathAnchors`/`pathClosed`.
+- `frontend/src/utils/migration.ts` — passthrough for the new fields.
+- `frontend/src/utils/math/path-utils.ts` — `anchorsToPathData` / `pathDataToAnchors`.
+- `frontend/src/utils/tool-handlers/draw-handler.ts` — Pen tool creation.
+- `frontend/src/components/path-editor-overlay.tsx` — generalize to shape paths.
+- `frontend/src/utils/tool-handlers/selection-handler.ts` — anchor/handle drag, edit entry.
+- `frontend/src/shapes/register-shapes.ts` + `shapes/base/render-pipeline.ts` — generic path renderer.
+- `frontend/src/utils/geometry.ts` / `utils/hit-testing.ts` (+ `wasm/assemblyscript/assembly/`, `wasm/bridge/`) — sample/hit-test + WASM parity.
+- `frontend/src/config/properties.ts` — surface path properties + Edit/Open-Close actions.
+- `frontend/src/api.ts` — `createPath` / `getPath`.

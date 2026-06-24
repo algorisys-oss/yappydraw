@@ -1,0 +1,148 @@
+# Vector Illustration Roadmap (Illustrator-class)
+
+> **Canonical, operationalized version** of the repo-root `roadmap.md`
+> ("Yappy → Illustrator-Power Roadmap"). This doc adds validated current-state
+> corrections, a sprint-ready sequencing of Tier 1, and a reusable-building-blocks
+> table. Keystone deep-dive lives in [vector-path-tool-spec.md](vector-path-tool-spec.md).
+>
+> **Date:** 2026-06-24 · Verified against `.repograph/index.txt`, `frontend/src/types.ts`,
+> and three codebase exploration passes. Complexity: **S**mall / **M**edium / **L**arge / **XL**.
+
+Reference codebases (read-only, see CLAUDE.md): Inkscape
+`/home/rajesh/opensource/graphics/inkscape` (vector paths, pathfinder/boolean ops,
+LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
+
+---
+
+## 1. Where Yappy stands today (validated)
+
+**Strong — at or near Illustrator parity:**
+- **Transforms** — move, 8-point resize, rotate, flip H/V
+  (`utils/tool-handlers/selection-handler.ts`, `utils/handle-detection.ts`,
+  `utils/object-context-actions.ts` `flipSelected`).
+- **Alignment** — 6-way (left/center/right/top/middle/bottom) + distribute H/V
+  (`utils/alignment.ts`, `property-panel.tsx` AlignmentControls).
+- **Structure** — groups (nested via `groupIds`), layers, z-order, lock, hide
+  (`store/app-store.ts`, `components/layer-panel.tsx`).
+- **Snapping** — object (edges/centers, WASM-accelerated) + grid + smart spacing guides
+  (`utils/object-snapping.ts`, `utils/snap-renderer.ts`).
+- **Selection** — marquee, lasso, select-by-same-property, multi-select transform box.
+- **Style** — copy/paste style, stroke width/style, opacity, corner radius, 8 arrowheads,
+  color palettes (`utils/object-context-actions.ts`, `config/color-palettes.ts`).
+- **Fills** — linear/radial/conic gradients, multi-stop editor, 50+ presets, image fill,
+  18 blend modes (`config/gradient-presets.ts`).
+- **Drawing** — freehand pens (fineliner/inkbrush/marker) with pressure, velocity,
+  stabilization; smart-shape recognition.
+- **Scale** — ~150 shape types; scripting API (`api.ts`, `window.Yappy`); WASM
+  geometry/hit-test/routing/snapping.
+
+**Partial (the roadmap's quick-win surface):**
+- **Skew/shear** — only `perspectiveBlock`, not general shapes.
+- **Numeric transform input** — angle only; **no X/Y/W/H/scale fields** (settable via API).
+- **Distribute** — distributes *centers* only (no equal-gap / edge variants).
+- **Dashes** — solid/dashed/dotted presets only (no custom dash-pattern UI).
+- **Align target** — selection bounding box only (no align-to-canvas / key-object).
+- **SVG export** — exists but is rough.js-per-shape with a **raster fallback**
+  (`utils/export.ts`) — a *quality* gap, not a missing feature.
+
+**Missing (the real Illustrator work):**
+- **Editable vector path / pen tool** — the keystone. `path-editor-overlay.tsx` exists
+  but is bound to *animation motion paths only*; there is no on-canvas path
+  creation/editing tool or generic `path` element.
+- **Boolean / pathfinder ops** — none (no union/subtract/intersect/exclude/divide).
+- **Path ops** — offset, outline-stroke, simplify, join, break-apart.
+- **Shape → editable path** conversion.
+- **Free transform / envelope-warp.**
+- **Appearance stack** — multiple fills/strokes, pattern fills, gradient mesh.
+- **Rulers + persistent draggable guides; image trace; symbols/instances.**
+
+## 2. Architecture facts that drive complexity
+
+- Flat `DrawingElement` with a **single** stroke/fill — no appearance stack, no
+  multiple fills/strokes, no swatch references.
+- **No editable freeform vector-path element.** Anchor/handle editing exists only for
+  connector `controlPoints` and animation motion paths (`path-editor-overlay.tsx` +
+  `utils/math/path-utils.ts`, M/L/Q/C/Z).
+- Geometry/hit-test is shape-type-specific with JS↔WASM parity (`utils/geometry.ts` ↔
+  `wasm/assemblyscript/assembly/geometry.ts`). New geometric types need parity in both,
+  or a generic path fallback.
+- Property editing is declarative (`config/properties.ts`,
+  `config/quick-toolbar-config.ts` → `property-panel.tsx`/`quick-toolbar.tsx`) — new
+  properties are cheap to surface.
+- Manipulation lives in `utils/tool-handlers/selection-handler.ts`
+  (`handleControlPointDrag`, `handleSegmentDrag`, `handleResize`); anchor infra exists
+  (`utils/anchor-points.ts`, `utils/handle-detection.ts`).
+
+## 3. Tier 1 — high impact, fits the architecture
+
+| # | Feature | Size | Notes |
+|---|---------|------|-------|
+| 1 | **Editable vector path element (`pen`/`path`)** | L | The keystone — see [vector-path-tool-spec.md](vector-path-tool-spec.md). Most items below depend on it. |
+| 2 | **Pathfinder booleans** + outline-stroke + offset-path | M–L | Sample shape outlines → polygon clipping → new `path`. Ref: Inkscape `src/path/path-boolop.cpp`. Needs #1. |
+| 3 | **Clipping & opacity masks** | M | Add `clipTargetId`/`maskId`; reuse renderer's existing `clipPath` primitive at element level. |
+| 4 | **Variable-width strokes + dash/arrow presets** | M (S for presets) | Extend `RenderPipeline.applyStrokeStyle`; pressure-width is the precedent; presets via `config/properties.ts`. |
+| 5 | **Eyedropper + global swatches** | S / M | Eyedropper builds on `copyStyle`/`pasteStyle`; global swatches = doc-level palette with `swatchId` refs. |
+| 6 | **Symbols / instances** | L | Symbol library + instance refs with an override layer; extends `hierarchy.ts`/`reparent.ts`. |
+| 7 | **Align-to-key-object + distribute-by-spacing** | S | Incremental on `utils/alignment.ts` + AlignmentControls. |
+| 8 | **Path-based SVG export** | M–L | Implement an `SvgRenderer` against `IRenderer` to replace the raster fallback in `utils/export.ts`. |
+
+## 4. Tier 2 — valuable, larger
+
+- **9. Free transform + distort/shear/reflect + transform-again** (L) — generalize
+  `handleResize` to a matrix with a movable reference point and a repeat-last command.
+- **10. Envelope / warp distort** (L–XL) — mesh-warp a sampled path; reuses
+  `math/morph-utils.ts` + #1.
+- **11. Pattern fills + multiple fills/strokes (appearance stack)** (L / XL) — pattern =
+  tiled symbol; multiple fills/strokes requires `fills[]`/`strokes[]` across
+  `RenderPipeline` + `properties.ts` + migration. *Second foundation.*
+- **12. Gradient mesh** (XL) — new fill type + editor + likely WASM rasterizer.
+- **13. Image trace / vectorize** (L–XL) — raster→vector emitting #1 paths. Ref:
+  Inkscape `src/trace/`.
+- **14. Artboards** (M–L) — re-skin the existing `slides` multi-frame system.
+- **15. Appearance panel + graphic styles + isolation mode** (L, after #11).
+
+## 5. Tier 3 — nice to have / niche
+
+Join/average/simplify anchors (S–M, on #1) · recolor artwork (M) · blend tool (M) ·
+live shapes / radial-grid repeat (M) · rulers + persistent guides (M) · measure tool (S) ·
+undo-history panel (S, UI only — `HistorySnapshot`/`pushToHistory` exist) ·
+convert-text-to-outlines (M–L, easy once #1 exists) · CMYK / OpenType / area-type.
+
+## 6. Sequencing & status
+
+**Status:** roadmap accepted; nothing in Tier 1+ started yet (current vector work is the
+existing freehand pens + connector control points only).
+
+1. **Keystone first — #1 editable vector path** ([spec](vector-path-tool-spec.md)). #2,
+   #8, #10, #13, and convert-to-outlines all depend on it.
+2. **Appearance-model refactor (#11 → #15)** as the second foundation — multiple fills,
+   graphic styles, and the appearance panel hang off it.
+3. **Quick-wins track, in parallel** (independent, low-risk, mostly config/UI over
+   existing logic):
+   - Numeric **X/Y/W/H/angle** transform panel (extend `config/properties.ts`).
+   - **Align-to-canvas + align-to-key-object** and **distribute-by-spacing** (#7).
+   - **Dash / arrowhead presets** (#4, presets-only slice).
+   - **Eyedropper** (#5) over `copyStyle`/`pasteStyle`.
+   - **Undo-history panel** (Tier 3, UI only).
+
+## 7. Reusable building blocks (extend, don't rebuild)
+
+| Capability to add | Reuse / extend |
+|-------------------|----------------|
+| Path geometry & sampling | `utils/math/path-utils.ts` (`parsePath` M/L/Q/C/Z, length, `getPointOnPath`, smooth/unsmooth) |
+| Node/anchor editing UX | `components/path-editor-overlay.tsx` (anchor + control-point drag, add point, smooth/corner toggle) — rebind from animation path to shape path |
+| Anchor/handle hit-testing | `utils/anchor-points.ts`, `utils/handle-detection.ts` |
+| Drag manipulation | `selection-handler.ts` `handleControlPointDrag` / `handleSegmentDrag` / `handleResize` |
+| Fill/stroke/clip/gradient render | `shapes/base/render-pipeline.ts`, `rendering/IRenderer.ts` (`clipPath` primitive used for image fills) |
+| New properties in panels | `config/properties.ts`, `config/quick-toolbar-config.ts` |
+| New element field persistence | `utils/migration.ts` (passthrough, e.g. `parentId`/`mindmapDir`) |
+| SVG export | `rendering/IRenderer.ts` (implement `SvgRenderer`), `utils/export.ts` |
+| Style copy / global colors | `utils/object-context-actions.ts` (`copyStyle`/`pasteStyle`), `config/color-palettes.ts` |
+
+## 8. Key files
+
+- `frontend/src/types.ts` — model: path / appearance / symbol / mask fields.
+- `frontend/src/shapes/base/render-pipeline.ts` — fills/strokes/clip/gradient (appearance, masks, variable stroke).
+- `frontend/src/utils/tool-handlers/selection-handler.ts` — anchor/handle/free-transform editing.
+- `frontend/src/utils/math/path-utils.ts` + `frontend/src/components/path-editor-overlay.tsx` — reuse for the editable vector-path tool.
+- `frontend/src/rendering/IRenderer.ts` — implement `SvgRenderer` for path-based SVG export; `frontend/src/utils/export.ts`.

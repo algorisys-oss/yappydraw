@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Editable vector `path` element (keystone Phase 1): reuse the `path`-geometry pipeline, not a new renderer (2026-06-24)
+
+The first slice of the Illustrator-class vector path tool ([docs/vector-path-tool-spec.md](vector-path-tool-spec.md))
+landed by *reusing* existing machinery rather than writing a new renderer. Key moves:
+(1) Store editable **anchors** (`pathAnchors: {x,y,in?,out?,kind}[]` + `pathClosed`),
+origin-relative like `points`, and *derive* the SVG `d` on demand
+(`anchorsToPathData` in `utils/math/path-utils.ts`) — `getShapeGeometry` already has a
+`{type:'path', path}` kind that `SpecialtyShapeRenderer` renders, so fill/stroke/
+gradient/sketch came for free by registering `'path'` with the specialty renderer and
+adding one `case 'path'` (offset anchors by `-w/2,-h/2` into the centred geometry frame).
+(2) **Hit-test gotcha:** the WASM hit-test fast-path intercepts *all* types except a
+hardcoded few — a new type must be added to that exclusion or it silently won't select;
+then a JS narrow phase samples the path via `PathUtils.getPointOnPath` and tests
+`isPointOnPolyline` (stroke) + `isPointInPolygon` (filled closed). (3) `...options`
+spread in `api.createElement` passes new fields through, but `ElementOptions` is a
+*curated* interface — new fields must be added there to type-check. **Takeaway / gap:**
+move/rotate/select/style/persist all worked immediately because they operate on the
+bbox; **resize does not** — it changes `width`/`height` without scaling `pathAnchors`,
+so the geometry stays put. Point-based shapes scale their `points` in the resize
+handler; the path element needs the equivalent anchor-scaling (deferred to a later phase).
+
 ## Mindmap auto-reflow (P0): animate via a cancelable rAF tween, and sequence it around editing (2026-06-24)
 
 Closing the "feel gap" — trees auto-reflow into a tidy layout on every mutation, animated — came down to a few non-obvious sequencing calls. (1) **Split compute from apply.** `computeMindmapLayout(root, dir, skipCollapsed)` runs the engine and returns a `Map<id,{x,y}>` of *targets* without touching the store; `relayoutMindmap` then either applies them instantly or tweens current→target over ~180ms (`ease-out`, `1-(1-t)^3`) via a single module-level `requestAnimationFrame` handle that a new mutation cancels and retargets. One shared rAF channel means you can only animate one tree at a time — so multi-select collapse / cross-tree reparent animate just one tree and snap the rest (`animate:false`). (2) **Animation fights inline editing.** The keyboard `Tab`/`Enter` flow creates a node *and opens the text overlay on it*; if the node then animates to its slot, the overlay is stranded. Fix: the add+edit path passes `animate:false` (instant reflow → overlay lands correctly), while collapse/delete/reparent (no editing) animate. (3) **Collapsed = leaf for layout.** `buildTree(..., skipCollapsed)` stops recursing at a collapsed node so its hidden subtree reserves no space and siblings pack tight; hidden descendants keep their coords until expand re-lays-them-out. (4) **Per-tree direction, remembered.** A new `balanced` engine layout (top-level branches split left/right of root) is the default; `reorderMindmap` writes the chosen direction to the root's `mindmapDir` so auto-reflow stays consistent, and **paste lays out with the *resolved* direction** (not a hardcoded one) so the first post-paste edit doesn't jump the whole tree to a different layout. **Takeaway:** for animated auto-layout, separate target-computation from application, drive it through one cancelable tween, and explicitly choose instant-vs-animated per call site based on what else is happening (editing, multi-tree, bulk paste) — the bugs live in those seams, not the math.
