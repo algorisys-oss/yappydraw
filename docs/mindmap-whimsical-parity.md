@@ -1,16 +1,23 @@
 # Mindmap: Reaching Whimsical-Level Quality
 
-**Status:** P1 + P2 implemented (2026-06-24); P0 (animated auto-reflow) deferred
+**Status:** P0 + P1 + P2 all implemented (2026-06-24)
 **Date:** 2026-06-24
 **Related:** [mindmap.md](mindmap.md) (data model), [mindmap-layout.md](mindmap-layout.md) (layout engine)
 
-> **Update 2026-06-24:** P1 and P2 below are now shipped (standalone, without the P0
-> animation/auto-reflow loop, per product decision). Delivered: `M` keyboard tool +
-> mouse `＋` add-child handle (#8/#6), smart-paste outline → subtree with one-step tidy
-> layout + `api.mindmapFromOutline` (#9), collapse child-count badges (#6), drag-reparent
-> dashed preview branch (#7), radial fan-out spacing + configurable engine spacing (#4),
-> and a depth-based font taper in Auto-Style (#5). **P0 remains the highest-leverage
-> next step** — without it the tree still only reflows on demand and never animates.
+> **Update 2026-06-24 (P1+P2):** Shipped — `M` keyboard tool + mouse `＋` add-child
+> handle (#8/#6), smart-paste outline → subtree + `api.mindmapFromOutline` (#9),
+> collapse child-count badges (#6), drag-reparent dashed preview branch (#7), radial
+> fan-out spacing (#4), depth font taper in Auto-Style (#5).
+>
+> **Update 2026-06-24 (P0 — the feel gap):** Shipped. Mindmap trees now **auto-reflow**
+> on every add / sibling / collapse / expand / delete / reparent, and the reflow is
+> **animated** (~180ms ease-out via a cancelable rAF tween) — except the keyboard
+> add+edit path, which reflows instantly so the text overlay lands on the node. A new
+> **balanced** layout (top-level branches split left/right of the root) is the default
+> for new maps. All gated by a `mindmapAutoLayout` setting (Settings → Mindmap; default
+> on) with a default-direction picker; per-tree direction is remembered on the root
+> (`mindmapDir`). Collapsed subtrees are treated as leaves so collapsing frees space.
+> **All three priority tiers are now complete.**
 
 This document captures *why* Whimsical's mindmap feels better than ours and the
 prioritized plan to close that gap. It is grounded in the current codebase, not
