@@ -1,5 +1,17 @@
 # Bug Fixes Log
 
+## 2026-06-24
+
+### 102. Mindmap: F2 "edit node text" was documented but did nothing; nodes couldn't be labelled by keyboard
+
+**Files modified:** `frontend/src/components/canvas.tsx`, `frontend/src/app.tsx`, `frontend/src/help-docs/shapes/mindmap-doc.tsx`, `frontend/src/components/help-dialog.tsx`
+
+**Observation:** A mindmap review flagged the feature as only ~70% keyboard-operable. You could create nodes (`Tab`/`Enter`), navigate (arrows), collapse (`Space`) and delete — but you could **not** set a node's label without the mouse. The help docs advertised `F2` = "Edit node text", yet pressing `F2` on a node did nothing.
+
+**Root cause:** The only `F2` handler in `app.tsx` was gated behind a *table* cell selection (it returns early for tables). There was no keyboard entry point into text editing for a regular node — editing was reachable solely via mouse double-click (`handleDoubleClick`). Newly created `Tab`/`Enter` nodes were selected but left with empty text and no way to fill it from the keyboard, so the create→navigate→collapse→delete loop had a mouse-only gap exactly where labelling happens.
+
+**Resolution:** Added a `window.__nodeTextEdit.startEditing(id, {selectAll?})` bridge in `canvas.tsx` (mirroring the existing `__tableCellNav` pattern and the `containerText`/`text` branch of `handleDoubleClick`). It refuses bare connectors, picks `text` vs `containerText` by element type, and inherits the canvas-rotation guard (no-op + toast when rotated). Wired into the global keyboard handler: `F2` edits the selected node (select-all), and `Tab`/`Enter` now drop the freshly created node straight into editing. No double-fire — the overlay is a `<textarea>`, so `isInputFocused` short-circuits the global handler while editing. Build (tsc + vite) passes.
+
 ## 2026-06-22
 
 ### 101. Dark theme: text being edited shows wrong color (black) until committed

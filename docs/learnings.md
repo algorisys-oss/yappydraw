@@ -2,6 +2,10 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Global keyboard handlers reach canvas-local editing via a `window` bridge, not props (2026-06-24)
+
+Making mindmap nodes labellable by keyboard meant `F2` (and auto-edit after `Tab`/`Enter`) in the top-level `app.tsx` keydown handler had to start text editing — but the editing signals (`editingId`/`editingProperty`/`editText`/`richTextSpans`) and the textarea ref live inside `canvas.tsx`'s component scope, unreachable from `app.tsx`. The codebase's established answer is a **`window` bridge**: `canvas.tsx` already exposes `window.__tableCellNav` for exactly this cross-boundary keyboard case. I followed it with `window.__nodeTextEdit.startEditing(id, opts)`, registered in `onMount` and `delete`d in `onCleanup`. Key correctness points: (1) reuse the *same* signal-setting sequence as `handleDoubleClick` (`batch()` then set `editingId` last — it triggers the `<Show>` overlay render); (2) the bridge inherits `setEditingId`'s rotation guard for free, so check `editingId() === id` *after* setting before focusing the textarea (a blocked edit leaves it unchanged); (3) no double-fire because the overlay is a real `<textarea>` and the global handler bails on `isInputFocused`. **Takeaway:** when a global shortcut must drive component-local state, look for an existing `window.__*` bridge and extend that pattern rather than threading callbacks/props through the tree — and let shared guards (rotation, input-focus) do their job by replicating the canonical mutation order exactly.
+
 ## Dark mode is a canvas CSS filter — on-canvas DOM editors must replicate it (2026-06-22)
 
 Yappy's dark/focus theme doesn't mutate stored colors. It renders WYSIWYG canonical (light-mode) colors to the `<canvas>` and applies a single CSS `filter: invert(93%) hue-rotate(180deg)` on the host canvas element (`canvas.tsx`) to flip them for presentation (black→white). Stored values stay canonical — that's why the `theme-canonical-v1` migration rewrites old white defaults back to black, and why `adjustColor()` is a no-op.
