@@ -4,9 +4,17 @@
 > This is *the* keystone: pathfinder booleans, outline-stroke/offset, envelope-warp,
 > shape→path conversion, and convert-text-to-outlines all depend on having a generic,
 > editable vector-path element. **Date:** 2026-06-24.
-> **Status:** Phases 1 (model/render/hit-test/resize/API), 2 (Pen tool),
-> 3 + 3b (full node editing), and **5 (pathfinder booleans)** shipped & verified.
-> Phase 4 (WASM hit-test parity, perf) pending.
+> **Status:** ALL phases shipped & verified — 1 (model/render/hit-test/resize/API),
+> 2 (Pen tool), 3 + 3b (full node editing), **4 (WASM hit-test parity)**, and
+> 5 (pathfinder booleans). The editable vector path keystone is feature-complete.
+>
+> ✅ **WASM hit-test parity:** `path` is registered as a `SHAPE_COMPLEX` shape in
+> `wasm/bridge/hit-testing-bridge.ts`, so WASM does the broad-phase (bbox cull) and
+> delegates the narrow phase to JS — reusing the *same* exported `hitTestPathElement`
+> the JS-only path uses. No AssemblyScript change needed; results are identical by
+> construction. Verified in-app: hit-testing a path with `?wasm=on` vs off gives
+> identical results (interior hit, far miss, bbox-region consistent — matching the
+> existing convention for other complex shapes like lines).
 >
 > ✅ **Pathfinder booleans** (`utils/path-boolean.ts` + `applyPathfinder` in app-store +
 > `api.pathfinder` + a right-click "Pathfinder" submenu for ≥2 selected): **Unite /

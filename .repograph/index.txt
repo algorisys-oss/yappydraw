@@ -366,7 +366,7 @@ frontend/src/utils/geometry.ts | typescript | 433 | isPointInPolygon:5 distanceT
 frontend/src/utils/group-utils.ts | typescript | 81 | getGroupBoundingBox:6 isPointInGroupBounds:42 getGroupsSortedByPriority:56
 frontend/src/utils/handle-detection.ts | typescript | 422 | unrotatePoint:15 getSelectionBoundingBox:22 getHandleAtPosition:50
 frontend/src/utils/hierarchy.ts | typescript | 65 | getDescendants:41 isDescendantOf:62
-frontend/src/utils/hit-testing.ts | typescript | 375 | unrotatePoint:26 hitTestElement:44 hitTestGeometry:66 hitTestPathElement:306 isPointInEraseHole:337
+frontend/src/utils/hit-testing.ts | typescript | 376 | unrotatePoint:26 hitTestElement:44 hitTestGeometry:66 hitTestPathElement:307 isPointInEraseHole:338
 frontend/src/utils/id-generator.ts | typescript | 105 | generateId:54 scanMax:71
 frontend/src/utils/image-cache.ts | typescript | 33 | setImageLoadCallback:6 getImage:10
 frontend/src/utils/image-crop-utils.ts | typescript | 330 | CropHandle:10 cropToSourcePixels:15 sourceToCropLocal:33 initCropRect:51 finalizeCropRect:65 renderCropOverlay:86 getCropHandlePositions:182 hitTestCropHandle:206 applyCropDrag:240 getCropHandleCursor:321
@@ -427,7 +427,7 @@ frontend/src/wasm/assemblyscript/assembly/tsconfig.json | - | 4 |
 frontend/src/wasm/assemblyscript/assembly/types.ts | typescript | 15 | pointX:7 pointY:13
 frontend/src/wasm/bridge/batch-renderer-bridge.ts | typescript | 168 | getShapeEnum:18 syncElementBounds:52 wasmBatchViewportCull:76 wasmBatchComputeShapePaths:109
 frontend/src/wasm/bridge/geometry-bridge.ts | typescript | 111 | WasmExports:5 exports:8 isPointInPolygon:12 distanceToSegment:20 isPointInEllipse:26 isPointNearEllipseStroke:34 isPointOnPolyline:42 isPointOnBezier:50 getBezierPoints:63 getOrganicBranchPolygon:83 rotatePoint:103
-frontend/src/wasm/bridge/hit-testing-bridge.ts | typescript | 165 | getShapeTypeEnum:27 wasmHitTestElement:54 jsNarrowPhase:93
+frontend/src/wasm/bridge/hit-testing-bridge.ts | typescript | 173 | getShapeTypeEnum:28 wasmHitTestElement:56 jsNarrowPhase:95
 frontend/src/wasm/bridge/memory-pool.ts | typescript | 146 | Point:30 initMemoryPool:39 writePoints:77 readPoints:93 getPointBufferPtr:107 getResultBufferPtr:112 getElementBufferPtr:117 getPointBuffer:122 getElementBuffer:127 refreshViews:132
 frontend/src/wasm/bridge/routing-bridge.ts | typescript | 160 | posToEnum:27 wasmCalculateSmartElbowRoute:40
 frontend/src/wasm/bridge/shape-paths-bridge.ts | typescript | 120 | getShapeEnum:38 wasmGetShapeGeometry:71

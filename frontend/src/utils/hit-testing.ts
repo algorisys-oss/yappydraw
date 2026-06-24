@@ -73,8 +73,9 @@ function hitTestGeometry(
     // Extruding shapes (solidBlock, openBox, perspectiveBlock) have custom broad-phase
     // logic that isn't in the WASM module yet, so they fall through to JS.
     if (isWasmEnabled('hitTesting') &&
-        el.type !== 'solidBlock' && el.type !== 'openBox' && el.type !== 'perspectiveBlock' &&
-        el.type !== 'path') {
+        el.type !== 'solidBlock' && el.type !== 'openBox' && el.type !== 'perspectiveBlock') {
+        // 'path' goes through WASM broad-phase + the shared JS narrow phase
+        // (hitTestPathElement), so JS and WASM produce identical results.
         return wasmHitTestElement(el, x, y, threshold);
     }
 
@@ -303,7 +304,7 @@ function hitTestGeometry(
  * point in the element-centred frame (origin = element centre). Samples the path to
  * a polyline and accepts a hit near the stroke, or inside a filled closed path.
  */
-function hitTestPathElement(el: DrawingElement, lx: number, ly: number, threshold: number): boolean {
+export function hitTestPathElement(el: DrawingElement, lx: number, ly: number, threshold: number): boolean {
     const anchors = el.pathAnchors;
     if (!anchors || anchors.length < 2) return false;
     const d = anchorsToPathData(anchors, el.pathClosed ?? false, -el.width / 2, -el.height / 2);
