@@ -8,6 +8,8 @@ import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
 import { runBooleanOp, polyToPathSubpaths, type BooleanOp, type Poly } from "../utils/path-boolean";
 import { shapeToPath } from "../utils/shape-to-path";
+import { getPathSubpaths } from "../utils/math/path-utils";
+import type { PathAnchor, PathSubpath } from "../types";
 import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
@@ -3200,6 +3202,165 @@ export const offsetPath = (ids: string[], distance: number): string[] => {
     setStore('elements', list => [...list, ...created]);
     setStore('selection', created.map(c => c.id));
     showToast(`Offset path (${distance > 0 ? '+' : ''}${distance})`, 'success');
+    return created.map(c => c.id);
+};
+
+// ── Path ops: Simplify, Make/Release Compound Path ──────────────────────────
+// All operate on the (subpath, anchor) model. A "world subpath" carries anchors in
+// absolute canvas coordinates; helpers normalize a set of them to a shared bbox.
+
+type WorldSub = { anchors: PathAnchor[]; closed: boolean };
+
+/** Ramer–Douglas–Peucker on a closed/open anchor ring (positions only). */
+function rdpAnchors(anchors: PathAnchor[], eps: number): PathAnchor[] {
+    if (anchors.length < 3) return anchors;
+    const d2 = (p: PathAnchor, a: PathAnchor, b: PathAnchor) => {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = dx * dx + dy * dy;
+        if (len === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+        let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    };
+    const simplify = (pts: PathAnchor[]): PathAnchor[] => {
+        if (pts.length < 3) return pts;
+        let maxD = 0, idx = 0;
+        for (let i = 1; i < pts.length - 1; i++) {
+            const dist = d2(pts[i], pts[0], pts[pts.length - 1]);
+            if (dist > maxD) { maxD = dist; idx = i; }
+        }
+        if (maxD > eps) {
+            const left = simplify(pts.slice(0, idx + 1));
+            const right = simplify(pts.slice(idx));
+            return left.slice(0, -1).concat(right);
+        }
+        return [pts[0], pts[pts.length - 1]];
+    };
+    return simplify(anchors);
+}
+
+/** Normalize a set of world-space subpaths to their shared bbox (origin-relative). */
+function normalizeWorldSubs(subs: WorldSub[]): { subpaths: PathSubpath[]; x: number; y: number; width: number; height: number } | null {
+    const kept = subs.filter(s => s.anchors.length >= 2);
+    if (kept.length === 0) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const s of kept) for (const a of s.anchors) {
+        for (const [px, py] of [[a.x, a.y], [a.x + (a.outX ?? 0), a.y + (a.outY ?? 0)], [a.x + (a.inX ?? 0), a.y + (a.inY ?? 0)]]) {
+            minX = Math.min(minX, px); minY = Math.min(minY, py); maxX = Math.max(maxX, px); maxY = Math.max(maxY, py);
+        }
+    }
+    if (!isFinite(minX)) return null;
+    const subpaths: PathSubpath[] = kept.map(s => ({ closed: s.closed, anchors: s.anchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })) }));
+    return { subpaths, x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
+}
+
+/** Build a `path` element from normalized world subpaths (single → editable pathAnchors). */
+function makePathFromWorldSubs(subs: WorldSub[], style: Partial<DrawingElement>): DrawingElement | null {
+    const norm = normalizeWorldSubs(subs);
+    if (!norm) return null;
+    const single = norm.subpaths.length === 1;
+    return {
+        ...store.defaultElementStyles,
+        id: generateId('path'),
+        type: 'path',
+        x: norm.x, y: norm.y, width: norm.width, height: norm.height,
+        pathAnchors: single ? norm.subpaths[0].anchors : undefined,
+        pathClosed: single ? norm.subpaths[0].closed : undefined,
+        pathSubpaths: single ? undefined : norm.subpaths,
+        angle: 0, seed: Math.floor(Math.random() * 2 ** 31), roundness: null,
+        locked: false, link: null, layerId: store.activeLayerId,
+        ...style,
+    } as DrawingElement;
+}
+
+/** Element → its subpaths in WORLD coords (paths via getPathSubpaths, others via shapeToPath). */
+function elementToWorldSubs(el: DrawingElement): WorldSub[] {
+    const toWorld = (anchors: PathAnchor[], closed: boolean): WorldSub => ({
+        closed, anchors: anchors.map(a => ({ ...a, x: el.x + a.x, y: el.y + a.y })),
+    });
+    if (el.type === 'path') return getPathSubpaths(el).map(sp => toWorld(sp.anchors, sp.closed));
+    const r = shapeToPath(el);
+    return r ? [toWorld(r.anchors, r.closed)] : [];
+}
+
+/**
+ * Simplify: reduce the anchor count of each subpath via Ramer–Douglas–Peucker, keeping
+ * the shape within a small tolerance. Useful after booleans/outline produce dense corners.
+ */
+export const simplifyPath = (ids: string[]): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.type === 'path');
+    if (targets.length === 0) { showToast('Simplify: select a path', 'info'); return []; }
+    let changed = false;
+    pushToHistory();
+    setStore('elements', list => list.map(el => {
+        if (!targets.find(t => t.id === el.id)) return el;
+        const eps = Math.max(1.2, Math.hypot(el.width, el.height) * 0.012);
+        const subs = getPathSubpaths(el).map(sp => ({ closed: sp.closed, anchors: rdpAnchors(sp.anchors.map(a => ({ ...a })), eps) }));
+        // Re-normalize in the element's own frame (origin unchanged → just replace anchors).
+        const single = subs.length === 1;
+        const before = getPathSubpaths(el).reduce((n, s) => n + s.anchors.length, 0);
+        const after = subs.reduce((n, s) => n + s.anchors.length, 0);
+        if (after < before) changed = true;
+        return {
+            ...el,
+            pathAnchors: single ? subs[0].anchors : undefined,
+            pathClosed: single ? subs[0].closed : undefined,
+            pathSubpaths: single ? undefined : subs,
+        } as DrawingElement;
+    }));
+    showToast(changed ? 'Simplified path' : 'Path already simple', changed ? 'success' : 'info');
+    return targets.map(t => t.id);
+};
+
+/**
+ * Make Compound Path: combine the selected shapes/paths into ONE path with multiple
+ * subpaths (even-odd fill), so overlapping regions become holes (donut, letter "O").
+ */
+export const makeCompoundPath = (ids: string[]): string[] => {
+    const els = store.elements.filter(e => ids.includes(e.id));
+    if (els.length < 2) { showToast('Make Compound: select 2+ shapes', 'info'); return []; }
+    els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b));
+    const worldSubs = els.flatMap(elementToWorldSubs);
+    if (worldSubs.length < 2) { showToast('Make Compound: need 2+ subpaths', 'info'); return []; }
+    const base = els[0];
+    const path = makePathFromWorldSubs(worldSubs, {
+        backgroundColor: base.backgroundColor, fillStyle: base.fillStyle,
+        strokeColor: base.strokeColor, strokeWidth: base.strokeWidth, strokeStyle: base.strokeStyle,
+        renderStyle: base.renderStyle, opacity: base.opacity, roughness: base.roughness, layerId: base.layerId,
+    });
+    if (!path) return [];
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), path]);
+    setStore('selection', [path.id]);
+    showToast('Made compound path', 'success');
+    return [path.id];
+};
+
+/**
+ * Release Compound Path: split a compound path's subpaths into separate single-subpath
+ * path elements (the inverse of Make Compound). Each released subpath is node-editable.
+ */
+export const releaseCompoundPath = (ids: string[]): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.type === 'path' && (e.pathSubpaths?.length ?? 0) > 1);
+    if (targets.length === 0) { showToast('Release: select a compound path', 'info'); return []; }
+    const created: DrawingElement[] = [];
+    for (const el of targets) {
+        for (const sp of getPathSubpaths(el)) {
+            const worldSub: WorldSub = { closed: sp.closed, anchors: sp.anchors.map(a => ({ ...a, x: el.x + a.x, y: el.y + a.y })) };
+            const path = makePathFromWorldSubs([worldSub], {
+                backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
+                strokeColor: el.strokeColor, strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle,
+                renderStyle: el.renderStyle, opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
+            });
+            if (path) created.push(path);
+        }
+    }
+    if (created.length === 0) return [];
+    const releaseIds = new Set(targets.map(t => t.id));
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => !releaseIds.has(e.id)), ...created]);
+    setStore('selection', created.map(c => c.id));
+    showToast(`Released ${created.length} subpaths`, 'success');
     return created.map(c => c.id);
 };
 

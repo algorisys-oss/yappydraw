@@ -9,7 +9,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, applyPathfinder, convertToPath, outlineStroke, offsetPath,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, applyPathfinder, convertToPath, outlineStroke, offsetPath, simplifyPath, makeCompoundPath, releaseCompoundPath,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
     updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
     advancePresentation, retreatPresentation,
@@ -1509,6 +1509,12 @@ export const YappyAPI = {
     outlineStroke(ids: string[]) { return outlineStroke(ids); },
     /** Offset Path: add a parallel path offset by `distance` (outward +, inward −). Returns new ids. */
     offsetPath(ids: string[], distance: number) { return offsetPath(ids, distance); },
+    /** Simplify: reduce a path's anchor count (Ramer–Douglas–Peucker). Returns affected ids. */
+    simplifyPath(ids: string[]) { return simplifyPath(ids); },
+    /** Make Compound Path: combine selected shapes/paths into one even-odd path (holes). Returns new id. */
+    makeCompoundPath(ids: string[]) { return makeCompoundPath(ids); },
+    /** Release Compound Path: split a compound path's subpaths into separate paths. Returns new ids. */
+    releaseCompoundPath(ids: string[]) { return releaseCompoundPath(ids); },
 
     // UI Panels
     toggleCommandPalette(visible?: boolean) { toggleCommandPalette(visible); },
