@@ -4,9 +4,18 @@
 > This is *the* keystone: pathfinder booleans, outline-stroke/offset, envelope-warp,
 > shape→path conversion, and convert-text-to-outlines all depend on having a generic,
 > editable vector-path element. **Date:** 2026-06-24.
-> **Status:** Phases 1 (model/render/hit-test/resize/API), 2 (Pen tool), and
-> **3 + 3b (full node editing)** shipped & verified. Phases 4–5 (WASM hit-test parity,
-> pathfinder booleans) pending.
+> **Status:** Phases 1 (model/render/hit-test/resize/API), 2 (Pen tool),
+> 3 + 3b (full node editing), and **5 (pathfinder booleans)** shipped & verified.
+> Phase 4 (WASM hit-test parity, perf) pending.
+>
+> ✅ **Pathfinder booleans** (`utils/path-boolean.ts` + `applyPathfinder` in app-store +
+> `api.pathfinder` + a right-click "Pathfinder" submenu for ≥2 selected): **Unite /
+> Subtract / Intersect / Exclude** via the MIT `polygon-clipping` lib. Each element is
+> flattened to world polygons (curves sampled), the op is run, and the result rings
+> become new editable `path` elements. **Known limits (Phase 5a):** curves are sampled to
+> polygons (corner anchors out, some fidelity loss); inner-ring *holes* are dropped
+> (a single-subpath path can't render them yet); arc-based (`A`) shapes flatten roughly
+> (path elements/pen output use only L/C, so they're exact).
 >
 > ✅ **Node editing** (a selected path shows anchors + Bézier handles): drag an anchor to
 > move it (handles travel with it), drag a handle to reshape (smooth = mirrored, corner =

@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pathfinder booleans (keystone Phase 5): flatten → `polygon-clipping` → editable path (2026-06-24)
+
+Boolean ops (union/subtract/intersect/exclude) landed by adding the MIT `polygon-clipping`
+dep and a thin geometry bridge ([path-boolean.ts](../frontend/src/utils/path-boolean.ts)):
+each element → world-space polygon rings via `getShapeGeometry` (rect/ellipse/points/path/
+multi, curves sampled — note `PathUtils.parsePath` lacks `A` arcs, fine for pen/path
+output), run the op, result outer-rings → corner-anchor `path` elements. `subtract` is
+backmost-minus-front (z-order). Two traps worth recording: (1) **holes** — a result
+polygon is `[outerRing, ...holes]`; our single-subpath `path` can't render holes, so we
+drop them (fully-contained subtract loses its hole; edge-overlap subtract is a single
+concave ring and is fine). (2) **verification harness bug, not app bug** — a Playwright
+`page.evaluate((op)=>…, op)` with the *same name* for the closure param and the for-loop
+variable silently passed `op` as `undefined`, so every op ran as the `else` branch
+(difference) and looked identical. The app was correct the whole time (a *literal*
+`'union'` produced the right L-shape); always test a new dispatch with a literal before
+trusting a parameterized harness. **Takeaway:** for boolean geometry, lean on a vetted
+clipping lib and keep the bridge thin (flatten in, rings out); the hard part is the
+data-model gaps (holes/multi-subpath) and the test harness, not the math.
+
 ## Pen tool (keystone Phase 2): model on the polyline handler, add drag-for-curve, normalize on every write (2026-06-24)
 
 The vector Pen tool ([pen-path-handler.ts](../frontend/src/utils/tool-handlers/pen-path-handler.ts))

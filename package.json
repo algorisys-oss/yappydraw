@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.27.48",
+  "version": "0.27.49",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
@@ -16,6 +16,7 @@
     "express": "^5.2.1",
     "jspdf": "^4.0.0",
     "lucide-solid": "^0.562.0",
+    "polygon-clipping": "^0.15.7",
     "pptxgenjs": "^4.0.1",
     "roughjs": "^4.6.6",
     "solid-js": "^1.9.11",
