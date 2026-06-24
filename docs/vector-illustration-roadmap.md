@@ -42,16 +42,20 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - **Distribute** — distributes *centers* only (no equal-gap / edge variants).
 - **Dashes** — solid/dashed/dotted presets only (no custom dash-pattern UI).
 - **Align target** — selection bounding box only (no align-to-canvas / key-object).
-- **SVG export** — exists but is rough.js-per-shape with a **raster fallback**
-  (`utils/export.ts`) — a *quality* gap, not a missing feature.
+- ~~**SVG export** — rough.js-per-shape with a **raster fallback**~~ **DONE (0.27.58–60):**
+  shapes/paths now serialize to real `<path>`s (sketch → rough vector, architectural →
+  clean path, even-odd holes, rotation/flip); raster fallback only for shapes with no
+  geometry. `utils/export.ts`.
 
-**Missing (the real Illustrator work):**
-- **Editable vector path / pen tool** — the keystone. `path-editor-overlay.tsx` exists
-  but is bound to *animation motion paths only*; there is no on-canvas path
-  creation/editing tool or generic `path` element.
-- **Boolean / pathfinder ops** — none (no union/subtract/intersect/exclude/divide).
-- **Path ops** — offset, outline-stroke, simplify, join, break-apart.
-- **Shape → editable path** conversion.
+**Done since this doc (keystone + path toolkit):**
+- ✅ **Editable vector path + Pen tool**, **node editing** (simple *and* compound/holes),
+  **Convert to Path**, **WASM hit-test parity**.
+- ✅ **Pathfinder booleans** (unite/subtract/intersect/exclude).
+- ✅ **Path ops** — outline-stroke, offset-path, **simplify, join, make/release compound path**.
+- ✅ **Multi-subpath / compound paths** (holes via even-odd), even-odd hit-test.
+- ✅ **True vector SVG export** (above).
+
+**Still missing (the remaining Illustrator work):**
 - **Free transform / envelope-warp.**
 - **Appearance stack** — multiple fills/strokes, pattern fills, gradient mesh.
 - **Rulers + persistent draggable guides; image trace; symbols/instances.**
