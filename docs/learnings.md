@@ -2297,3 +2297,8 @@ Two roadmap items, done autonomously and verified end-to-end.
 
 ### Path Join (2026-06-24)
 `joinPaths(ids)` connects selected OPEN paths into one by greedily chaining nearest endpoints (reversing a path — and swapping its in/out handles — when its far end is closer). Coincident seam anchors are merged (drop the duplicate, keep the outgoing handle) so two paths sharing an endpoint give N-1 anchors, not N; if the two free ends meet, the result auto-closes. Closed paths are ignored. Right-click **Path → Join Paths** (shown when ≥2 selected paths have an open subpath) + `api.joinPaths`. Verified: two open segments → 3 anchors open; three segments forming a triangle → 3 anchors closed.
+
+### Architectural native shapes export as clean SVG vectors (2026-06-24)
+The SVG exporter always drew rect/circle/diamond via rough.js (sketchy), even when `renderStyle === 'architectural'` — so architectural shapes exported sketchy, contradicting the on-canvas clean look (and the CLAUDE.md "both styles everywhere" rule). Fix: when architectural, skip the rough native case (leave `node` null) so the shape falls through to the geometry→clean-`<path>` branch. Sketch shapes are unchanged (still rough vector). Verified: architectural rect+circle export as 2 clean `<path>`s (0 raster); sketch rect still exports rough vector.
+
+**Location**: `frontend/src/utils/export.ts` (`archClean` guard on the rect/circle/diamond native cases)

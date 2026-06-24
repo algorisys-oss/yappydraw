@@ -249,11 +249,15 @@ export const exportToSvg = (onlySelected: boolean) => {
             strokeLineDash: el.strokeStyle === 'dashed' ? [10, 10] : (el.strokeStyle === 'dotted' ? [5, 10] : undefined),
         };
 
-        if (el.type === 'rectangle') {
+        // Architectural rect/circle/diamond fall through to the clean-path branch below
+        // (leave node null) so they export as crisp vectors instead of rough/sketchy SVG.
+        const archClean = (el.renderStyle ?? 'sketch') === 'architectural';
+
+        if (el.type === 'rectangle' && !archClean) {
             node = rc.rectangle(el.x, el.y, el.width, el.height, options);
-        } else if (el.type === 'circle') {
+        } else if (el.type === 'circle' && !archClean) {
             node = rc.ellipse(el.x + el.width / 2, el.y + el.height / 2, Math.abs(el.width), Math.abs(el.height), options);
-        } else if (el.type === 'diamond') {
+        } else if (el.type === 'diamond' && !archClean) {
             const dcx = el.x + el.width / 2;
             const dcy = el.y + el.height / 2;
             node = rc.polygon([
