@@ -2325,3 +2325,14 @@ Logo-design construction tools (inspired by pro logo timelapses): **radial repea
 UI: right-click **Repeat & Mirror** submenu, Command Palette entries, `repeat-dialog.tsx` (radial/grid params, own `openRepeatDialog()` signal). `api.radialRepeat/gridRepeat/mirrorCopy/transformAgain`.
 
 **Location**: `frontend/src/store/app-store.ts`, `components/repeat-dialog.tsx`, `app.tsx`, `utils/command-registry.ts`, `utils/context-menu-builder.ts`, `api.ts`, `help-docs/features/logo-toolkit-doc.tsx`, `help-docs/help-page.tsx`
+
+### Logo toolkit — Phase B: Text → Outlines (2026-06-25)
+"Create Outlines" (**Ctrl+Shift+O**) — convert a text element to an editable vector `path` of its glyph shapes (the foundation of wordmark/monogram design). `convertTextToOutlines(ids)` (async) in `app-store.ts` → `utils/text-to-outlines.ts`.
+- **Fonts**: opentype.js needs the real font binary (browsers don't expose system fonts), so curated OFL TTFs are **bundled** under `public/fonts/outline/` (regular + bold for the 8 picker families; italic outlines upright for now). Downloaded from Google Fonts forcing TTF via an old `Mozilla/5.0`-style UA (css2 serves woff2 to modern UAs — opentype.js can't parse woff2). Fonts load lazily, cached as `Promise<Font>` keyed by file.
+- **Glyph → path**: `font.getPath(line, x, y, size).commands` (M/L/C/Q/Z) → `PathSubpath[]`. Each contour = one closed subpath; cubic handles map to PathAnchor `inX/inY/outX/outY` (relative); quadratics lifted to cubics; a `Z` that duplicates the start anchor is merged (carry its incoming handle to the first). Counters (holes in o/a/e/g) are separate subpaths → even-odd fill punches them out (multi-subpath path).
+- **Layout** mirrors `text-renderer.ts`: fontSize default 20, lineHeight 1.2×, padding 4, vertical/text align, `textBaseline 'hanging'` ≈ glyph-top so baseline = top + ascentPx. Hard line breaks only (no soft-wrap). bbox includes handle tips; anchors normalized to a local origin; element placed at `el.x/y + bbox.min`.
+- The path inherits the text colour as a **solid fill** (`backgroundColor`=text colour, `strokeColor 'transparent'`, `strokeWidth 0`). Renders in both Sketch and Architectural (verified: "Yoz"/Poppins + "Design"/Merriweather, counters as holes).
+
+**Verified the fill-style question:** `fillStyle` IS applied to `path` elements — all styles render in Sketch (solid/hachure/cross-hatch/gradient/dots); Architectural shows solid/gradient/dots and collapses hachure/cross-hatch to solid. That collapse is **global** Architectural behaviour (the clean pipeline has no sketchy hachure) — identical for a plain rectangle and a path, not a path-specific bug.
+
+**Location**: `frontend/src/utils/text-to-outlines.ts`, `store/app-store.ts` (`convertTextToOutlines`), `public/fonts/outline/*.ttf`, `app.tsx`, `utils/context-menu-builder.ts`, `utils/command-registry.ts`, `api.ts`, `help-docs/features/logo-toolkit-doc.tsx`, `components/help-dialog.tsx`; dep `opentype.js`
