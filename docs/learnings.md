@@ -2312,3 +2312,16 @@ Implementation notes:
 - **Solid reactivity gotcha:** guide divs position via `style={{ top: `${screen()}px` }}` where `screen()` *calls* a function that reads `store.viewState`. Calling the function inside the JSX style is what makes Solid wrap it in a tracked computation — so guides reposition live on pan/zoom. A precomputed `const screenY = …` (as in `path-editor-overlay.tsx`) is captured once and is **not** reactive. Drag is handled by window-level `pointermove`/`up` listeners (not pointer-capture on the div), so the `<For>` recreating a guide div on each `updateGuide` doesn't break the in-progress drag. Drag a guide back onto its ruler (or double-click) to delete.
 
 **Location**: `frontend/src/components/ruler-overlay.tsx`, `store/app-store.ts` (state + actions), `types.ts` (`Guide`), `app.tsx`, `utils/command-registry.ts`, `components/menu.tsx`, `components/help-dialog.tsx`, `api.ts`
+
+### Logo toolkit — Phase A: Repeat & Symmetry (2026-06-25)
+Logo-design construction tools (inspired by pro logo timelapses): **radial repeat**, **grid repeat**, **mirror copy**, **transform again**. All build on one primitive, `cloneSelection(ids, mutate)` in `app-store.ts` — a group-aware deep clone (mirrors the Ctrl+D handler's id/group remapping) that applies a per-clone transform. Key geometry insight: element rotation is stored as `angle` (radians) about the element centre, so a **rigid rotation about an arbitrary pivot** = rotate the element *centre* about the pivot then add the same delta to `angle` (`placeRotated`). Works uniformly for every element type without touching local geometry.
+- `radialRepeat(count, {radius, faceCenter})` — ring around the selection centre; radius 0 = rotate-in-place (count 2 → 180° rotational mark); faceCenter adds θ to each copy's angle.
+- `gridRepeat(rows, cols, {gapX, gapY})` — tile; spacing defaults to bbox + gap.
+- `mirrorCopy(axis)` — reflect a clone across the bbox's far edge so it sits adjacent (symmetric pair). Shapes toggle `flipX/flipY`; point elements reflect points; `angle` negated.
+- `transformAgain()` (**Ctrl+Shift+D**) — replays `lastTransform`, recorded by `moveSelectedElements` (nudge) and the Ctrl+D duplicate handler (`recordTransform`).
+
+**Gotcha:** `moveSelectedElements` historically forgot `bumpDirtyRevision()` — the render effect tracks only that coarse counter (perf), so writes silently didn't repaint until the next event. Added it there + in all repeat/symmetry actions.
+
+UI: right-click **Repeat & Mirror** submenu, Command Palette entries, `repeat-dialog.tsx` (radial/grid params, own `openRepeatDialog()` signal). `api.radialRepeat/gridRepeat/mirrorCopy/transformAgain`.
+
+**Location**: `frontend/src/store/app-store.ts`, `components/repeat-dialog.tsx`, `app.tsx`, `utils/command-registry.ts`, `utils/context-menu-builder.ts`, `api.ts`, `help-docs/features/logo-toolkit-doc.tsx`, `help-docs/help-page.tsx`
