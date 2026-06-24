@@ -4,9 +4,18 @@
 > This is *the* keystone: pathfinder booleans, outline-stroke/offset, envelope-warp,
 > shape→path conversion, and convert-text-to-outlines all depend on having a generic,
 > editable vector-path element. **Date:** 2026-06-24.
-> **Status:** Phase 1 (model + render + hit-test + resize + `createPath`/`getPath`)
-> and **Phase 2 (Pen tool — draw by mouse)** shipped & verified. Phases 3–5 (node
-> editing of existing paths, WASM hit-test parity, pathfinder booleans) pending.
+> **Status:** Phases 1 (model/render/hit-test/resize/API), 2 (Pen tool), and
+> **3 (node editing)** shipped & verified. Phases 4–5 (WASM hit-test parity, pathfinder
+> booleans) pending; Phase 3b (insert anchor on segment, delete anchor) is a small
+> follow-on.
+>
+> ✅ **Node editing** (a selected path shows anchors + Bézier handles): drag an anchor to
+> move it (handles travel with it), drag a handle to reshape (smooth = mirrored, corner =
+> independent), **Alt-click** an anchor to convert corner↔smooth. Implemented across
+> `handle-detection.ts` (high-priority `path-anchor/in/out` detection, before the bbox
+> resize handles so an extreme anchor is node-edited not resized), `selection-renderer.ts`
+> (anchor squares + handle circles/lines), and `selection-handler.ts`
+> (`handlePathNodeDrag` + `convertPathAnchor`, re-normalizing to the bbox on every edit).
 >
 > ✅ **Pen tool** (`utils/tool-handlers/pen-path-handler.ts`, tool id `'path'`): click =
 > corner anchor, click-drag = smooth anchor (drag sets symmetric handles), click the

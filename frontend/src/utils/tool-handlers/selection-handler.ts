@@ -162,6 +162,13 @@ export function selectionOnDown(
             return;
         }
 
+        // Vector path: Alt-click an anchor converts it corner ↔ smooth (no drag).
+        if (hitHandle.handle.startsWith('path-anchor-') && e.altKey) {
+            const idx = parseInt(hitHandle.handle.replace('path-anchor-', ''), 10);
+            convertPathAnchor(hitHandle.id, idx);
+            return;
+        }
+
         // Check if it's a connector handle
         if (hitHandle.handle.startsWith('connector-')) {
             pushToHistory();
@@ -823,6 +830,9 @@ export function selectionOnMove(
             } else if (hit.handle.startsWith('control-')) {
                 helpers.setCursor('move');
                 pState.hoveredConnector = null;
+            } else if (hit.handle.startsWith('path-')) {
+                helpers.setCursor('move');
+                pState.hoveredConnector = null;
             } else if (hit.handle === 'table-move') {
                 helpers.setCursor('move');
                 pState.hoveredConnector = null;
@@ -1298,6 +1308,8 @@ function handleResize(
         handlePolypointDrag(x, y, id, pState);
     } else if (pState.draggingHandle && pState.draggingHandle.startsWith('control-')) {
         handleControlPointDrag(x, y, id, pState, helpers);
+    } else if (pState.draggingHandle && pState.draggingHandle.startsWith('path-')) {
+        handlePathNodeDrag(x, y, id, pState);
     } else {
         // APPLY RESIZE (Single or Group)
         applyResize(id, el, isMulti, newX, newY, newWidth, newHeight, pState, helpers);
@@ -1481,6 +1493,101 @@ function handlePolypointDrag(
     const newPoints = [...pts];
     newPoints[index] = { x: x - element.x, y: y - element.y };
     updateElement(id, { points: newPoints }, false);
+}
+
+// ─── Vector Path Node Dragging (anchor move / handle reshape) ────────
+
+function handlePathNodeDrag(x: number, y: number, id: string, pState: PointerState): void {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || !el.pathAnchors) return;
+    const m = pState.draggingHandle!.match(/^path-(anchor|in|out)-(\d+)$/);
+    if (!m) return;
+    const kind = m[1] as 'anchor' | 'in' | 'out';
+    const i = parseInt(m[2], 10);
+    if (i < 0 || i >= el.pathAnchors.length) return;
+
+    let tx = x, ty = y;
+    if (store.gridSettings.snapToGrid) {
+        const s = snapPoint(x, y, store.gridSettings.gridSize);
+        tx = s.x; ty = s.y;
+    }
+
+    const anchors = el.pathAnchors.map(a => ({ ...a }));
+    const a = anchors[i];
+    if (kind === 'anchor') {
+        // Move the anchor; its handles are relative, so they travel with it.
+        a.x = tx - el.x;
+        a.y = ty - el.y;
+    } else {
+        const hx = tx - (el.x + a.x);
+        const hy = ty - (el.y + a.y);
+        if (kind === 'out') {
+            a.outX = hx; a.outY = hy;
+            if (a.kind === 'smooth') { a.inX = -hx; a.inY = -hy; }
+        } else {
+            a.inX = hx; a.inY = hy;
+            if (a.kind === 'smooth') { a.outX = -hx; a.outY = -hy; }
+        }
+    }
+
+    writePathAnchors(id, el.x, el.y, anchors);
+}
+
+/**
+ * Re-normalize anchors to their bbox and write them to the element. `baseX/baseY` is
+ * the frame the input anchors are relative to (the element's current origin). World
+ * positions are invariant: world.x = baseX + a.x = (baseX + minX) + (a.x - minX).
+ */
+function writePathAnchors(id: string, baseX: number, baseY: number, anchors: any[]): void {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const an of anchors) {
+        const pts = [
+            [an.x, an.y],
+            [an.x + (an.outX ?? 0), an.y + (an.outY ?? 0)],
+            [an.x + (an.inX ?? 0), an.y + (an.inY ?? 0)],
+        ];
+        for (const [px, py] of pts) {
+            minX = Math.min(minX, px); minY = Math.min(minY, py);
+            maxX = Math.max(maxX, px); maxY = Math.max(maxY, py);
+        }
+    }
+    const norm = anchors.map(an => ({ ...an, x: an.x - minX, y: an.y - minY }));
+    updateElement(id, {
+        x: baseX + minX,
+        y: baseY + minY,
+        width: Math.max(1, maxX - minX),
+        height: Math.max(1, maxY - minY),
+        pathAnchors: norm,
+    }, false);
+}
+
+/**
+ * Convert a path anchor between corner and smooth. Smoothing derives collinear
+ * handles from the neighbour tangent (1/3 of the spans); corner-ing drops the handles.
+ */
+export function convertPathAnchor(id: string, i: number): void {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || !el.pathAnchors || i < 0 || i >= el.pathAnchors.length) return;
+    const anchors = el.pathAnchors.map(a => ({ ...a }));
+    const a = anchors[i];
+    if (a.kind === 'smooth') {
+        delete a.inX; delete a.inY; delete a.outX; delete a.outY;
+        a.kind = 'corner';
+    } else {
+        const n = anchors.length;
+        const prev = anchors[(i - 1 + n) % n];
+        const next = anchors[(i + 1) % n];
+        let tx = next.x - prev.x, ty = next.y - prev.y;
+        const len = Math.hypot(tx, ty) || 1;
+        tx /= len; ty /= len;
+        const dOut = Math.hypot(next.x - a.x, next.y - a.y) / 3 || 20;
+        const dIn = Math.hypot(a.x - prev.x, a.y - prev.y) / 3 || 20;
+        a.outX = tx * dOut; a.outY = ty * dOut;
+        a.inX = -tx * dIn; a.inY = -ty * dIn;
+        a.kind = 'smooth';
+    }
+    pushToHistory();
+    writePathAnchors(id, el.x, el.y, anchors);
 }
 
 // ─── Elbow Segment Dragging ─────────────────────────────────────────
