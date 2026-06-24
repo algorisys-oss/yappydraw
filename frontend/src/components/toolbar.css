@@ -31,10 +31,20 @@
     align-items: flex-start;
     align-content: flex-start;
     justify-content: center;
-    overflow: visible;
-    max-height: none;
-    position: relative;
-    padding-bottom: 10px;
+    /* Pin to the top and grow downward; never exceed the viewport (slim scrollbar). */
+    top: 12px;
+    bottom: auto;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 12px;
+}
+/* In vertical orientation the base rule centres on Y (top:50%); wrap must override that
+   so a tall grid doesn't clip off the top. */
+.toolbar-container.vertical.wrap {
+    flex-flow: row wrap;
+    top: 12px;
+    left: 12px;
 }
 .toolbar-container.resizing {
     cursor: nwse-resize;

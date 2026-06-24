@@ -1649,3 +1649,11 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** `checkBinding` iterated elements in z-order and bound to the **first** element hit within a generous 40px threshold, then `break`-ed. The container and the child both pass the threshold test, and whichever came first in the array won — usually the container.
 
 **Resolution:** `checkBinding` now collects *all* candidates near the point and picks the most specific one: the point being actually *inside* a shape beats merely being near it, then smaller area (the inner/nested child) wins, then higher z-order as a tiebreak. Hovering a container's empty space still binds the container; hovering a child binds the child. Verified via Playwright: an arrow drawn from child rect A (inside frame L) to circle C (inside frame R) binds to A and C, not the frames.
+
+## Resized (wrapped) toolbar clipped off the top of the viewport (2026-06-24)
+
+**Symptom:** After dragging the toolbar resize grip to wrap icons into a grid, the toolbar collapsed too narrow (1 icon/row) and its top rows were clipped above the viewport — especially in vertical orientation (which centres on the Y axis), leaving it unusable.
+
+**Root cause:** Wrap mode kept the orientation's centering transform. The vertical bar centres with `translateY(-50%)` + `top: 50%`, so a tall wrapped grid extended equally up and down and clipped off the top. The min wrap width (56px) also allowed a single-icon column.
+
+**Resolution:** In wrap mode the toolbar is pinned to the top (`top: 12px`, no vertical centering) and grows downward with `max-height: calc(100vh - 24px)` + `overflow-y: auto` (slim scrollbar), so it can never exceed the viewport. A `.vertical.wrap` override forces top-left anchoring and row-wrap for the vertical bar. Minimum wrap width raised to 96px (≈2 icons/row). Verified via Playwright: horizontal and vertical wrapped toolbars both stay fully on-screen (top ≥ 0, bottom ≤ viewport height).

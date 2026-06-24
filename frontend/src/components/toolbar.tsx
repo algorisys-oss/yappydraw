@@ -113,7 +113,7 @@ const Toolbar: Component = () => {
     const onMouseMove = (e: MouseEvent) => {
         if (isResizing()) {
             const s = resizeStart();
-            const next = Math.round(Math.max(56, Math.min(900, s.w + (e.clientX - s.x))));
+            const next = Math.round(Math.max(96, Math.min(900, s.w + (e.clientX - s.x))));
             updateGlobalSettings({ toolbarWrap: next });
             return;
         }
@@ -301,8 +301,17 @@ const Toolbar: Component = () => {
             onContextMenu={(e) => e.preventDefault()}
             onMouseDown={isMobile() ? undefined : onMouseDown}
             style={isMobile() ? {} : {
-                // Centre on the anchored axis: X for the top (horizontal) bar, Y for the left (vertical) bar.
-                transform: `${store.globalSettings.toolbarVertical ? 'translateY(-50%)' : 'translateX(-50%)'} translate(${position().x}px, ${position().y}px)`,
+                // Centre on the anchored axis: X for the top (horizontal) bar, Y for the left
+                // (vertical) bar. In wrap mode the bar grows downward, so drop the vertical
+                // centering (it would clip a tall grid off the top) — CSS pins it to the top.
+                transform: (() => {
+                    const wrapped = wrapWidth() > 0;
+                    const vertical = !!store.globalSettings.toolbarVertical;
+                    const center = wrapped
+                        ? (vertical ? '' : 'translateX(-50%)')
+                        : (vertical ? 'translateY(-50%)' : 'translateX(-50%)');
+                    return `${center} translate(${position().x}px, ${position().y}px)`.trim();
+                })(),
                 ...(wrapWidth() > 0 ? { width: `${wrapWidth()}px` } : {})
             }}
         >
