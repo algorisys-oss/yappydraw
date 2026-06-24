@@ -16,6 +16,19 @@
 > right-click "Convert to Path". Verified: rect→4 corners, circle→4 smooth, star→10
 > anchors, all node-editable.
 >
+> ✅ **Outline Stroke & Offset Path** (`utils/path-offset.ts` + `outlineStroke` /
+> `offsetPath` in app-store + `api.outlineStroke` / `api.offsetPath` + a right-click
+> **Path** submenu — Outline Stroke, Offset Path (+10/−10)). *Outline stroke* turns a
+> stroked centerline into a filled `path` outline via the **Minkowski sum** of the
+> polyline with a disk of radius `strokeWidth/2` (union of a rectangle per segment + a
+> disk per vertex for round joins/caps, through `polygon-clipping`); the source element is
+> replaced, filled with its stroke color, no stroke. *Offset path* adds a **parallel**
+> `path` displaced by ±distance (miter-bisector with a bevel clamp, oriented by signed
+> area so `+` always grows outward), keeping the original. Both flatten curves to a
+> polyline first (corner anchors out). **Known limits:** inner-ring holes are dropped
+> (single-subpath limitation, same as the booleans). Verified in-app: a 16px line →
+> 216×16 filled outline; a 120² closed square offset +20 → 160², −20 → 80².
+>
 > ✅ **WASM hit-test parity:** `path` is registered as a `SHAPE_COMPLEX` shape in
 > `wasm/bridge/hit-testing-bridge.ts`, so WASM does the broad-phase (bbox cull) and
 > delegates the narrow phase to JS — reusing the *same* exported `hitTestPathElement`
