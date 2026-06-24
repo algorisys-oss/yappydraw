@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pen tool (keystone Phase 2): model on the polyline handler, add drag-for-curve, normalize on every write (2026-06-24)
+
+The vector Pen tool ([pen-path-handler.ts](../frontend/src/utils/tool-handlers/pen-path-handler.ts))
+was built by copying the multi-click structure of `polyline-handler.ts` and wiring the
+same five `canvas.tsx` dispatch sites (down/move/up/dblclick/keydown) — plus one extra
+behaviour polyline doesn't have: **down-drag-up per anchor** (a plain click = corner
+anchor; dragging before release = smooth anchor whose out-handle follows the cursor and
+in-handle mirrors). Two things that bit: (1) **name collision** — there's already a
+freehand `pen-handler.ts` exporting `penOnMove`/`penOnDown`, so the new file is
+`pen-path-handler.ts` and canvas imports it under `penPath*` aliases. (2) **stable
+geometry while building** — internal `penAnchors` stay relative to the first anchor
+(`startX/startY`) and may go negative; every write re-normalizes into the element's
+bbox (`x/y/width/height` + origin-relative `pathAnchors`), and because world.x of anchor
+i = `startX + penAnchors[i].x` regardless of the bbox shift, the path never jitters as
+the box grows. Also: the default toolbar is **brainstorm mode**, so a new tool button
+must be added to *both* `brainstormTools` and the full toolbar to be discoverable. The
+tool id is the existing `'path'` ElementType (no new `ToolType` needed); the dispatch
+intercepts before `drawOnDown`, exactly like polyline. **Takeaway:** for a new
+multi-click canvas tool, clone the nearest staged-creation handler, keep build-time
+coords in a fixed local frame and normalize to the element on each write, and remember
+the brainstorm/full toolbar split.
+
 ## Editable vector `path` element (keystone Phase 1): reuse the `path`-geometry pipeline, not a new renderer (2026-06-24)
 
 The first slice of the Illustrator-class vector path tool ([docs/vector-path-tool-spec.md](vector-path-tool-spec.md))

@@ -1265,6 +1265,11 @@ export const YappyAPI = {
         setStore("selection", ids);
     },
 
+    /** Currently selected element ids. */
+    getSelection(): string[] {
+        return [...store.selection];
+    },
+
     clearSelection() {
         setStore("selection", []);
     },

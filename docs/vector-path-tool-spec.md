@@ -5,8 +5,14 @@
 > shape→path conversion, and convert-text-to-outlines all depend on having a generic,
 > editable vector-path element. **Date:** 2026-06-24.
 > **Status:** Phase 1 (model + render + hit-test + resize + `createPath`/`getPath`)
-> **shipped & verified**; Phases 2–5 (Pen tool, node editing, WASM parity, booleans)
-> pending.
+> and **Phase 2 (Pen tool — draw by mouse)** shipped & verified. Phases 3–5 (node
+> editing of existing paths, WASM hit-test parity, pathfinder booleans) pending.
+>
+> ✅ **Pen tool** (`utils/tool-handlers/pen-path-handler.ts`, tool id `'path'`): click =
+> corner anchor, click-drag = smooth anchor (drag sets symmetric handles), click the
+> first anchor = close, Enter/Esc/double-click = finish, Backspace = undo last anchor;
+> live rubber-band preview. Dispatched from `canvas.tsx` like the polyline tool; toolbar
+> button (PenTool icon) in both brainstorm and full modes.
 >
 > ✅ **Resize now works:** the resize handler scales each anchor (and its in/out Bézier
 > handles) by the bbox delta — same mechanism point-based shapes use for `points`
