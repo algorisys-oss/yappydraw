@@ -59,6 +59,7 @@ function captureInitialPositions(
                 points: el.points ? [...el.points] : undefined,
                 controlPoints: el.controlPoints ? el.controlPoints.map(cp => ({ ...cp })) : undefined,
                 pathAnchors: el.pathAnchors ? el.pathAnchors.map(a => ({ ...a })) : undefined,
+                pathSubpaths: cloneSubpaths(el.pathSubpaths),
                 eraseStrokes: el.eraseStrokes ? el.eraseStrokes.map(s => ({ points: [...s.points], radius: s.radius })) : undefined
             });
         }
@@ -104,6 +105,15 @@ function scalePathAnchors(anchors: any[] | undefined, scaleX: number, scaleY: nu
         ...(a.outX !== undefined ? { outX: a.outX * scaleX } : {}),
         ...(a.outY !== undefined ? { outY: a.outY * scaleY } : {}),
     }));
+}
+
+function scalePathSubpaths(subpaths: any[] | undefined, scaleX: number, scaleY: number): any[] | undefined {
+    if (!subpaths) return undefined;
+    return subpaths.map((sp: any) => ({ ...sp, anchors: scalePathAnchors(sp.anchors, scaleX, scaleY) }));
+}
+
+function cloneSubpaths(subpaths: any[] | undefined): any[] | undefined {
+    return subpaths ? subpaths.map((sp: any) => ({ ...sp, anchors: sp.anchors.map((a: any) => ({ ...a })) })) : undefined;
 }
 
 function initMoveState(
@@ -230,6 +240,7 @@ export function selectionOnDown(
                             fontSize: el.fontSize,
                             points: el.points ? [...el.points] : undefined,
                             pathAnchors: el.pathAnchors ? el.pathAnchors.map(a => ({ ...a })) : undefined,
+                pathSubpaths: cloneSubpaths(el.pathSubpaths),
                             eraseStrokes: el.eraseStrokes ? el.eraseStrokes.map(s => ({ points: [...s.points], radius: s.radius })) : undefined
                         });
                     }
@@ -254,6 +265,7 @@ export function selectionOnDown(
                     fontSize: el.fontSize,
                     points: el.points ? [...el.points] : undefined,
                     pathAnchors: el.pathAnchors ? el.pathAnchors.map(a => ({ ...a })) : undefined,
+                pathSubpaths: cloneSubpaths(el.pathSubpaths),
                     eraseStrokes: el.eraseStrokes ? el.eraseStrokes.map(s => ({ points: [...s.points], radius: s.radius })) : undefined
                 });
 
@@ -1778,6 +1790,9 @@ function applyResize(
             if (init.pathAnchors) {
                 updates.pathAnchors = scalePathAnchors(init.pathAnchors, scaleX, scaleY);
             }
+            if (init.pathSubpaths) {
+                updates.pathSubpaths = scalePathSubpaths(init.pathSubpaths, scaleX, scaleY);
+            }
 
             const element = store.elements.find(e => e.id === selId);
             if (element && (element.type === 'text' || element.type === 'richtext')) {
@@ -1842,6 +1857,9 @@ function applyResize(
                 const init = pState.initialPositions.get(id);
                 if (init?.pathAnchors) {
                     updates.pathAnchors = scalePathAnchors(init.pathAnchors, scaleX, scaleY);
+                }
+                if (init?.pathSubpaths) {
+                    updates.pathSubpaths = scalePathSubpaths(init.pathSubpaths, scaleX, scaleY);
                 }
             }
 
@@ -2136,9 +2154,14 @@ export function selectionOnUp(
             pState.lassoPoints = [];
             signals.setLassoPoints(null);
         } else {
-            // Rectangle selection: AABB intersection test
+            // Rectangle selection: AABB intersection test. A pure click (no meaningful
+            // drag) is NOT a marquee — it already missed narrow-phase hit-testing on
+            // pointer-down, so it must clear, not bbox-select. Otherwise clicking inside a
+            // shape's bbox but outside its actual fill (a path hole, a triangle's empty
+            // corner) would wrongly select it. Real drag marquees keep AABB selection.
             const box = signals.selectionBox();
-            if (box) {
+            const minDrag = 3 / store.viewState.scale;
+            if (box && (box.w > minDrag || box.h > minDrag)) {
                 const selectedIds: string[] = [];
                 const bx = box.x;
                 const by = box.y;

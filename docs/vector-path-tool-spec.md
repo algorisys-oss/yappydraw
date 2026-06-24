@@ -29,6 +29,26 @@
 > (single-subpath limitation, same as the booleans). Verified in-app: a 16px line →
 > 216×16 filled outline; a 120² closed square offset +20 → 160², −20 → 80².
 >
+> ✅ **Multi-subpath paths (holes / compound paths)** (`pathSubpaths?: {anchors,closed}[]`
+> on `DrawingElement`, superseding the single `pathAnchors`/`pathClosed`). A path can now
+> hold multiple subpaths so it can have **holes** (donut, the counter of an “O”) or disjoint
+> islands. Central helpers: `getPathSubpaths(el)` (normalize) and `subpathsToPathData()`
+> (concatenate per-subpath `d`); geometry flags `evenOdd` when >1 subpath, and the renderer
+> fills with the **even-odd** rule (`fillPath(d, 'evenodd')` → Canvas `ctx.fill(path2d,
+> 'evenodd')`; rough.js solid fill respects it too, so **both** sketch and architectural
+> styles show the hole). Hit-testing does even-odd across subpaths (XOR of point-in-polygon
+> over each closed subpath), so clicking a hole clicks through. Holes are **produced
+> automatically**: `runBooleanOp` now returns `Poly[]` (outer ring + holes) via
+> `polyToPathSubpaths`, and `computeOutlineStroke`/`computeOffsetPath` return `Poly[]` too —
+> so **Subtract** and closed-loop **Outline Stroke** keep their inner rings instead of
+> dropping them. `app-store.buildPathFromPoly` emits a node-editable single-anchor path for a
+> simple ring, or a `pathSubpaths` compound path when holes are present. `api.createMultiPath`
+> creates one directly. Resize scales subpaths (`scalePathSubpaths`). **Bonus fix:** a
+> zero-area marquee no longer selects by bounding box, so clicking a hole (or any shape's
+> transparent bbox corner) clicks through. Verified in-app (both styles, hit-test, drag-marquee
+> intact). **Known limit:** per-node editing currently targets single-subpath paths; compound
+> paths still move/resize/recolor/combine.
+>
 > ✅ **WASM hit-test parity:** `path` is registered as a `SHAPE_COMPLEX` shape in
 > `wasm/bridge/hit-testing-bridge.ts`, so WASM does the broad-phase (bbox cull) and
 > delegates the narrow phase to JS — reusing the *same* exported `hitTestPathElement`
