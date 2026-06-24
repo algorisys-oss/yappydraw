@@ -2,6 +2,16 @@
 
 ## 2026-06-24
 
+### 105. Aligning/distributing multiple selected elements (and cycling stroke/fill style) didn't redraw immediately
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** Select 2+ elements and click an alignment button (or Distribute) in the Properties panel — the elements moved in the data model but the canvas didn't visibly update until the next unrelated event (mouse move, selection change, etc.). Same latent issue for `cycleStrokeStyle`/`cycleFillStyle`.
+
+**Root cause:** The canvas render `createEffect` deliberately tracks a single coarse `store.dirtyRevision` counter instead of per-element property reads (a 120 Hz perf optimization — see [canvas.tsx](../../frontend/src/components/canvas.tsx) ~L421). Most mutators call `bumpDirtyRevision()` after their `setStore('elements', …)`, but `alignSelectedElements`, `distributeSelectedElements`, `cycleStrokeStyle`, and `cycleFillStyle` were missing the bump — so their geometry/style writes never triggered a redraw on their own.
+
+**Resolution:** Added `bumpDirtyRevision()` after the `setStore` in all four functions. Alignment/distribution/style-cycling now repaint immediately.
+
 ### 104. Architectural drawing style rendered no stroke for SVG-`path` geometry shapes (incl. the new vector path)
 
 **Files modified:** `frontend/src/shapes/renderers/specialty-shape-renderer.ts`

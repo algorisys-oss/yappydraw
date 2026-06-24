@@ -5,7 +5,7 @@ import {
     updateLayer, duplicateLayer, reorderLayers, moveElementsToLayer, createLayerGroup, toggleLayerGroupExpansion,
     isLayerVisible, isLayerLocked,
     toggleGrid, toggleSnapToGrid, toggleCommandPalette, togglePropertyPanel, togglePresentationMode,
-    toggleLayerPanel, toggleMinimap, toggleZenMode, toggleSlideNavigator,
+    toggleLayerPanel, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, toggleZenMode, toggleSlideNavigator,
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
@@ -1524,6 +1524,16 @@ export const YappyAPI = {
     togglePresentationMode(visible?: boolean) { togglePresentationMode(visible); },
     toggleLayerPanel(visible?: boolean) { toggleLayerPanel(visible); },
     toggleMinimap(visible?: boolean) { toggleMinimap(visible); },
+    /** Show/hide the edge rulers + guide system (Alt+R). */
+    toggleRulers(visible?: boolean) { toggleRulers(visible); },
+    /** Add a ruler guide. axis 'h' = horizontal line at world y=pos; 'v' = vertical line at world x=pos. Returns the guide id. */
+    addGuide(axis: 'h' | 'v', pos: number) { return addGuide(axis, pos); },
+    /** Move an existing guide to a new world coordinate. */
+    updateGuide(id: string, pos: number) { updateGuide(id, pos); },
+    /** Remove a single guide by id. */
+    removeGuide(id: string) { removeGuide(id); },
+    /** Remove all guides. */
+    clearGuides() { clearGuides(); },
     toggleZenMode(visible?: boolean) { toggleZenMode(visible); },
     toggleSlideNavigator(visible?: boolean) { toggleSlideNavigator(visible); },
     toggleMainToolbar(visible?: boolean) { toggleMainToolbar(visible); },

@@ -1,6 +1,6 @@
 import { batch } from "solid-js";
 import { createStore } from "solid-js/store";
-import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode, ElementType } from "../types";
+import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode, ElementType, Guide } from "../types";
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
 import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-types';
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
@@ -81,6 +81,8 @@ interface AppState {
     isPropertyPanelMinimized: boolean;
     isLayerPanelMinimized: boolean;
     minimapVisible: boolean;
+    showRulers: boolean;
+    guides: Guide[];
     zenMode: boolean;
     appMode: AppMode;
     showCommandPalette: boolean;
@@ -254,6 +256,8 @@ const initialState: AppState = {
     isPropertyPanelMinimized: false,
     isLayerPanelMinimized: false,
     minimapVisible: false,
+    showRulers: (() => { try { return localStorage.getItem('showRulers') === '1'; } catch { return false; } })(),
+    guides: [],
     zenMode: false,
     appMode: 'design',
     showCommandPalette: false,
@@ -2545,6 +2549,29 @@ export const toggleMinimap = (visible?: boolean) => {
     setStore('minimapVisible', (v) => visible ?? !v);
 };
 
+// ── Rulers & guides ──────────────────────────────────────────────────────────
+export const toggleRulers = (visible?: boolean) => {
+    const next = visible ?? !store.showRulers;
+    setStore('showRulers', next);
+    try { localStorage.setItem('showRulers', next ? '1' : '0'); } catch { /* ignore */ }
+};
+
+export const addGuide = (axis: 'h' | 'v', pos: number): string => {
+    const id = generateId('guide');
+    setStore('guides', g => [...g, { id, axis, pos: Math.round(pos) }]);
+    return id;
+};
+
+export const updateGuide = (id: string, pos: number) => {
+    setStore('guides', g => g.map(gd => gd.id === id ? { ...gd, pos: Math.round(pos) } : gd));
+};
+
+export const removeGuide = (id: string) => {
+    setStore('guides', g => g.filter(gd => gd.id !== id));
+};
+
+export const clearGuides = () => setStore('guides', []);
+
 export const toggleZenMode = (visible?: boolean) => {
     setStore('zenMode', (v) => visible ?? !v);
 };
@@ -2765,6 +2792,7 @@ export const alignSelectedElements = (type: AlignmentType) => {
                 return update ? { ...el, ...update } : el;
             }
         );
+        bumpDirtyRevision();
     }
 };
 
@@ -2785,6 +2813,7 @@ export const cycleStrokeStyle = () => {
         const next = styles[(styles.indexOf(current) + 1) % styles.length];
         return { strokeStyle: next };
     });
+    bumpDirtyRevision();
 };
 
 export const cycleFillStyle = () => {
@@ -2804,6 +2833,7 @@ export const cycleFillStyle = () => {
         const next = styles[(styles.indexOf(current) + 1) % styles.length];
         return { fillStyle: next };
     });
+    bumpDirtyRevision();
 };
 
 export const distributeSelectedElements = (type: DistributionType) => {
@@ -2818,6 +2848,7 @@ export const distributeSelectedElements = (type: DistributionType) => {
                 return update ? { ...el, ...update } : el;
             }
         );
+        bumpDirtyRevision();
     }
 };
 
