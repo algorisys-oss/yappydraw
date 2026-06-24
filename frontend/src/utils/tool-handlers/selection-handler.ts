@@ -168,6 +168,12 @@ export function selectionOnDown(
             convertPathAnchor(hitHandle.id, idx);
             return;
         }
+        // Vector path: Ctrl/Cmd-click an anchor deletes it.
+        if (hitHandle.handle.startsWith('path-anchor-') && (e.ctrlKey || e.metaKey)) {
+            const idx = parseInt(hitHandle.handle.replace('path-anchor-', ''), 10);
+            deletePathAnchor(hitHandle.id, idx);
+            return;
+        }
 
         // Check if it's a connector handle
         if (hitHandle.handle.startsWith('connector-')) {
@@ -268,6 +274,14 @@ export function selectionOnDown(
             }
         }
         return;
+    }
+
+    // Vector path: Alt-click on a segment (not a node) inserts an anchor there.
+    if (e.altKey && store.selection.length === 1) {
+        const selEl = store.elements.find(el => el.id === store.selection[0]);
+        if (selEl?.type === 'path' && insertPathAnchorAt(selEl.id, x, y, store.viewState.scale)) {
+            return;
+        }
     }
 
     // Table column/row resize and header sort detection (on already-selected table)
@@ -1588,6 +1602,91 @@ export function convertPathAnchor(id: string, i: number): void {
     }
     pushToHistory();
     writePathAnchors(id, el.x, el.y, anchors);
+}
+
+/** Delete a path anchor (needs > 2 to remain a valid path). */
+export function deletePathAnchor(id: string, i: number): void {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || !el.pathAnchors || el.pathAnchors.length <= 2) return;
+    if (i < 0 || i >= el.pathAnchors.length) return;
+    const anchors = el.pathAnchors.map(a => ({ ...a }));
+    anchors.splice(i, 1);
+    pushToHistory();
+    writePathAnchors(id, el.x, el.y, anchors);
+}
+
+/**
+ * Find the path segment nearest a world point and the parameter t along it. Returns
+ * null if the nearest point is farther than `tol`. Segments are the cubic between
+ * consecutive anchors (plus the closing segment for closed paths).
+ */
+function findClosestPathSegment(el: DrawingElement, wx: number, wy: number, tol: number):
+    { seg: number; t: number } | null {
+    const A = el.pathAnchors!;
+    const n = A.length;
+    const segCount = el.pathClosed ? n : n - 1;
+    const lx = wx - el.x, ly = wy - el.y; // element-local
+    let best: { seg: number; t: number; d: number } | null = null;
+    const N = 24;
+    for (let s = 0; s < segCount; s++) {
+        const a = A[s], b = A[(s + 1) % n];
+        const p0x = a.x, p0y = a.y;
+        const p1x = a.x + (a.outX ?? 0), p1y = a.y + (a.outY ?? 0);
+        const p2x = b.x + (b.inX ?? 0), p2y = b.y + (b.inY ?? 0);
+        const p3x = b.x, p3y = b.y;
+        for (let k = 0; k <= N; k++) {
+            const t = k / N, mt = 1 - t;
+            const bx = mt * mt * mt * p0x + 3 * mt * mt * t * p1x + 3 * mt * t * t * p2x + t * t * t * p3x;
+            const by = mt * mt * mt * p0y + 3 * mt * mt * t * p1y + 3 * mt * t * t * p2y + t * t * t * p3y;
+            const d = Math.hypot(bx - lx, by - ly);
+            if (!best || d < best.d) best = { seg: s, t, d };
+        }
+    }
+    if (!best || best.d > tol) return null;
+    return { seg: best.seg, t: best.t };
+}
+
+/**
+ * Insert an anchor on a path segment at parameter t, preserving the curve via a
+ * de Casteljau split (straight segments stay straight as a plain corner anchor).
+ */
+export function insertPathAnchorAt(id: string, wx: number, wy: number, scale: number): boolean {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || !el.pathAnchors || el.pathAnchors.length < 2) return false;
+    const hit = findClosestPathSegment(el, wx, wy, 10 / scale);
+    if (!hit) return false;
+    const { seg: s, t } = hit;
+    const anchors = el.pathAnchors.map(a => ({ ...a }));
+    const n = anchors.length;
+    const a = anchors[s], b = anchors[(s + 1) % n];
+    const curved = a.outX !== undefined || a.outY !== undefined || b.inX !== undefined || b.inY !== undefined;
+
+    const lerp = (px: number, py: number, qx: number, qy: number) => ({ x: px + (qx - px) * t, y: py + (qy - py) * t });
+
+    let newAnchor: any;
+    if (!curved) {
+        const m = lerp(a.x, a.y, b.x, b.y);
+        newAnchor = { x: m.x, y: m.y, kind: 'corner' };
+    } else {
+        const p0 = { x: a.x, y: a.y };
+        const p1 = { x: a.x + (a.outX ?? 0), y: a.y + (a.outY ?? 0) };
+        const p2 = { x: b.x + (b.inX ?? 0), y: b.y + (b.inY ?? 0) };
+        const p3 = { x: b.x, y: b.y };
+        const A1 = lerp(p0.x, p0.y, p1.x, p1.y);
+        const B1 = lerp(p1.x, p1.y, p2.x, p2.y);
+        const C1 = lerp(p2.x, p2.y, p3.x, p3.y);
+        const D1 = lerp(A1.x, A1.y, B1.x, B1.y);
+        const E1 = lerp(B1.x, B1.y, C1.x, C1.y);
+        const F = lerp(D1.x, D1.y, E1.x, E1.y); // split point
+        // Adjust neighbour handles to the split tangents.
+        a.outX = A1.x - a.x; a.outY = A1.y - a.y;
+        b.inX = C1.x - b.x; b.inY = C1.y - b.y;
+        newAnchor = { x: F.x, y: F.y, inX: D1.x - F.x, inY: D1.y - F.y, outX: E1.x - F.x, outY: E1.y - F.y, kind: 'smooth' };
+    }
+    anchors.splice(s + 1, 0, newAnchor);
+    pushToHistory();
+    writePathAnchors(id, el.x, el.y, anchors);
+    return true;
 }
 
 // ─── Elbow Segment Dragging ─────────────────────────────────────────

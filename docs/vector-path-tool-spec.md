@@ -5,9 +5,8 @@
 > shape→path conversion, and convert-text-to-outlines all depend on having a generic,
 > editable vector-path element. **Date:** 2026-06-24.
 > **Status:** Phases 1 (model/render/hit-test/resize/API), 2 (Pen tool), and
-> **3 (node editing)** shipped & verified. Phases 4–5 (WASM hit-test parity, pathfinder
-> booleans) pending; Phase 3b (insert anchor on segment, delete anchor) is a small
-> follow-on.
+> **3 + 3b (full node editing)** shipped & verified. Phases 4–5 (WASM hit-test parity,
+> pathfinder booleans) pending.
 >
 > ✅ **Node editing** (a selected path shows anchors + Bézier handles): drag an anchor to
 > move it (handles travel with it), drag a handle to reshape (smooth = mirrored, corner =
@@ -16,6 +15,9 @@
 > resize handles so an extreme anchor is node-edited not resized), `selection-renderer.ts`
 > (anchor squares + handle circles/lines), and `selection-handler.ts`
 > (`handlePathNodeDrag` + `convertPathAnchor`, re-normalizing to the bbox on every edit).
+> Gestures also include **Ctrl/Cmd-click an anchor to delete** it (`deletePathAnchor`) and
+> **Alt-click a segment to insert** an anchor (`insertPathAnchorAt`, de Casteljau split that
+> preserves the curve; straight segments insert a plain corner).
 >
 > ✅ **Pen tool** (`utils/tool-handlers/pen-path-handler.ts`, tool id `'path'`): click =
 > corner anchor, click-drag = smooth anchor (drag sets symmetric handles), click the
