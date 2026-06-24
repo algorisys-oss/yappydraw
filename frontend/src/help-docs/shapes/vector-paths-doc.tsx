@@ -140,6 +140,7 @@ export const VectorPathsDoc: Component = () => {
                     <thead><tr><th>Op</th><th>What it does</th></tr></thead>
                     <tbody>
                         <tr><td><strong>Simplify</strong></td><td>Reduces a path's anchor count while preserving its shape (great after Pathfinder/Outline produce dense corners)</td></tr>
+                        <tr><td><strong>Join Paths</strong></td><td>Connects 2+ open paths into one by chaining nearest endpoints; auto-closes if the free ends meet</td></tr>
                         <tr><td><strong>Make Compound Path</strong></td><td>Combines 2+ selected shapes into one path; overlapping areas become <em>holes</em> (even-odd) — the way a donut or the letter “O” is built</td></tr>
                         <tr><td><strong>Release Compound Path</strong></td><td>Splits a compound path back into separate, individually editable paths</td></tr>
                     </tbody>

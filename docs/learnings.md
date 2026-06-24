@@ -2294,3 +2294,6 @@ Two roadmap items, done autonomously and verified end-to-end.
 **Verification note:** the export's real surface is the downloaded file — captured it by hooking `URL.createObjectURL` (read `blob.text()`) and stubbing `HTMLAnchorElement.click`, then driving the real Export dialog (Ctrl+Shift+E → SVG → Export).
 
 **Location**: `frontend/src/store/app-store.ts` (path ops), `frontend/src/utils/export.ts` (geometryToDs + vector branch), `api.ts`, `utils/context-menu-builder.ts`, `help-docs/shapes/vector-paths-doc.tsx`
+
+### Path Join (2026-06-24)
+`joinPaths(ids)` connects selected OPEN paths into one by greedily chaining nearest endpoints (reversing a path — and swapping its in/out handles — when its far end is closer). Coincident seam anchors are merged (drop the duplicate, keep the outgoing handle) so two paths sharing an endpoint give N-1 anchors, not N; if the two free ends meet, the result auto-closes. Closed paths are ignored. Right-click **Path → Join Paths** (shown when ≥2 selected paths have an open subpath) + `api.joinPaths`. Verified: two open segments → 3 anchors open; three segments forming a triangle → 3 anchors closed.

@@ -3313,6 +3313,69 @@ export const simplifyPath = (ids: string[]): string[] => {
 };
 
 /**
+ * Join: connect the selected OPEN paths into a single path by chaining nearest endpoints
+ * (each path's anchor list is appended, reversed if that end is closer). If the two free
+ * ends meet, the result is closed. Closed paths are ignored.
+ */
+export const joinPaths = (ids: string[]): string[] => {
+    const els = store.elements.filter(e => ids.includes(e.id) && e.type === 'path');
+    // Gather open subpaths in world coords.
+    const open: PathAnchor[][] = [];
+    for (const el of els) for (const sub of elementToWorldSubs(el)) {
+        if (!sub.closed && sub.anchors.length >= 2) open.push(sub.anchors);
+    }
+    if (open.length < 2) { showToast('Join: select 2+ open paths', 'info'); return []; }
+
+    const endpt = (a: PathAnchor[], end: 0 | 1) => end === 0 ? a[0] : a[a.length - 1];
+    const dist = (p: PathAnchor, q: PathAnchor) => Math.hypot(p.x - q.x, p.y - q.y);
+    const rev = (a: PathAnchor[]): PathAnchor[] => a.slice().reverse().map(an => ({
+        ...an,
+        inX: an.outX, inY: an.outY, outX: an.inX, outY: an.inY, // swap handles on reverse
+    }));
+
+    // Greedy chain starting from the first path.
+    let chain = open.shift()!;
+    while (open.length) {
+        const tail = endpt(chain, 1);
+        let best = -1, bestRev = false, bestD = Infinity;
+        for (let i = 0; i < open.length; i++) {
+            const dStart = dist(tail, endpt(open[i], 0));
+            const dEnd = dist(tail, endpt(open[i], 1));
+            if (dStart < bestD) { bestD = dStart; best = i; bestRev = false; }
+            if (dEnd < bestD) { bestD = dEnd; best = i; bestRev = true; }
+        }
+        const next = bestRev ? rev(open[best]) : open[best];
+        open.splice(best, 1);
+        // Merge coincident seam anchors: if the chain's tail meets next's head, keep one
+        // anchor and adopt next's outgoing handle for a continuous curve.
+        const tailA = chain[chain.length - 1];
+        if (dist(tailA, next[0]) < 6) {
+            tailA.outX = next[0].outX; tailA.outY = next[0].outY;
+            chain = chain.concat(next.slice(1));
+        } else {
+            chain = chain.concat(next);
+        }
+    }
+
+    // Close if the two free ends coincide (within a small tolerance).
+    const closed = dist(endpt(chain, 0), endpt(chain, 1)) < 6;
+    if (closed) chain = chain.slice(0, -1); // drop the duplicate closing anchor
+
+    const base = els[0];
+    const path = makePathFromWorldSubs([{ anchors: chain, closed }], {
+        backgroundColor: base.backgroundColor, fillStyle: base.fillStyle,
+        strokeColor: base.strokeColor, strokeWidth: base.strokeWidth, strokeStyle: base.strokeStyle,
+        renderStyle: base.renderStyle, opacity: base.opacity, roughness: base.roughness, layerId: base.layerId,
+    });
+    if (!path) return [];
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), path]);
+    setStore('selection', [path.id]);
+    showToast(closed ? 'Joined paths (closed)' : 'Joined paths', 'success');
+    return [path.id];
+};
+
+/**
  * Make Compound Path: combine the selected shapes/paths into ONE path with multiple
  * subpaths (even-odd fill), so overlapping regions become holes (donut, letter "O").
  */
