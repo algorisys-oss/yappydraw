@@ -46,8 +46,12 @@
 > creates one directly. Resize scales subpaths (`scalePathSubpaths`). **Bonus fix:** a
 > zero-area marquee no longer selects by bounding box, so clicking a hole (or any shape's
 > transparent bbox corner) clicks through. Verified in-app (both styles, hit-test, drag-marquee
-> intact). **Known limit:** per-node editing currently targets single-subpath paths; compound
-> paths still move/resize/recolor/combine.
+> intact). **Per-node editing of compound paths** is supported: anchors are addressed by
+> `(subpath, index)` (handle ids `path-{kind}-{sub}-{i}`), so every subpath's nodes draw and
+> drag, Alt-click converts corner↔smooth, Ctrl-click deletes, and Alt-click a segment inserts —
+> on holes and islands alike. A shared read/write layer (`editableSubpaths` /
+> `writeEditableSubpaths`) re-normalizes all subpaths to a combined bbox and collapses back to a
+> node-editable single-subpath path when only one ring remains.
 >
 > ✅ **WASM hit-test parity:** `path` is registered as a `SHAPE_COMPLEX` shape in
 > `wasm/bridge/hit-testing-bridge.ts`, so WASM does the broad-phase (bbox cull) and

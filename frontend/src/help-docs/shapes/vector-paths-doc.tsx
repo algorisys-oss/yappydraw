@@ -150,8 +150,9 @@ export const VectorPathsDoc: Component = () => {
                     compound paths just like simple ones.
                 </p>
                 <p class="tip-box">
-                    Note: per-node editing currently applies to single-subpath paths; compound paths (with holes)
-                    can still be moved, resized, recolored, and combined.
+                    Compound paths are <strong>fully node-editable</strong> — select one and every subpath's
+                    anchors (including the hole's) can be dragged, converted (Alt-click), deleted (Ctrl/⌘-click),
+                    and have new anchors inserted (Alt-click a segment), just like a simple path.
                 </p>
             </section>
         </div>
