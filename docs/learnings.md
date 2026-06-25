@@ -14,7 +14,19 @@ Resizing a **rotated** element was janky: `handleResize` ([selection-handler.ts]
 
 **Verified** end-to-end (`tests/free-transform-rotated-resize.spec.ts`): real pointer drag on the `br` handle of a 90°- and a 45°-rotated rect keeps the opposite corner pinned to <3px and grows the correct local axis. The 45° case matters because 90° has `cos=0`, which would mask a sign error.
 
-**Deferred — Phase 1b (movable reference point / pivot):** a draggable rotation pivot needs a create/move gesture that doesn't clobber click-body-to-move (making the element *centre* grabbable hijacks the move interaction) and doesn't collide with the existing Alt+drag 3D-view-angle control. That's a UX decision, not a math one — punted until the gesture is chosen (candidates: Alt-click to place, or a "Set rotation point" context action). The clean separation: 1a is a correctness fix with no new interaction surface; 1b adds surface and must be designed.
+## Free Transform — Phase 1b: movable rotation pivot (2026-06-25)
+
+A draggable rotation pivot (the reference point rotation orbits about). The crux was the **placement gesture**, not the math — and it had to work on mouse *and* tablet/pen.
+
+**Gesture decision — right-click / long-press → "Set Rotation Point Here".** The two tempting alternatives both lose:
+- *Grab a crosshair drawn at the centre* — hijacks click-body-to-**move** (the centre is exactly where you click to drag a shape), and is touch-hostile (fat finger can't avoid/hit the exact centre).
+- *Alt-click to place* — `Alt` is already overloaded in `selection-handler.ts` (3D view-angle drag at line ~1206, anchor ops ~177, hierarchy-skip ~2089).
+
+The context action wins on **both** platforms: Yappy already maps long-press → the same context menu, so placement needs **zero precision** (no fat-finger fight), and it collides with nothing. Once placed, the pivot is a draggable crosshair with a **generous hit radius** (`handleSize`, ~24px box, vs the 12px resize handles) so it's grabbable by finger/pen too. **Generalizable:** for a feature that must work on touch, prefer a precision-free placement gesture (menu/long-press) over "grab a small on-canvas target"; reserve dragging for *refinement* once the target already exists.
+
+**State model — keyed by selection signature, no lifecycle hooks.** Pivot lives in its own module ([transform-pivot.ts](../frontend/src/utils/transform-pivot.ts)) as `{x, y, key}` where `key = selection.join(',')`. `getCustomPivot(selection)` only returns it when the key still matches, so the pivot **auto-resets when the selection changes** — no need to clear it at the (many) `setStore('selection', …)` call sites. The module is import-cycle-free so hit-detection, the handler, the renderer, the context-menu builder and `api.ts` can all share it. It's ephemeral UI (not in the document/undo), so dragging it skips `pushToHistory`; the renderer (which is store-free) gets `selection` threaded through `ElementOverlayOptions` and only draws the crosshair for a single selection.
+
+**Off-centre rotation orbits the centre.** Rotating about a custom pivot also moves the element: each pointer-move computes the angle delta `d = newAngle − el.angle` and rotates the element centre around the pivot by `d` (`ncx = pivot.x + rx·cos d − ry·sin d`, …). Verified end-to-end (`tests/free-transform-pivot.spec.ts`): a real rotate-handle drag preserves centre→pivot distance (orbit) and leaves the pivot itself fixed; a second test confirms the selection-key auto-reset. No default-centre grab means **zero regression** to click-body-to-move — the pivot is only hit-tested when one has been explicitly placed.
 
 ## Pathfinder booleans (keystone Phase 5): flatten → `polygon-clipping` → editable path (2026-06-24)
 

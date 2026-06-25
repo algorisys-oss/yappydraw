@@ -57,10 +57,11 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 
 **Still missing (the remaining Illustrator work):**
 - **Free transform / envelope-warp.** *Phase 1a done (0.27.65): rotation-aware resize —
-  resizing a rotated element now scales along its own axes with the opposite handle pinned
-  (`selection-handler.ts` `handleResize`, `RESIZE_ANCHOR_SIGNS`). Next: 1b movable pivot
-  (needs a place/move gesture — see learnings), then shear (`shearX/shearY` decomposed
-  fields), numeric X/Y/W/H panel, and transform-again wiring.*
+  resizing a rotated element scales along its own axes with the opposite handle pinned
+  (`selection-handler.ts` `handleResize`, `RESIZE_ANCHOR_SIGNS`). Phase 1b done (0.27.66):
+  movable rotation pivot — right-click / long-press → "Set Rotation Point Here", draggable
+  crosshair, rotation orbits about it (`utils/transform-pivot.ts`). Next: shear
+  (`shearX/shearY` decomposed fields), numeric X/Y/W/H panel, and transform-again wiring.*
 - **Appearance stack** — multiple fills/strokes, pattern fills, gradient mesh.
 - **Rulers + persistent draggable guides; image trace; symbols/instances.**
 
