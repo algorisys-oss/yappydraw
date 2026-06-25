@@ -61,7 +61,7 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   one hook in the render loop; clip-aware hit-test). Deferred: luminance opacity masks.
 - ✅ **Appearance stack** (#11) — core DONE (0.27.75): `el.appearance.{fills,strokes}` drawn
   over the base shape (additive post-pass, both styles via `RenderPipeline.renderAppearance`).
-  API + right-click → Appearance. Deferred: reorderable Appearance panel UI + SVG export of extras.
+  API + right-click → Appearance. Deferred: reorderable Appearance panel UI. (SVG export of extras: DONE 0.27.79.)
 - ✅ **Image trace** (#13) — DONE (0.27.76): threshold trace (marching squares + stitch + RDP)
   vectorizes a bitmap into an editable `path` with even-odd holes (`utils/image-trace.ts`).
   Right-click image → Image Trace; API `Yappy.traceImage()`. Deferred: colour / centre-line trace.
