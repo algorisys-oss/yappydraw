@@ -2645,3 +2645,9 @@ Two issues on the new floating panels:
 - **Panels not movable**: added `utils/draggable-panel.ts` — `makeDraggable(panel, handle)` + a `draggablePanel(handleSelector)` Solid `ref` helper. Drag the header to reposition; on first drag it switches the panel from edge-anchored (bottom/right) to free top/left and follows the pointer (clamped on-screen). No leaks: the `pointerdown` listener is on the handle element (GC'd with the panel on unmount) and `pointermove`/`up` are added only during a drag and removed on release. Applied to Swatches/Graphic-Styles/Symbols/History via `ref={draggablePanel('.<header>')}`. Also fixes the left-edge panel overlap (drag them apart).
 
 **Location**: `frontend/src/utils/draggable-panel.ts` (new), the 4 panel `.tsx` (ref) + 2 `.css` (icon pin)
+
+### Swatches — duplicate-id bug + click sets brush colour (2026-06-25)
+- **All swatches recoloured together**: `createSwatch`/`createGraphicStyle` used `generateId('swatch'/'gstyle')`, but `generateId` still didn't scan `store.swatches`/`store.graphicStyles` → every swatch got the **same id** → `updateSwatchColor`'s `s.id===swatchId` matched them all. Fixed by adding both collections to `generateId`'s scan list (alongside the earlier artboards/symbols fix). *Any new top-level id-bearing collection must be added to generateId — third time this bit us.*
+- **Clicking a swatch now sets the active/brush colour**: `applySwatch` also calls `updateDefaultStyles({backgroundColor|strokeColor})`, and no longer early-returns when nothing is selected — so a swatch click sets the default fill/stroke for the next shape even with an empty selection (still recolours + links the selection when there is one).
+
+**Location**: `frontend/src/utils/id-generator.ts` (scan swatches+graphicStyles), `store/app-store.ts` (applySwatch → updateDefaultStyles)
