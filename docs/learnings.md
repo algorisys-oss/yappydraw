@@ -2678,3 +2678,10 @@ Right-click selection → **Recolor Artwork…**: a panel showing the selection'
 ☰ → View → **Measure Tool** (`store.measureActive` / `Yappy.toggleMeasure()`) → a full-screen overlay (`measure-overlay.tsx`, pointer-events auto, crosshair) captures a drag and renders an SVG line + endpoint ticks + a label with the length (world units = canvas px) and angle (`atan2(-dy,dx)` → CCW-positive from horizontal). Endpoints stored in world coords so the line tracks pan/zoom; the line persists until the next drag; Esc exits. Pure overlay — no canvas-pipeline changes.
 
 **Location**: `frontend/src/components/measure-overlay.tsx` + `.css`, `store/app-store.ts` (`measureActive`, `toggleMeasure`), `app.tsx`, `menu.tsx` (View entry), `api.ts`, `help-docs/features/workspace-doc.tsx`
+
+### Quality & polish pass (2026-06-26)
+- **Suite audit**: ran the full session e2e batch. 8 "failures" under parallel workers were just **load flakes** — a single Vite dev server can't serve ~16 concurrent page loads fast enough, so tighter `waitForSelector`s time out; all passed at `--workers=1`. The one real failure was a **stale test**: `mesh-overlay.spec.ts` recoloured by dispatching `input` on `.mesh-node`, but those became draggable `<div>`s (with a hidden `.mesh-color-input`) when draggable nodes shipped — updated it to click the node then drive the hidden input. Lesson: when a component's DOM shape changes (input→div), grep tests for the old selector.
+- **De-cluttered the left-edge panel stack**: Symbols / Graphic Styles / Swatches / Recolor all defaulted to `left:0; bottom:80px` (full overlap). Cascaded their defaults diagonally (0/80, 28/120, 56/160, 84/200) so opening several shows each header; all four remain draggable to separate further.
+- **Redraw/cache**: the new overlays (measure/mesh/artboard/symmetry) and panels are all `<Show>`-gated → zero cost when inactive; mesh rasterization is LRU-cached; the recolor palette memo keys off `dirtyRevision`. No regressions found.
+
+**Location**: `tests/mesh-overlay.spec.ts`, `components/{graphic-styles,swatches,recolor}-panel.css` (cascade)
