@@ -6,7 +6,8 @@ import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-type
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
-import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { distortPoly, type DistortKind } from "../utils/path-distort";
 import { shapeToPath } from "../utils/shape-to-path";
 import { normalizePoints } from "../utils/render-element";
 import { textElementToOutline } from "../utils/text-to-outlines";
@@ -4346,6 +4347,56 @@ export const commitShapeBuilderFaces = (ids: string[], touchedKeys: string[], mo
     setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), ...created]);
     setStore('selection', created.map(c => c.id));
     showToast(mode === 'merge' ? 'Shape Builder: merged' : 'Shape Builder: deleted', 'success');
+    return created.map(c => c.id);
+};
+
+/**
+ * Magic Wand — select every (unlocked, visible) element sharing the reference element's
+ * fill colour, or stroke, or both. Reference defaults to the first selected element.
+ */
+export const selectSimilar = (refId?: string, match: 'fill' | 'stroke' | 'both' = 'fill'): string[] => {
+    const ref = store.elements.find(e => e.id === (refId ?? store.selection[0]));
+    if (!ref) { showToast('Magic Wand: select an element first', 'info'); return []; }
+    const fillEq = (e: DrawingElement) => (e.backgroundColor || '') === (ref.backgroundColor || '');
+    const strokeEq = (e: DrawingElement) => (e.strokeColor || '') === (ref.strokeColor || '');
+    const pred = match === 'fill' ? fillEq : match === 'stroke' ? strokeEq : (e: DrawingElement) => fillEq(e) && strokeEq(e);
+    const hidden = new Set(store.layers.filter(l => !l.visible).map(l => l.id));
+    const ids = store.elements.filter(e => !e.locked && !hidden.has(e.layerId!) && pred(e)).map(e => e.id);
+    setStore('selection', ids);
+    showToast(`Magic Wand: ${ids.length} similar`, 'success');
+    return ids;
+};
+
+/**
+ * Distort & Transform — apply Pucker/Bloat, Twirl, Zig-Zag (Scallop), Crystallize, or
+ * Roughen (Wrinkle) to the selected shapes' outlines, replacing each with a distorted
+ * `path` (Illustrator's Effect → Distort & Transform; also covers the Liquify intent as
+ * deterministic filters). `amount` is a 0..1 strength relative to each shape's size.
+ */
+export const applyDistort = (ids: string[], kind: DistortKind, amount = 0.25): string[] => {
+    const els = store.elements.filter(e => ids.includes(e.id));
+    if (!els.length) { showToast('Distort: select a shape', 'info'); return []; }
+    const created: DrawingElement[] = [];
+    const consumed: string[] = [];
+    for (const el of els) {
+        const mp = elementToMultiPolygon(el);
+        if (!mp.length) continue;
+        consumed.push(el.id);
+        const style: Partial<DrawingElement> = {
+            strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
+            strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
+            opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
+        };
+        for (const poly of mp) {
+            const path = buildPathFromPoly(distortPoly(poly, kind, amount), style);
+            if (path) created.push(path);
+        }
+    }
+    if (!created.length) { showToast('Distort: nothing to distort', 'info'); return []; }
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => !consumed.includes(e.id)), ...created]);
+    setStore('selection', created.map(c => c.id));
+    showToast(`Distort: ${kind}`, 'success');
     return created.map(c => c.id);
 };
 

@@ -12,6 +12,8 @@ import {
     blendShapes,
     toggleRecolorPanel,
     toggleShapeBuilder,
+    selectSimilar,
+    applyDistort,
     addAppearanceFill, addAppearanceStroke, clearAppearance, applyMeshGradient, clearMeshGradient, traceImage,
     mirrorCopy, transformAgain, mirrorAcrossSymmetry,
     bringToFront, sendToBack, moveElementZIndex,
@@ -1172,6 +1174,17 @@ export function getContextMenuItems(
                 { label: 'Eyedropper — pick style from…', icon: '💧', onClick: () => startEyedropper() },
                 { label: 'Save as Graphic Style', icon: '🎨', onClick: () => createGraphicStyle([...store.selection]) },
                 { label: 'Recolor Artwork…', icon: '🌈', onClick: () => toggleRecolorPanel(true) },
+                { label: 'Select Similar (Magic Wand)', icon: '🪄', onClick: () => selectSimilar() },
+                {
+                    label: 'Distort & Transform', icon: '〰️', submenu: [
+                        { label: 'Pucker', onClick: () => applyDistort([...store.selection], 'pucker', 0.25) },
+                        { label: 'Bloat', onClick: () => applyDistort([...store.selection], 'bloat', 0.25) },
+                        { label: 'Twirl', onClick: () => applyDistort([...store.selection], 'twirl', 0.25) },
+                        { label: 'Zig-Zag', onClick: () => applyDistort([...store.selection], 'zigzag', 0.12) },
+                        { label: 'Crystallize', onClick: () => applyDistort([...store.selection], 'crystallize', 0.18) },
+                        { label: 'Roughen', onClick: () => applyDistort([...store.selection], 'roughen', 0.1) },
+                    ],
+                },
             );
         }
         if (selectionCount === 2) {
