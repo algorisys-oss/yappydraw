@@ -2572,3 +2572,8 @@ Double-click a symbol instance (or right-click → **Edit Symbol (in place)**, o
 - Session state (`symbolEdit`) is ephemeral — not persisted/serialized.
 
 **Location**: `frontend/src/store/app-store.ts` (`symbolEdit`, `enterSymbolEdit`/`exitSymbolEdit`), `components/symbol-edit-banner.tsx` + `.css`, `components/canvas.tsx` (dblclick hit-test), `app.tsx`, `utils/context-menu-builder.ts`, `api.ts`
+
+### Smart (quick) toolbar — Font Size for shapes (2026-06-25)
+The quick toolbar showed Font / Text-Align / Vertical-Align for every shape but **Font Size** only for codeBlock + data-structure types (its `applicableTo` in `config/quick-toolbar-config.ts` was restrictive). Since any shape can hold container text (size lives in `el.fontSize`), removed the `applicableTo` so Font Size shows for all shapes — consistent with the other text controls. Range widened to 8–200 (match the text family). Binds via the `fontSize` key like text elements; verified the control appears + tracks the value for a plain rectangle.
+
+**Location**: `frontend/src/config/quick-toolbar-config.ts` (shapeProperties fontSize)
