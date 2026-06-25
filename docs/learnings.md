@@ -2615,3 +2615,12 @@ Save an object's whole look (`getStyleSnapshot`: fill/stroke/gradient/mesh/appea
 - **Distinction from eyedropper**: eyedropper = one-shot copy from a clicked object; graphic style = reusable, named, saved-in-doc look.
 
 **Location**: `frontend/src/types.ts` (GraphicStyle), `store/app-store.ts` (graphicStyles + cmds + persistence), `components/graphic-styles-panel.tsx` + `.css`, `app.tsx` (Alt+G + mount), `menu.tsx`, `help-dialog.tsx`, `api.ts`, `utils/context-menu-builder.ts`, 5 save serializers, `types/slide-types.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
+
+### Vector SVG export — SvgRenderer for fallback shapes (2026-06-25)
+Extended true-vector SVG export to the shapes that previously rasterized (data-structures, BPMN, tables) — they all carry internal text/sub-shapes, so outline-only geometry would lose content; the fix is a real **`SvgRenderer`** (`rendering/SvgRenderer.ts`) implementing `IRenderer` that records the clean render pipeline's draw calls as SVG `<path>/<rect>/<text>/<image>`.
+- **Transform model**: keeps a 2×3 CTM with a save/restore stack; each emitted node carries `transform="matrix(CTM)"` and path/text coords stay in local user space — exactly matching canvas (path coords pre-transform, stroke-width scales with the CTM). `clip()` creates a `<clipPath>` def + a wrapping `<g clip-path>` that the next `restore()` exits (canvas clip-until-restore semantics).
+- **Safe by construction**: anything it can't faithfully emit (patterns, conic gradients, missing image) sets `failed=true`; the exporter then **discards** the SVG and uses the existing raster fallback — output is never worse than before. Only tried for `renderStyle==='architectural'` (sketch uses rough.js via `rc`, which bypasses the renderer).
+- Wired into `export.ts` *before* the raster fallback: `renderElement(rough.canvas(throwaway), throwaway-ctx, el, …, svgRenderer)` → if `!failed && root has children`, use `svgRenderer.root` and set `isCanvasFallback=true` (transform/opacity are baked into the matrix attrs, so the export finalizer must NOT re-apply them).
+- Verified: an architectural `dsArray` exports `<text>7</text>`… + boxes with **zero `<image>`**, and renders correctly (values + indices crisp).
+
+**Location**: `frontend/src/rendering/SvgRenderer.ts` (new), `utils/export.ts` (vector fallback branch)
