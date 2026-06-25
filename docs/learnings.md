@@ -14,6 +14,16 @@ Resizing a **rotated** element was janky: `handleResize` ([selection-handler.ts]
 
 **Verified** end-to-end (`tests/free-transform-rotated-resize.spec.ts`): real pointer drag on the `br` handle of a 90°- and a 45°-rotated rect keeps the opposite corner pinned to <3px and grows the correct local axis. The 45° case matters because 90° has `cos=0`, which would mask a sign error.
 
+## Free Transform — Phase 2: numeric X/Y/W/H panel + reflect-across-pivot (2026-06-25)
+
+**Numeric transform fields.** Added `x`/`y`/`width`/`height` as `number` properties in [properties.ts](../frontend/src/config/properties.ts) (group `dimensions`, joining the pre-existing `angle`). They render through the panel's generic `number` control, but the **write is intercepted** in `property-panel.tsx` `handleChange` and routed to a new `setElementTransform(id, patch)` action — a raw `updateElement({width})` would resize the *bbox* while leaving the element's relative geometry (pen points, vector path anchors/handles, erase strokes) behind. `setElementTransform` sets x/y directly (geometry is origin-relative, so moving the origin moves everything) and, for w/h, multiplies that relative geometry by the per-axis scale.
+
+**The reuse win — `utils/geometry-scale.ts`.** The interactive resize (`selection-handler.ts`) already had local `scalePathAnchors`/`scalePathSubpaths`/`scaleEraseStrokes` helpers. Rather than duplicate or risk-refactor the *verified* resize path, I extracted the same logic (plus a `scalePoints` that detects flat-`[x,y]` vs object-`[{x,y,p}]` encoding by runtime type, since `pointsEncoding` goes stale after `normalizePencil`) into a standalone, import-cycle-free module and wired only `app-store` to it. So the panel scales geometry *exactly* like a handle drag without touching the drag code. History is captured once on input `focus` (the number control already does `pushToHistory` onFocus), so `setElementTransform` itself doesn't push — typing doesn't spam the undo stack.
+
+**Reflect across the pivot — extend, don't fork.** `flipSelected` already reflected in place about the selection's bbox centre (Shift+H/V). Gave it an optional `axisValue?: number`: when present it reflects across that **world coordinate** and repositions even a single element (previously single-select only toggled `flipX` in place). The Phase-1b custom pivot composes straight in — right-click → *Reflect Across Point →/↓* calls `flipSelected('horizontal', pivot.x)`. One new param, no parallel reflect path.
+
+**Gotcha — `getElement` returns a live store reference, not a snapshot.** An e2e test read `before.width` into the returned object *after* mutating, and saw the post-mutation value (the same object). Snapshot primitives (`const w = el.width`) before mutating. Verified: numeric W/H doubles a path's last anchor x from 100→200 and halves y 100→50; X/Y moves; reflect across pivot mirrors centre 350→150 about pivot 250 (`tests/free-transform-numeric.spec.ts`). New API: `setElementTransform`, `flipSelection`.
+
 ## Free Transform — Phase 1b: movable rotation pivot (2026-06-25)
 
 A draggable rotation pivot (the reference point rotation orbits about). The crux was the **placement gesture**, not the math — and it had to work on mouse *and* tablet/pen.

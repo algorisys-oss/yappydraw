@@ -60,8 +60,10 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   resizing a rotated element scales along its own axes with the opposite handle pinned
   (`selection-handler.ts` `handleResize`, `RESIZE_ANCHOR_SIGNS`). Phase 1b done (0.27.66):
   movable rotation pivot — right-click / long-press → "Set Rotation Point Here", draggable
-  crosshair, rotation orbits about it (`utils/transform-pivot.ts`). Next: shear
-  (`shearX/shearY` decomposed fields), numeric X/Y/W/H panel, and transform-again wiring.*
+  crosshair, rotation orbits about it (`utils/transform-pivot.ts`). Phase 2 done (0.27.67):
+  numeric X/Y/W/H panel fields (W/H scale relative geometry via `utils/geometry-scale.ts`
+  + `setElementTransform`) and reflect-across-pivot (`flipSelected(dir, axisValue)`). Next:
+  shear (`shearX/shearY` decomposed fields) and transform-again wiring.*
 - **Appearance stack** — multiple fills/strokes, pattern fills, gradient mesh.
 - **Rulers + persistent draggable guides; image trace; symbols/instances.**
 
