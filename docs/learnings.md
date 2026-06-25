@@ -2532,3 +2532,12 @@ Follow-up to on-canvas artboard editing: a selected artboard can now be **delete
 - **Playwright gotcha**: clicking a small DOM button overlaid on the full-size `<canvas>` fails actionability ("canvas intercepts pointer events") even though `document.elementsFromPoint(cx,cy)[0]` is the button (real users hit it fine). Verify hittability with `elementsFromPoint` and dispatch the click via `el.click()` in `page.evaluate` rather than fighting the heuristic.
 
 **Location**: `frontend/src/components/artboard-overlay.tsx` + `.css`, `store/app-store.ts` (`activeArtboardId`, `setActiveArtboard`, `deleteArtboard` clears it), `app.tsx` (Delete handler), `utils/id-generator.ts` (scan artboards + symbols)
+
+### Artboard delete/deselect — overlay-button-over-canvas pitfalls (2026-06-25)
+The artboard × delete button "didn't work and flickered", and a selected artboard stayed selected when clicking elsewhere. Root causes + fixes:
+- **`click` over the canvas is unreliable.** Instrumentation showed the button received `pointerdown` (and was topmost per `elementsFromPoint`), but the `click` event never fired — a canvas redraw between pointerdown and pointerup recreates the overlay's DOM node, so down and up land on different nodes and no click synthesizes (hence "flicker" + "not working"). Fix: trigger the delete on **`onPointerDown`** (with `preventDefault`+`stopPropagation`), not `onClick`. Lesson: for overlay buttons sitting over a frequently-redrawing canvas, act on pointerdown, never rely on the synthesized click.
+- **Deselect-on-outside-click was missing.** Added a **capture-phase** `window` `pointerdown` listener in the overlay: if the target isn't inside `.artboard-overlay`, clear `activeArtboardId`. Capture-phase so it runs before the canvas's own handler; the `closest('.artboard-overlay')` guard keeps chip/handle/delete interactions from self-deselecting.
+- Nudged the × button up (`top-26`) so it doesn't overlap the NE resize handle.
+- **Test gotcha that hid the bug**: the original e2e dispatched `el.click()` in `page.evaluate`, which fires a synthetic click directly and bypasses the real pointer flow — so it passed while real usage failed. Always exercise overlay buttons with `page.mouse.click(x,y)` (real pointer events), not `el.click()`.
+
+**Location**: `frontend/src/components/artboard-overlay.tsx` (pointerdown delete + outside-click capture listener)
