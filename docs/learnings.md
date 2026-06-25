@@ -2597,3 +2597,12 @@ Right-click a selection → **Eyedropper — pick style from…** arms a mode (`
 - Same cold-first-interaction caveat as symbol dblclick: a *truly* first synthetic click won't reach `handlePointerDown` in tests — prime with a click; real browsers are fine.
 
 **Location**: `frontend/src/utils/object-context-actions.ts` (`getStyleSnapshot`), `store/app-store.ts` (eyedropper state + cmds), `components/canvas.tsx` (pointerdown branch + crosshair cursor), `app.tsx` (Esc), `utils/context-menu-builder.ts`, `api.ts`
+
+### Vector SVG export — gradient & mesh fills (2026-06-25)
+The roadmap listed SVG export as a "raster fallback", but `exportToSvg` was already **~70% true vector**: rough.svg() for sketch, `getShapeGeometry`→`geometryToDs`→real `<path>` for ~150 specialty + architectural shapes, real `<text>`/`<image>`, and `buildAppearanceSvgGroup` for the appearance stack. The actual gap was **gradient and mesh fills** — the clean-path branch always emitted a *solid* `backgroundColor`, so a gradient-filled architectural shape exported solid (or rasterized).
+- New `utils/svg-paint.ts` `svgFillPaint(el, defs, uid)` returns the SVG `fill`: a solid colour, or a `url(#id)` referencing a `<linearGradient>`/`<radialGradient>` (conic≈radial — SVG has no conic) / `<pattern>` appended to `<defs>`. Wired into the clean-path branch in `export.ts` (replaces the solid-fill line). Now architectural gradient/mesh shapes export as **true vectors**.
+- **Gradient orientation**: `gradientUnits="objectBoundingBox"` (0–1 over the path's bbox) so it's centre-agnostic; linear x1/y1→x2/y2 from `gradientDirection` (cos/sin). rgba/#rrggbbaa alpha split into `stop-opacity` (stop-color doesn't take alpha reliably).
+- **Mesh** → rasterize (`rasterizeMesh`, capped 256) → `<pattern patternUnits=userSpaceOnUse patternContentUnits=userSpaceOnUse>` with the image. **Gotcha**: with userSpaceOnUse the pattern *content* coordinate origin is the tile's (x,y), so the image sits at **(0,0)..(w,h)**, NOT (-w/2..w/2) — placing it at -w/2 fills only one quadrant. The path is centred, so the tile is at (-w/2,-h/2) but the image inside is at (0,0).
+- Sketch-style + gradient stays rough's solid/hachure (rough has no gradients) — architectural is the clean-vector mode where gradients matter.
+
+**Location**: `frontend/src/utils/svg-paint.ts` (new), `utils/export.ts` (clean-path fill)
