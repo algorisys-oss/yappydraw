@@ -2505,3 +2505,12 @@ The last vector-illustration-roadmap item — a smooth multi-colour mesh fill. S
 **Future** (deferred, noted for parity with Illustrator): draggable node positions + per-node handles (on-canvas mesh overlay), and Coons/bicubic (C1) patches instead of per-cell bilinear (C0 — soft creases at cell borders on high-contrast meshes).
 
 **Location**: `frontend/src/utils/mesh-gradient.ts`, `types.ts`, `shapes/base/render-pipeline.ts`, `store/app-store.ts`, `components/property-panel.tsx`, `config/properties.ts`, `utils/context-menu-builder.ts`, `api.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
+
+### Gradient mesh — on-canvas node editor (2026-06-25)
+Follow-up to the mesh fill: a direct on-canvas editor so node colours aren't only editable via the disconnected property-panel swatch grid. `components/mesh-overlay.tsx` (+ `.css`), mounted in `app.tsx` next to `SymmetryOverlay`, gated on a transient `store.meshEditActive` flag (`toggleMeshEdit`) + a single selected element with a `meshGradient`. Toggle via the **Edit on canvas** button in the mesh editor (or `Yappy.toggleMeshEdit()`).
+- **Each node IS a `<input type=color>`** styled as a circular swatch (`-webkit-appearance:none` + `::-webkit-color-swatch{border-radius:50%}`), positioned absolutely at the node's screen coords. Clicking the dot opens the native picker; `onInput` → `setMeshNodeColor`. No separate selection state / popup needed — elegant and reliable.
+- **Node screen positions** must match the rendered shape exactly. Nodes are an even grid in element-local space; transform each by the SAME order the render pipeline applies *to a point* — scale(renderScale) → shear → flip → rotate(angle) about the centre — then `worldToScreen(vp)`. Verified the corner dots land on the shape corners with **0px** error (e2e). Getting the transform order wrong (e.g. rotate before flip) misplaces dots on rotated/flipped shapes.
+- Grid lines = SVG `<polyline>` per row and per column through the node centres (6 for a 3×3). Overlay is `position:fixed; inset:0; pointer-events:none` with only the dots `pointer-events:auto`, so it never blocks canvas interaction; double-click the backdrop exits.
+- `meshEditActive` is ephemeral (a mode, like a tool) — NOT added to history/serializers.
+
+**Location**: `frontend/src/components/mesh-overlay.tsx` + `.css`, `store/app-store.ts` (`meshEditActive`, `toggleMeshEdit`), `app.tsx`, `components/property-panel.tsx` (Edit-on-canvas button), `api.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
