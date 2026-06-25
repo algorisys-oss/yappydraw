@@ -2651,3 +2651,8 @@ Two issues on the new floating panels:
 - **Clicking a swatch now sets the active/brush colour**: `applySwatch` also calls `updateDefaultStyles({backgroundColor|strokeColor})`, and no longer early-returns when nothing is selected — so a swatch click sets the default fill/stroke for the next shape even with an empty selection (still recolours + links the selection when there is one).
 
 **Location**: `frontend/src/utils/id-generator.ts` (scan swatches+graphicStyles), `store/app-store.ts` (applySwatch → updateDefaultStyles)
+
+### Swatches — self-heal existing duplicate ids (2026-06-25)
+The generateId fix only prevents *new* duplicate ids; swatches/styles already created on the broken build keep their shared ids in the document, so per-item edits stay broken until repaired. Added `repairLibraryIds()` — reassigns fresh unique ids to any later duplicates in `swatches`/`graphicStyles` (first occurrence keeps the id; element links to that id then resolve to it). Called on `loadDocument` (autosave reload heals it) and when opening the Swatches / Graphic Styles panels. So a refresh (→ autosave reload) or reopening the panel self-heals a previously-broken document.
+
+**Location**: `frontend/src/store/app-store.ts` (`repairLibraryIds`, called in loadDocument + the two panel toggles)
