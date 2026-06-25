@@ -102,6 +102,9 @@ interface AppState {
     shapeBuilderActive: boolean;
     /** Knife/Scissors cut mode: drag a line to slice shapes, click a path to split it (transient). */
     cutToolActive: boolean;
+    /** Symbol Sprayer mode + the symbol it sprays (transient). */
+    sprayerActive: boolean;
+    sprayerSymbolId: string | null;
     /** Undo-history panel visibility (transient, not persisted). */
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
@@ -304,6 +307,8 @@ const initialState: AppState = {
     measureActive: false,
     shapeBuilderActive: false,
     cutToolActive: false,
+    sprayerActive: false,
+    sprayerSymbolId: null,
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -3565,6 +3570,43 @@ export const toggleMeasure = (active?: boolean) => setStore('measureActive', v =
 export const toggleShapeBuilder = (active?: boolean) => setStore('shapeBuilderActive', v => active ?? !v);
 
 export const toggleCutTool = (active?: boolean) => setStore('cutToolActive', v => active ?? !v);
+
+/** Turn on the Symbol Sprayer for `symbolId` (defaults to the first symbol). Pass nothing to toggle off. */
+export const toggleSymbolSprayer = (symbolId?: string) => {
+    if (symbolId === undefined) { setStore('sprayerActive', false); setStore('sprayerSymbolId', null); return; }
+    const id = symbolId || store.symbols[0]?.id || null;
+    setStore('sprayerSymbolId', id);
+    setStore('sprayerActive', !!id);
+    if (!id) showToast('Sprayer: no symbol to spray', 'info');
+};
+
+/**
+ * Symbol Sprayer — batch-place instances of `symbolId` at the given world points (with
+ * per-instance size + rotation jitter), as one history step. Used by the sprayer overlay
+ * which samples points along the drag spaced by the brush radius.
+ */
+export const spraySymbolInstances = (symbolId: string, pts: { x: number; y: number }[], opts?: { scaleJitter?: number; rotateJitter?: number }): string[] => {
+    const sym = store.symbols.find(s => s.id === symbolId);
+    if (!sym || !pts.length) return [];
+    const sj = opts?.scaleJitter ?? 0.35, rj = opts?.rotateJitter ?? 0;
+    const created: DrawingElement[] = pts.map(p => {
+        const scale = 1 + (Math.random() * 2 - 1) * sj;
+        const w = Math.max(2, sym.width * scale), h = Math.max(2, sym.height * scale);
+        return {
+            ...store.defaultElementStyles,
+            id: generateId('symi' as any), type: 'symbolInstance', symbolId,
+            x: p.x - w / 2, y: p.y - h / 2, width: w, height: h,
+            angle: rj ? (Math.random() * 2 - 1) * rj : 0,
+            seed: 1, roundness: null, locked: false, link: null, layerId: store.activeLayerId,
+        } as DrawingElement;
+    });
+    pushToHistory();
+    setStore('elements', list => [...list, ...created]);
+    setStore('selection', created.map(c => c.id));
+    bumpDirtyRevision();
+    showToast(`Sprayed ${created.length}`, 'success');
+    return created.map(c => c.id);
+};
 
 /**
  * Knife — slice the target shapes along the line p0→p1 into separate pieces. Targets

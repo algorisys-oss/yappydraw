@@ -22,6 +22,7 @@ import { ArtboardOverlay } from './components/artboard-overlay';
 import { MeasureOverlay } from './components/measure-overlay';
 import { ShapeBuilderOverlay } from './components/shape-builder-overlay';
 import { CutOverlay } from './components/cut-overlay';
+import { SymbolSprayerOverlay } from './components/symbol-sprayer-overlay';
 import { SymbolEditBanner } from './components/symbol-edit-banner';
 import Toolbar from './components/toolbar';
 import {
@@ -1196,6 +1197,7 @@ const App: Component = () => {
         <MeasureOverlay />
         <ShapeBuilderOverlay />
         <CutOverlay />
+        <SymbolSprayerOverlay />
         <SymbolEditBanner />
         <Show when={store.docType === 'slides'}>
           <Show when={store.appMode !== 'presentation' && !store.zenMode && store.showSlideNavigator} fallback={

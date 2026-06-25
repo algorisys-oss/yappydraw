@@ -74,9 +74,9 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2492 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2484
+frontend/src/api.ts | typescript | 2496 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2488
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1320 | Component:1 App:70 moves:85 onPenMove:86 hidePen:90 handleKeyDown:115 handleFullscreenChange:694 handleBeforeUnload:700 handlePaste:704 handleGlobalDragEnter:806 handleGlobalDragOver:821 showDropFallbackPrompt:840 cleanup:870 outsideClick:898 isImageFile:910 first:911 must:924 extractDropData:926 processExtractedDrop:981 handleGlobalDrop:1077 handleDocumentDrop:1123
+frontend/src/app.tsx | typescript | 1322 | Component:1 App:71 moves:86 onPenMove:87 hidePen:91 handleKeyDown:116 handleFullscreenChange:695 handleBeforeUnload:701 handlePaste:705 handleGlobalDragEnter:807 handleGlobalDragOver:822 showDropFallbackPrompt:841 cleanup:871 outsideClick:899 isImageFile:911 first:912 must:925 extractDropData:927 processExtractedDrop:982 handleGlobalDrop:1078 handleDocumentDrop:1124
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
@@ -181,8 +181,10 @@ frontend/src/components/swatches-panel.css | - | 72 |
 frontend/src/components/swatches-panel.tsx | typescript | 65 | Component:1 SwatchesPanel:13 startRename:16 commitRename:17
 frontend/src/components/symbol-edit-banner.css | - | 53 |
 frontend/src/components/symbol-edit-banner.tsx | typescript | 39 | SymbolEditBanner:11 onKey:13
+frontend/src/components/symbol-sprayer-overlay.css | - | 43 |
+frontend/src/components/symbol-sprayer-overlay.tsx | typescript | 77 | SymbolSprayerOverlay:11 active:17 toWorld:18 addPoint:20 onDown:28 onMove:34 onUp:39 onKey:51 dots:60 cur:61 rScreen:62
 frontend/src/components/symbols-panel.css | - | 218 |
-frontend/src/components/symbols-panel.tsx | typescript | 180 | Component:1 instanceCount:17 draw:24 SymbolsPanel:60 place:64 startRename:71 commitRename:72 redefine:77 remove:82
+frontend/src/components/symbols-panel.tsx | typescript | 183 | Component:1 instanceCount:17 draw:24 SymbolsPanel:60 place:64 startRename:71 commitRename:72 redefine:77 remove:82
 frontend/src/components/symmetry-overlay.tsx | typescript | 63 | SymmetryOverlay:9 worldToScreenX:12 worldToScreenY:13 screenToWorldX:14 screenToWorldY:15 onMove:17 onUp:22 screen:36
 frontend/src/components/technical-tool-group.tsx | typescript | 141 | Component:1 TechnicalToolGroup:26 handler:33 getActiveTool:43 handleToolClick:52 as:60 as:66 handleRightClick:74 toggleMenu:80 activeTool:87 isActive:88 getDropdownPosition:90
 frontend/src/components/template-browser.css | - | 364 |
@@ -341,7 +343,7 @@ frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 Folder
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 5081 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:33 ResolvedTheme:34 AppState:61 HistorySnapshot:384 AlignmentType:3347 DistributionType:3347 SelBBox:3824 LastTransform:4074 buildPathFromPoly:4681 WorldSub:4764 rdpAnchors:4767 normalizeWorldSubs:4795 makePathFromWorldSubs:4810 elementToWorldSubs:4831 startInkCleanupIfNeeded:5020
+frontend/src/store/app-store.ts | typescript | 5123 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:33 ResolvedTheme:34 AppState:61 HistorySnapshot:389 AlignmentType:3352 DistributionType:3352 SelBBox:3866 LastTransform:4116 buildPathFromPoly:4723 WorldSub:4806 rdpAnchors:4809 normalizeWorldSubs:4837 makePathFromWorldSubs:4852 elementToWorldSubs:4873 startInkCleanupIfNeeded:5062
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -576,6 +578,7 @@ tests/swatch-id.spec.ts | typescript | 44 | S:32
 tests/swatch-repair.spec.ts | typescript | 22 | S:7
 tests/swatches.spec.ts | typescript | 53 | S:10
 tests/symbol-edit.spec.ts | typescript | 71 | S:13
+tests/symbol-sprayer.spec.ts | typescript | 21 |
 tests/symbols-panel.spec.ts | typescript | 66 | S:14
 tests/symbols.spec.ts | typescript | 54 | count:15
 tests/symmetry-guide.spec.ts | typescript | 41 |
