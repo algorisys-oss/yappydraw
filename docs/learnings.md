@@ -2656,3 +2656,8 @@ Two issues on the new floating panels:
 The generateId fix only prevents *new* duplicate ids; swatches/styles already created on the broken build keep their shared ids in the document, so per-item edits stay broken until repaired. Added `repairLibraryIds()` — reassigns fresh unique ids to any later duplicates in `swatches`/`graphicStyles` (first occurrence keeps the id; element links to that id then resolve to it). Called on `loadDocument` (autosave reload heals it) and when opening the Swatches / Graphic Styles panels. So a refresh (→ autosave reload) or reopening the panel self-heals a previously-broken document.
 
 **Location**: `frontend/src/store/app-store.ts` (`repairLibraryIds`, called in loadDocument + the two panel toggles)
+
+### Swatches — clicking a swatch updates the brush colour (2026-06-25)
+The toolbar's visible "current colour" dot reads `defaultElementStyles.strokeColor` (menu.tsx) — i.e. the STROKE default is the "brush colour". A swatch chip click only set the fill default (`backgroundColor`), so the indicator never moved ("doesn't change the brush colour"). Fixed: a fill-swatch click now also sets `strokeColor` (and `fillStyle:'solid'`) on the defaults, so the brush/stroke indicator updates and pen tools draw in the swatch colour. The selected object still gets only its fill changed (chip = fill); a stroke swatch (S) sets the stroke default only.
+
+**Location**: `frontend/src/store/app-store.ts` (`applySwatch` → updateDefaultStyles sets stroke too on fill)
