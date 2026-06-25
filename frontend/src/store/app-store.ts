@@ -6,7 +6,7 @@ import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-type
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
-import { runBooleanOp, polyToPathSubpaths, type BooleanOp, type Poly } from "../utils/path-boolean";
+import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { shapeToPath } from "../utils/shape-to-path";
 import { normalizePoints } from "../utils/render-element";
 import { textElementToOutline } from "../utils/text-to-outlines";
@@ -4281,6 +4281,71 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
     setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), ...created]);
     setStore('selection', created.map(c => c.id));
     showToast(`Pathfinder: ${op}`, 'success');
+    return created.map(c => c.id);
+};
+
+/**
+ * Decompose the selected shapes into atomic faces (the maximal regions bounded by a
+ * unique subset of the shapes) for the face-level Shape Builder. Exposed so the overlay
+ * can hit-test and highlight individual faces as the user drags. Returns [] when the
+ * selection is too small/large to decompose (caller falls back to whole-shape union).
+ */
+export const getShapeFaces = (ids: string[]): ShapeFace[] => {
+    const els = store.elements.filter(e => ids.includes(e.id));
+    if (els.length < 2) return [];
+    els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b));
+    return computeShapeFaces(els);
+};
+
+/**
+ * Commit a face-level Shape Builder gesture. `touchedKeys` are the face keys the user
+ * painted over. mode 'merge' fuses the touched faces into one path and keeps every other
+ * face as its own path (Illustrator decomposes the artwork into faces on build); mode
+ * 'delete' drops the touched faces and keeps the rest — this is how you carve a notch or
+ * punch the overlap lens out. The original shapes are replaced by the resulting faces.
+ */
+export const commitShapeBuilderFaces = (ids: string[], touchedKeys: string[], mode: 'merge' | 'delete'): string[] => {
+    const els = store.elements.filter(e => ids.includes(e.id));
+    if (els.length < 2) return [];
+    els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b));
+    const faces = computeShapeFaces(els);
+    if (!faces.length || !touchedKeys.length) return [];
+    const touchedSet = new Set(touchedKeys);
+    const touched = faces.filter(f => touchedSet.has(f.key));
+    const untouched = faces.filter(f => !touchedSet.has(f.key));
+    if (!touched.length) return [];
+
+    const base = els[0];
+    const style: Partial<DrawingElement> = {
+        strokeColor: base.strokeColor, backgroundColor: base.backgroundColor,
+        fillStyle: base.fillStyle, strokeWidth: base.strokeWidth, strokeStyle: base.strokeStyle,
+        renderStyle: base.renderStyle, opacity: base.opacity, roughness: base.roughness, layerId: base.layerId,
+    };
+    const created: DrawingElement[] = [];
+    const polysToPaths = (mp: { length: number }[], st: Partial<DrawingElement>) => {
+        for (const poly of mp as Poly[]) {
+            const p = buildPathFromPoly(poly, st);
+            if (p) created.push(p);
+        }
+    };
+    if (mode === 'merge') {
+        polysToPaths(unionFaces(touched), style);            // fused region as one path (per disjoint piece)
+        for (const f of untouched) polysToPaths(f.region, style); // remaining faces stay separate
+    } else {
+        for (const f of untouched) polysToPaths(f.region, style); // drop the touched faces (carve)
+    }
+    if (!created.length) {
+        // Everything was deleted (e.g. merge-delete consumed all faces) — just remove originals.
+        pushToHistory();
+        setStore('elements', list => list.filter(e => !ids.includes(e.id)));
+        setStore('selection', []);
+        showToast('Shape Builder: removed', 'success');
+        return [];
+    }
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), ...created]);
+    setStore('selection', created.map(c => c.id));
+    showToast(mode === 'merge' ? 'Shape Builder: merged' : 'Shape Builder: deleted', 'success');
     return created.map(c => c.id);
 };
 
