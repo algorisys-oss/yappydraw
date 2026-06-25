@@ -22,7 +22,9 @@ The 4-corner envelope was just the 2×2 case, so mesh warp is the *same feature 
 
 **Why this matters beyond corners:** interior control points produce deformations a 4-corner quad cannot — verified by a 3×3 test that drags the *centre* point (index 4) to bulge the middle, and the hit-test still follows the bulged outline. The selection overlay draws the full lattice (row + column lines) plus a dot per control point. Commands: *Envelope Distort* = 2×2, *Mesh Warp →* 2/3/4/5× submenu (`applyMeshWarp(rows,cols)`); both write the grid model, non-path shapes convert to a path first. New API: `Yappy.applyMeshWarp(rows,cols)`.
 
-**Deferred still:** smooth (bicubic/Catmull-Rom) interpolation across cells — current mesh is C0 (piecewise-bilinear), which can crease at cell borders under extreme drags; and raster/image warping (needs triangle texture-mapping).
+**Bicubic smoothing (0.27.71):** the C0 crease was fixed by a one-trick generalization — `getEffectiveGrid` **subdivides the control grid with a tensor-product Catmull-Rom spline** (`subdivideGrid`, SUB=6) into a fine grid, and render + hit-test both run the *same* piecewise-bilinear forward/inverse over that fine grid. So smoothing needs **no analytic bicubic inverse** (the hard part): forward and inverse stay consistent because they share the subdivided grid. Handles/drag still use the raw control grid (`getWarpGrid`). A 2×2 grid smooths to the same straight cage (Catmull-Rom of 2 clamped points = linear), so the flag is harmless there and only bends 3×3+. `warp.smooth` toggled via right-click → Path → *Mesh: Smooth/Sharp* (`toggleMeshSmooth`, API `Yappy.toggleMeshSmooth()`). Verified: same control points render sharp creases vs flowing curves, and the smoothed shape stays hit-testable.
+
+**Deferred still:** raster/image warping (needs per-triangle texture-mapping of the bitmap).
 
 ## Envelope warp — 4-corner bilinear free-distort (2026-06-25)
 
