@@ -2584,3 +2584,8 @@ Two alignment quick-wins on `utils/alignment.ts` + the property-panel ALIGNMENT 
 - **Distribute by spacing**: `calculateSpacingDistribution(ids, els, axis, gap?)` equalizes **edge-to-edge** gaps (vs the existing distribute-centres), keeping the first/last fixed; with an explicit `gap` it packs from the first object with that exact gap. UI: two space-around buttons + a `gap` number input (blank = equalize). `distributeSpacing(type, gap?)` store cmd + api.
 
 **Location**: `frontend/src/utils/alignment.ts`, `store/app-store.ts` (`alignToKeyObject`, `toggleAlignToKey`, `alignSelectedElements(type,keyId?)`, `distributeSpacing`), `components/property-panel.tsx` (AlignmentControls), `api.ts`
+
+### Undo-history panel (2026-06-25)
+A scrubbing **History** panel (Alt+H / View menu / `Yappy.toggleHistoryPanel()`) over the existing `undoStack`/`redoStack`. `getHistoryEntries()` flattens the timeline — past snapshots (oldest→newest) + current + reversed redo stack — each tagged with its element count; `jumpToHistory(index)` undo/redo-s the delta to land on any state. The panel (`components/history-panel.tsx`) renders newest-first, highlights **Current**, dims future (redo) rows, and reacts to `store.undoStackLength`/`redoStackLength`. No labels were threaded through the ~80 `pushToHistory()` call sites — entries are "State N · K obj" (element count gives cheap differentiation); a future pass could pass action labels into `pushToHistory`.
+
+**Location**: `frontend/src/components/history-panel.tsx` + `.css`, `store/app-store.ts` (`showHistoryPanel`, `toggleHistoryPanel`, `getHistoryEntries`, `jumpToHistory`), `app.tsx` (Alt+H + mount), `components/menu.tsx`, `components/help-dialog.tsx`, `api.ts`
