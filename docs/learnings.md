@@ -2685,3 +2685,9 @@ Right-click selection → **Recolor Artwork…**: a panel showing the selection'
 - **Redraw/cache**: the new overlays (measure/mesh/artboard/symmetry) and panels are all `<Show>`-gated → zero cost when inactive; mesh rasterization is LRU-cached; the recolor palette memo keys off `dirtyRevision`. No regressions found.
 
 **Location**: `tests/mesh-overlay.spec.ts`, `components/{graphic-styles,swatches,recolor}-panel.css` (cascade)
+
+### Shape Builder (2026-06-26)
+The marquee "quick logo" gesture: select ≥2 overlapping shapes → right-click **Shape Builder** (`Yappy.toggleShapeBuilder()`) → drag a stroke across shapes to **merge** them (boolean union via the existing `applyPathfinder(ids,'union')`), Alt-drag to **delete** the crossed shapes. `shape-builder-overlay.tsx` is a full-screen overlay (active when `shapeBuilderActive && selection≥2`): tracks the drag in world coords, computes "touched" = selected shapes any stroke point falls inside (`hitTestElement`), highlights them live (bbox tint, red when Alt) + draws the stroke, and runs union/delete on release. Esc exits.
+- **Scope**: this is **shape-level** (merges whole shapes the stroke crosses), not Illustrator's face-level sub-region builder (which needs a planar arrangement of all faces — `(∩ inside) − (∪ outside)` per subset, 2^N booleans). Shape-level covers the common "fuse these primitives" demo; face-level carving is a future enhancement. The two-shape Pathfinder (union/subtract/intersect/exclude) remains for precise ops.
+
+**Location**: `frontend/src/components/shape-builder-overlay.tsx` + `.css`, `store/app-store.ts` (`shapeBuilderActive`, `toggleShapeBuilder`), `app.tsx`, `utils/context-menu-builder.ts`, `api.ts`, `help-docs/features/logo-toolkit-doc.tsx`
