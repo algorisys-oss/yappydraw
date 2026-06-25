@@ -2472,3 +2472,13 @@ A persistent reflection axis (**Alt+Y**) for building symmetric marks: a draggab
 When enabling via hotkey/palette, the axis is dropped at the viewport centre in world coords (`(innerW/2 - panX)/scale`).
 
 **Location**: `frontend/src/components/symmetry-overlay.tsx`, `store/app-store.ts` (symmetry state + `reflectClone`/`mirrorAcrossSymmetry`), `app.tsx`, `utils/command-registry.ts`, `utils/context-menu-builder.ts`, `api.ts`, `help-docs/features/logo-toolkit-doc.tsx`, `components/help-dialog.tsx`
+
+### Symbols panel UI (2026-06-25)
+A browsable **Symbols** panel (Alt+B, View menu, or `Yappy.toggleSymbolsPanel()`) — closes the loop on the symbols/instances feature, which until now was console-only (`Yappy.listSymbols()`). `frontend/src/components/symbols-panel.tsx` (+ `.css`), lazy-loaded in `app.tsx` next to `LayerPanel`, gated on `store.showSymbolsPanel` (new persisted-as-UI flag + `toggleSymbolsPanel`).
+- **Live thumbnails**: each card draws the symbol's child elements onto a 56px `<canvas>` via the *same* `renderElement(rc, ctx, el, isDark, opacity)` utility the minimap uses — `rough.canvas(canvas)` for `rc`, scale-to-fit (min of w/h ratios) + centre offset, DPR-aware (`setTransform(dpr,…)`). A `createEffect` touching `sym.elements/width/height` + `store.theme` re-renders the thumb when a symbol is redefined or the theme flips. Wrapped in try/catch so a malformed child can't blank the panel.
+- New store commands `renameSymbol(id,name)` and `deleteSymbol(id, detachInstances=true)`. Delete defaults to **detaching** instances into editable copies first (reuses `detachInstance`, which pushes its own history) then drops the orphaned def — so deleting a symbol never silently removes art from the canvas. Pass `false` to hard-delete instances too.
+- The instance **count badge** is `store.elements.filter(type==='symbolInstance' && symbolId===s.id).length` — recomputed reactively, so it tracks place/detach live. `listSymbols()` now includes this `instances` count.
+- **Gotcha**: lucide's `Component` icon collides with Solid's `Component` *type* in files that import both (menu.tsx) — alias it (`Component as ComponentIcon`). In symbols-panel.tsx there's no Solid `Component` value import clash because we only use the `Component` type annotation… actually we import the type too, so the icon is aliased there as well.
+- Placement from the panel drops the new instance centred in the current viewport (`screenToWorld(innerW/2, innerH/2, viewState)` minus half the symbol size).
+
+**Location**: `frontend/src/components/symbols-panel.tsx` + `.css`, `store/app-store.ts` (`showSymbolsPanel`, `toggleSymbolsPanel`, `renameSymbol`, `deleteSymbol`), `app.tsx`, `components/menu.tsx`, `components/help-dialog.tsx`, `api.ts`
