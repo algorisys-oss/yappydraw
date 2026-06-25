@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Appearance stack (#11) — extra fills/strokes over the base shape (2026-06-25)
+
+The roadmap's "second foundation" (multiple fills/strokes) shipped as a **low-risk additive post-pass** rather than re-architecting every shape's core fill/stroke. `el.appearance = { fills?: PaintFill[]; strokes?: PaintStroke[] }`; absent = unchanged (fully back-compatible). After a shape renders normally, `renderElementCore` calls `RenderPipeline.renderAppearance(rc, renderer, el, layerOpacity)` which re-applies the element transform, converts the (centred) geometry to `d` strings ([geometry-to-ds.ts](../frontend/src/utils/geometry-to-ds.ts)), and draws each extra fill then stroke **over** the base, bottom-to-top.
+
+**Both-style parity for free via the `d` strings.** Architectural draws the extras with `renderer.fillPath(d)/strokePath(d)` (clean); sketch draws them with `rc.path(d, {fill/stroke,…})` (rough.js), so stacked strokes look sketchy in sketch mode and crisp in architectural — verified (neon double-stroke on a dark rect; red-dashed + green fill over a rough circle). Reusing `d` strings means one code path covers rect/ellipse/points/path/multi.
+
+**Why additive (over-base) instead of a true fills[]/strokes[] that replaces the base:** replacing the base would touch the fill/stroke of *every* shape renderer in both styles (high blast radius). The post-pass leaves the base render untouched and stacks on top — the 80% use (outline/neon/overlay effects) with near-zero regression risk. Trade-off: the base fill/stroke is implicitly the bottom item (you can't reorder *under* it yet).
+
+API: `Yappy.addAppearanceFill/addAppearanceStroke/setAppearance/clearAppearance`; right-click → Appearance → Add Fill / Add Stroke / Clear. **Deferred:** the reorderable Appearance *panel* UI, and SVG export of appearance extras (PNG/JPG capture them since they rasterize from the canvas; SVG currently emits the base only).
+
 ## Clipping masks (#3) — clip an element by a vector shape (2026-06-25)
 
 `makeClippingMask` (right-click → Make Clipping Mask, Ctrl+7): the **top** selected object becomes a hidden clip shape; the others reference it via `clipMaskId`; all are grouped (shared `groupId`) so they move together. The mask carries `isClipMask` and `isElementHiddenByHierarchy` returns true for it, so it's neither rendered nor hittable on its own. `releaseClippingMask` reverses it (un-hide, clear refs, drop the clip group).

@@ -59,6 +59,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **Clipping masks** (#3) — DONE (0.27.74): right-click → Make/Release Clipping Mask
   (Ctrl+7 / Ctrl+Alt+7); top object clips the rest to its outline (`utils/clip-mask.ts`,
   one hook in the render loop; clip-aware hit-test). Deferred: luminance opacity masks.
+- ✅ **Appearance stack** (#11) — core DONE (0.27.75): `el.appearance.{fills,strokes}` drawn
+  over the base shape (additive post-pass, both styles via `RenderPipeline.renderAppearance`).
+  API + right-click → Appearance. Deferred: reorderable Appearance panel UI + SVG export of extras.
 - ✅ **Free transform** — DONE (0.27.65–0.27.68): rotation-aware resize, movable rotation
   pivot, numeric X/Y/W/H panel, reflect-across-pivot, and **shear** (decomposed `shearX`/
   `shearY` with WASM/export parity + Ctrl-drag-side-handle gesture). Remaining adjacent
