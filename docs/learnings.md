@@ -2556,3 +2556,10 @@ Upgraded the gradient mesh from a fixed even grid to a true warpable mesh (the h
 - Store: `setMeshNodePosition(ids,r,c,x,y,history?)`, `resetMeshNodes(ids)` (drops `points`); api + a **Reset nodes** button (shown only when warped). `setMeshSize` already drops `points` (resize → even grid).
 
 **Location**: `frontend/src/utils/mesh-gradient.ts`, `types.ts`, `store/app-store.ts`, `components/mesh-overlay.tsx` + `.css`, `components/property-panel.tsx`, `api.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
+
+### Gradient mesh — bicubic smoothing + rasterize cache (2026-06-25)
+Added optional **C1 smoothing** to the mesh fill (the "Coons/smoother patches" ask, done pragmatically without per-node tangent handles).
+- `MeshGradient.smooth?: boolean` (default **true** for new meshes). On the even-grid path, when smooth, colours are interpolated with **bicubic Catmull-Rom** in both directions (16-tap, edge-clamped) instead of per-cell bilinear — removes the faceted/diamond creases at cell borders, giving a soft round falloff. Toggle: **Smooth (bicubic)** checkbox in the mesh editor + `Yappy.setMeshSmooth(bool)`. Warped meshes (custom `points`) keep inverse-bilinear quads (bicubic over arbitrary quads is the genuinely-XL Coons-patch case, deferred).
+- **Rasterize cache** (`utils/mesh-gradient.ts`): `applyMeshFill` rasterizes on *every* canvas frame, and bicubic is ~16× bilinear, so added a small LRU `Map` keyed by `WxH|rowsxcols|smooth|colors|points` (cap 40). Identical meshes return the cached `<canvas>` instantly; the key's `points.toFixed(4)` means each drag position is a fresh entry (capped). Big win for static meshes redrawn under unrelated canvas activity.
+
+**Location**: `frontend/src/utils/mesh-gradient.ts` (catmullRom, cache), `types.ts`, `store/app-store.ts` (`setMeshSmooth`), `components/property-panel.tsx` (toggle), `api.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
