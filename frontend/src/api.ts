@@ -569,6 +569,63 @@ export const YappyAPI = {
         return null;
     },
 
+    // --- Generative shapes (Illustrator: Spiral / Arc / Rectangular & Polar Grid) ---
+
+    /** Archimedean spiral as an open path. `decay` (0..1) tightens each turn toward the centre. */
+    createSpiral(cx: number, cy: number, radius: number, turns = 3, decay = 0, options?: ElementOptions): string | null {
+        const total = Math.max(0.5, turns) * Math.PI * 2;
+        const steps = Math.max(24, Math.round(turns * 48));
+        const k = Math.min(0.95, Math.max(0, decay));
+        const anchors: PathAnchor[] = [];
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;            // 0..1
+            const ang = t * total;
+            const r = radius * (k > 0 ? Math.pow(1 - k, t * turns) : t); // decay shrinks outer→inner
+            anchors.push({ x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r, kind: 'smooth' });
+        }
+        return this.createPath(anchors, { ...options, closed: false, backgroundColor: 'transparent' });
+    },
+
+    /** Circular arc as an open path (angles in degrees, clockwise from +x). */
+    createArc(cx: number, cy: number, radius: number, startDeg = 0, endDeg = 270, options?: ElementOptions): string | null {
+        const a0 = (startDeg * Math.PI) / 180, a1 = (endDeg * Math.PI) / 180;
+        const steps = Math.max(8, Math.round(Math.abs(endDeg - startDeg) / 4));
+        const anchors: PathAnchor[] = [];
+        for (let i = 0; i <= steps; i++) {
+            const ang = a0 + (a1 - a0) * (i / steps);
+            anchors.push({ x: cx + Math.cos(ang) * radius, y: cy + Math.sin(ang) * radius, kind: 'smooth' });
+        }
+        return this.createPath(anchors, { ...options, closed: false, backgroundColor: 'transparent' });
+    },
+
+    /** Rectangular grid (rows × cols cells) as a grouped set of line segments. */
+    createRectGrid(x: number, y: number, width: number, height: number, rows = 4, cols = 4, options?: ElementOptions): string | null {
+        const ids: string[] = [];
+        for (let c = 0; c <= cols; c++) { const gx = x + (width * c) / cols; const id = this.createLine(gx, y, gx, y + height, options); if (id) ids.push(id); }
+        for (let r = 0; r <= rows; r++) { const gy = y + (height * r) / rows; const id = this.createLine(x, gy, x + width, gy, options); if (id) ids.push(id); }
+        if (!ids.length) return null;
+        this.setSelected(ids); groupSelected();
+        return store.selection[0] ?? ids[0];
+    },
+
+    /** Polar grid: `rings` concentric circles + `spokes` radial lines, grouped. */
+    createPolarGrid(cx: number, cy: number, radius: number, rings = 3, spokes = 8, options?: ElementOptions): string | null {
+        const ids: string[] = [];
+        for (let r = 1; r <= rings; r++) {
+            const rr = (radius * r) / rings;
+            const circ = this.createArc(cx, cy, rr, 0, 360, options);
+            if (circ) ids.push(circ);
+        }
+        for (let s = 0; s < spokes; s++) {
+            const ang = (s / spokes) * Math.PI * 2;
+            const id = this.createLine(cx, cy, cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius, options);
+            if (id) ids.push(id);
+        }
+        if (!ids.length) return null;
+        this.setSelected(ids); groupSelected();
+        return store.selection[0] ?? ids[0];
+    },
+
     // --- Specialized Elements ---
 
     createText(x: number, y: number, text: string, options?: ElementOptions) {

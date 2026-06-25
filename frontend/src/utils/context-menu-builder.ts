@@ -36,6 +36,7 @@ import {
 import { shiftLaneIndicesOnRemove, hitTestPoolLane } from './pool-containment';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from './transform-pivot';
 import { openRepeatDialog } from '../components/repeat-dialog';
+import { YappyAPI } from '../api';
 import { exportToPng, exportToSvg, exportToJpg, copyCanvasAsPng, exportArtboard } from './export';
 import { shapeToPath } from './shape-to-path';
 import {
@@ -1307,6 +1308,17 @@ export function getContextMenuItems(
             { separator: true },
             { label: 'Select all', shortcut: 'Ctrl+A', onClick: () => setStore('selection', store.elements.map(e => e.id)) },
             { label: 'Select by Type', submenu: buildSelectByTypeMenu() },
+            {
+                label: 'Insert', icon: '➕', submenu: (() => {
+                    const cx = worldX ?? 0, cy = worldY ?? 0;
+                    return [
+                        { label: 'Spiral', onClick: () => YappyAPI.createSpiral(cx, cy, 100, 3, 0.1) },
+                        { label: 'Arc', onClick: () => YappyAPI.createArc(cx, cy, 100, 0, 270) },
+                        { label: 'Rectangular Grid', onClick: () => YappyAPI.createRectGrid(cx - 100, cy - 80, 200, 160, 4, 4) },
+                        { label: 'Polar Grid', onClick: () => YappyAPI.createPolarGrid(cx, cy, 100, 3, 8) },
+                    ];
+                })(),
+            },
             { label: 'Zoom to Fit', shortcut: 'Ctrl+1', onClick: store.docType === 'slides' ? zoomToFitSlide : zoomToFit },
             { separator: true },
             { label: 'Show Grid', checked: store.gridSettings.enabled, onClick: toggleGrid },

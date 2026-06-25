@@ -74,7 +74,7 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2430 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2422
+frontend/src/api.ts | typescript | 2487 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2479
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1320 | Component:1 App:70 moves:85 onPenMove:86 hidePen:90 handleKeyDown:115 handleFullscreenChange:694 handleBeforeUnload:700 handlePaste:704 handleGlobalDragEnter:806 handleGlobalDragOver:821 showDropFallbackPrompt:840 cleanup:870 outsideClick:898 isImageFile:910 first:911 must:924 extractDropData:926 processExtractedDrop:981 handleGlobalDrop:1077 handleDocumentDrop:1123
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
@@ -392,7 +392,7 @@ frontend/src/utils/color-adjust.ts | typescript | 69 | hexToHsl:12 hslToHex:29 s
 frontend/src/utils/color-drop.ts | typescript | 48 | ColorDropState:15 CommitFn:28
 frontend/src/utils/color-utils.ts | typescript | 87 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82
 frontend/src/utils/command-registry.ts | typescript | 371 | Command:16
-frontend/src/utils/context-menu-builder.ts | typescript | 1531 | MergedCellRegion:50 buildSelectByTypeMenu:66 buildSelectBySamePropertyMenu:145 getContextMenuItems:175 buildFormatMenuItems:1362 buildBorderMenuItems:1457
+frontend/src/utils/context-menu-builder.ts | typescript | 1543 | MergedCellRegion:51 buildSelectByTypeMenu:67 buildSelectBySamePropertyMenu:146 getContextMenuItems:176 buildFormatMenuItems:1374 buildBorderMenuItems:1469
 frontend/src/utils/draggable-panel.ts | typescript | 46 | makeDraggable:11 draggablePanel:41
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
 frontend/src/utils/element-transforms.ts | typescript | 362 | changeElementType:4 isConnectorType:11 getTransformOptions:99 getShapeIcon:153 getShapeTooltip:343 getCurveTypeOptions:347 getCurveTypeIcon:351 getCurveTypeTooltip:360
@@ -540,6 +540,7 @@ tests/free-transform-rotated-resize.spec.ts | typescript | 111 | toClient:40
 tests/free-transform-shear.spec.ts | typescript | 86 | clickWorld:25
 tests/free-transform-warp.spec.ts | typescript | 308 | clickWorld:25
 tests/generate-samples.spec.ts | typescript | 122 | saveState:13
+tests/generative-shapes.spec.ts | typescript | 31 |
 tests/global.d.ts | typescript | 241 | Window:2
 tests/gradient-mesh.spec.ts | typescript | 52 | S:12
 tests/graphic-styles.spec.ts | typescript | 45 | S:10
