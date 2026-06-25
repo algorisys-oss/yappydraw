@@ -2541,3 +2541,8 @@ The artboard × delete button "didn't work and flickered", and a selected artboa
 - **Test gotcha that hid the bug**: the original e2e dispatched `el.click()` in `page.evaluate`, which fires a synthetic click directly and bypasses the real pointer flow — so it passed while real usage failed. Always exercise overlay buttons with `page.mouse.click(x,y)` (real pointer events), not `el.click()`.
 
 **Location**: `frontend/src/components/artboard-overlay.tsx` (pointerdown delete + outside-click capture listener)
+
+### Artboard delete — the real cause was handle overlap (2026-06-25)
+The first delete fix (pointerdown instead of click) wasn't enough: clicking the × still "shook and did nothing". Real cause: the floating × button at the frame's top-right **overlapped the NE resize handle**, which renders later in the DOM (higher paint order) at the same z-index — so the pointerdown grabbed the *handle*, and the click's tiny jitter triggered a 1–2px resize ("shake"), while the delete never fired. Fix: move the × **into the name chip** (a flex row: draggable name span + inline × button). The chip sits *above* the frame in a handle-free zone, so the × can never be intercepted by a handle. Kept the pointerdown trigger + outside-click deselect from before. Lesson: floating action buttons placed at a selection's corners collide with resize handles — anchor them in a dedicated chrome element (toolbar/chip), not loose at the corner.
+
+**Location**: `frontend/src/components/artboard-overlay.tsx` + `.css` (chip now `.ab-chip-name` + `.ab-chip-del`)
