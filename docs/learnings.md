@@ -2633,3 +2633,8 @@ A document-level colour palette where objects **link** to a swatch and follow it
 - Panel (`swatches-panel.tsx`, Alt+W): chip grid; click = fill selection; corner `<input type=color>` recolours the swatch (propagates); S = apply stroke; 🗑 = delete.
 
 **Location**: `frontend/src/types.ts` (Swatch + fill/strokeSwatchId), `store/app-store.ts` (swatches + cmds + persistence + updateElement unlink), `components/swatches-panel.tsx` + `.css`, `app.tsx` (Alt+W), `menu.tsx`, `help-dialog.tsx`, `api.ts`, 5 serializers, `slide-types.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
+
+### Blend tool — graduated steps between two objects (2026-06-25)
+Right-click two objects → **Blend** → step count (2–16). `blendShapes(ids, steps)` creates N intermediate clones at `t = k/(steps+1)`, interpolating x/y/width/height/angle/opacity/strokeWidth and lerping fill/stroke colour (reuses mesh-gradient `parseHex`/`rgbToHex`; treats `transparent` as "use the other colour"). Clones use the **first** object's shape (graduated copies, not shape-morphing — true path morphing between arbitrary shapes is XL). Intermediates are spliced into z-order right after the first object and the whole chain is selected; links/groupIds are dropped on the clones. `Yappy.blend(steps)`.
+
+**Location**: `frontend/src/store/app-store.ts` (`blendShapes`), `utils/context-menu-builder.ts` (Blend submenu), `api.ts`, `help-docs/features/workspace-doc.tsx`
