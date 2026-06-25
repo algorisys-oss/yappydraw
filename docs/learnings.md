@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Image trace (#13) — raster → vector via marching squares (2026-06-25)
+
+`traceImage` vectorizes a selected bitmap into an editable `path` element. Pipeline ([image-trace.ts](../frontend/src/utils/image-trace.ts)): draw the image to an off-screen canvas (downscaled to ≤256px for perf) → `getImageData` → **binary mask** (luminance < threshold, or, for transparent PNGs, the opaque region) → **marching squares** extracts iso-contours → **stitch** edge segments into closed loops by shared endpoints → **RDP simplify** → drop tiny specks by polygon area → normalize to [0,1]² and place into a `path` (anchors scaled to the image bounds, even-odd fill). The new black path overlays the image; delete the image to keep just the vector.
+
+**Why marching squares over pixel boundary-tracing:** it emits sub-pixel midpoint contours (smoother than blocky Moore-neighbour steps) and every region boundary — outer *and* holes — comes out as its own loop, so a donut/letter-O's hole falls out for free under even-odd (verified: a black ring → a path with 2 subpaths, hole visible). Pad the mask by 1px so shapes touching the image edge still close into loops.
+
+**Gotchas:** (1) the e2e must wait ~600ms for the data-URL image to load before tracing (`getImage` is async) — 350ms intermittently traced an empty mask. (2) `Yappy.deleteElements` isn't an API method (it's a store fn); use `updateElement`/selection in tests. (3) `PathCommand` (and here, the marching-squares adjacency) needs care with the `adj.get(k) || adj.set(k,[]).get(k)` idiom — `Map.set` returns the map, so the trailing `.get(k)` retrieves the freshly-inserted array.
+
+Right-click an image → Image Trace → default / high-detail / threshold variants; API `Yappy.traceImage({threshold?, simplify?})`. **Deferred:** colour trace (multiple quantised layers) and centre-line trace.
+
 ## Appearance stack (#11) — extra fills/strokes over the base shape (2026-06-25)
 
 The roadmap's "second foundation" (multiple fills/strokes) shipped as a **low-risk additive post-pass** rather than re-architecting every shape's core fill/stroke. `el.appearance = { fills?: PaintFill[]; strokes?: PaintStroke[] }`; absent = unchanged (fully back-compatible). After a shape renders normally, `renderElementCore` calls `RenderPipeline.renderAppearance(rc, renderer, el, layerOpacity)` which re-applies the element transform, converts the (centred) geometry to `d` strings ([geometry-to-ds.ts](../frontend/src/utils/geometry-to-ds.ts)), and draws each extra fill then stroke **over** the base, bottom-to-top.

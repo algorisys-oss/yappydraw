@@ -62,6 +62,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **Appearance stack** (#11) — core DONE (0.27.75): `el.appearance.{fills,strokes}` drawn
   over the base shape (additive post-pass, both styles via `RenderPipeline.renderAppearance`).
   API + right-click → Appearance. Deferred: reorderable Appearance panel UI + SVG export of extras.
+- ✅ **Image trace** (#13) — DONE (0.27.76): threshold trace (marching squares + stitch + RDP)
+  vectorizes a bitmap into an editable `path` with even-odd holes (`utils/image-trace.ts`).
+  Right-click image → Image Trace; API `Yappy.traceImage()`. Deferred: colour / centre-line trace.
 - ✅ **Free transform** — DONE (0.27.65–0.27.68): rotation-aware resize, movable rotation
   pivot, numeric X/Y/W/H panel, reflect-across-pivot, and **shear** (decomposed `shearX`/
   `shearY` with WASM/export parity + Ctrl-drag-side-handle gesture). Remaining adjacent
