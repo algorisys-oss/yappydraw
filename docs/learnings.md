@@ -28,7 +28,12 @@ The 4-corner envelope was just the 2×2 case, so mesh warp is the *same feature 
 
 **The debugging gotcha that cost time:** the image-warp *test* mutated a Solid **store proxy** in place (`getElement(id).warp.points[1] = …`) instead of cloning, so the write never reached the store and hit-testing saw the default grid — looking exactly like a broken inverse. Cloning the warp (`JSON.parse(JSON.stringify(...))`) before mutating fixed it. Lesson: in e2e/console code, never mutate `getElement(...)` substructure directly — it's a read-only reactive proxy; build a fresh object and pass it to `updateElement`.
 
-**Deferred still:** warped-image **SVG export** (would need an SVG mesh/pattern or rasterizing the warped bitmap — currently a warped image exports unwarped); and CTM-composed warp handles when an element is simultaneously warped *and* rotated/sheared (warp handles ignore that composition — an edge case).
+**Warped-image SVG export + Bake/Apply (0.27.73).** Two follow-ons that shared one extraction: the triangle texture-map moved out of the image renderer into [utils/image-warp.ts](../frontend/src/utils/image-warp.ts) (`drawWarpedImage(ctx, img, el, grid, offX, offY)` + `rasterizeWarpedImage` + `warpedImageBounds`), so renderer, export, and bake all use it.
+- **SVG export of a warped image:** SVG can't express a non-affine image warp, so `rasterizeWarpedImage` bakes the mesh into an off-screen canvas and the export embeds *that* bitmap as an `<image>` at the warped bbox (the bbox grows when corners are pulled out). The outer `<g>` finalizer still applies rotate/flip around the element centre, composing correctly (warp is pre-CTM).
+- **Bake / Apply Warp** (`bakeWarp`, the destructive counterpart to Remove's revert — Illustrator "Expand"): paths resample their warped outline (`getShapeGeometry` already returns the warped `d`) into corner anchors via `normalizeWorldSubs`; images rasterize to a new bitmap placed at the warped bbox (crop folded in), then clear `warp`. Right-click → Path → *Apply / Bake Warp*; API `Yappy.bakeWarp()`.
+- **Two gotchas:** (1) `PathCommand` has no `.x/.y` — coords live in `.points[]` (use `points[points.length-1]` for the segment endpoint). (2) e2e for image warp/export/bake must **wait for the data-URL image to load** (`getImage` is async); calling export/bake synchronously after `createImage` rasterizes nothing.
+
+**Deferred still:** CTM-composed warp handles when an element is simultaneously warped *and* rotated/sheared (warp handles ignore that composition — an edge case).
 
 ## Envelope warp — 4-corner bilinear free-distort (2026-06-25)
 
