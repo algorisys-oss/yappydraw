@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Free Transform — Phase 1a: rotation-aware resize (2026-06-25)
+
+Resizing a **rotated** element was janky: `handleResize` ([selection-handler.ts](../frontend/src/utils/tool-handlers/selection-handler.ts)) computed handle deltas in *world* space (`dx = x - startX`) and pinned the top-left in world coords, so dragging a corner scaled the shape along world axes (not its own) while the rotation centre drifted. The handle *hit-test* already un-rotated the pointer to grab the visually-correct handle ([handle-detection.ts](../frontend/src/utils/handle-detection.ts) `unrotatePoint`) — only the resize math lagged.
+
+**Fix (single rotated element only; multi-selection stays world-axis-aligned, like Illustrator):**
+1. Project the world drag delta into the element's local frame via `Rot(-angle)`: `dxL = dx·c + dy·s`, `dyL = -dx·s + dy·c`. Feed those into the existing per-handle width/height math unchanged.
+2. After computing `newWidth/newHeight` (post aspect-constraint), recompute `newX/newY` from a **pinned anchor** — the corner/edge opposite the dragged handle. `anchorWorld` is the anchor at the OLD half-extents (`centre + Rot(angle)·(ax·hw0, ay·hh0)`, signs from `RESIZE_ANCHOR_SIGNS`); the new centre places the anchor at the NEW half-extents back onto that same world point: `C1 = anchorWorld − Rot(angle)·(ax·hw1, ay·hh1)`, then `newX = C1x − hw1`.
+
+**Why it's safe:** for `angle === 0` the delta projection is identity and `RESIZE_ANCHOR_SIGNS` lookup is gated behind `resizeAngle` truthiness, so the unrotated path is byte-for-byte unchanged — zero regression risk for the 99% case. The anchor formula provably reduces to the old `newX += dx` behaviour at `angle 0` (verified algebraically for `tl`/`br`). `applyResize` needs no change: it scales points/path-anchors by `newWidth/initialWidth` in the element's own local frame, which is already rotation-independent.
+
+**Verified** end-to-end (`tests/free-transform-rotated-resize.spec.ts`): real pointer drag on the `br` handle of a 90°- and a 45°-rotated rect keeps the opposite corner pinned to <3px and grows the correct local axis. The 45° case matters because 90° has `cos=0`, which would mask a sign error.
+
+**Deferred — Phase 1b (movable reference point / pivot):** a draggable rotation pivot needs a create/move gesture that doesn't clobber click-body-to-move (making the element *centre* grabbable hijacks the move interaction) and doesn't collide with the existing Alt+drag 3D-view-angle control. That's a UX decision, not a math one — punted until the gesture is chosen (candidates: Alt-click to place, or a "Set rotation point" context action). The clean separation: 1a is a correctness fix with no new interaction surface; 1b adds surface and must be designed.
+
 ## Pathfinder booleans (keystone Phase 5): flatten → `polygon-clipping` → editable path (2026-06-24)
 
 Boolean ops (union/subtract/intersect/exclude) landed by adding the MIT `polygon-clipping`

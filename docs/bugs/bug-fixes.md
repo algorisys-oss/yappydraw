@@ -1,5 +1,17 @@
 # Bug Fixes Log
 
+## 2026-06-25
+
+### 106. Resizing a rotated element scaled along world axes and drifted the rotation centre
+
+**Files modified:** `frontend/src/utils/tool-handlers/selection-handler.ts`
+
+**Observation:** Rotate a shape, then drag a corner/edge handle — the shape resized along the *screen* axes instead of its own, and the handle opposite the one being dragged didn't stay put, so the element appeared to slide/swim as it scaled.
+
+**Root cause:** `handleResize` computed handle deltas in world space (`dx = x - startX`) and pinned the top-left in world coordinates, ignoring `el.angle`. The handle *hit-test* already un-rotated the pointer (so the right handle was grabbed), but the resize math didn't — a half-rotation-aware pipeline.
+
+**Resolution (Free Transform Phase 1a):** For a single rotated element, project the drag delta into the element's local frame via `Rot(-angle)`, then recompute `newX/newY` from a pinned anchor (the corner/edge opposite the dragged handle) using `RESIZE_ANCHOR_SIGNS`. Multi-selection group resize stays world-axis-aligned (Illustrator parity). Gated behind `angle !== 0`, so the unrotated path is byte-for-byte unchanged. Verified end-to-end at 90° and 45° (`tests/free-transform-rotated-resize.spec.ts`). See [learnings.md](../learnings.md).
+
 ## 2026-06-24
 
 ### 105. Aligning/distributing multiple selected elements (and cycling stroke/fill style) didn't redraw immediately
