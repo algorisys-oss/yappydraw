@@ -56,6 +56,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **True vector SVG export** (above).
 
 **Still missing (the remaining Illustrator work):**
+- ✅ **Clipping masks** (#3) — DONE (0.27.74): right-click → Make/Release Clipping Mask
+  (Ctrl+7 / Ctrl+Alt+7); top object clips the rest to its outline (`utils/clip-mask.ts`,
+  one hook in the render loop; clip-aware hit-test). Deferred: luminance opacity masks.
 - ✅ **Free transform** — DONE (0.27.65–0.27.68): rotation-aware resize, movable rotation
   pivot, numeric X/Y/W/H panel, reflect-across-pivot, and **shear** (decomposed `shearX`/
   `shearY` with WASM/export parity + Ctrl-drag-side-handle gesture). Remaining adjacent

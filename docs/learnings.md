@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Clipping masks (#3) — clip an element by a vector shape (2026-06-25)
+
+`makeClippingMask` (right-click → Make Clipping Mask, Ctrl+7): the **top** selected object becomes a hidden clip shape; the others reference it via `clipMaskId`; all are grouped (shared `groupId`) so they move together. The mask carries `isClipMask` and `isElementHiddenByHierarchy` returns true for it, so it's neither rendered nor hittable on its own. `releaseClippingMask` reverses it (un-hide, clear refs, drop the clip group).
+
+**Render = one hook in the per-element loop** ([canvas-renderer.ts](../frontend/src/utils/canvas-renderer.ts)): skip `isClipMask` elements in the visibility filter; for an element with `clipMaskId`, `ctx.save()` → `ctx.clip(buildClipPath2D(mask), maskFillRule(mask))` → render → `ctx.restore()`. `buildClipPath2D` ([clip-mask.ts](../frontend/src/utils/clip-mask.ts)) lifts the mask's centred geometry to a **world-space `Path2D`** via a `DOMMatrix` (centre + rotate/flip), so `addPath(centred, matrix)` places it correctly; the loop runs in world coords so the clip lands right. Masked elements skip the element-render cache so the clip tracks a moving mask live. Even-odd fill is honoured for compound-path masks (holes).
+
+**Gotcha — group-bounds click bypasses per-element hit-testing.** I added a clip-aware check in `hitTestElement` (a clipped element is only "there" where the mask covers it). It's correct for *ungrouped* clips, but since `makeClippingMask` **groups** the mask + content, clicking inside the group's bbox selects the whole group *before* `hitTestElement` runs (`isPointInGroupBounds` in the selection handler) — so the corner-outside-the-clip click still selects the clip group. That matches Illustrator (a clip group selects as a unit), so it's fine; the clip-aware hit-test still helps the ungrouped path. Debugging this ate time because an unconditional `console.log` in the clip branch never fired → the branch wasn't reached → the group path won, not the per-element path.
+
+**Deferred:** true **luminance opacity masks** (the mask's brightness → the content's alpha) — needs off-screen luminance compositing with a rough-canvas-bound offscreen, heavier than the clip hook. `maskType: 'clip' | 'opacity'` is in the type for when it lands.
+
 ## Free Transform — Phase 1a: rotation-aware resize (2026-06-25)
 
 Resizing a **rotated** element was janky: `handleResize` ([selection-handler.ts](../frontend/src/utils/tool-handlers/selection-handler.ts)) computed handle deltas in *world* space (`dx = x - startX`) and pinned the top-left in world coords, so dragging a corner scaled the shape along world axes (not its own) while the rotation centre drifted. The handle *hit-test* already un-rotated the pointer to grab the visually-correct handle ([handle-detection.ts](../frontend/src/utils/handle-detection.ts) `unrotatePoint`) — only the resize math lagged.
