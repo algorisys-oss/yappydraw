@@ -2661,3 +2661,10 @@ The generateId fix only prevents *new* duplicate ids; swatches/styles already cr
 The toolbar's visible "current colour" dot reads `defaultElementStyles.strokeColor` (menu.tsx) — i.e. the STROKE default is the "brush colour". A swatch chip click only set the fill default (`backgroundColor`), so the indicator never moved ("doesn't change the brush colour"). Fixed: a fill-swatch click now also sets `strokeColor` (and `fillStyle:'solid'`) on the defaults, so the brush/stroke indicator updates and pen tools draw in the swatch colour. The selected object still gets only its fill changed (chip = fill); a stroke swatch (S) sets the stroke default only.
 
 **Location**: `frontend/src/store/app-store.ts` (`applySwatch` → updateDefaultStyles sets stroke too on fill)
+
+### Draggable panels — extended to Properties + Layers (2026-06-26)
+Finished the "all windows movable" request: applied `draggablePanel` to the built-in Properties (`.property-panel-container`, handle `.panel-header`) and Layers (`.layer-panel`, handle `.layer-panel-header`) panels — all six floating panels now drag by their header.
+- **Made the drag helper delegation-based** (`makeDraggable(panel, handleSelector)` listens on the panel and checks `target.closest(handleSelector)` on pointerdown) so it survives header re-renders (the Property panel swaps its header between empty/full states).
+- **Two gotchas**: (1) `e.target.closest('button')` guard means the test must press a *button-free* part of the header — the Properties/Layers headers have buttons at the edges, so press the centre. (2) A CSS `transition: all` on a panel (Layers had one) **animates `left`/`top`**, lagging the drag — `makeDraggable` now sets `panel.style.transition='none'` at drag start. Cursor affordance is set via CSS (`.panel-header`/`.layer-panel-header { cursor: move }`) rather than the ref's querySelectorAll (which races the header's render).
+
+**Location**: `frontend/src/utils/draggable-panel.ts` (delegation + transition:none), `components/property-panel.tsx`/`.css`, `components/layer-panel.tsx`/`.css`
