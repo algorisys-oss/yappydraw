@@ -2,6 +2,10 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Artboards (#14) — named export regions on the infinite canvas (2026-06-25)
+
+Rather than re-skin the presentation-heavy slides system, artboards shipped as a light, self-contained layer: `store.artboards: Artboard[]` ({id,name,x,y,w,h,background}). They render as labelled frames **behind** all content (a pass at the top of `renderLayersAndElements`, gated to `docType !== 'slides'`), with `ARTBOARD_PRESETS` (Square 1080, A4, Instagram Story, Web, 16:9) or `addArtboard('selection')` to fit the selection. **Region export** (`exportArtboard`) renders to an off-screen canvas sized to the board, clipped to its rect, drawing only elements that intersect it — so each board exports to its own PNG independent of the rest. Right-click canvas → Artboards (add presets + "Export <name>"); right-click selection → Artboard from Selection. Persisted + undoable via the same checklist as symbols. **Deferred:** draggable/resizable artboard handles on canvas and a per-board background/bleed UI.
+
 ## Symbols / instances (#6) — reusable masters with live instances (2026-06-25)
 
 A `SymbolDef` ({id, name, width, height, elements}) is a normalized (origin-0) snapshot of elements held in `store.symbols`. A `symbolInstance` element references it via `symbolId` and carries its own x/y/w/h/angle. `createSymbol` snapshots the selection (stripping group/mask refs), stores the def, and **replaces the selection with one instance**; `placeInstance` adds more; `redefineSymbol` rewrites the def → **every instance updates live**; `detachInstance` (break link) expands an instance back into editable, grouped copies.

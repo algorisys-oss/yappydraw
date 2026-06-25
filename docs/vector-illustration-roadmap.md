@@ -56,6 +56,10 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **True vector SVG export** (above).
 
 **Still missing (the remaining Illustrator work):**
+- ✅ **Artboards** (#14) — DONE (0.27.85): `store.artboards` labelled export-region frames
+  (`renderLayersAndElements` pass) + presets + `addArtboard('selection')`; per-board PNG
+  region export (`exportArtboard`). Right-click → Artboards. Persisted + undoable. Deferred:
+  on-canvas drag/resize handles.
 - ✅ **Symbols / instances** (#6) — DONE (0.27.84): `SymbolDef` in `store.symbols` + a
   `symbolInstance` rendered live from the def. Right-click → Create Symbol / Detach Instance;
   API `createSymbol/placeInstance/redefineSymbol/detachInstance`. Persisted + undoable.
