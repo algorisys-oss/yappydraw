@@ -65,7 +65,8 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   R×C control-point grid (`utils/envelope-warp.ts`). Right-click → Path → *Envelope Distort*
   (2×2) or *Mesh Warp →* 2/3/4/5× (interior control points). Warp-aware render (both styles),
   hit-test (cell search + inverse bilinear), SVG export; legacy 4-corner `{corners}` read as
-  a 2×2 grid. Remaining: smooth (bicubic) cross-cell interpolation + raster/image warping.
+  a 2×2 grid. **Bicubic smoothing** (0.27.71, Catmull-Rom grid subdivision) + **image warp**
+  (0.27.72, per-triangle texture mapping) both done. Remaining: warped-image SVG export.
 - ~~**Free transform / envelope-warp.**~~ *Phase 1a done (0.27.65): rotation-aware resize —
   resizing a rotated element scales along its own axes with the opposite handle pinned
   (`selection-handler.ts` `handleResize`, `RESIZE_ANCHOR_SIGNS`). Phase 1b done (0.27.66):
