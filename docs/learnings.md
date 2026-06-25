@@ -2524,3 +2524,11 @@ Artboards could only be added/removed/exported from menus; now they're directly 
 - Uses the simple pan/scale transform (like `SymmetryOverlay`); canvas rotation isn't accounted for (artboards stay axis-aligned). Verified move (+120,+80) and SE-resize (+100,+60) with exact world-pixel deltas via e2e (`tests/artboard-overlay.spec.ts`).
 
 **Location**: `frontend/src/components/artboard-overlay.tsx` + `.css`, `store/app-store.ts` (`updateArtboardLive`), `app.tsx`, `utils/canvas-renderer.ts` (removed static label)
+
+### Artboard delete + a latent duplicate-id bug (2026-06-25)
+Follow-up to on-canvas artboard editing: a selected artboard can now be **deleted** — a red **×** button on the active artboard (top-right of the frame) and the **Delete/Backspace** key.
+- Moved the overlay's "active artboard" from a local signal into `store.activeArtboardId` (transient, not persisted) so the **global** keydown handler in `app.tsx` can coordinate: `Delete` removes the active artboard *first*, else falls back to deleting selected elements (artboard takes priority; a selected element is left untouched). `deleteArtboard` clears `activeArtboardId` if it was the deleted one.
+- **Latent bug found + fixed**: `generateId(type)` (`utils/id-generator.ts`) scanned `elements/layers/slides/states` for the max suffix but **not** `store.artboards` or `store.symbols` — so adding multiple artboards (or symbols) produced **duplicate ids** (`ab__-1`, `ab__-1`, …). The overlay exposed it: two artboards with the same id both matched `activeArtboardId`, rendering two × buttons. Fixed by also scanning `store.artboards` and `store.symbols`. (Any new top-level id-bearing collection must be added to `generateId`'s scan list — easy to miss.)
+- **Playwright gotcha**: clicking a small DOM button overlaid on the full-size `<canvas>` fails actionability ("canvas intercepts pointer events") even though `document.elementsFromPoint(cx,cy)[0]` is the button (real users hit it fine). Verify hittability with `elementsFromPoint` and dispatch the click via `el.click()` in `page.evaluate` rather than fighting the heuristic.
+
+**Location**: `frontend/src/components/artboard-overlay.tsx` + `.css`, `store/app-store.ts` (`activeArtboardId`, `setActiveArtboard`, `deleteArtboard` clears it), `app.tsx` (Delete handler), `utils/id-generator.ts` (scan artboards + symbols)
