@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Symbols / instances (#6) — reusable masters with live instances (2026-06-25)
+
+A `SymbolDef` ({id, name, width, height, elements}) is a normalized (origin-0) snapshot of elements held in `store.symbols`. A `symbolInstance` element references it via `symbolId` and carries its own x/y/w/h/angle. `createSymbol` snapshots the selection (stripping group/mask refs), stores the def, and **replaces the selection with one instance**; `placeInstance` adds more; `redefineSymbol` rewrites the def → **every instance updates live**; `detachInstance` (break link) expands an instance back into editable, grouped copies.
+
+**Live nested rendering with one renderer.** `SymbolInstanceRenderer` (registered for `'symbolInstance'`) reads the def at draw time and, for each child, builds a transformed copy (scaled by `inst.w/sym.w`, translated to the instance origin, points/anchors via the shared `geometry-scale` helpers) and calls **`renderElement` recursively** on it, wrapped in a `ctx` rotate for the instance angle. Because it renders from the def each frame, redefining the symbol repaints all instances for free. The `render-element → shape-registry → register-shapes → symbol-instance-renderer → render-element` import cycle is fine in ESM since `renderElement` is only *called* at render time, not at module-eval.
+
+**Don't forget the three places new store state must register:** (1) `getShapeGeometry` (a bbox `rect` so selection/handles/export work) + `hitTestGeometry` (bbox return-true) so instances are selectable; (2) the **history snapshot** (`HistorySnapshot` + capture/restore) so undo/redo covers `store.symbols` — verified undo removes a just-created symbol and redo restores it; (3) **document persistence** — `loadDocument` reads `doc.symbols`, and *all four* save serializers (`auto-save.ts`, `menu.tsx` ×2, `api.ts`, `cloud-storage-dialog.tsx`) plus the `SlideDocument` type needed `symbols`, or instances would render as gray placeholders after reload. New top-level store collections have a long checklist; grep every `store.states` serializer when adding one.
+
+**Deferred:** a visual "edit symbol in place" mode and a Symbols panel/library UI (today you redefine via API or detach-edit-recreate).
+
 ## Image trace (#13) — raster → vector via marching squares (2026-06-25)
 
 `traceImage` vectorizes a selected bitmap into an editable `path` element. Pipeline ([image-trace.ts](../frontend/src/utils/image-trace.ts)): draw the image to an off-screen canvas (downscaled to ≤256px for perf) → `getImageData` → **binary mask** (luminance < threshold, or, for transparent PNGs, the opaque region) → **marching squares** extracts iso-contours → **stitch** edge segments into closed loops by shared endpoints → **RDP simplify** → drop tiny specks by polygon area → normalize to [0,1]² and place into a `path` (anchors scaled to the image bounds, even-odd fill). The new black path overlays the image; delete the image to keep just the vector.

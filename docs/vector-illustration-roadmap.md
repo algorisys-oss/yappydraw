@@ -56,6 +56,10 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **True vector SVG export** (above).
 
 **Still missing (the remaining Illustrator work):**
+- ✅ **Symbols / instances** (#6) — DONE (0.27.84): `SymbolDef` in `store.symbols` + a
+  `symbolInstance` rendered live from the def. Right-click → Create Symbol / Detach Instance;
+  API `createSymbol/placeInstance/redefineSymbol/detachInstance`. Persisted + undoable.
+  Deferred: edit-in-place mode + Symbols panel UI.
 - ✅ **Clipping masks** (#3) — DONE (0.27.74): right-click → Make/Release Clipping Mask
   (Ctrl+7 / Ctrl+Alt+7); top object clips the rest to its outline (`utils/clip-mask.ts`,
   one hook in the render loop; clip-aware hit-test). Opacity masks DONE 0.27.80 (offscreen + luminanceToAlpha).
