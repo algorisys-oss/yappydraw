@@ -2514,3 +2514,13 @@ Follow-up to the mesh fill: a direct on-canvas editor so node colours aren't onl
 - `meshEditActive` is ephemeral (a mode, like a tool) — NOT added to history/serializers.
 
 **Location**: `frontend/src/components/mesh-overlay.tsx` + `.css`, `store/app-store.ts` (`meshEditActive`, `toggleMeshEdit`), `app.tsx`, `components/property-panel.tsx` (Edit-on-canvas button), `api.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
+
+### Artboards — on-canvas move + resize (2026-06-25)
+Artboards could only be added/removed/exported from menus; now they're directly editable on the canvas. `components/artboard-overlay.tsx` (+ `.css`), mounted in `app.tsx` with the other overlays, gated on `docType !== 'slides'` && `artboards.length > 0`.
+- **Each artboard = a draggable name chip** (shows `name W×H`) at its top-left; drag to move, click to select. The selected artboard gets the blue frame + **8 resize handles** (4 corners, 4 edge-midpoints). Resize math: left/top edges move x/y *and* shrink w/h (`newW=max(MIN,w-dxw); newX=x+(w-newW)`), right/bottom edges only grow w/h — gives natural clamping at MIN size with the opposite edge pinned.
+- **Replaced the canvas-drawn artboard label** (`fillText` in `canvas-renderer.ts`) with the interactive chip — avoids a duplicated name. The frame *rectangle* is still drawn on the canvas; the chip carries the name + live dimensions.
+- **Interior stays drawable**: the `.ab-frame` is `pointer-events:none` (visual only); only the chip and handles take pointer events. Move is via the chip (not a full-area drag target), so you can still draw *inside* a selected artboard.
+- **Lazy history**: `pushToHistory()` fires on the first real pointer-move, not on pointer-down — so click-to-select doesn't spam the undo stack. The gesture uses a new no-history `updateArtboardLive(id, patch)` (vs `updateArtboard` which pushes), giving one undo entry per drag.
+- Uses the simple pan/scale transform (like `SymmetryOverlay`); canvas rotation isn't accounted for (artboards stay axis-aligned). Verified move (+120,+80) and SE-resize (+100,+60) with exact world-pixel deltas via e2e (`tests/artboard-overlay.spec.ts`).
+
+**Location**: `frontend/src/components/artboard-overlay.tsx` + `.css`, `store/app-store.ts` (`updateArtboardLive`), `app.tsx`, `utils/canvas-renderer.ts` (removed static label)
