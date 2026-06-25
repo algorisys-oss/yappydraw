@@ -6,7 +6,7 @@ import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-type
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
-import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, type DistortKind } from "../utils/path-distort";
 import { shapeToPath } from "../utils/shape-to-path";
 import { normalizePoints } from "../utils/render-element";
@@ -100,6 +100,8 @@ interface AppState {
     measureActive: boolean;
     /** Shape Builder mode: drag across selected shapes to merge / Alt-drag to delete (transient). */
     shapeBuilderActive: boolean;
+    /** Knife/Scissors cut mode: drag a line to slice shapes, click a path to split it (transient). */
+    cutToolActive: boolean;
     /** Undo-history panel visibility (transient, not persisted). */
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
@@ -301,6 +303,7 @@ const initialState: AppState = {
     showRecolorPanel: false,
     measureActive: false,
     shapeBuilderActive: false,
+    cutToolActive: false,
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -3560,6 +3563,89 @@ export const toggleRecolorPanel = (visible?: boolean) => setStore('showRecolorPa
 export const toggleMeasure = (active?: boolean) => setStore('measureActive', v => active ?? !v);
 
 export const toggleShapeBuilder = (active?: boolean) => setStore('shapeBuilderActive', v => active ?? !v);
+
+export const toggleCutTool = (active?: boolean) => setStore('cutToolActive', v => active ?? !v);
+
+/**
+ * Knife — slice the target shapes along the line p0→p1 into separate pieces. Targets
+ * default to the selection, or all shapes the line crosses when nothing is selected.
+ * Each shape that the line genuinely divides is replaced by its two (or more) pieces.
+ */
+export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: number }, ids?: string[]): string[] => {
+    const pa: [number, number] = [p0.x, p0.y], pb: [number, number] = [p1.x, p1.y];
+    const targets = (ids && ids.length ? store.elements.filter(e => ids.includes(e.id))
+        : store.elements).filter(e => !e.locked);
+    const created: DrawingElement[] = [];
+    const consumed: string[] = [];
+    for (const el of targets) {
+        const mp = elementToMultiPolygon(el);
+        if (!mp.length) continue;
+        const [pos, neg] = splitMultiPolyByLine(mp, pa, pb);
+        if (!pos.length || !neg.length) continue; // line didn't divide this shape
+        consumed.push(el.id);
+        const style: Partial<DrawingElement> = {
+            strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
+            strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
+            opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
+        };
+        for (const poly of [...pos, ...neg]) {
+            const path = buildPathFromPoly(poly, style);
+            if (path) created.push(path);
+        }
+    }
+    if (!created.length) { showToast('Knife: line did not cross a shape', 'info'); return []; }
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => !consumed.includes(e.id)), ...created]);
+    setStore('selection', created.map(c => c.id));
+    showToast(`Knife: ${created.length} pieces`, 'success');
+    return created.map(c => c.id);
+};
+
+/**
+ * Scissors — split a path at the anchor nearest `point`. A closed path opens there (one
+ * open path); an open path splits into two. Non-path shapes are converted first.
+ */
+export const splitPathAt = (id: string, point: { x: number; y: number }): string[] => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el) return [];
+    let anchors: { x: number; y: number; [k: string]: any }[] | undefined;
+    let closed = false;
+    if (el.type === 'path' && el.pathAnchors?.length) { anchors = el.pathAnchors as any; closed = !!el.pathClosed; }
+    else { const r = shapeToPath(el); if (!r) { showToast('Scissors: cannot split this shape', 'info'); return []; } anchors = r.anchors as any; closed = r.closed; }
+    if (!anchors || anchors.length < 3) { showToast('Scissors: path too short', 'info'); return []; }
+    // anchors are element-local (origin at el.x,el.y); compare in local space
+    const lx = point.x - el.x, ly = point.y - el.y;
+    let best = 0, bestD = Infinity;
+    anchors.forEach((a, i) => { const d = (a.x - lx) ** 2 + (a.y - ly) ** 2; if (d < bestD) { bestD = d; best = i; } });
+
+    const mk = (subAnchors: any[]): DrawingElement | null => {
+        if (subAnchors.length < 2) return null;
+        const xs = subAnchors.map(a => a.x), ys = subAnchors.map(a => a.y);
+        const minX = Math.min(...xs), minY = Math.min(...ys);
+        return {
+            ...el, id: generateId('path'), type: 'path',
+            x: el.x + minX, y: el.y + minY,
+            width: Math.max(1, Math.max(...xs) - minX), height: Math.max(1, Math.max(...ys) - minY),
+            pathAnchors: subAnchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })),
+            pathClosed: false, pathSubpaths: undefined, points: undefined, controlPoints: undefined,
+        } as DrawingElement;
+    };
+
+    const created: DrawingElement[] = [];
+    if (closed) {
+        const rotated = [...anchors.slice(best), ...anchors.slice(0, best), anchors[best]];
+        const p = mk(rotated); if (p) created.push(p);
+    } else {
+        const a = mk(anchors.slice(0, best + 1)); const b = mk(anchors.slice(best));
+        if (a) created.push(a); if (b) created.push(b);
+    }
+    if (!created.length) { showToast('Scissors: nothing to split', 'info'); return []; }
+    pushToHistory();
+    setStore('elements', list => [...list.filter(e => e.id !== id), ...created]);
+    setStore('selection', created.map(c => c.id));
+    showToast('Scissors: split', 'success');
+    return created.map(c => c.id);
+};
 
 /** Distinct solid fill/stroke colours used across the given elements, each with
  *  a usage count (most-used first) — the palette for Recolor Artwork. */

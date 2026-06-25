@@ -74,9 +74,9 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2424 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2416
+frontend/src/api.ts | typescript | 2430 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2422
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1318 | Component:1 App:69 moves:84 onPenMove:85 hidePen:89 handleKeyDown:114 handleFullscreenChange:693 handleBeforeUnload:699 handlePaste:703 handleGlobalDragEnter:805 handleGlobalDragOver:820 showDropFallbackPrompt:839 cleanup:869 outsideClick:897 isImageFile:909 first:910 must:923 extractDropData:925 processExtractedDrop:980 handleGlobalDrop:1076 handleDocumentDrop:1122
+frontend/src/app.tsx | typescript | 1320 | Component:1 App:70 moves:85 onPenMove:86 hidePen:90 handleKeyDown:115 handleFullscreenChange:694 handleBeforeUnload:700 handlePaste:704 handleGlobalDragEnter:806 handleGlobalDragOver:821 showDropFallbackPrompt:840 cleanup:870 outsideClick:898 isImageFile:910 first:911 must:924 extractDropData:926 processExtractedDrop:981 handleGlobalDrop:1077 handleDocumentDrop:1123
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
@@ -103,6 +103,8 @@ frontend/src/components/connector-tool-group.css | - | 20 |
 frontend/src/components/connector-tool-group.tsx | typescript | 136 | Component:1 ConnectorType:8 ConnectorToolGroup:18 handler:25 getCurrentTool:35 isConnectorToolActive:39 handleSelectConnector:47 handleRightClick:69 toggleMenu:75 getDropdownPosition:82
 frontend/src/components/context-menu.css | - | 74 |
 frontend/src/components/context-menu.tsx | typescript | 193 | Component:1 MenuItem:4 ContextMenuProps:18 ContextMenu:27 handleClickOutside:58 handleKeyDown:65 handleItemClick:84 handleMouseEnter:96 handleMouseLeave:105
+frontend/src/components/cut-overlay.css | - | 38 |
+frontend/src/components/cut-overlay.tsx | typescript | 80 | CutOverlay:14 active:20 toWorld:21 onDown:23 onMove:29 onUp:30 onKey:52 lineScreen:61
 frontend/src/components/data-metrics-tool-group.tsx | typescript | 195 | Component:1 DataMetricsToolGroup:80 handler:87 getActiveTool:97 handleToolClick:106 as:114 as:120 handleRightClick:128 toggleMenu:134 activeTool:141 isActive:142 getDropdownPosition:144
 frontend/src/components/ds-ops-panel.tsx | typescript | 397 | Component:8 DsOperation:15 DsOpsPanel:19 resetAutoHide:47 handleOperation:79 handleStop:120 handleSpeedChange:125 handleInputKeyDown:131 stopPropagation:153
 frontend/src/components/ds-tool-group.tsx | typescript | 134 | Component:1 DsToolGroup:19 handler:26 getActiveTool:36 handleToolClick:45 as:53 as:59 handleRightClick:67 toggleMenu:73 activeTool:80 isActive:81 getDropdownPosition:83
@@ -339,7 +341,7 @@ frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 Folder
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 4995 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:33 ResolvedTheme:34 AppState:61 HistorySnapshot:381 AlignmentType:3344 DistributionType:3344 SelBBox:3738 LastTransform:3988 buildPathFromPoly:4595 WorldSub:4678 rdpAnchors:4681 normalizeWorldSubs:4709 makePathFromWorldSubs:4724 elementToWorldSubs:4745 startInkCleanupIfNeeded:4934
+frontend/src/store/app-store.ts | typescript | 5081 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:33 ResolvedTheme:34 AppState:61 HistorySnapshot:384 AlignmentType:3347 DistributionType:3347 SelBBox:3824 LastTransform:4074 buildPathFromPoly:4681 WorldSub:4764 rdpAnchors:4767 normalizeWorldSubs:4795 makePathFromWorldSubs:4810 elementToWorldSubs:4831 startInkCleanupIfNeeded:5020
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -390,7 +392,7 @@ frontend/src/utils/color-adjust.ts | typescript | 69 | hexToHsl:12 hslToHex:29 s
 frontend/src/utils/color-drop.ts | typescript | 48 | ColorDropState:15 CommitFn:28
 frontend/src/utils/color-utils.ts | typescript | 87 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82
 frontend/src/utils/command-registry.ts | typescript | 371 | Command:16
-frontend/src/utils/context-menu-builder.ts | typescript | 1527 | MergedCellRegion:49 buildSelectByTypeMenu:65 buildSelectBySamePropertyMenu:144 getContextMenuItems:174 buildFormatMenuItems:1358 buildBorderMenuItems:1453
+frontend/src/utils/context-menu-builder.ts | typescript | 1531 | MergedCellRegion:50 buildSelectByTypeMenu:66 buildSelectBySamePropertyMenu:145 getContextMenuItems:175 buildFormatMenuItems:1362 buildBorderMenuItems:1457
 frontend/src/utils/draggable-panel.ts | typescript | 46 | makeDraggable:11 draggablePanel:41
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
 frontend/src/utils/element-transforms.ts | typescript | 362 | changeElementType:4 isConnectorType:11 getTransformOptions:99 getShapeIcon:153 getShapeTooltip:343 getCurveTypeOptions:347 getCurveTypeIcon:351 getCurveTypeTooltip:360
@@ -419,7 +421,7 @@ frontend/src/utils/migration.ts | typescript | 290 | normalizeElement:10 as:14 m
 frontend/src/utils/mindmap-layout.ts | typescript | 416 | MindmapNode:3 LayoutDirection:16 OutlineNode:19 parseOutline:32 MindmapLayoutEngine:96{constructor:100} getBranchInfo:373
 frontend/src/utils/object-context-actions.ts | typescript | 486 | copyToClipboard:9 cutToClipboard:27 getViewportCenter:33 pasteImageFromBlob:39 done:43 pasteAsTextElement:120 pasteYappyElements:233 tryPasteYappyJson:295 pasteFromClipboard:310 flipSelected:347 lockSelected:422 getStyleSnapshot:432 copyStyle:474 pasteStyle:480
 frontend/src/utils/object-snapping.ts | typescript | 131 | SnappingGuide:6 SnappedResult:12
-frontend/src/utils/path-boolean.ts | typescript | 218 | BooleanOp:16 Ring:18 Poly:19 MultiPoly:20 ringFromPoints:22 geometryToRings:32 elementToMultiPolygon:61 ringToPathAnchors:69 cleanRing:84 polyToPathSubpaths:98 runBooleanOp:116 ShapeFace:142 multiPolyArea:148 pointInMultiPoly:161 computeShapeFaces:182 unionFaces:211
+frontend/src/utils/path-boolean.ts | typescript | 240 | BooleanOp:16 Ring:18 Poly:19 MultiPoly:20 ringFromPoints:22 geometryToRings:32 elementToMultiPolygon:61 ringToPathAnchors:69 cleanRing:84 polyToPathSubpaths:98 runBooleanOp:116 ShapeFace:142 multiPolyArea:148 pointInMultiPoly:161 computeShapeFaces:182 splitMultiPolyByLine:215 unionFaces:233
 frontend/src/utils/path-distort.ts | typescript | 104 | Pt:10 DistortKind:11 distortRing:47 distortPoly:99
 frontend/src/utils/path-offset.ts | typescript | 108 | Pt:20 Ring:21 Poly:22 samplePathPolyline:25 circleRing:55 computeOutlineStroke:63 computeOffsetPath:84
 frontend/src/utils/performance-monitor.ts | typescript | 49 | PerformanceMonitor:1{constructor:8 measureFrame:13 setEnabled:43}
@@ -547,6 +549,7 @@ tests/hotkeys.spec.ts | typescript | 199 |
 tests/image-trace.spec.ts | typescript | 89 |
 tests/isometric-cube.spec.ts | typescript | 34 |
 tests/isometric-flex.spec.ts | typescript | 35 |
+tests/knife-scissors.spec.ts | typescript | 36 |
 tests/layer-background.spec.ts | typescript | 50 |
 tests/layers.spec.ts | typescript | 260 |
 tests/magic-wand-distort.spec.ts | typescript | 36 |

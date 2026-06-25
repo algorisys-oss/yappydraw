@@ -207,6 +207,28 @@ export function computeShapeFaces(elements: DrawingElement[], maxN = 8): ShapeFa
     return faces;
 }
 
+/**
+ * Knife — split a region into the two pieces lying on either side of the infinite line
+ * through p0→p1. Builds a large half-plane quad per side and intersects. Returns
+ * [posSide, negSide]; a side is [] when the line misses the region on that side.
+ */
+export function splitMultiPolyByLine(mp: MultiPoly, p0: [number, number], p1: [number, number]): [MultiPoly, MultiPoly] {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;   // along line
+    const nx = -uy, ny = ux;              // normal
+    const L = 1e6;
+    const A: [number, number] = [p0[0] - ux * L, p0[1] - uy * L];
+    const B: [number, number] = [p1[0] + ux * L, p1[1] + uy * L];
+    const posQuad: Poly = [[A, B, [B[0] + nx * L, B[1] + ny * L], [A[0] + nx * L, A[1] + ny * L], A]];
+    const negQuad: Poly = [[A, B, [B[0] - nx * L, B[1] - ny * L], [A[0] - nx * L, A[1] - ny * L], A]];
+    let pos: MultiPoly = [], neg: MultiPoly = [];
+    try { pos = polygonClipping.intersection(mp as any, [posQuad] as any) as MultiPoly; } catch { /* noop */ }
+    try { neg = polygonClipping.intersection(mp as any, [negQuad] as any) as MultiPoly; } catch { /* noop */ }
+    const clean = (m: MultiPoly) => (m || []).filter(p => p && p[0] && p[0].length >= 4);
+    return [clean(pos), clean(neg)];
+}
+
 /** Union several faces' regions into one MultiPoly (empty → []). */
 export function unionFaces(faces: ShapeFace[]): MultiPoly {
     const regions = faces.map(f => f.region).filter(r => r.length);
