@@ -2606,3 +2606,12 @@ The roadmap listed SVG export as a "raster fallback", but `exportToSvg` was alre
 - Sketch-style + gradient stays rough's solid/hachure (rough has no gradients) — architectural is the clean-vector mode where gradients matter.
 
 **Location**: `frontend/src/utils/svg-paint.ts` (new), `utils/export.ts` (clean-path fill)
+
+### Graphic styles — named reusable appearances (2026-06-25)
+Save an object's whole look (`getStyleSnapshot`: fill/stroke/gradient/mesh/appearance/shadow/opacity/renderStyle) as a named **graphic style** and apply it to others in one click — builds on the appearance stack + the eyedropper's `getStyleSnapshot`.
+- **Model**: `GraphicStyle { id, name, style: Partial<DrawingElement> }`; `store.graphicStyles[]` is **document-level** (persisted), so it went through the full 7-point checklist: AppState + initialState + HistorySnapshot + capture/restore + loadDocument + the 5 save serializers (auto-save, menu ×2, api, cloud-storage) + `SlideDocument` type. Panel visibility (`showGraphicStylesPanel`) is transient (not persisted).
+- Store cmds `createGraphicStyle/applyGraphicStyle/updateGraphicStyle(redefine)/renameGraphicStyle/deleteGraphicStyle` + `toggleGraphicStylesPanel`.
+- **Panel** (`graphic-styles-panel.tsx`, Alt+G): thumbnails render a sample rounded rect with the style applied through the real `renderElement` pipeline (same trick as the Symbols panel), so gradient/mesh/appearance styles preview accurately. Click = apply to selection; +/↻/🗑 = save/redefine/delete.
+- **Distinction from eyedropper**: eyedropper = one-shot copy from a clicked object; graphic style = reusable, named, saved-in-doc look.
+
+**Location**: `frontend/src/types.ts` (GraphicStyle), `store/app-store.ts` (graphicStyles + cmds + persistence), `components/graphic-styles-panel.tsx` + `.css`, `app.tsx` (Alt+G + mount), `menu.tsx`, `help-dialog.tsx`, `api.ts`, `utils/context-menu-builder.ts`, 5 save serializers, `types/slide-types.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
