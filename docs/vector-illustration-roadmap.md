@@ -64,7 +64,7 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   API + right-click → Appearance + a reorderable Appearance panel section (0.27.81). SVG export of extras DONE 0.27.79.
 - ✅ **Image trace** (#13) — DONE (0.27.76): threshold trace (marching squares + stitch + RDP)
   vectorizes a bitmap into an editable `path` with even-odd holes (`utils/image-trace.ts`).
-  Right-click image → Image Trace (B&W + colour 6/12/16); API Yappy.traceImage({colors}). Deferred: centre-line trace.
+  Right-click image → Image Trace (B&W + colour 6/12/16); API Yappy.traceImage({colors}). Centre-line trace DONE 0.27.83 (Zhang–Suen skeleton).
 - ✅ **Free transform** — DONE (0.27.65–0.27.68): rotation-aware resize, movable rotation
   pivot, numeric X/Y/W/H panel, reflect-across-pivot, and **shear** (decomposed `shearX`/
   `shearY` with WASM/export parity + Ctrl-drag-side-handle gesture). Remaining adjacent
