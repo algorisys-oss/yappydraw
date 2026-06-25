@@ -61,10 +61,11 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   `shearY` with WASM/export parity + Ctrl-drag-side-handle gesture). Remaining adjacent
   work: **envelope-warp** (per-corner / mesh distort — needs a 4-point quad the decomposed
   model can't hold; build alongside #10).
-- ✅ **Envelope-warp** — DONE (0.27.69): 4-corner bilinear free-distort on vector outlines
-  (`utils/envelope-warp.ts`), right-click → Path → *Envelope Distort*; drag the orange
-  corner handles. Warp-aware render (both styles), hit-test (inverse bilinear), and SVG
-  export. Remaining: **NxM mesh warp** + raster/image warping (need the mesh grid; #10).
+- ✅ **Envelope-warp + mesh-warp** — DONE (0.27.69–0.27.70): non-affine free-distort by an
+  R×C control-point grid (`utils/envelope-warp.ts`). Right-click → Path → *Envelope Distort*
+  (2×2) or *Mesh Warp →* 2/3/4/5× (interior control points). Warp-aware render (both styles),
+  hit-test (cell search + inverse bilinear), SVG export; legacy 4-corner `{corners}` read as
+  a 2×2 grid. Remaining: smooth (bicubic) cross-cell interpolation + raster/image warping.
 - ~~**Free transform / envelope-warp.**~~ *Phase 1a done (0.27.65): rotation-aware resize —
   resizing a rotated element scales along its own axes with the opposite handle pinned
   (`selection-handler.ts` `handleResize`, `RESIZE_ANCHOR_SIGNS`). Phase 1b done (0.27.66):

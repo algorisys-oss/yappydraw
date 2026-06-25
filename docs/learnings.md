@@ -14,6 +14,16 @@ Resizing a **rotated** element was janky: `handleResize` ([selection-handler.ts]
 
 **Verified** end-to-end (`tests/free-transform-rotated-resize.spec.ts`): real pointer drag on the `br` handle of a 90°- and a 45°-rotated rect keeps the opposite corner pinned to <3px and grows the correct local axis. The 45° case matters because 90° has `cos=0`, which would mask a sign error.
 
+## Mesh warp — generalize the envelope to an R×C control-point grid (2026-06-25)
+
+The 4-corner envelope was just the 2×2 case, so mesh warp is the *same feature with more cells*. `el.warp` is now normalized to a grid `{rows, cols, points}` (row-major control points, centred-local) via `getWarpGrid`, which also reads the **legacy `{corners}` shape as a 2×2 grid** — so files saved at 0.27.69 keep working untouched. Every consumer (geometry/render/export, hit-testing, handle-detection, selection-renderer, the drag handler) was switched from "the 4 corners" to "iterate `grid.points`", which is strictly more general and collapses the special-case.
+
+**Forward = per-cell bilinear.** A geometry point's normalized `(u,v)` picks a cell `(rr,cc)` and bilerps the cell's 4 control points; for a 2×2 grid this is exactly the old single bilinear, so the envelope is byte-for-byte unchanged. **Inverse (hit-testing) = cell search + per-cell inverse bilinear:** test the click against each *warped* cell quad (`pointInQuad`, winding-sign so it tolerates non-convex cells), then solve that cell's bilinear (a quadratic) for the local coords and combine with the cell index to recover the global un-warped point. Outside all cells → a coarse inverse over the outer corners so true misses still map outside the bbox.
+
+**Why this matters beyond corners:** interior control points produce deformations a 4-corner quad cannot — verified by a 3×3 test that drags the *centre* point (index 4) to bulge the middle, and the hit-test still follows the bulged outline. The selection overlay draws the full lattice (row + column lines) plus a dot per control point. Commands: *Envelope Distort* = 2×2, *Mesh Warp →* 2/3/4/5× submenu (`applyMeshWarp(rows,cols)`); both write the grid model, non-path shapes convert to a path first. New API: `Yappy.applyMeshWarp(rows,cols)`.
+
+**Deferred still:** smooth (bicubic/Catmull-Rom) interpolation across cells — current mesh is C0 (piecewise-bilinear), which can crease at cell borders under extreme drags; and raster/image warping (needs triangle texture-mapping).
+
 ## Envelope warp — 4-corner bilinear free-distort (2026-06-25)
 
 A **non-affine** transform, so unlike rotate/flip/shear it can't ride the canvas matrix — the geometry itself must be deformed. `el.warp.corners` = 4 points [TL,TR,BR,BL] in the centred-local frame; the bilinear map `P(u,v)=(1-u)(1-v)TL+u(1-v)TR+uvBR+(1-u)vBL` (with `u=(x+w/2)/w`) deforms the sampled outline **before** the affine CTM, so it composes cleanly on top of the rest of Free Transform. Default quad = the bbox → identity (no change until a corner is dragged). All math in [utils/envelope-warp.ts](../frontend/src/utils/envelope-warp.ts).
