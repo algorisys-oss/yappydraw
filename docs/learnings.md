@@ -2577,3 +2577,10 @@ Double-click a symbol instance (or right-click → **Edit Symbol (in place)**, o
 The quick toolbar showed Font / Text-Align / Vertical-Align for every shape but **Font Size** only for codeBlock + data-structure types (its `applicableTo` in `config/quick-toolbar-config.ts` was restrictive). Since any shape can hold container text (size lives in `el.fontSize`), removed the `applicableTo` so Font Size shows for all shapes — consistent with the other text controls. Range widened to 8–200 (match the text family). Binds via the `fontSize` key like text elements; verified the control appears + tracks the value for a plain rectangle.
 
 **Location**: `frontend/src/config/quick-toolbar-config.ts` (shapeProperties fontSize)
+
+### Align-to-key-object + distribute-by-spacing (2026-06-25)
+Two alignment quick-wins on `utils/alignment.ts` + the property-panel ALIGNMENT group.
+- **Align to key**: `calculateAlignment(ids, els, type, keyId?)` — when a key is given, the alignment frame is the key object's box (not the selection bbox) and the key never moves. Toggle (`store.alignToKeyObject`, crosshair button); the key = the **last-selected** element (`selection[selection.length-1]`, the most-recently shift-clicked).
+- **Distribute by spacing**: `calculateSpacingDistribution(ids, els, axis, gap?)` equalizes **edge-to-edge** gaps (vs the existing distribute-centres), keeping the first/last fixed; with an explicit `gap` it packs from the first object with that exact gap. UI: two space-around buttons + a `gap` number input (blank = equalize). `distributeSpacing(type, gap?)` store cmd + api.
+
+**Location**: `frontend/src/utils/alignment.ts`, `store/app-store.ts` (`alignToKeyObject`, `toggleAlignToKey`, `alignSelectedElements(type,keyId?)`, `distributeSpacing`), `components/property-panel.tsx` (AlignmentControls), `api.ts`
