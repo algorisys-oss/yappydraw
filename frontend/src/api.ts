@@ -1846,6 +1846,11 @@ export const YappyAPI = {
     knife(p0: { x: number; y: number }, p1: { x: number; y: number }, ids?: string[]) { return knifeCut(p0, p1, ids); },
     /** Scissors — split a path at the anchor nearest `point`. */
     splitPath(id: string, point: { x: number; y: number }) { return splitPathAt(id, point); },
+    /** Vertical Type — toggle stacked (top→bottom) text orientation on a text element. */
+    setTextVertical(id: string, on?: boolean) {
+        const el = this.getElement(id); if (!el) return;
+        updateElement(id, { verticalText: on ?? !el.verticalText } as any);
+    },
     /** Eyedropper: arm picking a style onto targets (default: selection); next canvas click on an object copies its style. */
     startEyedropper(targetIds?: string[]) { startEyedropper(targetIds); },
     /** Directly apply a source object's style to the armed targets. */

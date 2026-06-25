@@ -1207,6 +1207,12 @@ export function getContextMenuItems(
             items.push({ label: 'Knife / Scissors', icon: '✂️', onClick: () => toggleCutTool(true) });
         }
         if (selectionCount === 1) {
+            const tEl = store.elements.find(e => e.id === store.selection[0]);
+            if (tEl && (tEl.type === 'text' || tEl.type === 'richtext')) {
+                items.push({ label: 'Vertical Type', icon: '↕', checked: !!tEl.verticalText, onClick: () => YappyAPI.setTextVertical(tEl.id) });
+            }
+        }
+        if (selectionCount === 1) {
             items.push(
                 { label: 'Copy Styles', shortcut: 'Ctrl+Alt+C', onClick: copyStyle },
                 { label: 'Paste Styles', shortcut: 'Ctrl+Alt+V', onClick: pasteStyle },
