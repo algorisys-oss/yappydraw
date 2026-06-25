@@ -2624,3 +2624,12 @@ Extended true-vector SVG export to the shapes that previously rasterized (data-s
 - Verified: an architectural `dsArray` exports `<text>7</text>`… + boxes with **zero `<image>`**, and renders correctly (values + indices crisp).
 
 **Location**: `frontend/src/rendering/SvgRenderer.ts` (new), `utils/export.ts` (vector fallback branch)
+
+### Global swatches — document colours with live links (2026-06-25)
+A document-level colour palette where objects **link** to a swatch and follow its colour. Denormalized model: the colour stays on the element (`backgroundColor`/`strokeColor`) so **rendering is unchanged** — plus `fillSwatchId`/`strokeSwatchId` track the link.
+- `Swatch { id, name, color }`; `store.swatches[]` is document-level → full 7-point persistence checklist (mirrored `graphicStyles`).
+- `applySwatch(id, 'fill'|'stroke')` sets colour + swatchId together; `updateSwatchColor` recolours the swatch AND every element whose `fillSwatchId`/`strokeSwatchId` matches. `deleteSwatch` drops the links.
+- **Auto-unlink**: `updateElement` clears `fillSwatchId` when a patch sets `backgroundColor` without also setting `fillSwatchId` (same for stroke) — so editing a colour directly breaks the link, but `applySwatch` (which sets both in one patch) keeps it. Clean, no per-call flags.
+- Panel (`swatches-panel.tsx`, Alt+W): chip grid; click = fill selection; corner `<input type=color>` recolours the swatch (propagates); S = apply stroke; 🗑 = delete.
+
+**Location**: `frontend/src/types.ts` (Swatch + fill/strokeSwatchId), `store/app-store.ts` (swatches + cmds + persistence + updateElement unlink), `components/swatches-panel.tsx` + `.css`, `app.tsx` (Alt+W), `menu.tsx`, `help-dialog.tsx`, `api.ts`, 5 serializers, `slide-types.ts`, `help-docs/features/masks-appearance-trace-doc.tsx`
