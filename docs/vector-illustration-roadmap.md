@@ -56,7 +56,13 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **True vector SVG export** (above).
 
 **Still missing (the remaining Illustrator work):**
-- **Free transform / envelope-warp.** *Phase 1a done (0.27.65): rotation-aware resize —
+- ✅ **Free transform** — DONE (0.27.65–0.27.68): rotation-aware resize, movable rotation
+  pivot, numeric X/Y/W/H panel, reflect-across-pivot, and **shear** (decomposed `shearX`/
+  `shearY` with WASM/export parity + Ctrl-drag-side-handle gesture). Remaining adjacent
+  work: **envelope-warp** (per-corner / mesh distort — needs a 4-point quad the decomposed
+  model can't hold; build alongside #10).
+- **Envelope-warp** (deferred — needs per-corner quad infra; see #10).
+- ~~**Free transform / envelope-warp.**~~ *Phase 1a done (0.27.65): rotation-aware resize —
   resizing a rotated element scales along its own axes with the opposite handle pinned
   (`selection-handler.ts` `handleResize`, `RESIZE_ANCHOR_SIGNS`). Phase 1b done (0.27.66):
   movable rotation pivot — right-click / long-press → "Set Rotation Point Here", draggable
