@@ -1,5 +1,20 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 4)
+
+### 119. Pen tool felt like it "just drew" — no anchors/handles shown while building
+
+**Files:** `frontend/src/utils/selection-renderer.ts`, `frontend/src/utils/canvas-renderer.ts`
+
+**Root cause:** the pen (`path` tool) already implements the full Illustrator interaction
+(click=corner, drag=smooth+handles, click-first=close, Enter/Esc finish, Backspace undo), but the
+anchor/handle overlay was gated `selectedTool === 'selection'` — so during a build (tool=`path`,
+element not yet selected) nothing was drawn except the path geometry. It looked like a dumb polyline.
+
+**Resolution:** added a `penBuildingId` overlay option (fed from `currentDrawingId` when the pen tool
+is active) so the path being built renders its anchors (corner/smooth squares) + Bézier handles live,
+plus a ring on the first anchor showing where to click to close.
+
 ## 2026-06-26 (pm, 3)
 
 ### 118. Drawing toolbar could vanish off-screen with no way to recover

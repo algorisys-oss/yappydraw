@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Touch tools must not depend on a keyboard (2026-06-26)
+
+Touch Type was built on pointer events (so move-by-drag worked on tablets) but scale/rotate were
+bound to `[ ] , .` keys — unreachable without a keyboard, i.e. half-broken on the device the tool is
+named for. Lesson: any tool meant for touch needs an on-canvas path for *every* operation. Fix added
+floating per-glyph buttons (A−/A+/↺/↻) **and** two-finger pinch-scale + twist-rotate (track active
+pointers in a `Map<pointerId,pt>`, start a gesture at `size===2`, derive scale from distance ratio and
+rotation from angle delta, one history snapshot per gesture). Keep the keyboard shortcuts too — refactor
+both paths through shared `bumpScale`/`bumpRot` helpers so they can't drift.
+
+## Per-glyph styling rides the existing per-glyph slot (2026-06-26)
+
+Adding per-character colour to Touch Type was a 3-line data change because `charTransforms[i]` already
+existed and `setCharTransform` merges an arbitrary `patch` (`{...base[idx], ...patch}`). Extending the
+type with `color?` made the store action carry it for free; the renderer just sets `fillStyle` per glyph
+(`t.color || baseColor`) inside its existing per-char loop. When a per-element feature needs to become
+per-glyph, look for an existing per-index array to extend before adding a parallel one.
+
 ## Draggable floating UI needs a viewport clamp on restore (2026-06-26)
 
 Persisting a dragged panel/toolbar position is only half the feature — on restore you must clamp
