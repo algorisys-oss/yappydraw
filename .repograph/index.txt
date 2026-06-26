@@ -223,7 +223,7 @@ frontend/src/components/uml-tool-group.tsx | typescript | 145 | Component:1 UmlT
 frontend/src/components/unsaved-changes-dialog.css | - | 111 |
 frontend/src/components/unsaved-changes-dialog.tsx | typescript | 53 | Component:1 UnsavedChangesDialogProps:5 UnsavedChangesDialog:12 handleKeyDown:13
 frontend/src/components/vector-tools-panel.css | - | 70 |
-frontend/src/components/vector-tools-panel.tsx | typescript | 163 | Component:1 Tool:24 VectorToolsPanel:26 center:30 selText:37 modeRun:40 setupPanel:103
+frontend/src/components/vector-tools-panel.tsx | typescript | 165 | Component:1 Tool:24 VectorToolsPanel:26 center:30 selTexts:39 modeRun:42 setupPanel:105
 frontend/src/components/video-overlay.css | - | 70 |
 frontend/src/components/video-overlay.tsx | typescript | 204 | Component:1 onDragStart:69 onDragMove:83 onDragEnd:91 toggleLock:98 close:104 VideoOverlay:177 handleKeyDown:179
 frontend/src/components/video-url-dialog.css | - | 183 |

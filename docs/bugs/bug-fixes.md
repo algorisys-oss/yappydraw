@@ -1,5 +1,20 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 7)
+
+### 124. Vector Tools → Vertical Type only affected one text in a multi-selection
+
+**Files:** `frontend/src/components/vector-tools-panel.tsx`
+
+**Root cause:** the panel's `selText()` helper looked only at `store.selection[0]`, so "Vertical
+Type" toggled a single element — and if the first-selected element wasn't a text, it returned
+`null` and nothing happened at all.
+
+**Resolution:** replaced `selText()` with `selTexts()` (every selected text/richtext element).
+"Vertical Type" now applies to the whole selection with a unified target state (if any selected
+text isn't vertical → make them all vertical; otherwise toggle them all off); the button's active
+state reflects "all selected texts are vertical".
+
 ## 2026-06-26 (pm, 6)
 
 ### 123. Pen control points still not visible while drawing (the pm,4 "fix" was dead code)
