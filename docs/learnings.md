@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Smooth filled outlines need Bézier anchors, not more polygon points (2026-06-26)
+
+The Blob Brush "smooth" the first time round still scalloped because the union-of-disks outline was
+emitted as **corner** anchors — a polygon. Chaikin just multiplies straight segments; it never stops
+being faceted. The real fix is to change the *anchor kind*: RDP-simplify the union ring to drop noise,
+then fit a closed Catmull-Rom spline (`catmullRomAnchors`, already used by the Curvature tool) so each
+vertex becomes a **smooth** anchor with Bézier handles — a genuinely curved edge with far fewer anchors.
+Gate it: `buildPathFromPoly(poly, style, smoothEps?)` smooths only when asked, so Pathfinder/outline/
+distort stay polygonal (they must). When something "looks faceted no matter how much you smooth," check
+whether you're adding points to a polygon vs. emitting curves.
+
+## Two tools that look/feel alike will be confused — disambiguate hard (2026-06-26)
+
+Yappy has a freehand brush ("Pen", nib icon, P/7) and the real vector pen ("Pen / Vector Path", nib
+icon, no key). Same name, near-identical icon, and the brush hogged `P` — so users kept landing on the
+brush and concluded the vector pen "just draws." Fix wasn't subtle: give the vector pen the mnemonic key
+(`P`, Illustrator parity), strip `p` from the brush (keep its number), badge the pen, and change the
+brush icon (`Pen`→`PenLine`) so they're visibly different. When two tools are adjacent, similar, and one
+is "the famous one," make the famous one win the name/key/icon outright.
+
 ## Touch tools must not depend on a keyboard (2026-06-26)
 
 Touch Type was built on pointer events (so move-by-drag worked on tablets) but scale/rotate were

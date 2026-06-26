@@ -1,5 +1,46 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 5)
+
+### 121. Vector pen had no hotkey + clashed visually with the freehand brush
+
+**Files:** `frontend/src/app.tsx`, `frontend/src/components/toolbar.tsx`, `frontend/src/components/pen-tool-group.tsx`
+
+**Root cause:** the Illustrator-style vector pen (`path` tool) had no keyboard shortcut and used a
+nib icon that looked almost identical to the freehand brush's `Pen` icon — and the brush owned both
+`p` and `7`, so users kept grabbing the brush ("it just draws") instead of the vector pen.
+
+**Resolution:** `P` now selects the vector pen (Illustrator parity); the freehand brush keeps `7`
+(its `p` binding removed). Added a `P` badge to the pen button, relabelled the brush to "Brush / Fine
+Liner (7)", and switched the brush's representative icon to `PenLine` so the two are visually distinct.
+
+### 122. Programmatic `createText` ignored the architectural default (hardcoded sketch)
+
+**Files:** `frontend/src/api.ts`
+
+**Root cause:** the default drawing style is `architectural` and interactive text creation honours
+`store.defaultElementStyles`, but `YappyAPI.createText` hardcoded `renderStyle: 'sketch'` — so
+API/script/template-created text came out hand-drawn regardless of the default.
+
+**Resolution:** `createText` now uses `defaults.renderStyle ?? 'architectural'`. (The two remaining
+hardcoded-`sketch` spots are image pastes, where `renderStyle` has no effect on a bitmap.) Note: a
+returning user who has an older `defaultElementStyles` persisted in `localStorage` still loads their
+saved style — the built-in default only applies to fresh state.
+
+### 120. Blob Brush edges still scalloped on tight curves (faceted polygon)
+
+**Files:** `frontend/src/store/app-store.ts`, `frontend/src/utils/path-boolean.ts`
+
+**Root cause:** the blob was the union of disks converted to **corner** anchors — i.e. a many-sided
+*polygon*. Chaikin pre-smoothing only added more straight segments; the edge was still faceted, and
+the residual scallops/union noise showed on tight curves and self-overlaps.
+
+**Resolution:** new `polyToSmoothSubpaths` builds the blob outline as a true **Bézier** edge — RDP-
+simplify each union ring (drops scallop/union noise), then fit a closed Catmull-Rom spline through the
+survivors (smooth anchors with handles). `buildPathFromPoly` takes an optional `smoothEps` used only by
+the Blob Brush (every other caller stays polygonal). Disks bumped 24→32 sides. Both the fresh stroke and
+the same-colour merge use the smooth path.
+
 ## 2026-06-26 (pm, 4)
 
 ### 119. Pen tool felt like it "just drew" — no anchors/handles shown while building
