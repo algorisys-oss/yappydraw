@@ -6,7 +6,7 @@ import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-type
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
-import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, type DistortKind } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight } from "../utils/text-utils";
@@ -3738,6 +3738,55 @@ export const commitBlobStroke = (worldPts: { x: number; y: number }[], radius: n
     setStore('selection', created.map(e => e.id));
     bumpDirtyRevision();
     return created[0].id;
+};
+
+/**
+ * Path Eraser — destructively carve a swath (union of disks along the drag) out of every shape
+ * it overlaps, via boolean difference (Illustrator's Eraser on filled art). Shapes fully erased
+ * are removed; the rest are replaced by the carved geometry, preserving z-order. `radius` is the
+ * eraser half-width in world units.
+ */
+export const commitPathErase = (worldPts: { x: number; y: number }[], radius: number): string[] => {
+    if (!worldPts.length) return [];
+    let step = radius * 0.5;
+    let total = 0; for (let i = 1; i < worldPts.length; i++) total += Math.hypot(worldPts[i].x - worldPts[i - 1].x, worldPts[i].y - worldPts[i - 1].y);
+    if (total / step > 400) step = total / 400;
+    const pts: { x: number; y: number }[] = [worldPts[0]];
+    for (let i = 1; i < worldPts.length; i++) {
+        const a = worldPts[i - 1], b = worldPts[i];
+        const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+        for (let k = 1; k <= n; k++) pts.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+    }
+    if (pts.length === 1) pts.push({ x: pts[0].x + 0.1, y: pts[0].y });
+    const swath = unionPolys(pts.map(p => [diskRing(p.x, p.y, radius, 14)]));
+    if (!swath.length) return [];
+    let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+    for (const poly of swath) for (const [x, y] of poly[0]) { sx0 = Math.min(sx0, x); sy0 = Math.min(sy0, y); sx1 = Math.max(sx1, x); sy1 = Math.max(sy1, y); }
+
+    const targets = store.elements.filter(e => !e.locked && !e.livePaintFillFor &&
+        e.x < sx1 && e.x + e.width > sx0 && e.y < sy1 && e.y + e.height > sy0);
+    const consumed: string[] = [];
+    const created: DrawingElement[] = [];
+    for (const el of targets) {
+        const mp = elementToMultiPolygon(el);
+        if (!mp.length) continue;
+        const result = subtractPolys(mp, swath);
+        // unchanged (swath missed the actual geometry) → leave it alone
+        if (result.length === mp.length && result.length === 1 && result[0][0].length === mp[0][0].length) continue;
+        consumed.push(el.id);
+        const style: Partial<DrawingElement> = {
+            strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
+            strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
+            opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
+        };
+        for (const poly of result) { const p = buildPathFromPoly(poly, style); if (p) created.push(p); }
+    }
+    if (!consumed.length) return [];
+    pushToHistory();
+    replaceElementsPreservingOrder(consumed, created);
+    setStore('selection', created.map(e => e.id));
+    bumpDirtyRevision();
+    return created.map(e => e.id);
 };
 
 /**
