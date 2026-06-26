@@ -1,5 +1,31 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 3)
+
+### 118. Drawing toolbar could vanish off-screen with no way to recover
+
+**Files:** `frontend/src/components/toolbar.tsx`
+
+**Root cause:** the dragged toolbar position is persisted to `localStorage.toolbarPos` as a
+*delta* from its CSS-anchored spot and restored on mount with **no bounds check**. Parked near
+an edge — or reopened in a smaller window — it rendered fully off-screen, and the main toolbar
+has no close/reopen control, so it was unrecoverable.
+
+**Resolution:** added `clampIntoView()` (keeps ≥32px on every edge) that runs on mount via
+`requestAnimationFrame` (auto-recovers an already-stranded toolbar on next load) and on every
+window resize.
+
+### 117. Vector Tools close (X) button effectively invisible
+
+**Files:** `frontend/src/components/vector-tools-panel.css`, `frontend/src/components/vector-tools-panel.tsx`
+
+**Root cause:** the close button existed but was a borderless `--text-secondary` X on a
+`--bg-secondary` header (same family), and its hover background matched the header — so it blended
+in and read as "no close button," especially in some themes.
+
+**Resolution:** made it an explicit bordered button (`--text-primary` X on `--bg-panel`, `flex:0 0 auto`
+so it never clips) with a red `#ef4444` hover — the standard, unmistakable close affordance. Icon 14→16.
+
 ## 2026-06-26 (pm, 2)
 
 ### 116. Two separate groups (e.g. two Lens Flares) selected together — duplicate group ids

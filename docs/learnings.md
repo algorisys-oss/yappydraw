@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Draggable floating UI needs a viewport clamp on restore (2026-06-26)
+
+Persisting a dragged panel/toolbar position is only half the feature — on restore you must clamp
+it back into the viewport, or a panel parked near an edge (or reopened in a smaller window)
+renders fully off-screen. Worst when the element has **no close/reopen control** (the main
+toolbar), making it unrecoverable. Pattern: keep a ref, after layout (`requestAnimationFrame`)
+measure `getBoundingClientRect()` and nudge the stored offset so ≥~32px stays on every edge; re-run
+on `resize`. This both prevents the bug and auto-heals already-stranded state on next load.
+
+## A close button that blends in reads as "no close button" (2026-06-26)
+
+The Vector Tools panel *had* an X, but it was `--text-secondary` on a `--bg-secondary` header with
+a hover bg equal to the header — users reported it "doesn't have a close button." For dismiss
+controls, don't rely on a bare low-contrast glyph: give it a visible border, primary-colour glyph,
+`flex:0 0 auto` (so `overflow:hidden` panels never clip it), and a distinct (red) hover. Affordance
+beats minimalism for destructive/close actions.
+
 ## Human-readable ids that live off the `.id` field collide (2026-06-26)
 
 `generateId` uses a "scan existing ids, take max + 1" strategy instead of a counter — clean,
