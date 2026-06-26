@@ -3655,6 +3655,26 @@ const buildPathFromAnchors = (worldAnchors: PathAnchor[], closed: boolean, style
  * Curvature tool — commit a smooth path through the clicked world points. The curve passes
  * through every point (Catmull-Rom → Bézier), matching Illustrator's Curvature tool.
  */
+/** Recompute a path element's bbox (x/y/width/height) from its anchors + handles and
+ *  re-offset the anchors so they stay relative to the new origin. Used after reshape/edit. */
+export const normalizePathElement = (id: string) => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || el.type !== 'path' || !el.pathAnchors?.length) return;
+    const a = el.pathAnchors;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const an of a) {
+        const xs = [an.x, an.x + (an.outX ?? 0), an.x + (an.inX ?? 0)];
+        const ys = [an.y, an.y + (an.outY ?? 0), an.y + (an.inY ?? 0)];
+        minX = Math.min(minX, ...xs); maxX = Math.max(maxX, ...xs);
+        minY = Math.min(minY, ...ys); maxY = Math.max(maxY, ...ys);
+    }
+    setStore('elements', e => e.id === id, {
+        x: el.x + minX, y: el.y + minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY),
+        pathAnchors: a.map(an => ({ ...an, x: an.x - minX, y: an.y - minY })),
+    } as any);
+    bumpDirtyRevision();
+};
+
 export const commitCurvature = (worldPts: { x: number; y: number }[], closed = false): string | null => {
     if (worldPts.length < 2) return null;
     const el = buildPathFromAnchors(catmullRomAnchors(worldPts, closed), closed);

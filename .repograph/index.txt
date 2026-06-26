@@ -76,7 +76,7 @@ frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/api.ts | typescript | 2528 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2520
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1328 | Component:1 App:74 moves:89 onPenMove:90 hidePen:94 handleKeyDown:119 handleFullscreenChange:698 handleBeforeUnload:704 handlePaste:708 handleGlobalDragEnter:810 handleGlobalDragOver:825 showDropFallbackPrompt:844 cleanup:874 outsideClick:902 isImageFile:914 first:915 must:928 extractDropData:930 processExtractedDrop:985 handleGlobalDrop:1081 handleDocumentDrop:1127
+frontend/src/app.tsx | typescript | 1330 | Component:1 App:75 moves:90 onPenMove:91 hidePen:95 handleKeyDown:120 handleFullscreenChange:699 handleBeforeUnload:705 handlePaste:709 handleGlobalDragEnter:811 handleGlobalDragOver:826 showDropFallbackPrompt:845 cleanup:875 outsideClick:903 isImageFile:915 first:916 must:929 extractDropData:931 processExtractedDrop:986 handleGlobalDrop:1082 handleDocumentDrop:1128
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
@@ -156,6 +156,8 @@ frontend/src/components/recolor-panel.tsx | typescript | 71 | Component:1 Recolo
 frontend/src/components/recording-overlay.css | - | 100 |
 frontend/src/components/recording-overlay.tsx | typescript | 42 | Component:1 Props:5 RecordingOverlay:9 formatTime:19
 frontend/src/components/repeat-dialog.tsx | typescript | 90 | openRepeatDialog:6 RepeatDialog:14 close:23 apply:24
+frontend/src/components/reshape-tool-overlay.css | - | 23 |
+frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToolOverlay:13 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:57 onUp:75 onKey:85
 frontend/src/components/rich-text-editing-overlay.css | - | 182 |
 frontend/src/components/rich-text-editing-overlay.tsx | typescript | 353 | Component:7 RichTextEditingOverlayProps:17 RichTextEditingOverlay:44 activeTextElement:53 updateActiveFormats:59 syncSpans:71 execFormat:78 handleCommit:85 handleBlur:93 handleDocClick:106
 frontend/src/components/rocket-settings-dialog.css | - | 183 |
@@ -350,7 +352,7 @@ frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 Folder
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 5447 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:415 AlignmentType:3393 DistributionType:3393 SelBBox:4189 LastTransform:4439 buildPathFromPoly:5047 WorldSub:5130 rdpAnchors:5133 normalizeWorldSubs:5161 makePathFromWorldSubs:5176 elementToWorldSubs:5197 startInkCleanupIfNeeded:5386
+frontend/src/store/app-store.ts | typescript | 5467 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:415 AlignmentType:3393 DistributionType:3393 SelBBox:4209 LastTransform:4459 buildPathFromPoly:5067 WorldSub:5150 rdpAnchors:5153 normalizeWorldSubs:5181 makePathFromWorldSubs:5196 elementToWorldSubs:5217 startInkCleanupIfNeeded:5406
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -578,6 +580,7 @@ tests/productivity-features.spec.ts | typescript | 116 |
 tests/quick-toolbar-fontsize.spec.ts | typescript | 35 |
 tests/recolor.spec.ts | typescript | 36 | S:10
 tests/repeat-symmetry.spec.ts | typescript | 75 |
+tests/reshape.spec.ts | typescript | 36 |
 tests/review-fixes.spec.ts | typescript | 79 | st:3
 tests/rocket-workflow-export.spec.ts | typescript | 227 |
 tests/shape-builder.spec.ts | typescript | 72 |
