@@ -13,6 +13,8 @@ import {
     toggleRecolorPanel,
     toggleShapeBuilder,
     toggleCutTool,
+    toggleLivePaint,
+    makeLivePaint,
     selectSimilar,
     applyDistort,
     addAppearanceFill, addAppearanceStroke, clearAppearance, applyMeshGradient, clearMeshGradient, traceImage,
@@ -1202,6 +1204,7 @@ export function getContextMenuItems(
         }
         if (selectionCount >= 2) {
             items.push({ label: 'Shape Builder', icon: '⬓', onClick: () => toggleShapeBuilder(true) });
+            items.push({ label: 'Live Paint Bucket', icon: '🪣', onClick: () => { makeLivePaint([...store.selection]); toggleLivePaint(true); } });
         }
         if (selectionCount >= 1) {
             items.push({ label: 'Knife / Scissors', icon: '✂️', onClick: () => toggleCutTool(true) });

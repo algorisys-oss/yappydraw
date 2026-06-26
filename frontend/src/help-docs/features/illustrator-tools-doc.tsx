@@ -179,6 +179,41 @@ Yappy.spraySymbols(sym, [
 ], { scaleJitter: 0.3 });`}</code></pre>
             </section>
 
+            {/* Live Paint */}
+            <section class="doc-section">
+                <h2>🪣 Live Paint Bucket</h2>
+                <p>
+                    Draw overlapping shapes (even unfilled outlines), select them all (≥2), then right-click →
+                    <strong> Live Paint Bucket</strong>. The shapes become a <strong>Live Paint group</strong>
+                    and the cursor turns into a bucket — <strong>click any enclosed region</strong> to flood it
+                    with the active fill colour, just like colouring a line drawing. Two overlapping circles give
+                    three paintable regions (two crescents + the central lens); three give seven.
+                </p>
+                <p>
+                    The fills are <strong>live</strong>: drag, scale, or rotate any source outline and every
+                    region recolours and reshapes to follow — the colour stays pinned to “the lens”, “that
+                    crescent”, and so on. The region fills sit beneath the outlines and are inert (you always
+                    grab the source shapes), so you can keep tweaking the artwork and the colouring keeps up.
+                </p>
+                <pre class="code-block"><code>{`// outline art → live paint group → flood regions
+const a = Yappy.createCircle(120, 160, 140, 140, { backgroundColor: 'transparent', strokeColor: '#111' });
+const b = Yappy.createCircle(210, 160, 140, 140, { backgroundColor: 'transparent', strokeColor: '#111' });
+Yappy.makeLivePaint([a, b]);
+Yappy.livePaintFill({ x: 215, y: 230 }, '#22c55e');  // the overlap lens
+Yappy.livePaintFill({ x: 160, y: 230 }, '#3b82f6');  // left crescent
+
+// move a source — the fills follow automatically
+Yappy.updateElement(b, { x: 230 });
+
+// bake it back to plain shapes when you're happy
+Yappy.releaseLivePaint(/* groupId */);`}</code></pre>
+                <p class="tip-box">
+                    Live Paint shares the same atomic-region engine as the <strong>Shape Builder</strong> — Shape
+                    Builder <em>merges/deletes</em> regions into new geometry, Live Paint <em>colours</em> them
+                    while keeping the originals editable. Bounded to 8 source shapes per group.
+                </p>
+            </section>
+
             {/* Parity reference */}
             <section class="doc-section">
                 <h2>Where these map in Illustrator</h2>
@@ -189,6 +224,7 @@ Yappy.spraySymbols(sym, [
                     <tbody>
                         <tr><td>Shape Builder (Shift+M)</td><td>Right-click → Shape Builder (face-level)</td></tr>
                         <tr><td>Magic Wand (Y)</td><td>Right-click → Select Similar</td></tr>
+                        <tr><td>Live Paint Bucket (K)</td><td>Right-click → Live Paint Bucket (click regions)</td></tr>
                         <tr><td>Effect → Distort &amp; Transform / Liquify</td><td>Right-click → Distort &amp; Transform</td></tr>
                         <tr><td>Knife</td><td>Cut tool — drag a line</td></tr>
                         <tr><td>Scissors (C)</td><td>Cut tool — click a path</td></tr>
