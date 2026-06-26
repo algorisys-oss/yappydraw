@@ -2739,3 +2739,12 @@ A deep review of the 9 new features (Shape Builder, Magic Wand, Distort, Knife/S
 - **M3/M4/M7/M8/M9** — 8-shape cap surfaces a toast (Shape Builder + Live Paint) instead of silent fallback; Scissors clears `widthProfile`/live-paint tags on pieces; Vertical Type advances columns right→left (CJK/Illustrator); spiral grows from centre with a corrected decay exponent; polar-grid rings are closed (no seam, via `createArc` full-circle → `pathClosed`).
 
 **Tablet/touch**: the canvas context menu is deliberately suppressed for touch (iPad palm-rest), and the Command Palette had no on-screen trigger → every new tool was unreachable on a keyboard-less tablet. Added a **⌘ Command Palette button** to the toolbar (the touch gateway to all tools). Added `pointercancel` abort handlers to the 4 drag overlays (stuck-drag on touch interruption). Added an on-screen **Merge/Delete toggle + Done** to Shape Builder (no Alt key on tablets). All overlays already had `touch-action:none` and pointer-event handlers, and `setSelectedTool` exits tool modes. **Lesson**: any feature gated behind right-click or a keyboard shortcut is invisible on tablet — provide an on-screen/palette entry, and any modifier-key interaction (Alt-drag) needs a touch toggle.
+
+### Vertical Type — proper implementation (2026-06-26)
+Upgraded Vertical Type from a fixed-grid approximation to a real implementation:
+- **`measureVerticalText(el)`** (text-utils) lays out glyphs into columns (one per `\n`), uniform column width = widest glyph + gap, vertical advance = `fontSize*1.15`, columns right→left (CJK/Illustrator). Returns the geometry AND the exact element size.
+- **`setTextVertical(id, on?)`** (store, replaces the api's inline `updateElement`) toggles `verticalText` AND resizes the box: on → measured vertical size; off → re-flow to a horizontal box (`measureMaxLineWidth` + `measureWrappedTextHeight`). So selection bounds + hit-testing (text is bbox-based) match the rendered columns.
+- **Renderer** centres each glyph (`textBaseline:'middle'`, `textAlign:'center'`), right→left columns, honours `verticalAlign` (top/middle/bottom).
+- **Edit-commit** (text-editing-handler) re-flows + resizes a vertical text when its content changes.
+- Glyph runs use `[...str]` (surrogate-safe). Verified with mixed Latin+CJK ("YAPPY" / "縦書き") — correct stacking, ordering, and a snug selection box.
+**Test gotcha (again)**: `getElement()` returns a live store proxy — snapshot primitive width/height before a later toggle, or the earlier read reflects the toggle.
