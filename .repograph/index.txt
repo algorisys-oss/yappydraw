@@ -104,7 +104,7 @@ frontend/src/components/connector-tool-group.tsx | typescript | 136 | Component:
 frontend/src/components/context-menu.css | - | 74 |
 frontend/src/components/context-menu.tsx | typescript | 193 | Component:1 MenuItem:4 ContextMenuProps:18 ContextMenu:27 handleClickOutside:58 handleKeyDown:65 handleItemClick:84 handleMouseEnter:96 handleMouseLeave:105
 frontend/src/components/cut-overlay.css | - | 55 |
-frontend/src/components/cut-overlay.tsx | typescript | 83 | CutOverlay:14 active:20 toWorld:21 onDown:23 onMove:29 onUp:30 onKey:52 lineScreen:61
+frontend/src/components/cut-overlay.tsx | typescript | 85 | CutOverlay:14 active:20 toWorld:21 onDown:23 onMove:29 onUp:30 onKey:54 lineScreen:63
 frontend/src/components/data-metrics-tool-group.tsx | typescript | 195 | Component:1 DataMetricsToolGroup:80 handler:87 getActiveTool:97 handleToolClick:106 as:114 as:120 handleRightClick:128 toggleMenu:134 activeTool:141 isActive:142 getDropdownPosition:144
 frontend/src/components/ds-ops-panel.tsx | typescript | 397 | Component:8 DsOperation:15 DsOpsPanel:19 resetAutoHide:47 handleOperation:79 handleStop:120 handleSpeedChange:125 handleInputKeyDown:131 stopPropagation:153
 frontend/src/components/ds-tool-group.tsx | typescript | 134 | Component:1 DsToolGroup:19 handler:26 getActiveTool:36 handleToolClick:45 as:53 as:59 handleRightClick:67 toggleMenu:73 activeTool:80 isActive:81 getDropdownPosition:83

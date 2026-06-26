@@ -44,6 +44,8 @@ export const CutOverlay = () => {
             }
         }
         setA(null); setB(null);
+        // Illustrator behaviour: the tool stays active after a cut (make several in a row).
+        // Exit by picking another tool, clicking Done, or pressing Esc.
     };
 
     onMount(() => {
