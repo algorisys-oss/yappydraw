@@ -1,5 +1,30 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 8)
+
+### 126. Changing a text's colour via the colour picker didn't reflect (textColor overrode strokeColor)
+
+**Files:** `frontend/src/components/p3-color-picker.tsx`
+
+**Root cause:** interactively-created text gets `textColor: '#000000'` from `defaultElementStyles`,
+and the text renderer uses `textColor || strokeColor`. The colour picker's "stroke" mode only set
+`strokeColor`, so the baked-in `textColor` kept overriding it and the font colour never changed.
+(Flipping the text was a red herring — verified that flipped text recolours fine via the API.)
+
+**Resolution:** in stroke mode the picker now sets `textColor` as well as `strokeColor` for
+text/richtext elements, so the visible font colour actually updates (for new and existing texts).
+
+### 125. (feature) Pathfinder region ops — Divide / Trim / Merge / Crop / Outline
+
+**Files:** `frontend/src/store/app-store.ts`, `frontend/src/api.ts`, `frontend/src/utils/context-menu-builder.ts`
+
+Added the rest of Illustrator's Pathfinder set on top of the existing atomic-face engine
+(`computeShapeFaces`): **Divide** (every overlap region → its own path), **Trim** (drop covered
+parts, one path per shape), **Merge** (trim + fuse same-fill shapes), **Crop** (keep only what's
+inside the frontmost shape, which is discarded), **Outline** (region boundaries → strokes).
+Exposed via right-click → Pathfinder and `Yappy.pathfinderRegion(ids, op)`. The 4 boolean modes
+(Unite/Subtract/Intersect/Exclude) were already supported.
+
 ## 2026-06-26 (pm, 7)
 
 ### 124. Vector Tools → Vertical Type only affected one text in a multi-selection
