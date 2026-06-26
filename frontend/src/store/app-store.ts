@@ -6,7 +6,7 @@ import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-type
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
-import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, type DistortKind } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight } from "../utils/text-utils";
@@ -3684,6 +3684,60 @@ export const commitCurvature = (worldPts: { x: number; y: number }[], closed = f
     setStore('selection', [el.id]);
     bumpDirtyRevision();
     return el.id;
+};
+
+/**
+ * Blob Brush — turn a brushed stroke into a filled shape (union of disks along the path), and
+ * merge it with any overlapping existing shape of the same fill colour (Illustrator's Blob
+ * Brush behaviour). `radius` is the half-thickness in world units.
+ */
+export const commitBlobStroke = (worldPts: { x: number; y: number }[], radius: number): string | null => {
+    if (!worldPts.length) return null;
+    const color = (store.defaultElementStyles.backgroundColor && store.defaultElementStyles.backgroundColor !== 'transparent')
+        ? store.defaultElementStyles.backgroundColor : (store.defaultElementStyles.strokeColor || '#111111');
+    // Resample so consecutive disks overlap (spacing < radius) — densify sparse drags AND
+    // thin out dense ones. Cap the point count so the union stays fast on long strokes.
+    let step = radius * 0.5;
+    let total = 0; for (let i = 1; i < worldPts.length; i++) total += Math.hypot(worldPts[i].x - worldPts[i - 1].x, worldPts[i].y - worldPts[i - 1].y);
+    if (total / step > 400) step = total / 400;
+    const pts: { x: number; y: number }[] = [worldPts[0]];
+    for (let i = 1; i < worldPts.length; i++) {
+        const a = worldPts[i - 1], b = worldPts[i];
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        const n = Math.max(1, Math.ceil(d / step));
+        for (let k = 1; k <= n; k++) pts.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+    }
+    if (pts.length === 1) pts.push({ x: pts[0].x + 0.1, y: pts[0].y });
+    const disks: Poly[] = pts.map(p => [diskRing(p.x, p.y, radius, 14)]);
+    const blob = unionPolys(disks);
+    if (!blob.length) return null;
+
+    const style: Partial<DrawingElement> = { backgroundColor: color, fillStyle: 'solid', strokeColor: color, strokeWidth: 0, renderStyle: store.defaultElementStyles.renderStyle };
+    const created: DrawingElement[] = [];
+    for (const poly of blob) { const p = buildPathFromPoly(poly, style); if (p) created.push(p); }
+    if (!created.length) return null;
+
+    // Find existing same-colour paths the blob overlaps, to merge into one (bbox prefilter).
+    const bbox = { x0: Math.min(...created.map(e => e.x)), y0: Math.min(...created.map(e => e.y)), x1: Math.max(...created.map(e => e.x + e.width)), y1: Math.max(...created.map(e => e.y + e.height)) };
+    const overlap = store.elements.filter(e => e.type === 'path' && (e.backgroundColor || '') === color && !e.livePaintFillFor &&
+        e.x < bbox.x1 && e.x + e.width > bbox.x0 && e.y < bbox.y1 && e.y + e.height > bbox.y0);
+
+    pushToHistory();
+    setStore('elements', list => [...list, ...created]);
+    if (overlap.length) {
+        const ids = [...overlap.map(e => e.id), ...created.map(e => e.id)];
+        const merged = runBooleanOp(store.elements.filter(e => ids.includes(e.id)), 'union');
+        if (merged.length) {
+            const mergedEls = merged.map(poly => buildPathFromPoly(poly, style)).filter(Boolean) as DrawingElement[];
+            setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), ...mergedEls]);
+            setStore('selection', mergedEls.map(e => e.id));
+            bumpDirtyRevision();
+            return mergedEls[0]?.id ?? null;
+        }
+    }
+    setStore('selection', created.map(e => e.id));
+    bumpDirtyRevision();
+    return created[0].id;
 };
 
 /**
