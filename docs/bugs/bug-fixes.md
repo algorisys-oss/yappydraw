@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 12)
+
+### 130. Dark mode mangled saturated colours (yellow → brown)
+
+**Files:** `frontend/src/shapes/base/render-pipeline.ts`, `frontend/src/utils/canvas-renderer.ts`,
+`frontend/src/components/canvas.tsx`, `frontend/src/components/text-editing-overlay.tsx`,
+`frontend/src/components/rich-text-editing-overlay.tsx`. Design doc: `docs/design/dark-mode.md`.
+
+**Root cause:** dark mode was a global CSS `invert(93%) hue-rotate(180deg)` filter on the
+`<canvas>`. That flips black↔white but is lossy for saturated colours — a bright yellow `#fcc419`
+came out **brown** (invert flips lightness for *every* pixel; hue-rotate only approximately restores
+hue). The stored colour was fine; only the dark-mode display was wrong (which is why buffer pixel
+reads were identical — the filter is display-only).
+
+**Resolution:** replaced the global filter with a **per-colour, render-time** mapping
+(`RenderPipeline.adjustColor`): invert **lightness weighted by greyness** (`newL = L + (1-2L)(1-S)`)
+so greys/black/white swap but saturated hues stay true. Routed the canvas background, grid, textures,
+and text-editing overlays through it; removed the canvas filter; fixed `isDarkMode` to use the
+*resolved* theme. Verified: yellow stays yellow, black→white, blue stays blue, canvas→dark. Bonus:
+embedded images now render true-colour in dark mode (the filter used to invert them). See the design
+doc for how to tune it.
+
 ## 2026-06-26 (pm, 11)
 
 ### 129. Property-panel Background swatch showed the wrong colour (didn't reset fillStyle)
