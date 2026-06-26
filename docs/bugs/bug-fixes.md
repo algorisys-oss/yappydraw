@@ -1,5 +1,51 @@
 # Bug Fixes Log
 
+## 2026-06-26
+
+### 111. Polygon ops (Pathfinder / Shape Builder / Knife / Distort / Live Paint) ignored element rotation
+
+**Files modified:** `frontend/src/utils/path-boolean.ts`
+
+**Observation:** Rotate a shape, then run any boolean/region op — it operated on the *un-rotated* outline, so cuts/merges/fills landed in the wrong place and didn't match what the user saw.
+
+**Root cause:** `getShapeGeometry` returns center-local, unrotated geometry; `geometryToRings` only translated by the centre and never applied `el.angle`. A long-standing Pathfinder bug, inherited by every new region feature.
+
+**Resolution:** `geometryToRings`/`elementToMultiPolygon` now rotate each ring point about the element centre by `el.angle` (radians — fed straight to `ctx.rotate`). Verified by an intersect of two identical bars, one rotated 90° → correct central square (`tests/review-fixes.spec.ts`). See [learnings.md](../learnings.md).
+
+### 110. Live Paint left orphan region-fills when its source group was dissolved
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** Delete a Live Paint group's source shapes down to <2 — the locked region fills stayed in the document forever, un-selectable and un-deletable.
+
+**Root cause:** `regenerateAllLivePaint` only collected group ids from surviving members and `continue`d when `members.length < 2`, never cleaning the fills (and a fully-deleted group wasn't detected at all).
+
+**Resolution:** Collect group ids from both members and fills; when a group falls below 2 members, strip its `livePaintFillFor` fills and drop its signature.
+
+### 109. Live Paint group ids collided after reload (data corruption)
+
+**Files modified:** `frontend/src/utils/id-generator.ts`
+
+**Root cause:** `generateId('lpg')` only scans `.id` fields, but a group id lives on the `livePaintGroupId` *tag* — so after reload it always returned the same id, cross-wiring two groups' members and fills.
+
+**Resolution:** `generateId` now also scans `livePaintGroupId` tags on elements.
+
+### 108. Replace-style ops promoted results to the top of the z-stack
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Observation:** Pathfinder / Knife / Distort / Shape Builder / Scissors results jumped in front of everything; Illustrator keeps the original stacking position.
+
+**Resolution:** Added `replaceElementsPreservingOrder` (splices results at the first consumed element's z-index) and routed all five ops through it.
+
+### 107. Width tool pushed a phantom undo step on closed/invalid paths
+
+**Files modified:** `frontend/src/store/app-store.ts`
+
+**Root cause:** `setWidthPoint` called `pushToHistory()` / converted the shape to a path *before* validating closedness, then bailed — leaving a no-op undo step (and a half-applied conversion).
+
+**Resolution:** Validate convertibility + open-ness first; only `pushToHistory` once a real mutation is guaranteed. Also fixed in the same pass: Scissors pieces now clear stale `widthProfile`/live-paint tags; the 8-shape face cap surfaces a toast; Vertical Type columns advance right→left; spiral grows from the centre; polar-grid rings are closed. See [learnings.md](../learnings.md).
+
 ## 2026-06-25
 
 ### 106. Resizing a rotated element scaled along world axes and drifted the rotation centre
