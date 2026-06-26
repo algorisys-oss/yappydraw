@@ -1,5 +1,19 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 11)
+
+### 129. Property-panel Background swatch showed the wrong colour (didn't reset fillStyle)
+
+**Files:** `frontend/src/components/property-panel.tsx`
+
+**Root cause:** the panel's colour apply set only `backgroundColor`. If the element's `fillStyle`
+was non-solid (e.g. a `linear` gradient, which renders from `gradientStart`/`gradientEnd` and
+ignores `backgroundColor`), picking a solid swatch appeared to do nothing or show an odd colour.
+The popup colour picker already set `fillStyle: 'solid'` alongside the colour; the panel didn't.
+
+**Resolution:** when a (non-transparent) `backgroundColor` is applied from the panel, also set
+`fillStyle: 'solid'` (single and multi-selection) — so a solid swatch yields a solid fill.
+
 ## 2026-06-26 (pm, 10)
 
 ### 128. Node-editing a ROTATED path edited the wrong anchor (handles ignored rotation)
