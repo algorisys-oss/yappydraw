@@ -2748,3 +2748,15 @@ Upgraded Vertical Type from a fixed-grid approximation to a real implementation:
 - **Edit-commit** (text-editing-handler) re-flows + resizes a vertical text when its content changes.
 - Glyph runs use `[...str]` (surrogate-safe). Verified with mixed Latin+CJK ("YAPPY" / "縦書き") — correct stacking, ordering, and a snug selection box.
 **Test gotcha (again)**: `getElement()` returns a live store proxy — snapshot primitive width/height before a later toggle, or the earlier read reflects the toggle.
+
+### Full Illustrator-class tool coverage — 12 tools in one batch (2026-06-26)
+Implemented the remaining deferred toolset to Illustrator quality, each as a transient-flag + full-screen overlay (the proven pattern) with API + Command Palette + e2e:
+- **Curvature** (`utils/curve-fit.ts` Catmull-Rom→Bézier), **Reshape** (cosine-falloff anchor drag, endpoints pinned, `normalizePathElement` re-fits bbox on release).
+- **Blob Brush** / **Path Eraser** — both build a disk-swath along the drag (`diskRing`+`unionPolys`, densified so disks overlap); Blob unions same-colour overlaps, Path Eraser `subtractPolys` (boolean difference) carves shapes.
+- **Puppet Warp** — pins drive the existing `el.warp` grid via **Shepard (inverse-distance²) interpolation** over the rest grid, so the normal warp render path draws it; pins hide the raw grid handles (gate `el.puppetPins`).
+- **Perspective Grid** — non-blocking 2-point grid overlay (`pointer-events:none` except handles), `projectToPlane` maps a bbox to a foreshortened 4-corner envelope toward the VPs.
+- **Lens Flare** (api generator), **Touch Type** (`charTransforms[]` per-glyph, renderer draws each glyph transformed), **Slice** (`exportRegion` generalised from `exportArtboard`), **Graph tools** (barChart now reads `barValues`; `setChartData`), **Symbolism brush** (Sizer/Spinner/Shifter/Screener/Stainer/Styler over instances with falloff), **Live Paint Selection** (`livePaintFaceAt` hover-highlight + Alt-click clear).
+
+**Recolor live fix**: native `<input type=color>` only fires `change` on commit — use `onInput` for live, freeze the swatch list with `<Index>` during a drag, map current→new each tick (`recolorSelectionColor(record=false)`), snapshot history once.
+
+**Toolbar/menu persistence + z-order**: localStorage UI prefs must be re-applied AFTER `loadDocument` sets `globalSettings` (else a doc restore reverts them); persist the dragged toolbar `position` to localStorage; and a z-index on a dropdown is **trapped in its ancestor's stacking context** — to put the menu above the floating toolbar (z 10002) you must raise the menu's fixed *wrapper* (z 10060), not just the dropdown.

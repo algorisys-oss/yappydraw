@@ -56,6 +56,22 @@ Implemented now, each with render-style parity, API surface, and an e2e test:
 - **Width tool** ✅ — variable-width strokes on open paths via a `widthProfile` ({t, width}),
   rendered as a filled ribbon (`utils/variable-width.ts`); drag across a path to swell it.
 
+## Build-out (third batch — full Illustrator-class coverage)
+
+All high-value + niche deferrals are now implemented (each tested, in the Command Palette):
+- **Curvature** — smooth path through clicked points (Catmull-Rom→Bézier).
+- **Reshape** — bend a path at a point, endpoints pinned (cosine falloff).
+- **Blob Brush** — paint filled shapes; same-colour overlaps merge (union of disks).
+- **Path Eraser** — destructively carve a swath out of shapes (boolean difference).
+- **Puppet Warp** — pins drive the mesh-warp grid via Shepard/RBF interpolation.
+- **Perspective Grid** — 2-point grid + project shapes onto a plane (4-corner warp).
+- **Lens Flare** — generated glow + rays + halo rings + ghosts.
+- **Touch Type** — per-glyph {dx,dy,scale,rot} on single-line text.
+- **Slice** — drag a region → PNG export (`exportRegion`).
+- **Graph tools** — data-driven bar/pie charts + Edit Chart Data.
+- **Symbolism brush** — Sizer/Spinner/Shifter/Screener/Stainer/Styler over instances.
+- **Live Paint Selection** — hover-highlight + Alt-click to clear faces.
+
 ## Deferred (with rationale)
 - **Perspective Grid / Selection** — full 1/2/3-point perspective drawing surface; large,
   niche. 3D-block shapes already cover the common case.

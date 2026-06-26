@@ -1,5 +1,23 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm)
+
+### 114. Recolor Artwork applied only on click-away, not live
+
+**Files:** `frontend/src/components/recolor-panel.tsx`, `frontend/src/store/app-store.ts`
+
+**Root cause:** the swatch `<input type="color">` used `onChange` (fires on commit) and `recolorSelectionColor` pushed history + re-derived the swatch list each tick, so live drags either didn't apply or jumped.
+
+**Resolution:** `onInput` for live updates; the swatch list is frozen during a drag (`<Index>`), each tick remaps the swatch's *current* colour → the new one (`recolorSelectionColor(..., record=false)`), and history is snapshotted once on press.
+
+### 113. Toolbar orientation + dragged position not persisted; menu hidden behind toolbar
+
+**Files:** `frontend/src/store/app-store.ts`, `frontend/src/components/toolbar.tsx`, `frontend/src/components/menu.tsx`, `frontend/src/components/menu.css`
+
+**Root cause:** `loadDocument` set `globalSettings` from the saved doc, clobbering the localStorage-backed `toolbarVertical`; the dragged toolbar `position` signal was never persisted; and the menu wrapper (z 10001) sat below the floating toolbar (z 10002), trapping the dropdown's z-index in a lower stacking context.
+
+**Resolution:** loadDocument now re-applies the localStorage UI prefs after the doc's globalSettings; the toolbar position is saved to `localStorage.toolbarPos` and restored on mount; the menu wrapper + container were raised to z 10060 (above the toolbar). See [learnings.md](../learnings.md).
+
 ## 2026-06-26
 
 ### 111. Polygon ops (Pathfinder / Shape Builder / Knife / Distort / Live Paint) ignored element rotation
