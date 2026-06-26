@@ -40,3 +40,6 @@ renderers/raylib/rust/target/
 
 # WASM build artifacts
 frontend/src/wasm/build/
+
+# Local demo render artifacts (videos/PNG) — regenerate via tests/algorisys-poster.spec.ts
+media/
