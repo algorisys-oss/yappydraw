@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.27.144",
+  "version": "0.27.145",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",

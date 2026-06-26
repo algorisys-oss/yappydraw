@@ -4219,6 +4219,31 @@ export const releaseLivePaint = (groupId: string) => {
     showToast('Live Paint released', 'success');
 };
 
+/** Live Paint Selection — resolve the face under a world point: its group, key, region, and
+ *  the fill element painting it (null if unpainted). For selecting/recolouring/deleting faces. */
+export const livePaintFaceAt = (point: { x: number; y: number }): { groupId: string; faceKey: string; region: Poly[]; fillId: string | null } | null => {
+    for (const g of new Set(store.elements.filter(e => e.livePaintGroupId && !e.livePaintFillFor).map(e => e.livePaintGroupId!))) {
+        const members = _livePaintMembers(g);
+        const face = computeShapeFaces(members).find(f => pointInMultiPoly(f.region as any, point.x, point.y));
+        if (face) {
+            const fill = store.elements.find(e => e.livePaintFillFor === g && e.livePaintFaceKey === face.key);
+            return { groupId: g, faceKey: face.key, region: face.region as Poly[], fillId: fill?.id ?? null };
+        }
+    }
+    return null;
+};
+
+/** Delete the fill of the Live Paint face under a point (back to the bare outline there). */
+export const deleteLivePaintFaceAt = (point: { x: number; y: number }): boolean => {
+    const r = livePaintFaceAt(point);
+    if (!r || !r.fillId) return false;
+    pushToHistory();
+    setStore('elements', list => list.filter(e => e.id !== r.fillId));
+    bumpDirtyRevision();
+    showToast('Live Paint: face cleared', 'success');
+    return true;
+};
+
 /** Turn on the Symbol Sprayer for `symbolId` (defaults to the first symbol). Pass nothing to toggle off. */
 export const toggleSymbolSprayer = (symbolId?: string) => {
     if (symbolId === undefined) { setStore('sprayerActive', false); setStore('sprayerSymbolId', null); return; }
