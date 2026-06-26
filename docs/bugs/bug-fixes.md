@@ -1,5 +1,22 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 10)
+
+### 128. Node-editing a ROTATED path edited the wrong anchor (handles ignored rotation)
+
+**Files:** `frontend/src/utils/tool-handlers/selection-handler.ts`, `frontend/src/utils/handle-detection.ts`, `frontend/src/utils/selection-renderer.ts`
+
+**Root cause:** path anchors are stored in the element's un-rotated local frame, but the anchor
+**overlay drawing, hit-testing, and drag** all used the raw world pointer / `el.x + a.x` without
+applying `el.angle`. So after rotating a path (e.g. a Pathfinder Unite result), the node handles
+sat in the un-rotated positions — grabbing the bottom of the shape edited the top.
+
+**Resolution:** all three are now rotation-aware. `handlePathNodeDrag` un-rotates the pointer
+into the element's local frame before writing the anchor; `getHandleAtPosition` un-rotates the
+pointer before testing anchor/handle positions; and `renderPathAnchors` draws the overlay inside
+the element's rotated frame. Verified: on a 45°-rotated square path, dragging the visible anchor
+moves exactly that anchor (others unchanged, element doesn't move).
+
 ## 2026-06-26 (pm, 9)
 
 ### 127. Multi-selection / group couldn't be rotated (e.g. a Pathfinder result that split into pieces)
