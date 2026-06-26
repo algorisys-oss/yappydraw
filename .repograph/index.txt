@@ -74,9 +74,9 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2538 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2530
+frontend/src/api.ts | typescript | 2542 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2534
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1336 | Component:1 App:78 moves:93 onPenMove:94 hidePen:98 handleKeyDown:123 handleFullscreenChange:702 handleBeforeUnload:708 handlePaste:712 handleGlobalDragEnter:814 handleGlobalDragOver:829 showDropFallbackPrompt:848 cleanup:878 outsideClick:906 isImageFile:918 first:919 must:932 extractDropData:934 processExtractedDrop:989 handleGlobalDrop:1085 handleDocumentDrop:1131
+frontend/src/app.tsx | typescript | 1338 | Component:1 App:79 moves:94 onPenMove:95 hidePen:99 handleKeyDown:124 handleFullscreenChange:703 handleBeforeUnload:709 handlePaste:713 handleGlobalDragEnter:815 handleGlobalDragOver:830 showDropFallbackPrompt:849 cleanup:879 outsideClick:907 isImageFile:919 first:920 must:933 extractDropData:935 processExtractedDrop:990 handleGlobalDrop:1086 handleDocumentDrop:1132
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
@@ -148,6 +148,8 @@ frontend/src/components/path-eraser-overlay.css | - | 24 |
 frontend/src/components/path-eraser-overlay.tsx | typescript | 62 | PathEraserOverlay:11 active:17 toWorld:18 onDown:20 onMove:25 onUp:26 onKey:32 scale:42 strokeScreen:43 cur:44
 frontend/src/components/pen-tool-group.css | - | 104 |
 frontend/src/components/pen-tool-group.tsx | typescript | 134 | Component:1 PenType:8 PenToolGroup:35 handler:42 getCurrentPenTool:52 isPenToolActive:56 handleSelectPen:60 handleRightClick:66 toggleMenu:73 getDropdownPosition:80
+frontend/src/components/perspective-grid-overlay.css | - | 31 |
+frontend/src/components/perspective-grid-overlay.tsx | typescript | 84 | PerspectiveGridOverlay:12 active:14 g:15 toWorld:16 w2s:17 grab:19 onMove:20 onUp:27 onKey:32 lines:38 hasSel:58
 frontend/src/components/player-app.css | - | 28 |
 frontend/src/components/player-app.tsx | typescript | 112 | Window:15 PlayerApp:20
 frontend/src/components/presentation-controls.tsx | typescript | 226 | Component:1 PresentationControls:6 resetHideTimeout:10 handleNext:37 handlePrev:42
@@ -358,7 +360,7 @@ frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 Folder
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 5647 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:415 AlignmentType:3393 DistributionType:3393 SelBBox:4389 LastTransform:4639 buildPathFromPoly:5247 WorldSub:5330 rdpAnchors:5333 normalizeWorldSubs:5361 makePathFromWorldSubs:5376 elementToWorldSubs:5397 startInkCleanupIfNeeded:5586
+frontend/src/store/app-store.ts | typescript | 5706 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:418 AlignmentType:3396 DistributionType:3396 SelBBox:4448 LastTransform:4698 buildPathFromPoly:5306 WorldSub:5389 rdpAnchors:5392 normalizeWorldSubs:5420 makePathFromWorldSubs:5435 elementToWorldSubs:5456 startInkCleanupIfNeeded:5645
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -584,6 +586,7 @@ tests/mesh-smooth.spec.ts | typescript | 40 | S:9 sample:22
 tests/panel-drag.spec.ts | typescript | 35 |
 tests/path-eraser.spec.ts | typescript | 18 |
 tests/pen-features.spec.ts | typescript | 146 |
+tests/perspective-grid.spec.ts | typescript | 24 |
 tests/productivity-features.spec.ts | typescript | 116 |
 tests/puppet-warp.spec.ts | typescript | 29 |
 tests/quick-toolbar-fontsize.spec.ts | typescript | 35 |

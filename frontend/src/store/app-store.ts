@@ -123,6 +123,8 @@ interface AppState {
     puppetWarpActive: boolean;
     /** Perspective Grid overlay visibility + settings (transient UI). */
     perspectiveGridActive: boolean;
+    /** 2-point perspective grid geometry in WORLD coords (horizon + two vanishing points). */
+    perspectiveGrid: { horizonY: number; leftVPx: number; rightVPx: number } | null;
     /** Undo-history panel visibility (transient, not persisted). */
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
@@ -335,6 +337,7 @@ const initialState: AppState = {
     pathEraserActive: false,
     puppetWarpActive: false,
     perspectiveGridActive: false,
+    perspectiveGrid: null,
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -3627,7 +3630,63 @@ export const toggleReshapeTool = (active?: boolean) => setStore('reshapeToolActi
 export const toggleBlobBrush = (active?: boolean) => setStore('blobBrushActive', v => active ?? !v);
 export const togglePathEraser = (active?: boolean) => setStore('pathEraserActive', v => active ?? !v);
 export const togglePuppetWarp = (active?: boolean) => setStore('puppetWarpActive', v => active ?? !v);
-export const togglePerspectiveGrid = (active?: boolean) => setStore('perspectiveGridActive', v => active ?? !v);
+export const togglePerspectiveGrid = (active?: boolean) => {
+    const next = active ?? !store.perspectiveGridActive;
+    setStore('perspectiveGridActive', next);
+    // Seed a sensible 2-point grid centred on the current viewport the first time it's shown.
+    if (next && !store.perspectiveGrid) {
+        const vs = store.viewState;
+        const cx = (window.innerWidth / 2 - (vs.panX || 0)) / (vs.scale || 1);
+        const cy = (window.innerHeight / 2 - (vs.panY || 0)) / (vs.scale || 1);
+        const span = 600 / (vs.scale || 1);
+        setStore('perspectiveGrid', { horizonY: cy - span * 0.15, leftVPx: cx - span, rightVPx: cx + span });
+    }
+};
+export const setPerspectiveGrid = (g: Partial<{ horizonY: number; leftVPx: number; rightVPx: number }>) =>
+    setStore('perspectiveGrid', (cur) => ({ ...(cur || { horizonY: 0, leftVPx: -600, rightVPx: 600 }), ...g }));
+
+/**
+ * Project the selected shapes onto a perspective plane of the 2-point grid by warping each
+ * shape's bounding box into a foreshortened quad converging toward the grid's vanishing
+ * point(s) — a 4-corner envelope so the existing warp render path draws the perspective.
+ * plane: 'left' | 'right' wall, or 'floor' (both VPs).
+ */
+export const projectToPlane = (ids: string[], plane: 'left' | 'right' | 'floor'): string[] => {
+    const g = store.perspectiveGrid;
+    if (!g) { showToast('Turn on the Perspective Grid first', 'info'); return []; }
+    const els = store.elements.filter(e => ids.includes(e.id));
+    if (!els.length) return [];
+    const out: string[] = [];
+    pushToHistory();
+    for (const el of els) {
+        const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+        // bbox corners in centred-local coords
+        const hw = el.width / 2, hh = el.height / 2;
+        const corners = [{ x: -hw, y: -hh }, { x: hw, y: -hh }, { x: hw, y: hh }, { x: -hw, y: hh }]; // TL,TR,BR,BL
+        // Foreshorten a world point toward a vanishing point by factor f (0=no move, 1=at VP).
+        const toward = (px: number, py: number, vpx: number, f: number) => ({ x: px + (vpx - px) * f, y: py + (g.horizonY - py) * f });
+        const warped = corners.map((c) => {
+            const wx = cx + c.x, wy = cy + c.y;
+            let p = { x: wx, y: wy };
+            // depth across the shape: the right/upper side recedes more (simple linear factor)
+            const depthX = (c.x + hw) / (2 * hw); // 0..1 left→right
+            const depthY = (c.y + hh) / (2 * hh); // 0..1 top→bottom
+            if (plane === 'right') p = toward(wx, wy, g.rightVPx, 0.18 * depthX);
+            else if (plane === 'left') p = toward(wx, wy, g.leftVPx, 0.18 * (1 - depthX));
+            else { // floor: converge both ways with depth toward the horizon (top recedes)
+                const f = 0.16 * (1 - depthY);
+                const m = toward(wx, wy, g.rightVPx, f);
+                p = toward(m.x, m.y, g.leftVPx, f);
+            }
+            return { x: p.x - cx, y: p.y - cy }; // back to centred-local for warp corners
+        });
+        setStore('elements', e => e.id === el.id, { warp: { corners: warped } } as any);
+        out.push(el.id);
+    }
+    bumpDirtyRevision();
+    showToast(`Projected to ${plane} plane`, 'success');
+    return out;
+};
 
 // ── Puppet Warp ──────────────────────────────────────────────────────────────
 // Pins (centred-local) drive the existing warp grid: each grid control point is displaced by
