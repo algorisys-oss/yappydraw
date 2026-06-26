@@ -20,7 +20,7 @@ import {
     updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex,
-    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint,
+    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, toggleWidthTool, setWidthPoint, clearWidthProfile,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition,
@@ -1858,6 +1858,12 @@ export const YappyAPI = {
     livePaintFill(point: { x: number; y: number }, color?: string) { return livePaintFillAt(point, color); },
     /** Release a Live Paint group — region fills become plain shapes. */
     releaseLivePaint(groupId: string) { releaseLivePaint(groupId); },
+    /** Toggle the Width tool (drag across a path to vary its stroke width). */
+    toggleWidthTool(active?: boolean) { toggleWidthTool(active); },
+    /** Width tool — set a stroke-width point at parameter t (0..1) along an open path. */
+    setWidthPoint(id: string, t: number, width: number) { return setWidthPoint(id, t, width); },
+    /** Reset a path's variable width back to a uniform stroke. */
+    clearWidthProfile(ids?: string[]) { clearWidthProfile(ids ?? [...store.selection]); },
     /** Vertical Type — toggle stacked (top→bottom) text orientation on a text element. */
     setTextVertical(id: string, on?: boolean) {
         const el = this.getElement(id); if (!el) return;

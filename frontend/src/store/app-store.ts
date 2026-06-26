@@ -107,6 +107,8 @@ interface AppState {
     sprayerSymbolId: string | null;
     /** Live Paint Bucket mode: click an enclosed region to fill it (transient). */
     livePaintActive: boolean;
+    /** Width tool mode: drag on a path to vary its stroke width (transient). */
+    widthToolActive: boolean;
     /** Undo-history panel visibility (transient, not persisted). */
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
@@ -312,6 +314,7 @@ const initialState: AppState = {
     sprayerActive: false,
     sprayerSymbolId: null,
     livePaintActive: false,
+    widthToolActive: false,
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -3582,6 +3585,38 @@ export const toggleCutTool = (active?: boolean) => setStore('cutToolActive', v =
 // engine effect whenever geometry changes) — so dragging a source updates the fills.
 
 export const toggleLivePaint = (active?: boolean) => setStore('livePaintActive', v => active ?? !v);
+
+export const toggleWidthTool = (active?: boolean) => setStore('widthToolActive', v => active ?? !v);
+
+/**
+ * Width tool — set a stroke-width point at parameter `t` (0..1) along an open path. Width
+ * points within 0.04 of an existing one are merged (so a drag refines in place). A non-path
+ * shape is converted to a path first. Width 0 removes nearby points (eraser-ish).
+ */
+export const setWidthPoint = (id: string, t: number, width: number): boolean => {
+    let target = store.elements.find(e => e.id === id);
+    if (!target) return false;
+    if (target.type !== 'path') { const r = shapeToPath(target); if (!r) { showToast('Width tool: needs a path', 'info'); return false; }
+        pushToHistory();
+        setStore('elements', e => e.id === id, { type: 'path', pathAnchors: r.anchors, pathClosed: r.closed, points: undefined, controlPoints: undefined } as any);
+        target = store.elements.find(e => e.id === id)!;
+    } else pushToHistory();
+    if (target.pathClosed) { showToast('Width tool: open paths only', 'info'); return false; }
+    const profile = [...((target.widthProfile as { t: number; width: number }[]) || [])].filter(p => Math.abs(p.t - t) > 0.04);
+    if (width > 0.5) profile.push({ t: Math.max(0, Math.min(1, t)), width });
+    profile.sort((a, b) => a.t - b.t);
+    setStore('elements', e => e.id === id, { widthProfile: profile.length ? profile : undefined } as any);
+    bumpDirtyRevision();
+    return true;
+};
+
+/** Reset variable width — drop the width profile, back to a uniform stroke. */
+export const clearWidthProfile = (ids: string[]) => {
+    pushToHistory();
+    setStore('elements', e => ids.includes(e.id), { widthProfile: undefined } as any);
+    bumpDirtyRevision();
+    showToast('Width reset', 'success');
+};
 
 /** Per-group signature of member geometry, so the live engine only recomputes on real changes. */
 const _livePaintSig = new Map<string, string>();

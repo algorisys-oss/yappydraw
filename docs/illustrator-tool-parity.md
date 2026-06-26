@@ -48,15 +48,17 @@ Implemented now, each with render-style parity, API surface, and an e2e test:
 - **Vertical Type** — vertical text orientation.
 - **Symbol Sprayer** — spray symbol instances along a drag.
 
-## Deferred (with rationale)
+## Build-out (second batch)
 
-- **Live Paint Bucket / Selection** — needs an interactive planar-arrangement fill model;
-  the face engine added for Shape Builder (`computeShapeFaces`) is the substrate for a
-  future implementation.
+- **Live Paint Bucket** ✅ — make a Live Paint group from ≥2 overlapping outlines, click any
+  atomic region to flood it; fills are locked paths beneath the outlines kept live by a
+  guarded engine effect (drag a source → fills follow). Built on `computeShapeFaces`.
+- **Width tool** ✅ — variable-width strokes on open paths via a `widthProfile` ({t, width}),
+  rendered as a filled ribbon (`utils/variable-width.ts`); drag across a path to swell it.
+
+## Deferred (with rationale)
 - **Perspective Grid / Selection** — full 1/2/3-point perspective drawing surface; large,
   niche. 3D-block shapes already cover the common case.
-- **Width tool (variable-width stroke)** — requires per-anchor width profiles + a
-  variable-width stroker; deferred as a focused follow-up.
 - **Puppet Warp** — pin-based mesh deform; Envelope/Mesh Warp already covers free distort.
 - **Curvature / Touch Type / Flare / Shaper / Path Eraser** — niche; Pen + node tools +
   Smooth/Simplify cover the underlying needs.

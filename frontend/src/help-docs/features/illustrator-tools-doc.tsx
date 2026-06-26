@@ -214,6 +214,35 @@ Yappy.releaseLivePaint(/* groupId */);`}</code></pre>
                 </p>
             </section>
 
+            {/* Width tool */}
+            <section class="doc-section">
+                <h2>🖊 Width Tool — variable-width strokes</h2>
+                <p>
+                    Select an open path, then right-click → <strong>Width Tool</strong>. Press on the path and
+                    <strong> drag away from it</strong> — the drag distance becomes the stroke width at that
+                    point, so the line swells and tapers like a calligraphic nib or a brush stroke. Add as many
+                    width points as you like; the thickness interpolates smoothly between them. Press
+                    <span class="kbd">Esc</span> to exit, and right-click → <strong>Reset Width</strong> to go
+                    back to a uniform stroke.
+                </p>
+                <pre class="code-block"><code>{`// a calligraphic stroke: thin → thick → thin
+const s = Yappy.createPath([
+  { x: 80, y: 240, kind: 'smooth' },
+  { x: 240, y: 120, kind: 'smooth' },
+  { x: 400, y: 240, kind: 'smooth' },
+], { strokeColor: '#0f172a', strokeWidth: 3 });
+Yappy.setWidthPoint(s, 0.0, 2);    // t (0..1 along the path), width
+Yappy.setWidthPoint(s, 0.5, 44);
+Yappy.setWidthPoint(s, 1.0, 2);
+
+Yappy.clearWidthProfile([s]);      // back to a uniform stroke`}</code></pre>
+                <p class="tip-box">
+                    The variable stroke renders as a filled ribbon, so it exports as true vector and prints
+                    crisply. Width applies to <strong>open paths</strong> (the calligraphy use-case); closed
+                    shapes keep their uniform stroke.
+                </p>
+            </section>
+
             {/* Parity reference */}
             <section class="doc-section">
                 <h2>Where these map in Illustrator</h2>
@@ -231,6 +260,7 @@ Yappy.releaseLivePaint(/* groupId */);`}</code></pre>
                         <tr><td>Spiral / Arc / Rectangular &amp; Polar Grid</td><td>Right-click empty canvas → Insert</td></tr>
                         <tr><td>Vertical Type</td><td>Right-click text → Vertical Type</td></tr>
                         <tr><td>Symbol Sprayer (Shift+S)</td><td>Symbols panel → spray-can</td></tr>
+                        <tr><td>Width Tool (Shift+W)</td><td>Right-click path → Width Tool</td></tr>
                     </tbody>
                 </table>
             </section>
