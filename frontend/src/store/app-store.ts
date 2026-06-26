@@ -125,6 +125,8 @@ interface AppState {
     puppetWarpActive: boolean;
     /** Perspective Grid overlay visibility + settings (transient UI). */
     perspectiveGridActive: boolean;
+    /** Slice tool mode: drag a rectangle to export that region as PNG (transient). */
+    sliceToolActive: boolean;
     /** 2-point perspective grid geometry in WORLD coords (horizon + two vanishing points). */
     perspectiveGrid: { horizonY: number; leftVPx: number; rightVPx: number } | null;
     /** Undo-history panel visibility (transient, not persisted). */
@@ -341,6 +343,7 @@ const initialState: AppState = {
     puppetWarpActive: false,
     perspectiveGridActive: false,
     perspectiveGrid: null,
+    sliceToolActive: false,
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -1074,6 +1077,7 @@ export const setSelectedTool = (tool: ToolType) => {
     if (store.widthToolActive) setStore('widthToolActive', false);
     if (store.curveToolActive) setStore('curveToolActive', false);
     if (store.touchTypeActive) setStore('touchTypeActive', false);
+    if (store.sliceToolActive) setStore('sliceToolActive', false);
     if (store.reshapeToolActive) setStore('reshapeToolActive', false);
     if (store.blobBrushActive) setStore('blobBrushActive', false);
     if (store.pathEraserActive) setStore('pathEraserActive', false);
@@ -3631,6 +3635,7 @@ export const toggleLivePaint = (active?: boolean) => setStore('livePaintActive',
 export const toggleWidthTool = (active?: boolean) => setStore('widthToolActive', v => active ?? !v);
 export const toggleCurveTool = (active?: boolean) => setStore('curveToolActive', v => active ?? !v);
 export const toggleTouchType = (active?: boolean) => setStore('touchTypeActive', v => active ?? !v);
+export const toggleSliceTool = (active?: boolean) => setStore('sliceToolActive', v => active ?? !v);
 
 /** Touch Type — set/merge a per-character transform on a text element (initialising the array). */
 export const setCharTransform = (id: string, idx: number, patch: Partial<{ dx: number; dy: number; scale: number; rot: number }>, record = false) => {
