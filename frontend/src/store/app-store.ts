@@ -111,6 +111,8 @@ interface AppState {
     livePaintActive: boolean;
     /** Width tool mode: drag on a path to vary its stroke width (transient). */
     widthToolActive: boolean;
+    /** Touch Type mode: select & transform individual glyphs of a text element (transient). */
+    touchTypeActive: boolean;
     /** Curvature tool mode: click points to draw a smooth curve through them (transient). */
     curveToolActive: boolean;
     /** Reshape tool mode: drag a path/segment to bend it while pinning endpoints (transient). */
@@ -331,6 +333,7 @@ const initialState: AppState = {
     sprayerSymbolId: null,
     livePaintActive: false,
     widthToolActive: false,
+    touchTypeActive: false,
     curveToolActive: false,
     reshapeToolActive: false,
     blobBrushActive: false,
@@ -1070,6 +1073,7 @@ export const setSelectedTool = (tool: ToolType) => {
     if (store.livePaintActive) setStore('livePaintActive', false);
     if (store.widthToolActive) setStore('widthToolActive', false);
     if (store.curveToolActive) setStore('curveToolActive', false);
+    if (store.touchTypeActive) setStore('touchTypeActive', false);
     if (store.reshapeToolActive) setStore('reshapeToolActive', false);
     if (store.blobBrushActive) setStore('blobBrushActive', false);
     if (store.pathEraserActive) setStore('pathEraserActive', false);
@@ -3626,6 +3630,29 @@ export const toggleLivePaint = (active?: boolean) => setStore('livePaintActive',
 
 export const toggleWidthTool = (active?: boolean) => setStore('widthToolActive', v => active ?? !v);
 export const toggleCurveTool = (active?: boolean) => setStore('curveToolActive', v => active ?? !v);
+export const toggleTouchType = (active?: boolean) => setStore('touchTypeActive', v => active ?? !v);
+
+/** Touch Type — set/merge a per-character transform on a text element (initialising the array). */
+export const setCharTransform = (id: string, idx: number, patch: Partial<{ dx: number; dy: number; scale: number; rot: number }>, record = false) => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || (el.type !== 'text' && el.type !== 'richtext')) return;
+    const len = [...(el.text || '')].length;
+    if (idx < 0 || idx >= len) return;
+    const base = (el.charTransforms && el.charTransforms.length === len)
+        ? el.charTransforms.map(t => ({ ...t }))
+        : Array.from({ length: len }, () => ({ dx: 0, dy: 0, scale: 1, rot: 0 }));
+    base[idx] = { ...base[idx], ...patch };
+    if (record) pushToHistory();
+    setStore('elements', e => e.id === id, { charTransforms: base } as any);
+    bumpDirtyRevision();
+};
+
+/** Reset Touch Type transforms (back to plain text). */
+export const clearCharTransforms = (id: string) => {
+    pushToHistory();
+    setStore('elements', e => e.id === id, { charTransforms: undefined } as any);
+    bumpDirtyRevision();
+};
 export const toggleReshapeTool = (active?: boolean) => setStore('reshapeToolActive', v => active ?? !v);
 export const toggleBlobBrush = (active?: boolean) => setStore('blobBrushActive', v => active ?? !v);
 export const togglePathEraser = (active?: boolean) => setStore('pathEraserActive', v => active ?? !v);

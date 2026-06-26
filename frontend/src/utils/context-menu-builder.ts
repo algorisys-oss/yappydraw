@@ -1223,6 +1223,7 @@ export function getContextMenuItems(
             const tEl = store.elements.find(e => e.id === store.selection[0]);
             if (tEl && (tEl.type === 'text' || tEl.type === 'richtext')) {
                 items.push({ label: 'Vertical Type', icon: '↕', checked: !!tEl.verticalText, onClick: () => YappyAPI.setTextVertical(tEl.id) });
+                if (!(tEl.text || '').includes('\n')) items.push({ label: 'Touch Type (per-letter)', icon: '🅰', onClick: () => YappyAPI.toggleTouchType(true) });
             }
         }
         if (selectionCount === 1) {
@@ -1335,6 +1336,7 @@ export function getContextMenuItems(
                         { label: 'Arc', onClick: () => YappyAPI.createArc(cx, cy, 100, 0, 270) },
                         { label: 'Rectangular Grid', onClick: () => YappyAPI.createRectGrid(cx - 100, cy - 80, 200, 160, 4, 4) },
                         { label: 'Polar Grid', onClick: () => YappyAPI.createPolarGrid(cx, cy, 100, 3, 8) },
+                        { label: 'Lens Flare', onClick: () => YappyAPI.createFlare(cx, cy, 90, 12, 4) },
                     ];
                 })(),
             },

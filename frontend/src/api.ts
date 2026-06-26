@@ -20,7 +20,7 @@ import {
     updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex,
-    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, projectToPlane,
+    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition,
@@ -626,6 +626,44 @@ export const YappyAPI = {
             const ang = (s / spokes) * Math.PI * 2;
             const id = this.createLine(cx, cy, cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius, options);
             if (id) ids.push(id);
+        }
+        if (!ids.length) return null;
+        this.setSelected(ids); groupSelected();
+        return store.selection[0] ?? ids[0];
+    },
+
+    /**
+     * Lens Flare — a bright centre glow, radiating rays, concentric halo rings, and a few
+     * "ghost" circles along an axis, grouped. `rays` spokes, `ghosts` lens reflections.
+     */
+    createFlare(cx: number, cy: number, radius: number, rays = 12, ghosts = 4, options?: ElementOptions): string | null {
+        const ids: string[] = [];
+        const warm = options?.strokeColor || '#fde68a';
+        const core = options?.backgroundColor || '#fffbeb';
+        // central glow
+        const g0 = this.createCircle(cx - radius * 0.28, cy - radius * 0.28, radius * 0.56, radius * 0.56, { ...options, backgroundColor: core, strokeColor: warm, opacity: 0.9 });
+        if (g0) ids.push(g0);
+        // radiating rays
+        for (let i = 0; i < rays; i++) {
+            const ang = (i / rays) * Math.PI * 2;
+            const len = radius * (i % 2 === 0 ? 1 : 0.6);
+            const id = this.createLine(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len, { ...options, strokeColor: warm, opacity: 0.5 });
+            if (id) ids.push(id);
+        }
+        // halo rings
+        for (let k = 1; k <= 2; k++) {
+            const rr = radius * (0.5 + k * 0.32);
+            const ring = this.createArc(cx, cy, rr, 0, 360, { ...options, strokeColor: warm, backgroundColor: 'transparent', opacity: 0.35 });
+            if (ring) ids.push(ring);
+        }
+        // ghost reflections along the 45° axis
+        for (let j = 1; j <= ghosts; j++) {
+            const t = j / (ghosts + 1);
+            const gx = cx + Math.cos(Math.PI / 4) * radius * 2 * (t - 0.3);
+            const gy = cy + Math.sin(Math.PI / 4) * radius * 2 * (t - 0.3);
+            const gr = radius * (0.12 + 0.16 * (j % 2));
+            const gc = this.createCircle(gx - gr, gy - gr, gr * 2, gr * 2, { ...options, backgroundColor: 'transparent', strokeColor: warm, opacity: 0.4 });
+            if (gc) ids.push(gc);
         }
         if (!ids.length) return null;
         this.setSelected(ids); groupSelected();
@@ -1873,6 +1911,12 @@ export const YappyAPI = {
     /** Vertical Type — toggle stacked text orientation and resize the box to fit (top→bottom,
      *  columns right→left). */
     setTextVertical(id: string, on?: boolean) { return setTextVertical(id, on); },
+    /** Touch Type — select & transform individual glyphs of a single-line text element. */
+    toggleTouchType(active?: boolean) { toggleTouchType(active); },
+    /** Set a per-glyph transform (dx, dy, scale, rot) on a text element. */
+    setCharTransform(id: string, idx: number, patch: { dx?: number; dy?: number; scale?: number; rot?: number }) { setCharTransform(id, idx, patch, true); },
+    /** Reset Touch Type transforms back to plain text. */
+    clearCharTransforms(id: string) { clearCharTransforms(id); },
     /** Curvature tool — click points to fit a smooth curve through them. */
     toggleCurveTool(active?: boolean) { toggleCurveTool(active); },
     /** Create a smooth path through world points (Catmull-Rom → Bézier). */
