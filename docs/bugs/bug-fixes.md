@@ -1,5 +1,23 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 9)
+
+### 127. Multi-selection / group couldn't be rotated (e.g. a Pathfinder result that split into pieces)
+
+**Files:** `frontend/src/utils/handle-detection.ts`, `frontend/src/utils/selection-renderer.ts`,
+`frontend/src/utils/tool-handlers/selection-handler.ts`
+
+**Root cause:** the rotate handle (drawing + hit-detection + rotate logic) existed only for a
+**single** selected element. Multi-element selections had resize handles but **no rotate handle**.
+So a Pathfinder op that yields multiple paths (Exclude, Divide, or a union that splits) — which
+looks like one shape but is really 2+ elements — couldn't be rotated. Same for groups.
+
+**Resolution:** added multi-selection rotation. `renderMultiSelectionBox` now draws a rotate
+handle above the group box; `getHandleAtPosition` detects it (`{id:'multi', handle:'rotate'}`);
+and `handleResize` rotates **every** selected element around the group centre, using the initial
+positions captured on pointer-down (drift-free / absolute) — each element both spins and orbits the
+centre. Verified via a handle-drag test (two rects → 90°: both spin and orbit).
+
 ## 2026-06-26 (pm, 8)
 
 ### 126. Changing a text's colour via the colour picker didn't reflect (textColor overrode strokeColor)
