@@ -3629,6 +3629,83 @@ export const togglePathEraser = (active?: boolean) => setStore('pathEraserActive
 export const togglePuppetWarp = (active?: boolean) => setStore('puppetWarpActive', v => active ?? !v);
 export const togglePerspectiveGrid = (active?: boolean) => setStore('perspectiveGridActive', v => active ?? !v);
 
+// ── Puppet Warp ──────────────────────────────────────────────────────────────
+// Pins (centred-local) drive the existing warp grid: each grid control point is displaced by
+// a Shepard (inverse-distance²) weighted blend of the pins' displacements, so dragging one pin
+// bends the mesh near it while the other (unmoved) pins anchor their regions. The deformed grid
+// is written to el.warp.points and the normal warp render path draws it.
+const PUPPET_RC = 7; // grid resolution
+
+const puppetRestGrid = (el: DrawingElement) => defaultWarpGrid(el.width, el.height, PUPPET_RC, PUPPET_RC).points;
+
+const recomputePuppetGrid = (el: DrawingElement): { x: number; y: number }[] => {
+    const rest = puppetRestGrid(el);
+    const pins = el.puppetPins || [];
+    if (!pins.length) return rest;
+    return rest.map(g => {
+        let nx = 0, ny = 0, den = 0;
+        for (const p of pins) {
+            const dx = g.x - p.baseX, dy = g.y - p.baseY;
+            const w = 1 / (dx * dx + dy * dy + 1); // +1 epsilon avoids singularity at the pin
+            nx += w * (p.x - p.baseX); ny += w * (p.y - p.baseY); den += w;
+        }
+        return den > 0 ? { x: g.x + nx / den, y: g.y + ny / den } : { x: g.x, y: g.y };
+    });
+};
+
+/** Add a Puppet Warp pin at a world point (initialising the warp grid on first pin). */
+export const addPuppetPin = (id: string, worldX: number, worldY: number): number => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el) return -1;
+    const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+    // un-rotate the click into the element's centred-local frame
+    const ang = -(el.angle || 0), cos = Math.cos(ang), sin = Math.sin(ang);
+    const rx = worldX - cx, ry = worldY - cy;
+    const lx = rx * cos - ry * sin, ly = rx * sin + ry * cos;
+    const pins = [...(el.puppetPins || []), { baseX: lx, baseY: ly, x: lx, y: ly }];
+    pushToHistory();
+    setStore('elements', e => e.id === id, (e) => ({
+        puppetPins: pins,
+        warp: { ...(e.warp || {}), rows: PUPPET_RC, cols: PUPPET_RC, smooth: true, points: recomputePuppetGrid({ ...e, puppetPins: pins } as DrawingElement) },
+    } as any));
+    bumpDirtyRevision();
+    return pins.length - 1;
+};
+
+/** Move the puppet pin `idx` to a world point and re-deform the mesh (RBF over the pins). */
+export const movePuppetPin = (id: string, idx: number, worldX: number, worldY: number, record = false) => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || !el.puppetPins || idx < 0 || idx >= el.puppetPins.length) return;
+    const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+    const ang = -(el.angle || 0), cos = Math.cos(ang), sin = Math.sin(ang);
+    const rx = worldX - cx, ry = worldY - cy;
+    const lx = rx * cos - ry * sin, ly = rx * sin + ry * cos;
+    const pins = el.puppetPins.map((p, i) => i === idx ? { ...p, x: lx, y: ly } : p);
+    if (record) pushToHistory();
+    setStore('elements', e => e.id === id, (e) => ({
+        puppetPins: pins,
+        warp: { ...(e.warp || {}), rows: PUPPET_RC, cols: PUPPET_RC, smooth: true, points: recomputePuppetGrid({ ...e, puppetPins: pins } as DrawingElement) },
+    } as any));
+    bumpDirtyRevision();
+};
+
+/** Remove a puppet pin (and re-deform), or clear all pins + the warp when idx is omitted. */
+export const removePuppetPin = (id: string, idx?: number) => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el) return;
+    pushToHistory();
+    if (idx === undefined) {
+        setStore('elements', e => e.id === id, { puppetPins: undefined, warp: undefined } as any);
+    } else {
+        const pins = (el.puppetPins || []).filter((_, i) => i !== idx);
+        setStore('elements', e => e.id === id, (e) => ({
+            puppetPins: pins.length ? pins : undefined,
+            warp: pins.length ? { ...(e.warp || {}), rows: PUPPET_RC, cols: PUPPET_RC, smooth: true, points: recomputePuppetGrid({ ...e, puppetPins: pins } as DrawingElement) } : undefined,
+        } as any));
+    }
+    bumpDirtyRevision();
+};
+
 /** Build a `path` element from world-space anchors (with handles), normalized to its bbox. */
 const buildPathFromAnchors = (worldAnchors: PathAnchor[], closed: boolean, style?: Partial<DrawingElement>): DrawingElement | null => {
     if (worldAnchors.length < 2) return null;

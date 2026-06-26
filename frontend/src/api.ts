@@ -20,7 +20,7 @@ import {
     updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex,
-    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, togglePerspectiveGrid,
+    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition,
@@ -1889,6 +1889,12 @@ export const YappyAPI = {
     pathErase(points: { x: number; y: number }[], radius = 16) { return commitPathErase(points, radius); },
     /** Puppet Warp — drop pins, drag one to deform with the others anchored. */
     togglePuppetWarp(active?: boolean) { togglePuppetWarp(active); },
+    /** Add a puppet pin at a world point (returns its index). */
+    addPuppetPin(id: string, x: number, y: number) { return addPuppetPin(id, x, y); },
+    /** Move puppet pin `idx` to a world point and re-deform the mesh. */
+    movePuppetPin(id: string, idx: number, x: number, y: number) { movePuppetPin(id, idx, x, y, true); },
+    /** Remove a puppet pin (omit idx to clear all pins + the warp). */
+    removePuppetPin(id: string, idx?: number) { removePuppetPin(id, idx); },
     /** Perspective Grid overlay. */
     togglePerspectiveGrid(active?: boolean) { togglePerspectiveGrid(active); },
     /** Eyedropper: arm picking a style onto targets (default: selection); next canvas click on an object copies its style. */

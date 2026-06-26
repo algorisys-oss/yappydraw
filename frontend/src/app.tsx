@@ -29,6 +29,7 @@ import { CurveToolOverlay } from './components/curve-tool-overlay';
 import { ReshapeToolOverlay } from './components/reshape-tool-overlay';
 import { BlobBrushOverlay } from './components/blob-brush-overlay';
 import { PathEraserOverlay } from './components/path-eraser-overlay';
+import { PuppetWarpOverlay } from './components/puppet-warp-overlay';
 import { SymbolEditBanner } from './components/symbol-edit-banner';
 import Toolbar from './components/toolbar';
 import {
@@ -1210,6 +1211,7 @@ const App: Component = () => {
         <ReshapeToolOverlay />
         <BlobBrushOverlay />
         <PathEraserOverlay />
+        <PuppetWarpOverlay />
         <SymbolEditBanner />
         <Show when={store.docType === 'slides'}>
           <Show when={store.appMode !== 'presentation' && !store.zenMode && store.showSlideNavigator} fallback={
