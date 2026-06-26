@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A control that "looks black/unstyled" is usually class-name drift (2026-06-26)
+
+The Layers panel's Duplicate/Delete buttons showed as black boxes on light theme. The cause wasn't a
+colour bug — it was that the markup used `class="icon-button"` while the CSS styled
+`.layer-duplicate-btn` / `.layer-delete-btn`. No selector matched, so the browser painted its default
+button chrome plus the raw glyph. Two takeaways: (1) when a widget looks unstyled rather than
+mis-coloured, suspect a class name that doesn't match any rule before chasing theme variables; (2)
+prefer real icon components (lucide) over decorative Unicode glyphs — `⎘`/`×` inherit no sizing and
+render as heavy black shapes, whereas `<Copy>`/`<Trash2>` size and colour via `currentColor` and stay
+consistent across themes.
+
 ## Smooth filled outlines need Bézier anchors, not more polygon points (2026-06-26)
 
 The Blob Brush "smooth" the first time round still scalloped because the union-of-disks outline was

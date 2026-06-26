@@ -1,5 +1,24 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 13)
+
+### 131. Layer-panel duplicate/delete buttons rendered as black boxes
+
+**Files:** `frontend/src/components/layer-panel.tsx`, `frontend/src/components/layer-panel.css`.
+
+**Root cause:** the per-row Duplicate/Delete controls were raw Unicode glyphs (`⎘`, `×`) inside
+`<button class="icon-button">`, but **`.icon-button` had no CSS** — the stylesheet defined
+`.layer-duplicate-btn` / `.layer-delete-btn` instead, class names the markup never used. With no
+matching rule the browser fell back to default button chrome (bordered box) plus a heavy solid-black
+glyph. `⎘` (NEXT PAGE) in particular renders as a black rounded-rect + square — the "black buttons"
+the user saw. Visible on light theme because everything else in the panel is light/secondary.
+
+**Resolution:** swapped the glyphs for proper **lucide icons** (`Copy`, `Trash2`), matching the
+Eye/Lock/Folder icons used elsewhere in the panel, and added the missing CSS
+(`.layer-actions` / `.layer-action-btn`) styled like the lock control — transparent, `--text-secondary`,
+subtle until row hover, red on delete-hover, white when the row is active. Lesson: when a control looks
+unstyled, check the class name in the markup actually matches a CSS selector (silent class-name drift).
+
 ## 2026-06-26 (pm, 12)
 
 ### 130. Dark mode mangled saturated colours (yellow → brown)
