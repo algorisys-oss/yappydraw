@@ -1,5 +1,34 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 2)
+
+### 116. Two separate groups (e.g. two Lens Flares) selected together — duplicate group ids
+
+**Files:** `frontend/src/utils/id-generator.ts`
+
+**Root cause:** `generateId('group')` derives the next id by scanning existing element `.id`
+fields for the max `grup-N`. But a group id lives in `element.groupIds[]`, never as an
+element's `.id`, so the scan never sees it — `max` stayed 0 and **every** group got `grup-1`.
+Two flares (or any two groups) shared one id, so clicking one selected both. The same class
+of bug had already been patched for Live Paint (`livePaintGroupId`) but not for regular
+groups / clip / trace ids, which all live in `groupIds[]`.
+
+**Resolution:** also scan every `element.groupIds[]` entry when computing the max, so
+`grup-`/`clip-`/`trace-` ids stay unique.
+
+### 115. Lens Flare rays read as flat construction lines
+
+**Files:** `frontend/src/api.ts`
+
+**Root cause:** rays were uniform-width `createLine` strokes from the dead centre to a hard
+tip at constant opacity — no taper, no fade — so they looked like drafted scaffolding, not light.
+
+**Resolution:** each ray is now a tapered spike (a thin closed `path` triangle, fill-only,
+emerging from outside the core and narrowing to a point), drawn as two layers — a wide faint
+amber halo behind a narrow warm-white (`#fffbeb`) hot core — so it reads as a light streak on
+both light and dark canvases. Flare colour now also follows the active stroke (rays/rings) and
+fill (glow); the white-hot core is intentionally fixed.
+
 ## 2026-06-26 (pm)
 
 ### 114. Recolor Artwork applied only on click-away, not live

@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Human-readable ids that live off the `.id` field collide (2026-06-26)
+
+`generateId` uses a "scan existing ids, take max + 1" strategy instead of a counter — clean,
+no persistent state, **but it only sees ids stored as `element.id`**. Any id that lives in a
+side field (`groupIds[]`, `livePaintGroupId`, `clipMaskId`) is invisible to the scan, so the
+max stays 0 and every new one re-uses `xxxx-1`. Two groups then share an id and select/move
+as one. The fix is always the same: feed those side-field ids into the same `scanMax`. If you
+add a new kind of id that isn't an element's `.id`, you must teach `generateId` to scan it too.
+Symptom to watch for: "two separate Xs behave as one."
+
+## Lens-flare rays: taper + layer, don't stroke (2026-06-26)
+
+A radial line from centre→tip reads as a CAD construction line, never as light. Light streaks
+are **brightest at the base and fade to a point**, and they emerge from *outside* the core, not
+its dead centre. Cheap convincing recipe with plain vector primitives: each ray = a thin closed
+`path` triangle (fill-only, transparent stroke) starting at ~`0.16·r` out and narrowing to the
+tip, drawn as two stacked spikes — a wide faint colour halo behind a narrow warm-white hot core.
+Works on light **and** dark because the coloured edge carries on white while the white core glows
+on black. Filled-path geometry here is fill-only by design, so architectural-mode stroke-drop
+(the usual path-parity gotcha) doesn't bite.
+
 ## Artboards (#14) — named export regions on the infinite canvas (2026-06-25)
 
 Rather than re-skin the presentation-heavy slides system, artboards shipped as a light, self-contained layer: `store.artboards: Artboard[]` ({id,name,x,y,w,h,background}). They render as labelled frames **behind** all content (a pass at the top of `renderLayersAndElements`, gated to `docType !== 'slides'`), with `ARTBOARD_PRESETS` (Square 1080, A4, Instagram Story, Web, 16:9) or `addArtboard('selection')` to fit the selection. **Region export** (`exportArtboard`) renders to an off-screen canvas sized to the board, clipped to its rect, drawing only elements that intersect it — so each board exports to its own PNG independent of the rest. Right-click canvas → Artboards (add presets + "Export <name>"); right-click selection → Artboard from Selection. Persisted + undoable via the same checklist as symbols. **Deferred:** draggable/resizable artboard handles on canvas and a per-board background/bleed UI.
