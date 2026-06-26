@@ -51,6 +51,7 @@ export const CutOverlay = () => {
     onMount(() => {
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', () => { dragging = false; setA(null); setB(null); });
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && store.cutToolActive) { e.preventDefault(); toggleCutTool(false); } };
         window.addEventListener('keydown', onKey);
         onCleanup(() => {
