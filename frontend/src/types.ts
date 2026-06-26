@@ -456,6 +456,9 @@ export interface DrawingElement {
     dsSortedBoundaryEnd?: number;  // Items with index >= this are sorted (green tint, from right)
     // Pie Chart data (from Mermaid pie DSL)
     pieSlices?: Array<{ label: string; value: number; color?: string }>;
+    // Bar Chart data (interactive Graph tool) — values normalised to the tallest bar.
+    barValues?: number[];
+    barLabels?: string[];
     // Gantt Chart data (from Mermaid gantt DSL)
     ganttTasks?: Array<{ id: string; label: string; section: string; startDate: string; endDate: string; duration: number; isCritical?: boolean; status?: 'done' | 'active' | 'default'; color?: string }>;
     // Journey Diagram data (from Mermaid journey DSL)

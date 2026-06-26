@@ -3637,6 +3637,25 @@ export const toggleCurveTool = (active?: boolean) => setStore('curveToolActive',
 export const toggleTouchType = (active?: boolean) => setStore('touchTypeActive', v => active ?? !v);
 export const toggleSliceTool = (active?: boolean) => setStore('sliceToolActive', v => active ?? !v);
 
+/**
+ * Graph tool data entry — set a chart's values. Bar charts store `barValues`; pie charts map
+ * the values to evenly-labelled `pieSlices`. Re-renders the chart from the new data.
+ */
+export const setChartData = (id: string, values: number[], labels?: string[]) => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el) return;
+    pushToHistory();
+    if (el.type === 'pieChart') {
+        const palette = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#ec4899', '#84cc16'];
+        const slices = values.map((v, i) => ({ label: labels?.[i] || `Item ${i + 1}`, value: v, color: palette[i % palette.length] }));
+        setStore('elements', e => e.id === id, { pieSlices: slices } as any);
+    } else {
+        setStore('elements', e => e.id === id, { barValues: values, barLabels: labels } as any);
+    }
+    bumpDirtyRevision();
+    showToast('Chart data updated', 'success');
+};
+
 /** Touch Type — set/merge a per-character transform on a text element (initialising the array). */
 export const setCharTransform = (id: string, idx: number, patch: Partial<{ dx: number; dy: number; scale: number; rot: number }>, record = false) => {
     const el = store.elements.find(e => e.id === id);
@@ -4322,10 +4341,10 @@ export const getSelectionColors = (ids?: string[]): { color: string; count: numb
 
 /** Replace every occurrence of `from` (fill, stroke, gradient stop) with `to`
  *  across the selection. */
-export const recolorSelectionColor = (from: string, to: string, ids?: string[]) => {
+export const recolorSelectionColor = (from: string, to: string, ids?: string[], record = true) => {
     const sel = ids ?? store.selection;
     if (sel.length === 0 || from === to) return;
-    pushToHistory();
+    if (record) pushToHistory(); // live drags pass record=false and snapshot once up front
     setStore('elements', (e: DrawingElement) => sel.includes(e.id), (e: DrawingElement) => {
         const patch: Partial<DrawingElement> = {};
         if (e.backgroundColor === from) { patch.backgroundColor = to; patch.fillSwatchId = undefined; }
