@@ -1,5 +1,21 @@
 # Bug Fixes Log
 
+## 2026-06-26 (pm, 6)
+
+### 123. Pen control points still not visible while drawing (the pm,4 "fix" was dead code)
+
+**Files:** `frontend/src/utils/selection-renderer.ts`
+
+**Root cause:** bug #119's fix added a `penBuildingId` branch to the path anchor/handle block —
+but that block lives **inside `if (isSelected)`**, and a path being built isn't selected yet. So the
+new condition was unreachable; live anchors/handles never rendered. The earlier change shipped but
+did nothing.
+
+**Resolution:** extracted the anchor/handle drawing into a shared `renderPathAnchors()` helper.
+Selected paths call it (as before); a path being built calls it from a block **outside** the
+`isSelected` guard (`el.type==='path' && !isSelected && el.id===penBuildingId`), with the first-anchor
+close-ring. Now anchors (corner/smooth squares) + Bézier handles show live as you draw, like Illustrator.
+
 ## 2026-06-26 (pm, 5)
 
 ### 121. Vector pen had no hotkey + clashed visually with the freehand brush
