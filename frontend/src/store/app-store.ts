@@ -8,6 +8,7 @@ import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
 import { runBooleanOp, polyToPathSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, type DistortKind } from "../utils/path-distort";
+import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight } from "../utils/text-utils";
 import { shapeToPath } from "../utils/shape-to-path";
 import { normalizePoints } from "../utils/render-element";
@@ -110,6 +111,18 @@ interface AppState {
     livePaintActive: boolean;
     /** Width tool mode: drag on a path to vary its stroke width (transient). */
     widthToolActive: boolean;
+    /** Curvature tool mode: click points to draw a smooth curve through them (transient). */
+    curveToolActive: boolean;
+    /** Reshape tool mode: drag a path/segment to bend it while pinning endpoints (transient). */
+    reshapeToolActive: boolean;
+    /** Blob brush mode: paint filled strokes that union into one shape (transient). */
+    blobBrushActive: boolean;
+    /** Path eraser mode: drag along a path to erase a span of it (transient). */
+    pathEraserActive: boolean;
+    /** Puppet Warp mode: drop pins, drag one to deform with the others anchored (transient). */
+    puppetWarpActive: boolean;
+    /** Perspective Grid overlay visibility + settings (transient UI). */
+    perspectiveGridActive: boolean;
     /** Undo-history panel visibility (transient, not persisted). */
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
@@ -316,6 +329,12 @@ const initialState: AppState = {
     sprayerSymbolId: null,
     livePaintActive: false,
     widthToolActive: false,
+    curveToolActive: false,
+    reshapeToolActive: false,
+    blobBrushActive: false,
+    pathEraserActive: false,
+    puppetWarpActive: false,
+    perspectiveGridActive: false,
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -1047,6 +1066,11 @@ export const setSelectedTool = (tool: ToolType) => {
     if (store.shapeBuilderActive) setStore('shapeBuilderActive', false);
     if (store.livePaintActive) setStore('livePaintActive', false);
     if (store.widthToolActive) setStore('widthToolActive', false);
+    if (store.curveToolActive) setStore('curveToolActive', false);
+    if (store.reshapeToolActive) setStore('reshapeToolActive', false);
+    if (store.blobBrushActive) setStore('blobBrushActive', false);
+    if (store.pathEraserActive) setStore('pathEraserActive', false);
+    if (store.puppetWarpActive) setStore('puppetWarpActive', false);
     if (store.sprayerActive) { setStore('sprayerActive', false); setStore('sprayerSymbolId', null); }
     if (store.measureActive) setStore('measureActive', false);
 
@@ -3598,6 +3622,49 @@ export const toggleCutTool = (active?: boolean) => setStore('cutToolActive', v =
 export const toggleLivePaint = (active?: boolean) => setStore('livePaintActive', v => active ?? !v);
 
 export const toggleWidthTool = (active?: boolean) => setStore('widthToolActive', v => active ?? !v);
+export const toggleCurveTool = (active?: boolean) => setStore('curveToolActive', v => active ?? !v);
+export const toggleReshapeTool = (active?: boolean) => setStore('reshapeToolActive', v => active ?? !v);
+export const toggleBlobBrush = (active?: boolean) => setStore('blobBrushActive', v => active ?? !v);
+export const togglePathEraser = (active?: boolean) => setStore('pathEraserActive', v => active ?? !v);
+export const togglePuppetWarp = (active?: boolean) => setStore('puppetWarpActive', v => active ?? !v);
+export const togglePerspectiveGrid = (active?: boolean) => setStore('perspectiveGridActive', v => active ?? !v);
+
+/** Build a `path` element from world-space anchors (with handles), normalized to its bbox. */
+const buildPathFromAnchors = (worldAnchors: PathAnchor[], closed: boolean, style?: Partial<DrawingElement>): DrawingElement | null => {
+    if (worldAnchors.length < 2) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const a of worldAnchors) {
+        const xs = [a.x, a.x + (a.outX ?? 0), a.x + (a.inX ?? 0)];
+        const ys = [a.y, a.y + (a.outY ?? 0), a.y + (a.inY ?? 0)];
+        minX = Math.min(minX, ...xs); maxX = Math.max(maxX, ...xs);
+        minY = Math.min(minY, ...ys); maxY = Math.max(maxY, ...ys);
+    }
+    return {
+        ...store.defaultElementStyles,
+        id: generateId('path'), type: 'path',
+        x: minX, y: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY),
+        pathAnchors: worldAnchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })),
+        pathClosed: closed, angle: 0, seed: Math.floor(Math.random() * 2 ** 31),
+        roundness: null, locked: false, link: null, layerId: store.activeLayerId,
+        backgroundColor: closed ? store.defaultElementStyles.backgroundColor : 'transparent',
+        ...style,
+    } as DrawingElement;
+};
+
+/**
+ * Curvature tool — commit a smooth path through the clicked world points. The curve passes
+ * through every point (Catmull-Rom → Bézier), matching Illustrator's Curvature tool.
+ */
+export const commitCurvature = (worldPts: { x: number; y: number }[], closed = false): string | null => {
+    if (worldPts.length < 2) return null;
+    const el = buildPathFromAnchors(catmullRomAnchors(worldPts, closed), closed);
+    if (!el) return null;
+    pushToHistory();
+    setStore('elements', list => [...list, el]);
+    setStore('selection', [el.id]);
+    bumpDirtyRevision();
+    return el.id;
+};
 
 /**
  * Width tool — set a stroke-width point at parameter `t` (0..1) along an open path. Width
