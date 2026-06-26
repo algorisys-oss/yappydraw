@@ -2010,3 +2010,11 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** `createFlare` set element `opacity` to `0.9 / 0.5 / 0.35 / 0.4`, but Yappy opacity is **0–100**, so the parts rendered at ~0.4–0.9 % opacity (essentially transparent).
 
 **Resolution:** opacities moved to the 0–100 scale (22/40/95/70/50/45) with an amber palette visible on light + dark, plus a clearer structure (soft glow → bright core → rays → halo rings → ghost reflections). Verified deselected in both themes.
+
+## Time-lapse player wedged by an accidental SolidJS effect dependency (2026-06-27)
+
+**Observation:** opening the new time-lapse player rendered the modal shell but never loaded any frames — no loading state, no error, blank stage. Logs showed the open-effect firing repeatedly with `open=false` even though the player `<Show>` (same signal) was clearly true.
+
+**Root cause:** the load/cleanup `createEffect` called `reset()`, which read `urls()` (iterating it to `revokeObjectURL`) and then `setUrls([])`. Reading `urls()` inside the effect made it a dependency; `setUrls([])` allocates a **new array each run**, so default `===` equality saw a change and re-fired the effect endlessly, starving the real `open` branch.
+
+**Resolution:** wrapped the load/reset calls in `untrack(() => …)` so only `timelapsePlayerOpen()` is tracked, and read `urls()` untracked inside `reset()`. Player now loads frames correctly (verified e2e: record → stop → play → frame image renders; export → real `.webm` download).
