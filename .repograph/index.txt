@@ -136,7 +136,7 @@ frontend/src/components/load-export-dialog.css | - | 337 |
 frontend/src/components/load-export-dialog.tsx | typescript | 308 | Component:1 LoadExportDialogProps:9 LoadExportDialog:27 handleKeyDown:45 handleLoadJson:61
 frontend/src/components/measure-overlay.css | - | 46 |
 frontend/src/components/measure-overlay.tsx | typescript | 78 | MeasureOverlay:11 toWorld:16 onDown:18 onMove:25 onUp:30 onKey:35 seg:44
-frontend/src/components/menu.css | - | 271 |
+frontend/src/components/menu.css | - | 278 |
 frontend/src/components/menu.tsx | typescript | 1107 | Component:1 handleSaveRequest:69 handleNew:76 proceed:77 Menu:91 handleUnsavedCancel:101 handleUnsavedDiscard:106 handleUnsavedSave:113 onPaletteEscape:130 performSave:141 is:200 handleLoad:236 handleResetView:256 loadTemplateAction:261 handleTemplateSelect:284 handleOpenJson:293 handleLoadJsonText:335 handleExportHtml:351 handleExportRocket:384 handleDeployToRocket:417 onLeftMouseDown:468 onRightMouseDown:483 onMouseMove:497 onMouseUp:512 handleResize:521
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
@@ -214,7 +214,7 @@ frontend/src/components/text-tool-group.tsx | typescript | 133 | Component:1 Tex
 frontend/src/components/toast.css | - | 109 |
 frontend/src/components/toast.tsx | typescript | 55 | ToastType:5 showToast:15 hideToast:31 Toast:36
 frontend/src/components/toolbar.css | - | 231 |
-frontend/src/components/toolbar.tsx | typescript | 514 | Component:1 VideoProvider:27 Toolbar:70 wrapWidth:83 onResizeDown:85 toggleBrainstormMode:96 onMouseDown:102 onMouseMove:115 onMouseUp:129 handleResize:138 handleToolClick:152 handleVideoInsert:162 handleRightClick:210 handleImageUpload:216
+frontend/src/components/toolbar.tsx | typescript | 517 | Component:1 VideoProvider:27 Toolbar:70 wrapWidth:83 onResizeDown:85 toggleBrainstormMode:96 onMouseDown:102 onMouseMove:115 onMouseUp:129 handleResize:141 handleToolClick:155 handleVideoInsert:165 handleRightClick:213 handleImageUpload:219
 frontend/src/components/touch-type-overlay.css | - | 23 |
 frontend/src/components/touch-type-overlay.tsx | typescript | 97 | TouchTypeOverlay:13 target:17 active:21 toWorld:22 glyphBoxes:25 onDown:41 onMove:53 onUp:59 onKey:64 selBox:79
 frontend/src/components/uml-tool-group.tsx | typescript | 145 | Component:1 UmlToolGroup:30 handler:37 getActiveUmlTool:47 handleToolClick:56 as:64 as:70 handleRightClick:78 toggleMenu:84 activeTool:91 isActive:92 getDropdownPosition:94
@@ -366,7 +366,7 @@ frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 Folder
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 5819 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:429 AlignmentType:3410 DistributionType:3410 SelBBox:4561 LastTransform:4811 buildPathFromPoly:5419 WorldSub:5502 rdpAnchors:5505 normalizeWorldSubs:5533 makePathFromWorldSubs:5548 elementToWorldSubs:5569 startInkCleanupIfNeeded:5758
+frontend/src/store/app-store.ts | typescript | 5830 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:429 AlignmentType:3421 DistributionType:3421 SelBBox:4572 LastTransform:4822 buildPathFromPoly:5430 WorldSub:5513 rdpAnchors:5516 normalizeWorldSubs:5544 makePathFromWorldSubs:5559 elementToWorldSubs:5580 startInkCleanupIfNeeded:5769
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -625,6 +625,8 @@ tests/symmetry-guide.spec.ts | typescript | 41 |
 tests/table-advanced.spec.ts | typescript | 239 |
 tests/table.spec.ts | typescript | 310 |
 tests/text-outlines.spec.ts | typescript | 53 |
+tests/toolbar-persist.spec.ts | typescript | 16 |
+tests/toolbar-pos.spec.ts | typescript | 12 |
 tests/touch-type.spec.ts | typescript | 16 |
 tests/types/motion-types.spec.ts | typescript | 90 |
 tests/ui-panels.spec.ts | typescript | 248 |

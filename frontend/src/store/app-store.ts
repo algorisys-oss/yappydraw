@@ -1847,6 +1847,17 @@ export const loadDocument = (doc: any) => {
             gs.showQuickToolbar = gs.showMindmapToolbar;
             delete gs.showMindmapToolbar;
         }
+        // App-level UI preferences are persisted in localStorage and must win over whatever
+        // globalSettings the loaded document happens to carry — otherwise opening/auto-restoring
+        // a doc reverts the toolbar orientation/wrap and pen prefs the user just set.
+        try {
+            const lsBool = (k: string, cur: any) => { const v = localStorage.getItem(k); return v === null ? cur : v !== '0'; };
+            gs.toolbarVertical = lsBool('toolbarVertical', gs.toolbarVertical);
+            const tw = localStorage.getItem('toolbarWrap'); if (tw !== null) (gs as any).toolbarWrap = tw === 'true' ? true : tw === 'false' ? false : Number(tw);
+            gs.smartShape = lsBool('smartShape', gs.smartShape);
+            gs.penPressure = lsBool('penPressure', gs.penPressure);
+            const ps = localStorage.getItem('penStabilization'); if (ps !== null) gs.penStabilization = Number(ps);
+        } catch { /* ignore */ }
         setStore("globalSettings", gs);
 
         // Reset canvas background to default before theme applies
