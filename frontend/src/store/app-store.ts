@@ -127,6 +127,9 @@ interface AppState {
     perspectiveGridActive: boolean;
     /** Slice tool mode: drag a rectangle to export that region as PNG (transient). */
     sliceToolActive: boolean;
+    /** Symbolism brush mode + which transform it applies to symbol instances (transient). */
+    symbolismActive: boolean;
+    symbolismMode: 'sizer' | 'spinner' | 'shifter' | 'screener' | 'stainer' | 'styler';
     /** 2-point perspective grid geometry in WORLD coords (horizon + two vanishing points). */
     perspectiveGrid: { horizonY: number; leftVPx: number; rightVPx: number } | null;
     /** Undo-history panel visibility (transient, not persisted). */
@@ -344,6 +347,8 @@ const initialState: AppState = {
     perspectiveGridActive: false,
     perspectiveGrid: null,
     sliceToolActive: false,
+    symbolismActive: false,
+    symbolismMode: 'sizer',
     showHistoryPanel: false,
     meshEditActive: false,
     activeArtboardId: null,
@@ -1078,6 +1083,7 @@ export const setSelectedTool = (tool: ToolType) => {
     if (store.curveToolActive) setStore('curveToolActive', false);
     if (store.touchTypeActive) setStore('touchTypeActive', false);
     if (store.sliceToolActive) setStore('sliceToolActive', false);
+    if (store.symbolismActive) setStore('symbolismActive', false);
     if (store.reshapeToolActive) setStore('reshapeToolActive', false);
     if (store.blobBrushActive) setStore('blobBrushActive', false);
     if (store.pathEraserActive) setStore('pathEraserActive', false);
@@ -3636,6 +3642,37 @@ export const toggleWidthTool = (active?: boolean) => setStore('widthToolActive',
 export const toggleCurveTool = (active?: boolean) => setStore('curveToolActive', v => active ?? !v);
 export const toggleTouchType = (active?: boolean) => setStore('touchTypeActive', v => active ?? !v);
 export const toggleSliceTool = (active?: boolean) => setStore('sliceToolActive', v => active ?? !v);
+export const toggleSymbolism = (active?: boolean) => setStore('symbolismActive', v => active ?? !v);
+export const setSymbolismMode = (m: AppState['symbolismMode']) => setStore('symbolismMode', m);
+
+/**
+ * Symbolism brush — apply the active sub-tool to symbol instances within `radius` of the brush,
+ * scaled by a distance falloff. Sizer scales, Spinner rotates, Shifter nudges along the drag,
+ * Screener fades opacity, Stainer tints, Styler applies the current fill+stroke. Alt reverses.
+ * No per-tick history (the overlay snapshots once on press).
+ */
+export const applySymbolism = (mode: AppState['symbolismMode'], wx: number, wy: number, radius: number, opts?: { dx?: number; dy?: number; alt?: boolean }): number => {
+    const sign = opts?.alt ? -1 : 1;
+    let n = 0;
+    for (const el of store.elements) {
+        if (el.type !== 'symbolInstance' || el.locked) continue;
+        const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+        const d = Math.hypot(cx - wx, cy - wy);
+        if (d > radius) continue;
+        const w = 1 - d / radius; // 1 at the brush centre → 0 at the edge
+        let patch: Partial<DrawingElement> = {};
+        if (mode === 'sizer') { const f = 1 + 0.05 * w * sign; const nw = Math.max(2, el.width * f), nh = Math.max(2, el.height * f); patch = { width: nw, height: nh, x: cx - nw / 2, y: cy - nh / 2 }; }
+        else if (mode === 'spinner') patch = { angle: (el.angle || 0) + 0.1 * w * sign };
+        else if (mode === 'shifter') patch = { x: el.x + (opts?.dx || 0) * w, y: el.y + (opts?.dy || 0) * w };
+        else if (mode === 'screener') patch = { opacity: Math.max(0.05, Math.min(1, (el.opacity ?? 1) - 0.05 * w * sign)) };
+        else if (mode === 'stainer') patch = { backgroundColor: store.defaultElementStyles.backgroundColor };
+        else if (mode === 'styler') patch = { backgroundColor: store.defaultElementStyles.backgroundColor, strokeColor: store.defaultElementStyles.strokeColor };
+        setStore('elements', e => e.id === el.id, patch as any);
+        n++;
+    }
+    if (n) bumpDirtyRevision();
+    return n;
+};
 
 /**
  * Graph tool data entry — set a chart's values. Bar charts store `barValues`; pie charts map
