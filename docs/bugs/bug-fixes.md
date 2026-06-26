@@ -1743,3 +1743,13 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** Wrap mode kept the orientation's centering transform. The vertical bar centres with `translateY(-50%)` + `top: 50%`, so a tall wrapped grid extended equally up and down and clipped off the top. The min wrap width (56px) also allowed a single-icon column.
 
 **Resolution:** In wrap mode the toolbar is pinned to the top (`top: 12px`, no vertical centering) and grows downward with `max-height: calc(100vh - 24px)` + `overflow-y: auto` (slim scrollbar), so it can never exceed the viewport. A `.vertical.wrap` override forces top-left anchoring and row-wrap for the vertical bar. Minimum wrap width raised to 96px (≈2 icons/row). Verified via Playwright: horizontal and vertical wrapped toolbars both stay fully on-screen (top ≥ 0, bottom ≤ viewport height).
+
+### 112. Lens Flare nearly invisible (opacity on wrong scale)
+
+**Files:** `frontend/src/api.ts`
+
+**Observation:** an inserted Lens Flare looked blank/“disappeared” when deselected — only the selection outline made it visible.
+
+**Root cause:** `createFlare` set element `opacity` to `0.9 / 0.5 / 0.35 / 0.4`, but Yappy opacity is **0–100**, so the parts rendered at ~0.4–0.9 % opacity (essentially transparent).
+
+**Resolution:** opacities moved to the 0–100 scale (22/40/95/70/50/45) with an amber palette visible on light + dark, plus a clearer structure (soft glow → bright core → rays → halo rings → ghost reflections). Verified deselected in both themes.

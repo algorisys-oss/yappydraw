@@ -74,7 +74,7 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2607 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2599
+frontend/src/api.ts | typescript | 2605 | Theme:3 ElementOptions:79 ElementType:462 as:462 Window:2597
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1348 | Component:1 App:84 moves:99 onPenMove:100 hidePen:104 handleKeyDown:129 handleFullscreenChange:708 handleBeforeUnload:714 handlePaste:718 handleGlobalDragEnter:820 handleGlobalDragOver:835 showDropFallbackPrompt:854 cleanup:884 outsideClick:912 isImageFile:924 first:925 must:938 extractDropData:940 processExtractedDrop:995 handleGlobalDrop:1091 handleDocumentDrop:1137
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
