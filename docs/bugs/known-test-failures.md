@@ -1,31 +1,51 @@
-# Known pre-existing test failures (triage backlog)
+# Test-failure triage (post-sweep)
 
 Surfaced by the first full-suite sweep after fixing the collection blocker
-(2026-06-27). These are **pre-existing** — they fail on baseline too and are
-unrelated to the recent effects/render/config work (they span DSL parsing, BPMN
-defaults, slides, lens-flare, and renamed UI selectors). Cataloged here for a
-focused triage pass; each needs a call on **stale-test vs. real app change**.
+(2026-06-27). Triaged by the rule **"is the current app behaviour the intended
+one?"** — evidence order: git history / code intent → sibling passing tests →
+product reasonableness — then fix the *wrong side* (test or app).
 
-Run the suite self-hosting: `npx playwright test` (auto-starts Vite on :5173),
-or target a running instance with `YAPPY_URL=http://localhost:5174 npx playwright test`.
+Run self-hosting: `npx playwright test` (auto-starts Vite on :5173 via
+`playwright.config.ts`), or `YAPPY_URL=http://localhost:5174 npx playwright test`.
 
-| Spec | Failing assertion / cause | Likely class |
-|---|---|---|
-| `dsl.spec.ts` (7) | e.g. `result.errors[0].message` no longer contains `'JSON object'`; node/edge creation + frontmatter assertions | stale assertions (DSL output/messages evolved) — verify intended messages |
-| `layer-background.spec.ts` (2) | `waitForSelector('.canvas-container')` times out — class renamed | **stale selector** (test-only fix) |
-| `export_shortcut.spec.ts` (1) | `text=Export Animation` / `.export-modal` not found | **stale selector** (test-only fix) |
-| `productivity-features.spec.ts` (1) | `button[title="Rectangle"]` not found — toolbar title changed | **stale selector** (test-only fix) |
-| `hotkeys.spec.ts` (1) | `Shift+P` expected to select `'laser'` — binding may have changed | verify current hotkey |
-| `slides.spec.ts` (1) | delete-slide `countAfter === countBefore - 1` fails | verify slide delete (could be real) |
-| `bpmn.spec.ts` (1) | `bpmnPool` width expected `500` (×height `200`) — default size changed | verify intended default |
-| `flare.spec.ts` (1) | lens-flare composition `hasLine && hasCircle` — generator output changed | verify intended flare parts |
+## ✅ Confirmed REAL bug (app, not test)
 
-**Fixed in this pass (were blocking / trivially correct):**
-- `api.spec.ts`, `solid-block.spec.ts` — imported `../src/...` (wrong path) → `../frontend/src/...`. The bad import was a **collection error that aborted the entire suite**.
-- `_mesh.spec.ts` — queried `canvas` before it mounted (null `getContext`); added `waitForSelector('canvas')`. Mesh renders correctly (4 distinct corners).
-- `alignment.spec.ts`, `comprehensive-features.spec.ts` — stale button titles → driven via the public API; honour `YAPPY_URL`.
+- **`slides.spec.ts` — `deleteSlide(index)` does not delete.** Reproduced via the
+  API: `setDocType('slides')` → `addSlide()×2` (count 3) → `deleteSlide(1)` →
+  count stays **3** (verified with waits; not a timing issue). `setActiveSlide`
+  *does* run (activeSlideIndex updates), but `store.slides.length` is unchanged.
+  Notably **`addSlide` works** with structurally identical code (`setStore("slides",
+  newSlides)` + `setActiveSlide`), so it's a subtle store/reconcile interaction in
+  the delete path. **Needs a focused, carefully-tested fix** (don't rush — it
+  touches presentation-mode slide switching). Test is correct; keep it red until
+  the app is fixed.
 
-**Infra:** added `playwright.config.ts` (webServer auto-starts Vite on :5173 with
-`reuseExistingServer`, and defaults `YAPPY_URL`) so the suite self-hosts. ~108 specs
-still hardcode a port and ~83 honour `YAPPY_URL`; standardising them on `YAPPY_URL`
+## ✅ Fixed (stale tests — app intentionally evolved)
+
+- `api.spec.ts`, `solid-block.spec.ts` — imported `../src/...` → `../frontend/src/...`
+  (a collection error that **aborted the whole suite**).
+- `_mesh.spec.ts` — queried `canvas` before mount; added `waitForSelector`.
+- `alignment.spec.ts`, `comprehensive-features.spec.ts` — stale button titles
+  ("Distribute Horizontal", "Toggle Theme") → driven via public API; honour `YAPPY_URL`.
+- `hotkeys.spec.ts` — laser moved to **Shift+P** (test used Alt+P).
+- `bpmn.spec.ts` — pool default is now **600×300** (was 500×200; api.ts:458).
+- `flare.spec.ts` — lens-flare rays now render as **`path`** (were `line`).
+
+## ⬜ Remaining stale tests (test-only fixes; low risk)
+
+- `layer-background.spec.ts` (×2) — `.canvas-container` selector renamed → the
+  canvas wrapper is `.canvas-drop-zone` (or use the API).
+- `export_shortcut.spec.ts` — stale `text=Export Animation` / `.export-modal`
+  selectors → use the current export-dialog markup or the export API.
+- `productivity-features.spec.ts` — `button[title="Rectangle"]` not found →
+  current toolbar markup or `Yappy.setSelectedTool('rectangle')`.
+- `dsl.spec.ts` (×7) — DSL error-message text reworded + output assertions drifted;
+  update the expected strings to the current parser output (verify each is the
+  intended message, not a real parser regression).
+
+## Infra
+
+`playwright.config.ts` added: webServer auto-starts Vite on :5173
+(`reuseExistingServer`) and defaults `YAPPY_URL` so the suite self-hosts. ~108
+specs still hardcode a port vs ~83 honour `YAPPY_URL`; standardising on `YAPPY_URL`
 is the remaining infra cleanup.
