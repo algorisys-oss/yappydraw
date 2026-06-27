@@ -2024,6 +2024,31 @@ export const YappyAPI = {
     /** Directly apply a source object's style to the armed targets. */
     /** Apply a sampled source's style to the eyedropper targets. colorOnly (Shift-click) samples just the fill colour. */
     applyEyedropperFrom(sourceId: string, colorOnly = false) { applyEyedropperFrom(sourceId, colorOnly); },
+
+    /**
+     * Paint the stroke with a gradient (Illustrator "gradient on stroke").
+     * Pass `colors: [a, b]` for a quick 2-stop gradient or full `stops`.
+     * Architectural/SVG render the true gradient; sketch strokes stay solid.
+     */
+    setStrokeGradient(
+        opts: { type?: 'linear' | 'radial'; angle?: number; stops?: GradientStop[]; colors?: [string, string] } = {},
+        ids?: string[],
+    ) {
+        const targets = ids ?? [...store.selection];
+        if (targets.length === 0) return;
+        const stops = opts.stops ?? (opts.colors
+            ? [{ offset: 0, color: opts.colors[0] }, { offset: 1, color: opts.colors[1] }]
+            : [{ offset: 0, color: '#000000' }, { offset: 1, color: '#ffffff' }]);
+        pushToHistory();
+        targets.forEach(id => updateElement(id, { strokeGradient: { type: opts.type ?? 'linear', angle: opts.angle ?? 0, stops } }));
+    },
+    /** Remove the stroke gradient, reverting to the solid strokeColor. */
+    clearStrokeGradient(ids?: string[]) {
+        const targets = ids ?? [...store.selection];
+        if (targets.length === 0) return;
+        pushToHistory();
+        targets.forEach(id => updateElement(id, { strokeGradient: undefined }));
+    },
     /** Cancel an armed eyedropper. */
     cancelEyedropper() { cancelEyedropper(); },
 
