@@ -30,8 +30,15 @@ share is out of scope for a standalone web editor rather than a true gap. Legend
 > - **Colour theme picker (palette-from-image) → ✅** `Yappy.extractImagePalette()` /
 >   `recolorFromImage()`; plus Color-Guide `generateTints`/`generateHarmony`/`applyHarmonyToSelection`.
 >
-> Still open: bleed & crop marks, swatch groups, OpenType ligatures, live Global Edit,
-> Mockup preview, customisable keymap — plus the first
+> ### Update — third batch shipped (2026-06-27)
+> Also implemented & e2e-verified (`tests/swatch-bleed-batch.spec.ts`):
+> - **Swatch groups → ✅** `createSwatch(c,name,group)`, `setSwatchGroup(ids,group)`,
+>   `listSwatchGroups()`, `createSwatchGroupFromSelection(group)`.
+> - **Print bleed + crop marks → ✅** `Yappy.setBleed(px)` (Settings → Print Bleed) draws a
+>   bleed boundary + registration/crop marks around artboards (board/`infinite` docs).
+>
+> Still open: OpenType ligatures, live Global Edit, Mockup preview, customisable keymap —
+> plus the first
 > video's Intertwine, Tints/Color-Guide, interactive Smooth brush.
 
 ---
