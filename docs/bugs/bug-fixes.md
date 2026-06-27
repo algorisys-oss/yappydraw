@@ -2026,3 +2026,11 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** `applyPathfinder` (`frontend/src/store/app-store.ts`) always styled the result from `els[0]` — the **backmost** shape after the back→front sort — for every op (union/intersect/exclude/subtract).
 
 **Resolution:** result now inherits the **frontmost** shape's appearance (`els[els.length - 1]`) for union/intersect/exclude, matching Illustrator's Pathfinder. `subtract` ("minus front") keeps `els[0]` because the backmost shape is the one that survives the operation. The region-pathfinder path (`applyPathfinderRegion`) already coloured by topmost shape, so the two paths are now consistent.
+
+## Multi-piece path ops (Exclude/Divide/…) silently dropped all but one piece — duplicate ids (2026-06-27)
+
+**Observation:** Pathfinder **Exclude** on a rectangle + diamond rendered only the diamond piece; the notched-rectangle piece was invisible. Verified in-app (Playwright + `window.Yappy`): both result elements existed in the store with correct geometry, but **both had id `path-1`**.
+
+**Root cause:** `generateId('path')` assigns ids by scanning the store for the current max suffix and adding 1. `buildPathFromPoly` called it **without** the `batchIds` set. When an op builds several paths in one synchronous loop *before* any are committed to the store, every call sees the same store state and returns the **same id**. Two elements sharing an id collide downstream (only the first renders/updates/selects) — so every multi-output path op was affected: Exclude, Divide, Trim, Merge, Crop, Knife, Path Eraser, Blob Brush, Outline Stroke, Offset Path, Distort, Live Paint fills.
+
+**Resolution:** threaded an optional `batchIds: Set<string>` through `buildPathFromPoly` → `generateId`, and every looped call site now allocates one `Set` per op and passes it, so each piece gets a unique id (`path-1`, `path-2`, …). Verified in-app: Exclude now renders both the notched rectangle and the truncated diamond, with the overlap correctly removed from both.
