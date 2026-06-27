@@ -2018,3 +2018,11 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** the load/cleanup `createEffect` called `reset()`, which read `urls()` (iterating it to `revokeObjectURL`) and then `setUrls([])`. Reading `urls()` inside the effect made it a dependency; `setUrls([])` allocates a **new array each run**, so default `===` equality saw a change and re-fired the effect endlessly, starving the real `open` branch.
 
 **Resolution:** wrapped the load/reset calls in `untrack(() => …)` so only `timelapsePlayerOpen()` is tracked, and read `urls()` untracked inside `reset()`. Player now loads frames correctly (verified e2e: record → stop → play → frame image renders; export → real `.webm` download).
+
+## Pathfinder boolean ops inherited the wrong shape's colour (2026-06-27)
+
+**Observation:** intersecting a back yellow rectangle with a front pink diamond produced a **yellow** result. Users expect the Illustrator convention where the result takes the **frontmost** object's appearance (i.e. pink).
+
+**Root cause:** `applyPathfinder` (`frontend/src/store/app-store.ts`) always styled the result from `els[0]` — the **backmost** shape after the back→front sort — for every op (union/intersect/exclude/subtract).
+
+**Resolution:** result now inherits the **frontmost** shape's appearance (`els[els.length - 1]`) for union/intersect/exclude, matching Illustrator's Pathfinder. `subtract` ("minus front") keeps `els[0]` because the backmost shape is the one that survives the operation. The region-pathfinder path (`applyPathfinderRegion`) already coloured by topmost shape, so the two paths are now consistent.
