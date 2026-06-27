@@ -80,6 +80,18 @@ shipped this session). New gaps it surfaces: **Split Into Grid**, **Convert to G
 
 ## Recommended scope for the v1 release pass (let's decide together)
 
+> ### Update — Tier 1 shipped (2026-06-27)
+> Implemented & e2e-verified (`tests/tier1-effects.spec.ts`, 7/7), zero regressions
+> (52 render/feature specs green; the 6 prior "failures" were stale test selectors +
+> the YAPPY_URL convention, now fixed):
+> - **Convert to Shape** `Yappy.convertToShape('rectangle'|'rounded'|'ellipse')`
+> - **Split Into Grid** `Yappy.splitIntoGrid(rows, cols, gap, id)` + **Convert to Guides** `Yappy.convertToGuides()`
+> - **Feather** `Yappy.setFeather(px)` + **Outer Glow** `Yappy.setGlow({color,blur})` (Inner Glow deferred)
+> - **Scribble** `Yappy.scribble({spacing,angle})`
+> - **Per-object Crop Marks** `Yappy.toggleObjectCropMarks()`
+> - **Create Swatch Info** `Yappy.createSwatchInfoSheet()`
+> All on the Command Palette; help doc added ("Effects & Colour Tools").
+
 **Tier 1 — high value, tractable (pure-data / bounded render):**
 1. **Convert to Shape** (rect/rounded/ellipse from any object) — easy, useful.
 2. **Split Into Grid** (rectangle → N×M cells) + **Convert to Guides** — logo workflow staples.
