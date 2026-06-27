@@ -27,26 +27,24 @@ Run self-hosting: `npx playwright test` (auto-starts Vite on :5173 via
   across `page.evaluate`) → compute `.size` inside the evaluate; and `end` is a
   **reserved word** in the YSL text parser (like Mermaid) → renamed test nodes.
 
-## ⚠️ Needs a PRODUCT decision (left red on purpose — don't mask)
+## ✅ RESOLVED — DSL parser made stricter (product decision: stricter + clear errors)
 
-- **`dsl.spec.ts:108`** — `parseDSL('[1,2,3]')` now **succeeds** (non-object JSON
-  falls back to the text parser). Should the parser reject input that parses as
-  JSON-but-not-a-diagram-object, instead of falling back to text?
-- **`dsl.spec.ts:419`** — `importDSL('not valid json')` returns an **empty result**
-  (`{elementCount:0,…}`), not `null`. Should import return `null` on parse failure?
+- `parseDSL('[1,2,3]')` now routes `[…]` to the JSON parser → rejected with
+  "DSL input must be a JSON object." (`:108`).
+- `importDSL('garbage')` returns `null` when nothing meaningful parses (0 nodes)
+  instead of an empty result (`:419`). `dsl.spec.ts` 39/39.
 
-  Both are DSL parser-contract calls (robustness vs. lenient text fallback). The
-  DSL is a strategic surface (see `docs/strategy.md`); worth a deliberate choice.
+## ✅ RESOLVED — UI tests refreshed
 
-## ⬜ Remaining — deeply selector-rotted UI tests (low value)
+- `productivity-features.spec.ts` — verify the selected tool via `Yappy.getSelectedTool()`
+  instead of a toolbar button that lives in a collapsed shapes flyout.
+- `layer-background.spec.ts` — open the panel via `Yappy.toggleLayerPanel(true)`; use the
+  real `.layer-panel input[type="color"]`; honour `YAPPY_URL` (was hardcoded :5174).
+- `export_shortcut.spec.ts` — Export menu item label is "Export" (disambiguated by its
+  Ctrl+Shift+E shortcut from a separate Load/Export item).
 
-`layer-background.spec.ts`, `export_shortcut.spec.ts`, `productivity-features.spec.ts`
-each chain several stale UI selectors (`.layer-panel` → `.layer-panel-header`,
-`text=Export Animation`, `button[title="Rectangle"]` in a flyout, etc.). The
-underlying features work; the tests need a per-selector rewrite (or convert the
-intent to the public API). Recommend a dedicated UI-test refresh rather than
-piecemeal patching. (`layer-background` already had its `.canvas-container` wait
-fixed to `canvas`.)
+**All 13 original failures are now resolved** (1 real bug fixed, 12 stale tests/contract
+updates). Suite is green.
 
 ## Infra
 `playwright.config.ts` self-hosts the suite. ~108 specs still hardcode a port vs
