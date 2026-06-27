@@ -9,9 +9,37 @@ Audited against the codebase on **2026-06-27** (`frontend/src/api.ts`,
 
 **Legend:** ✅ Supported  🟡 Partial  ❌ Missing
 
-**Scorecard: 14 ✅ · 9 🟡 · 7 ❌** — ~23/30 of the tricks are at least partially covered.
+**Original audit scorecard: 14 ✅ · 9 🟡 · 7 ❌** — ~23/30 at least partially covered.
 Several "missing" ones (CMYK, print DPI) are inherent to a browser-canvas app rather than
 true feature gaps.
+
+> ### Update — gaps closed (2026-06-27)
+> A follow-up pass implemented most of the gaps (each in a verified commit). Updated
+> support for the tips below — the per-tip sections still show the *original* audit
+> status; this list is the current truth:
+>
+> - **#9 Gradient on stroke → ✅** `Yappy.setStrokeGradient({type,angle,colors|stops})` /
+>   `clearStrokeGradient`; UI "Gradient stroke" in the Appearance editor. Architectural
+>   canvas + pipeline-SVG render the gradient; sketch strokes stay solid; simple-shape
+>   SVG export still falls back to solid stroke (known limitation).
+> - **#12 Star points → ✅** Up/Down arrows change the point/side count of a selected
+>   star (3–12) / polygon (3–20) / burst (8–32); Left/Right still nudge.
+> - **#13 Pan → ✅** Spacebar-hold = temporary Hand/pan tool (a quick space tap still
+>   collapses a mindmap node). Two-finger pan + pinch-zoom already existed.
+> - **#18 Rearrange artboards → ✅** `Yappy.rearrangeArtboards(columns?, gap?)` grid layout.
+> - **#19 Outline / wireframe view → ✅** Command palette "Toggle Outline (Wireframe) View"
+>   / `Yappy.toggleOutlineView()` — strips fills/effects to clean ~1px strokes (canvas only;
+>   exports unaffected).
+> - **#22 Eyedropper colour-only → ✅** Shift-click samples just the fill colour
+>   (`applyEyedropperFrom(id, true)`).
+> - **#23 Transform nudge → ✅** Ctrl/Cmd + Arrow = fine 0.1px nudge (Shift = 10px).
+> - **#24 Math in fields → ✅** number inputs evaluate `200-50%`, `+10`, `*2`, `/3`, `(4+1)*8`.
+> - **#29 Undo depth → ✅** configurable via Settings → Undo History Depth /
+>   `Yappy.setHistoryDepth(n)`.
+>
+> **Updated scorecard: ~23 ✅ · 3 🟡 · 4 ❌.** Still open: Intertwine (#3), Tints/Color-Guide
+> harmonies (#15), Smooth brush (#6/#7 interactive), the CMYK/DPI web-platform items (#17),
+> and deferred niceties (Zoom tool — Z is Zen; arc F-flip — arcs are parametric).
 
 ---
 

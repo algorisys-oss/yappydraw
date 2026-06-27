@@ -1,5 +1,5 @@
 import {
-    store, setStore, setSelectedTool, toggleGrid, toggleSnapToGrid, toggleZenMode,
+    store, setStore, setSelectedTool, toggleGrid, toggleSnapToGrid, toggleZenMode, toggleOutlineView,
     togglePropertyPanel, toggleLayerPanel, toggleMinimap, toggleRulers, clearGuides, zoomToFit, zoomToSelection, toggleVectorToolsPanel,
     groupSelected, ungroupSelected, bringToFront, sendToBack,
     mirrorCopy, transformAgain, convertTextToOutlines,
@@ -303,6 +303,7 @@ export const getCommands = (): Command[] => {
         { id: 'view-grid', label: 'Toggle Grid', category: 'View', action: () => toggleGrid(), shortcut: 'Shift+\'' },
         { id: 'view-snap', label: 'Toggle Snap to Grid', category: 'View', action: () => toggleSnapToGrid(), shortcut: 'Shift+;' },
         { id: 'view-zen', label: 'Toggle Zen Mode', category: 'View', action: () => toggleZenMode(), shortcut: 'Alt+Z' },
+        { id: 'view-outline', label: 'Toggle Outline (Wireframe) View', category: 'View', action: () => toggleOutlineView() },
         { id: 'view-smart-shape', label: 'Toggle Smart Shapes (hold to correct)', category: 'View', action: () => updateGlobalSettings({ smartShape: store.globalSettings.smartShape === false }), shortcut: 'Shift+Q' },
         { id: 'view-pen-pressure', label: 'Toggle Pen Pressure Sensitivity', category: 'View', action: () => updateGlobalSettings({ penPressure: store.globalSettings.penPressure === false }) },
         { id: 'view-pen-stabilization', label: 'Toggle Stroke Stabilization (lazy brush)', category: 'View', action: () => togglePenStabilization(), shortcut: 'Shift+S' },

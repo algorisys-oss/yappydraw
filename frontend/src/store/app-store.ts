@@ -84,6 +84,7 @@ interface AppState {
     resolvedTheme: ResolvedTheme;
     globalSettings: GlobalSettings;
     showCanvasProperties: boolean;
+    outlineView: boolean;
     undoStackLength: number;
     redoStackLength: number;
     isDirty: boolean; // True when document has unsaved changes
@@ -337,6 +338,7 @@ const initialState: AppState = {
         historyDepth: parseInt(localStorage.getItem('historyDepth') ?? '50', 10) || 50,
     },
     showCanvasProperties: false,
+    outlineView: false,
     undoStackLength: 0,
     redoStackLength: 0,
     isDirty: false,
@@ -2199,6 +2201,41 @@ export const updateArtboard = (id: string, patch: Partial<Artboard>) => { pushTo
 /** Live (no-history) artboard rect update — for drag/resize gestures. Call
  *  pushToHistory() once at the start of the gesture, then this on each move. */
 export const updateArtboardLive = (id: string, patch: Partial<Artboard>) => { setStore('artboards', (a: Artboard) => a.id === id, () => patch); bumpDirtyRevision(); };
+
+/**
+ * Rearrange All Artboards (Illustrator's grid layout). Lays every artboard out
+ * left-to-right, top-to-bottom in `columns` columns (auto ≈ √n when omitted),
+ * separated by `gap`. Each row's height is the tallest artboard in it. Artboards
+ * are export-region markers, so this only moves the frames, not the artwork.
+ */
+export const rearrangeArtboards = (columns = 0, gap = 40) => {
+    const list = store.artboards;
+    if (list.length === 0) return;
+    const cols = Math.max(1, columns > 0 ? Math.floor(columns) : Math.ceil(Math.sqrt(list.length)));
+    pushToHistory();
+    let rowY = 0;
+    for (let start = 0; start < list.length; start += cols) {
+        const row = list.slice(start, start + cols);
+        let colX = 0, rowH = 0;
+        for (const ab of row) {
+            const id = ab.id, x = colX, y = rowY;
+            setStore('artboards', (a: Artboard) => a.id === id, () => ({ x, y }));
+            colX += ab.width + gap;
+            rowH = Math.max(rowH, ab.height);
+        }
+        rowY += rowH + gap;
+    }
+    bumpDirtyRevision();
+    showToast(`Arranged ${list.length} artboard${list.length === 1 ? '' : 's'} in ${cols} column${cols === 1 ? '' : 's'}`, 'success');
+};
+
+/** Outline (wireframe) view — render path outlines only, no fills (View > Outline). */
+export const toggleOutlineView = (on?: boolean) => {
+    const next = on ?? !store.outlineView;
+    setStore('outlineView', next);
+    bumpDirtyRevision();
+    showToast(next ? 'Outline view on' : 'Outline view off', 'info');
+};
 
 // ── Symbols / instances ──────────────────────────────────────────────────────
 

@@ -14,7 +14,7 @@ import {
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, toggleMeshSmooth, bakeWarp, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
-    createSymbol, placeInstance, redefineSymbol, detachInstance, enterSymbolEdit, exitSymbolEdit, renameSymbol, deleteSymbol, toggleSymbolsPanel, toggleSymbolSprayer, spraySymbolInstances, addArtboard, deleteArtboard, renameArtboard, updateArtboard,
+    createSymbol, placeInstance, redefineSymbol, detachInstance, enterSymbolEdit, exitSymbolEdit, renameSymbol, deleteSymbol, toggleSymbolsPanel, toggleSymbolSprayer, spraySymbolInstances, addArtboard, deleteArtboard, renameArtboard, updateArtboard, rearrangeArtboards, toggleOutlineView,
     toggleSymmetryGuide, setSymmetryAxis, setSymmetryPos, mirrorAcrossSymmetry,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
     updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
@@ -1608,6 +1608,11 @@ export const YappyAPI = {
     deleteArtboard(id: string) { deleteArtboard(id); },
     renameArtboard(id: string, name: string) { renameArtboard(id, name); },
     updateArtboard(id: string, patch: any) { updateArtboard(id, patch); },
+    /** Rearrange All Artboards into a grid (auto columns ≈ √n when omitted). */
+    rearrangeArtboards(columns = 0, gap = 40) { rearrangeArtboards(columns, gap); },
+    /** Toggle Outline (wireframe) view — path outlines only, no fills. */
+    toggleOutlineView(on?: boolean) { toggleOutlineView(on); },
+    isOutlineView() { return store.outlineView; },
     listArtboards() { return store.artboards.map(a => ({ ...a })); },
     /** Export an artboard region to PNG (downloads + returns the data URL). */
     exportArtboard(id: string, scale = 1) { return exportArtboard(id, scale, true); },
