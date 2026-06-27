@@ -1438,6 +1438,12 @@ export const YappyAPI = {
         return list;
     },
 
+    /** The currently active tool id (e.g. 'selection', 'pan', 'rectangle'). */
+    getSelectedTool() { return store.selectedTool; },
+
+    /** Current viewport transform: { scale, panX, panY }. */
+    getViewState() { return { scale: store.viewState.scale, panX: store.viewState.panX, panY: store.viewState.panY }; },
+
     /** Free Transform: place the rotation pivot for the current selection at a world point. */
     setRotationPivot(x: number, y: number) {
         setTransformPivot(x, y, store.selection);

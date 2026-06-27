@@ -74,9 +74,9 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2655 | Theme:3 ElementOptions:81 ElementType:464 as:464 Window:2647
+frontend/src/api.ts | typescript | 2661 | Theme:3 ElementOptions:81 ElementType:464 as:464 Window:2653
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1366 | Component:1 App:85 moves:100 onPenMove:101 hidePen:105 handleKeyDown:130 handleFullscreenChange:726 handleBeforeUnload:732 handlePaste:736 handleGlobalDragEnter:838 handleGlobalDragOver:853 showDropFallbackPrompt:872 cleanup:902 outsideClick:930 isImageFile:942 first:943 must:956 extractDropData:958 processExtractedDrop:1013 handleGlobalDrop:1109 handleDocumentDrop:1155
+frontend/src/app.tsx | typescript | 1405 | Component:1 App:85 moves:100 onPenMove:101 hidePen:105 handleKeyUp:135 handleKeyDown:145 as:651 handleFullscreenChange:763 handleBeforeUnload:769 handlePaste:773 handleGlobalDragEnter:875 handleGlobalDragOver:890 showDropFallbackPrompt:909 cleanup:939 outsideClick:967 isImageFile:979 first:980 must:993 extractDropData:995 processExtractedDrop:1050 handleGlobalDrop:1146 handleDocumentDrop:1192
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
@@ -594,6 +594,7 @@ tests/help-docs.spec.ts | typescript | 23 |
 tests/history-panel.spec.ts | typescript | 37 |
 tests/hotkeys.spec.ts | typescript | 199 |
 tests/image-trace.spec.ts | typescript | 89 |
+tests/input-tablet-batch2.spec.ts | typescript | 81 | touch:70
 tests/isometric-cube.spec.ts | typescript | 34 |
 tests/isometric-flex.spec.ts | typescript | 35 |
 tests/knife-exit.spec.ts | typescript | 36 | active:3
