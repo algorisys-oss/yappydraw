@@ -2034,3 +2034,19 @@ Additionally, `'richtext'` was missing from the `CONTINUOUS_TOOLS` and `CLICK_EX
 **Root cause:** `generateId('path')` assigns ids by scanning the store for the current max suffix and adding 1. `buildPathFromPoly` called it **without** the `batchIds` set. When an op builds several paths in one synchronous loop *before* any are committed to the store, every call sees the same store state and returns the **same id**. Two elements sharing an id collide downstream (only the first renders/updates/selects) — so every multi-output path op was affected: Exclude, Divide, Trim, Merge, Crop, Knife, Path Eraser, Blob Brush, Outline Stroke, Offset Path, Distort, Live Paint fills.
 
 **Resolution:** threaded an optional `batchIds: Set<string>` through `buildPathFromPoly` → `generateId`, and every looped call site now allocates one `Set` per op and passes it, so each piece gets a unique id (`path-1`, `path-2`, …). Verified in-app: Exclude now renders both the notched rectangle and the truncated diamond, with the overlap correctly removed from both.
+
+## deleteSlide silently failed to delete a non-active slide (2026-06-27)
+
+**Observation:** `Yappy.deleteSlide(index)` (and the slide-navigator delete) left the
+slide count unchanged when the deleted slide was *not* the active one and the active
+slide sat at a higher index. `addSlide` worked with structurally identical code.
+
+**Root cause:** `deleteSlide` calls `setActiveSlide(nextIndex)` *inside* its `batch()`
+while `store.activeSlideIndex` is still the old value. `setActiveSlide` saves the
+"leaving" slide via `setStore("slides", store.activeSlideIndex, { lastViewState })`;
+after the delete that index is **out of range** of the now-shorter array, so the write
+re-created the slot — restoring the deleted slide.
+
+**Resolution:** bounds-check the save in `setActiveSlide` —
+`store.activeSlideIndex >= 0 && < store.slides.length`. Verified by `tests/slides.spec.ts`
+(13/13, incl. delete; switching/duplicate/reorder unaffected).

@@ -8,7 +8,7 @@ product reasonableness — then fix the *wrong side* (test or app).
 Run self-hosting: `npx playwright test` (auto-starts Vite on :5173 via
 `playwright.config.ts`), or `YAPPY_URL=http://localhost:5174 npx playwright test`.
 
-## ✅ Confirmed REAL bug (app, not test)
+## ✅ FIXED — was a real bug (app, not test)
 
 - **`slides.spec.ts` — `deleteSlide(index)` does not delete.** Reproduced via the
   API: `setDocType('slides')` → `addSlide()×2` (count 3) → `deleteSlide(1)` →
@@ -17,8 +17,7 @@ Run self-hosting: `npx playwright test` (auto-starts Vite on :5173 via
   Notably **`addSlide` works** with structurally identical code (`setStore("slides",
   newSlides)` + `setActiveSlide`), so it's a subtle store/reconcile interaction in
   the delete path. **Needs a focused, carefully-tested fix** (don't rush — it
-  touches presentation-mode slide switching). Test is correct; keep it red until
-  the app is fixed.
+  touches presentation-mode slide switching). **FIXED**: `setActiveSlide`'s "save the leaving slide" wrote `setStore("slides", staleIndex, …)` with an out-of-range index after the delete, re-extending the array. Now bounds-checked (`activeSlideIndex < slides.length`). All 13 `slides.spec` tests pass.
 
 ## ✅ Fixed (stale tests — app intentionally evolved)
 

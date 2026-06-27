@@ -377,7 +377,7 @@ frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStora
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/storage/timelapse-store.ts | typescript | 131 | TimelapseFrame:24 TimelapseManifest:33 openDb:44 tx:70 putFrame:86 getFrame:90 deleteFrame:94 saveManifest:100 getManifest:104 listRecordings:108 deleteRecording:114 pruneToDocIds:126
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 6415 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:451 AlignmentType:3733 DistributionType:3733 SelBBox:5020 LastTransform:5270 RegionPathfinderOp:5574 SelectSimilarMatch:5707 buildPathFromPoly:5960 WorldSub:6049 rdpAnchors:6052 normalizeWorldSubs:6080 makePathFromWorldSubs:6095 elementToWorldSubs:6116 startInkCleanupIfNeeded:6354
+frontend/src/store/app-store.ts | typescript | 6418 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:451 AlignmentType:3736 DistributionType:3736 SelBBox:5023 LastTransform:5273 RegionPathfinderOp:5577 SelectSimilarMatch:5710 buildPathFromPoly:5963 WorldSub:6052 rdpAnchors:6055 normalizeWorldSubs:6083 makePathFromWorldSubs:6098 elementToWorldSubs:6119 startInkCleanupIfNeeded:6357
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
