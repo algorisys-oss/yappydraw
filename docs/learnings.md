@@ -2876,6 +2876,10 @@ Closed most gaps from `docs/30-yappydraw-tips.md`, each in a verified commit:
 - New APIs: `select`, `getSelectedTool`, `getViewState`, `setHistoryDepth`/`getHistoryDepth`, `setStrokeGradient`/`clearStrokeGradient`, `rearrangeArtboards`, `toggleOutlineView`/`isOutlineView`.
 - Verified e2e per batch against a real dev server (4 spec files), driving `window.Yappy` + canvas pixel scans (transform-independent: compare colour centroids / fill-pixel counts rather than guessing exact pixel coords).
 
+## Canvas redraw deps + Smooth path (2026-06-27)
+- **Redraw reactivity bug**: the canvas draw `createEffect` (canvas.tsx ~L415) explicitly tracked slides & layers props and a `dirtyRevision` counter, but NOT `store.artboards`, `store.docType`, `outlineView`, `trimView` or `globalSettings.bleed`. Those relied on every setter calling `bumpDirtyRevision()` — and `setDocType` doesn't, so switching slides↔infinite left a stale canvas. Fix: track those deps in the effect (matching the slides/layers pattern). Investigation note: artboards DO render on add/update (proven with a coloured-bg artboard = 178k px); my earlier "frame didn't render" was a false alarm from trying to detect a faint #bbb 1px frame on a white-on-white artboard.
+- **smoothPath**: Laplacian smoothing — each interior anchor moves `strength` toward its neighbours' midpoint over `iterations` passes; open-path endpoints pinned, bezier handles carried with the anchor. Distinct from `simplifyPath` (RDP point reduction). Mirrors simplifyPath's subpath plumbing (`getPathSubpaths` → write `pathAnchors`/`pathSubpaths`).
+
 ## Swatch groups + print bleed/crop marks (2026-06-27)
 - Swatch model gained an optional `group`; `listSwatchGroups` buckets by name (ungrouped under ''), `createSwatchGroupFromSelection` adds the selection's distinct colours (skipping dupes) to a named group.
 - Bleed is a `globalSettings.bleed` px value (persisted); `drawBleedAndCropMarks` in canvas-renderer draws a dashed green bleed boundary + L-shaped crop marks at each artboard's trim corners, screen-constant via `/scale`. Gated on `docType !== 'slides'` (artboards only exist in `infinite`/board docs).

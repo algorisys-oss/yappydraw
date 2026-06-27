@@ -41,6 +41,11 @@ true feature gaps.
 > harmonies (#15), Smooth brush (#6/#7 interactive), the CMYK/DPI web-platform items (#17),
 > and deferred niceties (Zoom tool — Z is Zen; arc F-flip — arcs are parametric).
 >
+> **Smooth (#6/#7) → ✅ one-shot (2026-06-27):** `Yappy.smoothPath(ids, strength, iterations)`
+> + right-click path → Smooth — Laplacian smoothing that rounds janky curves while keeping
+> the anchor count (complements Simplify, which reduces points). Not yet an interactive
+> drag-brush, but covers the "clean up janky curves" intent.
+>
 > **Tints / Color-Guide (#15) → ✅ (2026-06-27):** `Yappy.generateTints(hex)`,
 > `generateHarmony(hex, type)` (complementary/analogous/triadic/split-complementary/
 > tetradic/monochromatic), `applyHarmonyToSelection`, and the "colour theme picker"
