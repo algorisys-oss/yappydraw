@@ -20,9 +20,17 @@ share is out of scope for a standalone web editor rather than a true gap. Legend
 > - **Paste on All Artboards → ✅** `Yappy.pasteOnAllArtboards()` (same relative position).
 > - **Delete Unused Swatches → ✅** `Yappy.deleteUnusedSwatches()`.
 >
-> Still open from the "Medium/Lower" lists: duplicate/fit artboard, Select › Same
-> (font/size/weight), bleed & crop marks, swatch groups, OpenType ligatures, live Global
-> Edit, Mockup preview, recolor palette-from-image / shuffle, customisable keymap.
+> ### Update — second batch shipped (2026-06-27)
+> Also implemented & e2e-verified (`tests/next-batch.spec.ts`):
+> - **Duplicate artboard (+artwork) → ✅** `Yappy.duplicateArtboard(id?)`.
+> - **Fit artboard to artwork → ✅** `Yappy.fitArtboardToArtwork(id?, pad?)`.
+> - **Select › Same (extended) → ✅** `Yappy.selectSimilar(ref, 'fontFamily'|'fontSize'|
+>   'opacity'|'strokeWidth'|'type'|…)` + command-palette "Select › Same …" entries.
+> - **Recolor: shuffle colour order → ✅** `Yappy.shuffleSelectionColors()` (a derangement).
+>
+> Still open: bleed & crop marks, swatch groups, OpenType ligatures, live Global Edit,
+> Mockup preview, recolor **palette-from-image**, customisable keymap — plus the first
+> video's Intertwine, Tints/Color-Guide, interactive Smooth brush.
 
 ---
 

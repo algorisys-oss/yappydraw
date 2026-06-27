@@ -2876,6 +2876,11 @@ Closed most gaps from `docs/30-yappydraw-tips.md`, each in a verified commit:
 - New APIs: `select`, `getSelectedTool`, `getViewState`, `setHistoryDepth`/`getHistoryDepth`, `setStrokeGradient`/`clearStrokeGradient`, `rearrangeArtboards`, `toggleOutlineView`/`isOutlineView`.
 - Verified e2e per batch against a real dev server (4 spec files), driving `window.Yappy` + canvas pixel scans (transform-independent: compare colour centroids / fill-pixel counts rather than guessing exact pixel coords).
 
+## Select-Same / artboard duplicate-fit / recolor shuffle (2026-06-27)
+- **selectSimilar** generalised from fill/stroke/both to a predicate map keyed by match mode (fontFamily/fontSize/opacity/strokeWidth/type) — `Select > Same`. Each mode is just an equality on the ref element's attribute.
+- **duplicateArtboard / fitArtboardToArtwork**: "on" an artboard = element *centre* inside the artboard rect (cheap + predictable). Duplicate clones contained elements with a shared `batchIds` set (unique-id trap again); fit recomputes the bbox + padding.
+- **shuffleSelectionColors**: derangement via random rotation k∈[1,n-1] over the *distinct* selection colours, then one atomic `setStore` remap keyed on original values (never identity → always visibly changes). Gotcha when testing: default shapes carry a black **stroke**, so `getSelectionColors` saw 3 colours not 2 — set strokeColor:'transparent' to isolate fills.
+
 ## Illustrator "Ultimate Tips" quick wins (2026-06-27)
 Five low-risk, high-value gaps from the 2nd video, all pure-data ops + one render hook:
 - **Trim View**: clips the element-render loop in `renderLayersAndElements` to the union of
