@@ -14,7 +14,7 @@ import {
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, toggleMeshSmooth, bakeWarp, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
-    createSymbol, placeInstance, redefineSymbol, detachInstance, enterSymbolEdit, exitSymbolEdit, renameSymbol, deleteSymbol, toggleSymbolsPanel, toggleSymbolSprayer, spraySymbolInstances, addArtboard, deleteArtboard, renameArtboard, updateArtboard, rearrangeArtboards, toggleOutlineView,
+    createSymbol, placeInstance, redefineSymbol, detachInstance, enterSymbolEdit, exitSymbolEdit, renameSymbol, deleteSymbol, toggleSymbolsPanel, toggleSymbolSprayer, spraySymbolInstances, addArtboard, deleteArtboard, renameArtboard, updateArtboard, rearrangeArtboards, toggleOutlineView, toggleTrimView, swapFillStroke, cleanUpElements, deleteUnusedSwatches, pasteOnAllArtboards,
     toggleSymmetryGuide, setSymmetryAxis, setSymmetryPos, mirrorAcrossSymmetry,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
     updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
@@ -1613,6 +1613,17 @@ export const YappyAPI = {
     /** Toggle Outline (wireframe) view — path outlines only, no fills. */
     toggleOutlineView(on?: boolean) { toggleOutlineView(on); },
     isOutlineView() { return store.outlineView; },
+    /** Toggle Trim View — temporarily hide everything outside the artboards. */
+    toggleTrimView(on?: boolean) { toggleTrimView(on); },
+    isTrimView() { return store.trimView; },
+    /** Swap fill ⇄ stroke colours on the selection (Illustrator Shift+X). */
+    swapFillStroke(ids?: string[]) { swapFillStroke(ids); },
+    /** Object > Path > Clean Up: delete stray points, empty text & unpainted objects. */
+    cleanUp() { return cleanUpElements(); },
+    /** Delete swatches not used by any element. */
+    deleteUnusedSwatches() { return deleteUnusedSwatches(); },
+    /** Paste the selection onto every other artboard at the same relative position. */
+    pasteOnAllArtboards() { return pasteOnAllArtboards(); },
     listArtboards() { return store.artboards.map(a => ({ ...a })); },
     /** Export an artboard region to PNG (downloads + returns the data URL). */
     exportArtboard(id: string, scale = 1) { return exportArtboard(id, scale, true); },

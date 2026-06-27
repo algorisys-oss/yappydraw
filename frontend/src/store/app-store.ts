@@ -85,6 +85,7 @@ interface AppState {
     globalSettings: GlobalSettings;
     showCanvasProperties: boolean;
     outlineView: boolean;
+    trimView: boolean;
     undoStackLength: number;
     redoStackLength: number;
     isDirty: boolean; // True when document has unsaved changes
@@ -339,6 +340,7 @@ const initialState: AppState = {
     },
     showCanvasProperties: false,
     outlineView: false,
+    trimView: false,
     undoStackLength: 0,
     redoStackLength: 0,
     isDirty: false,
@@ -2235,6 +2237,108 @@ export const toggleOutlineView = (on?: boolean) => {
     setStore('outlineView', next);
     bumpDirtyRevision();
     showToast(next ? 'Outline view on' : 'Outline view off', 'info');
+};
+
+/** Trim View — temporarily hide everything outside the artboards (View > Trim View). */
+export const toggleTrimView = (on?: boolean) => {
+    const next = on ?? !store.trimView;
+    if (next && (!store.artboards || store.artboards.length === 0)) {
+        showToast('Trim View needs at least one artboard', 'error');
+        return;
+    }
+    setStore('trimView', next);
+    bumpDirtyRevision();
+    showToast(next ? 'Trim view on' : 'Trim view off', 'info');
+};
+
+/** Swap each selected element's fill and stroke colours (Illustrator Shift+X). */
+export const swapFillStroke = (ids?: string[]) => {
+    const targets = ids ?? [...store.selection];
+    if (targets.length === 0) return;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => targets.includes(e.id), (e) => ({
+        backgroundColor: e.strokeColor,
+        strokeColor: e.backgroundColor,
+    }));
+    bumpDirtyRevision();
+};
+
+/**
+ * Object > Path > Clean Up — delete stray points, empty text frames and
+ * unpainted objects (no fill AND no stroke). Returns the number removed.
+ */
+export const cleanUpElements = (): number => {
+    const isUnpainted = (e: DrawingElement) => {
+        const noFill = !e.backgroundColor || e.backgroundColor === 'transparent' || e.backgroundColor === 'none';
+        const noStroke = !e.strokeColor || e.strokeColor === 'transparent' || e.strokeColor === 'none' || (e.strokeWidth ?? 0) <= 0;
+        const noImage = !e.backgroundImage;
+        const noText = !(e.containerText && e.containerText.trim()) && !(e.text && String(e.text).trim());
+        return noFill && noStroke && noImage && noText;
+    };
+    const isEmptyText = (e: DrawingElement) =>
+        e.type === 'text' && !(e.containerText && e.containerText.trim()) && !(e.text && String(e.text).trim());
+    const isStray = (e: DrawingElement) =>
+        (Math.abs(e.width) < 0.5 && Math.abs(e.height) < 0.5) ||
+        ((e.type === 'path' || e.type === 'polyline') && (!e.points || e.points.length < 4));
+
+    const doomed = store.elements.filter(e =>
+        !e.locked && (isEmptyText(e) || isStray(e) || isUnpainted(e)),
+    ).map(e => e.id);
+    if (doomed.length === 0) { showToast('Nothing to clean up', 'info'); return 0; }
+    deleteElements(doomed);
+    showToast(`Cleaned up ${doomed.length} stray object${doomed.length === 1 ? '' : 's'}`, 'success');
+    return doomed.length;
+};
+
+/** Delete swatches not referenced by any element. Returns the number removed. */
+export const deleteUnusedSwatches = (): number => {
+    const used = new Set<string>();
+    for (const e of store.elements) {
+        if (e.fillSwatchId) used.add(e.fillSwatchId);
+        if (e.strokeSwatchId) used.add(e.strokeSwatchId);
+    }
+    const unused = store.swatches.filter(s => !used.has(s.id));
+    if (unused.length === 0) { showToast('No unused swatches', 'info'); return 0; }
+    pushToHistory();
+    setStore('swatches', list => list.filter(s => used.has(s.id)));
+    showToast(`Removed ${unused.length} unused swatch${unused.length === 1 ? '' : 'es'}`, 'success');
+    return unused.length;
+};
+
+/**
+ * Paste the current selection onto every other artboard at the same position
+ * relative to the artboard the selection currently sits on (Edit > Paste on All
+ * Artboards). Returns the number of copies created.
+ */
+export const pasteOnAllArtboards = (): number => {
+    const sel = store.elements.filter(e => store.selection.includes(e.id));
+    if (sel.length === 0 || store.artboards.length < 2) {
+        showToast('Need a selection and ≥2 artboards', 'error');
+        return 0;
+    }
+    // Selection centre → the artboard it belongs to (else the first artboard).
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const e of sel) { minX = Math.min(minX, e.x); minY = Math.min(minY, e.y); maxX = Math.max(maxX, e.x + e.width); maxY = Math.max(maxY, e.y + e.height); }
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const home = store.artboards.find(a => cx >= a.x && cx <= a.x + a.width && cy >= a.y && cy <= a.y + a.height) ?? store.artboards[0];
+
+    const batchIds = new Set<string>(store.elements.map(e => e.id));
+    const newEls: DrawingElement[] = [];
+    for (const ab of store.artboards) {
+        if (ab.id === home.id) continue;
+        const dx = ab.x - home.x, dy = ab.y - home.y;
+        for (const e of sel) {
+            const id = generateId(e.type, batchIds);
+            batchIds.add(id);
+            newEls.push({ ...JSON.parse(JSON.stringify(e)), id, x: e.x + dx, y: e.y + dy });
+        }
+    }
+    if (newEls.length === 0) { showToast('Nothing to paste', 'info'); return 0; }
+    pushToHistory();
+    setStore('elements', list => [...list, ...newEls]);
+    bumpDirtyRevision();
+    showToast(`Pasted onto ${store.artboards.length - 1} artboard${store.artboards.length - 1 === 1 ? '' : 's'}`, 'success');
+    return newEls.length;
 };
 
 // ── Symbols / instances ──────────────────────────────────────────────────────

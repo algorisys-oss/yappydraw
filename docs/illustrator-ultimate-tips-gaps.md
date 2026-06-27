@@ -9,6 +9,21 @@ share is out of scope for a standalone web editor rather than a true gap. Legend
 
 **✅ Supported · 🟡 Partial · ❌ Missing (real editor gap) · ☁️ Out of scope (Adobe cloud/AI)**
 
+> ### Update — quick wins shipped (2026-06-27)
+> The "Quick, high-value" set below is now implemented & e2e-verified
+> (`tests/quick-wins-video2.spec.ts`):
+> - **Trim View → ✅** `Yappy.toggleTrimView()` / command palette "Toggle Trim View" —
+>   clips rendering to the artboards union (needs ≥1 artboard).
+> - **Swap fill/stroke → ✅** **Shift+X** / `Yappy.swapFillStroke()`.
+> - **Object › Path › Clean Up → ✅** `Yappy.cleanUp()` — removes stray points, empty
+>   text frames and unpainted objects.
+> - **Paste on All Artboards → ✅** `Yappy.pasteOnAllArtboards()` (same relative position).
+> - **Delete Unused Swatches → ✅** `Yappy.deleteUnusedSwatches()`.
+>
+> Still open from the "Medium/Lower" lists: duplicate/fit artboard, Select › Same
+> (font/size/weight), bleed & crop marks, swatch groups, OpenType ligatures, live Global
+> Edit, Mockup preview, recolor palette-from-image / shuffle, customisable keymap.
+
 ---
 
 ## Already covered (✅ / 🟡)

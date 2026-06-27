@@ -651,6 +651,16 @@ export function renderLayersAndElements(
         bucket.push(el);
     }
 
+    // Trim View: clip all element rendering to the union of the artboard rects,
+    // hiding any overflow (Illustrator's View > Trim View).
+    const trimming = store.trimView && store.artboards.length > 0 && store.docType !== 'slides';
+    if (trimming) {
+        ctx.save();
+        ctx.beginPath();
+        for (const ab of store.artboards) ctx.rect(ab.x, ab.y, ab.width, ab.height);
+        ctx.clip();
+    }
+
     sortedLayers.forEach(layer => {
         if (!isLayerVisible(layer.id)) return;
 
@@ -825,6 +835,8 @@ export function renderLayersAndElements(
             });
         });
     });
+
+    if (trimming) ctx.restore();
 
     return totalRendered;
 }

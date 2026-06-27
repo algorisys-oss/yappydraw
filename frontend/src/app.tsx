@@ -48,7 +48,7 @@ import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCe
 import { generateId } from './utils/id-generator';
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
-import { updateElement, deleteArtboard } from './store/app-store';
+import { updateElement, deleteArtboard, swapFillStroke } from './store/app-store';
 const PropertyPanel = lazy(() => import('./components/property-panel'));
 const LayerPanel = lazy(() => import('./components/layer-panel'));
 const SymbolsPanel = lazy(() => import('./components/symbols-panel'));
@@ -706,6 +706,9 @@ const App: Component = () => {
             spacePanning = true;
             if (store.selectedTool !== 'pan') setSelectedTool('pan');
           }
+        } else if (e.shiftKey && key === 'x') {
+          // Swap fill ⇄ stroke on the selection (Illustrator Shift+X).
+          if (store.selection.length > 0) { e.preventDefault(); swapFillStroke(); }
         } else if (e.shiftKey && key === 'n') {
           e.preventDefault();
           addLayer();

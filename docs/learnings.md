@@ -2876,5 +2876,22 @@ Closed most gaps from `docs/30-yappydraw-tips.md`, each in a verified commit:
 - New APIs: `select`, `getSelectedTool`, `getViewState`, `setHistoryDepth`/`getHistoryDepth`, `setStrokeGradient`/`clearStrokeGradient`, `rearrangeArtboards`, `toggleOutlineView`/`isOutlineView`.
 - Verified e2e per batch against a real dev server (4 spec files), driving `window.Yappy` + canvas pixel scans (transform-independent: compare colour centroids / fill-pixel counts rather than guessing exact pixel coords).
 
+## Illustrator "Ultimate Tips" quick wins (2026-06-27)
+Five low-risk, high-value gaps from the 2nd video, all pure-data ops + one render hook:
+- **Trim View**: clips the element-render loop in `renderLayersAndElements` to the union of
+  artboard rects (`ctx.beginPath()` + a `ctx.rect()` per artboard + `ctx.clip()`), restored
+  after the loop. Gated on `store.trimView && artboards.length && docType!=='slides'`; the
+  toggle refuses when there are no artboards. Overlays/handles render after the restore.
+- **Clean Up** (`cleanUpElements`) deletes empty text frames, zero-size/short-path strays, and
+  *unpainted* objects (no fill AND no stroke AND no image AND no text); skips locked elements.
+- **Paste on All Artboards**: finds the artboard under the selection centroid (the "home"),
+  then clones the selection to every other artboard at the same offset — using a shared
+  `batchIds` Set so each clone gets a unique id (same duplicate-id trap as the path ops).
+- **Swap fill/stroke** (Shift+X) and **Delete Unused Swatches** (diff `fillSwatchId`/
+  `strokeSwatchId` against `store.swatches`) are trivial.
+- Reminder: `'freehand'` is NOT an ElementType (pencil tools are `fineliner`/`inkbrush`/
+  `marker`); tsc catches it. New view toggles go in the command registry (display-only
+  shortcut field) since the keymap is crowded.
+
 ## Time-lapse capture is viewport-independent — top-cut regression guard (2026-06-27)
 `renderFrame` (`utils/timelapse-manager.ts`) builds each frame on an **offscreen** canvas sized to the *full slide* (`canvas.height = targetW * sH / sW`) and translates by `-spatialX/-spatialY`, so the capture always covers the whole slide regardless of how the editor viewport is panned/zoomed — mirroring the known-good `recording-manager.captureThumbnail`. The player renders the frame with `object-fit: contain` and the displayed image sits flush to the stage top/bottom, so content drawn at the very top of the slide (e.g. shapes at y≈40 of a 1920×1080 slide) is **not** clipped. Added an assertion-based e2e (`tests/timelapse-top-cut.spec.ts`) that records top-hugging triangles and asserts the player image's top/bottom stay within the stage bounds, locking in the behaviour. **e2e gotcha:** port 5173 was being squatted by an unrelated Dockerised app (`propeak-cuckoo-frontend-1`; `docker stop` to free it) — when 5173 is taken, start yappy's vite on another port and pass `YAPPY_URL=http://localhost:<port>` to the spec (the spec already honours `YAPPY_URL`).
