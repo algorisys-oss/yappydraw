@@ -22,6 +22,7 @@ import { getOpenBoxPreset } from "../config/openbox-presets";
 import { detectVideoProvider, getEmbedURL, getPosterURL, fetchPoster } from "../utils/video-utils";
 import { getImage } from "../utils/image-cache";
 import { showToast } from "./toast";
+import MathNumberInput from "./math-number-input";
 import { playSequence } from "../utils/animation/orchestrator";
 import { AnimationPanel } from "./animation-panel";
 import { resizeTableData, defaultColWidths, defaultRowHeights, defaultTableData } from "../utils/table-utils";
@@ -1429,12 +1430,13 @@ const PropertyPanel: Component = () => {
                 return (
                     <div class="control-row">
                         <label>{prop.label}</label>
-                        <input
-                            type="number"
-                            value={isMixed(numVal()) ? '' : (numVal() ?? 0)}
-                            placeholder={isMixed(numVal()) ? '—' : undefined}
-                            onFocus={() => pushToHistory()}
-                            onInput={(e) => handleChange(prop.key, Number(e.currentTarget.value), activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false)}
+                        <MathNumberInput
+                            value={isMixed(numVal()) ? undefined : (numVal() ?? 0)}
+                            min={prop.min}
+                            max={prop.max}
+                            step={prop.step}
+                            onEditStart={() => pushToHistory()}
+                            onCommit={(n) => handleChange(prop.key, n, activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false)}
                         />
                     </div>
                 );

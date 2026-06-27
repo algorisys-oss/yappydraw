@@ -433,6 +433,16 @@ const App: Component = () => {
         } else if (key === 'm') {
           e.preventDefault();
           addSlide();
+        } else if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key) && store.selection.length > 0) {
+          // Ctrl/Cmd + Arrow = fine nudge (0.1px), Illustrator's small-increment.
+          e.preventDefault();
+          const amt = 0.1;
+          let dx = 0, dy = 0;
+          if (key === 'arrowup') dy = -amt;
+          else if (key === 'arrowdown') dy = amt;
+          else if (key === 'arrowleft') dx = -amt;
+          else dx = amt;
+          moveSelectedElements(dx, dy, true);
         } else if (key === 'c' || code === 'KeyC') {
           e.preventDefault();
           if (e.altKey) copyStyle(); else await copyToClipboard();
@@ -615,7 +625,9 @@ const App: Component = () => {
                 }
               }
             } else {
-              // Default nudge behavior (non-mindmap or Alt+Arrow)
+              // Default nudge behavior (non-mindmap or Alt+Arrow).
+              // Shift = coarse (10px); otherwise 1px. (Ctrl/Cmd fine-nudge is
+              // handled in the Ctrl/Meta block since this branch excludes them.)
               const nudgeAmount = e.shiftKey ? 10 : 1;
               let dx = 0, dy = 0;
               if (key === 'arrowup') dy = -nudgeAmount;

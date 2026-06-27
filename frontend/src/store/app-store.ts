@@ -334,6 +334,7 @@ const initialState: AppState = {
         timelapseAutoRecord: (localStorage.getItem('timelapseAutoRecord') ?? '0') !== '0',
         timelapseCaptureWidth: parseInt(localStorage.getItem('timelapseCaptureWidth') ?? '1024', 10) || 1024,
         timelapseTargetDuration: parseInt(localStorage.getItem('timelapseTargetDuration') ?? '30', 10) || 30,
+        historyDepth: parseInt(localStorage.getItem('historyDepth') ?? '50', 10) || 50,
     },
     showCanvasProperties: false,
     undoStackLength: 0,
@@ -509,7 +510,8 @@ const restoreSnapshot = (snapshot: HistorySnapshot) => {
 
 export const pushToHistory = () => {
     undoStack.push(captureSnapshot());
-    if (undoStack.length > 50) undoStack.shift();
+    const maxDepth = Math.max(1, store.globalSettings.historyDepth ?? 50);
+    while (undoStack.length > maxDepth) undoStack.shift();
     redoStack.length = 0;
 
     setStore("undoStackLength", undoStack.length);
@@ -1226,6 +1228,9 @@ export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
     }
     if (updates.timelapseTargetDuration !== undefined) {
         try { localStorage.setItem('timelapseTargetDuration', String(updates.timelapseTargetDuration)); } catch { /* ignore */ }
+    }
+    if (updates.historyDepth !== undefined) {
+        try { localStorage.setItem('historyDepth', String(updates.historyDepth)); } catch { /* ignore */ }
     }
 };
 
@@ -4504,17 +4509,21 @@ export const adjustSelectionColors = (opts: { hue?: number; lightness?: number; 
 };
 
 /** Apply the source object's style to the armed targets, then disarm. */
-export const applyEyedropperFrom = (sourceId: string) => {
+export const applyEyedropperFrom = (sourceId: string, colorOnly = false) => {
     const ed = store.eyedropper;
     if (!ed.active) return;
     const src = store.elements.find(e => e.id === sourceId);
     const targets = ed.targets.filter(id => id !== sourceId && store.elements.some(e => e.id === id));
     if (src && targets.length) {
-        const style = getStyleSnapshot(src);
+        // Shift-click (colorOnly) samples just the fill colour as a solid fill,
+        // Illustrator-style; a plain click copies the entire appearance.
+        const style = colorOnly
+            ? { backgroundColor: src.backgroundColor, fillStyle: 'solid' as const }
+            : getStyleSnapshot(src);
         pushToHistory();
         setStore('elements', (e: DrawingElement) => targets.includes(e.id), () => ({ ...style }));
         bumpDirtyRevision();
-        showToast('Style applied', 'success');
+        showToast(colorOnly ? 'Colour applied' : 'Style applied', 'success');
     }
     cancelEyedropper();
 };

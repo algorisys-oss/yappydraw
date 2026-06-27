@@ -74,9 +74,9 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2643 | Theme:3 ElementOptions:81 ElementType:464 as:464 Window:2635
+frontend/src/api.ts | typescript | 2655 | Theme:3 ElementOptions:81 ElementType:464 as:464 Window:2647
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1354 | Component:1 App:85 moves:100 onPenMove:101 hidePen:105 handleKeyDown:130 handleFullscreenChange:714 handleBeforeUnload:720 handlePaste:724 handleGlobalDragEnter:826 handleGlobalDragOver:841 showDropFallbackPrompt:860 cleanup:890 outsideClick:918 isImageFile:930 first:931 must:944 extractDropData:946 processExtractedDrop:1001 handleGlobalDrop:1097 handleDocumentDrop:1143
+frontend/src/app.tsx | typescript | 1366 | Component:1 App:85 moves:100 onPenMove:101 hidePen:105 handleKeyDown:130 handleFullscreenChange:726 handleBeforeUnload:732 handlePaste:736 handleGlobalDragEnter:838 handleGlobalDragOver:853 showDropFallbackPrompt:872 cleanup:902 outsideClick:930 isImageFile:942 first:943 must:956 extractDropData:958 processExtractedDrop:1013 handleGlobalDrop:1109 handleDocumentDrop:1155
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
@@ -134,6 +134,7 @@ frontend/src/components/live-paint-overlay.css | - | 27 |
 frontend/src/components/live-paint-overlay.tsx | typescript | 66 | LivePaintOverlay:14 active:25 toWorld:26 onDown:28 onMove:35 onKey:51
 frontend/src/components/load-export-dialog.css | - | 337 |
 frontend/src/components/load-export-dialog.tsx | typescript | 308 | Component:1 LoadExportDialogProps:9 LoadExportDialog:27 handleKeyDown:45 handleLoadJson:61
+frontend/src/components/math-number-input.tsx | typescript | 80 | Component:1 display:28 round:32 clamp:33 commit:39 step:47
 frontend/src/components/measure-overlay.css | - | 46 |
 frontend/src/components/measure-overlay.tsx | typescript | 78 | MeasureOverlay:11 toWorld:16 onDown:18 onMove:25 onUp:30 onKey:35 seg:44
 frontend/src/components/menu.css | - | 278 |
@@ -154,7 +155,7 @@ frontend/src/components/player-app.css | - | 28 |
 frontend/src/components/player-app.tsx | typescript | 112 | Window:15 PlayerApp:20
 frontend/src/components/presentation-controls.tsx | typescript | 226 | Component:1 PresentationControls:6 resetHideTimeout:10 handleNext:37 handlePrev:42
 frontend/src/components/property-panel.css | - | 741 |
-frontend/src/components/property-panel.tsx | typescript | 1815 | Component:1 PropertyConfig:17 isMixed:35 templates:58 handleClickOutside:60 handlePresent:115 calls:204 SlideActions:271 handlePreviewTransition:272 AlignmentControls:288 gapVal:290 hasOptions:328 activePaletteId:333 activePalette:334 paletteSwatches:336 swatches:338 ap:431 fills:432 strokes:433 commit:434 editFill:440 editStroke:441 move:442 mesh:484 ids:485 row:504 col:505 updateStops:563 handleBarMouseDown:568 handleThumbMouseDown:585 onMove:590 onUp:600 PropertyPanel:705 handleChange:870 seeds:890 getPropertyValue:1141 handleDelete:1217 renderControl:1224 colorVal:1227 sliderVal:1242 sliderDisplay:1243 filteredOptions:1272 selectVal:1281 isDisabled:1309 toggleVal:1317 inputVal:1333 textareaVal:1352 appendLine:1354 imgVal:1384 commit:1385 onFile:1387 numVal:1428 toggleGroup:1473 handleContentScroll:1483
+frontend/src/components/property-panel.tsx | typescript | 1817 | Component:1 PropertyConfig:17 isMixed:36 templates:59 handleClickOutside:61 handlePresent:116 calls:205 SlideActions:272 handlePreviewTransition:273 AlignmentControls:289 gapVal:291 hasOptions:329 activePaletteId:334 activePalette:335 paletteSwatches:337 swatches:339 ap:432 fills:433 strokes:434 commit:435 editFill:441 editStroke:442 move:443 mesh:485 ids:486 row:505 col:506 updateStops:564 handleBarMouseDown:569 handleThumbMouseDown:586 onMove:591 onUp:601 PropertyPanel:706 handleChange:871 seeds:891 getPropertyValue:1142 handleDelete:1218 renderControl:1225 colorVal:1228 sliderVal:1243 sliderDisplay:1244 filteredOptions:1273 selectVal:1282 isDisabled:1310 toggleVal:1318 inputVal:1334 textareaVal:1353 appendLine:1355 imgVal:1385 commit:1386 onFile:1388 numVal:1429 toggleGroup:1475 handleContentScroll:1485
 frontend/src/components/puppet-warp-overlay.css | - | 25 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 96 | PuppetWarpOverlay:12 target:16 active:17 toWorld:18 pinWorld:21 hitPin:27 onDown:36 onMove:57 onUp:64 onKey:70 pinDots:75
 frontend/src/components/quick-toolbar.css | - | 503 |
@@ -175,7 +176,7 @@ frontend/src/components/save-dialog.css | - | 120 |
 frontend/src/components/save-dialog.tsx | typescript | 73 | Component:1 SaveDialogProps:5 SaveDialog:12 handleSave:21 handleKeyDown:28
 frontend/src/components/scroll-back-button.tsx | typescript | 135 | Component:8 ScrollBackButtonProps:11 ScrollBackButton:15 handleScrollBack:64
 frontend/src/components/settings-dialog.css | - | 206 |
-frontend/src/components/settings-dialog.tsx | typescript | 378 | Component:1 SettingsDialogProps:10 SettingsDialog:26 handleKeyDown:29 defaults:40 CloudSettingsContent:306 handleSignIn:319 handleSignOut:331
+frontend/src/components/settings-dialog.tsx | typescript | 396 | Component:1 SettingsDialogProps:10 SettingsDialog:26 handleKeyDown:29 defaults:40 CloudSettingsContent:324 handleSignIn:337 handleSignOut:349
 frontend/src/components/shape-builder-overlay.css | - | 71 |
 frontend/src/components/shape-builder-overlay.tsx | typescript | 163 | ShapeFace:5 ShapeBuilderOverlay:18 del:23 active:28 toWorld:29 computeTouched:32 onDown:51 onMove:62 onUp:68 onCancel:85 onKey:91 strokeScreen:102 touchedPath:105 touchedBoxes:125
 frontend/src/components/shape-tool-group.tsx | typescript | 221 | Component:1 ShapeToolGroup:101 handler:108 getActiveShapeTool:118 handleToolClick:131 as:139 as:145 handleRightClick:153 toggleMenu:159 activeTool:166 isActive:167 getDropdownPosition:169
@@ -375,7 +376,7 @@ frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStora
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/storage/timelapse-store.ts | typescript | 131 | TimelapseFrame:24 TimelapseManifest:33 openDb:44 tx:70 putFrame:86 getFrame:90 deleteFrame:94 saveManifest:100 getManifest:104 listRecordings:108 deleteRecording:114 pruneToDocIds:126
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 5955 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:445 AlignmentType:3432 DistributionType:3432 SelBBox:4623 LastTransform:4873 RegionPathfinderOp:5177 buildPathFromPoly:5549 WorldSub:5638 rdpAnchors:5641 normalizeWorldSubs:5669 makePathFromWorldSubs:5684 elementToWorldSubs:5705 startInkCleanupIfNeeded:5894
+frontend/src/store/app-store.ts | typescript | 5964 | LayoutDirection:8 OutlineNode:8 BooleanOp:9 Poly:9 ShapeFace:9 DistortKind:10 Theme:35 ResolvedTheme:36 AppState:63 HistorySnapshot:446 AlignmentType:3437 DistributionType:3437 SelBBox:4632 LastTransform:4882 RegionPathfinderOp:5186 buildPathFromPoly:5558 WorldSub:5647 rdpAnchors:5650 normalizeWorldSubs:5678 makePathFromWorldSubs:5693 elementToWorldSubs:5714 startInkCleanupIfNeeded:5903
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -401,7 +402,7 @@ frontend/src/templates/data/presentations/tech-architecture.ts | typescript | 96
 frontend/src/templates/registry.ts | typescript | 200 | TemplateRegistry:10
 frontend/src/types.ts | typescript | 668 | ElementType:2 SymbolDef:24 Artboard:27 GraphicStyle:31 Swatch:35 ToolType:37 PathAnchor:45 PathSubpath:63 AppMode:68 FillStyle:69 MeshGradient:77 StrokeStyle:89 FontFamily:90 TextAlign:91 VerticalAlign:92 ArrowHead:93 RichTextSpan:95 GradientStop:110 GradientType:115 BlendMode:117 Point:139 EntranceAnimation:146 ExitAnimation:182 PaintFill:208 PaintStroke:210 DrawingElement:212 TableCellSelection:585 TableCellFormatType:593 TableCellFormat:595 TableBorderStyle:608 TableCellBorder:610 TableCellBorders:615 Layer:622 GridSettings:637 Guide:651 ViewState:657
 frontend/src/types/motion-types.ts | typescript | 116 | AnimationTrigger:3 AnimationAction:11 BaseAnimation:22 PresetAnimation:35 PropertyAnimation:42 PathAnimation:51 RotateAnimation:60 AutoSpinAnimation:68 MorphAnimation:76 AnimationKeyframe:83 KeyframeAnimation:89 ElementAnimation:95 DrawingElementState:99 DisplayState:112
-frontend/src/types/slide-types.ts | typescript | 166 | SlideTransitionType:7 SlideTransitionEasing:20 SlideTransition:34 Slide:52 SlideDocumentMetadata:73 GlobalSettings:83 SlideDocument:106
+frontend/src/types/slide-types.ts | typescript | 167 | SlideTransitionType:7 SlideTransitionEasing:20 SlideTransition:34 Slide:52 SlideDocumentMetadata:73 GlobalSettings:83 SlideDocument:107
 frontend/src/types/template-types.ts | typescript | 103 | TemplateCategory:7 TemplateMetadata:18 DrawingData:32 Template:44 CategoryInfo:54 SlidePalette:66 PresentationSlideTemplate:83 PresentationTemplate:97
 frontend/src/utils/alignment.ts | typescript | 165 | AlignmentType:3 DistributionType:4
 frontend/src/utils/anchor-points.ts | typescript | 232 | Point:4 AnchorPoint:9 getAnchorPoints:17 findClosestAnchor:199 isNearAnchor:226
@@ -432,6 +433,7 @@ frontend/src/utils/draggable-panel.ts | typescript | 46 | makeDraggable:11 dragg
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
 frontend/src/utils/element-transforms.ts | typescript | 362 | changeElementType:4 isConnectorType:11 getTransformOptions:99 getShapeIcon:153 getShapeTooltip:343 getCurveTypeOptions:347 getCurveTypeIcon:351 getCurveTypeTooltip:360
 frontend/src/utils/envelope-warp.ts | typescript | 252 | Pt:20 WarpGrid:21 getWarpGrid:26 defaultWarpGrid:40 catmull:59 subdivideGrid:66 getEffectiveGrid:98 defaultWarpCorners:105 bilinear:112 invBilinear:120 pointInQuad:142 meshWarpPoint:154 geoToSubpolylines:188 warpGeometry:237
+frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19 parseExpr:72
 frontend/src/utils/export-to-html.ts | typescript | 129 | blobUrlToBase64:7 embedImages:26 exportToHtml:47
 frontend/src/utils/export.ts | typescript | 1042 | ShapeGeometry:9 buildAppearanceSvgGroup:18 geometryToDs:68
 frontend/src/utils/geometry-scale.ts | typescript | 69 | scalePoints:13 scalePathAnchors:33 scalePathSubpaths:47 scaleEraseStrokes:53
@@ -616,6 +618,7 @@ tests/propeak-2.spec.ts | typescript | 233 | two:6 sleep:49 setCur:66 ease:68 mo
 tests/propeak-variations.spec.ts | typescript | 196 | sleep:46 setCur:52 ease:53 moveToClient:54 moveTo:55 clickFx:56 cue:61 estW:72 text:73 pathC:74
 tests/puppet-warp.spec.ts | typescript | 29 |
 tests/quick-toolbar-fontsize.spec.ts | typescript | 35 |
+tests/quick-wins-batch1.spec.ts | typescript | 83 |
 tests/recolor-live.spec.ts | typescript | 18 |
 tests/recolor.spec.ts | typescript | 36 | S:10
 tests/repeat-symmetry.spec.ts | typescript | 75 |

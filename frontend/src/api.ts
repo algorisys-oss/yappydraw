@@ -1431,6 +1431,13 @@ export const YappyAPI = {
         setStore("selection", []);
     },
 
+    /** Replace the current selection with the given element id(s). */
+    select(ids: string | string[]) {
+        const list = (Array.isArray(ids) ? ids : [ids]).filter(id => store.elements.some(e => e.id === id));
+        setStore("selection", list);
+        return list;
+    },
+
     /** Free Transform: place the rotation pivot for the current selection at a world point. */
     setRotationPivot(x: number, y: number) {
         setTransformPivot(x, y, store.selection);
@@ -1797,6 +1804,10 @@ export const YappyAPI = {
     /** Pulled-string "lazy brush" stabilization strength for freehand inking (0..1; 0 = off). */
     setPenStabilization(strength: number) { updateGlobalSettings({ penStabilization: Math.min(1, Math.max(0, strength)) }); },
     getPenStabilization() { return store.globalSettings.penStabilization ?? 0; },
+
+    /** Max number of undo states retained (default 50). Persisted across sessions. */
+    setHistoryDepth(depth: number) { updateGlobalSettings({ historyDepth: Math.max(1, Math.round(depth)) }); },
+    getHistoryDepth() { return store.globalSettings.historyDepth ?? 50; },
     /** Flip stabilization on/off, remembering the last non-zero strength (Shift+S). */
     togglePenStabilization() { togglePenStabilization(); },
 
@@ -2005,7 +2016,8 @@ export const YappyAPI = {
     /** Eyedropper: arm picking a style onto targets (default: selection); next canvas click on an object copies its style. */
     startEyedropper(targetIds?: string[]) { startEyedropper(targetIds); },
     /** Directly apply a source object's style to the armed targets. */
-    applyEyedropperFrom(sourceId: string) { applyEyedropperFrom(sourceId); },
+    /** Apply a sampled source's style to the eyedropper targets. colorOnly (Shift-click) samples just the fill colour. */
+    applyEyedropperFrom(sourceId: string, colorOnly = false) { applyEyedropperFrom(sourceId, colorOnly); },
     /** Cancel an armed eyedropper. */
     cancelEyedropper() { cancelEyedropper(); },
 
