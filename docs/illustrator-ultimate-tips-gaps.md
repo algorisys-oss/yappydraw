@@ -27,9 +27,11 @@ share is out of scope for a standalone web editor rather than a true gap. Legend
 > - **Select › Same (extended) → ✅** `Yappy.selectSimilar(ref, 'fontFamily'|'fontSize'|
 >   'opacity'|'strokeWidth'|'type'|…)` + command-palette "Select › Same …" entries.
 > - **Recolor: shuffle colour order → ✅** `Yappy.shuffleSelectionColors()` (a derangement).
+> - **Colour theme picker (palette-from-image) → ✅** `Yappy.extractImagePalette()` /
+>   `recolorFromImage()`; plus Color-Guide `generateTints`/`generateHarmony`/`applyHarmonyToSelection`.
 >
 > Still open: bleed & crop marks, swatch groups, OpenType ligatures, live Global Edit,
-> Mockup preview, recolor **palette-from-image**, customisable keymap — plus the first
+> Mockup preview, customisable keymap — plus the first
 > video's Intertwine, Tints/Color-Guide, interactive Smooth brush.
 
 ---

@@ -40,6 +40,11 @@ true feature gaps.
 > **Updated scorecard: ~23 ✅ · 3 🟡 · 4 ❌.** Still open: Intertwine (#3), Tints/Color-Guide
 > harmonies (#15), Smooth brush (#6/#7 interactive), the CMYK/DPI web-platform items (#17),
 > and deferred niceties (Zoom tool — Z is Zen; arc F-flip — arcs are parametric).
+>
+> **Tints / Color-Guide (#15) → ✅ (2026-06-27):** `Yappy.generateTints(hex)`,
+> `generateHarmony(hex, type)` (complementary/analogous/triadic/split-complementary/
+> tetradic/monochromatic), `applyHarmonyToSelection`, and the "colour theme picker"
+> `extractImagePalette` / `recolorFromImage` + `applyPaletteToSelection`.
 
 ---
 

@@ -2876,6 +2876,10 @@ Closed most gaps from `docs/30-yappydraw-tips.md`, each in a verified commit:
 - New APIs: `select`, `getSelectedTool`, `getViewState`, `setHistoryDepth`/`getHistoryDepth`, `setStrokeGradient`/`clearStrokeGradient`, `rearrangeArtboards`, `toggleOutlineView`/`isOutlineView`.
 - Verified e2e per batch against a real dev server (4 spec files), driving `window.Yappy` + canvas pixel scans (transform-independent: compare colour centroids / fill-pixel counts rather than guessing exact pixel coords).
 
+## Colour Guide — tints, harmonies, palette-from-image (2026-06-27)
+- New `utils/color-harmony.ts` builds on the existing `color-adjust.ts` HSL helpers: `generateTints` (light→dark ramp via lightness interpolation), `generateHarmony` (hue offsets per rule), and `extractImagePalette` (downscale to 64px, quantise RGB to 16 levels/channel, rank buckets by frequency, return each bucket's average). `mesh-gradient.rgbToHex` takes positional `(r,g,b)`, not an object.
+- `applyPaletteToSelection` / `applyHarmonyToSelection` / `recolorFromImage` reuse the atomic-remap pattern (map distinct selection colours → palette, one `setStore` pass keyed on originals). `extractImagePalette` is async (Image load) so the api wrappers are async; the api also resolves an element id → its `backgroundImage`.
+
 ## Select-Same / artboard duplicate-fit / recolor shuffle (2026-06-27)
 - **selectSimilar** generalised from fill/stroke/both to a predicate map keyed by match mode (fontFamily/fontSize/opacity/strokeWidth/type) — `Select > Same`. Each mode is just an equality on the ref element's attribute.
 - **duplicateArtboard / fitArtboardToArtwork**: "on" an artboard = element *centre* inside the artboard rect (cheap + predictable). Duplicate clones contained elements with a shared `batchIds` set (unique-id trap again); fit recomputes the bbox + padding.
