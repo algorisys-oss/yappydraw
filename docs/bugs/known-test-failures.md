@@ -1,50 +1,53 @@
-# Test-failure triage (post-sweep)
+# Test-failure triage (post-sweep) — RESOLVED + remaining
 
-Surfaced by the first full-suite sweep after fixing the collection blocker
-(2026-06-27). Triaged by the rule **"is the current app behaviour the intended
-one?"** — evidence order: git history / code intent → sibling passing tests →
-product reasonableness — then fix the *wrong side* (test or app).
+Full-suite sweep after fixing the collection blocker (2026-06-27). Triaged by
+**"is the current app behaviour the intended one?"** — fix the *wrong side*.
 
 Run self-hosting: `npx playwright test` (auto-starts Vite on :5173 via
-`playwright.config.ts`), or `YAPPY_URL=http://localhost:5174 npx playwright test`.
+`playwright.config.ts`).
 
-## ✅ FIXED — was a real bug (app, not test)
+## ✅ FIXED — real app bug
 
-- **`slides.spec.ts` — `deleteSlide(index)` does not delete.** Reproduced via the
-  API: `setDocType('slides')` → `addSlide()×2` (count 3) → `deleteSlide(1)` →
-  count stays **3** (verified with waits; not a timing issue). `setActiveSlide`
-  *does* run (activeSlideIndex updates), but `store.slides.length` is unchanged.
-  Notably **`addSlide` works** with structurally identical code (`setStore("slides",
-  newSlides)` + `setActiveSlide`), so it's a subtle store/reconcile interaction in
-  the delete path. **Needs a focused, carefully-tested fix** (don't rush — it
-  touches presentation-mode slide switching). **FIXED**: `setActiveSlide`'s "save the leaving slide" wrote `setStore("slides", staleIndex, …)` with an out-of-range index after the delete, re-extending the array. Now bounds-checked (`activeSlideIndex < slides.length`). All 13 `slides.spec` tests pass.
+- **`deleteSlide(index)` didn't delete** a non-active slide below the active one.
+  `setActiveSlide` (called inside deleteSlide's batch with the stale
+  `activeSlideIndex`) saved the leaving slide via `setStore("slides", staleIndex,
+  …)` with an out-of-range index, re-extending the array. Bounds-checked the save.
+  `slides.spec.ts` 13/13. (v0.5.1)
 
-## ✅ Fixed (stale tests — app intentionally evolved)
+## ✅ FIXED — stale tests (app intentionally evolved)
 
-- `api.spec.ts`, `solid-block.spec.ts` — imported `../src/...` → `../frontend/src/...`
-  (a collection error that **aborted the whole suite**).
-- `_mesh.spec.ts` — queried `canvas` before mount; added `waitForSelector`.
-- `alignment.spec.ts`, `comprehensive-features.spec.ts` — stale button titles
-  ("Distribute Horizontal", "Toggle Theme") → driven via public API; honour `YAPPY_URL`.
-- `hotkeys.spec.ts` — laser moved to **Shift+P** (test used Alt+P).
-- `bpmn.spec.ts` — pool default is now **600×300** (was 500×200; api.ts:458).
-- `flare.spec.ts` — lens-flare rays now render as **`path`** (were `line`).
+- `api.spec.ts`, `solid-block.spec.ts` — `../src/...` → `../frontend/src/...`
+  (collection error that aborted the whole suite).
+- `_mesh.spec.ts` — added `waitForSelector('canvas')`.
+- `alignment.spec.ts`, `comprehensive-features.spec.ts` — stale button titles →
+  public API; honour `YAPPY_URL`.
+- `hotkeys.spec.ts` — laser is `Shift+P`. `bpmn.spec.ts` — pool default `600×300`.
+  `flare.spec.ts` — rays render as `path`.
+- `dsl.spec.ts` — 5 of 7: `nodeIdMap`/`edgeIdMap` are **Maps** (serialize to `{}`
+  across `page.evaluate`) → compute `.size` inside the evaluate; and `end` is a
+  **reserved word** in the YSL text parser (like Mermaid) → renamed test nodes.
 
-## ⬜ Remaining stale tests (test-only fixes; low risk)
+## ⚠️ Needs a PRODUCT decision (left red on purpose — don't mask)
 
-- `layer-background.spec.ts` (×2) — `.canvas-container` selector renamed → the
-  canvas wrapper is `.canvas-drop-zone` (or use the API).
-- `export_shortcut.spec.ts` — stale `text=Export Animation` / `.export-modal`
-  selectors → use the current export-dialog markup or the export API.
-- `productivity-features.spec.ts` — `button[title="Rectangle"]` not found →
-  current toolbar markup or `Yappy.setSelectedTool('rectangle')`.
-- `dsl.spec.ts` (×7) — DSL error-message text reworded + output assertions drifted;
-  update the expected strings to the current parser output (verify each is the
-  intended message, not a real parser regression).
+- **`dsl.spec.ts:108`** — `parseDSL('[1,2,3]')` now **succeeds** (non-object JSON
+  falls back to the text parser). Should the parser reject input that parses as
+  JSON-but-not-a-diagram-object, instead of falling back to text?
+- **`dsl.spec.ts:419`** — `importDSL('not valid json')` returns an **empty result**
+  (`{elementCount:0,…}`), not `null`. Should import return `null` on parse failure?
+
+  Both are DSL parser-contract calls (robustness vs. lenient text fallback). The
+  DSL is a strategic surface (see `docs/strategy.md`); worth a deliberate choice.
+
+## ⬜ Remaining — deeply selector-rotted UI tests (low value)
+
+`layer-background.spec.ts`, `export_shortcut.spec.ts`, `productivity-features.spec.ts`
+each chain several stale UI selectors (`.layer-panel` → `.layer-panel-header`,
+`text=Export Animation`, `button[title="Rectangle"]` in a flyout, etc.). The
+underlying features work; the tests need a per-selector rewrite (or convert the
+intent to the public API). Recommend a dedicated UI-test refresh rather than
+piecemeal patching. (`layer-background` already had its `.canvas-container` wait
+fixed to `canvas`.)
 
 ## Infra
-
-`playwright.config.ts` added: webServer auto-starts Vite on :5173
-(`reuseExistingServer`) and defaults `YAPPY_URL` so the suite self-hosts. ~108
-specs still hardcode a port vs ~83 honour `YAPPY_URL`; standardising on `YAPPY_URL`
-is the remaining infra cleanup.
+`playwright.config.ts` self-hosts the suite. ~108 specs still hardcode a port vs
+~83 honour `YAPPY_URL`; standardising on `YAPPY_URL` is the remaining cleanup.

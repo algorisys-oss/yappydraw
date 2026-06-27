@@ -577,7 +577,7 @@ tests/curvature.spec.ts | typescript | 35 |
 tests/data-structures.spec.ts | typescript | 188 |
 tests/default-style.spec.ts | typescript | 17 |
 tests/docType-redraw.spec.ts | typescript | 36 | countMagenta:9
-tests/dsl.spec.ts | typescript | 899 |
+tests/dsl.spec.ts | typescript | 904 |
 tests/element-management.spec.ts | typescript | 419 |
 tests/export_shortcut.spec.ts | typescript | 33 |
 tests/eyedropper.spec.ts | typescript | 37 |
