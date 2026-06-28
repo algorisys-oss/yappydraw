@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Porting a feature means porting its intent, not its mechanism (2026-06-28)
+
+happypaint's status-bar version tap forces a *service-worker update check* (it ships a
+`vite-plugin-pwa` autoUpdate SW). yappy has no service worker, so copying that call would have been a
+no-op. The *intent* — "give iPad/iOS Safari the hard-refresh it doesn't offer" — ports to a genuine
+cache-busting reload instead: unregister any SW (defensive), clear all Cache Storage entries, then
+reload with a fresh `?_hr=<ts>` query param. The param matters: iOS Safari serves the cached
+`index.html` on a plain `location.reload()`, so a never-seen URL is what forces it to refetch the app
+shell (which then points at the current content-hashed assets). Lesson: before porting, check whether
+the source's mechanism even exists in the target; match the user-visible behavior, not the code.
+
 ## A "make it draggable on tablet" toolbar ask is really three separate fixes (2026-06-28)
 
 The drawing toolbar already supported move (drag-handle), vertical orientation (rotate toggle), and
