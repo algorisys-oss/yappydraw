@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Procreate-style layer swipe gestures: port the UX, not the raster engine (2026-06-28)
+
+happypaint's layer panel is iPad-lovely — swipe-left reveals a Lock/Duplicate/Delete tray, swipe-right
+multi-selects rows for Group/Delete. Reviewing it for yappy, the key call was that ~all the *capability*
+(blend modes, masks, adjustment layers, alpha-lock, pixel-select) is raster and doesn't map to a vector
+diagramming tool — but the *gesture UX* is pure UI and ports cleanly onto yappy's existing layer ops
+(duplicateLayer/deleteLayer/createLayerGroup). Implementation notes:
+- **Native HTML5 drag hijacks mouse swipes** — the original gating swipe to touch-only "worked" but
+  felt broken on a laptop (no mouse swipe). Root cause: the whole row was `draggable`, so the browser
+  starts a native drag on any mouse drag *before* the pointer handler sees it. Fix: confine `draggable`
+  to the grip handle (`⋮⋮`) and leave the row body non-draggable — then a horizontal mouse drag on the
+  body reaches `startSwipe`, while the grip still does native reorder. Now swipes work for mouse + touch.
+- **Axis disambiguation matters** — lock horizontal vs vertical after 10px; if vertical, *release the
+  gesture* so the layer list scrolls normally. Without this the swipe fights the scroll.
+- **Don't suppress the post-swipe click with a sticky boolean** — a horizontal touch swipe often emits
+  *no* trailing click, so a `justSwiped=true` flag gets stranded and swallows the *next* genuine tap.
+  Use a timestamp (`Date.now() - lastSwipeEndAt < 400`) instead.
+- **Tray occlusion** is just z-index + a solid row background: tray absolute-pinned right at z0, the
+  `.layer-item` at z1 with an opaque `--bg-panel` bg slides over it via `translateX`. Disable the
+  transform transition while actively swiping (`.swiping`) so it tracks the finger 1:1.
+
 ## Porting a feature means porting its intent, not its mechanism (2026-06-28)
 
 happypaint's status-bar version tap forces a *service-worker update check* (it ships a
