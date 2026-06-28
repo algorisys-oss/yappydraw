@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## "Hard to use" drag interactions are usually missing feedback, not broken logic (2026-06-28)
+
+A report that table column-reorder was "difficult to drag rearrange" turned out not to be a logic bug
+— the reorder worked — but a **feedback** bug: the only cue during the drag was the cursor turning to
+`grabbing`, so you couldn't see which column you were over or where it would land. The fix is a live
+drop indicator (fade the grabbed column, highlight the target, draw an insertion line on the side the
+column will land), plumbed through the same `*DropTarget` signal pattern the pool-lane and reparent
+highlights already use. Lesson: when a direct-manipulation gesture "feels finicky", audit what the
+user *sees* mid-drag before touching the drop math — and match the indicator's insertion side to the
+actual reorder semantics (here, splice → right-of-target when moving right, left when moving left) so
+the preview never lies.
+
+Touch parity for keyboard-only actions: "select all" was `Ctrl/Cmd+A`-only. The empty-canvas context
+menu already had a "Select all" — it just wasn't *reachable* on a keyboard-less tablet until the
+long-press menu (Phase 1) existed, and it was absent once something was selected. Two cheap moves made
+it tablet-complete: a shared `selectAll()` store action (DRY across the shortcut + menu), and adding
+the item to the selection branch too. When auditing tablet gaps, check whether the capability already
+exists behind a keyboard shortcut and only needs a touch-reachable surface.
+
 ## Tablet select+delete: overlay handles ride the existing handle pipeline (2026-06-28)
 
 Porting Procreate-/happypaint-style tablet ergonomics into yappy, Phase 1 added a keyboard-free

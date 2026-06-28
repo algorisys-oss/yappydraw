@@ -1,5 +1,37 @@
 # Bug Fixes Log
 
+## 2026-06-28 (pm) — Table reorder feedback + touch select-all
+
+### 134. Table column reorder was a blind drag (no drop feedback)
+
+**Files:** `frontend/src/utils/tool-handlers/selection-handler.ts`,
+`frontend/src/utils/canvas-renderer.ts`, `frontend/src/utils/pointer-helpers.ts`,
+`frontend/src/components/canvas.tsx`.
+
+**Symptom:** dragging a table column header to reorder felt finicky — the only
+feedback was the cursor turning to `grabbing`, so you couldn't tell which column
+you were over or where the column would land.
+
+**Fix:** a live drop indicator via a new `tableColumnDrop` signal — the move
+handler computes the target column under the pointer; `renderSelectionOverlays`
+fades the grabbed column, highlights the target, and draws a thick blue
+insertion line on the side the column will land (right of target when moving
+right, left when moving left, matching the splice-reorder on drop). Cleared on
+release.
+
+### 135. No keyboard-free "Select all" on tablet
+
+**Files:** `frontend/src/store/app-store.ts`,
+`frontend/src/utils/context-menu-builder.ts`, `frontend/src/app.tsx`.
+
+**Symptom:** select-all was `Ctrl/Cmd+A` only; keyboard-less tablets had no path
+(the empty-canvas context menu's "Select all" wasn't reachable until the Phase 1
+long-press landed, and it was absent once something was already selected).
+
+**Fix:** shared `selectAll()` store action used by the shortcut and the menu;
+added "Select all" to the selection branch of the context menu too. Reachable on
+tablet via long-press (empty canvas or with a selection) → Select all.
+
 ## 2026-06-28 — Tablet select+delete (Phase 1)
 
 ### 132. Context menu un-dismissable on touch / pen
