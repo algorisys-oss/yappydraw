@@ -2,6 +2,60 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Tablet select+delete: overlay handles ride the existing handle pipeline (2026-06-28)
+
+Porting Procreate-/happypaint-style tablet ergonomics into yappy, Phase 1 added a keyboard-free
+quick-delete plus a long-press menu. Three takeaways:
+
+1. **A new selection affordance only needs three touch-points if you reuse the handle pipeline.**
+   The floating ✕ delete button is a single shared world-space position fn
+   (`getDeleteHandlePosition`, in `handle-detection.ts`) consumed by *both* the hit-tester
+   (`getHandleAtPosition`) and the two overlay renderers (`selection-renderer.ts` for single
+   selection, `canvas-renderer.ts` for multi). One source of truth keeps the drawn button and its
+   tap target from drifting apart — the classic failure mode for canvas-drawn controls.
+2. **Gate a synthetic handle behind an opt-in param.** `getHandleAtPosition` has four callers; only
+   the primary `selectionOnDown` path passes `includeDeleteHandle=true`, so the `delete-action`
+   pseudo-handle can never leak into the hover-cursor / text-edit / presentation consumers and start
+   a phantom drag. Cheaper and safer than a new return-type or a separate function.
+3. **Overlays are render-style agnostic.** Selection overlays draw on top of both `sketch` and
+   `architectural` output, so the delete button gets style parity for free — the CLAUDE.md
+   "both styles must work" rule bites on shape geometry (fill+stroke), not on the overlay layer.
+
+Long-press menu: iPad/Android don't reliably fire a `contextmenu` event on a touch/pen hold (and we
+suppress the OS callout anyway), so detect the hold yourself with a timer armed on pointerdown and
+cancelled the instant the finger crosses a slop threshold. Critically, the existing `ContextMenu`
+closed only on `mousedown` — which isn't synthesized from touch — so it was un-dismissable on a
+keyboard-less tablet; adding a `pointerdown` outside-close listener fixes that.
+
+Gesture cooldown self-heal: the 2-finger gesture cooldown only cleared when *all* fingers lifted, so
+a dropped `touchend` (common on iPadOS Safari) could strand it `true` and kill single-finger
+select/marquee forever. A stale-timeout (`isTouchBlockedByGesture`) lets it self-heal on the next
+touch without weakening the intended resting-finger guard during an active gesture.
+
+Phase 2 (gesture vocab): two additions, both deliberately retargeted for a *vector* app rather than
+copied verbatim from the raster source. (1) **3-finger horizontal scrub → delete selection** — the
+Procreate "scrub to erase" motion, but pointed at the vector selection so it's undoable and a no-op
+when nothing's selected (counts SCRUB_FLIPS=2 horizontal centroid reversals). (2) **Secondary-contact
+constrain** — happypaint's "second finger" modifier only makes sense in yappy when the *pen* owns the
+drag (2 fingers are sacred for pan/zoom); so a single finger landing during a stylus-driven resize
+sets `pState.secondaryContact`, which the resize handler ORs into its Shift/proportional check. The
+"hold" gesture from the source maps onto Phase 1's long-press → context menu, so it wasn't
+re-implemented (a second hold→eyedropper binding would just fight the menu).
+
+Phase 3 (input refactor) — scope it by risk, not by ambition. happypaint factors input into a clean
+`input/` module (pointer-router + gesture-recognizer + palm-rejection); yappy's equivalent is ~400
+lines inlined in `canvas.tsx` across ~15 closures sharing ~30 mutable variables, *and* carries a lot
+of hard-won iPadOS edge-case handling (dropped-touchstart healing, palm-rejection recency windows,
+pointer-capture races). A behavior-preserving extraction is purely structural — no user-facing gain —
+so the move is to extract only the genuinely **stateless, self-contained** pieces and leave the
+stateful FSM inline. Done: `utils/input/palm-rejection.ts` (`isPalmTouch`/`isPencilSizedTouch`,
+deduping three near-identical inline checks) and `utils/input/touch-geometry.ts` (`allFingerTouches`/
+`pickFingerTouches`/`twoFingerMetrics`, pure). Deliberately NOT extracted: the gesture FSM
+(`gestureActive`/`gestureCooldown`/`gStarts`/`updateGesture` viewport math) — it's entangled with the
+store, viewport, and pointer handlers, and can't be regression-tested without a real tablet, so the
+churn-vs-risk trade-off didn't favor moving it. `tsc` passing ≠ touch behavior preserved; respect
+that gap for input code.
+
 ## A control that "looks black/unstyled" is usually class-name drift (2026-06-26)
 
 The Layers panel's Duplicate/Delete buttons showed as black boxes on light theme. The cause wasn't a

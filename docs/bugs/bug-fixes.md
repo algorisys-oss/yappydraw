@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-06-28 — Tablet select+delete (Phase 1)
+
+### 132. Context menu un-dismissable on touch / pen
+
+**Files:** `frontend/src/components/context-menu.tsx`.
+
+**Root cause:** the outside-click close listener was registered on `mousedown` only. Touch/pen taps
+don't reliably synthesize a `mousedown`, so once a context menu opened on a keyboard-less tablet
+there was no way to dismiss it (ESC needs a keyboard). **Fix:** also listen on `pointerdown`
+(and remove it on cleanup). Same close semantics, now fires for touch/pen.
+
+### 133. 2-finger gesture cooldown could strand single-finger input
+
+**Files:** `frontend/src/components/canvas.tsx`.
+
+**Root cause:** after a 2-finger gesture, `gestureCooldown` blocks single-finger touch until *all*
+fingers lift (cleared on `touches.length === 0`). A dropped/out-of-order `touchend` (frequent on
+iPadOS Safari) could leave it `true` indefinitely, permanently killing single-finger select/marquee.
+**Fix:** `isTouchBlockedByGesture()` records when the cooldown was armed and self-heals any cooldown
+older than `GESTURE_COOLDOWN_MAX_MS` (1.5s) on the next touch — the active-gesture and short
+resting-finger guards are unchanged.
+
 ## 2026-06-26 (pm, 13)
 
 ### 131. Layer-panel duplicate/delete buttons rendered as black boxes
