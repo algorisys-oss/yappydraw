@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A "make it draggable on tablet" toolbar ask is really three separate fixes (2026-06-28)
+
+The drawing toolbar already supported move (drag-handle), vertical orientation (rotate toggle), and
+resize (grid-wrap grip) — but only usably on desktop. Making it work "like happypaint" on a tablet
+needed three independent changes, none of them the obvious one (it wasn't broken, it was un-touchable):
+(1) **Pointer events, not mouse events** — the drag/resize used `onMouseDown` + window `mousemove`/
+`mouseup`; synthesized mouse events are unreliable for touch drags, so switch to `pointerdown`/
+`pointermove`/`pointerup` (+`pointercancel`). (2) **Coarse-pointer affordances** — the grips were
+`:hover`-revealed (opacity 0→), invisible and tiny on touch; a `@media (pointer: coarse)` block makes
+them always-visible, larger, and `touch-action: none` so dragging a grip doesn't scroll the page.
+(3) **Breakpoint** — the toolbar force-docked to the bottom and hid its controls below 768px, which
+catches iPad portrait (768 CSS px); lowering the phone breakpoint to 600px (kept in sync between
+`PHONE_MAX_WIDTH` in toolbar.tsx and the `@media (max-width)` in toolbar.css) lets tablets keep the
+floating movable toolbar while phones stay docked. Lesson: "can't use X on tablet" usually decomposes
+into input-model (pointer vs mouse), discoverability (hover vs coarse), and layout-gate (width
+breakpoint) — fix all three, and keep the JS/CSS breakpoints named and in sync.
+
 ## "Hard to use" drag interactions are usually missing feedback, not broken logic (2026-06-28)
 
 A report that table column-reorder was "difficult to drag rearrange" turned out not to be a logic bug
