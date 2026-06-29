@@ -64,7 +64,27 @@ existing `graphicStyles`/`swatches` libraries. Learnings:
 - **Two capture entry points, one library:** the panel's `＋` captures the *selection's artwork* as a
   custom tile (`addPatternSwatchFromSelection`), while the PATTERN editor's *Save to Library* saves the
   *current shape's `patternFill`* (`savePatternSwatchFromElement`) — so both built-in and custom
-  patterns reach the library. Apply copies the fill (no live link) — keeps undo/redo + save simple.
+  patterns reach the library.
+
+### Live-link swatches + pattern fills in the appearance stack (v0.5.13)
+
+- **Live-link mirrors the colour-swatch model exactly.** Added `el.patternSwatchId` (cf. `fillSwatchId`):
+  `applyPatternSwatch` sets it; redefining the swatch (`updatePatternSwatch`) pushes the new fill to
+  every element with that `patternSwatchId`; deleting a swatch nulls dangling refs (keeps the fill).
+  **The crucial half is breaking the link** — every *direct* pattern edit (`setPatternFill`,
+  `applyPatternFill`, `clearPatternFill`) must clear `patternSwatchId`, or a later redefine would stomp
+  the user's manual tweak. (Colour swatches do the same in the central `updateElement` guard, but the
+  pattern actions bypass `updateElement` and use `setStore` directly, so each clears it itself.)
+- **The appearance stack already gave multiple fills/strokes — the real gap was pattern *stack* fills.**
+  `PaintFill` was solid-colour-only. Adding `PaintFill.pattern?: PatternFill` + one branch in
+  `renderAppearance` (rasterize → clip to geo → drawImage, same as the base pattern fill) makes any
+  stacked fill a pattern, in both render styles, for free. Don't rebuild what `el.appearance` already does.
+- **Keep UI-only state out of the data model.** First pass stashed a `__swatchId` on the pattern object
+  to drive the picker's `<select>` value; removed it — derive the select value from `pattern.type`
+  instead (motif → `motif:<type>`, captured tile → a display-only "Custom tile" option). Saved data
+  stays clean.
+- **SVG export of appearance pattern fills** is a documented approximation (foreground colour) — the
+  appearance SVG builder doesn't thread `<defs>`, so a true `<pattern>` there is a follow-up.
 
 ## Procreate-style layer swipe gestures: port the UX, not the raster engine (2026-06-28)
 

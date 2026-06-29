@@ -70,6 +70,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 - ✅ **Appearance stack** (#11) — core DONE (0.27.75): `el.appearance.{fills,strokes}` drawn
   over the base shape (additive post-pass, both styles via `RenderPipeline.renderAppearance`).
   API + right-click → Appearance + a reorderable Appearance panel section (0.27.81). SVG export of extras DONE 0.27.79.
+  **Pattern stack-fills DONE (0.5.13):** a `PaintFill` can carry a `PatternFill` (built-in motif or library
+  swatch), rendered clipped in both styles via a per-fill picker in the Appearance panel; SVG export
+  approximates with the foreground colour (true `<pattern>` in appearance export is the remaining follow-up).
 - ✅ **Image trace** (#13) — DONE (0.27.76): threshold trace (marching squares + stitch + RDP)
   vectorizes a bitmap into an editable `path` with even-odd holes (`utils/image-trace.ts`).
   Right-click image → Image Trace (B&W + colour 6/12/16); API Yappy.traceImage({colors}). Centre-line trace DONE 0.27.83 (Zhang–Suen skeleton).
@@ -104,9 +107,10 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   doc-level `store.patterns` (named `PatternFill`s) with a draggable **Patterns** panel
   (`components/patterns-panel.tsx`, Alt+P) — capture artwork (＋), save a shape's pattern (*Save to
   Library*), apply/redefine/rename/delete; persisted + undoable; API
-  `addPatternSwatchFromSelection/savePatternSwatchFromElement/applyPatternSwatch/…`. Deferred: multiple
-  fills/strokes (the broader appearance-stack refactor) and live-link swatch propagation; gradient-mesh
-  is already separate/done.
+  `addPatternSwatchFromSelection/savePatternSwatchFromElement/applyPatternSwatch/…`. Live-link swatch
+  propagation DONE (0.5.13): `el.patternSwatchId` (cf. `fillSwatchId`) — redefining a swatch updates all
+  linked shapes; direct pattern edits break the link. Multiple fills/strokes ships via the appearance
+  stack (above), now incl. pattern stack-fills (0.5.13). Gradient-mesh is already separate/done.
 - **Rulers + persistent draggable guides; image trace; symbols/instances.**
 
 ## 2. Architecture facts that drive complexity
