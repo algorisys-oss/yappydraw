@@ -29,6 +29,24 @@ crosshatch). Key learnings:
   offscreen ctx, fill an oversized square covering the diagonal) — avoids needing `CanvasPattern.
   setTransform`/SVG `patternTransform` parity in the live render path.
 
+### Pattern-from-selection (v0.5.11)
+
+`createPatternFromSelection` captures selected artwork into a raster tile and spawns a preview
+rectangle filled with a `type: 'custom'` pattern. Learnings:
+- **Avoid the import cycle.** The capture helper uses `renderElement` (→ render-pipeline →
+  pattern-fill), so it CANNOT live in `pattern-fill.ts` (which would close the cycle). Put it in a
+  separate `utils/pattern-capture.ts` that imports `render-element`; `pattern-fill.ts` only imports
+  the leaf `image-cache` to decode the custom tile. Direction of imports is the whole trick.
+- **Reuse the export fallback's offscreen-render recipe:** `rough.canvas(cv)` + `ctx.scale(SS,SS)` +
+  `ctx.translate(-minX,-minY)` + `renderElement` per element → `toDataURL`. Supersample 2× for crisp
+  capture.
+- **Custom tile decodes through the same async `image-cache`** as image fills, so `makePatternTile`
+  returns null until the image is ready and the cache's on-load redraw paints it next frame — no new
+  async plumbing.
+- **Sketch SVG still can't vector-export complex fills** (rough.js ignores unknown `fillStyle`), so a
+  default-sketch preview rect exports without its `<pattern>`; architectural exports fine. Shared
+  limitation with built-in pattern/mesh/image fills, not custom-specific.
+
 ## Procreate-style layer swipe gestures: port the UX, not the raster engine (2026-06-28)
 
 happypaint's layer panel is iPad-lovely — swipe-left reveals a Lock/Duplicate/Delete tray, swipe-right

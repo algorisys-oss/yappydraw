@@ -98,8 +98,11 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   colour/background/scale/spacing/thickness/angle. Rasterized-tile-into-shape-clip render (mirrors
   mesh/image, so both styles + the SVG exporter get it free); true-vector `<pattern>` SVG export
   (`utils/svg-paint.ts`). Right-panel PatternEditor + `Yappy.applyPatternFill/setPatternFill`.
-  Deferred: pattern-from-selection ("Make Pattern"), multiple fills/strokes (the broader
-  appearance-stack refactor), gradient-mesh is already separate/done.
+  Pattern-from-selection DONE (0.5.11): `createPatternFromSelection` captures selected artwork into a
+  raster tile (`utils/pattern-capture.ts`) and spawns a preview rect with a `type:'custom'` pattern;
+  right-click → *Make Pattern from Selection*. Deferred: multiple fills/strokes (the broader
+  appearance-stack refactor) and a doc-level reusable pattern-swatch library; gradient-mesh is
+  already separate/done.
 - **Rulers + persistent draggable guides; image trace; symbols/instances.**
 
 ## 2. Architecture facts that drive complexity
