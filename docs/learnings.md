@@ -3051,3 +3051,35 @@ Five low-risk, high-value gaps from the 2nd video, all pure-data ops + one rende
 
 ## Time-lapse capture is viewport-independent — top-cut regression guard (2026-06-27)
 `renderFrame` (`utils/timelapse-manager.ts`) builds each frame on an **offscreen** canvas sized to the *full slide* (`canvas.height = targetW * sH / sW`) and translates by `-spatialX/-spatialY`, so the capture always covers the whole slide regardless of how the editor viewport is panned/zoomed — mirroring the known-good `recording-manager.captureThumbnail`. The player renders the frame with `object-fit: contain` and the displayed image sits flush to the stage top/bottom, so content drawn at the very top of the slide (e.g. shapes at y≈40 of a 1920×1080 slide) is **not** clipped. Added an assertion-based e2e (`tests/timelapse-top-cut.spec.ts`) that records top-hugging triangles and asserts the player image's top/bottom stay within the stage bounds, locking in the behaviour. **e2e gotcha:** port 5173 was being squatted by an unrelated Dockerised app (`propeak-cuckoo-frontend-1`; `docker stop` to free it) — when 5173 is taken, start yappy's vite on another port and pass `YAPPY_URL=http://localhost:<port>` to the spec (the spec already honours `YAPPY_URL`).
+
+## Vector Pen: Clock-Method constrain + keyboard-free anchor editing (2026-06-29)
+Brought the vector **Pen** (`path` tool, hotkey **P**) closer to Illustrator and made its
+advanced editing reachable on a keyboard-less tablet.
+- **Clock Method (Shift-constrain):** `constrainHandleVec(dx,dy)` in
+  `utils/tool-handlers/pen-path-handler.ts` snaps a Bézier handle vector to the nearest 45°
+  (preserving length). Applied during creation (`penOnMove`) and editing
+  (`handlePathNodeDrag` in `selection-handler.ts`). The constrain flag is
+  `e.shiftKey || pState.secondaryContact || store.penConstrain` — so it fires from the Shift
+  key, the existing Procreate "second-finger" contact, **or** a persistent on-screen toggle.
+- **Two pens, one name:** `PenToolGroup` (hotkey 7) is the freehand brushes (fineliner/
+  inkbrush/marker); the Illustrator-style Bézier pen is the **`path`** tool. Don't conflate them.
+- **Second-finger during creation:** the constrain detection in `handleTouchStartGesture`
+  gated on `isDragging || isSelecting`; added `|| isPenBuilding` so the second-finger constrain
+  also works while *drawing* a path, not just while editing.
+- **Tablet anchor editing** (previously 100% modifier-key-gated → unreachable on tablet):
+  - **Tap** an anchor (touch/pen) toggles smooth↔corner. Implemented with a *deferred-history*
+    arm (`pState.penTapAnchor`): on anchor pointerdown we set up the drag but skip
+    `pushToHistory`; `handlePathNodeDrag` ignores sub-slop (4px/scale) jitter and only commits
+    history once a real drag starts; `selectionOnUp` fires `convertPathAnchor` if still armed.
+    Result: a tap is one clean undo step (convert), a drag is one undo step (move) — never both.
+    Cleared in `cancelInflightForGesture` so a 2-finger gesture can't leave a stale toggle.
+  - **Long-press** an anchor → context menu (Make Smooth/Corner, Delete Anchor); long-press the
+    outline → Insert Point Here. `buildAnchorMenu` in `canvas.tsx` reuses the existing
+    `ContextMenu` via a new `anchorMenuItems` signal (falls back to the generic menu when null).
+    Added `canInsertPathAnchor` (non-mutating `findClosestPathSegment` probe) so the Insert item
+    only shows when the press is actually on the path.
+- **UI:** `pen-options-bar.tsx` — a compact floating 90°/45° toggle, visible while the Pen tool
+  is active or a single path is selected (so it's reachable during creation, before anything is
+  selected). State lives in `store.penConstrain` (`setPenConstrain`).
+- **Gotcha:** tap-to-toggle only arms for the `path-anchor-*` handle, NOT `path-in`/`path-out`,
+  so dragging the Bézier handles themselves stays a pure drag on touch.
