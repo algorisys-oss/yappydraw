@@ -47,6 +47,25 @@ rectangle filled with a `type: 'custom'` pattern. Learnings:
   default-sketch preview rect exports without its `<pattern>`; architectural exports fine. Shared
   limitation with built-in pattern/mesh/image fills, not custom-specific.
 
+### Reusable pattern-swatch library (v0.5.12)
+
+A document-level `store.patterns: PatternSwatch[]` (named `PatternFill`s), modelled exactly on the
+existing `graphicStyles`/`swatches` libraries. Learnings:
+- **A doc-level collection has ~9 touch points — grep the analog first.** Adding `patterns` meant
+  mirroring every place `graphicStyles` appears: `AppState` field, `initialState`, `HistorySnapshot`
+  interface + `captureSnapshot` + `restoreSnapshot` (undo), the document **load** (`setStore` from
+  `doc.patterns`), the document **save** (`storage/auto-save.ts`), the `SlideDocument` type
+  (`types/slide-types.ts`), and `id-generator`'s `scanMax` (so reloaded ids don't collide). Miss one
+  and you get silent data loss or duplicate ids. The fastest safe path is `grep -n graphicStyles
+  app-store.ts` and replicate 1:1.
+- **Panel thumbnails: `<img>` for custom, canvas for built-in.** A custom swatch already has a tile
+  data URL, so render it with `<img>` and skip the async image-cache redraw dance; built-in motifs
+  render synchronously through `renderElement` on a sample rect (same trick as `graphic-styles-panel`).
+- **Two capture entry points, one library:** the panel's `＋` captures the *selection's artwork* as a
+  custom tile (`addPatternSwatchFromSelection`), while the PATTERN editor's *Save to Library* saves the
+  *current shape's `patternFill`* (`savePatternSwatchFromElement`) — so both built-in and custom
+  patterns reach the library. Apply copies the fill (no live link) — keeps undo/redo + save simple.
+
 ## Procreate-style layer swipe gestures: port the UX, not the raster engine (2026-06-28)
 
 happypaint's layer panel is iPad-lovely — swipe-left reveals a Lock/Duplicate/Delete tray, swipe-right
