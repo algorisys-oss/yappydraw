@@ -71,8 +71,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   over the base shape (additive post-pass, both styles via `RenderPipeline.renderAppearance`).
   API + right-click → Appearance + a reorderable Appearance panel section (0.27.81). SVG export of extras DONE 0.27.79.
   **Pattern stack-fills DONE (0.5.13):** a `PaintFill` can carry a `PatternFill` (built-in motif or library
-  swatch), rendered clipped in both styles via a per-fill picker in the Appearance panel; SVG export
-  approximates with the foreground colour (true `<pattern>` in appearance export is the remaining follow-up).
+  swatch), rendered clipped in both styles via a per-fill picker in the Appearance panel. SVG export emits a
+  real tiling `<pattern>` for architectural appearance fills (0.5.14, via the shared `svgPatternDef` helper);
+  sketch SVG approximates with the foreground colour (rough.js can't reference a pattern).
 - ✅ **Image trace** (#13) — DONE (0.27.76): threshold trace (marching squares + stitch + RDP)
   vectorizes a bitmap into an editable `path` with even-odd holes (`utils/image-trace.ts`).
   Right-click image → Image Trace (B&W + colour 6/12/16); API Yappy.traceImage({colors}). Centre-line trace DONE 0.27.83 (Zhang–Suen skeleton).

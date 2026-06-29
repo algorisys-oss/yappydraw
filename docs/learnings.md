@@ -83,8 +83,12 @@ existing `graphicStyles`/`swatches` libraries. Learnings:
   to drive the picker's `<select>` value; removed it — derive the select value from `pattern.type`
   instead (motif → `motif:<type>`, captured tile → a display-only "Custom tile" option). Saved data
   stays clean.
-- **SVG export of appearance pattern fills** is a documented approximation (foreground colour) — the
-  appearance SVG builder doesn't thread `<defs>`, so a true `<pattern>` there is a follow-up.
+- **SVG export of appearance pattern fills (0.5.14):** thread `<defs>` into `buildAppearanceSvgGroup` and
+  reuse a shared `svgPatternDef(pf, defs, uid)` (extracted from `svg-paint.ts`) so architectural appearance
+  pattern fills emit a real tiling `<pattern>`, same as base pattern fills. Sketch keeps the foreground-colour
+  approximation (rough.js `rc.path` can't reference an SVG pattern). Lesson: when a render path has an
+  "approximation" TODO, the fix is usually extracting the already-correct helper and threading its one
+  dependency (here `defs`) — not reinventing it.
 
 ## Procreate-style layer swipe gestures: port the UX, not the raster engine (2026-06-28)
 
