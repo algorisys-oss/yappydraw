@@ -93,7 +93,13 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   numeric X/Y/W/H panel fields (W/H scale relative geometry via `utils/geometry-scale.ts`
   + `setElementTransform`) and reflect-across-pivot (`flipSelected(dir, axisValue)`). Next:
   shear (`shearX/shearY` decomposed fields) and transform-again wiring.*
-- **Appearance stack** — multiple fills/strokes, pattern fills, gradient mesh.
+- ✅ **Pattern fills** (#11 sub-item) — DONE (0.5.10): `fillStyle: 'pattern'` + `el.patternFill`
+  (`utils/pattern-fill.ts`) — 5 seamless motifs (stripes/grid/dots/checker/crosshatch) with
+  colour/background/scale/spacing/thickness/angle. Rasterized-tile-into-shape-clip render (mirrors
+  mesh/image, so both styles + the SVG exporter get it free); true-vector `<pattern>` SVG export
+  (`utils/svg-paint.ts`). Right-panel PatternEditor + `Yappy.applyPatternFill/setPatternFill`.
+  Deferred: pattern-from-selection ("Make Pattern"), multiple fills/strokes (the broader
+  appearance-stack refactor), gradient-mesh is already separate/done.
 - **Rulers + persistent draggable guides; image trace; symbols/instances.**
 
 ## 2. Architecture facts that drive complexity

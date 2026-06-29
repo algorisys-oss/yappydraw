@@ -2,6 +2,33 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Vector pattern fills (v0.5.10)
+
+Added `fillStyle: 'pattern'` + `el.patternFill` (5 seamless motifs: stripes/grid/dots/checker/
+crosshatch). Key learnings:
+- **Reuse the mesh/image fill strategy, not a new render path.** Rasterize a seamless tile →
+  repeat into an element-sized buffer (`utils/pattern-fill.ts` `rasterizePatternBuffer`) →
+  `renderer.drawImage(buf, …)` clipped to the shape outline in `RenderPipeline.applyPatternFill`.
+  Because image/mesh fills already do exactly this, **render-style parity (sketch + architectural)
+  and canvas+SVG-renderer parity come for free** — both styles call `applyComplexFills`, and the
+  fill is just a `drawImage`, which every `IRenderer` supports.
+- **Add the new fill to the `isComplexFill` allowlist** in `buildRenderOptions` (render-pipeline.ts)
+  so rough.js's own fill is suppressed and only our buffer paints.
+- **`normalizeElement` (migration.ts) is an explicit allowlist** — it silently DROPS any field not
+  spread through. New element fields (`patternFill`) must be added there or they vanish on legacy
+  (v2) import. (Modern v4 slide docs bypass normalize, which is why `meshGradient` survived without
+  ever being listed — a latent gap.)
+- **SVG export has TWO fill paths:** live canvas uses `applyComplexFills`; vector export uses
+  `svgFillPaint` (svg-paint.ts) for architectural `<path>` fills. Pattern emits a true-vector
+  `<pattern>` (rasterized tile + `patternTransform="rotate(angle)"`). Sketch SVG export still
+  routes fills through rough.js, which ignores unknown `fillStyle` → no fill in sketch SVG (matches
+  the existing limitation for other complex fills; the on-canvas sketch render is unaffected).
+- **Crispness:** supersample the tile (ss = min(2, 2048/maxdim)) so downscaling at draw time keeps
+  lines sharp; huge shapes (>2048px) gracefully downscale instead of blowing up memory.
+- **Angle without per-renderer pattern transforms:** bake rotation into the buffer (rotate the
+  offscreen ctx, fill an oversized square covering the diagonal) — avoids needing `CanvasPattern.
+  setTransform`/SVG `patternTransform` parity in the live render path.
+
 ## Procreate-style layer swipe gestures: port the UX, not the raster engine (2026-06-28)
 
 happypaint's layer panel is iPad-lovely — swipe-left reveals a Lock/Duplicate/Delete tray, swipe-right
