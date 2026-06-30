@@ -3274,3 +3274,22 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **Group hit-test ordering** — the group-bbox "click anywhere to select the group"
   must be a FALLBACK after the per-element hit-test, never a pre-empt, or elements
   in the gaps between members (connectors) become unclickable.
+
+## 2026-06-30 (eve) — Google Fonts + UML in Architecture group
+
+- **Google Fonts** (curated list + load-by-name): `addGoogleFont(family)` injects
+  the Google CSS `<link>` (no API key), registers the family, persists. A
+  `GoogleFontsDialog` previews each row in its own font (lazy-loaded links). Stored
+  `CustomFont.kind` distinguishes `file` (FontFace) vs `google` (link) so reload
+  re-activates the right way.
+- **Module-duplication hazard (important):** `registerFontFamily` wrote to a
+  module-local `fontFamilyMap` but the renderer's `resolveFontFamily` could read a
+  *different* instance of `text-utils` (dev server / bundler edge cases), so custom
+  fonts silently fell back to Handlee. Fixed by backing the custom map with
+  `globalThis.__yappyCustomFontMap` so registration is visible to every instance.
+  Lesson: any cross-module mutable registry that MUST be shared should live on
+  globalThis, not a module-private const.
+- **UML clubbed into Architecture** group as *UML Structure* + *UML Behavior*
+  sections (standalone UML toolbar group removed). See
+  `docs/uml-completeness-review.md` for the coverage matrix + prioritized gaps
+  (Deployment Node/Artifact, Object instance, Port, History pseudostate).
