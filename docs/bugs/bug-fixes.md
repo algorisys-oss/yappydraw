@@ -2104,3 +2104,88 @@ re-created the slot — restoring the deleted slide.
 **Resolution:** bounds-check the save in `setActiveSlide` —
 `store.activeSlideIndex >= 0 && < store.slides.length`. Verified by `tests/slides.spec.ts`
 (13/13, incl. delete; switching/duplicate/reorder unaffected).
+
+## 2026-06-30 — Elbow connectors corrupted when bound shapes move (e.g. grouped)
+
+### Grouping connected shapes broke the connector
+
+**File:** `frontend/src/utils/binding-logic.ts` (`refreshLinePoints`).
+
+**Symptom:** connect two shapes with an **elbow** connector, group the shapes,
+then drag the group — the connector stops rendering ("not working"). Also
+reproduces on any move of an elbow-connected shape, not just grouping.
+
+**Root cause:** connector `points` are stored as a FLAT `number[]`
+(`connect()` writes `[0,0,w,h]`; the straight-line refresh branch writes
+`[0,0,ex-sx,ey-sy]`). But the **elbow** branch of `refreshLinePoints` rebuilt
+them as `{x,y}` objects (`rawPoints.map(p => ({x,y}))`). On the first
+`refreshBoundLine` after a move, the elbow's points flipped from
+`[0,0,200,0]` → `[{x:0,y:0},{x:200,y:0},…]`, a format the arrow/line renderer
+can't draw, so the connector vanished. Grouping just moves both bound shapes
+at once, which is why it surfaced there.
+
+**Fix:** flatten the elbow branch to a `number[]`:
+`rawPoints.flatMap(p => [p.x - sx, p.y - sy])`. Verified the elbow now stays a
+flat array after single + grouped moves and renders as a proper L-shaped
+orthogonal route with arrowhead.
+
+**Learning:** connector geometry has ONE canonical storage format — flat
+`number[]`. Any code path that recomputes `points` must emit that, never `{x,y}`
+objects, even though `DrawingElement.points` is typed `Point[] | number[]`.
+
+## 2026-06-30 (pm) — Connector un-clickable when its shapes are grouped
+
+**File:** `frontend/src/utils/tool-handlers/selection-handler.ts`.
+
+**Symptom:** connect two shapes, group the shapes, then try to click the
+connector — it can't be selected (the click selects the group), and its hover
+handles never appear. Reported as "I cannot click on the connector / no + icon".
+
+**Root cause:** the selection hit-test ran a "STEP 1" that, before any
+per-element test, selected a whole group if the click fell inside the group's
+**bounding box** — and returned. A connector between two grouped shapes lives in
+the empty gap *inside* that bbox, so every click there selected the group and
+never reached the connector.
+
+**Fix:** demoted the group-bbox hit from a pre-emptive short-circuit to a
+**fallback** that runs only when the per-element hit-test finds nothing. Now:
+clicking ON the connector selects the connector; clicking a member selects the
+group; clicking the group's empty interior still selects the group.
+
+**Learning:** group "click-anywhere-in-bbox" selection must never pre-empt the
+real element hit-test, or anything occupying the gaps between members (connectors,
+lower-z elements) becomes unreachable.
+
+## 2026-06-30 (pm) — "Reparent Node?" prompt fired for ordinary shapes
+
+**File:** `frontend/src/utils/tool-handlers/selection-handler.ts`.
+
+**Symptom:** moving any shape so its centre overlapped another shape (e.g. a
+`bpmnStartEvent` over a `rectangle`) popped the mindmap "Reparent Node?" dialog.
+
+**Root cause:** the reparent drop detection set a drop target whenever a single
+selected element's centre hit any other element — with no mindmap/hierarchy check.
+
+**Fix:** gate it so BOTH the dragged element and the target must be hierarchy
+nodes (have a `parentId`, or be some node's parent). Ordinary shapes no longer
+trigger it; mindmap reparent still works.
+
+## 2026-06-30 (pm) — Connection handles dead on grouped shapes
+
+**File:** `frontend/src/utils/handle-detection.ts`.
+
+**Symptom:** with a shape in a group selected, the green connection "+" circles
+render but hovering/clicking them does nothing — you can't drag out a connector.
+
+**Root cause:** the renderer draws connection handles for every selected element,
+but `getHandleAtPosition` only hit-tested them for single selection
+(`selection.length === 1`). A grouped shape is multi-selected, so the handles were
+drawn-but-dead.
+
+**Fix:** added a multi-selection pass that hit-tests each selected member's four
+connection handles and returns `{ id: memberId, handle: 'connector-<pos>' }`, so
+the rendered handles are draggable even inside a group. (The topmost member's
+top-centre handle can overlap the group rotate handle — minor.)
+
+**Learning:** any handle the selection renderer draws must have a matching branch
+in `getHandleAtPosition`, or it becomes a visible-but-dead affordance.

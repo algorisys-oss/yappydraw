@@ -3171,3 +3171,106 @@ advanced editing reachable on a keyboard-less tablet.
   selected). State lives in `store.penConstrain` (`setPenConstrain`).
 - **Gotcha:** tap-to-toggle only arms for the `path-anchor-*` handle, NOT `path-in`/`path-out`,
   so dragging the Bézier handles themselves stays a pure drag on touch.
+
+## 2026-06-30 — Industry-grade sequence diagrams (DSL timeline)
+
+Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
+**timeline** so they match Mermaid/PlantUML/Lucidchart on the features that matter.
+
+- **IR:** added `DSLDiagram.sequence?: DSLSequenceMeta` (`types.ts`) — an ordered
+  `events[]` of `message | note | fragment-start | fragment-section | fragment-end |
+  activate | deactivate`, plus an `autonumber` flag. Bare-message diagrams (the
+  legacy text path) synthesise one `message` event per edge via `getSequenceEvents`,
+  so the engine always walks a single timeline.
+- **Geometry is shared:** `computeSequenceTimeline()` in `sequence-layout.ts` is a
+  pure walk that assigns each event a Y offset and computes fragment extents +
+  activation spans. BOTH the layout (lifeline height) and the engine (element
+  placement) call it, so heights and placements can't drift. Notes get a text-length
+  height estimate (no renderer available in layout).
+- **Engine:** `renderSequenceTimeline()` (`dsl-engine.ts`) draws actor dashed
+  lifelines, `umlFragment` boxes (operator tab + guard label + dashed `else`/`and`
+  dividers), `activationBar`s (staggered by nesting depth), `umlNote`s, and messages
+  with auto-numbering. Fragment X-extent comes from the participants its inner
+  messages touch (tracked during the timeline walk).
+- **Arrow semantics:** Mermaid `->>`=filled sync, `-->>`=dashed reply, `-)`=async,
+  `-x`=lost; `+`/`-` on the target activates target / deactivates source. Native YSL
+  gained `->>`/`-->>`/`-->` operators, `note`/`loop`/`alt`/`else`/`opt`/`par`/`and`/
+  `activate`/`deactivate`/`autonumber`, and trims indentation for messages nested in
+  fragments.
+- **Gotcha (bit me twice):** `YappyAPI.createElement('line'|'arrow', …)` defaults
+  `endArrowhead` to `'arrow'`. Decorative `line` elements (actor lifelines, fragment
+  `else` dividers) MUST pass `endArrowhead: null` (and `startArrowhead: null`) or they
+  sprout a stray arrowhead at the far end. Also normalise message arrows to a positive
+  bounding box (`x = min(srcX,tgtX)`, points relative) so right-to-left replies don't
+  get a negative width.
+
+## 2026-06-30 (pm) — UX review pass: realtime props, video dialog, Architecture group
+
+- **Realtime numeric properties.** `MathNumberInput` (every numeric field in the
+  property panel) was commit-on-blur to support math expressions (`200-50%`). Added
+  a live-commit: while the typed text is a *complete plain number* (`/^[+-]?(\d+\.?\d*|\.\d+)$/`)
+  it commits on every keystroke; genuine expressions still defer to Enter/Tab/blur.
+  History is checkpointed once on focus (`onEditStart`), so live commits don't flood
+  undo. All other controls (color/select/text/textarea/sliders) were already live.
+- **Video dialog clipped.** The "Insert Video" modal is mounted inside the toolbar,
+  which centres itself with a CSS `transform` — that makes any `position: fixed`
+  descendant resolve against (and get clipped by) the toolbar. Fixed by rendering the
+  dialog through a Solid `<Portal>` (mounts at `<body>`). General rule: modals mounted
+  inside a transformed/`filter`/`contain` ancestor must use a Portal.
+- **Unified Architecture tool group.** Merged the Infrastructure, Cloud-Native and
+  Technical (DFD/3D/state) tool-group dropdowns into one `architecture-tool-group.tsx`
+  with labelled sub-sections (Infrastructure / Cloud-Native / Blocks & 3D / Data Flow /
+  State). Cloud SVG icons are now exported from `cloud-infra-tool-group.tsx` for reuse.
+  Note: tool groups only render in the **Full Toolbar** mode (the default compact bar
+  shows primary tools only).
+- **Verified — vector anchor drag is already realtime.** Traced node-edit drag:
+  `handlePathNodeDrag → writeEditableSubpaths → updateElement(…, false)` and
+  `updateElement` always calls `bumpDirtyRevision()` regardless of history. Confirmed
+  with a pixel-diff e2e that the canvas repaints mid-drag (before pointerup) in BOTH
+  sketch and architectural styles. No fix needed for native filled paths.
+
+## 2026-06-30 (pm) — Custom fonts + per-glyph fonts (Touch Type)
+
+- **Custom/external fonts** (`utils/custom-fonts.ts`): upload `.ttf/.otf/.woff2`,
+  load via the `FontFace` API, register into the shared `fontFamilyMap` through a
+  new `registerFontFamily(key, css)` in `text-utils.ts` (avoids a circular dep —
+  custom-fonts → text-utils only), and persist to localStorage. A custom font's
+  stable `key` (e.g. `custom-1`) is what's stored on elements; its `family`
+  (`YappyFont_1`) is the CSS name given to `FontFace`. Auto-inits on import.
+- **Per-glyph fonts** in Touch Type: added `font?: string` to `charTransforms[i]`
+  and `setCharTransform`. The text renderer sets `renderer.font` per glyph BEFORE
+  measuring (so advance matches the drawn width) and restores the base font after.
+  The overlay's `glyphBoxes()` mirrors this for hit-testing.
+- **Pickers**: the property-panel `fontFamily` select and the Touch Type font
+  dropdown both append `customFontOptions()` and a `＋ Add font…` entry that opens a
+  file picker.
+- **Type:** widened `FontFamily` to `… | (string & {})` so arbitrary custom-font
+  keys are assignable while built-in literals keep autocomplete.
+- **Gotcha:** when a renderer measures with a per-element font set once, any
+  per-glyph font override must set `renderer.font` before `measureText` too, or the
+  advance and the drawn glyph disagree and letters overlap.
+
+## 2026-06-30 (pm) — UX sweep: search, toolbar clamp, fill adjacency, letter-spacing, group fixes
+
+- **Property-panel search** — filter `groupedProperties()` by `label/key/group`;
+  during an active search all groups force-open and empty groups are hidden.
+- **Toolbar always in view** — `clampIntoView` now fully contains the toolbar
+  (pull in right/bottom overflow, then guarantee top-left), and runs after every
+  drag (not just on mount) plus on resize. Persisted off-screen positions self-heal.
+- **Fill adjacency** — the Appearance stack editor renders inside the `background`
+  group (right under the basic Fill) instead of after every group; a fallback keeps
+  it for elements that have no background group.
+- **Letter spacing** — added `IRenderer.letterSpacing` (Canvas delegates to
+  `ctx.letterSpacing`, guarded for old engines; SVG sets the `letter-spacing`
+  attr + accounts for it in `measureText`). Set once in the text renderer so it
+  flows through measure → wrap → draw. Auto-resize width doesn't yet account for it
+  (follow-up).
+- **Reparent gating** — the mindmap "Reparent Node?" drop detection now requires
+  BOTH dragged + target to be hierarchy nodes (`parentId` set, or is some node's
+  parent), so ordinary shapes don't trigger it.
+- **Group handle parity** — every handle the selection renderer draws needs a
+  matching branch in `getHandleAtPosition`; connection handles drawn on grouped
+  members were dead until hit-testing was added for `selection.length > 1`.
+- **Group hit-test ordering** — the group-bbox "click anywhere to select the group"
+  must be a FALLBACK after the per-element hit-test, never a pre-empt, or elements
+  in the gaps between members (connectors) become unclickable.
