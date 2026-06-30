@@ -2208,3 +2208,22 @@ for these styles so the hatch shows; sketch mode is untouched (still RoughJS).
 before the per-shape render, in a center-translated frame; `getShapeGeometry` is
 center-relative). Any new "fill that RoughJS would do in sketch" needs a clean
 architectural twin there + a `fill = undefined` in `buildRenderOptions`.
+
+## 2026-06-30 (eve) — Letter spacing ignored by text auto-resize / wrapping
+
+**File:** `frontend/src/utils/text-utils.ts` (+ 6 callers of `measureWrappedTextHeight`).
+
+**Symptom:** adding letter spacing (tracking) spread the glyphs and the box stayed
+the same — an auto-sizing shape's fitted box didn't grow, and word-wrap in a fixed
+box wrapped a touch late. Diverged from Illustrator, where tracking widens the
+point-type bounds and area-type wrapping accounts for it.
+
+**Cause:** the measurement helpers (`measureContainerText`, `measureMaxLineWidth`,
+`measureWrappedTextHeight`) set `ctx.font` and called `measureText()` but never set
+`ctx.letterSpacing`, so they measured as if spacing were zero.
+
+**Fix:** set `ctx.letterSpacing` (from `el.letterSpacing`) before measuring in each
+helper; `measureWrappedTextHeight` gained a `letterSpacing` param (threaded from all
+6 callers); shared-context helpers reset it to `0px` afterwards to avoid leaks;
+vertical-type measurement forces `0px` (tracking is horizontal). Now `fitShapeToText`
+grows the box with tracking and wrapping accounts for it — matching Illustrator.
