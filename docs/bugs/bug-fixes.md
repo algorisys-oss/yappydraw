@@ -2189,3 +2189,22 @@ top-centre handle can overlap the group rotate handle — minor.)
 
 **Learning:** any handle the selection renderer draws must have a matching branch
 in `getHandleAtPosition`, or it becomes a visible-but-dead affordance.
+
+## 2026-06-30 (eve) — Hatch fills only worked in sketch mode (render-style parity)
+
+**File:** `frontend/src/shapes/base/render-pipeline.ts`.
+
+**Symptom:** the sketchy fill styles — Hachure, Cross-Hatch, Zigzag, Dashed,
+Zigzag Line — only rendered in **sketch** mode (RoughJS). In **architectural**
+mode they collapsed to a flat solid fill, breaking render-style parity.
+
+**Fix:** added `applyHatchFill` — in architectural mode it clips to the shape
+outline and strokes clean parallel (or zig-zag / dashed) hatch lines in the fill
+colour, density-aware via `fillDensity`. Cross-hatch makes a second pass at the
+perpendicular angle. `buildRenderOptions` suppresses the architectural solid fill
+for these styles so the hatch shows; sketch mode is untouched (still RoughJS).
+
+**Learning:** the architectural fill path lives in `applyComplexFills` (runs
+before the per-shape render, in a center-translated frame; `getShapeGeometry` is
+center-relative). Any new "fill that RoughJS would do in sketch" needs a clean
+architectural twin there + a `fill = undefined` in `buildRenderOptions`.
