@@ -3308,3 +3308,16 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   `text-editing-handler.ts` (label list), `command-registry.ts`, and the
   `config/properties.ts` `applicableTo` lists (mirror an existing UML shape with a
   global `sed` since they're all inclusion lists).
+
+## 2026-06-30 (eve) — UML Object / Port / History / Activity Action
+
+- Added `umlObject` (rect + underlined `name:Class` instance label — underline
+  computed from `measureText` + `getFontString`), `umlPort` (small filled marker
+  square, no label), `umlHistory` (circle + bold "H" glyph), and `umlAction`
+  (rounded "stadium" rect via `roundRect` / an arc path in sketch). Both styles.
+- With Deployment Node/Artifact (v0.5.17) this closes every prioritized gap from
+  `docs/uml-completeness-review.md`; only niche diagrams remain (Timing, Profile,
+  Composite-structure parts, stereotype edge decorations).
+- Reused the v0.5.17 "new shape touches ~12 places" checklist — went smoothly;
+  the `config/properties.ts` `applicableTo` mirror via global `sed` on
+  `'umlComponent'` is the fast way to grant fill/stroke/text props to new UML shapes.
