@@ -2227,3 +2227,17 @@ helper; `measureWrappedTextHeight` gained a `letterSpacing` param (threaded from
 6 callers); shared-context helpers reset it to `0px` afterwards to avoid leaks;
 vertical-type measurement forces `0px` (tracking is horizontal). Now `fitShapeToText`
 grows the box with tracking and wrapping accounts for it — matching Illustrator.
+
+## 2026-06-30 (eve) — Puppet Warp silently no-op'd on text/connectors
+
+**File:** `frontend/src/components/puppet-warp-overlay.tsx`.
+
+**Symptom:** Puppet Warp accepted any single selected element, so dropping pins on
+a text element or a connector did nothing (the mesh only deforms a vector outline
+or image pixels — text glyphs and connectors have nothing to bend).
+
+**Fix:** gated the tool to warp-capable elements (everything except `text`,
+`richtext`, `line`, `arrow`, `organicBranch`). For an ineligible selection the
+full-screen capture overlay no longer shows (canvas stays interactive) and a
+non-blocking hint appears: "Puppet Warp works on shapes, paths & images — not text
+or connectors."
