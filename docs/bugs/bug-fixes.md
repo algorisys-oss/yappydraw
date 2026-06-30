@@ -2259,3 +2259,19 @@ text's vertical band (`fontSize * 0.75`) selects it, with a loose nearest-centre
 fallback for clicks just past the ends. Selection is now reliable for plain,
 Shift- and Ctrl/⌘-click. Also added `onContextMenu` preventDefault on the overlay
 (on macOS Ctrl-click is the OS right-click — use ⌘-click there).
+
+## 2026-06-30 (eve) — Touch Type: dragging a letter moved other letters
+
+**File:** `frontend/src/components/touch-type-overlay.tsx`.
+
+**Symptom:** after styling some letters earlier (which left a multi-glyph
+selection active), clicking one letter and dragging moved OTHER letters too.
+
+**Cause:** a plain click on a glyph that was part of a lingering multi-selection
+kept the whole selection and dragged the group — standard group-move, but
+surprising in a per-letter tool when the selection wasn't obvious.
+
+**Fix:** a plain click+drag now resets the selection to just the clicked glyph and
+moves only it — so dragging always moves exactly the letter you grabbed.
+Multi-select (Shift / Ctrl-⌘ / marquee) still drives the style controls
+(scale / rotate / colour / font).
