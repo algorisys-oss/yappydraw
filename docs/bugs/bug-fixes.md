@@ -2275,3 +2275,19 @@ surprising in a per-letter tool when the selection wasn't obvious.
 moves only it — so dragging always moves exactly the letter you grabbed.
 Multi-select (Shift / Ctrl-⌘ / marquee) still drives the style controls
 (scale / rotate / colour / font).
+
+## 2026-06-30 (eve) — Touch Type couldn't click letters after increasing letter spacing
+
+**Files:** `frontend/src/components/touch-type-overlay.tsx`,
+`frontend/src/shapes/base/render-pipeline.ts`.
+
+**Symptom:** with letter spacing increased, the later letters render spread out but
+clicking them in Touch Type did nothing — you could only grab the first letter or two.
+
+**Cause:** the renderer advances glyphs by `measureText` with `letterSpacing` set, so
+they spread out; but the overlay's `glyphBoxes()` measured WITHOUT letter spacing, so
+its hit-boxes bunched on the left and clicks on the visually-spaced letters missed.
+
+**Fix:** `glyphBoxes()` now sets `ctx.letterSpacing` from `el.letterSpacing` (and
+resets the shared context). Also set `renderer.letterSpacing` inside the shared
+`renderTouchTypeLine` so render and hit-test always agree.
