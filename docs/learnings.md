@@ -3343,3 +3343,14 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   individual glyph (discontiguous); marquee with Shift/Ctrl/⌘ adds to the set. A plain
   click on empty canvas exits Touch Type when it's OUTSIDE the element's bbox, else
   just deselects glyphs (a drag is always a marquee).
+
+## 2026-06-30 (eve) — Visible spinner arrows on numeric property fields
+
+- `MathNumberInput` (every property-panel numeric field — Letter Spacing, Angle,
+  Shear, etc.) gained visible ▴/▾ spinner buttons in addition to the existing
+  Arrow-key stepping. Factored `step(dir,e)` into `bump(dir, big, fine)`; the
+  buttons and the keys share it (Shift = ×10, Alt/Ctrl = ×0.1). `pointerDown` +
+  `preventDefault` keeps focus on the input so clicking an arrow doesn't blur-commit.
+- It's a text input (for math like `200-50%`), so it has no native number spinners —
+  these are custom buttons overlaid on the right edge, revealed on hover/focus.
+- Component is only used in the property panel, so the wrapper/CSS change is scoped.
