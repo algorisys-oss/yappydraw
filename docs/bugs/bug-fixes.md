@@ -2241,3 +2241,21 @@ or image pixels — text glyphs and connectors have nothing to bend).
 full-screen capture overlay no longer shows (canvas stays interactive) and a
 non-blocking hint appears: "Puppet Warp works on shapes, paths & images — not text
 or connectors."
+
+## 2026-06-30 (eve) — Touch Type glyph selection was inconsistent
+
+**File:** `frontend/src/components/touch-type-overlay.tsx`.
+
+**Symptom:** selecting a letter (plain / Shift / Ctrl-click) worked sometimes and
+not others — clicking high or low on a tall letter, or just off its centre, often
+selected nothing (silently fell through to an empty marquee).
+
+**Cause:** `hitGlyph` used Euclidean distance from the glyph CENTRE
+(`d < max(width, 14)`), so a click near a glyph's top/bottom exceeded the radius
+even when horizontally dead-on.
+
+**Fix:** span-based hit-test — a click inside a glyph's x-column and within the
+text's vertical band (`fontSize * 0.75`) selects it, with a loose nearest-centre
+fallback for clicks just past the ends. Selection is now reliable for plain,
+Shift- and Ctrl/⌘-click. Also added `onContextMenu` preventDefault on the overlay
+(on macOS Ctrl-click is the OS right-click — use ⌘-click there).
