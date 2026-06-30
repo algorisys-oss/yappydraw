@@ -25,7 +25,7 @@ machines. The DSL/Mermaid path additionally renders full **sequence** diagrams.
 | **Package** | ✅ | Package. |
 | **Activity** | ⚠️ Partial | Initial/final + fork/join (sync bar) + signal send/receive; **Action node** uses a generic rounded rect, decision uses diamond, swimlanes use a BPMN pool. |
 | **Object** | ⚠️ Partial | No dedicated instance shape (underlined `obj:Class`); substitute `umlClass`. |
-| **Deployment** | ❌ Gap | No dedicated **Node** (3D box) / **Artifact** / «device»; substitute isometric/solid blocks. |
+| **Deployment** | ✅ Added (v0.5.17) | Dedicated **Deployment Node** (3-D box) + **Artifact** (folded-corner doc). «device»/«execution environment» via stereotype text. |
 | **Communication** | ⚠️ Partial | Objects + numbered messages (class + arrows + autonumber). |
 | **Composite structure** | ⚠️ Partial | No **Port** / Part / Collaboration. |
 | **Timing** | ❌ Gap | Niche; not modelled. |
@@ -33,12 +33,13 @@ machines. The DSL/Mermaid path additionally renders full **sequence** diagrams.
 
 ## Prioritized gaps (recommended additions)
 
-1. **Deployment Node + Artifact** — the biggest missing common diagram; a 3D-box
-   `umlNode` and a `umlArtifact` (rect with document corner) would close it.
-2. **Object / instance** — a class-like box with an underlined `name:Class` header.
-3. **Port** — a small square that snaps to a component/part boundary.
-4. **History pseudostate** (`H` / `H*`) for state machines.
-5. **Activity Action** — a dedicated rounded-rectangle action node (today: generic capsule).
+- ✅ **Deployment Node + Artifact** — added in v0.5.17 (`umlNode`, `umlArtifact`).
+
+Remaining:
+1. **Object / instance** — a class-like box with an underlined `name:Class` header.
+2. **Port** — a small square that snaps to a component/part boundary.
+3. **History pseudostate** (`H` / `H*`) for state machines.
+4. **Activity Action** — a dedicated rounded-rectangle action node (today: generic capsule).
 
 Each new shape needs: `ElementType` entry, a renderer (architectural **and** sketch),
 `shape-geometry` + `register-shapes` + `shape-defaults`, a tool entry in the

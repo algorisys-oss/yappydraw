@@ -3293,3 +3293,18 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   sections (standalone UML toolbar group removed). See
   `docs/uml-completeness-review.md` for the coverage matrix + prioritized gaps
   (Deployment Node/Artifact, Object instance, Port, History pseudostate).
+
+## 2026-06-30 (eve) — UML Deployment Node + Artifact shapes
+
+- Added `umlNode` (3-D deployment box: front + top + right faces, label on the
+  front face) and `umlArtifact` (rect + folded-corner document icon), rendered in
+  BOTH sketch (rough.js) and architectural (clean canvas) styles via
+  `uml-general-renderer.ts`.
+- **A new shape touches ~12 places** — checklist for next time: `types.ts`
+  (ElementType), the renderer (both styles + `definePath`), `shape-geometry.ts`,
+  `register-shapes.ts` (umlTypes), `dsl/shape-defaults.ts`, `dsl/shape-aliases.ts`,
+  `architecture-tool-group.tsx`, `draw-handler.ts` (draw list),
+  `hit-testing.ts`, `element-transforms.ts` (uml list + icon map),
+  `text-editing-handler.ts` (label list), `command-registry.ts`, and the
+  `config/properties.ts` `applicableTo` lists (mirror an existing UML shape with a
+  global `sed` since they're all inclusion lists).
