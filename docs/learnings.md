@@ -3321,3 +3321,25 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - Reused the v0.5.17 "new shape touches ~12 places" checklist — went smoothly;
   the `config/properties.ts` `applicableTo` mirror via global `sed` on
   `'umlComponent'` is the fast way to grant fill/stroke/text props to new UML shapes.
+
+## 2026-06-30 (eve) — Touch Type: multi-glyph select + shape labels
+
+- **Multi-select:** the overlay's `sel: number` became a `Set<number>` with a range
+  `anchor`. Shift-click extends a range; dragging a marquee over glyphs selects many
+  (Ctrl/Cmd+A = all). Every control (scale/rotate/colour/font, keys, pinch/twist)
+  applies to all selected. Move + scale + rotate need PER-GLYPH bases, so
+  `setCharTransforms(id, indices, patch)` accepts a `(index, current) => patch`
+  function (uniform object patch for colour/font); a marquee/gesture captures each
+  glyph's base on pointer-down for one clean history step.
+- **Shape labels:** Touch Type now works on a shape's `containerText`, not just
+  text/richtext. `touchTypeText(el)` picks `text` vs `containerText`;
+  `setCharTransform(s)` key the array length off it. The per-glyph DRAW was factored
+  into a shared `RenderPipeline.renderTouchTypeLine` (left-anchored for text
+  elements, centre-anchored for shape labels) and called from both `text-renderer`
+  and `RenderPipeline.renderText` — so labels and text elements stay consistent.
+- **Gotcha:** `new Set()` infers `Set<unknown>`; write `new Set<number>()` when
+  assigning to a `Set<number>` signal.
+- **Selection refinements:** Shift-click = contiguous range; Ctrl/⌘-click = toggle an
+  individual glyph (discontiguous); marquee with Shift/Ctrl/⌘ adds to the set. A plain
+  click on empty canvas exits Touch Type when it's OUTSIDE the element's bbox, else
+  just deselects glyphs (a drag is always a marquee).
