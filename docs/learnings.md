@@ -3354,3 +3354,22 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - It's a text input (for math like `200-50%`), so it has no native number spinners —
   these are custom buttons overlaid on the right edge, revealed on hover/focus.
 - Component is only used in the property panel, so the wrapper/CSS change is scoped.
+
+## 2026-07-03 — Letter spacing for shape & connector labels
+
+- **Measure/draw symmetry is the invariant:** `measureContainerText` sets
+  `ctx.letterSpacing` for wrapping, so anything that *draws* those lines must set
+  `renderer.letterSpacing` too (it's canvas state, reset by `restore()`). A
+  property that's measured-but-not-drawn (or vice versa) silently misaligns
+  wrapping, highlight pills and the edit overlay.
+- **Panel exposure is config, not code:** shape properties live in
+  `config/properties.ts` `applicableTo` lists — a feature can be fully wired in
+  the pipeline yet invisible because its property entry only lists
+  `text`/`richtext`. When adding a text attribute, copy the Font Size list.
+- **Edit-overlay WYSIWYG:** the textarea in `text-editing-overlay.tsx` needs each
+  text CSS property mirrored (`letter-spacing` scaled by zoom); it had font,
+  line-height, align — but not tracking, so editing looked different from the
+  committed render even for plain text elements.
+- **`Yappy.updateDefaultStyles({renderStyle})` + create** is a handy e2e trick to
+  place sketch and architectural variants side-by-side in one canvas for
+  pixel-width parity checks (labels: scan a row band for dark pixels).

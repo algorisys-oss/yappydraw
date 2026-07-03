@@ -2291,3 +2291,33 @@ its hit-boxes bunched on the left and clicks on the visually-spaced letters miss
 **Fix:** `glyphBoxes()` now sets `ctx.letterSpacing` from `el.letterSpacing` (and
 resets the shared context). Also set `renderer.letterSpacing` inside the shared
 `renderTouchTypeLine` so render and hit-test always agree.
+
+## 2026-07-03 — Letter Spacing missing for shape & connector labels
+
+**Files:** `frontend/src/config/properties.ts`,
+`frontend/src/shapes/base/render-pipeline.ts`,
+`frontend/src/shapes/renderers/connector-renderer.ts`,
+`frontend/src/components/text-editing-overlay.tsx`.
+
+**Symptom:** text elements have a Letter Spacing property, but selecting a shape
+(or a line/arrow with a label) showed no such control — shape-label tracking
+couldn't be adjusted at all.
+
+**Cause:** three stacked gaps. (1) The `letterSpacing` property config was
+`applicableTo: ['text', 'richtext']` only, so the panel hid it for shapes.
+(2) `RenderPipeline.renderText` *measured* labels with `letterSpacing`
+(`measureContainerText` sets it for wrapping) but never set
+`renderer.letterSpacing` before drawing, so painted lines wouldn't have matched
+the measured layout. (3) The in-place edit textarea never applied
+`letter-spacing` CSS — this also affected standalone text elements (editing
+looked tighter than the committed result).
+
+**Fix:** property exposed for the full text-capable shape list (same as Font
+Size, incl. line/arrow/organicBranch); `renderText` and the connector-label
+renderer now set `renderer.letterSpacing` after `save()`; the edit textarea gets
+`letter-spacing: (el.letterSpacing || 0) * scale`px. Verified end-to-end with
+Playwright: painted label width grew exactly 10 gaps × 8px in BOTH sketch and
+architectural styles; connector label pill sizes around the widened text; edit
+overlay computed style matches. SVG export already emitted `letter-spacing`.
+Rich-text labels (per-span layout) still ignore element-level tracking — same
+pre-existing limitation as standalone richtext.
