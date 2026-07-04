@@ -5,6 +5,7 @@
  */
 
 import type { DrawingElement, TableCellSelection } from '../types';
+import { isPagedDocType } from '../types/slide-types';
 import type { MenuItem } from '../components/context-menu';
 import {
     store, setStore, pushToHistory, updateElement, selectAll,
@@ -1366,7 +1367,7 @@ export function getContextMenuItems(
                     ];
                 })(),
             },
-            { label: 'Zoom to Fit', shortcut: 'Ctrl+1', onClick: store.docType === 'slides' ? zoomToFitSlide : zoomToFit },
+            { label: 'Zoom to Fit', shortcut: 'Ctrl+1', onClick: isPagedDocType(store.docType) ? zoomToFitSlide : zoomToFit },
             { separator: true },
             { label: 'Show Grid', checked: store.gridSettings.enabled, onClick: toggleGrid },
             { label: 'Snap to Grid', checked: store.gridSettings.snapToGrid, onClick: toggleSnapToGrid },

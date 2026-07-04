@@ -40,6 +40,8 @@ import { cloudStorageManager } from "../storage/cloud";
 import type { CloudFileInfo } from "../storage/cloud/types";
 import { migrateToSlideFormat, isSlideDocument } from "../utils/migration";
 import type { SlideDocument } from "../types/slide-types";
+import { isPagedDocType } from "../types/slide-types";
+import DesignSizeDialog from "./design-size-dialog";
 import type { Template } from "../types/template-types";
 import { exportToHtml } from "../utils/export-to-html";
 import { YappyAPI } from "../api";
@@ -74,9 +76,9 @@ export const handleSaveRequest = (intent: 'workspace' | 'disk' | 'disk-json') =>
     }
 };
 
-export const handleNew = (docType: 'infinite' | 'slides' = 'slides') => {
+export const handleNew = (docType: 'infinite' | 'slides' | 'design' = 'slides', pageSize?: { width: number, height: number }) => {
     const proceed = () => {
-        resetToNewDocument(docType);
+        resetToNewDocument(docType, pageSize);
         setDrawingId('Untitled');
     };
 
@@ -98,6 +100,7 @@ const Menu: Component = () => {
     const [saveIntent, setSaveIntent] = createSignal<'workspace' | 'disk' | 'disk-json'>('workspace');
     sharedSetSaveIntent = setSaveIntent;
     const [isTemplateBrowserOpen, setIsTemplateBrowserOpen] = createSignal(false);
+    const [isDesignSizeOpen, setIsDesignSizeOpen] = createSignal(false);
 
     const handleUnsavedCancel = () => {
         pendingUnsavedAction = null;
@@ -255,7 +258,7 @@ const Menu: Component = () => {
     };
 
     const handleResetView = () => {
-        store.docType === 'slides' ? zoomToFitSlide() : zoomToFit();
+        isPagedDocType(store.docType) ? zoomToFitSlide() : zoomToFit();
     };
 
 
@@ -621,6 +624,12 @@ const Menu: Component = () => {
                     onSelectTemplate={handleTemplateSelect}
                 />
 
+                <DesignSizeDialog
+                    isOpen={isDesignSizeOpen()}
+                    onClose={() => setIsDesignSizeOpen(false)}
+                    onPick={(size) => handleNew('design', size)}
+                />
+
                 <DSLImportDialog
                     isOpen={isDSLImportOpen()}
                     onClose={() => { setIsDSLImportOpen(false); setDslImportInitialText(''); }}
@@ -689,6 +698,10 @@ const Menu: Component = () => {
                                     <button class="menu-item" onClick={() => { handleNew('slides'); setIsMenuOpen(false); }}>
                                         <FilePlus size={16} />
                                         <span class="label">New Presentation</span>
+                                    </button>
+                                    <button class="menu-item" onClick={() => { setIsDesignSizeOpen(true); setIsMenuOpen(false); }}>
+                                        <Layout size={16} />
+                                        <span class="label">New Design…</span>
                                     </button>
                                     <button class="menu-item" onClick={() => { setIsTemplateBrowserOpen(true); setIsMenuOpen(false); }}>
                                         <Layout size={16} />
@@ -836,10 +849,10 @@ const Menu: Component = () => {
                                             <span class="shortcut">Alt+R</span>
                                         </div>
                                     </div>
-                                    <Show when={store.docType === 'slides'}>
+                                    <Show when={isPagedDocType(store.docType)}>
                                         <div class="menu-item" onClick={() => { toggleSlideNavigator(); setIsMenuOpen(false); }}>
                                             <Layout size={16} />
-                                            <span class="label">Slide Panel</span>
+                                            <span class="label">{store.docType === 'design' ? 'Pages Panel' : 'Slide Panel'}</span>
                                             <div class="menu-item-right">
                                                 <Show when={store.showSlideNavigator}><Check size={14} class="check-icon" /></Show>
                                             </div>
@@ -862,10 +875,10 @@ const Menu: Component = () => {
                                             <Show when={store.showUtilityToolbar}><Check size={14} class="check-icon" /></Show>
                                         </div>
                                     </div>
-                                    <Show when={store.docType === 'slides'}>
+                                    <Show when={isPagedDocType(store.docType)}>
                                         <div class="menu-item" onClick={() => { toggleSlideToolbar(); setIsMenuOpen(false); }}>
                                             <Play size={16} />
-                                            <span class="label">Slide Toolbar</span>
+                                            <span class="label">{store.docType === 'design' ? 'Page Toolbar' : 'Slide Toolbar'}</span>
                                             <div class="menu-item-right">
                                                 <Show when={store.showSlideToolbar}><Check size={14} class="check-icon" /></Show>
                                             </div>

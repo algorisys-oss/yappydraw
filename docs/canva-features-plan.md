@@ -1,0 +1,131 @@
+# Canva-like Features for Yappy Draw — Plan
+
+Status: **approved 2026-07-04** — all phases, test before moving to next phase;
+AI features in scope (OpenAI key available). (Drafted 2026-07-04, branch `dev`, v0.5.27.)
+Process: development follows `LOOP.md`.
+
+## Goal
+
+Add a Canva.com-style "design document" experience on top of Yappy's existing
+infinite-canvas and presentation modes: fixed-size multi-page documents with
+size presets, a pages panel, design templates, a brand kit, an elements/icon
+library, image frames, and text-effect presets — all exportable per page.
+
+## Why now / what we build on
+
+The codebase already has the substrate (see exploration notes below):
+
+- `Slide` is already a fixed-size frame on the infinite canvas
+  (`frontend/src/types/slide-types.ts:52`) with order, background, thumbnail —
+  effectively a Canva "page" hardcoded to 1920×1080. `roadmap.md:102` already
+  proposes re-skinning slides as design artboards.
+- Template registry + browser exist (`frontend/src/templates/registry.ts`,
+  `components/template-browser.tsx`), with 10 multi-slide presentation decks
+  and `SlidePalette` (a proto-brand-kit).
+- Swatches, graphic styles, recolor panel, gradients/mesh, clip/opacity masks,
+  rich text + curved text + Google Fonts, image fills on any shape
+  (`backgroundImage`/`backgroundImageFit`), CSS image filters + presets.
+- Export: PNG/JPG/SVG/PDF (multi-page)/PPTX/HTML (`utils/export.ts`).
+
+Key gaps: no size presets, slides vs artboards are two parallel frame systems,
+no brand-kit entity, no SVG import or icon library, templates skew to
+diagrams/presentations, no "save as template".
+
+## Phases
+
+Each phase is independently shippable (patch version + release note via the
+"ship it" workflow), with tests, help docs, and `api.ts` updates included.
+
+### Phase 1 — Design Document mode (pages + size presets)  [foundation]
+
+1. Generalize slides into **pages**: `docType: 'design'` reuses the slide
+   substrate (`slides[]`) — no third frame concept. Artboards stay as-is for
+   now; document that design mode is slide-based.
+2. **Size presets** on new-document/page: Presentation 16:9, Instagram post
+   (1080²) & story (1080×1920), YouTube thumbnail (1280×720), Facebook cover,
+   A4 & US Letter (print @300dpi-equivalent px), business card, poster,
+   custom W×H. Per-document default page size; per-page override + resize.
+3. **Pages panel**: adapt `slide-navigator.tsx` for design mode (vertical
+   thumbnail rail, add/duplicate/delete/reorder, page names, per-page
+   background) and page-focused view (fit-to-page zoom, dim outside page).
+4. **Export wiring**: export current page / all pages to PNG/JPG/PDF using the
+   existing exporters; page bounds = export bounds.
+
+### Phase 2 — Design templates + "save as template"
+
+1. New template categories: social, poster/flyer, card/invitation, resume,
+   certificate — size-aware (template declares page size; browser filters by
+   current doc size or offers to switch).
+2. Ship a starter set (~12–15) of design templates built with existing shapes,
+   gradients, and Google Fonts.
+3. **Save current document/page as template** — persist to backend
+   (`/api/drawings` pattern) with localStorage fallback; user templates appear
+   in the browser under "My templates".
+
+### Phase 3 — Brand Kit
+
+1. `BrandKit` entity: name, logo image(s), color palette (maps onto swatches),
+   font pair (heading/body, incl. Google Fonts), default text styles.
+2. Brand panel UI (sits beside swatches/graphic-styles panels); CRUD +
+   persistence (document-level + app-level kits).
+3. **Apply brand**: recolor a page/template to the kit palette (reuse
+   recolor-panel machinery + `SlidePalette` mapping) and swap font pairs.
+
+### Phase 4 — Elements library (icons, SVG import, frames)
+
+1. **SVG import**: drop/paste `.svg` → parse to path elements (import path is
+   the missing half of the existing SVG export). Scope: paths, basic shapes,
+   groups, fills/strokes, transforms; rasterize-fallback for unsupported
+   features.
+2. **Icon library**: bundle Lucide (ISC-licensed, already suggested in
+   `docs/competitor.md:111`), lazy-loaded, searchable elements panel;
+   icons insert as vector path elements (recolorable).
+3. **Frames**: designated placeholder shapes — dragging/dropping an image onto
+   one sets `backgroundImage` with cover fit (machinery already exists).
+
+### Phase 5 — Photo & text polish
+
+1. Drag-drop photo onto any shape → image fill; double-click to adjust
+   crop/fit.
+2. **Text effect presets** (Canva-style): shadow, lift, hollow (stroke-only),
+   splice, echo, neon/glow, background/highlight — compose from existing
+   stroke/shadow/highlight/letter-spacing attributes as one-click presets in
+   the property panel.
+3. Font-pairing suggestions in the text tool (curated list, brand-kit aware).
+4. Image filter preset polish (thumbnails preview on the actual image).
+
+### Phase 6 — AI features (OpenAI)
+
+Builds on the existing AI provider layer (`frontend/src/ai/ai-providers.ts`,
+`ai-settings.ts`, `components/ai-settings-dialog.tsx`).
+
+1. **Magic Write**: generate/rewrite text for a selected text element
+   (headline, body copy, tone rewrite).
+2. **Text-to-image**: generate an image from a prompt, insert as image element
+   or shape fill.
+3. **Background removal / image edit**: via OpenAI image editing on the
+   selected image element.
+
+### Out of scope (later)
+
+- Full slides/artboards unification refactor — Phase 1 deliberately reuses
+  slides and leaves artboards untouched; unify later if it earns its keep.
+- Collaboration/comments, stock-photo integration, magic-resize content
+  reflow.
+
+## Cross-cutting requirements (every phase)
+
+- Both `sketch` and `architectural` render styles for anything visual.
+- WASM parity if geometry/hit-testing/routing/snapping code changes.
+- Tests (Playwright e2e per feature + unit where logic is pure), help docs
+  (`frontend/src/help-docs/`), hotkeys dialog, `api.ts`, `docs/learnings.md`,
+  release notes per shipped version.
+
+## Progress
+
+- [ ] Phase 1 — Design Document mode
+- [ ] Phase 2 — Templates
+- [ ] Phase 3 — Brand Kit
+- [ ] Phase 4 — Elements library
+- [ ] Phase 5 — Photo & text polish
+- [ ] Phase 6 — AI features (OpenAI)

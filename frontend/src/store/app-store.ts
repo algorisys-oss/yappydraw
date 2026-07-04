@@ -2,7 +2,8 @@ import { batch } from "solid-js";
 import { createStore } from "solid-js/store";
 import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode, ElementType, Guide } from "../types";
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
-import type { Slide, GlobalSettings, SlideTransition } from '../types/slide-types';
+import type { Slide, GlobalSettings, SlideTransition, DocType } from '../types/slide-types';
+import { isPagedDocType } from '../types/slide-types';
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
@@ -75,7 +76,7 @@ interface AppState {
     // Slide Management
     slides: Slide[];
     activeSlideIndex: number;
-    docType: 'infinite' | 'slides';
+    docType: DocType;
 
     // Remaining Global State
     selectedTool: ToolType;
@@ -473,7 +474,7 @@ interface HistorySnapshot {
     patterns: PatternSwatch[];
     gridSettings: GridSettings;
     canvasBackgroundColor: string;
-    docType: 'infinite' | 'slides';
+    docType: DocType;
 }
 const undoStack: HistorySnapshot[] = [];
 const redoStack: HistorySnapshot[] = [];
@@ -1548,6 +1549,23 @@ export const retreatPresentation = async () => {
     }
 };
 
+/** "Page" in design documents, "Slide" in presentations. */
+export const pageNoun = (): 'Page' | 'Slide' => store.docType === 'design' ? 'Page' : 'Slide';
+
+/** Horizontal gap between paged frames on the spatial canvas. */
+const PAGE_GAP = 80;
+
+/** Spatial X to the right of a frame (size-aware so wide pages never overlap). */
+const nextSpatialX = (slide?: Slide): number =>
+    slide ? slide.spatialPosition.x + slide.dimensions.width + PAGE_GAP : 0;
+
+/** New pages inherit the active page's dimensions in design docs (uniform page size). */
+const newPageDimensions = (): { width: number, height: number } | undefined => {
+    if (store.docType !== 'design') return undefined;
+    const active = store.slides[store.activeSlideIndex] || store.slides[0];
+    return active ? { ...active.dimensions } : undefined;
+};
+
 export const addSlide = () => {
     pushToHistory();
     saveActiveSlide();
@@ -1555,15 +1573,15 @@ export const addSlide = () => {
     const nextIndex = store.slides.length;
     // Position new slide to the right of the last one
     const lastSlide = store.slides[store.slides.length - 1];
-    const newX = lastSlide ? lastSlide.spatialPosition.x + 2000 : 0;
+    const newX = nextSpatialX(lastSlide);
 
-    const newSlide = createDefaultSlide(undefined, `Slide ${nextIndex + 1}`, newX, 0);
+    const newSlide = createDefaultSlide(undefined, `${pageNoun()} ${nextIndex + 1}`, newX, 0, newPageDimensions());
     newSlide.order = nextIndex;
 
     setStore("slides", (prev) => [...prev, newSlide]);
     setActiveSlide(nextIndex);
 
-    showToast('Slide added', 'success');
+    showToast(`${pageNoun()} added`, 'success');
 };
 
 export const insertNewSlide = (targetIndex: number, position: 'before' | 'after') => {
@@ -1573,12 +1591,12 @@ export const insertNewSlide = (targetIndex: number, position: 'before' | 'after'
     // 1. Determine new slide position (Spatially always at the end to avoid collision)
     const sortedByX = [...store.slides].sort((a, b) => a.spatialPosition.x - b.spatialPosition.x);
     const lastSlide = sortedByX[sortedByX.length - 1];
-    const newX = lastSlide ? lastSlide.spatialPosition.x + 2000 : 0;
+    const newX = nextSpatialX(lastSlide);
 
     const insertionIndex = position === 'before' ? targetIndex : targetIndex + 1;
 
     // 2. Create and Insert
-    const newSlide = createDefaultSlide(undefined, `Slide ${store.slides.length + 1}`, newX, 0);
+    const newSlide = createDefaultSlide(undefined, `${pageNoun()} ${store.slides.length + 1}`, newX, 0, newPageDimensions());
 
     const newSlides = store.slides.map(s => ({ ...s }));
     newSlides.splice(insertionIndex, 0, newSlide);
@@ -1601,7 +1619,7 @@ export const insertNewSlide = (targetIndex: number, position: 'before' | 'after'
 
     // Now transition to the new slide
     setActiveSlide(insertionIndex);
-    showToast('Slide inserted', 'success');
+    showToast(`${pageNoun()} inserted`, 'success');
 };
 
 export const duplicateSlide = (index: number) => {
@@ -1625,7 +1643,7 @@ export const duplicateSlide = (index: number) => {
     const lastSlide = store.slides.reduce((prev, current) => {
         return (prev.spatialPosition.x > current.spatialPosition.x) ? prev : current;
     });
-    const newX = lastSlide.spatialPosition.x + 2000;
+    const newX = nextSpatialX(lastSlide);
     const offset = { x: newX - sX, y: 0 };
 
     // 3. Clone elements with ID mapping
@@ -1694,12 +1712,12 @@ export const duplicateSlide = (index: number) => {
         setActiveSlide(index + 1);
     });
 
-    showToast('Slide duplicated', 'success');
+    showToast(`${pageNoun()} duplicated`, 'success');
 };
 
 export const deleteSlide = (index: number) => {
     if (store.slides.length <= 1) {
-        showToast('Cannot delete the last slide', 'error');
+        showToast(`Cannot delete the last ${pageNoun().toLowerCase()}`, 'error');
         return;
     }
 
@@ -1747,7 +1765,7 @@ export const deleteSlide = (index: number) => {
         setActiveSlide(nextIndex);
     });
 
-    showToast('Slide deleted', 'info');
+    showToast(`${pageNoun()} deleted`, 'info');
 };
 
 export const reorderSlides = (fromIndex: number, toIndex: number) => {
@@ -1933,7 +1951,7 @@ export const loadDocument = (doc: any) => {
         // - v1/v2 legacy: default to 'infinite' (pre-slide format)
         const loadedDocType = doc.metadata?.docType || (doc.version >= 3 ? 'slides' : 'infinite');
         setStore("docType", loadedDocType);
-        setStore("showSlideNavigator", loadedDocType === 'slides');
+        setStore("showSlideNavigator", isPagedDocType(loadedDocType));
         setStore("showSlideToolbar", true);
         setStore("showUtilityToolbar", false);
 
@@ -1947,6 +1965,12 @@ export const loadDocument = (doc: any) => {
         }
         // Apply first slide's canvas texture (or reset to 'none' if unset)
         setStore("canvasTexture", slides[0]?.canvasTexture ?? 'none');
+        // Sync canvas dimensions with the first slide — saveActiveSlide writes
+        // store.dimensions back into the slide, so a stale value here would
+        // silently overwrite the loaded page size on the first slide action.
+        if (slides[0]?.dimensions) {
+            setStore("dimensions", { ...slides[0].dimensions });
+        }
 
         if (!layers.some((l: Layer) => l.id === store.activeLayerId)) {
             setStore("activeLayerId", layers[0]?.id || 'default-layer');
@@ -1969,11 +1993,49 @@ export const loadDocument = (doc: any) => {
 
 // --- Document Type Actions ---
 
-export const setDocType = (type: 'infinite' | 'slides') => {
+export const setDocType = (type: DocType) => {
     batch(() => {
         setStore("docType", type);
-        setStore("showSlideNavigator", type === 'slides');
+        setStore("showSlideNavigator", isPagedDocType(type));
     });
+};
+
+/**
+ * Resize pages in a design document. Applies to the active page, or all pages
+ * when `applyAll` is true. Pages are re-laid-out spatially afterwards so
+ * resized frames never overlap their neighbours.
+ */
+export const setPageSize = (width: number, height: number, applyAll: boolean = true) => {
+    if (!isPagedDocType(store.docType)) return;
+    const w = Math.max(16, Math.round(width));
+    const h = Math.max(16, Math.round(height));
+
+    pushToHistory();
+
+    const ordered = store.slides.map(s => ({ ...s, dimensions: { ...s.dimensions }, spatialPosition: { ...s.spatialPosition } }));
+    ordered.forEach((s, i) => {
+        if (applyAll || i === store.activeSlideIndex) {
+            s.dimensions = { width: w, height: h };
+        }
+    });
+    // Re-layout left-to-right in order with a fixed gap
+    let x = 0;
+    ordered.forEach(s => {
+        s.spatialPosition = { x, y: s.spatialPosition.y };
+        // Invalidate any saved viewport for the old position
+        s.lastViewState = undefined;
+        x += s.dimensions.width + 80;
+    });
+
+    batch(() => {
+        setStore("slides", ordered);
+        const active = ordered[store.activeSlideIndex];
+        if (active) {
+            setStore("dimensions", { ...active.dimensions });
+        }
+    });
+    zoomToFitSlide();
+    bumpDirtyRevision();
 };
 
 // --- State Morphing Actions ---
@@ -2083,8 +2145,8 @@ export const clearHistory = () => {
     setStore("redoStackLength", 0);
 };
 
-export const resetToNewDocument = (docType: 'infinite' | 'slides' = 'slides') => {
-    const doc = createSlideDocument('Untitled', docType);
+export const resetToNewDocument = (docType: DocType = 'slides', pageSize?: { width: number, height: number }) => {
+    const doc = createSlideDocument('Untitled', docType, pageSize);
     loadDocument(doc);
     // Clear auto-save data (inline to avoid circular import)
     try { localStorage.removeItem('yappy:autosave'); localStorage.removeItem('yappy:autosave:meta'); } catch {}
@@ -2107,7 +2169,7 @@ export const resetToNewDocument = (docType: 'infinite' | 'slides' = 'slides') =>
             setStore('viewState', { scale: 1, panX: 0, panY: 0 });
         }
     }, 120);
-    showToast(`New ${docType === 'slides' ? 'presentation' : 'sketch'} created`, 'info');
+    showToast(`New ${docType === 'slides' ? 'presentation' : docType === 'design' ? 'design' : 'sketch'} created`, 'info');
 };
 
 export const duplicateElement = (id: string) => {
@@ -3820,7 +3882,7 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
             // and fullscreen state to begin initiating. The resize/fullscreen listeners
             // will catch the final dimensions.
             setTimeout(() => {
-                if (store.docType === 'slides') {
+                if (isPagedDocType(store.docType)) {
                     zoomToFitSlide();
                 } else {
                     // Infinite canvas: reset to 100% zoom, centered on content

@@ -19,7 +19,7 @@ import {
     createSymbol, placeInstance, redefineSymbol, detachInstance, enterSymbolEdit, exitSymbolEdit, renameSymbol, deleteSymbol, toggleSymbolsPanel, toggleSymbolSprayer, spraySymbolInstances, addArtboard, deleteArtboard, renameArtboard, updateArtboard, rearrangeArtboards, duplicateArtboard, fitArtboardToArtwork, toggleOutlineView, toggleTrimView, swapFillStroke, cleanUpElements, deleteUnusedSwatches, pasteOnAllArtboards, shuffleSelectionColors, applyPaletteToSelection, convertToShape, splitIntoGrid, convertToGuides, toggleObjectCropMarks,
     toggleSymmetryGuide, setSymmetryAxis, setSymmetryPos, mirrorAcrossSymmetry,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument,
+    updateSlideTransition, updateSlideBackground, setDocType, loadDocument, resetToNewDocument, setPageSize,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, projectToPlane,
@@ -29,7 +29,8 @@ import {
     saveActiveSlide, updateGlobalSettings, togglePenStabilization, bumpDirtyRevision, setElementTransform
 } from "./store/app-store";
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
-import { exportToSvg, exportArtboard, exportRegion } from "./utils/export";
+import { exportToSvg, exportArtboard, exportRegion, exportPageToPng } from "./utils/export";
+import { PAGE_SIZE_PRESETS, getPagePreset } from "./config/page-size-presets";
 import { generateTints, generateHarmony, extractImagePalette, parseHex, type HarmonyType } from "./utils/color-harmony";
 import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer, RichTextSpan, PathAnchor, PathSubpath } from "./types";
 import type { Slide, SlideTransition, SlideDocument } from "./types/slide-types";
@@ -2060,9 +2061,22 @@ export const YappyAPI = {
     retreatPresentation() { return retreatPresentation(); },
     goToFirstSlide() { return setActiveSlide(0); },
     goToLastSlide() { return setActiveSlide(store.slides.length - 1); },
-    setDocType(type: 'infinite' | 'slides') { setDocType(type); },
+    setDocType(type: 'infinite' | 'slides' | 'design') { setDocType(type); },
     loadDocument(doc: any) { loadDocument(doc); },
-    resetToNewDocument(docType: 'infinite' | 'slides' = 'slides') { resetToNewDocument(docType); },
+    resetToNewDocument(docType: 'infinite' | 'slides' | 'design' = 'slides', pageSize?: { width: number, height: number }) { resetToNewDocument(docType, pageSize); },
+    /** Create a new Canva-style design document. Pass a page-size preset id (e.g. 'instagram-post') or explicit {width, height}. */
+    newDesign(size?: string | { width: number, height: number }) {
+        const resolved = typeof size === 'string' ? getPagePreset(size) : size;
+        resetToNewDocument('design', resolved ? { width: resolved.width, height: resolved.height } : undefined);
+    },
+    /** Resize pages in a design document (all pages by default). */
+    setPageSize(width: number, height: number, applyAll: boolean = true) { setPageSize(width, height, applyAll); },
+    /** List available page-size presets for design documents. */
+    getPageSizePresets() { return PAGE_SIZE_PRESETS.map(p => ({ ...p })); },
+    /** Export one page/slide to PNG at exact page bounds. Returns the data URL. */
+    exportPageToPng(pageIndex?: number, scale: number = 1, download: boolean = true) {
+        return exportPageToPng(pageIndex ?? store.activeSlideIndex, scale, download);
+    },
 
     // Z-Order
     bringToFront(ids: string[]) { bringToFront(ids); },

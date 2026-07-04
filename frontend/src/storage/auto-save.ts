@@ -10,6 +10,7 @@
  */
 
 import { createEffect, on } from 'solid-js';
+import { isPagedDocType } from '../types/slide-types';
 import { store, setStore, saveActiveSlide, loadDocument, setViewState, setActiveSlide } from '../store/app-store';
 import { drawingId, setDrawingId } from '../components/menu';
 import { showToast } from '../components/toast';
@@ -101,7 +102,7 @@ export function loadAutoSave(): boolean {
         if (!metaRaw) return false;
         const meta: AutoSaveMeta = JSON.parse(metaRaw);
         // Skip truly empty documents (no elements AND no slides beyond default)
-        const hasSlides = meta.docType === 'slides' || (meta.slideCount && meta.slideCount > 0);
+        const hasSlides = isPagedDocType(meta.docType) || (meta.slideCount && meta.slideCount > 0);
         if (meta.elementCount === 0 && !hasSlides) return false;
 
         const raw = localStorage.getItem(AUTOSAVE_KEY);
@@ -141,7 +142,7 @@ interface AutoSaveMeta {
     sizeBytes: number;
     viewState?: { scale: number; panX: number; panY: number };
     activeSlideIndex?: number;
-    docType?: 'infinite' | 'slides';
+    docType?: 'infinite' | 'slides' | 'design';
     slideCount?: number;
 }
 
