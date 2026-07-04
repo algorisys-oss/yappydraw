@@ -55,6 +55,7 @@ const LayerPanel = lazy(() => import('./components/layer-panel'));
 const SymbolsPanel = lazy(() => import('./components/symbols-panel'));
 const GraphicStylesPanel = lazy(() => import('./components/graphic-styles-panel'));
 const SwatchesPanel = lazy(() => import('./components/swatches-panel'));
+const BrandKitPanel = lazy(() => import('./components/brand-kit-panel'));
 const PatternsPanel = lazy(() => import('./components/patterns-panel'));
 const RecolorPanel = lazy(() => import('./components/recolor-panel'));
 const VectorToolsPanel = lazy(() => import('./components/vector-tools-panel'));
@@ -1249,6 +1250,7 @@ const App: Component = () => {
             <SymbolsPanel />
             <GraphicStylesPanel />
             <SwatchesPanel />
+            <BrandKitPanel />
             <PatternsPanel />
             <RecolorPanel />
             <VectorToolsPanel />

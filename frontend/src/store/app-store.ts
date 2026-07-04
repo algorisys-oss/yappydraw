@@ -106,6 +106,8 @@ interface AppState {
     showGraphicStylesPanel: boolean;
     /** Swatches panel visibility (transient, not persisted). */
     showSwatchesPanel: boolean;
+    /** Brand Kit panel visibility (transient, not persisted). */
+    showBrandKitPanel: boolean;
     /** Recolor Artwork panel visibility (transient, not persisted). */
     showRecolorPanel: boolean;
     /** Vector Tools palette visibility (persisted in localStorage). */
@@ -362,6 +364,7 @@ const initialState: AppState = {
     showSymbolsPanel: false,
     showGraphicStylesPanel: false,
     showSwatchesPanel: false,
+    showBrandKitPanel: false,
     showRecolorPanel: false,
     showVectorToolsPanel: (() => { try { return localStorage.getItem('showVectorToolsPanel') === '1'; } catch { return false; } })(),
     measureActive: false,
@@ -4083,6 +4086,10 @@ export const toggleSwatchesPanel = (visible?: boolean) => {
     const next = visible ?? !store.showSwatchesPanel;
     if (next) repairLibraryIds();
     setStore('showSwatchesPanel', next);
+};
+
+export const toggleBrandKitPanel = (visible?: boolean) => {
+    setStore('showBrandKitPanel', visible ?? !store.showBrandKitPanel);
 };
 
 /** Create a swatch (from a colour, or the first selected element's fill). */

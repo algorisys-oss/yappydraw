@@ -74,11 +74,12 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2925 | Theme:3 HarmonyType:36 ElementOptions:87 ElementType:472 as:472 Window:2917
+frontend/src/api.ts | typescript | 2953 | Theme:3 HarmonyType:37 ElementOptions:88 ElementType:473 as:473 Window:2945
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1414 | Component:1 App:87 moves:102 onPenMove:103 hidePen:107 handleKeyUp:137 handleKeyDown:147 as:656 handleFullscreenChange:771 handleBeforeUnload:777 handlePaste:781 handleGlobalDragEnter:883 handleGlobalDragOver:898 showDropFallbackPrompt:917 cleanup:947 outsideClick:975 isImageFile:987 first:988 must:1001 extractDropData:1003 processExtractedDrop:1058 handleGlobalDrop:1154 handleDocumentDrop:1200
+frontend/src/app.tsx | typescript | 1416 | Component:1 App:88 moves:103 onPenMove:104 hidePen:108 handleKeyUp:138 handleKeyDown:148 as:657 handleFullscreenChange:772 handleBeforeUnload:778 handlePaste:782 handleGlobalDragEnter:884 handleGlobalDragOver:899 showDropFallbackPrompt:918 cleanup:948 outsideClick:976 isImageFile:988 first:989 must:1002 extractDropData:1004 processExtractedDrop:1059 handleGlobalDrop:1155 handleDocumentDrop:1201
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
 frontend/src/assets/solid.svg | - | 1 |
+frontend/src/brand/brand-kits.ts | typescript | 224 | listBrandKits:23 persist:33 saveBrandKit:43 deleteBrandKit:50 createBrandKit:57 parseColor:71 luminance:89 extractBrandColorsFromDocument:103 ApplyBrandOptions:142 applyBrandKit:150
 frontend/src/components/advanced-p3-picker.tsx | typescript | 188 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:9 handleCanvasMouseDown:75 update:77 onMouseMove:90 onMouseUp:91 handleHueMouseDown:99 update:101 onMouseMove:111 onMouseUp:112
 frontend/src/components/ai-prompt-dialog.css | - | 407 |
 frontend/src/components/ai-prompt-dialog.tsx | typescript | 399 | Component:6 GenerateResult:8 AIPromptDialogProps:15 diagram:33 AIPromptDialog:35 hasSketch:50 canGenerate:51 handleKeyDown:56 handleSketchUpload:79 clearSketch:91 handlePaste:99 handleDragOver:114 handleDragLeave:119 handleDrop:124 handleGenerate:131 openSettings:178 openRocketSettings:183 activeProviderLabel:188
@@ -94,6 +95,8 @@ frontend/src/components/artboard-overlay.tsx | typescript | 150 | HandleKey:16 A
 frontend/src/components/blob-brush-overlay.css | - | 24 |
 frontend/src/components/blob-brush-overlay.tsx | typescript | 73 | BlobBrushOverlay:11 active:17 toWorld:18 onDown:20 onMove:26 onUp:31 onKey:43 scale:53 strokeScreen:54 cur:55
 frontend/src/components/bpmn-tool-group.tsx | typescript | 249 | Component:1 BpmnToolGroup:137 handler:144 getActiveTool:154 handleToolClick:163 as:171 as:177 handleRightClick:185 toggleMenu:191 activeTool:198 isActive:199 getDropdownPosition:201
+frontend/src/components/brand-kit-panel.css | - | 68 |
+frontend/src/components/brand-kit-panel.tsx | typescript | 179 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
 frontend/src/components/canvas-toolbar.tsx | typescript | 124 | Component:1 CanvasToolbar:5 resetHideTimeout:9 toolBtnStyle:27
 frontend/src/components/canvas.tsx | typescript | 2248 | Component:1 TextEditingContext:50 CanvasEventContext:52 CropHandle:57 Canvas:76 setEditingId:181 flushPenPoints:224 handleResize:253 buildAnchorMenu:287 draw:317 and:483 viewportTransform:528 getWorldCoordinates:537 getWheelCtx:545 onWheel:551 normalizePencil:554 applyMasterProjection:590 canInteractWithElement:600 checkBinding:606 refreshLinePoints:609 refreshBoundLine:612 commitText:631 commitRichText:639 isPenDrawingTool:667 pickStylusTouch:676 findTouchById:684 finalizeTouchStroke:692 smartShapeEnabled:722 cancelShapeHold:726 resetActiveStroke:734 fireShapeHold:745 armShapeHold:794 noteShapeMove:802 beginTouchPenStroke:818 handleTouchStart:838 handleTouchMove:869 handleTouchEnd:922 isTouchBlockedByGesture:965 cancelLongPress:986 clearUndoRepeat:1033 fitView:1038 armUndoRepeat:1042 cancelInflightForGesture:1063 beginGesture:1090 updateGesture:1121 endGesture:1172 fireTap:1179 handleTouchStartGesture:1185 handleTouchMoveGesture:1220 handleTouchEndGesture:1305 handlePointerDown:1352 handlePointerMove:1522 handlePointerUp:1634 handleDoubleClick:1716 handleCropKeys:1845 handlePolylineKeys:1870 handlePenKeys:1887 dropHandler:1905 for:1922
 frontend/src/components/cloud-infra-tool-group.tsx | typescript | 221 | Component:1 CloudInfraToolGroup:106 handler:113 getActiveTool:123 handleToolClick:132 as:140 as:146 handleRightClick:154 toggleMenu:160 activeTool:167 isActive:168 getDropdownPosition:170
@@ -145,7 +148,7 @@ frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 d
 frontend/src/components/measure-overlay.css | - | 46 |
 frontend/src/components/measure-overlay.tsx | typescript | 78 | MeasureOverlay:11 toWorld:16 onDown:18 onMove:25 onUp:30 onKey:35 seg:44
 frontend/src/components/menu.css | - | 278 |
-frontend/src/components/menu.tsx | typescript | 1159 | Component:1 handleSaveRequest:72 handleNew:79 proceed:80 Menu:94 handleUnsavedCancel:105 handleUnsavedDiscard:110 handleUnsavedSave:117 onPaletteEscape:134 performSave:145 is:204 handleLoad:240 handleResetView:260 loadTemplateAction:265 handleTemplateSelect:305 handleOpenJson:314 handleLoadJsonText:356 handleExportHtml:372 handleExportRocket:405 handleDeployToRocket:438 onLeftMouseDown:489 onRightMouseDown:504 onMouseMove:518 onMouseUp:533 handleResize:542
+frontend/src/components/menu.tsx | typescript | 1166 | Component:1 handleSaveRequest:72 handleNew:79 proceed:80 Menu:94 handleUnsavedCancel:105 handleUnsavedDiscard:110 handleUnsavedSave:117 onPaletteEscape:134 performSave:145 is:204 handleLoad:240 handleResetView:260 loadTemplateAction:265 handleTemplateSelect:305 handleOpenJson:314 handleLoadJsonText:356 handleExportHtml:372 handleExportRocket:405 handleDeployToRocket:438 onLeftMouseDown:489 onRightMouseDown:504 onMouseMove:518 onMouseUp:533 handleResize:542
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 135 | Component:1 MindmapToolGroup:16 handler:23 getActiveMindmapTool:34 handleToolClick:48 as:56 as:61 handleRightClick:68 toggleMenu:74 as:76 activeTool:81 isActive:82 getDropdownPosition:84
@@ -389,7 +392,7 @@ frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStora
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/storage/timelapse-store.ts | typescript | 131 | TimelapseFrame:24 TimelapseManifest:33 openDb:44 tx:70 putFrame:86 getFrame:90 deleteFrame:94 saveManifest:100 getManifest:104 listRecordings:108 deleteRecording:114 pruneToDocIds:126
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 6748 | LayoutDirection:9 OutlineNode:9 BooleanOp:10 Poly:10 ShapeFace:10 DistortKind:11 Theme:38 ResolvedTheme:39 AppState:66 HistorySnapshot:465 AlignmentType:3989 DistributionType:3989 CharPatch:4341 CharPatchArg:4344 SelBBox:5298 LastTransform:5548 RegionPathfinderOp:5907 SelectSimilarMatch:6040 buildPathFromPoly:6293 WorldSub:6382 rdpAnchors:6385 normalizeWorldSubs:6413 makePathFromWorldSubs:6428 elementToWorldSubs:6449 startInkCleanupIfNeeded:6687
+frontend/src/store/app-store.ts | typescript | 6755 | LayoutDirection:9 OutlineNode:9 BooleanOp:10 Poly:10 ShapeFace:10 DistortKind:11 Theme:38 ResolvedTheme:39 AppState:66 HistorySnapshot:468 AlignmentType:3992 DistributionType:3992 CharPatch:4348 CharPatchArg:4351 SelBBox:5305 LastTransform:5555 RegionPathfinderOp:5914 SelectSimilarMatch:6047 buildPathFromPoly:6300 WorldSub:6389 rdpAnchors:6392 normalizeWorldSubs:6420 makePathFromWorldSubs:6435 elementToWorldSubs:6456 startInkCleanupIfNeeded:6694
 frontend/src/templates/data/designs/index.ts | typescript | 364 | t:24 r:45 grad:59 circle:73 makeDesign:94
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
@@ -416,6 +419,7 @@ frontend/src/templates/data/presentations/tech-architecture.ts | typescript | 96
 frontend/src/templates/registry.ts | typescript | 237 | TemplateRegistry:12
 frontend/src/templates/user-templates.ts | typescript | 102 | listUserTemplates:18 persist:29 saveCurrentAsTemplate:40 deleteUserTemplate:97
 frontend/src/types.ts | typescript | 722 | ElementType:2 SymbolDef:24 Artboard:27 GraphicStyle:31 Swatch:35 PatternSwatch:39 ToolType:41 PathAnchor:49 PathSubpath:67 AppMode:72 FillStyle:73 PatternType:77 PatternFill:85 MeshGradient:106 StrokeStyle:118 FontFamily:122 TextAlign:123 VerticalAlign:124 ArrowHead:125 RichTextSpan:127 GradientStop:142 GradientType:147 BlendMode:149 Point:171 EntranceAnimation:178 ExitAnimation:214 PaintFill:240 PaintStroke:242 DrawingElement:244 TableCellSelection:639 TableCellFormatType:647 TableCellFormat:649 TableBorderStyle:662 TableCellBorder:664 TableCellBorders:669 Layer:676 GridSettings:691 Guide:705 ViewState:711
+frontend/src/types/brand-types.ts | typescript | 41 | BrandColors:5 BrandFonts:13 BrandKit:20
 frontend/src/types/motion-types.ts | typescript | 116 | AnimationTrigger:3 AnimationAction:11 BaseAnimation:22 PresetAnimation:35 PropertyAnimation:42 PathAnimation:51 RotateAnimation:60 AutoSpinAnimation:68 MorphAnimation:76 AnimationKeyframe:83 KeyframeAnimation:89 ElementAnimation:95 DrawingElementState:99 DisplayState:112
 frontend/src/types/slide-types.ts | typescript | 181 | SlideTransitionType:7 SlideTransitionEasing:20 SlideTransition:34 Slide:52 DocType:77 SlideDocumentMetadata:85 GlobalSettings:95 SlideDocument:120
 frontend/src/types/template-types.ts | typescript | 147 | TemplateCategory:7 TemplateMetadata:20 DrawingData:36 Template:48 CategoryInfo:58 SlidePalette:70 PresentationSlideTemplate:87 PresentationTemplate:101 DesignPageTemplate:115 DesignTemplate:128 UserTemplate:141
@@ -588,6 +592,7 @@ tests/artboards.spec.ts | typescript | 28 |
 tests/blend.spec.ts | typescript | 41 | S:10 hex:37
 tests/blob-brush.spec.ts | typescript | 24 | paths:3
 tests/bpmn.spec.ts | typescript | 327 | markers:152
+tests/brand-kit.spec.ts | typescript | 97 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 31 | drag:13
 tests/clipping-mask.spec.ts | typescript | 70 |
 tests/code-block.spec.ts | typescript | 163 | hello:35 App:128

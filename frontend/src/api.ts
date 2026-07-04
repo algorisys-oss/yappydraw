@@ -6,7 +6,7 @@ import {
     isLayerVisible, isLayerLocked,
     toggleGrid, toggleSnapToGrid, toggleCommandPalette, togglePropertyPanel, togglePresentationMode,
     toggleLayerPanel, toggleHistoryPanel, jumpToHistory, toggleGraphicStylesPanel, createGraphicStyle, applyGraphicStyle, updateGraphicStyle, renameGraphicStyle, deleteGraphicStyle,
-    toggleSwatchesPanel, createSwatch, applySwatch, updateSwatchColor, renameSwatch, deleteSwatch, setSwatchGroup, listSwatchGroups, createSwatchGroupFromSelection, setBleed, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, toggleZenMode, toggleSlideNavigator,
+    toggleSwatchesPanel, toggleBrandKitPanel, createSwatch, applySwatch, updateSwatchColor, renameSwatch, deleteSwatch, setSwatchGroup, listSwatchGroups, createSwatchGroupFromSelection, setBleed, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, toggleZenMode, toggleSlideNavigator,
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
@@ -33,6 +33,7 @@ import { exportToSvg, exportArtboard, exportRegion, exportPageToPng } from "./ut
 import { PAGE_SIZE_PRESETS, getPagePreset } from "./config/page-size-presets";
 import { templateRegistry, getTemplateById, getTemplatesByCategory, refreshUserTemplates } from "./templates/registry";
 import { saveCurrentAsTemplate, deleteUserTemplate } from "./templates/user-templates";
+import { listBrandKits, saveBrandKit, deleteBrandKit, createBrandKit, extractBrandColorsFromDocument, applyBrandKit } from "./brand/brand-kits";
 import { generateTints, generateHarmony, extractImagePalette, parseHex, type HarmonyType } from "./utils/color-harmony";
 import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer, RichTextSpan, PathAnchor, PathSubpath } from "./types";
 import type { Slide, SlideTransition, SlideDocument } from "./types/slide-types";
@@ -2120,6 +2121,33 @@ export const YappyAPI = {
         if (ok) refreshUserTemplates();
         return ok;
     },
+
+    // Brand Kits
+    /** List saved brand kits. */
+    listBrandKits() { return listBrandKits(); },
+    /** Create and save a brand kit. Pass {fromDocument: true} to extract colors from the current document. */
+    createBrandKit(partial?: { name?: string; colors?: any; fonts?: any; fromDocument?: boolean }) {
+        const kit = createBrandKit(partial?.fromDocument
+            ? { ...partial, colors: { ...extractBrandColorsFromDocument(), ...partial?.colors } }
+            : partial);
+        saveBrandKit(kit);
+        return kit;
+    },
+    /** Update and persist a brand kit object. */
+    saveBrandKit(kit: any): boolean { return saveBrandKit(kit); },
+    /** Delete a brand kit by id. */
+    deleteBrandKit(id: string): boolean { return deleteBrandKit(id); },
+    /** Extract a brand color palette from the current document. */
+    extractBrandColors() { return extractBrandColorsFromDocument(); },
+    /** Apply a brand kit (by id or object) to the whole document: luminance-matched recolor + heading/body refont. */
+    applyBrandKit(kitOrId: string | any, opts?: { colors?: boolean; fonts?: boolean }): boolean {
+        const kit = typeof kitOrId === 'string' ? listBrandKits().find(k => k.id === kitOrId) : kitOrId;
+        if (!kit) return false;
+        applyBrandKit(kit, opts);
+        return true;
+    },
+    /** Show/hide the Brand Kit panel. */
+    toggleBrandKitPanel(visible?: boolean) { toggleBrandKitPanel(visible); },
 
     // Z-Order
     bringToFront(ids: string[]) { bringToFront(ids); },
