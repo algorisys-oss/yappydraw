@@ -240,7 +240,7 @@ const ElementsPanel: Component = () => {
                     </div>
                 </Show>
 
-                {/* ── Photos: openly-licensed stock search (Openverse) ── */}
+                {/* ── Photos: openly-licensed stock search (Wikimedia Commons) ── */}
                 <Show when={tab() === 'photos'}>
                     <div class="ep-search">
                         <Search size={13} />
@@ -252,7 +252,7 @@ const ElementsPanel: Component = () => {
                         <Show when={!photosLoading()} fallback={<div class="ep-loading">Searching…</div>}>
                             <Show when={photos().length > 0} fallback={
                                 <div class="ep-loading">
-                                    {photosError() || 'Openly-licensed photos via Openverse. Type a search and press Enter.'}
+                                    {photosError() || 'Openly-licensed photos via Wikimedia Commons. Type a search and press Enter.'}
                                 </div>
                             }>
                                 <div class="ep-photo-grid">
@@ -265,7 +265,7 @@ const ElementsPanel: Component = () => {
                                         )}
                                     </For>
                                 </div>
-                                <div class="ep-attribution">CC-licensed via Openverse — source link kept on each image.</div>
+                                <div class="ep-attribution">Openly licensed via Wikimedia Commons — source link kept on each image.</div>
                             </Show>
                         </Show>
                     </div>

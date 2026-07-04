@@ -1,8 +1,10 @@
 /**
  * Stock photos — search and insert openly-licensed images via the
- * Openverse API (https://api.openverse.org, WordPress/CC). No API key
- * needed; results are CC-licensed / public domain. Attribution metadata is
- * kept on the inserted element (`link` → source page, `tag` → attribution).
+ * Wikimedia Commons API. No API key needed, anonymous CORS is officially
+ * supported (`origin=*`), and images are served from upload.wikimedia.org
+ * with open CORS. Results are CC-licensed / public domain; attribution
+ * metadata is kept on the inserted element (`link` → file page,
+ * `tag` → attribution string).
  */
 import { store, setStore, pushToHistory, bumpDirtyRevision } from '../store/app-store';
 import { showToast } from '../components/toast';
@@ -22,30 +24,64 @@ export interface StockPhoto {
     creator: string;
 }
 
-const API = 'https://api.openverse.org/v1/images/';
+const API = 'https://commons.wikimedia.org/w/api.php';
+
+/** Strip HTML from Commons metadata values (Artist is HTML). */
+const stripHtml = (html?: string): string => {
+    if (!html) return '';
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    return (div.textContent || '').trim();
+};
 
 export async function searchStockPhotos(query: string, page = 1): Promise<StockPhoto[]> {
+    const PAGE_SIZE = 24;
     const params = new URLSearchParams({
-        q: query,
-        page: String(page),
-        page_size: '24',
-        license_type: 'commercial',
-        filter_dead: 'true',
+        action: 'query',
+        generator: 'search',
+        gsrsearch: `filetype:bitmap ${query}`,
+        gsrnamespace: '6', // File:
+        gsrlimit: String(PAGE_SIZE),
+        gsroffset: String((page - 1) * PAGE_SIZE),
+        prop: 'imageinfo',
+        iiprop: 'url|size|extmetadata',
+        iiurlwidth: '1280', // rendered width — used for preview AND insertion
+        format: 'json',
+        origin: '*', // Wikimedia's official anonymous-CORS switch
     });
-    const res = await fetch(`${API}?${params}`, { headers: { 'Accept': 'application/json' } });
-    if (!res.ok) throw new Error(`Photo search failed (${res.status})`);
+    let res: Response;
+    try {
+        res = await fetch(`${API}?${params}`);
+    } catch {
+        throw new Error('Photo search failed: network error. Check your connection.');
+    }
+    if (!res.ok) throw new Error(`Photo search failed (${res.status}) — try again in a moment.`);
     const data = await res.json();
-    return (data.results || []).map((r: any): StockPhoto => ({
-        id: r.id,
-        title: r.title || 'Untitled',
-        thumbnail: r.thumbnail,
-        url: r.url,
-        width: r.width || 1024,
-        height: r.height || 768,
-        attribution: r.attribution || '',
-        landingUrl: r.foreign_landing_url || r.url,
-        creator: r.creator || '',
-    }));
+    const pages = data?.query?.pages || {};
+
+    return Object.values(pages)
+        .map((p: any): StockPhoto | null => {
+            const ii = p?.imageinfo?.[0];
+            if (!ii?.thumburl) return null;
+            const meta = ii.extmetadata || {};
+            const creator = stripHtml(meta.Artist?.value);
+            const license = stripHtml(meta.LicenseShortName?.value);
+            const title = String(p.title || '').replace(/^File:/, '').replace(/\.[a-z]+$/i, '');
+            return {
+                id: String(p.pageid),
+                title,
+                thumbnail: ii.thumburl,
+                url: ii.url,
+                width: ii.width || 1024,
+                height: ii.height || 768,
+                attribution: [`"${title}"`, creator && `by ${creator}`, license && `(${license})`, 'via Wikimedia Commons']
+                    .filter(Boolean).join(' '),
+                landingUrl: ii.descriptionurl || ii.url,
+                creator,
+            };
+        })
+        .filter((p): p is StockPhoto => p !== null)
+        .sort((a, b) => Number(a.id) - Number(b.id));
 }
 
 const blobToDataURL = (blob: Blob): Promise<string> => new Promise((resolve, reject) => {
@@ -55,9 +91,10 @@ const blobToDataURL = (blob: Blob): Promise<string> => new Promise((resolve, rej
     r.readAsDataURL(blob);
 });
 
-/** Fetch the photo as a data URL: full-size first, thumbnail proxy as fallback. */
+/** Fetch the photo as a data URL. The sized thumbnail comes first — Commons
+ *  originals can be enormous (50MB+), which would bloat the document. */
 async function fetchPhotoData(photo: StockPhoto): Promise<string | null> {
-    for (const src of [photo.url, photo.thumbnail]) {
+    for (const src of [photo.thumbnail, photo.url]) {
         if (!src) continue;
         try {
             const res = await fetch(src, { mode: 'cors' });

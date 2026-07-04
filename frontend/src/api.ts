@@ -2186,7 +2186,7 @@ export const YappyAPI = {
     /** Apply a font pairing to all text elements (heading = 40px+/bold) and set the body font as default. */
     async applyFontPairing(id: string) { return applyFontPairing(id); },
 
-    // Stock photos (Openverse — openly licensed, no key needed)
+    // Stock photos (Wikimedia Commons — openly licensed, no key needed)
     /** Search openly-licensed stock photos. Returns photo descriptors for insertStockPhoto. */
     async searchStockPhotos(query: string, page: number = 1) { return searchStockPhotos(query, page); },
     /** Insert a photo returned by searchStockPhotos, centered on the active page. Returns the element id. */

@@ -89,8 +89,8 @@ Y.applyBrandKit(kit.id, { fonts: false }); // colors only`}</code></pre>
                         text element (40px+/bold → heading font, rest → body) and sets the body font as the
                         default for new text. Google fonts load automatically.
                         <code>Y.applyFontPairing('editorial')</code></li>
-                    <li><strong>Photos</strong> — search openly-licensed <strong>stock photos</strong> (Openverse,
-                        no API key). Click a result to insert it on the active page; the source link and CC
+                    <li><strong>Photos</strong> — search openly-licensed <strong>stock photos</strong> (Wikimedia
+                        Commons, no API key). Click a result to insert it on the active page; the source link and
                         attribution are kept on the element.
                         <code>Y.searchStockPhotos('mountain')</code> → <code>Y.insertStockPhoto(photo)</code></li>
                 </ul>

@@ -513,7 +513,7 @@ frontend/src/utils/slide-utils.ts | typescript | 58 |
 frontend/src/utils/snap-helpers.ts | typescript | 28 | snapToGrid:8 snapDimension:25
 frontend/src/utils/snap-renderer.ts | typescript | 119 | renderSnappingGuides:13 renderSpacingGuides:42
 frontend/src/utils/spacing.ts | typescript | 255 | SpacingGuide:3 SpacingResult:13
-frontend/src/utils/stock-photos.ts | typescript | 111 | StockPhoto:11 searchStockPhotos:27 fetchPhotoData:59 insertStockPhoto:77
+frontend/src/utils/stock-photos.ts | typescript | 148 | StockPhoto:13 searchStockPhotos:37 fetchPhotoData:96 insertStockPhoto:114
 frontend/src/utils/stroke-stabilizer.ts | typescript | 117 | StabSample:21 StrokeStabilizer:27{next:29 finish:34} createStrokeStabilizer:40 pushStabilizedSample:86 finishStabilizer:109
 frontend/src/utils/svg-import.ts | typescript | 490 | Matrix:16 parseTransform:35 Sub:64 arcToCubics:73 parseSvgPathData:132 ellipseSubs:246 nodeToSubs:257 SvgStyle:302 styleOf:304 Drawable:329 collectDrawables:331 SvgImportOptions:376 svgToElements:389 importSvgToCanvas:476
 frontend/src/utils/svg-paint.ts | typescript | 133 | svgPatternDef:19 splitAlpha:45 svgFillPaint:65
@@ -611,7 +611,7 @@ tests/comprehensive-features.spec.ts | typescript | 238 |
 tests/curvature.spec.ts | typescript | 35 |
 tests/data-structures.spec.ts | typescript | 188 |
 tests/default-style.spec.ts | typescript | 17 |
-tests/design-extras.spec.ts | typescript | 110 | Window:6
+tests/design-extras.spec.ts | typescript | 122 | Window:6
 tests/design-mode.spec.ts | typescript | 109 | Window:6
 tests/design-templates.spec.ts | typescript | 87 | Window:6
 tests/docType-redraw.spec.ts | typescript | 36 | countMagenta:9

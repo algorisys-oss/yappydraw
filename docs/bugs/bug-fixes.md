@@ -2357,3 +2357,20 @@ transparency is used and the subject keeps the original pixels exactly
 check (must contain both transparent and kept pixels, adaptive sampling) falls
 back to the AI output when the mask is degenerate. Verified with a mocked-API
 Playwright pixel test: red subject stays red even when the AI returns white.
+
+## 2026-07-04 — Photo search failed (Openverse 401) → switched to Wikimedia Commons
+
+**Symptom:** the Elements → Photos tab showed "Photo search failed" on real
+use, though e2e (mocked) and curl both passed.
+
+**Cause:** Openverse's anonymous tier is fragile for in-browser use — requests
+from real/headless browsers were intermittently rejected with 401 (Cloudflare
+bot scoring; curl with identical headers passed), and the anonymous quota is
+only 200 requests/day. Not fixable client-side.
+
+**Fix:** switched the provider to the **Wikimedia Commons** API — keyless,
+officially supports anonymous CORS (`origin=*`), effectively unlimited, and
+images are served from upload.wikimedia.org with open CORS. Insertion now
+prefers the 1280px rendered thumbnail (Commons originals can exceed 50 MB).
+Attribution (title, artist with HTML stripped, license) still lands on the
+element. Verified live in a real browser: search + insert end-to-end.
