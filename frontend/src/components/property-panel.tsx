@@ -8,6 +8,7 @@ import GoogleFontsDialog from "./google-fonts-dialog";
 import type { Slide } from "../types/slide-types";
 import { isPagedDocType } from "../types/slide-types";
 import { findPagePreset, getPagePreset } from "../config/page-size-presets";
+import { getTextEffectPreset } from "../config/text-effect-presets";
 import type { DrawingElement } from "../types";
 import {
     Copy, ChevronsDown, ChevronDown, ChevronUp, ChevronsUp, Trash2, Palette,
@@ -1242,6 +1243,20 @@ const PropertyPanel: Component = () => {
                 setElementTransform(targetId || target.data.id!, patch);
             } else if (target.type === 'multi') {
                 store.selection.forEach(id => setElementTransform(id, patch));
+            }
+            return;
+        }
+
+        // Text effect presets expand into a multi-attribute patch derived from
+        // the element's current colors (see config/text-effect-presets.ts).
+        if (key === 'textEffect' && (target.type === 'element' || target.type === 'multi')) {
+            const preset = getTextEffectPreset(finalValue);
+            if (preset) {
+                const ids = target.type === 'multi' ? store.selection : [targetId || target.data!.id!];
+                ids.forEach(id => {
+                    const el = store.elements.find(e => e.id === id);
+                    if (el) updateElement(id, preset.patch(el), history);
+                });
             }
             return;
         }

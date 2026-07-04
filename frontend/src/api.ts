@@ -35,6 +35,7 @@ import { templateRegistry, getTemplateById, getTemplatesByCategory, refreshUserT
 import { saveCurrentAsTemplate, deleteUserTemplate } from "./templates/user-templates";
 import { listBrandKits, saveBrandKit, deleteBrandKit, createBrandKit, extractBrandColorsFromDocument, applyBrandKit } from "./brand/brand-kits";
 import { importSvgToCanvas } from "./utils/svg-import";
+import { TEXT_EFFECT_PRESETS, getTextEffectPreset } from "./config/text-effect-presets";
 import { generateTints, generateHarmony, extractImagePalette, parseHex, type HarmonyType } from "./utils/color-harmony";
 import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer, RichTextSpan, PathAnchor, PathSubpath } from "./types";
 import type { Slide, SlideTransition, SlideDocument } from "./types/slide-types";
@@ -2157,6 +2158,20 @@ export const YappyAPI = {
     },
     /** Show/hide the Elements library panel (shapes, frames, icon library). */
     toggleElementsPanel(visible?: boolean) { toggleElementsPanel(visible); },
+
+    // Text effects
+    /** List text-effect preset ids/names (none, shadow, lift, hollow, splice, outline, echo, neon, background). */
+    getTextEffectPresets() { return TEXT_EFFECT_PRESETS.map(p => ({ id: p.id, name: p.name })); },
+    /** Apply a text-effect preset to the given element ids (or the current selection). */
+    applyTextEffect(presetId: string, ids?: string[]): number {
+        const preset = getTextEffectPreset(presetId);
+        if (!preset) return 0;
+        const targets = (ids ?? store.selection)
+            .map(id => store.elements.find(e => e.id === id))
+            .filter((e): e is NonNullable<typeof e> => !!e && e.type === 'text');
+        targets.forEach(el => updateElement(el.id, preset.patch(el)));
+        return targets.length;
+    },
 
     // Z-Order
     bringToFront(ids: string[]) { bringToFront(ids); },
