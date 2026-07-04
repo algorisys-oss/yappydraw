@@ -3373,3 +3373,37 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **`Yappy.updateDefaultStyles({renderStyle})` + create** is a handy e2e trick to
   place sketch and architectural variants side-by-side in one canvas for
   pixel-width parity checks (labels: scan a row band for dark pixels).
+
+## 2026-07-04 — Canva-style Design Studio (phases 1–7)
+
+- **Slides were already the page substrate.** `docType: 'design'` reuses the
+  entire slide machinery via `isPagedDocType()` — ~30 call sites changed from
+  `=== 'slides'` to an intent-revealing helper instead of adding a third code
+  path. Terminology (Page vs Slide) is a single `pageNoun()` function.
+- **Stale `store.dimensions` clobbered loaded page sizes**: `saveActiveSlide`
+  writes `store.dimensions` back into the active slide, but `loadDocument`
+  never synced it from the incoming doc — the first slide action after loading
+  a non-1920×1080 document silently resized page 1. Fixed at the root in
+  `loadDocument`. Lesson: any store field that round-trips into persisted data
+  must be hydrated on load.
+- **Solid memos don't see localStorage.** The brand panel's kit list memo was
+  created at app boot, so kits added later via the API never appeared. Memos
+  over non-reactive sources need an explicit reactive trigger (we key on the
+  panel-visible flag + a version signal). Same class of bug: `<select value=…>`
+  renders before its `<option>` children — use `selected` on the options.
+- **SVG import = parse to cubics + flatten affine transforms into anchors.**
+  Béziers are closed under affine maps, so applying the node's composed matrix
+  to anchors *and* handle points is exact — no sampling. Arcs convert via the
+  spec's endpoint→center parameterization into ≤90° cubic segments. Icon
+  libraries (Lucide) then come free: render the component off-DOM, take
+  `outerHTML`, feed the importer.
+- **Panel placement is part of correctness**: panels defaulting to `left:56px`
+  sit under the pages navigator (z-index 1000) and silently swallow clicks —
+  Playwright's "element intercepts pointer events" caught it.
+- **e2e AI tests must mock the provider.** `page.route('https://api.openai.com/…')`
+  exercises the full pipeline (key lookup, request shape, response parsing,
+  element mutation) deterministically and free.
+- **IndexedDB migration pattern**: hydrated in-memory cache + async IDB writes
+  keeps every existing synchronous call site working; autosave keeps a <3MB
+  synchronous localStorage copy purely for beforeunload crash safety, and meta
+  stays in localStorage so cross-tab `storage` events still fire.

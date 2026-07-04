@@ -1,6 +1,6 @@
 # Canva-like Features for Yappy Draw — Plan
 
-Status: **approved 2026-07-04** — all phases, test before moving to next phase;
+Status: **complete 2026-07-04** — all 7 phases built and tested;
 AI features in scope (OpenAI key available). (Drafted 2026-07-04, branch `dev`, v0.5.27.)
 Process: development follows `LOOP.md`.
 
@@ -136,10 +136,13 @@ localStorage's ~5 MB):
 
 ## Progress
 
-- [ ] Phase 1 — Design Document mode
-- [ ] Phase 2 — Templates
-- [ ] Phase 3 — Brand Kit
-- [ ] Phase 4 — Elements library
-- [ ] Phase 5 — Photo & text polish
-- [ ] Phase 6 — AI features (OpenAI)
-- [ ] Phase 7 — IndexedDB storage (autosave, user templates, brand kits)
+- [x] Phase 1 — Design Document mode (2026-07-04, commit 4e1b410)
+- [x] Phase 2 — Templates (2026-07-04, commit 597d123)
+- [x] Phase 3 — Brand Kit (2026-07-04, commit 6cbc1fa)
+- [x] Phase 4 — Elements library (2026-07-04, commit ecaa268)
+- [x] Phase 5 — Text effects (2026-07-04, commit b3aa946; photo-drop already existed)
+- [x] Phase 6 — AI features (2026-07-04, commit e799f63)
+- [x] Phase 7 — IndexedDB storage (2026-07-04, commit 9e90b8f)
+
+All phases e2e-tested: 34 specs across tests/design-mode, design-templates,
+brand-kit, svg-import-elements, text-effects, canva-ai, idb-storage.

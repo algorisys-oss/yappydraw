@@ -314,6 +314,7 @@ frontend/src/examples/examples-page.tsx | typescript | 337 | Component:6 Example
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1113 | AnimationDoc:8 to:715
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 110 | ArtboardsDoc:9
 frontend/src/help-docs/features/bulk-editing-doc.tsx | typescript | 113 | BulkEditingDoc:3 entries:62 entries:63 or:97
+frontend/src/help-docs/features/design-studio-doc.tsx | typescript | 131 | DesignStudioDoc:9
 frontend/src/help-docs/features/effects-doc.tsx | typescript | 134 | EffectsDoc:10 Tools:127
 frontend/src/help-docs/features/embedding-doc.tsx | typescript | 103 | EmbeddingDoc:3
 frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 439 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27
@@ -323,7 +324,7 @@ frontend/src/help-docs/features/symbols-doc.tsx | typescript | 108 | SymbolsDoc:
 frontend/src/help-docs/features/workspace-doc.tsx | typescript | 129 | WorkspaceDoc:9 and:32
 frontend/src/help-docs/features/ysl-tutorial-doc.tsx | typescript | 587 | YslTutorialDoc:8
 frontend/src/help-docs/help-page.css | - | 411 |
-frontend/src/help-docs/help-page.tsx | typescript | 353 | Component:6 ShapeDoc:11 Tools:126 vertical:130 getShapeFromHash:246 HelpPage:252 handleHashChange:258 navigateToShape:269 filteredShapes:274 currentDoc:285 handleBackToApp:287
+frontend/src/help-docs/help-page.tsx | typescript | 362 | Component:6 ShapeDoc:11 Tools:127 vertical:131 getShapeFromHash:255 HelpPage:261 handleHashChange:267 navigateToShape:278 filteredShapes:283 currentDoc:294 handleBackToApp:296
 frontend/src/help-docs/shapes/basic-shapes-doc.tsx | typescript | 284 | BasicShapesDoc:8
 frontend/src/help-docs/shapes/bpmn-doc.tsx | typescript | 526 | BpmnDoc:8
 frontend/src/help-docs/shapes/connectors-doc.tsx | typescript | 273 | ConnectorsDoc:8
