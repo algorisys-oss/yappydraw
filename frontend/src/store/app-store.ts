@@ -5659,6 +5659,61 @@ export const loadPresentationTemplate = (template: {
     loadDocument(doc);
 };
 
+/**
+ * Load a Canva-style design template: fixed page size, one frame per page,
+ * loaded as a `design` document.
+ */
+export const loadDesignTemplate = (template: {
+    metadata?: { name?: string };
+    pageSize: { width: number; height: number };
+    pages: Array<{
+        name: string;
+        backgroundColor?: string;
+        fillStyle?: string;
+        gradientStops?: any[];
+        gradientDirection?: number;
+        elements: Partial<DrawingElement>[];
+    }>;
+}) => {
+    const { width: pw, height: ph } = template.pageSize;
+    const gap = 80;
+    const allElements: DrawingElement[] = [];
+    const slides: Slide[] = [];
+
+    template.pages.forEach((pageTemplate, index) => {
+        const spatialX = index * (pw + gap);
+
+        const pageElements = pageTemplate.elements.map(el => ({
+            ...el,
+            x: (el.x || 0) + spatialX,
+            y: el.y || 0,
+        })) as DrawingElement[];
+        allElements.push(...pageElements);
+
+        slides.push({
+            id: generateId('slide'),
+            name: pageTemplate.name || `Page ${index + 1}`,
+            spatialPosition: { x: spatialX, y: 0 },
+            dimensions: { width: pw, height: ph },
+            order: index,
+            backgroundColor: pageTemplate.backgroundColor || '',
+            fillStyle: (pageTemplate.fillStyle as any) || undefined,
+            gradientStops: pageTemplate.gradientStops || undefined,
+            gradientDirection: pageTemplate.gradientDirection || undefined,
+            transition: { ...DEFAULT_SLIDE_TRANSITION },
+        });
+    });
+
+    loadDocument({
+        version: 4,
+        metadata: { name: template.metadata?.name || 'Design', docType: 'design' as const },
+        elements: allElements,
+        layers: [{ id: 'default-layer', name: 'Layer 1', visible: true, locked: false, opacity: 1, order: 0, backgroundColor: 'transparent' }],
+        slides,
+        globalSettings: {},
+    });
+};
+
 
 export const toggleCollapse = (id: string) => {
     const el = store.elements.find(e => e.id === id);

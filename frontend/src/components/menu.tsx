@@ -4,7 +4,7 @@ import { storage } from "../storage/file-system-storage";
 import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleStatePanel, toggleSlideToolbar,
-    toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
+    toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
     toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
@@ -268,6 +268,23 @@ const Menu: Component = () => {
             setIsTemplateBrowserOpen(false);
             setDslImportInitialText(template.dslContent);
             setIsDSLImportOpen(true);
+            return;
+        }
+
+        // User-saved template: restore the full document snapshot
+        if ((template as any).doc?.version) {
+            const snapshot = JSON.parse(JSON.stringify((template as any).doc));
+            loadDocument(snapshot);
+            setIsTemplateBrowserOpen(false);
+            showToast(`"${template.metadata.name}" loaded`, 'success');
+            return;
+        }
+
+        // Design template: fixed-size multi-page design document
+        if ((template as any).pages?.length > 0 && (template as any).pageSize) {
+            loadDesignTemplate(template as any);
+            setIsTemplateBrowserOpen(false);
+            showToast(`"${template.metadata.name}" loaded`, 'success');
             return;
         }
 

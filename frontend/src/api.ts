@@ -24,13 +24,15 @@ import {
     bringToFront, sendToBack, moveElementZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
-    setSelectedTool, loadTemplate, moveSelectedElements,
+    setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition,
     saveActiveSlide, updateGlobalSettings, togglePenStabilization, bumpDirtyRevision, setElementTransform
 } from "./store/app-store";
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { exportToSvg, exportArtboard, exportRegion, exportPageToPng } from "./utils/export";
 import { PAGE_SIZE_PRESETS, getPagePreset } from "./config/page-size-presets";
+import { templateRegistry, getTemplateById, getTemplatesByCategory, refreshUserTemplates } from "./templates/registry";
+import { saveCurrentAsTemplate, deleteUserTemplate } from "./templates/user-templates";
 import { generateTints, generateHarmony, extractImagePalette, parseHex, type HarmonyType } from "./utils/color-harmony";
 import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer, RichTextSpan, PathAnchor, PathSubpath } from "./types";
 import type { Slide, SlideTransition, SlideDocument } from "./types/slide-types";
@@ -2076,6 +2078,47 @@ export const YappyAPI = {
     /** Export one page/slide to PNG at exact page bounds. Returns the data URL. */
     exportPageToPng(pageIndex?: number, scale: number = 1, download: boolean = true) {
         return exportPageToPng(pageIndex ?? store.activeSlideIndex, scale, download);
+    },
+
+    // Templates
+    /** List template metadata, optionally filtered by category (e.g. 'designs', 'my-templates'). */
+    getTemplates(category?: string) {
+        const all = category
+            ? getTemplatesByCategory(category as any)
+            : templateRegistry.getAllTemplates();
+        return all.map(t => ({ ...t.metadata }));
+    },
+    /** Apply a template by id (design, presentation, or user-saved document templates). */
+    applyTemplate(id: string): boolean {
+        const template: any = getTemplateById(id);
+        if (!template) return false;
+        if (template.doc?.version) {
+            loadDocument(JSON.parse(JSON.stringify(template.doc)));
+            return true;
+        }
+        if (template.pages?.length > 0 && template.pageSize) {
+            loadDesignTemplate(template);
+            return true;
+        }
+        if (template.slides?.length > 0) {
+            loadPresentationTemplate(template);
+            return true;
+        }
+        if (template.dslContent) return false; // DSL templates need the import dialog
+        loadTemplate(template.data);
+        return true;
+    },
+    /** Save the current document as a reusable template under My Templates. */
+    saveAsTemplate(name: string, description?: string) {
+        const saved = saveCurrentAsTemplate(name, description);
+        if (saved) refreshUserTemplates();
+        return saved ? { ...saved.metadata } : null;
+    },
+    /** Delete a user-saved template by id. */
+    deleteUserTemplate(id: string): boolean {
+        const ok = deleteUserTemplate(id);
+        if (ok) refreshUserTemplates();
+        return ok;
     },
 
     // Z-Order
