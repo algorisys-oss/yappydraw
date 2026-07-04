@@ -2338,3 +2338,22 @@ visible with margin, e.g. 29% for a story page in a laptop window); slides and
 infinite documents keep the 100% default. Verified with a Playwright screenshot
 at 1365×645. Bonus: the same reset path now also clears the IndexedDB autosave
 copy (the inline localStorage-only clear predated the IDB migration).
+
+## 2026-07-04 — Remove Background (AI) restyled the foreground subject
+
+**Symptom:** background removal worked, but the subject sometimes came back
+with added effects — repainted textures, glow, altered colors.
+
+**Cause:** `gpt-image-1` edits are generative — the whole image is regenerated
+from the prompt, not masked. Even with "keep the subject unchanged" in the
+prompt, the model re-renders (and occasionally restyles) the foreground.
+
+**Fix (3 layers):** (1) request `input_fidelity: high` (with a 400-retry
+without the param for accounts that reject it) and a harder "pixel-identical,
+no effects" prompt; (2) **alpha-mask compositing by default** — the original
+image is drawn and the AI output is applied with `destination-in`, so only its
+transparency is used and the subject keeps the original pixels exactly
+(`removeBackground(id, {preserveOriginal: false})` opts out); (3) mask sanity
+check (must contain both transparent and kept pixels, adaptive sampling) falls
+back to the AI output when the mask is degenerate. Verified with a mocked-API
+Playwright pixel test: red subject stays red even when the AI returns white.
