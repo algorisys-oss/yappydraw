@@ -2321,3 +2321,20 @@ architectural styles; connector label pill sizes around the widened text; edit
 overlay computed style matches. SVG export already emitted `letter-spacing`.
 Rich-text labels (per-span layout) still ignore element-level tracking — same
 pre-existing limitation as standalone richtext.
+
+## 2026-07-04 — New design document opened with page off-view (v0.5.27-dev)
+
+**Symptom:** Menu → New Design… → pick a size (e.g. Instagram Story 1080×1920)
+showed an apparently empty white canvas — no page frame, no backdrop, "Page 1/1"
+in the status bar but nothing visibly page-like.
+
+**Cause:** `resetToNewDocument` forces 100% zoom centered on the first slide for
+every new document (tuned for 1920×1080 presentations). A design page taller or
+wider than the window overflowed the viewport on all sides, so only the white
+middle of the page was visible and the frame/backdrop never entered view.
+
+**Fix:** design documents now `zoomToFitSlide()` after creation (whole page
+visible with margin, e.g. 29% for a story page in a laptop window); slides and
+infinite documents keep the 100% default. Verified with a Playwright screenshot
+at 1365×645. Bonus: the same reset path now also clears the IndexedDB autosave
+copy (the inline localStorage-only clear predated the IDB migration).
