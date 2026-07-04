@@ -1,6 +1,7 @@
 .brand-panel {
     position: absolute;
-    left: 56px;
+    /* Clear of the pages/slides navigator rail (240px + margin) */
+    left: 260px;
     bottom: 120px;
     width: 250px;
     max-height: 440px;

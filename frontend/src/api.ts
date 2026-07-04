@@ -6,7 +6,7 @@ import {
     isLayerVisible, isLayerLocked,
     toggleGrid, toggleSnapToGrid, toggleCommandPalette, togglePropertyPanel, togglePresentationMode,
     toggleLayerPanel, toggleHistoryPanel, jumpToHistory, toggleGraphicStylesPanel, createGraphicStyle, applyGraphicStyle, updateGraphicStyle, renameGraphicStyle, deleteGraphicStyle,
-    toggleSwatchesPanel, toggleBrandKitPanel, createSwatch, applySwatch, updateSwatchColor, renameSwatch, deleteSwatch, setSwatchGroup, listSwatchGroups, createSwatchGroupFromSelection, setBleed, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, toggleZenMode, toggleSlideNavigator,
+    toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, createSwatch, applySwatch, updateSwatchColor, renameSwatch, deleteSwatch, setSwatchGroup, listSwatchGroups, createSwatchGroupFromSelection, setBleed, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, toggleZenMode, toggleSlideNavigator,
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
@@ -34,6 +34,7 @@ import { PAGE_SIZE_PRESETS, getPagePreset } from "./config/page-size-presets";
 import { templateRegistry, getTemplateById, getTemplatesByCategory, refreshUserTemplates } from "./templates/registry";
 import { saveCurrentAsTemplate, deleteUserTemplate } from "./templates/user-templates";
 import { listBrandKits, saveBrandKit, deleteBrandKit, createBrandKit, extractBrandColorsFromDocument, applyBrandKit } from "./brand/brand-kits";
+import { importSvgToCanvas } from "./utils/svg-import";
 import { generateTints, generateHarmony, extractImagePalette, parseHex, type HarmonyType } from "./utils/color-harmony";
 import type { ElementType, DrawingElement, FillStyle, StrokeStyle, FontFamily, TextAlign, ArrowHead, VerticalAlign, Point, GradientStop, GradientType, Layer, RichTextSpan, PathAnchor, PathSubpath } from "./types";
 import type { Slide, SlideTransition, SlideDocument } from "./types/slide-types";
@@ -2148,6 +2149,14 @@ export const YappyAPI = {
     },
     /** Show/hide the Brand Kit panel. */
     toggleBrandKitPanel(visible?: boolean) { toggleBrandKitPanel(visible); },
+
+    // Elements / SVG import
+    /** Import SVG markup as editable vector path elements. Returns the new element ids. */
+    importSvg(svgText: string, opts?: { x?: number; y?: number; targetWidth?: number }) {
+        return importSvgToCanvas(svgText, opts);
+    },
+    /** Show/hide the Elements library panel (shapes, frames, icon library). */
+    toggleElementsPanel(visible?: boolean) { toggleElementsPanel(visible); },
 
     // Z-Order
     bringToFront(ids: string[]) { bringToFront(ids); },
