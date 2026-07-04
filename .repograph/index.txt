@@ -122,8 +122,8 @@ frontend/src/components/ds-ops-panel.tsx | typescript | 397 | Component:8 DsOper
 frontend/src/components/ds-tool-group.tsx | typescript | 134 | Component:1 DsToolGroup:19 handler:26 getActiveTool:36 handleToolClick:45 as:53 as:59 handleRightClick:67 toggleMenu:73 activeTool:80 isActive:81 getDropdownPosition:83
 frontend/src/components/dsl-import-dialog.css | - | 241 |
 frontend/src/components/dsl-import-dialog.tsx | typescript | 240 | Component:7 DSLImportDialogProps:16 DSLImportDialog:34 handleKeyDown:44 handleImport:90 canImport:123 nodeCount:128 edgeCount:129
-frontend/src/components/elements-panel.css | - | 71 |
-frontend/src/components/elements-panel.tsx | typescript | 157 | Component:1 insertOrigin:26 ElementsPanel:37 iconToSvgText:61 insertIcon:72 insertShape:80 insertFrame:87
+frontend/src/components/elements-panel.css | - | 73 |
+frontend/src/components/elements-panel.tsx | typescript | 165 | Component:1 insertOrigin:29 ElementsPanel:40 iconToSvgText:64 insertIcon:75 insertShape:83 insertFrame:90
 frontend/src/components/embed-viewer.css | - | 81 |
 frontend/src/components/embed-viewer.tsx | typescript | 170 | EmbedOptions:12 parseEmbedOptions:20 EmbedViewer:36 fitToView:41 handleResize:123 openUrl:129
 frontend/src/components/export-dialog.css | - | 147 |

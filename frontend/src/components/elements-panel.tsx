@@ -4,7 +4,10 @@ import { store, toggleElementsPanel } from '../store/app-store';
 import { importSvgToCanvas } from '../utils/svg-import';
 import { YappyAPI } from '../api';
 import { showToast } from './toast';
-import { Shapes, X, Search } from 'lucide-solid';
+import {
+    Shapes, X, Search,
+    Square, Circle as CircleIcon, Triangle, Star, Heart, Hexagon, MessageSquare, ArrowRight,
+} from 'lucide-solid';
 import { draggablePanel } from '../utils/draggable-panel';
 import './elements-panel.css';
 
@@ -93,11 +96,15 @@ const ElementsPanel: Component = () => {
         showToast('Frame added — drop a photo onto it to fill', 'info');
     };
 
-    const SHAPES: { type: string; label: string }[] = [
-        { type: 'rectangle', label: 'Rectangle' }, { type: 'circle', label: 'Circle' },
-        { type: 'triangle', label: 'Triangle' }, { type: 'star', label: 'Star' },
-        { type: 'heart', label: 'Heart' }, { type: 'hexagon', label: 'Hexagon' },
-        { type: 'speechBubble', label: 'Speech' }, { type: 'arrowRight', label: 'Arrow' },
+    const SHAPES: { type: string; label: string; icon: any }[] = [
+        { type: 'rectangle', label: 'Rectangle', icon: Square },
+        { type: 'circle', label: 'Circle', icon: CircleIcon },
+        { type: 'triangle', label: 'Triangle', icon: Triangle },
+        { type: 'star', label: 'Star', icon: Star },
+        { type: 'heart', label: 'Heart', icon: Heart },
+        { type: 'hexagon', label: 'Hexagon', icon: Hexagon },
+        { type: 'speechBubble', label: 'Speech', icon: MessageSquare },
+        { type: 'arrowRight', label: 'Arrow', icon: ArrowRight },
     ];
 
     return (
@@ -117,7 +124,8 @@ const ElementsPanel: Component = () => {
                     <div class="ep-grid ep-grid-shapes">
                         <For each={SHAPES}>
                             {(s) => (
-                                <button class="ep-cell" title={`Insert ${s.label}`} onClick={() => insertShape(s.type)}>
+                                <button class="ep-cell ep-cell-shape" title={`Insert ${s.label}`} onClick={() => insertShape(s.type)}>
+                                    <s.icon size={20} />
                                     <span class="ep-shape-label">{s.label}</span>
                                 </button>
                             )}

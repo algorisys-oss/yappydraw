@@ -28,6 +28,7 @@
     width: 24px; height: 24px; border: none; background: transparent;
     color: var(--text-secondary); border-radius: 4px; cursor: pointer;
 }
+.ep-icon-btn svg { flex: 0 0 auto; width: 15px; height: 15px; }
 .ep-icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 
 .ep-search {
@@ -57,7 +58,8 @@
 }
 .ep-cell:hover { border-color: var(--accent-color, #6366f1); background: rgba(99, 102, 241, 0.07); }
 
-.ep-shape-label { font-size: 10px; color: var(--text-primary); text-align: center; }
+.ep-cell-shape { flex-direction: column; gap: 3px; }
+.ep-shape-label { font-size: 9.5px; color: var(--text-secondary); text-align: center; line-height: 1; }
 
 .ep-frame-rect {
     width: 30px; height: 22px; border: 2px dashed var(--text-secondary); border-radius: 3px;
