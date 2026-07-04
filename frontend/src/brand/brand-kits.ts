@@ -15,33 +15,38 @@ import { isSolidColor } from '../utils/color-adjust';
 import { showToast } from '../components/toast';
 import { batch } from 'solid-js';
 import type { DrawingElement } from '../types';
+import { idbSet, idbMigrateFromLocalStorage } from '../storage/idb-kv';
 
 const STORAGE_KEY = 'yappy:brand-kits';
 
 // ─── Persistence ────────────────────────────────────────────
+// In-memory cache backed by IndexedDB (logos are data URLs and would blow
+// the localStorage quota fast). Hydrates once at startup, migrating any
+// legacy localStorage data; sync reads serve the cache.
+
+let cache: BrandKit[] = [];
+
+export const brandKitsReady: Promise<void> = (async () => {
+    try {
+        const stored = await idbMigrateFromLocalStorage<BrandKit[]>(STORAGE_KEY, STORAGE_KEY);
+        cache = Array.isArray(stored) ? stored : [];
+    } catch (e) {
+        console.error('[brand-kits] hydration failed:', e);
+    }
+})();
 
 export function listBrandKits(): BrandKit[] {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-    } catch {
-        return [];
-    }
+    return cache;
 }
 
 function persist(kits: BrandKit[]): boolean {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(kits));
-        return true;
-    } catch (e) {
-        console.error('[brand-kits] save failed:', e);
-        return false;
-    }
+    cache = kits;
+    void idbSet(STORAGE_KEY, JSON.parse(JSON.stringify(kits)));
+    return true;
 }
 
 export function saveBrandKit(kit: BrandKit): boolean {
-    const kits = listBrandKits();
+    const kits = [...listBrandKits()];
     const idx = kits.findIndex(k => k.id === kit.id);
     if (idx >= 0) kits[idx] = kit; else kits.push(kit);
     return persist(kits);

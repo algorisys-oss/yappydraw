@@ -10,30 +10,39 @@ import type { SlideDocument } from '../types/slide-types';
 import { store, saveActiveSlide } from '../store/app-store';
 import { exportPageToPng } from '../utils/export';
 import { isPagedDocType } from '../types/slide-types';
+import { idbSet, idbMigrateFromLocalStorage } from '../storage/idb-kv';
 
 const STORAGE_KEY = 'yappy:user-templates';
 
 const deep = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
-export function listUserTemplates(): UserTemplate[] {
+// In-memory cache backed by IndexedDB (localStorage would cap the library at
+// ~5 MB — a few thumbnailed templates). Hydrates once at startup, migrating
+// any legacy localStorage data; sync reads serve the cache.
+let cache: UserTemplate[] = [];
+
+export const userTemplatesReady: Promise<void> = (async () => {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-    } catch {
-        return [];
+        const stored = await idbMigrateFromLocalStorage<UserTemplate[]>(STORAGE_KEY, STORAGE_KEY);
+        cache = Array.isArray(stored) ? stored : [];
+        if (cache.length > 0) {
+            // Registry is built before hydration completes — refresh it
+            const { refreshUserTemplates } = await import('./registry');
+            refreshUserTemplates();
+        }
+    } catch (e) {
+        console.error('[user-templates] hydration failed:', e);
     }
+})();
+
+export function listUserTemplates(): UserTemplate[] {
+    return cache;
 }
 
 function persist(templates: UserTemplate[]): boolean {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
-        return true;
-    } catch (e: any) {
-        console.error('[user-templates] save failed:', e);
-        return false;
-    }
+    cache = templates;
+    void idbSet(STORAGE_KEY, deep(templates));
+    return true;
 }
 
 /** Snapshot the current document into a saved user template. */
@@ -88,7 +97,7 @@ export function saveCurrentAsTemplate(name: string, description = ''): UserTempl
         data: { elements: [], layers: [] },
     };
 
-    const all = listUserTemplates();
+    const all = [...listUserTemplates()];
     all.push(template);
     if (!persist(all)) return null;
     return template;

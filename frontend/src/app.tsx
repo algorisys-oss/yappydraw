@@ -124,9 +124,9 @@ const App: Component = () => {
     registerShapes();
     initAPI();
 
-    // Auto-save: silently restore last session, then start watchers
-    loadAutoSave();
-    initAutoSave();
+    // Auto-save: silently restore last session (async — large docs come from
+    // IndexedDB), then start the watchers
+    loadAutoSave().finally(() => initAutoSave());
 
     // Cloud storage: register providers and restore config
     initCloudStorage();
