@@ -4,6 +4,7 @@ import type { DrawingElement, ViewState, ToolType, Layer, GridSettings, AppMode,
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
 import type { Slide, GlobalSettings, SlideTransition, DocType } from '../types/slide-types';
 import { isPagedDocType } from '../types/slide-types';
+import { idbDelete } from '../storage/idb-kv';
 import type { ElementAnimation, DisplayState } from "../types/motion-types";
 import { showToast } from "../components/toast";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo } from "../utils/mindmap-layout";
@@ -2154,14 +2155,21 @@ export const clearHistory = () => {
 export const resetToNewDocument = (docType: DocType = 'slides', pageSize?: { width: number, height: number }) => {
     const doc = createSlideDocument('Untitled', docType, pageSize);
     loadDocument(doc);
-    // Clear auto-save data (inline to avoid circular import)
+    // Clear auto-save data (inline to avoid circular import with storage/auto-save)
     try { localStorage.removeItem('yappy:autosave'); localStorage.removeItem('yappy:autosave:meta'); } catch {}
+    void idbDelete('yappy:autosave');
     setStore("isDirty", false);
     setStore("welcomeDismissed", true);
     setStore("showSlideToolbar", true);
     setStore("showUtilityToolbar", false);
-    // Default to 100% zoom for new documents, centered on the first slide
+    // Default to 100% zoom for new documents, centered on the first slide.
+    // Design pages are often taller/wider than the window (stories, posters,
+    // A4) — fit the page in view instead so the user sees the whole frame.
     setTimeout(() => {
+        if (docType === 'design') {
+            zoomToFitSlide();
+            return;
+        }
         const firstSlide = store.slides[0];
         if (firstSlide) {
             const { x: sx, y: sy } = firstSlide.spatialPosition;
