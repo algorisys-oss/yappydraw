@@ -64,6 +64,7 @@ frontend/public/terms-of-service.html | - | 200 |
 frontend/public/vite.svg | - | 1 |
 frontend/src/ai/ai-providers.ts | typescript | 231 | ImageContent:9 LLMRequest:16 LLMResponse:27 callLLM:37 callOpenAI:49
 frontend/src/ai/ai-settings.ts | typescript | 113 | AIProvider:6 AIProviderConfig:8 AIConfig:14 obfuscate:43 deobfuscate:47 getDefaultConfig:51 loadAIConfig:62 saveAIConfig:82 getApiKey:88 setApiKey:94 hasAnyApiKey:100 getActiveProviderConfig:105
+frontend/src/ai/canva-ai.ts | typescript | 221 | MagicWriteMode:15 magicWrite:28 ImageGenResult:77 openaiGenerateImage:79 insertImageElement:119 generateImage:150 removeBackground:172
 frontend/src/ai/drawing-content-prompt.ts | typescript | 200 | buildVisionResearchUserPrompt:172 buildResearchUserPrompt:187
 frontend/src/ai/drawing-engine.ts | typescript | 554 | LLMResponse:7 AIProvider:8 GenerateOptions:22 SketchOptions:32 GenerateResult:37 generateDiagram:52 generateDiagramQuick:65 generateDiagramDeep:130 generateDiagramFromSketch:250 generateDiagramFromSketchQuick:263 generateDiagramFromSketchDeep:339 processLLMResponse:473 extractJSON:530
 frontend/src/ai/drawing-visual-prompt.ts | typescript | 78 | buildDeepDiagramSystemPrompt:17
@@ -74,7 +75,7 @@ frontend/src/ai/slide-generator.ts | typescript | 592 | AISlideContent:17 Genera
 frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:84
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
-frontend/src/api.ts | typescript | 2977 | Theme:3 HarmonyType:39 ElementOptions:90 ElementType:475 as:475 Window:2969
+frontend/src/api.ts | typescript | 2994 | Theme:3 HarmonyType:39 ElementOptions:90 ElementType:475 as:475 Window:2986
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1439 | Component:1 App:89 moves:104 onPenMove:105 hidePen:109 handleKeyUp:139 handleKeyDown:149 as:658 handleFullscreenChange:773 handleBeforeUnload:779 handlePaste:783 handleGlobalDragEnter:885 handleGlobalDragOver:900 showDropFallbackPrompt:919 cleanup:949 outsideClick:977 isImageFile:989 first:990 must:1003 extractDropData:1005 processExtractedDrop:1060 handleGlobalDrop:1177 handleDocumentDrop:1223
 frontend/src/assets/player-assets.ts | typescript | 3 | hh:2
@@ -150,7 +151,7 @@ frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 d
 frontend/src/components/measure-overlay.css | - | 46 |
 frontend/src/components/measure-overlay.tsx | typescript | 78 | MeasureOverlay:11 toWorld:16 onDown:18 onMove:25 onUp:30 onKey:35 seg:44
 frontend/src/components/menu.css | - | 278 |
-frontend/src/components/menu.tsx | typescript | 1173 | Component:1 handleSaveRequest:72 handleNew:79 proceed:80 Menu:94 handleUnsavedCancel:105 handleUnsavedDiscard:110 handleUnsavedSave:117 onPaletteEscape:134 performSave:145 is:204 handleLoad:240 handleResetView:260 loadTemplateAction:265 handleTemplateSelect:305 handleOpenJson:314 handleLoadJsonText:356 handleExportHtml:372 handleExportRocket:405 handleDeployToRocket:438 onLeftMouseDown:489 onRightMouseDown:504 onMouseMove:518 onMouseUp:533 handleResize:542
+frontend/src/components/menu.tsx | typescript | 1181 | Component:1 handleSaveRequest:72 handleNew:79 proceed:80 Menu:94 handleUnsavedCancel:105 handleUnsavedDiscard:110 handleUnsavedSave:117 onPaletteEscape:134 performSave:145 is:204 handleLoad:240 handleResetView:260 loadTemplateAction:265 handleTemplateSelect:305 handleOpenJson:314 handleLoadJsonText:356 handleExportHtml:372 handleExportRocket:405 handleDeployToRocket:438 onLeftMouseDown:489 onRightMouseDown:504 onMouseMove:518 onMouseUp:533 handleResize:542
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 135 | Component:1 MindmapToolGroup:16 handler:23 getActiveMindmapTool:34 handleToolClick:48 as:56 as:61 handleRightClick:68 toggleMenu:74 as:76 activeTool:81 isActive:82 getDropdownPosition:84
@@ -450,7 +451,7 @@ frontend/src/utils/color-drop.ts | typescript | 48 | ColorDropState:15 CommitFn:
 frontend/src/utils/color-harmony.ts | typescript | 83 | HarmonyType:10 generateTints:19 generateHarmony:29 loadImage:41 extractImagePalette:56
 frontend/src/utils/color-utils.ts | typescript | 87 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82
 frontend/src/utils/command-registry.ts | typescript | 433 | Command:22
-frontend/src/utils/context-menu-builder.ts | typescript | 1591 | MergedCellRegion:56 buildSelectByTypeMenu:72 buildSelectBySamePropertyMenu:151 getContextMenuItems:181 buildFormatMenuItems:1422 buildBorderMenuItems:1517
+frontend/src/utils/context-menu-builder.ts | typescript | 1615 | MergedCellRegion:56 buildSelectByTypeMenu:72 buildSelectBySamePropertyMenu:151 getContextMenuItems:181 buildFormatMenuItems:1446 buildBorderMenuItems:1541
 frontend/src/utils/curve-fit.ts | typescript | 38 | Pt:10 catmullRomAnchors:13
 frontend/src/utils/custom-fonts.ts | typescript | 176 | CustomFont:18 loadGoogleLink:34 activate:47 persist:67 initCustomFonts:77 addCustomFontFromFile:104 addGoogleFont:119 removeCustomFont:132 customFontOptions:139
 frontend/src/utils/draggable-panel.ts | typescript | 46 | makeDraggable:11 draggablePanel:41
@@ -598,6 +599,7 @@ tests/blob-brush.spec.ts | typescript | 24 | paths:3
 tests/bpmn.spec.ts | typescript | 327 | markers:152
 tests/brand-kit.spec.ts | typescript | 97 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 31 | drag:13
+tests/canva-ai.spec.ts | typescript | 98 | Window:6
 tests/clipping-mask.spec.ts | typescript | 70 |
 tests/code-block.spec.ts | typescript | 163 | hello:35 App:128
 tests/color-batch.spec.ts | typescript | 62 | hexToRgb:6 lum:22

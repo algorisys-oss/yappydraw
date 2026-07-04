@@ -742,6 +742,14 @@ const Menu: Component = () => {
                                         <Sparkles size={16} />
                                         <span class="label">AI Presentation</span>
                                     </button>
+                                    <button class="menu-item" onClick={() => {
+                                        setIsMenuOpen(false);
+                                        const imgPrompt = prompt('Describe the image to generate:');
+                                        if (imgPrompt) import('../ai/canva-ai').then(m => m.generateImage(imgPrompt));
+                                    }}>
+                                        <Sparkles size={16} />
+                                        <span class="label">AI Image…</span>
+                                    </button>
                                     <div class="menu-separator"></div>
                                     <button class="menu-item" onClick={() => { setLoadExportInitialTab('load'); setIsLoadExportOpen(true); setIsMenuOpen(false); }}>
                                         <FolderOpen size={16} />

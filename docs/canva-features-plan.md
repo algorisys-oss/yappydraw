@@ -106,6 +106,19 @@ Builds on the existing AI provider layer (`frontend/src/ai/ai-providers.ts`,
 3. **Background removal / image edit**: via OpenAI image editing on the
    selected image element.
 
+### Phase 7 — IndexedDB storage (queued 2026-07-04)
+
+Move browser-side persistence from localStorage to IndexedDB (supported in
+all modern browsers including iOS Safari; no practical size limit vs
+localStorage's ~5 MB):
+
+1. Small promise-based IDB wrapper (no dependency) with localStorage
+   fallback + one-time migration of existing keys.
+2. Migrate: autosave document (`yappy:autosave`), user templates
+   (`yappy:user-templates`), brand kits (`yappy:brand-kits`) — these hold
+   images/thumbnails and are the first to blow the localStorage quota.
+3. Keep tiny prefs (theme, panel positions, AI config) in localStorage.
+
 ### Out of scope (later)
 
 - Full slides/artboards unification refactor — Phase 1 deliberately reuses
@@ -129,3 +142,4 @@ Builds on the existing AI provider layer (`frontend/src/ai/ai-providers.ts`,
 - [ ] Phase 4 — Elements library
 - [ ] Phase 5 — Photo & text polish
 - [ ] Phase 6 — AI features (OpenAI)
+- [ ] Phase 7 — IndexedDB storage (autosave, user templates, brand kits)

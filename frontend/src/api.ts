@@ -2159,6 +2159,23 @@ export const YappyAPI = {
     /** Show/hide the Elements library panel (shapes, frames, icon library). */
     toggleElementsPanel(visible?: boolean) { toggleElementsPanel(visible); },
 
+    // AI assists (Canva-style; keys from AI Settings)
+    /** Magic Write: transform text of the given (or selected) text elements. Modes: rewrite|shorten|expand|fix|custom. */
+    async magicWrite(mode: 'rewrite' | 'shorten' | 'expand' | 'fix' | 'custom' = 'rewrite', instruction?: string, ids?: string[]) {
+        const m = await import('./ai/canva-ai');
+        return m.magicWrite(ids ?? [...store.selection], mode, instruction);
+    },
+    /** Generate an image from a prompt (OpenAI) and insert it on the active page. Returns the element id. */
+    async generateImage(promptText: string, opts?: { size?: '1024x1024' | '1536x1024' | '1024x1536' }) {
+        const m = await import('./ai/canva-ai');
+        return m.generateImage(promptText, opts);
+    },
+    /** Remove the background of the selected (or given) image element via OpenAI image editing. */
+    async removeBackground(id?: string) {
+        const m = await import('./ai/canva-ai');
+        return m.removeBackground(id);
+    },
+
     // Text effects
     /** List text-effect preset ids/names (none, shadow, lift, hollow, splice, outline, echo, neon, background). */
     getTextEffectPresets() { return TEXT_EFFECT_PRESETS.map(p => ({ id: p.id, name: p.name })); },
