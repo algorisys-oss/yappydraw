@@ -12,7 +12,7 @@ import {
     Menu as MenuIcon, FolderOpen, FilePlus, Trash2, Maximize,
     Moon, Sun, Focus, Monitor, Download, Layout, Settings,
     Layers, Check, Play, Pause, Square, Camera, Video, Palette, Undo2, Redo2, MoreVertical, FileText,
-    Sparkles, Key, Ruler, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes
+    Sparkles, Key, Ruler, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes, Gamepad2
 } from "lucide-solid";
 import { toggleTimelapse, setTimelapsePlayerOpen } from "../utils/timelapse-manager";
 import { ColorPalettePicker, isPalettePinned } from "./p3-color-picker";
@@ -26,6 +26,7 @@ const ExportDialog = lazy(() => import("./export-dialog"));
 const SaveDialog = lazy(() => import("./save-dialog"));
 const TemplateBrowser = lazy(() => import("./template-browser"));
 const VersionHistoryDialog = lazy(() => import("./version-history-dialog"));
+const GameScriptDialog = lazy(() => import("./game-script-dialog"));
 const CloudStorageDialogLazy = lazy(() => import("./cloud-storage-dialog").then(m => ({ default: m.CloudStorageDialog as any })));
 const DSLImportDialog = lazy(() => import("./dsl-import-dialog"));
 const UnsavedChangesDialog = lazy(() => import("./unsaved-changes-dialog"));
@@ -105,6 +106,7 @@ const Menu: Component = () => {
     const [isDesignSizeOpen, setIsDesignSizeOpen] = createSignal(false);
     const [isMagicResizeOpen, setIsMagicResizeOpen] = createSignal(false);
     const [isVersionHistoryOpen, setIsVersionHistoryOpen] = createSignal(false);
+    const [isGameScriptOpen, setIsGameScriptOpen] = createSignal(false);
 
     const handleUnsavedCancel = () => {
         pendingUnsavedAction = null;
@@ -171,7 +173,8 @@ const Menu: Component = () => {
                 symbols: JSON.parse(JSON.stringify(store.symbols)),
                 graphicStyles: JSON.parse(JSON.stringify(store.graphicStyles)),
                 swatches: JSON.parse(JSON.stringify(store.swatches)),
-                artboards: JSON.parse(JSON.stringify(store.artboards))
+                artboards: JSON.parse(JSON.stringify(store.artboards)),
+                gameScript: store.gameScript || undefined
             };
             const baseFilename = filename.replace(/\.(json|yappy)$/i, '');
 
@@ -395,7 +398,8 @@ const Menu: Component = () => {
                 symbols: JSON.parse(JSON.stringify(store.symbols)),
                 graphicStyles: JSON.parse(JSON.stringify(store.graphicStyles)),
                 swatches: JSON.parse(JSON.stringify(store.swatches)),
-                artboards: JSON.parse(JSON.stringify(store.artboards))
+                artboards: JSON.parse(JSON.stringify(store.artboards)),
+                gameScript: store.gameScript || undefined
             };
 
             await exportToHtml(slideDoc, drawingId());
@@ -657,6 +661,11 @@ const Menu: Component = () => {
                     onClose={() => setIsVersionHistoryOpen(false)}
                 />
 
+                <GameScriptDialog
+                    isOpen={isGameScriptOpen()}
+                    onClose={() => setIsGameScriptOpen(false)}
+                />
+
                 <DesignSizeDialog
                     title="Magic Resize"
                     isOpen={isMagicResizeOpen()}
@@ -778,6 +787,20 @@ const Menu: Component = () => {
                                         <Sparkles size={16} />
                                         <span class="label">AI Design…</span>
                                     </button>
+                                    <div class="menu-separator"></div>
+                                    <button class="menu-item" onClick={() => { setIsGameScriptOpen(true); setIsMenuOpen(false); }}>
+                                        <Gamepad2 size={16} />
+                                        <span class="label">Game Script…</span>
+                                    </button>
+                                    <Show when={store.gameScript?.trim()}>
+                                        <button class="menu-item" onClick={() => {
+                                            setIsMenuOpen(false);
+                                            import('../game/game-runtime').then(m => m.startGame());
+                                        }}>
+                                            <CirclePlay size={16} />
+                                            <span class="label">Play Game</span>
+                                        </button>
+                                    </Show>
                                     <button class="menu-item" onClick={() => {
                                         setIsMenuOpen(false);
                                         const imgPrompt = prompt('Describe the image to generate:');

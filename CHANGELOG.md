@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (feat/arcade branch)
+- **Arcade — Flash-style games on the canvas.** Menu → Game Script… opens a script editor (starter templates: Pong, Catch the Stars, Blank); Play snapshots the document and runs the script against the live canvas at 60fps; Stop/Esc restores everything. The `game.*` API covers ticks, per-press and held-key input, pointer, spawn/find sprites (`Sprite` handles with move/color/text/destroy), AABB `hit()`, `hud()`, `end()`. Input: arrows/WASD + Space/Z/X/Shift, plus an **on-screen touch D-pad + A/B gamepad** (auto on coarse-pointer devices; `game.pad()` overrides) — games are tablet-playable.
+- **Clean play stage:** Play hides all editor chrome and the page frame (enters presentation mode + fits the page); the **Stop pill sits top-center** above everything (no more hiding behind corner toolbars); after `game.end()` a **Play again / Exit** panel appears. Stop restores the editor exactly.
+- **Games persist and share:** the script rides the document (`SlideDocument.gameScript` — autosave, `.yappy`/JSON saves, **and My Templates**, so saved templates are a game library) and **HTML export ships a playable game** — the standalone player shows a ▶ Play Game button.
+- API: `Y.setGameScript/getGameScript/startGame/stopGame/isGameRunning`. e2e: tests/arcade.spec.ts (10) + arcade-visual.spec.ts (clean-stage screenshots). Help: searchable Arcade doc.
+- Fixed a stale path in `scripts/embed-player.js` (wrote the regenerated player bundle to a dead `src/assets/` at repo root instead of `frontend/src/assets/`), so HTML exports had never picked up player changes; corrected and the arcade runtime is now bundled.
+- Files: `frontend/src/game/{game-runtime,game-templates}.ts`, `frontend/src/components/{game-overlay,game-script-dialog}.{tsx,css}`, `frontend/src/components/{menu,player-app,app,canvas-toolbar}.tsx`, `frontend/src/store/app-store.ts`, `frontend/src/types/slide-types.ts`, `frontend/src/storage/auto-save.ts`, `frontend/src/templates/user-templates.ts`, `frontend/src/api.ts`, `frontend/src/help-docs/features/arcade-doc.tsx`, `scripts/embed-player.js`, `frontend/src/assets/player-assets.ts` (regenerated)
+
 ## [0.5.33] - 2026-07-05
 
 ### Added

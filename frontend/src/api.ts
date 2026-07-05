@@ -19,7 +19,7 @@ import {
     createSymbol, placeInstance, redefineSymbol, detachInstance, enterSymbolEdit, exitSymbolEdit, renameSymbol, deleteSymbol, toggleSymbolsPanel, toggleSymbolSprayer, spraySymbolInstances, addArtboard, deleteArtboard, renameArtboard, updateArtboard, rearrangeArtboards, duplicateArtboard, fitArtboardToArtwork, toggleOutlineView, toggleTrimView, swapFillStroke, cleanUpElements, deleteUnusedSwatches, pasteOnAllArtboards, shuffleSelectionColors, applyPaletteToSelection, convertToShape, splitIntoGrid, convertToGuides, toggleObjectCropMarks,
     toggleSymmetryGuide, setSymmetryAxis, setSymmetryPos, mirrorAcrossSymmetry,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize,
+    updateSlideTransition, updateSlideBackground, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, projectToPlane,
@@ -2099,6 +2099,19 @@ export const YappyAPI = {
     detachBackgroundImage(pageIndex?: number) {
         return detachSlideBackgroundImage(pageIndex ?? store.activeSlideIndex);
     },
+
+    // Arcade (game mode)
+    /** Set the document's game script (persisted with the document; runs on Play). */
+    setGameScript(script: string) { setGameScript(script); },
+    /** The document's current game script. */
+    getGameScript(): string { return store.gameScript; },
+    /** Start the game (uses the stored script unless one is passed). The document
+     *  is snapshotted and fully restored on stop. Returns false on script errors. */
+    async startGame(script?: string) { const m = await import('./game/game-runtime'); return m.startGame(script); },
+    /** Stop a running game and restore the document. */
+    async stopGame() { const m = await import('./game/game-runtime'); m.stopGame(); },
+    /** True while a game is running. */
+    isGameRunning(): boolean { return store.gameActive; },
 
     // Version history (local IndexedDB snapshots)
     /** List saved version snapshots (newest first, metadata only). */

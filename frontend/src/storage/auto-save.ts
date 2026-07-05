@@ -186,6 +186,7 @@ export function buildCurrentDocument(): SlideDocument {
         swatches: JSON.parse(JSON.stringify(store.swatches ?? [])),
         patterns: JSON.parse(JSON.stringify(store.patterns ?? [])),
         artboards: JSON.parse(JSON.stringify(store.artboards ?? [])),
+        gameScript: store.gameScript || undefined,
     };
 }
 

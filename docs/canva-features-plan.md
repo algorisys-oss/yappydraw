@@ -184,3 +184,18 @@ e2e: tests/canva-next.spec.ts (6 specs); regression pass 39 specs / 7 suites.
 Still open (deliberate): collaboration/comments, video timeline/audio, true
 content-reflow resize, slides/artboards unification, hand-authored template
 volume (AI Design generation is the interim answer).
+
+## Arcade backlog (feat/arcade, 2026-07-05)
+
+Shipped: game runtime (snapshot+rAF+game.* API), clean play stage, touch
+gamepad, script editor + Pong/Catch/Blank templates, persistence (doc +
+templates), HTML-export play, Replay/Exit. e2e green.
+
+Requested, not yet built:
+- **Kid-friendly visual game editor** — a no/low-code builder (blocks or
+  form-driven behaviours: "when A pressed → jump", "when hit → game over")
+  that emits the same game.* script the runtime already runs. The runtime and
+  API are the stable target; this is a UI layer on top. Big feature — own sprint.
+- Multiple games per document / a project shelf UI (today = one game per doc;
+  My Templates is the interim library).
+- Sound (game SFX/music) — none yet; ties into the broader audio gap.

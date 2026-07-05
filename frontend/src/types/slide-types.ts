@@ -131,6 +131,8 @@ export interface SlideDocument {
     graphicStyles?: import('../types').GraphicStyle[];
     swatches?: import('../types').Swatch[];
     patterns?: import('../types').PatternSwatch[];
+    /** Arcade: JavaScript game script run by the in-editor Play mode and the HTML player. */
+    gameScript?: string;
 }
 
 /**

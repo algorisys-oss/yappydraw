@@ -3464,3 +3464,30 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   elements pinned when their edge margin < 8% of the page dimension (margin
   scales by the uniform factor); everything else still maps by center. Two
   thresholds per axis, no layout engine.
+- **Arcade (2026-07-05, feat/arcade): a game runtime is snapshot + rAF + API
+  facade.** Flash-style games needed no new engine — sprites are ordinary
+  store elements patched via setStore (never pushToHistory; the pre-play
+  JSON snapshot is the sole restore point, so runaway scripts can't corrupt
+  the doc). The exported HTML player reuses the full app Canvas + store, so
+  the same runtime module shipped there for free (`node scripts/embed-player.js`
+  regenerates the embedded bundle — required after touching player-reachable code).
+- **Input capture by overlay, not by mode.** A fixed full-viewport layer during
+  play isolates the editor (no accidental edits), owns pointer→world mapping,
+  and hosts the Stop button + touch gamepad; per-button setPointerCapture keeps
+  multi-touch (move + jump) working on tablets.
+- **Arcade clean stage = reuse presentation mode.** Play flips appMode to
+  'presentation' (all editor chrome + page frame already gated on it) and
+  zoomToFitSlide; the pre-play snapshot restores appMode too. The game overlay
+  sits at z-index 6000 (above every toolbar) with the Stop pill top-center so
+  it can't hide behind corner UI. Runtime→UI state (pad visibility, game-over)
+  rides a tiny pub-sub bump, not the solid store, since it's transient.
+- **embed-player.js wrote to a dead path.** It output the regenerated player
+  bundle to `../src/assets` (repo root, nonexistent) while the exporter imports
+  `frontend/src/assets/player-assets.ts` — so every HTML export shipped a STALE
+  player and no one noticed until arcade needed new player code. Fixed the path.
+  Lesson: a generated artifact consumed by an import must be diffed after
+  regen, not assumed written.
+- **file:// blocks `<script type=module>` in headless Chromium** (opaque origin
+  → CORS fail), so an exported single-file player can't be booted from file://
+  in Playwright. Test the export ARTIFACT (data injected + runtime bundled),
+  prove the runtime via in-app specs; serve over http for a true boot test.
