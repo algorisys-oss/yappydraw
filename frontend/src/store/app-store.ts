@@ -251,6 +251,8 @@ interface AppState {
     gameScript: string;
     /** Visual builder: scene-level behaviors (persisted in SlideDocument.sceneBehaviors). */
     sceneBehaviors: import('../types').DrawingElement['behaviors'];
+    /** Visual builder: declared game variables with starting values. */
+    gameVars: { name: string; initial: number }[];
     /** Visual builder: the floating Behaviors panel is open. */
     showBehaviorsPanel: boolean;
 
@@ -467,6 +469,7 @@ const initialState: AppState = {
     gameActive: false,
     gameScript: '',
     sceneBehaviors: [],
+    gameVars: [],
     showBehaviorsPanel: false,
     activeVideoElementIds: [],
     dirtyRevision: 0,
@@ -1412,6 +1415,12 @@ export const setSceneBehaviors = (behaviors: import('../types').DrawingElement['
 export const toggleBehaviorsPanel = (visible?: boolean) =>
     setStore('showBehaviorsPanel', v => visible ?? !v);
 
+/** Replace the declared game variables. */
+export const setGameVars = (vars: { name: string; initial: number }[]) => {
+    setStore('gameVars', vars);
+    bumpDirtyRevision();
+};
+
 // --- Video Playback Actions ---
 export const startVideoPlayback = (elementId: string) => {
     const el = store.elements.find(e => e.id === elementId);
@@ -2046,6 +2055,7 @@ export const loadDocument = (doc: any) => {
         setStore("selection", []);
         setStore("gameScript", typeof doc.gameScript === 'string' ? doc.gameScript : '');
         setStore("sceneBehaviors", Array.isArray(doc.sceneBehaviors) ? doc.sceneBehaviors : []);
+        setStore("gameVars", Array.isArray(doc.gameVars) ? doc.gameVars : []);
         setStore("gameActive", false);
 
         // Apply first slide's explicit background if set (overrides theme default)

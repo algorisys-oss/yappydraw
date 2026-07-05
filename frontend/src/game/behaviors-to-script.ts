@@ -155,15 +155,17 @@ function hitTargets(t: Trigger): { isEdge: boolean; edge?: string; tag?: string 
  * hand-written fallback (advanced code path). Keeps the saved `gameScript` in
  * sync with the blocks so the exported HTML player runs the block-built game.
  */
-export function effectiveGameScript(elements: DrawingElement[], sceneBehaviors: Behavior[] = [], fallback?: string): string | undefined {
-    const gen = generateGameScript(elements, sceneBehaviors);
+export function effectiveGameScript(elements: DrawingElement[], sceneBehaviors: Behavior[] = [], fallback?: string, gameVars: GameVar[] = []): string | undefined {
+    const gen = generateGameScript(elements, sceneBehaviors, gameVars);
     return gen || fallback || undefined;
 }
+
+export interface GameVar { name: string; initial: number }
 
 /**
  * Compile blocks to a game script. Returns '' if there are no behaviors.
  */
-export function generateGameScript(elements: DrawingElement[], sceneBehaviors: Behavior[] = []): string {
+export function generateGameScript(elements: DrawingElement[], sceneBehaviors: Behavior[] = [], gameVars: GameVar[] = []): string {
     const sprites = taggedSprites(elements);
     if (sprites.length === 0 && sceneBehaviors.length === 0) return '';
 
@@ -230,6 +232,13 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
             }
         }
     }
+    // ── declared variables: initialise before anything runs ──
+    if (gameVars.length) {
+        L.push('// —— variables ——');
+        for (const v of gameVars) if (v.name) L.push(`_setVar(${q(v.name)}, ${num(v.initial || 0)});`);
+        L.push('');
+    }
+
     // ── receive → message handlers (registered BEFORE start, so a broadcast on
     //    start reaches its listeners) ──
     const recvLines: string[] = [];

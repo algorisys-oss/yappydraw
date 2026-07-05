@@ -10,7 +10,7 @@
 
 import { type Component, For, Show, createMemo, createSignal, createEffect } from 'solid-js';
 import { Gamepad2, X, Play, Plus, Trash2, ChevronUp, ChevronDown, Copy, ClipboardPaste } from 'lucide-solid';
-import { store, updateElement, setSceneBehaviors, toggleBehaviorsPanel } from '../store/app-store';
+import { store, updateElement, setSceneBehaviors, setGameVars, toggleBehaviorsPanel } from '../store/app-store';
 import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { buildPongExample, buildCatchExample, buildPlatformerExample } from '../game/behavior-examples';
@@ -110,7 +110,7 @@ const defaultAction = (kind: Action['kind']): Action => {
 };
 
 const BehaviorsPanel: Component = () => {
-    const [tab, setTab] = createSignal<'sprite' | 'scene' | 'code'>('sprite');
+    const [tab, setTab] = createSignal<'sprite' | 'scene' | 'vars' | 'code'>('sprite');
     const [code, setCode] = createSignal('');
 
     const selectedEl = createMemo<DrawingElement | null>(() => {
@@ -123,7 +123,7 @@ const BehaviorsPanel: Component = () => {
 
     // Keep the Code tab live.
     createEffect(() => {
-        if (tab() === 'code') { store.dirtyRevision; setCode(generateGameScript(store.elements, store.sceneBehaviors ?? [])); }
+        if (tab() === 'code') { store.dirtyRevision; setCode(generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [])); }
     });
 
     // ── read/write helpers ──
@@ -135,6 +135,47 @@ const BehaviorsPanel: Component = () => {
     const isScene = () => tab() === 'scene';
     const list = () => (isScene() ? sceneBehaviors() : spriteBehaviors());
     const write = (next: Behavior[]) => (isScene() ? writeScene(next) : writeSprite(next));
+
+    // ── variables registry ──
+    const gameVars = () => store.gameVars ?? [];
+    /** All variable names referenced anywhere in the game's rules. */
+    const referencedVars = createMemo<string[]>(() => {
+        store.dirtyRevision;
+        const names = new Set<string>();
+        const scan = (bs: Behavior[] = []) => {
+            for (const b of bs) {
+                if (b.condition?.name) names.add(b.condition.name);
+                if (b.trigger.kind === 'varReaches') names.add((b.trigger as any).name);
+                for (const a of b.actions) {
+                    if (a.kind === 'setVar' || a.kind === 'changeVar' || a.kind === 'showVar') names.add((a as any).name);
+                }
+            }
+        };
+        store.elements.forEach(e => scan(e.behaviors));
+        scan(store.sceneBehaviors ?? []);
+        return [...names].filter(Boolean);
+    });
+    const undefinedVars = () => referencedVars().filter(n => !gameVars().some(v => v.name === n));
+
+    const addVar = (name = 'newVar', initial = 0) => {
+        if (gameVars().some(v => v.name === name)) return;
+        setGameVars([...gameVars(), { name, initial }]);
+    };
+    const removeVar = (name: string) => setGameVars(gameVars().filter(v => v.name !== name));
+    const patchVarInitial = (name: string, initial: number) => setGameVars(gameVars().map(v => v.name === name ? { ...v, initial } : v));
+    /** Rename a variable in the registry AND every rule that references it. */
+    const renameVar = (oldName: string, newName: string) => {
+        if (!newName || oldName === newName) return;
+        setGameVars(gameVars().map(v => v.name === oldName ? { ...v, name: newName } : v));
+        const fix = (bs: Behavior[]): Behavior[] => bs.map(b => ({
+            ...b,
+            condition: b.condition?.name === oldName ? { ...b.condition, name: newName } : b.condition,
+            trigger: (b.trigger.kind === 'varReaches' && (b.trigger as any).name === oldName) ? { ...b.trigger, name: newName } as Trigger : b.trigger,
+            actions: b.actions.map(a => ('name' in a && (a as any).name === oldName) ? { ...a, name: newName } : a),
+        }));
+        store.elements.forEach(e => { if (e.behaviors?.some(b => JSON.stringify(b).includes(`"${oldName}"`))) updateElement(e.id, { behaviors: fix(e.behaviors) } as any, false); });
+        setSceneBehaviors(fix(store.sceneBehaviors ?? []));
+    };
 
     const ensureName = () => {
         if (isScene()) return;
@@ -183,7 +224,7 @@ const BehaviorsPanel: Component = () => {
     const removeAction = (i: number, k: number) => updateBehavior(i, { actions: list()[i].actions.filter((_, j) => j !== k) });
 
     const play = () => {
-        const script = generateGameScript(store.elements, store.sceneBehaviors ?? []);
+        const script = generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? []);
         if (!script) { showToast('Add some behaviors first', 'info'); return; }
         if (startGame(script)) showToast('Playing — Esc or Stop to end', 'info');
     };
@@ -367,6 +408,7 @@ const BehaviorsPanel: Component = () => {
                 <div class="bp-tabs">
                     <button class={`bp-tab ${tab() === 'sprite' ? 'active' : ''}`} onClick={() => setTab('sprite')}>Sprite</button>
                     <button class={`bp-tab ${tab() === 'scene' ? 'active' : ''}`} onClick={() => setTab('scene')}>Scene</button>
+                    <button class={`bp-tab ${tab() === 'vars' ? 'active' : ''}`} onClick={() => setTab('vars')}>Vars</button>
                     <button class={`bp-tab ${tab() === 'code' ? 'active' : ''}`} onClick={() => setTab('code')}>Code</button>
                 </div>
 
@@ -407,6 +449,32 @@ const BehaviorsPanel: Component = () => {
                     <Show when={tab() === 'scene'}>
                         <div class="bp-hint">Scene rules run for the whole game (set the score, spawn things, decide win/lose).</div>
                         <RuleList />
+                    </Show>
+                    <Show when={tab() === 'vars'}>
+                        <div class="bp-hint">Variables remember numbers — lives, health, ammo. Set their starting value here; rules change them.</div>
+                        <div class="bp-vars">
+                            <For each={gameVars()} fallback={<div class="bp-empty">No variables yet.</div>}>
+                                {(v) => (
+                                    <div class="bp-var-row">
+                                        <input class="bp-name" type="text" value={v.name}
+                                            onChange={e => renameVar(v.name, e.currentTarget.value.trim())} />
+                                        <span class="bp-unit">starts at</span>
+                                        <input class="bp-num" type="number" value={v.initial}
+                                            onInput={e => patchVarInitial(v.name, Number(e.currentTarget.value))} />
+                                        <button class="bp-del" title="Delete variable" onClick={() => removeVar(v.name)}><Trash2 size={13} /></button>
+                                    </div>
+                                )}
+                            </For>
+                            <button class="bp-add" onClick={() => addVar(`var${gameVars().length + 1}`, 0)}><Plus size={15} /> Add variable</button>
+                            <Show when={undefinedVars().length}>
+                                <div class="bp-hint">Used in rules but not defined — tap to add:</div>
+                                <div class="bp-var-chips">
+                                    <For each={undefinedVars()}>
+                                        {(n) => <button class="bp-chip" onClick={() => addVar(n, 0)}><Plus size={11} /> {n}</button>}
+                                    </For>
+                                </div>
+                            </Show>
+                        </div>
                     </Show>
                     <Show when={tab() === 'code'}>
                         <div class="bp-hint">This is the game.* code your blocks make (read-only — a peek under the hood).</div>

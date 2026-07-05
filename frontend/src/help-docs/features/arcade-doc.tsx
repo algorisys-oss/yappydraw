@@ -43,7 +43,12 @@ const ArcadeDoc: Component = () => {
                     <li><strong>Physics for platformers:</strong> give a sprite <em>gravity</em> so it falls,
                         <em>jump</em> for an upward hop, and <em>while touching [Ground] → land</em> so it rests
                         on platforms instead of falling through. The <em>Jump &amp; Run</em> example wires this up.</li>
-                    <li><strong>Variables</strong> track things like lives or health: a Scene rule
+                    <li><strong>Variables</strong> (the <em>Vars</em> tab) hold numbers like lives, health, or
+                        ammo. Declare them with a starting value in one place; rules change them with
+                        <em>set/change variable</em>, react with <em>when a variable reaches…</em>, and gate
+                        actions with <em>only if</em>. Names used in rules but not yet declared show up as
+                        one-tap chips, and renaming a variable updates every rule that uses it. For example: a
+                        Scene rule
                         <em>on start → set variable "lives" to 3</em>, a sprite rule
                         <em>when it hits Spike → change variable "lives" by −1</em>, and a Scene rule
                         <em>when "lives" is at most 0 → game over</em>. Use <em>show variable</em> to display

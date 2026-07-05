@@ -109,6 +109,17 @@
 }
 .bp-add:hover { background: rgba(99,102,241,0.08); }
 
+.bp-vars { display: flex; flex-direction: column; gap: 8px; }
+.bp-var-row { display: flex; align-items: center; gap: 8px; }
+.bp-var-row .bp-name { flex: 1; min-width: 60px; }
+.bp-var-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bp-chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 5px 10px; border: 1px dashed var(--accent-color, #6366f1); border-radius: 999px;
+    background: transparent; color: var(--accent-color, #6366f1); font-size: 12px; cursor: pointer;
+}
+.bp-chip:hover { background: rgba(99,102,241,0.08); }
+
 .bp-code {
     margin: 4px 0 0; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px;
     background: var(--bg-secondary); color: var(--text-primary);
