@@ -83,6 +83,8 @@ export interface Behavior {
     actions: Action[];
     /** When set, the actions run only if this variable comparison is true. */
     condition?: Condition;
+    /** Node position in the visual graph editor (persisted; auto-laid-out if unset). */
+    graphPos?: { x: number; y: number };
 }
 
 /** Numeric speed (world px/s) for the friendly Speed levels. */

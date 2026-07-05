@@ -32,6 +32,11 @@
     background: #16a34a; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .bp-play:hover { background: #15803d; }
+.bp-graph-btn {
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color);
+}
+.bp-graph-btn:hover { background: var(--bg-panel); border-color: var(--accent-color, #6366f1); }
 .bp-icon-btn { border: none; background: transparent; color: var(--text-secondary); cursor: pointer; padding: 4px; }
 .bp-icon-btn:hover { color: var(--text-primary); }
 

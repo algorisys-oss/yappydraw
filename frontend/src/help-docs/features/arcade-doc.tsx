@@ -72,6 +72,25 @@ const ArcadeDoc: Component = () => {
             </section>
 
             <section class="doc-section">
+                <h2>Game Graph — the node view</h2>
+                <p>
+                    <strong>Menu → Game Graph</strong> (or the <strong>Graph</strong> button in the Behaviors
+                    panel) opens a full-screen node view of your whole game — a Blueprint/Scratch-style map.
+                    Every rule is a <strong>node</strong> (its sprite, WHEN trigger, and DO actions); a
+                    <em>broadcast</em> in one node draws a <strong>wire</strong> to every node that
+                    <em>receives</em> that message, so you can see at a glance how the game's events connect.
+                </p>
+                <ul>
+                    <li><strong>Scroll</strong> to zoom, <strong>drag empty space</strong> to pan,
+                        <strong>drag a node</strong> to lay it out (positions are saved). <kbd>Esc</kbd> closes.</li>
+                    <li><strong>＋ Add rule</strong> (pick Scene or a sprite) drops a new node; the pencil edits a
+                        rule back in the Behaviors panel; the trash removes it.</li>
+                    <li>It's the same game — <strong>▶ Play</strong> runs it, and it's one model with the
+                        Behaviors panel (edit in either).</li>
+                </ul>
+            </section>
+
+            <section class="doc-section">
                 <h2>Game Script — write code (advanced)</h2>
                 <ol>
                     <li><strong>Menu → Game Script (advanced)…</strong> opens the code editor. Pick a starter —

@@ -5,7 +5,7 @@ import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
-    toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel
+    toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
 import {
@@ -796,6 +796,10 @@ const Menu: Component = () => {
                                     <button class="menu-item" onClick={() => { toggleBehaviorsPanel(true); setIsMenuOpen(false); }}>
                                         <Gamepad2 size={16} />
                                         <span class="label">Game Builder</span>
+                                    </button>
+                                    <button class="menu-item" onClick={() => { toggleGameGraph(true); setIsMenuOpen(false); }}>
+                                        <Grid2x2 size={16} />
+                                        <span class="label">Game Graph (node view)</span>
                                     </button>
                                     <Show when={store.sceneBehaviors?.length || store.elements.some(e => e.behaviors?.length) || store.gameScript?.trim()}>
                                         <button class="menu-item" onClick={() => {

@@ -3505,3 +3505,14 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   gets a FRESH module instance, not the running app's store — toggling it does
   nothing visible. Drive UI state through `window.Yappy` (added
   `toggleGameBuilder`) instead.
+- **Node-graph as a VIEW, not a new model.** Phase C renders the existing
+  behaviors as nodes (one rule = one node) and derives wires from message
+  broadcast/receive; editing the graph edits the same behavior data and compiles
+  through the unchanged pipeline. Zero new game model, zero export changes. Node
+  positions ride on `Behavior.graphPos` (persists free). The bezier wire string
+  was liftable from `connector-renderer.ts` (Blueprint S-curve); viewport math
+  reused; the pan/zoom DOM surface + node drag were small hand-rolls (no reusable
+  DOM pan/zoom container exists).
+- **Full-screen editor z-index:** the game-overlay dodges chrome by unmounting it
+  (presentation mode); a full-screen editor that stays in EDIT mode must beat the
+  top menu's z-index (10060) or the toolbar intercepts clicks. Set graph to 10065.

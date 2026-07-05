@@ -220,3 +220,17 @@ Requested, not yet built:
   first.
 - Multiple games per document / a project shelf UI (today = one game per doc;
   My Templates is the interim library).
+
+### Phase C (feat/game-engine, 2026-07-05) — visual node graph
+
+- [x] **Graph-as-view v1 SHIPPED to branch** (`components/game-graph.tsx`): full-screen
+  node editor over the SAME behaviors. Each rule = a node (owner + WHEN + DO + only-if);
+  broadcast→receive draws message wires (bezier lifted from connector-renderer). Pan/zoom,
+  drag-to-layout (persisted as `Behavior.graphPos`), add/delete rules, edit-in-panel, Play.
+  Compiles through the existing pipeline; one model with the Behaviors panel.
+  Shared `game/behavior-ui.ts` (option lists/factories/labels) feeds both views.
+  e2e: tests/game-graph.spec.ts (4).
+
+Phase C.2+ (deferred): drag-port-to-create wires; wires for goToState/goToPage;
+inline full node editing (currently edit-in-panel); free-form exec/data-flow node model
+(true Blueprint); collapse/group; minimap.

@@ -10,104 +10,19 @@
 
 import { type Component, For, Show, createMemo, createSignal, createEffect } from 'solid-js';
 import { Gamepad2, X, Play, Plus, Trash2, ChevronUp, ChevronDown, Copy, ClipboardPaste } from 'lucide-solid';
-import { store, updateElement, setSceneBehaviors, setGameVars, toggleBehaviorsPanel } from '../store/app-store';
+import { store, updateElement, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph } from '../store/app-store';
 import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { buildPongExample, buildCatchExample, buildPlatformerExample } from '../game/behavior-examples';
 import { startGame } from '../game/game-runtime';
 import { newBehaviorId, ANIM_PRESETS, SOUND_NAMES, type Behavior, type Trigger, type Action } from '../game/behavior-types';
+import {
+    TRIGGERS, COMPARE, BUTTONS, SPEEDS, DIR4, DIR8, EDGES, SPAWN_AT, ACTIONS, SCENE_ACTION_KINDS,
+    defaultTrigger, defaultAction,
+} from '../game/behavior-ui';
 import type { DrawingElement } from '../types';
 import { showToast } from './toast';
 import './behaviors-panel.css';
-
-// ── Friendly option lists ──
-const TRIGGERS: { v: Trigger['kind']; label: string }[] = [
-    { v: 'start', label: 'When it starts' },
-    { v: 'tick', label: 'Every moment' },
-    { v: 'keyPress', label: 'When key pressed' },
-    { v: 'keyHold', label: 'While key held' },
-    { v: 'tap', label: 'When tapped' },
-    { v: 'hit', label: 'When it hits…' },
-    { v: 'touching', label: 'While touching…' },
-    { v: 'leaveScreen', label: 'When it leaves the screen' },
-    { v: 'varReaches', label: 'When a variable reaches…' },
-    { v: 'timer', label: 'Every few seconds' },
-    { v: 'receive', label: 'When I receive message…' },
-];
-const COMPARE = [
-    { v: 'atLeast', label: 'is at least' }, { v: 'atMost', label: 'is at most' }, { v: 'equals', label: 'equals' },
-] as const;
-const BUTTONS = [
-    { v: 'left', label: '◀ Left' }, { v: 'right', label: '▶ Right' },
-    { v: 'up', label: '▲ Up' }, { v: 'down', label: '▼ Down' },
-    { v: 'a', label: 'A / Space' }, { v: 'b', label: 'B / Shift' },
-] as const;
-const SPEEDS = ['slow', 'medium', 'fast'] as const;
-const DIR4 = ['left', 'right', 'up', 'down'] as const;
-const DIR8 = ['up', 'down', 'left', 'right', 'upLeft', 'upRight', 'downLeft', 'downRight'] as const;
-const EDGES = ['any', 'left', 'right', 'top', 'bottom'] as const;
-const SPAWN_AT = [
-    { v: 'randomTop', label: 'random top' }, { v: 'randomEdge', label: 'random spot' },
-    { v: 'center', label: 'center' }, { v: 'here', label: 'here' },
-] as const;
-
-// Sprite actions (need a `this`); Scene actions are a safe subset.
-const ACTIONS: { v: Action['kind']; label: string }[] = [
-    { v: 'moveDir', label: 'move' }, { v: 'glide', label: 'glide (keep moving)' },
-    { v: 'bounce', label: 'bounce' }, { v: 'gravity', label: 'gravity (fall)' },
-    { v: 'jump', label: 'jump' }, { v: 'land', label: 'land on platform' },
-    { v: 'rotate', label: 'rotate' },
-    { v: 'color', label: 'change color' }, { v: 'scale', label: 'grow / shrink' },
-    { v: 'show', label: 'show' }, { v: 'hide', label: 'hide' },
-    { v: 'setText', label: 'set text' }, { v: 'moveTo', label: 'jump to' }, { v: 'spawn', label: 'spawn a copy' },
-    { v: 'destroy', label: 'destroy' }, { v: 'score', label: 'change score' },
-    { v: 'setVar', label: 'set variable' }, { v: 'changeVar', label: 'change variable' }, { v: 'showVar', label: 'show variable' },
-    { v: 'goToState', label: 'go to state' }, { v: 'playAnim', label: 'play effect' },
-    { v: 'playSound', label: 'play sound' }, { v: 'music', label: 'background music' },
-    { v: 'broadcast', label: 'broadcast message' },
-    { v: 'goToPage', label: 'go to page' }, { v: 'win', label: 'win!' }, { v: 'gameOver', label: 'game over' },
-];
-const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'setVar', 'changeVar', 'showVar', 'spawn', 'goToState', 'goToPage', 'playSound', 'music', 'broadcast', 'win', 'gameOver']);
-
-const defaultTrigger = (kind: Trigger['kind']): Trigger => {
-    switch (kind) {
-        case 'keyPress': case 'keyHold': return { kind, button: 'left' } as Trigger;
-        case 'hit': return { kind: 'hit', target: 'edge', edge: 'any' };
-        case 'touching': return { kind: 'touching', target: '' };
-        case 'varReaches': return { kind: 'varReaches', name: 'score', value: 10, compare: 'atLeast' };
-        case 'timer': return { kind: 'timer', seconds: 1 };
-        case 'receive': return { kind: 'receive', message: 'go' };
-        default: return { kind } as Trigger;
-    }
-};
-const defaultAction = (kind: Action['kind']): Action => {
-    switch (kind) {
-        case 'moveDir': return { kind, dir: 'right', speed: 'medium' };
-        case 'glide': return { kind, dir: 'right', speed: 'medium' };
-        case 'gravity': return { kind, on: true };
-        case 'jump': return { kind, strength: 'medium' };
-        case 'rotate': return { kind, deg: 10 };
-        case 'color': return { kind, color: '#f59e0b' };
-        case 'scale': return { kind, factor: 1.1 };
-        case 'setText': return { kind, text: 'Hi' };
-        case 'moveTo': return { kind, at: 'randomTop' };
-        case 'spawn': return { kind, sprite: '', at: 'randomTop' };
-        case 'destroy': return { kind, target: 'this' };
-        case 'score': return { kind, delta: 1 };
-        case 'setVar': return { kind, name: 'lives', value: 3 };
-        case 'changeVar': return { kind, name: 'lives', delta: -1 };
-        case 'showVar': return { kind, name: 'lives' };
-        case 'goToState': return { kind, state: '' };
-        case 'playAnim': return { kind, preset: 'bounce' };
-        case 'playSound': return { kind, sound: 'coin' };
-        case 'music': return { kind, on: true };
-        case 'broadcast': return { kind, message: 'go' };
-        case 'goToPage': return { kind, index: 0 };
-        case 'win': return { kind, message: 'YOU WIN!' };
-        case 'gameOver': return { kind, message: 'GAME OVER' };
-        default: return { kind } as Action;
-    }
-};
 
 const BehaviorsPanel: Component = () => {
     const [tab, setTab] = createSignal<'sprite' | 'scene' | 'vars' | 'code'>('sprite');
@@ -400,6 +315,7 @@ const BehaviorsPanel: Component = () => {
                 <div class="behaviors-panel-header">
                     <div class="bp-title"><Gamepad2 size={15} /><h3>Game Builder</h3></div>
                     <div class="bp-head-actions">
+                        <button class="bp-graph-btn" title="Open the node graph" onClick={() => { toggleBehaviorsPanel(false); toggleGameGraph(true); }}>Graph</button>
                         <button class="bp-play" title="Play the game" onClick={play}><Play size={14} /> Play</button>
                         <button class="bp-icon-btn" title="Close" onClick={() => toggleBehaviorsPanel(false)}><X size={15} /></button>
                     </div>

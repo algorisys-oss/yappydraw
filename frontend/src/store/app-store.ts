@@ -255,6 +255,8 @@ interface AppState {
     gameVars: { name: string; initial: number }[];
     /** Visual builder: the floating Behaviors panel is open. */
     showBehaviorsPanel: boolean;
+    /** Visual builder: the full-screen node-graph editor is open. */
+    showGameGraph: boolean;
 
     // Video Playback
     activeVideoElementIds: string[];
@@ -471,6 +473,7 @@ const initialState: AppState = {
     sceneBehaviors: [],
     gameVars: [],
     showBehaviorsPanel: false,
+    showGameGraph: false,
     activeVideoElementIds: [],
     dirtyRevision: 0,
 };
@@ -1414,6 +1417,20 @@ export const setSceneBehaviors = (behaviors: import('../types').DrawingElement['
 
 export const toggleBehaviorsPanel = (visible?: boolean) =>
     setStore('showBehaviorsPanel', v => visible ?? !v);
+
+export const toggleGameGraph = (visible?: boolean) =>
+    setStore('showGameGraph', v => visible ?? !v);
+
+/** Set a behavior's graph-node position (persists on the behavior). */
+export const setBehaviorGraphPos = (owner: string, behaviorId: string, pos: { x: number; y: number }) => {
+    if (owner === '') {
+        setStore('sceneBehaviors', bs => (bs ?? []).map(b => b.id === behaviorId ? { ...b, graphPos: pos } : b));
+    } else {
+        const idx = store.elements.findIndex(e => e.tag === owner);
+        if (idx >= 0) setStore('elements', idx, 'behaviors', bs => (bs ?? []).map(b => b.id === behaviorId ? { ...b, graphPos: pos } : b));
+    }
+    bumpDirtyRevision();
+};
 
 /** Replace the declared game variables. */
 export const setGameVars = (vars: { name: string; initial: number }[]) => {
