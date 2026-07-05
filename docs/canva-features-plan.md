@@ -231,6 +231,13 @@ Requested, not yet built:
   Shared `game/behavior-ui.ts` (option lists/factories/labels) feeds both views.
   e2e: tests/game-graph.spec.ts (4).
 
-Phase C.2+ (deferred): drag-port-to-create wires; wires for goToState/goToPage;
-inline full node editing (currently edit-in-panel); free-form exec/data-flow node model
-(true Blueprint); collapse/group; minimap.
+- [x] **Phase C.2 — drag-port-to-create wires** (commit d17fb45): drag a node's
+  output port onto another node to connect the message (or add a listener).
+- [x] **Inline full node editing** (v0.7.0): graph nodes now edit rules in place —
+  editable WHEN trigger + DO action rows (add/remove) + only-if guard, via a shared
+  prop-driven `game/behavior-editors.tsx` used by BOTH the panel and the graph. No
+  more bounce-to-panel. `<For>` keys by raw behavior refs so one edit recrates only
+  that card. e2e: tests/game-graph.spec.ts (6).
+
+Phase C.3+ (deferred): wires for goToState/goToPage; free-form exec/data-flow node
+model (true Blueprint); collapse/group; minimap; reorder actions within a node.

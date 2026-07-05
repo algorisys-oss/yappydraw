@@ -78,11 +78,24 @@
 .gg-node-tools button:hover { color: var(--text-primary); background: var(--bg-secondary); }
 .gg-node-tools button:last-child:hover { color: #ef4444; }
 
-.gg-when { padding: 7px 10px 3px; font-weight: 600; }
-.gg-if { padding: 1px 10px; font-size: 11px; color: #b45309; }
-.gg-do { padding: 1px 10px 1px 14px; color: var(--text-secondary); }
-.gg-do:last-child { padding-bottom: 8px; }
-.gg-empty-do { padding: 2px 10px 8px 14px; color: var(--text-secondary); font-style: italic; opacity: 0.7; }
+/* Inline editable rule body (nodes edit the same behavior data as the panel). */
+.gg-body { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.gg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.gg-kw { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent-color, #6366f1); }
+.gg-do-kw { color: #16a34a; }
+.gg-if-kw { color: #b45309; }
+.gg-row-x {
+    border: none; background: transparent; color: var(--text-secondary); cursor: pointer;
+    padding: 2px; border-radius: 4px; display: flex; margin-left: auto;
+}
+.gg-row-x:hover { color: #ef4444; background: var(--bg-secondary); }
+.gg-node-add { display: flex; gap: 6px; margin-top: 2px; }
+.gg-add-do {
+    display: flex; align-items: center; gap: 3px;
+    border: 1px dashed var(--border-color); background: transparent; color: var(--text-secondary);
+    border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+}
+.gg-add-do:hover { border-color: var(--accent-color, #6366f1); color: var(--text-primary); }
 
 .gg-port {
     position: absolute; top: 24px; width: 12px; height: 12px; border-radius: 50%;

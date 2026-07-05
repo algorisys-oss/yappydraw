@@ -15,11 +15,9 @@ import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { buildPongExample, buildCatchExample, buildPlatformerExample } from '../game/behavior-examples';
 import { startGame } from '../game/game-runtime';
-import { newBehaviorId, ANIM_PRESETS, SOUND_NAMES, type Behavior, type Trigger, type Action } from '../game/behavior-types';
-import {
-    TRIGGERS, COMPARE, BUTTONS, SPEEDS, DIR4, DIR8, EDGES, SPAWN_AT, ACTIONS, SCENE_ACTION_KINDS,
-    defaultTrigger, defaultAction,
-} from '../game/behavior-ui';
+import { newBehaviorId, type Behavior, type Trigger, type Action } from '../game/behavior-types';
+import { TRIGGERS, COMPARE, ACTIONS, SCENE_ACTION_KINDS, defaultTrigger, defaultAction } from '../game/behavior-ui';
+import { TriggerParams, ActionParams } from '../game/behavior-editors';
 import type { DrawingElement } from '../types';
 import { showToast } from './toast';
 import './behaviors-panel.css';
@@ -146,115 +144,6 @@ const BehaviorsPanel: Component = () => {
 
     const availableActions = () => (isScene() ? ACTIONS.filter(a => SCENE_ACTION_KINDS.has(a.v)) : ACTIONS);
 
-    // ── param editors ──
-    const TriggerParams: Component<{ b: Behavior; i: number }> = (p) => {
-        const t = () => p.b.trigger;
-        return (
-            <>
-                <Show when={t().kind === 'keyPress' || t().kind === 'keyHold'}>
-                    <select class="bp-sel" value={(t() as any).button} onChange={e => patchTrigger(p.i, { button: e.currentTarget.value })}>
-                        <For each={BUTTONS}>{b => <option value={b.v}>{b.label}</option>}</For>
-                    </select>
-                </Show>
-                <Show when={t().kind === 'hit'}>
-                    <select class="bp-sel" value={(t() as any).target}
-                        onChange={e => patchTrigger(p.i, e.currentTarget.value === 'edge' ? { target: 'edge', edge: 'any' } : { target: e.currentTarget.value, edge: undefined })}>
-                        <option value="edge">a wall</option>
-                        <For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For>
-                    </select>
-                    <Show when={(t() as any).target === 'edge'}>
-                        <select class="bp-sel" value={(t() as any).edge} onChange={e => patchTrigger(p.i, { edge: e.currentTarget.value })}>
-                            <For each={EDGES}>{ed => <option value={ed}>{ed}</option>}</For>
-                        </select>
-                    </Show>
-                </Show>
-                <Show when={t().kind === 'varReaches'}>
-                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={(t() as any).name} onInput={e => patchTrigger(p.i, { name: e.currentTarget.value })} />
-                    <select class="bp-sel" value={(t() as any).compare} onChange={e => patchTrigger(p.i, { compare: e.currentTarget.value })}>
-                        <For each={COMPARE}>{c => <option value={c.v}>{c.label}</option>}</For>
-                    </select>
-                    <input class="bp-num" type="number" value={(t() as any).value} onInput={e => patchTrigger(p.i, { value: Number(e.currentTarget.value) })} />
-                </Show>
-                <Show when={t().kind === 'timer'}>
-                    <input class="bp-num" type="number" step="0.5" value={(t() as any).seconds} onInput={e => patchTrigger(p.i, { seconds: Number(e.currentTarget.value) })} /><span class="bp-unit">s</span>
-                </Show>
-                <Show when={t().kind === 'touching'}>
-                    <select class="bp-sel" value={(t() as any).target} onChange={e => patchTrigger(p.i, { target: e.currentTarget.value })}>
-                        <option value="">(pick sprite)</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For>
-                    </select>
-                </Show>
-                <Show when={t().kind === 'receive'}>
-                    <input class="bp-text" type="text" placeholder="message" value={(t() as any).message} onInput={e => patchTrigger(p.i, { message: e.currentTarget.value })} />
-                </Show>
-            </>
-        );
-    };
-
-    const ActionParams: Component<{ a: Action; i: number; k: number }> = (p) => {
-        const a = () => p.a as any;
-        const set = (patch: any) => patchAction(p.i, p.k, patch);
-        return (
-            <Show when={a().kind !== 'bounce' && a().kind !== 'show' && a().kind !== 'hide' && a().kind !== 'land'}>
-                <Show when={a().kind === 'gravity'}>
-                    <select class="bp-sel" value={a().on ? 'on' : 'off'} onChange={e => set({ on: e.currentTarget.value === 'on' })}><option value="on">on</option><option value="off">off</option></select>
-                </Show>
-                <Show when={a().kind === 'jump'}>
-                    <select class="bp-sel" value={a().strength} onChange={e => set({ strength: e.currentTarget.value })}><option value="slow">low</option><option value="medium">medium</option><option value="fast">high</option></select>
-                </Show>
-                <Show when={a().kind === 'moveDir'}>
-                    <select class="bp-sel" value={a().dir} onChange={e => set({ dir: e.currentTarget.value })}><For each={DIR4}>{d => <option>{d}</option>}</For></select>
-                    <select class="bp-sel" value={a().speed} onChange={e => set({ speed: e.currentTarget.value })}><For each={SPEEDS}>{s => <option>{s}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'glide'}>
-                    <select class="bp-sel" value={a().dir} onChange={e => set({ dir: e.currentTarget.value })}><For each={DIR8}>{d => <option>{d}</option>}</For></select>
-                    <select class="bp-sel" value={a().speed} onChange={e => set({ speed: e.currentTarget.value })}><For each={SPEEDS}>{s => <option>{s}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'rotate'}><input class="bp-num" type="number" value={a().deg} onInput={e => set({ deg: Number(e.currentTarget.value) })} /><span class="bp-unit">°</span></Show>
-                <Show when={a().kind === 'color'}><input class="bp-color" type="color" value={a().color} onInput={e => set({ color: e.currentTarget.value })} /></Show>
-                <Show when={a().kind === 'scale'}><input class="bp-num" type="number" step="0.1" value={a().factor} onInput={e => set({ factor: Number(e.currentTarget.value) })} />×</Show>
-                <Show when={a().kind === 'setText'}><input class="bp-text" type="text" value={a().text} onInput={e => set({ text: e.currentTarget.value })} /></Show>
-                <Show when={a().kind === 'moveTo'}>
-                    <select class="bp-sel" value={a().at} onChange={e => set({ at: e.currentTarget.value })}><For each={SPAWN_AT}>{s => <option value={s.v}>{s.label}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'spawn'}>
-                    <select class="bp-sel" value={a().sprite} onChange={e => set({ sprite: e.currentTarget.value })}><option value="">(pick sprite)</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For></select>
-                    <select class="bp-sel" value={a().at} onChange={e => set({ at: e.currentTarget.value })}><For each={SPAWN_AT}>{s => <option value={s.v}>{s.label}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'destroy'}>
-                    <select class="bp-sel" value={a().target} onChange={e => set({ target: e.currentTarget.value })}><option value="this">this</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'score'}><input class="bp-num" type="number" value={a().delta} onInput={e => set({ delta: Number(e.currentTarget.value) })} /></Show>
-                <Show when={a().kind === 'setVar'}>
-                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={a().name} onInput={e => set({ name: e.currentTarget.value })} /><span class="bp-unit">=</span>
-                    <input class="bp-num" type="number" value={a().value} onInput={e => set({ value: Number(e.currentTarget.value) })} />
-                </Show>
-                <Show when={a().kind === 'changeVar'}>
-                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={a().name} onInput={e => set({ name: e.currentTarget.value })} /><span class="bp-unit">by</span>
-                    <input class="bp-num" type="number" value={a().delta} onInput={e => set({ delta: Number(e.currentTarget.value) })} />
-                </Show>
-                <Show when={a().kind === 'showVar'}>
-                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={a().name} onInput={e => set({ name: e.currentTarget.value })} />
-                </Show>
-                <Show when={a().kind === 'goToState'}>
-                    <select class="bp-sel" value={a().state} onChange={e => set({ state: e.currentTarget.value })}><option value="">(pick state)</option><For each={stateNames()}>{n => <option value={n}>{n}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'playAnim'}>
-                    <select class="bp-sel" value={a().preset} onChange={e => set({ preset: e.currentTarget.value })}><For each={ANIM_PRESETS}>{pr => <option>{pr}</option>}</For></select>
-                </Show>
-                <Show when={a().kind === 'playSound'}>
-                    <select class="bp-sel" value={a().sound} onChange={e => set({ sound: e.currentTarget.value })}><For each={SOUND_NAMES}>{sn => <option>{sn}</option>}</For></select>
-                    <button class="bp-del" title="Hear it" onClick={() => import('../game/sound-engine').then(m => m.playSfx(a().sound))}>▶</button>
-                </Show>
-                <Show when={a().kind === 'music'}>
-                    <select class="bp-sel" value={a().on ? 'on' : 'off'} onChange={e => set({ on: e.currentTarget.value === 'on' })}><option value="on">on</option><option value="off">off</option></select>
-                </Show>
-                <Show when={a().kind === 'goToPage'}><input class="bp-num" type="number" value={a().index} onInput={e => set({ index: Number(e.currentTarget.value) })} /></Show>
-                <Show when={a().kind === 'broadcast'}><input class="bp-text" type="text" placeholder="message" value={a().message} onInput={e => set({ message: e.currentTarget.value })} /></Show>
-                <Show when={a().kind === 'win' || a().kind === 'gameOver'}><input class="bp-text" type="text" value={a().message} onInput={e => set({ message: e.currentTarget.value })} /></Show>
-            </Show>
-        );
-    };
-
     const RuleList: Component = () => (
         <div class="bp-rules">
             <For each={list()} fallback={<div class="bp-empty">No rules yet. Tap “＋ Add behavior”.</div>}>
@@ -265,7 +154,7 @@ const BehaviorsPanel: Component = () => {
                             <select class="bp-sel" value={b.trigger.kind} onChange={e => setTrigger(i(), e.currentTarget.value as Trigger['kind'])}>
                                 <For each={isScene() ? TRIGGERS.filter(t => t.v === 'start' || t.v === 'tick') : TRIGGERS}>{t => <option value={t.v}>{t.label}</option>}</For>
                             </select>
-                            <TriggerParams b={b} i={i()} />
+                            <TriggerParams trigger={b.trigger} sprites={namedSprites()} onPatch={patch => patchTrigger(i(), patch)} />
                             <div class="bp-rule-tools">
                                 <button class="bp-del" title="Move up" onClick={() => moveBehavior(i(), -1)}><ChevronUp size={13} /></button>
                                 <button class="bp-del" title="Move down" onClick={() => moveBehavior(i(), 1)}><ChevronDown size={13} /></button>
@@ -291,7 +180,7 @@ const BehaviorsPanel: Component = () => {
                                     <select class="bp-sel" value={a.kind} onChange={e => setAction(i(), k(), e.currentTarget.value as Action['kind'])}>
                                         <For each={availableActions()}>{ac => <option value={ac.v}>{ac.label}</option>}</For>
                                     </select>
-                                    <ActionParams a={a} i={i()} k={k()} />
+                                    <ActionParams action={a} sprites={namedSprites()} states={stateNames()} onPatch={patch => patchAction(i(), k(), patch)} />
                                     <div class="bp-rule-tools">
                                         <button class="bp-del" title="Move up" onClick={() => moveAction(i(), k(), -1)}><ChevronUp size={12} /></button>
                                         <button class="bp-del" title="Move down" onClick={() => moveAction(i(), k(), 1)}><ChevronDown size={12} /></button>

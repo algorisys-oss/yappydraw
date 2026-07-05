@@ -8,13 +8,13 @@
 
 import { type Component, For, Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { X, Play, Plus, Trash2, Pencil, Gamepad2 } from 'lucide-solid';
+import { X, Play, Plus, Trash2, Gamepad2 } from 'lucide-solid';
 import {
-    store, setStore, updateElement, setSceneBehaviors, setBehaviorGraphPos,
-    toggleGameGraph, toggleBehaviorsPanel,
+    store, updateElement, setSceneBehaviors, setBehaviorGraphPos, toggleGameGraph,
 } from '../store/app-store';
-import { newBehaviorId, type Behavior } from '../game/behavior-types';
-import { triggerLabel, actionLabel, conditionLabel, broadcastsOf, receivesOf } from '../game/behavior-ui';
+import { newBehaviorId, type Behavior, type Trigger, type Action } from '../game/behavior-types';
+import { TRIGGERS, COMPARE, ACTIONS, SCENE_ACTION_KINDS, defaultTrigger, defaultAction, broadcastsOf, receivesOf } from '../game/behavior-ui';
+import { TriggerParams, ActionParams } from '../game/behavior-editors';
 import { buildGraphNodes, deriveWires, wirePath, messageColor, NODE_W } from '../game/graph-layout';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { startGame } from '../game/game-runtime';
@@ -33,6 +33,10 @@ const GameGraph: Component = () => {
     const [wiring, setWiring] = createSignal<{ fromId: string; message: string; cx: number; cy: number } | null>(null);
 
     const owners = createMemo(() => { store.dirtyRevision; return ['', ...store.elements.filter(e => !!e.tag).map(e => e.tag as string)]; });
+    const sprites = createMemo(() => { store.dirtyRevision; return store.elements.filter(e => !!e.tag).map(e => e.tag as string); });
+    const states = createMemo(() => store.states.map(s => s.name));
+    const triggersFor = (owner: string) => owner === '' ? TRIGGERS.filter(t => t.v === 'start' || t.v === 'tick') : TRIGGERS;
+    const actionsFor = (owner: string) => owner === '' ? ACTIONS.filter(a => SCENE_ACTION_KINDS.has(a.v)) : ACTIONS;
 
     const nodes = createMemo(() => {
         store.dirtyRevision;
@@ -42,6 +46,14 @@ const GameGraph: Component = () => {
     });
     const posOf = (id: string) => { const n = nodes().find(x => x.behavior.id === id); return n ? { x: n.x, y: n.y } : { x: 0, y: 0 }; };
     const wires = createMemo(() => deriveWires(nodes()));
+    /** Raw behavior refs (stable across edits) — the node <For> keys by these so
+     *  editing one node's fields recreates only that card, not every card. */
+    const allBehaviors = createMemo<Behavior[]>(() => {
+        store.dirtyRevision;
+        const out: Behavior[] = [...(store.sceneBehaviors ?? [])];
+        for (const el of store.elements) if (el.tag) for (const b of (el.behaviors ?? [])) out.push(b);
+        return out;
+    });
 
     // ── pan / zoom ──
     let vpRef: HTMLDivElement | undefined;
@@ -141,11 +153,19 @@ const GameGraph: Component = () => {
         writeOwner(owner, [...behaviorsOf(owner), b]);
     };
     const deleteNode = (owner: string, id: string) => writeOwner(owner, behaviorsOf(owner).filter(b => b.id !== id));
-    const editNode = (owner: string) => {
-        if (owner) { const el = store.elements.find(e => e.tag === owner); if (el) setStore('selection', [el.id]); }
-        toggleGameGraph(false);
-        toggleBehaviorsPanel(true);
-    };
+
+    // ── inline node edits (write the same behavior data the panel does) ──
+    const bhv = (owner: string, id: string) => behaviorsOf(owner).find(b => b.id === id);
+    const patchBehavior = (owner: string, id: string, patch: Partial<Behavior>) =>
+        writeOwner(owner, behaviorsOf(owner).map(b => b.id === id ? { ...b, ...patch } : b));
+    const setTriggerKind = (owner: string, id: string, kind: Trigger['kind']) => patchBehavior(owner, id, { trigger: defaultTrigger(kind) });
+    const patchTrigger = (owner: string, id: string, patch: any) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { trigger: { ...b.trigger, ...patch } as Trigger }); };
+    const toggleCondition = (owner: string, id: string) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { condition: b.condition ? undefined : { name: 'lives', compare: 'atLeast', value: 1 } }); };
+    const patchCondition = (owner: string, id: string, patch: any) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { condition: { ...(b.condition as any), ...patch } }); };
+    const addActionTo = (owner: string, id: string) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { actions: [...b.actions, defaultAction(owner === '' ? 'score' : 'moveDir')] }); };
+    const setActionKind = (owner: string, id: string, k: number, kind: Action['kind']) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { actions: b.actions.map((a, j) => j === k ? defaultAction(kind) : a) }); };
+    const patchActionAt = (owner: string, id: string, k: number, patch: any) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { actions: b.actions.map((a, j) => j === k ? { ...a, ...patch } : a) }); };
+    const removeActionAt = (owner: string, id: string, k: number) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { actions: b.actions.filter((_, j) => j !== k) }); };
 
     const play = () => {
         const script = generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? []);
@@ -195,16 +215,16 @@ const GameGraph: Component = () => {
                                     }}
                                 </Show>
                             </svg>
-                            <For each={nodes()}>
-                                {(n) => {
-                                    const b = n.behavior;
+                            <For each={allBehaviors()}>
+                                {(b) => {
+                                    const meta = () => nodes().find(n => n.behavior.id === b.id);
+                                    const owner = () => meta()?.owner ?? '';
                                     return (
-                                        <div class="gg-node" data-id={b.id} data-owner={n.owner} style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${NODE_W}px` }}>
-                                            <div class="gg-node-head" onPointerDown={e => startNodeDrag(e, b.id, n.owner)} onPointerMove={moveNodeDrag} onPointerUp={endNodeDrag} onPointerCancel={endNodeDrag}>
-                                                <span class="gg-owner">{n.ownerLabel}</span>
+                                        <div class="gg-node" data-id={b.id} data-owner={owner()} style={{ left: `${meta()?.x ?? 0}px`, top: `${meta()?.y ?? 0}px`, width: `${NODE_W}px` }}>
+                                            <div class="gg-node-head" onPointerDown={e => startNodeDrag(e, b.id, owner())} onPointerMove={moveNodeDrag} onPointerUp={endNodeDrag} onPointerCancel={endNodeDrag}>
+                                                <span class="gg-owner">{meta()?.ownerLabel ?? 'Scene'}</span>
                                                 <span class="gg-node-tools">
-                                                    <button title="Edit in panel" onPointerDown={e => e.stopPropagation()} onClick={() => editNode(n.owner)}><Pencil size={12} /></button>
-                                                    <button title="Delete rule" onPointerDown={e => e.stopPropagation()} onClick={() => deleteNode(n.owner, b.id)}><Trash2 size={12} /></button>
+                                                    <button title="Delete rule" onPointerDown={e => e.stopPropagation()} onClick={() => deleteNode(owner(), b.id)}><Trash2 size={12} /></button>
                                                 </span>
                                             </div>
                                             <Show when={receivesOf(b)}><span class="gg-port gg-in" style={{ background: messageColor(receivesOf(b)!) }} /></Show>
@@ -213,17 +233,49 @@ const GameGraph: Component = () => {
                                                     style={{ background: messageColor(broadcastsOf(b)[0]) }}
                                                     onPointerDown={e => startWire(e, b.id, broadcastsOf(b)[0])} />
                                             </Show>
-                                            <div class="gg-when">{triggerLabel(b.trigger)}</div>
-                                            <Show when={conditionLabel(b)}>{c => <div class="gg-if">{c()}</div>}</Show>
-                                            <For each={b.actions}>{a => <div class="gg-do">→ {actionLabel(a)}</div>}</For>
-                                            <Show when={b.actions.length === 0}><div class="gg-empty-do">(no actions — edit)</div></Show>
+                                            <div class="gg-body">
+                                                <div class="gg-row">
+                                                    <span class="gg-kw">WHEN</span>
+                                                    <select class="be-sel" value={b.trigger.kind} onChange={e => setTriggerKind(owner(), b.id, e.currentTarget.value as Trigger['kind'])}>
+                                                        <For each={triggersFor(owner())}>{t => <option value={t.v}>{t.label}</option>}</For>
+                                                    </select>
+                                                    <TriggerParams trigger={b.trigger} sprites={sprites()} onPatch={patch => patchTrigger(owner(), b.id, patch)} />
+                                                </div>
+                                                <Show when={b.condition}>
+                                                    <div class="gg-row gg-if-row">
+                                                        <span class="gg-kw gg-if-kw">ONLY IF</span>
+                                                        <input class="be-text" type="text" value={b.condition!.name} onInput={e => patchCondition(owner(), b.id, { name: e.currentTarget.value })} />
+                                                        <select class="be-sel" value={b.condition!.compare} onChange={e => patchCondition(owner(), b.id, { compare: e.currentTarget.value })}>
+                                                            <For each={COMPARE}>{c => <option value={c.v}>{c.label}</option>}</For>
+                                                        </select>
+                                                        <input class="be-num" type="number" value={b.condition!.value} onInput={e => patchCondition(owner(), b.id, { value: Number(e.currentTarget.value) })} />
+                                                        <button class="gg-row-x" title="Remove condition" onClick={() => toggleCondition(owner(), b.id)}><X size={12} /></button>
+                                                    </div>
+                                                </Show>
+                                                <For each={b.actions}>
+                                                    {(a, k) => (
+                                                        <div class="gg-row gg-do-row">
+                                                            <span class="gg-kw gg-do-kw">DO</span>
+                                                            <select class="be-sel" value={a.kind} onChange={e => setActionKind(owner(), b.id, k(), e.currentTarget.value as Action['kind'])}>
+                                                                <For each={actionsFor(owner())}>{ac => <option value={ac.v}>{ac.label}</option>}</For>
+                                                            </select>
+                                                            <ActionParams action={a} sprites={sprites()} states={states()} onPatch={patch => patchActionAt(owner(), b.id, k(), patch)} />
+                                                            <button class="gg-row-x" title="Remove action" onClick={() => removeActionAt(owner(), b.id, k())}><X size={12} /></button>
+                                                        </div>
+                                                    )}
+                                                </For>
+                                                <div class="gg-node-add">
+                                                    <button class="gg-add-do" onClick={() => addActionTo(owner(), b.id)}><Plus size={11} /> action</button>
+                                                    <Show when={!b.condition}><button class="gg-add-do" onClick={() => toggleCondition(owner(), b.id)}><Plus size={11} /> only if</button></Show>
+                                                </div>
+                                            </div>
                                         </div>
                                     );
                                 }}
                             </For>
                         </div>
                     </div>
-                    <div class="gg-foot">Drag a node to move it · scroll to zoom · drag empty space to pan · Esc closes</div>
+                    <div class="gg-foot">Edit rules right in the nodes · drag a node's header to move it · scroll to zoom · drag empty space to pan · Esc closes</div>
                 </div>
             </Portal>
         </Show>

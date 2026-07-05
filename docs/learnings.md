@@ -3516,3 +3516,19 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **Full-screen editor z-index:** the game-overlay dodges chrome by unmounting it
   (presentation mode); a full-screen editor that stays in EDIT mode must beat the
   top menu's z-index (10060) or the toolbar intercepts clicks. Set graph to 10065.
+- **Inline node editing = one shared, prop-driven editor for two views.** The
+  panel's `TriggerParams`/`ActionParams` were closure-bound (they reached
+  `patchTrigger`/`namedSprites()` in the panel's scope), so they couldn't be
+  reused. Extracting them to `game/behavior-editors.tsx` as pure prop-driven
+  components — `{ trigger, sprites, onPatch }` / `{ action, sprites, states,
+  onPatch }` emitting the same partial-patch — let BOTH the Behaviors panel and
+  the Game Graph nodes render fully editable rules from one source. Neutral
+  `be-*` classes (behavior-editors.css) so both views look identical.
+- **SolidJS `<For>` keys by item reference — key by the raw behavior, not a
+  freshly-built wrapper.** `buildGraphNodes()` returns NEW node objects every
+  run, so `<For each={nodes()}>` recreated every card on any edit (focus loss
+  while typing, wasted DOM). Fix: iterate the stable store behavior refs
+  (`allBehaviors()` = scene + per-sprite behaviors, raw objects) and look up
+  position/owner via `nodes().find(...)` inside each row. Now editing one rule
+  makes only that behavior a new ref → only that card recreates; the rest of the
+  graph stays mounted. Same reason the panel's `<For>` only rebuilds the edited row.
