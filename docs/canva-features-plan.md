@@ -163,3 +163,24 @@ brand-kit, svg-import-elements, text-effects, canva-ai, idb-storage.
 Still open (deliberate): magic-resize content reflow, collaboration/comments,
 slides/artboards unification, bullet-list toolbar control (rich-text spans
 already render list markers).
+
+### Round 4 (2026-07-05, v0.5.32) — "as good as Canva" roadmap
+
+- [x] Magic Resize v1 (`utils/magic-resize.ts`: backgrounds stretch, rest
+      scales uniformly + keeps normalized center; Menu → Magic Resize…)
+- [x] Installable PWA, full offline cold load (vite-plugin-pwa; verified
+      against `vite preview` with the network disabled)
+- [x] Version history (3-min throttled snapshots via autosave, ring of 15 in
+      IDB; Menu → Version History…)
+- [x] Recents thumbnail grid in Open Drawing (client-side IDB thumb cache)
+- [x] Magic Edit (prompt-based inpaint) + Magic Expand (outpaint; padded
+      canvas doubles as mask) — `ai/canva-ai.ts`
+- [x] AI Design generation (brief → design doc; deterministic layout, LLM
+      copy + palette) — `ai/design-generator.ts`
+- [x] Bullet/numbered lists: already first-class in the rich-text toolbar —
+      documented instead of rebuilt
+
+e2e: tests/canva-next.spec.ts (6 specs); regression pass 39 specs / 7 suites.
+Still open (deliberate): collaboration/comments, video timeline/audio, true
+content-reflow resize, slides/artboards unification, hand-authored template
+volume (AI Design generation is the interim answer).

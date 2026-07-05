@@ -2390,3 +2390,20 @@ previewed.
 "✓ applied"); the panel docks to the right edge with no backdrop so the canvas
 stays visible and interactive, previewing each pick live on the selection.
 Close via Done, Esc (window-level listener), or ✕.
+
+## 2026-07-05 — Google Fonts picker: hover contrast + keyboard navigation (user-reported)
+
+**Symptom:** the Done button's hover state had poor color contrast (both light
+and dark themes), and the font list could only be browsed with the mouse —
+no up/down arrow navigation.
+
+**Cause:** Done's hover was `filter: brightness(1.08)` over the theme accent
+variable (which can resolve too light for white text), and the list had no
+keyboard focus model at all.
+
+**Fix:** Done now uses fixed indigo (#6366f1 → #4f46e5 on hover) with white
+text so contrast holds in every theme; hover/keyboard focus share one
+accent-tinted row highlight. Added a focus index driven by ↑/↓ (works from
+the search box), Enter applies the focused font (panel stays open), rows
+scroll into view, and mouse hover syncs the focus. Verified with a UI-level
+Playwright spec (canva-next.spec.ts).

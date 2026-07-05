@@ -3426,3 +3426,28 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   drags carry `application/x-yappy-stock-photo` (JSON) so the canvas drop
   handler can distinguish "insert at point on miss" from the generic URL-drop
   behavior (set page background), while text/plain keeps external drops working.
+- **Magic Resize v1 = three rules, not a layout engine.** Backgrounds (≥85%
+  page coverage) stretch; everything else scales by min(sx, sy) and keeps its
+  normalized center; fonts and point arrays scale by the same factor. Covers
+  the post→story→poster workflow without content reflow. Reusing the New
+  Design size dialog (one `title` prop) gave the whole UI for free.
+- **The padded outpaint canvas doubles as its own mask.** For gpt-image-1
+  edits, drawing the original onto a larger transparent canvas and sending
+  that same PNG as both `image` and `mask` marks exactly the new margins as
+  editable — no separate mask rendering.
+- **PWA in a Vite app is config, not code.** vite-plugin-pwa with autoUpdate +
+  a raised `maximumFileSizeToCacheInBytes` (the main bundle is ~3 MB) made the
+  whole app offline-cold-loadable; the only real decisions were the precache
+  glob (include .wasm/.ttf) and runtime-caching Google Fonts. Verify against
+  `vite preview` — the dev server never registers a SW.
+- **Snapshot version history piggybacks on autosave.** The autosave JSON is
+  already built every second; a 3-minute throttle + per-version IDB keys (index
+  separate from bodies) adds history for the cost of one function call. Don't
+  store bodies in the index — listing must never load 15 full documents.
+- **AI design generation: deterministic layout, LLM copy.** Asking the model
+  only for strict-JSON content + palette (not coordinates) makes output usable
+  every time and provider-agnostic; the layout is plain math over page W×H,
+  which also means Magic Resize composes with it.
+- **Check before building: bullet lists already existed** in the rich-text
+  overlay toolbar — the audit gap was discoverability, fixed with docs +
+  search keywords instead of code.
