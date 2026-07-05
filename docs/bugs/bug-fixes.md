@@ -2407,3 +2407,15 @@ accent-tinted row highlight. Added a focus index driven by ↑/↓ (works from
 the search box), Enter applies the focused font (panel stays open), rows
 scroll into view, and mouse hover syncs the focus. Verified with a UI-level
 Playwright spec (canva-next.spec.ts).
+
+## 2026-07-05 — Open Drawing dialog unreadable in dark mode
+
+**Symptom:** the Open Drawing dialog rendered as a bright white panel with
+dark text regardless of theme.
+
+**Cause:** `file-open-dialog.css` predated the theme system and hard-coded
+light colors (`background: white`, `#333` text, `#eee` borders).
+
+**Fix:** rethemed with CSS variables (`--bg-panel`, `--text-primary`,
+`--border-color`, `--accent-color`) with the old light values as fallbacks, so
+it follows light/dark/focus like every other dialog.

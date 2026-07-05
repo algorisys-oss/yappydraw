@@ -3451,3 +3451,16 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **Check before building: bullet lists already existed** in the rich-text
   overlay toolbar — the audit gap was discoverability, fixed with docs +
   search keywords instead of code.
+- **Template packs are cheap once builders are shared.** Extracting t/r/grad/
+  circle/makeDesign into helpers.ts made 21 templates ~1 file of declarative
+  data. Watch ESM cycles: pack.ts importing helpers from index.ts while
+  index re-exports pack hits TDZ on const helpers (imports hoist) — a separate
+  helpers module, not re-export from index, is the fix.
+- **`controllerchange` is the one PWA signal you need** with skipWaiting+
+  clientsClaim: no controller before → first install (offline ready); had one
+  → background update took over (tell the user to reload before lazy chunks
+  mismatch the new precache).
+- **Edge anchoring beats normalized-center for margins.** Magic Resize keeps
+  elements pinned when their edge margin < 8% of the page dimension (margin
+  scales by the uniform factor); everything else still maps by center. Two
+  thresholds per axis, no layout engine.
