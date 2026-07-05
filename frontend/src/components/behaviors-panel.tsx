@@ -9,7 +9,7 @@
  */
 
 import { type Component, For, Show, createMemo, createSignal, createEffect } from 'solid-js';
-import { Gamepad2, X, Play, Plus, Trash2 } from 'lucide-solid';
+import { Gamepad2, X, Play, Plus, Trash2, ChevronUp, ChevronDown, Copy, ClipboardPaste } from 'lucide-solid';
 import { store, updateElement, setSceneBehaviors, toggleBehaviorsPanel } from '../store/app-store';
 import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
@@ -141,6 +141,10 @@ const BehaviorsPanel: Component = () => {
         }
     };
 
+    const [clipboard, setClipboard] = createSignal<Behavior[] | null>(null);
+    const cloneBehaviors = (bs: Behavior[]): Behavior[] =>
+        bs.map(b => ({ id: newBehaviorId(), trigger: { ...b.trigger }, actions: b.actions.map(a => ({ ...a })) }));
+
     const addBehavior = () => {
         ensureName();
         const b: Behavior = { id: newBehaviorId(), trigger: isScene() ? { kind: 'start' } : { kind: 'tick' }, actions: [] };
@@ -148,6 +152,23 @@ const BehaviorsPanel: Component = () => {
     };
     const updateBehavior = (i: number, patch: Partial<Behavior>) => write(list().map((b, j) => (j === i ? { ...b, ...patch } : b)));
     const removeBehavior = (i: number) => write(list().filter((_, j) => j !== i));
+    const moveBehavior = (i: number, dir: -1 | 1) => {
+        const j = i + dir; const arr = list();
+        if (j < 0 || j >= arr.length) return;
+        const next = arr.slice(); [next[i], next[j]] = [next[j], next[i]]; write(next);
+    };
+    const duplicateBehavior = (i: number) => {
+        const arr = list(); const copy = cloneBehaviors([arr[i]])[0];
+        write([...arr.slice(0, i + 1), copy, ...arr.slice(i + 1)]);
+    };
+    const copyAll = () => { ensureName(); setClipboard(cloneBehaviors(spriteBehaviors())); showToast('Behaviors copied', 'info'); };
+    const pasteAll = () => { const c = clipboard(); if (!c?.length) return; ensureName(); writeSprite([...spriteBehaviors(), ...cloneBehaviors(c)]); };
+    const duplicateAction = (i: number, k: number) => updateBehavior(i, { actions: list()[i].actions.flatMap((a, j) => (j === k ? [a, { ...a }] : [a])) });
+    const moveAction = (i: number, k: number, dir: -1 | 1) => {
+        const acts = list()[i].actions.slice(); const j = k + dir;
+        if (j < 0 || j >= acts.length) return;
+        [acts[k], acts[j]] = [acts[j], acts[k]]; updateBehavior(i, { actions: acts });
+    };
     const setTrigger = (i: number, kind: Trigger['kind']) => updateBehavior(i, { trigger: defaultTrigger(kind) });
     const patchTrigger = (i: number, patch: any) => updateBehavior(i, { trigger: { ...list()[i].trigger, ...patch } as Trigger });
     const addAction = (i: number) => updateBehavior(i, { actions: [...list()[i].actions, defaultAction(isScene() ? 'score' : 'moveDir')] });
@@ -279,7 +300,12 @@ const BehaviorsPanel: Component = () => {
                                 <For each={isScene() ? TRIGGERS.filter(t => t.v === 'start' || t.v === 'tick') : TRIGGERS}>{t => <option value={t.v}>{t.label}</option>}</For>
                             </select>
                             <TriggerParams b={b} i={i()} />
-                            <button class="bp-del" title="Delete rule" onClick={() => removeBehavior(i())}><Trash2 size={13} /></button>
+                            <div class="bp-rule-tools">
+                                <button class="bp-del" title="Move up" onClick={() => moveBehavior(i(), -1)}><ChevronUp size={13} /></button>
+                                <button class="bp-del" title="Move down" onClick={() => moveBehavior(i(), 1)}><ChevronDown size={13} /></button>
+                                <button class="bp-del" title="Duplicate rule" onClick={() => duplicateBehavior(i())}><Copy size={13} /></button>
+                                <button class="bp-del" title="Delete rule" onClick={() => removeBehavior(i())}><Trash2 size={13} /></button>
+                            </div>
                         </div>
                         <For each={b.actions}>
                             {(a, k) => (
@@ -289,7 +315,12 @@ const BehaviorsPanel: Component = () => {
                                         <For each={availableActions()}>{ac => <option value={ac.v}>{ac.label}</option>}</For>
                                     </select>
                                     <ActionParams a={a} i={i()} k={k()} />
-                                    <button class="bp-del" title="Remove action" onClick={() => removeAction(i(), k())}><X size={13} /></button>
+                                    <div class="bp-rule-tools">
+                                        <button class="bp-del" title="Move up" onClick={() => moveAction(i(), k(), -1)}><ChevronUp size={12} /></button>
+                                        <button class="bp-del" title="Move down" onClick={() => moveAction(i(), k(), 1)}><ChevronDown size={12} /></button>
+                                        <button class="bp-del" title="Duplicate action" onClick={() => duplicateAction(i(), k())}><Copy size={12} /></button>
+                                        <button class="bp-del" title="Remove action" onClick={() => removeAction(i(), k())}><X size={13} /></button>
+                                    </div>
                                 </div>
                             )}
                         </For>
@@ -344,6 +375,10 @@ const BehaviorsPanel: Component = () => {
                                 <input class="bp-name" type="text" placeholder="e.g. Ball"
                                     value={selectedEl()!.tag ?? ''}
                                     onInput={e => { const el = selectedEl(); if (el) updateElement(el.id, { tag: e.currentTarget.value || null } as any, false); }} />
+                                <button class="bp-copy" title="Copy this sprite's behaviors" onClick={copyAll}><Copy size={14} /></button>
+                                <Show when={clipboard()?.length}>
+                                    <button class="bp-copy" title="Paste copied behaviors onto this sprite" onClick={pasteAll}><ClipboardPaste size={14} /></button>
+                                </Show>
                             </div>
                             <RuleList />
                         </Show>

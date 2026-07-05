@@ -78,11 +78,19 @@
 .bp-color { width: 34px; height: 32px; border: 1px solid var(--border-color); border-radius: 6px; background: none; cursor: pointer; padding: 2px; }
 .bp-unit { font-size: 12px; color: var(--text-secondary); }
 
+.bp-rule-tools { margin-left: auto; display: flex; gap: 1px; flex-shrink: 0; }
 .bp-del {
-    margin-left: auto; border: none; background: transparent; color: var(--text-secondary);
-    cursor: pointer; padding: 4px; border-radius: 5px; min-width: 28px; min-height: 28px;
+    border: none; background: transparent; color: var(--text-secondary);
+    cursor: pointer; padding: 4px; border-radius: 5px; min-width: 26px; min-height: 26px;
 }
-.bp-del:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+.bp-del:hover { color: var(--text-primary); background: var(--bg-panel); }
+.bp-rule-tools .bp-del:last-child:hover { color: #ef4444; background: rgba(239,68,68,0.1); }
+.bp-copy {
+    border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-secondary);
+    cursor: pointer; padding: 6px; border-radius: 6px; min-width: 32px; min-height: 32px;
+    display: flex; align-items: center; justify-content: center;
+}
+.bp-copy:hover { border-color: var(--accent-color, #6366f1); color: var(--text-primary); }
 
 .bp-add-do {
     align-self: flex-start; margin-left: 10px;
