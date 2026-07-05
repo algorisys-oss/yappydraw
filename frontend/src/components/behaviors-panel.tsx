@@ -13,7 +13,7 @@ import { Gamepad2, X, Play, Plus, Trash2 } from 'lucide-solid';
 import { store, updateElement, setSceneBehaviors, toggleBehaviorsPanel } from '../store/app-store';
 import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
-import { buildPongExample, buildCatchExample } from '../game/behavior-examples';
+import { buildPongExample, buildCatchExample, buildPlatformerExample } from '../game/behavior-examples';
 import { startGame } from '../game/game-runtime';
 import { newBehaviorId, ANIM_PRESETS, SOUND_NAMES, type Behavior, type Trigger, type Action } from '../game/behavior-types';
 import type { DrawingElement } from '../types';
@@ -28,6 +28,7 @@ const TRIGGERS: { v: Trigger['kind']; label: string }[] = [
     { v: 'keyHold', label: 'While key held' },
     { v: 'tap', label: 'When tapped' },
     { v: 'hit', label: 'When it hits…' },
+    { v: 'touching', label: 'While touching…' },
     { v: 'leaveScreen', label: 'When it leaves the screen' },
     { v: 'varReaches', label: 'When a variable reaches…' },
     { v: 'timer', label: 'Every few seconds' },
@@ -52,7 +53,9 @@ const SPAWN_AT = [
 // Sprite actions (need a `this`); Scene actions are a safe subset.
 const ACTIONS: { v: Action['kind']; label: string }[] = [
     { v: 'moveDir', label: 'move' }, { v: 'glide', label: 'glide (keep moving)' },
-    { v: 'bounce', label: 'bounce' }, { v: 'rotate', label: 'rotate' },
+    { v: 'bounce', label: 'bounce' }, { v: 'gravity', label: 'gravity (fall)' },
+    { v: 'jump', label: 'jump' }, { v: 'land', label: 'land on platform' },
+    { v: 'rotate', label: 'rotate' },
     { v: 'color', label: 'change color' }, { v: 'scale', label: 'grow / shrink' },
     { v: 'show', label: 'show' }, { v: 'hide', label: 'hide' },
     { v: 'setText', label: 'set text' }, { v: 'moveTo', label: 'jump to' }, { v: 'spawn', label: 'spawn a copy' },
@@ -68,6 +71,7 @@ const defaultTrigger = (kind: Trigger['kind']): Trigger => {
     switch (kind) {
         case 'keyPress': case 'keyHold': return { kind, button: 'left' } as Trigger;
         case 'hit': return { kind: 'hit', target: 'edge', edge: 'any' };
+        case 'touching': return { kind: 'touching', target: '' };
         case 'varReaches': return { kind: 'varReaches', name: 'score', value: 10, compare: 'atLeast' };
         case 'timer': return { kind: 'timer', seconds: 1 };
         default: return { kind } as Trigger;
@@ -77,6 +81,8 @@ const defaultAction = (kind: Action['kind']): Action => {
     switch (kind) {
         case 'moveDir': return { kind, dir: 'right', speed: 'medium' };
         case 'glide': return { kind, dir: 'right', speed: 'medium' };
+        case 'gravity': return { kind, on: true };
+        case 'jump': return { kind, strength: 'medium' };
         case 'rotate': return { kind, deg: 10 };
         case 'color': return { kind, color: '#f59e0b' };
         case 'scale': return { kind, factor: 1.1 };
@@ -189,6 +195,11 @@ const BehaviorsPanel: Component = () => {
                 <Show when={t().kind === 'timer'}>
                     <input class="bp-num" type="number" step="0.5" value={(t() as any).seconds} onInput={e => patchTrigger(p.i, { seconds: Number(e.currentTarget.value) })} /><span class="bp-unit">s</span>
                 </Show>
+                <Show when={t().kind === 'touching'}>
+                    <select class="bp-sel" value={(t() as any).target} onChange={e => patchTrigger(p.i, { target: e.currentTarget.value })}>
+                        <option value="">(pick sprite)</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For>
+                    </select>
+                </Show>
             </>
         );
     };
@@ -197,7 +208,13 @@ const BehaviorsPanel: Component = () => {
         const a = () => p.a as any;
         const set = (patch: any) => patchAction(p.i, p.k, patch);
         return (
-            <Show when={a().kind !== 'bounce' && a().kind !== 'show' && a().kind !== 'hide'}>
+            <Show when={a().kind !== 'bounce' && a().kind !== 'show' && a().kind !== 'hide' && a().kind !== 'land'}>
+                <Show when={a().kind === 'gravity'}>
+                    <select class="bp-sel" value={a().on ? 'on' : 'off'} onChange={e => set({ on: e.currentTarget.value === 'on' })}><option value="on">on</option><option value="off">off</option></select>
+                </Show>
+                <Show when={a().kind === 'jump'}>
+                    <select class="bp-sel" value={a().strength} onChange={e => set({ strength: e.currentTarget.value })}><option value="slow">low</option><option value="medium">medium</option><option value="fast">high</option></select>
+                </Show>
                 <Show when={a().kind === 'moveDir'}>
                     <select class="bp-sel" value={a().dir} onChange={e => set({ dir: e.currentTarget.value })}><For each={DIR4}>{d => <option>{d}</option>}</For></select>
                     <select class="bp-sel" value={a().speed} onChange={e => set({ speed: e.currentTarget.value })}><For each={SPEEDS}>{s => <option>{s}</option>}</For></select>
@@ -313,6 +330,9 @@ const BehaviorsPanel: Component = () => {
                                         </button>
                                         <button class="bp-add" onClick={() => { buildCatchExample(); showToast('Catch loaded — press Play!', 'success'); }}>
                                             <Play size={14} /> Load example: Catch the Star
+                                        </button>
+                                        <button class="bp-add" onClick={() => { buildPlatformerExample(); showToast('Platformer loaded — press Play!', 'success'); }}>
+                                            <Play size={14} /> Load example: Jump & Run
                                         </button>
                                     </div>
                                 }>

@@ -44,6 +44,14 @@ function emitAction(a: Action, me: string, other: string, dt: string, elements: 
         }
         case 'bounce':
             return `_bounce(${me}, ${other});`;
+        case 'gravity':
+            return a.on
+                ? `{ _grav.add(${me}.id); const _v = _V(${me}); _setV(${me}, _v.vx, _v.vy); }`
+                : `_grav.delete(${me}.id);`;
+        case 'jump':
+            return `{ const _v = _V(${me}); _setV(${me}, _v.vx, -JUMP[${q(a.strength)}]); }`;
+        case 'land':
+            return `_land(${me}, ${other});`;
         case 'rotate':
             return `${me}.rotateBy(${num(a.deg)});`;
         case 'color':
@@ -183,6 +191,16 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
     L.push('}');
     L.push('function _setVar(name, v) { _vars[name] = v; if (_vh[name]) _showVar(name); }');
     L.push('const _tmr = {};                        // per-timer accumulators');
+    L.push('const _grav = new Set();                // sprites affected by gravity');
+    L.push('const GRAV = 1500;                      // gravity strength (px/sec/sec)');
+    L.push('const JUMP = { slow: 560, medium: 780, fast: 1000 };');
+    L.push('function _land(sp, other) {             // rest on top of a platform');
+    L.push('  if (!sp || !other || !sp.alive || !other.alive) return;');
+    L.push('  const v = _V(sp);');
+    L.push('  if (v.vy >= 0 && sp.y + sp.height > other.y && sp.y + sp.height < other.y + other.height + 24) {');
+    L.push('    sp.moveTo(sp.x, other.y - sp.height); _setV(sp, v.vx, 0);');
+    L.push('  }');
+    L.push('}');
     L.push('');
 
     // ── Setup: scene start, then per-sprite start ──
@@ -241,7 +259,7 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
 
     // ── onTick: integrate velocity, keyHold, hit, leaveScreen, tick ──
     L.push('game.onTick((dt, t) => {');
-    L.push('  for (const [id, v] of _vel) { const sp = game.find(id); if (sp && sp.alive) sp.moveBy(v.vx * dt, v.vy * dt); }');
+    L.push('  for (const [id, v] of _vel) { if (_grav.has(id)) v.vy += GRAV * dt; const sp = game.find(id); if (sp && sp.alive) sp.moveBy(v.vx * dt, v.vy * dt); }');
 
     for (const s of sprites) {
         const me = `S(${q(s.tag)})`;
@@ -269,6 +287,8 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
                     L.push(`  { const _me = ${me}; const _other = S(${q(info.tag as string)}); const _k = ${key};`);
                     L.push(`    if (_me && _other && game.hit(_me, _other)) { if (!_hit.has(_k)) { _hit.add(_k);\n${actionsBlock(b.actions, '_me', '_other', 'dt', elements, '      ')}\n    } } else { _hit.delete(_k); } }`);
                 }
+            } else if (t.kind === 'touching') {
+                L.push(`  { const _me = ${me}; const _other = S(${q(t.target)}); if (_me && _other && game.hit(_me, _other)) {\n${actionsBlock(b.actions, '_me', '_other', 'dt', elements, '    ')}\n  } }`);
             } else if (t.kind === 'varReaches') {
                 L.push(emitVarReaches(t, b, me, `${s.tag}|${b.id}`, elements));
             } else if (t.kind === 'timer') {

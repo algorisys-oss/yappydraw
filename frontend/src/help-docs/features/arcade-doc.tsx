@@ -40,6 +40,9 @@ const ArcadeDoc: Component = () => {
                         SFX (coin, jump, hit, powerup, explosion, win, lose…); the ▶ button in the panel lets
                         you hear one. A Scene rule <em>on start → background music on</em> loops a gentle tune.
                         Sound works offline and in exported games.</li>
+                    <li><strong>Physics for platformers:</strong> give a sprite <em>gravity</em> so it falls,
+                        <em>jump</em> for an upward hop, and <em>while touching [Ground] → land</em> so it rests
+                        on platforms instead of falling through. The <em>Jump &amp; Run</em> example wires this up.</li>
                     <li><strong>Variables</strong> track things like lives or health: a Scene rule
                         <em>on start → set variable "lives" to 3</em>, a sprite rule
                         <em>when it hits Spike → change variable "lives" by −1</em>, and a Scene rule

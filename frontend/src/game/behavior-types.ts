@@ -27,6 +27,8 @@ export type Trigger =
     | { kind: 'tap' }
     /** target = a sprite tag, or 'edge' with a side. */
     | { kind: 'hit'; target: string; edge?: Edge }
+    /** Every frame while overlapping a sprite (vs `hit` = once on contact). */
+    | { kind: 'touching'; target: string }
     | { kind: 'leaveScreen' }
     /** A variable crosses a threshold (lives, health, score). */
     | { kind: 'varReaches'; name: string; value: number; compare: Compare }
@@ -38,6 +40,12 @@ export type Action =
     | { kind: 'moveDir'; dir: Dir4; speed: Speed }
     | { kind: 'glide'; dir: Dir8; speed: Speed }
     | { kind: 'bounce' }
+    /** Physics: make this sprite fall (or stop falling). */
+    | { kind: 'gravity'; on: boolean }
+    /** Physics: an upward impulse (jump height by level). */
+    | { kind: 'jump'; strength: Speed }
+    /** Physics: rest on top of the sprite it's touching (platform landing). */
+    | { kind: 'land' }
     | { kind: 'rotate'; deg: number }
     | { kind: 'color'; color: string }
     | { kind: 'scale'; factor: number }
