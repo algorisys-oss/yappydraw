@@ -83,6 +83,9 @@ const ArcadeDoc: Component = () => {
                 <ul>
                     <li><strong>Scroll</strong> to zoom, <strong>drag empty space</strong> to pan,
                         <strong>drag a node</strong> to lay it out (positions are saved). <kbd>Esc</kbd> closes.</li>
+                    <li><strong>Wire it up:</strong> drag from a node's <strong>output port</strong> (the dot on a
+                        broadcasting rule) onto another node — it connects them by giving the target rule that
+                        message (or, dropped on a plain sprite, adds a new "when I receive…" listener).</li>
                     <li><strong>＋ Add rule</strong> (pick Scene or a sprite) drops a new node; the pencil edits a
                         rule back in the Behaviors panel; the trash removes it.</li>
                     <li>It's the same game — <strong>▶ Play</strong> runs it, and it's one model with the

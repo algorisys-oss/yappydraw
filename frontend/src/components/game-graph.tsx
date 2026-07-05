@@ -29,6 +29,8 @@ const GameGraph: Component = () => {
     const [addOwner, setAddOwner] = createSignal('');
     // While dragging a node, override its position locally (commit on release).
     const [drag, setDrag] = createSignal<{ id: string; owner: string; x: number; y: number } | null>(null);
+    // While dragging a wire from an output port: source + live cursor (surface coords).
+    const [wiring, setWiring] = createSignal<{ fromId: string; message: string; cx: number; cy: number } | null>(null);
 
     const owners = createMemo(() => { store.dirtyRevision; return ['', ...store.elements.filter(e => !!e.tag).map(e => e.tag as string)]; });
 
@@ -60,11 +62,47 @@ const GameGraph: Component = () => {
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         panning = { sx: e.clientX, sy: e.clientY, px: pan().x, py: pan().y };
     };
+    /** Client point → surface (world) coordinates. */
+    const toSurface = (clientX: number, clientY: number) => {
+        const r = vpRef!.getBoundingClientRect();
+        const p = pan(), s = scale();
+        return { x: (clientX - r.left - p.x) / s, y: (clientY - r.top - p.y) / s };
+    };
     const onSurfaceMove = (e: PointerEvent) => {
+        if (wiring()) { const w = wiring()!; const p = toSurface(e.clientX, e.clientY); setWiring({ ...w, cx: p.x, cy: p.y }); return; }
         if (!panning) return;
         setPan({ x: panning.px + (e.clientX - panning.sx), y: panning.py + (e.clientY - panning.sy) });
     };
-    const onSurfaceUp = () => { panning = null; };
+    const onSurfaceUp = (e: PointerEvent) => {
+        if (wiring()) { resolveWire(e); setWiring(null); return; }
+        panning = null;
+    };
+
+    // ── wire drag: connect a broadcast output to a receiver ──
+    const startWire = (e: PointerEvent, fromId: string, message: string) => {
+        e.stopPropagation();
+        const p = toSurface(e.clientX, e.clientY);
+        setWiring({ fromId, message, cx: p.x, cy: p.y });
+    };
+    const resolveWire = (e: PointerEvent) => {
+        const w = wiring()!;
+        const card = (e.target as HTMLElement)?.closest?.('.gg-node') as HTMLElement | null;
+        if (!card) return; // dropped on empty space
+        const targetId = card.dataset.id!, targetOwner = card.dataset.owner ?? '';
+        if (targetId === w.fromId) return;
+        const bs = behaviorsOf(targetOwner);
+        const target = bs.find(b => b.id === targetId);
+        if (target && target.trigger.kind === 'receive') {
+            // connect: the receiver now listens to the source's message
+            writeOwner(targetOwner, bs.map(b => b.id === targetId ? { ...b, trigger: { kind: 'receive', message: w.message } } : b));
+            showToast(`Wired → "${w.message}"`, 'success');
+        } else {
+            // add a new listener rule on the dropped node's sprite
+            const nb: Behavior = { id: newBehaviorId(), trigger: { kind: 'receive', message: w.message }, actions: [], graphPos: { x: card.offsetLeft, y: card.offsetTop + 170 } };
+            writeOwner(targetOwner, [...bs, nb]);
+            showToast(`New listener for "${w.message}"`, 'success');
+        }
+    };
 
     // ── node drag ──
     let nodeDrag: { id: string; owner: string; sx: number; sy: number; ox: number; oy: number } | null = null;
@@ -149,12 +187,19 @@ const GameGraph: Component = () => {
                                             fill="none" stroke={messageColor(wire.message)} stroke-width="2.5" opacity="0.85" />;
                                     }}
                                 </For>
+                                <Show when={wiring()}>
+                                    {w => {
+                                        const a = () => posOf(w().fromId);
+                                        return <path d={wirePath(a().x + NODE_W, a().y + PORT_Y, w().cx, w().cy)}
+                                            fill="none" stroke={messageColor(w().message)} stroke-width="2.5" stroke-dasharray="6 4" opacity="0.9" />;
+                                    }}
+                                </Show>
                             </svg>
                             <For each={nodes()}>
                                 {(n) => {
                                     const b = n.behavior;
                                     return (
-                                        <div class="gg-node" style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${NODE_W}px` }}>
+                                        <div class="gg-node" data-id={b.id} data-owner={n.owner} style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${NODE_W}px` }}>
                                             <div class="gg-node-head" onPointerDown={e => startNodeDrag(e, b.id, n.owner)} onPointerMove={moveNodeDrag} onPointerUp={endNodeDrag} onPointerCancel={endNodeDrag}>
                                                 <span class="gg-owner">{n.ownerLabel}</span>
                                                 <span class="gg-node-tools">
@@ -163,7 +208,11 @@ const GameGraph: Component = () => {
                                                 </span>
                                             </div>
                                             <Show when={receivesOf(b)}><span class="gg-port gg-in" style={{ background: messageColor(receivesOf(b)!) }} /></Show>
-                                            <Show when={broadcastsOf(b).length}><span class="gg-port gg-out" style={{ background: messageColor(broadcastsOf(b)[0]) }} /></Show>
+                                            <Show when={broadcastsOf(b).length}>
+                                                <span class="gg-port gg-out" title="Drag to a node to wire this message"
+                                                    style={{ background: messageColor(broadcastsOf(b)[0]) }}
+                                                    onPointerDown={e => startWire(e, b.id, broadcastsOf(b)[0])} />
+                                            </Show>
                                             <div class="gg-when">{triggerLabel(b.trigger)}</div>
                                             <Show when={conditionLabel(b)}>{c => <div class="gg-if">{c()}</div>}</Show>
                                             <For each={b.actions}>{a => <div class="gg-do">→ {actionLabel(a)}</div>}</For>
