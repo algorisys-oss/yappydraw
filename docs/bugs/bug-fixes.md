@@ -2374,3 +2374,19 @@ images are served from upload.wikimedia.org with open CORS. Insertion now
 prefers the 1280px rendered thumbnail (Commons originals can exceed 50 MB).
 Attribution (title, artist with HTML stripped, license) still lands on the
 element. Verified live in a real browser: search + insert end-to-end.
+
+## 2026-07-05 — Google Fonts picker closed on every selection (user-reported UX)
+
+**Symptom:** selecting a Google Font closed the picker, so trying another font
+meant reopening the dialog and scrolling the list again. Users couldn't
+compare fonts on their actual design.
+
+**Cause:** `pick()` in `google-fonts-dialog.tsx` called `props.onClose()` after
+applying, and the dialog was a centered modal over a dimmed full-screen
+backdrop — even without the close it would have hidden the canvas being
+previewed.
+
+**Fix:** picking a font now applies it and keeps the panel open (the row shows
+"✓ applied"); the panel docks to the right edge with no backdrop so the canvas
+stays visible and interactive, previewing each pick live on the selection.
+Close via Done, Esc (window-level listener), or ✕.

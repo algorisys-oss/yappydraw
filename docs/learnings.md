@@ -3407,3 +3407,22 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   keeps every existing synchronous call site working; autosave keeps a <3MB
   synchronous localStorage copy purely for beforeunload crash safety, and meta
   stays in localStorage so cross-tab `storage` events still fire.
+- **Canva-course gap round (2026-07-05)**: evaluated two beginner Canva courses
+  against the Design Studio; the only true *workflow* gap was template
+  discovery — search + "fits your page" sorting + auto-opening the browser
+  after New Design closed it. Feature checkboxes (JPG export, frame shapes,
+  glitch, crop ratios) were each ≤50-line diffs because the substrate
+  (presets → property options, shapes-as-frames, effect presets driving the
+  renderer) was already generic.
+- **Preview panels must not obscure what they preview.** The Google Fonts
+  dialog applied fonts live but sat centered over a dimmed backdrop — the fix
+  was as much layout (dock right, no backdrop, canvas interactive) as behavior
+  (don't close on pick). "Keep it open" requests usually imply "let me see."
+- **Ratio-locked crop = drive one dimension, anchor the opposite corner/edge,
+  scale to fit.** Constraining after the freeform drag (`applyCropDrag` →
+  `constrainCropToAspect`) kept the existing drag math untouched and the lock
+  composable (Free just skips the constraint).
+- **Drag payloads: use a custom MIME plus text/plain fallback.** Stock-photo
+  drags carry `application/x-yappy-stock-photo` (JSON) so the canvas drop
+  handler can distinguish "insert at point on miss" from the generic URL-drop
+  behavior (set page background), while text/plain keeps external drops working.

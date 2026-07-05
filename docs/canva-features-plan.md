@@ -146,3 +146,20 @@ localStorage's ~5 MB):
 
 All phases e2e-tested: 34 specs across tests/design-mode, design-templates,
 brand-kit, svg-import-elements, text-effects, canva-ai, idb-storage.
+
+### Gap round 3 (2026-07-05) — from the Canva-course gap analysis
+
+- [x] Template browser: free-text search, "✓ fits" size/ratio sorting for
+      design docs, auto-open after New Design size pick (`Y.searchTemplates`)
+- [x] Stock photos: orientation filter chips + drag-to-canvas (fill frame /
+      replace image / insert at drop point via `application/x-yappy-stock-photo`)
+- [x] Aspect-ratio crop presets (Free/1:1/4:5/3:4/16:9/9:16) with drag lock
+- [x] Frames: triangle/star/heart/hexagon added
+- [x] JPG in the export dialog (+ page-exact JPG via `exportPageToPng(..., 'jpeg')`)
+- [x] Set as Page Background / Detach Image from Background commands
+- [x] Glitch text effect
+- [x] Google Fonts picker docks + stays open for live previewing (user-reported)
+
+Still open (deliberate): magic-resize content reflow, collaboration/comments,
+slides/artboards unification, bullet-list toolbar control (rich-text spans
+already render list markers).
