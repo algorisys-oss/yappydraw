@@ -249,6 +249,10 @@ interface AppState {
     gameActive: boolean;
     /** The document's game script (persisted in SlideDocument.gameScript). */
     gameScript: string;
+    /** Visual builder: scene-level behaviors (persisted in SlideDocument.sceneBehaviors). */
+    sceneBehaviors: import('../types').DrawingElement['behaviors'];
+    /** Visual builder: the floating Behaviors panel is open. */
+    showBehaviorsPanel: boolean;
 
     // Video Playback
     activeVideoElementIds: string[];
@@ -462,6 +466,8 @@ const initialState: AppState = {
     cropAspect: null,
     gameActive: false,
     gameScript: '',
+    sceneBehaviors: [],
+    showBehaviorsPanel: false,
     activeVideoElementIds: [],
     dirtyRevision: 0,
 };
@@ -1397,6 +1403,15 @@ export const setGameScript = (script: string) => {
     bumpDirtyRevision(); // persists via autosave / save
 };
 
+/** Replace the scene-level behaviors (visual builder). */
+export const setSceneBehaviors = (behaviors: import('../types').DrawingElement['behaviors']) => {
+    setStore('sceneBehaviors', behaviors ?? []);
+    bumpDirtyRevision();
+};
+
+export const toggleBehaviorsPanel = (visible?: boolean) =>
+    setStore('showBehaviorsPanel', v => visible ?? !v);
+
 // --- Video Playback Actions ---
 export const startVideoPlayback = (elementId: string) => {
     const el = store.elements.find(e => e.id === elementId);
@@ -2030,6 +2045,7 @@ export const loadDocument = (doc: any) => {
         setStore("activeSlideIndex", 0);
         setStore("selection", []);
         setStore("gameScript", typeof doc.gameScript === 'string' ? doc.gameScript : '');
+        setStore("sceneBehaviors", Array.isArray(doc.sceneBehaviors) ? doc.sceneBehaviors : []);
         setStore("gameActive", false);
 
         // Apply first slide's explicit background if set (overrides theme default)

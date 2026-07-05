@@ -3491,3 +3491,17 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   → CORS fail), so an exported single-file player can't be booted from file://
   in Playwright. Test the export ARTIFACT (data injected + runtime bundled),
   prove the runtime via in-app specs; serve over http for a true boot test.
+- **Visual game builder = blocks compile to the existing runtime, not a second
+  engine.** The Behaviors builder (feat/arcade) stores WHEN→DO rules on
+  `element.behaviors` + `store.sceneBehaviors`; `behaviors-to-script.ts`
+  compiles them to a `game.*` script the existing runtime + exported player
+  already run. Wins: "See the code" shows exactly what runs (WYSIWYG teaching),
+  HTML export needed ZERO player changes (save writes the generated script into
+  the doc's `gameScript` via `effectiveGameScript`), and there's one execution
+  path. Per-element `behaviors[]` persists for free (elements are deep-cloned
+  on save). Velocity/bounce/score live in a small generated preamble; sprites
+  are referenced by `tag` (named in the panel).
+- **e2e store-toggle gotcha:** `page.evaluate(() => import('/src/store/app-store.ts'))`
+  gets a FRESH module instance, not the running app's store — toggling it does
+  nothing visible. Drive UI state through `window.Yappy` (added
+  `toggleGameBuilder`) instead.

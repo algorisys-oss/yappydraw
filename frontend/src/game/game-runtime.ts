@@ -15,7 +15,7 @@
  */
 
 import { batch } from 'solid-js';
-import { store, setStore, zoomToFitSlide } from '../store/app-store';
+import { store, setStore, zoomToFitSlide, applyDisplayState, setActiveSlide } from '../store/app-store';
 import { showToast } from '../components/toast';
 import type { DrawingElement } from '../types';
 
@@ -119,6 +119,16 @@ export interface GameApi {
     hit(a: Sprite, b: Sprite): boolean;
     /** Big center-screen heads-up text (scoreboards, "GAME OVER"). */
     hud(text: string): void;
+    /** Built-in score: change by `delta` (updates the score HUD). */
+    score(delta: number): number;
+    /** Read the current score. */
+    getScore(): number;
+    /** Reuse a saved Display State (morph tween) by name. */
+    goToState(name: string): void;
+    /** Play a one-shot animation preset (bounce/pulse/shakeX/…) on a sprite. */
+    playAnim(sprite: Sprite | null, preset: string): void;
+    /** Jump to another page/slide by index. */
+    goToPage(index: number): void;
     /** Stop the game loop (the Stop button restores the document). */
     end(message?: string): void;
     /** Show/hide the on-screen touch gamepad regardless of device default. */
@@ -144,6 +154,8 @@ let lastTime = 0;
 let hudId: string | null = null;
 let ended = false;
 let lastScript = '';
+let scoreValue = 0;
+const scoreLabel = 'SCORE ';
 
 /** Overridable by the UI (game-overlay) to reflect `game.pad()` requests. */
 export let padVisibleOverride: boolean | null = null;
@@ -239,6 +251,32 @@ function buildApi(): GameApi {
                 hudId = s.id;
             }
         },
+        score: (delta) => {
+            scoreValue += delta;
+            const label = scoreLabel + scoreValue;
+            if (hudId && store.elements.some(e => e.id === hudId)) {
+                patchElement(hudId, { text: label });
+            } else {
+                const fs = Math.round(page.width / 18);
+                const s = makeElement('text', page.x + page.width * 0.1, page.y + 16, page.width * 0.8, fs * 1.5, {
+                    text: label, fontSize: fs, textColor: '#111827', textAlign: 'center',
+                    backgroundColor: 'transparent', fontFamily: 'poppins' as any, fontWeight: 'bold' as any,
+                });
+                hudId = s.id;
+            }
+            return scoreValue;
+        },
+        getScore: () => scoreValue,
+        goToState: (name) => {
+            const st = store.states.find(s => s.name === name || s.id === name);
+            if (st) void applyDisplayState(st.id);
+        },
+        playAnim: (sprite, preset) => {
+            if (!sprite?.alive) return;
+            void import('../utils/animation/sequence-animator').then(m =>
+                m.sequenceAnimator.playAnimation(sprite.id, { id: `bhv-${Date.now()}`, type: 'preset', name: preset, trigger: 'programmatic' } as any, () => {}));
+        },
+        goToPage: (index) => { if (index >= 0 && index < store.slides.length) setActiveSlide(index); },
         end: (message) => {
             setEnded(true);
             if (message) {
@@ -283,6 +321,7 @@ export function startGame(script?: string): boolean {
     pointerDownHandlers.length = 0;
     held.clear();
     hudId = null;
+    scoreValue = 0;
     setEnded(false);
     padVisibleOverride = null;
 

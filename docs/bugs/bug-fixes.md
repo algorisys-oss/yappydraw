@@ -2419,3 +2419,27 @@ light colors (`background: white`, `#333` text, `#eee` borders).
 **Fix:** rethemed with CSS variables (`--bg-panel`, `--text-primary`,
 `--border-color`, `--accent-color`) with the old light values as fallbacks, so
 it follows light/dark/focus like every other dialog.
+
+## 2026-07-05 — Arcade: two balls / two paddles when playing (investigation)
+
+**Report (user screenshot):** a running Pong showed two paddles, two balls, and
+two overlapping "SCORE" texts.
+
+**Cause (not a bug in the new visual builder):** the *code* starter templates in
+`game/game-templates.ts` (Pong/Catch/Blank) create sprites with `game.spawn(...)`
+UNCONDITIONALLY. If the canvas already holds game sprites — e.g. the user was
+building visually (paddle + ball + a "SCORE" text as real sprites) — and then
+runs the spawn-based code template, the template spawns a SECOND paddle/ball/HUD
+on top → everything doubles.
+
+**The visual builder path does NOT double:** generated block scripts reference
+sprites by name (`game.find('Ball')`) and never spawn a paddle/ball, so a
+block-built game has exactly the sprites on the canvas. Proven by
+`tests/behaviors-builder.spec.ts` (after Play + Stop: exactly one Ball, one
+Paddle, HUD cleaned up).
+
+**Planned fix (follow-up, low-risk):** make the code templates idempotent —
+`const paddle = game.find('Paddle') || game.spawn('rectangle', …)` and tag the
+spawned sprite — so running a code template reuses existing sprites instead of
+duplicating them. Deferred per "check later"; the recommended authoring path
+(Game Builder) is already clean.

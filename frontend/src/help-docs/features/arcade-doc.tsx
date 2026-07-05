@@ -11,18 +11,45 @@ const ArcadeDoc: Component = () => {
             <header class="doc-header">
                 <h1>Arcade — build games on the canvas</h1>
                 <p class="doc-intro">
-                    A Flash-style game mode: draw your sprites, write a small JavaScript
-                    <strong> game script</strong> (like ActionScript on frame 1), press <strong>Play</strong> —
-                    the script drives the live canvas at 60&nbsp;fps. <strong>Stop</strong> (or Esc) restores the
-                    document exactly as it was. Games run in the editor and in the exported HTML player,
-                    with keyboard <em>and</em> an on-screen touch gamepad, so they're playable on tablets.
+                    A Flash-style game mode. Build games two ways: the <strong>visual Game Builder</strong>
+                    (no code — give your sprites WHEN→DO behaviors from a panel), or write a small
+                    <strong> game script</strong> in JavaScript. Press <strong>Play</strong> and it drives the
+                    live canvas at 60&nbsp;fps; <strong>Stop</strong> (or Esc) restores the document exactly.
+                    Games run in the editor and the exported HTML player, with keyboard <em>and</em> an
+                    on-screen touch gamepad, so they're playable on tablets.
                 </p>
             </header>
 
             <section class="doc-section">
-                <h2>Getting started</h2>
+                <h2>Game Builder — no code (start here)</h2>
+                <p>
+                    <strong>Menu → Game Builder</strong> (or right-click a sprite → <strong>Edit Behaviors</strong>)
+                    opens the Behaviors panel. Brand new? Tap <strong>Load example: Pong</strong> and press
+                    ▶ Play. To build your own:
+                </p>
                 <ol>
-                    <li><strong>Menu → Game Script…</strong> opens the editor. Pick a starter —
+                    <li>Draw shapes for your sprites. Select one and give it a <strong>Name</strong>
+                        (e.g. "Ball") in the panel — that's how rules refer to it.</li>
+                    <li>Add rules as <strong>WHEN → DO</strong>: pick a trigger
+                        (<em>when it starts, while key held, when it hits…, when tapped, when it leaves the
+                        screen</em>) and one or more actions (<em>move, glide, bounce, change score, spawn,
+                        destroy, go to state, play effect, win, game over…</em>).</li>
+                    <li>The <strong>Scene</strong> tab holds whole-game rules (set the score at start, win/lose).
+                        The <strong>Code</strong> tab shows the <code>game.*</code> code your blocks generate —
+                        a read-only peek that's a nice bridge to real coding.</li>
+                    <li>Press <strong>▶ Play</strong> in the panel. Everything saves with the document and
+                        exports to a playable HTML file.</li>
+                </ol>
+                <p class="tip-box">
+                    Blocks are the real thing — they compile to the same <code>game.*</code> script the code
+                    editor uses, so a builder game and a hand-written game play identically and both export.
+                </p>
+            </section>
+
+            <section class="doc-section">
+                <h2>Game Script — write code (advanced)</h2>
+                <ol>
+                    <li><strong>Menu → Game Script (advanced)…</strong> opens the code editor. Pick a starter —
                         <strong> Pong</strong>, <strong>Catch the Stars</strong>, or <strong>Blank</strong> —
                         or write your own.</li>
                     <li>Press <strong>▶ Play</strong>. The document is snapshotted; your script runs once

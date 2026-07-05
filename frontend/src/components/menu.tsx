@@ -5,7 +5,7 @@ import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
-    toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore
+    toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
 import {
@@ -15,6 +15,7 @@ import {
     Sparkles, Key, Ruler, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes, Gamepad2
 } from "lucide-solid";
 import { toggleTimelapse, setTimelapsePlayerOpen } from "../utils/timelapse-manager";
+import { effectiveGameScript } from "../game/behaviors-to-script";
 import { ColorPalettePicker, isPalettePinned } from "./p3-color-picker";
 import { sequenceAnimator } from "../utils/animation/sequence-animator";
 import { isGlobalPlaying, isGlobalPaused, animationEngine } from "../utils/animation/animation-engine";
@@ -174,7 +175,8 @@ const Menu: Component = () => {
                 graphicStyles: JSON.parse(JSON.stringify(store.graphicStyles)),
                 swatches: JSON.parse(JSON.stringify(store.swatches)),
                 artboards: JSON.parse(JSON.stringify(store.artboards)),
-                gameScript: store.gameScript || undefined
+                gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript),
+                sceneBehaviors: store.sceneBehaviors?.length ? JSON.parse(JSON.stringify(store.sceneBehaviors)) : undefined
             };
             const baseFilename = filename.replace(/\.(json|yappy)$/i, '');
 
@@ -399,7 +401,8 @@ const Menu: Component = () => {
                 graphicStyles: JSON.parse(JSON.stringify(store.graphicStyles)),
                 swatches: JSON.parse(JSON.stringify(store.swatches)),
                 artboards: JSON.parse(JSON.stringify(store.artboards)),
-                gameScript: store.gameScript || undefined
+                gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript),
+                sceneBehaviors: store.sceneBehaviors?.length ? JSON.parse(JSON.stringify(store.sceneBehaviors)) : undefined
             };
 
             await exportToHtml(slideDoc, drawingId());
@@ -788,19 +791,26 @@ const Menu: Component = () => {
                                         <span class="label">AI Design…</span>
                                     </button>
                                     <div class="menu-separator"></div>
-                                    <button class="menu-item" onClick={() => { setIsGameScriptOpen(true); setIsMenuOpen(false); }}>
+                                    <button class="menu-item" onClick={() => { toggleBehaviorsPanel(true); setIsMenuOpen(false); }}>
                                         <Gamepad2 size={16} />
-                                        <span class="label">Game Script…</span>
+                                        <span class="label">Game Builder</span>
                                     </button>
-                                    <Show when={store.gameScript?.trim()}>
+                                    <Show when={store.sceneBehaviors?.length || store.elements.some(e => e.behaviors?.length) || store.gameScript?.trim()}>
                                         <button class="menu-item" onClick={() => {
                                             setIsMenuOpen(false);
-                                            import('../game/game-runtime').then(m => m.startGame());
+                                            Promise.all([import('../game/behaviors-to-script'), import('../game/game-runtime')]).then(([g, r]) => {
+                                                const script = g.generateGameScript(store.elements, store.sceneBehaviors ?? []) || store.gameScript;
+                                                if (script) r.startGame(script);
+                                            });
                                         }}>
                                             <CirclePlay size={16} />
                                             <span class="label">Play Game</span>
                                         </button>
                                     </Show>
+                                    <button class="menu-item" onClick={() => { setIsGameScriptOpen(true); setIsMenuOpen(false); }}>
+                                        <Gamepad2 size={16} />
+                                        <span class="label">Game Script (advanced)…</span>
+                                    </button>
                                     <button class="menu-item" onClick={() => {
                                         setIsMenuOpen(false);
                                         const imgPrompt = prompt('Describe the image to generate:');

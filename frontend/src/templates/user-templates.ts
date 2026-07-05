@@ -70,6 +70,7 @@ export function saveCurrentAsTemplate(name: string, description = ''): UserTempl
         patterns: deep(store.patterns ?? []),
         artboards: deep(store.artboards ?? []),
         gameScript: store.gameScript || undefined,
+        sceneBehaviors: store.sceneBehaviors?.length ? deep(store.sceneBehaviors) : undefined,
     };
 
     // Small thumbnail from the active page (paged docs only)
