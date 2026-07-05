@@ -95,7 +95,7 @@ frontend/src/components/architecture-tool-group.tsx | typescript | 235 | Compone
 frontend/src/components/artboard-overlay.css | - | 97 |
 frontend/src/components/artboard-overlay.tsx | typescript | 150 | HandleKey:16 ArtboardOverlay:19 activeId:20 scale:23 w2sx:24 w2sy:25 startDrag:29 onMove:39 onUp:57 onKey:63 onWinDown:67 rect:83 r:94 isActive:95 hx:131 hy:132
 frontend/src/components/behaviors-panel.css | - | 107 |
-frontend/src/components/behaviors-panel.tsx | typescript | 296 | Component:11 Behavior:18 defaultTrigger:60 defaultAction:67 BehaviorsPanel:87 spriteBehaviors:105 sceneBehaviors:106 writeSprite:108 writeScene:109 isScene:110 list:111 write:112 ensureName:114 addBehavior:123 updateBehavior:128 removeBehavior:129 setTrigger:130 patchTrigger:131 addAction:132 setAction:133 patchAction:134 removeAction:135 play:137 availableActions:143 t:147 a:172 set:173 RuleList:208
+frontend/src/components/behaviors-panel.tsx | typescript | 303 | Component:11 Behavior:18 defaultTrigger:60 defaultAction:67 BehaviorsPanel:88 spriteBehaviors:106 sceneBehaviors:107 writeSprite:109 writeScene:110 isScene:111 list:112 write:113 ensureName:115 addBehavior:124 updateBehavior:129 removeBehavior:130 setTrigger:131 patchTrigger:132 addAction:133 setAction:134 patchAction:135 removeAction:136 play:138 availableActions:144 t:148 a:173 set:174 RuleList:212
 frontend/src/components/blob-brush-overlay.css | - | 24 |
 frontend/src/components/blob-brush-overlay.tsx | typescript | 73 | BlobBrushOverlay:11 active:17 toWorld:18 onDown:20 onMove:26 onUp:31 onKey:43 scale:53 strokeScreen:54 cur:55
 frontend/src/components/bpmn-tool-group.tsx | typescript | 249 | Component:1 BpmnToolGroup:137 handler:144 getActiveTool:154 handleToolClick:163 as:171 as:177 handleRightClick:185 toggleMenu:191 activeTool:198 isActive:199 getDropdownPosition:201
@@ -320,11 +320,11 @@ frontend/src/dsl/ysl/lexer.ts | typescript | 386 | SourceLocation:9 TokenType:94
 frontend/src/dsl/ysl/parser.ts | typescript | 786 | Token:9 SourceLocation:10 Parser:24{constructor:28 parse:32 peek:41 peekType:45 advance:49 expect:55 match:66 loc:74 isAtEnd:78 skipNewlines:82 expectNewline:88 parseFrontmatter:100 parseBody:139 parseStatement:158 parseLetDecl:192 parseConstDecl:202 parsePoolDecl:214 parseLaneDecl:225 parseForLoop:239 parseIfStatement:252 parseFnDecl:284 parseTemplateDecl:306 parseUseTemplate:326 parseGroupBlock:345 parseAnimateBlock:359 parseEventHandler:374 parseNodeOrEdgeOrCall:389 parseEdgeDecl:424 parseNodeDecl:440 parseFnCallStmt:477 parseApiCall:493 parseInlineStyle:513 parseExpression:531 parseOr:535 parseAnd:546 parseEquality:557 parseComparison:568 parseAdditive:579 parseMultiplicative:590 parseUnary:601 parseRange:617 parseAtom:628 parseStringExpr:701 parseArrayLiteral:741 makeIdentOrInterpolated:758}
 frontend/src/examples/examples-page.css | - | 536 |
 frontend/src/examples/examples-page.tsx | typescript | 337 | Component:6 ExampleTemplate:10 getTemplateFromHash:95 ExamplesPage:101 handleHashChange:109 loadPreview:127 navigateToTemplate:156 openInEditor:163 filteredTemplates:168 currentTemplate:178 handleBackToApp:180 as:307
-frontend/src/game/behavior-examples.ts | typescript | 51 | Behavior:8 buildPongExample:25
-frontend/src/game/behavior-types.ts | typescript | 79 | Speed:12 Dir8:13 Dir4:16 Edge:17 SpawnAt:18 Trigger:21 Action:32 Behavior:51
-frontend/src/game/behaviors-to-script.ts | typescript | 242 | SpriteWithBehaviors:18 taggedSprites:21 emitAction:35 actionsBlock:90 hitTargets:96 effectiveGameScript:107 generateGameScript:115
+frontend/src/game/behavior-examples.ts | typescript | 78 | Behavior:8 buildPongExample:25 buildCatchExample:54
+frontend/src/game/behavior-types.ts | typescript | 80 | Speed:12 Dir8:13 Dir4:16 Edge:17 SpawnAt:18 Trigger:21 Action:32 Behavior:52
+frontend/src/game/behaviors-to-script.ts | typescript | 249 | SpriteWithBehaviors:18 taggedSprites:21 emitAction:35 actionsBlock:97 hitTargets:103 effectiveGameScript:114 generateGameScript:122
 frontend/src/game/game-runtime.ts | typescript | 408 | GameButton:25 Sprite:63{constructor:65 el:66 alive:67 x:68 y:69 width:70 height:71 angle:72 text:73 cx:75 cy:76 set:78 moveTo:79 moveBy:80 centerAt:81 rotateBy:82 color:83 setText:84 hide:85 show:86 destroy:87} GameApi:99{onTick:103 onKey:105 key:107 pointer:109 onPointerDown:110 find:112 findAll:113 spawn:115 spawnText:117 hit:119 hud:121 score:123 getScore:125 goToState:127 playAnim:129 goToPage:131 end:133 pad:135 random:136 clamp:137} Snapshot:142 pageRect:193 buildApi:199 startGame:304
-frontend/src/game/game-templates.ts | typescript | 97 | GameTemplate:3
+frontend/src/game/game-templates.ts | typescript | 98 | GameTemplate:3
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1113 | AnimationDoc:8 to:715
 frontend/src/help-docs/features/arcade-doc.tsx | typescript | 124 | ArcadeDoc:8
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 110 | ArtboardsDoc:9
@@ -619,7 +619,7 @@ tests/arcade.spec.ts | typescript | 197 | Window:6
 tests/artboard-delete.spec.ts | typescript | 55 | G:23
 tests/artboard-overlay.spec.ts | typescript | 52 |
 tests/artboards.spec.ts | typescript | 28 |
-tests/behaviors-builder.spec.ts | typescript | 143 | Window:6 buildPong:19
+tests/behaviors-builder.spec.ts | typescript | 181 | Window:6 buildPong:19
 tests/behaviors-panel.spec.ts | typescript | 54 | Window:7
 tests/blend.spec.ts | typescript | 41 | S:10 hex:37
 tests/blob-brush.spec.ts | typescript | 24 | paths:3

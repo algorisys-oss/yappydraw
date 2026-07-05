@@ -56,6 +56,13 @@ function emitAction(a: Action, me: string, other: string, dt: string, elements: 
             return `${me}.hide();`;
         case 'setText':
             return `${me}.setText(${q(a.text)});`;
+        case 'moveTo': {
+            const pos = a.at === 'randomTop' ? `{ x: X + Math.random() * (W - ${me}.width), y: Y }`
+                : a.at === 'randomEdge' ? `{ x: X + Math.random() * (W - ${me}.width), y: Y + Math.random() * (H - ${me}.height) }`
+                : a.at === 'center' ? `{ x: X + (W - ${me}.width) / 2, y: Y + (H - ${me}.height) / 2 }`
+                : `{ x: ${me}.x, y: ${me}.y }`;
+            return `{ const _p = ${pos}; ${me}.moveTo(_p.x, _p.y); }`;
+        }
         case 'spawn': {
             const tmpl = elements.find(e => e.tag === a.sprite);
             const type = q(tmpl?.type || 'circle');

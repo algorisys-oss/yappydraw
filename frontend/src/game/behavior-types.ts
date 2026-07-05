@@ -39,6 +39,7 @@ export type Action =
     | { kind: 'show' }
     | { kind: 'hide' }
     | { kind: 'setText'; text: string }
+    | { kind: 'moveTo'; at: SpawnAt }
     | { kind: 'spawn'; sprite: string; at: SpawnAt }
     | { kind: 'destroy'; target: 'this' | string }
     | { kind: 'score'; delta: number }

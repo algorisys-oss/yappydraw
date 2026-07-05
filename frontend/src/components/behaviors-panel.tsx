@@ -13,7 +13,7 @@ import { Gamepad2, X, Play, Plus, Trash2 } from 'lucide-solid';
 import { store, updateElement, setSceneBehaviors, toggleBehaviorsPanel } from '../store/app-store';
 import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
-import { buildPongExample } from '../game/behavior-examples';
+import { buildPongExample, buildCatchExample } from '../game/behavior-examples';
 import { startGame } from '../game/game-runtime';
 import { newBehaviorId, ANIM_PRESETS, type Behavior, type Trigger, type Action } from '../game/behavior-types';
 import type { DrawingElement } from '../types';
@@ -50,7 +50,7 @@ const ACTIONS: { v: Action['kind']; label: string }[] = [
     { v: 'bounce', label: 'bounce' }, { v: 'rotate', label: 'rotate' },
     { v: 'color', label: 'change color' }, { v: 'scale', label: 'grow / shrink' },
     { v: 'show', label: 'show' }, { v: 'hide', label: 'hide' },
-    { v: 'setText', label: 'set text' }, { v: 'spawn', label: 'spawn a copy' },
+    { v: 'setText', label: 'set text' }, { v: 'moveTo', label: 'jump to' }, { v: 'spawn', label: 'spawn a copy' },
     { v: 'destroy', label: 'destroy' }, { v: 'score', label: 'change score' },
     { v: 'goToState', label: 'go to state' }, { v: 'playAnim', label: 'play effect' },
     { v: 'goToPage', label: 'go to page' }, { v: 'win', label: 'win!' }, { v: 'gameOver', label: 'game over' },
@@ -72,6 +72,7 @@ const defaultAction = (kind: Action['kind']): Action => {
         case 'color': return { kind, color: '#f59e0b' };
         case 'scale': return { kind, factor: 1.1 };
         case 'setText': return { kind, text: 'Hi' };
+        case 'moveTo': return { kind, at: 'randomTop' };
         case 'spawn': return { kind, sprite: '', at: 'randomTop' };
         case 'destroy': return { kind, target: 'this' };
         case 'score': return { kind, delta: 1 };
@@ -185,6 +186,9 @@ const BehaviorsPanel: Component = () => {
                 <Show when={a().kind === 'color'}><input class="bp-color" type="color" value={a().color} onInput={e => set({ color: e.currentTarget.value })} /></Show>
                 <Show when={a().kind === 'scale'}><input class="bp-num" type="number" step="0.1" value={a().factor} onInput={e => set({ factor: Number(e.currentTarget.value) })} />×</Show>
                 <Show when={a().kind === 'setText'}><input class="bp-text" type="text" value={a().text} onInput={e => set({ text: e.currentTarget.value })} /></Show>
+                <Show when={a().kind === 'moveTo'}>
+                    <select class="bp-sel" value={a().at} onChange={e => set({ at: e.currentTarget.value })}><For each={SPAWN_AT}>{s => <option value={s.v}>{s.label}</option>}</For></select>
+                </Show>
                 <Show when={a().kind === 'spawn'}>
                     <select class="bp-sel" value={a().sprite} onChange={e => set({ sprite: e.currentTarget.value })}><option value="">(pick sprite)</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For></select>
                     <select class="bp-sel" value={a().at} onChange={e => set({ at: e.currentTarget.value })}><For each={SPAWN_AT}>{s => <option value={s.v}>{s.label}</option>}</For></select>
@@ -264,6 +268,9 @@ const BehaviorsPanel: Component = () => {
                                         <div class="bp-empty">New to this? Start from an example, then tweak the blocks.</div>
                                         <button class="bp-add" onClick={() => { buildPongExample(); showToast('Pong loaded — press Play!', 'success'); }}>
                                             <Play size={14} /> Load example: Pong
+                                        </button>
+                                        <button class="bp-add" onClick={() => { buildCatchExample(); showToast('Catch loaded — press Play!', 'success'); }}>
+                                            <Play size={14} /> Load example: Catch the Star
                                         </button>
                                     </div>
                                 }>

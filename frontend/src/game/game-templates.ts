@@ -6,10 +6,11 @@ const PONG = `// PONG — move the paddle with ◀ ▶ keys, or just drag anywhe
 const W = game.width, H = game.height, X = game.x, Y = game.y;
 let score = 0;
 
-const paddle = game.spawn('rectangle', X + W/2 - 90, Y + H - 60, 180, 24,
-    { backgroundColor: '#111827', borderRadius: 12 });
-const ball = game.spawn('circle', X + W/2 - 16, Y + H/2, 32, 32,
-    { backgroundColor: '#dc2626' });
+// find-or-spawn: reuse a sprite you already drew (named Paddle/Ball), else make one.
+const paddle = game.find('Paddle') || game.spawn('rectangle', X + W/2 - 90, Y + H - 60, 180, 24,
+    { backgroundColor: '#111827', borderRadius: 12, tag: 'Paddle' });
+const ball = game.find('Ball') || game.spawn('circle', X + W/2 - 16, Y + H/2, 32, 32,
+    { backgroundColor: '#dc2626', tag: 'Ball' });
 
 let vx = 320, vy = -420;
 game.hud('SCORE 0');
@@ -40,8 +41,8 @@ const CATCH = `// CATCH — slide the basket, catch the falling stars. 3 misses 
 const W = game.width, H = game.height, X = game.x, Y = game.y;
 let score = 0, missed = 0;
 
-const basket = game.spawn('rectangle', X + W/2 - 70, Y + H - 70, 140, 36,
-    { backgroundColor: '#92400e', borderRadius: 10 });
+const basket = game.find('Basket') || game.spawn('rectangle', X + W/2 - 70, Y + H - 70, 140, 36,
+    { backgroundColor: '#92400e', borderRadius: 10, tag: 'Basket' });
 const stars = [];
 game.hud('CATCH 0');
 

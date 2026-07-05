@@ -49,3 +49,30 @@ export function buildPongExample(): void {
     setSceneBehaviors([b({ kind: 'start' }, [{ kind: 'score', delta: 0 }])]);
     bumpDirtyRevision();
 }
+
+/** Build a "Catch the star" game: a basket you steer, a star that respawns up top. */
+export function buildCatchExample(): void {
+    const page = store.slides[store.activeSlideIndex] || store.slides[0];
+    const X = page ? page.spatialPosition.x : 0;
+    const Y = page ? page.spatialPosition.y : 0;
+    const W = page ? page.dimensions.width : 800;
+    const H = page ? page.dimensions.height : 600;
+
+    const basket = mk('rectangle', X + W / 2 - 70, Y + H - 70, 140, 34, 'Basket', '#92400e', [
+        b({ kind: 'keyHold', button: 'left' }, [{ kind: 'moveDir', dir: 'left', speed: 'fast' }]),
+        b({ kind: 'keyHold', button: 'right' }, [{ kind: 'moveDir', dir: 'right', speed: 'fast' }]),
+    ]);
+    const star = mk('star', X + W / 2 - 22, Y + 20, 44, 44, 'Star', '#f59e0b', [
+        b({ kind: 'start' }, [{ kind: 'glide', dir: 'down', speed: 'medium' }]),
+        // caught → +1 and jump back to a random spot up top (keeps falling)
+        b({ kind: 'hit', target: 'Basket' }, [{ kind: 'score', delta: 1 }, { kind: 'moveTo', at: 'randomTop' }]),
+        // missed → game over
+        b({ kind: 'leaveScreen' }, [{ kind: 'gameOver', message: 'MISSED!' }]),
+    ]);
+
+    pushToHistory();
+    setStore('elements', prev => [...prev, basket, star]);
+    setStore('selection', [star.id]);
+    setSceneBehaviors([b({ kind: 'start' }, [{ kind: 'score', delta: 0 }])]);
+    bumpDirtyRevision();
+}
