@@ -31,9 +31,15 @@ const ArcadeDoc: Component = () => {
                     <li>Draw shapes for your sprites. Select one and give it a <strong>Name</strong>
                         (e.g. "Ball") in the panel — that's how rules refer to it.</li>
                     <li>Add rules as <strong>WHEN → DO</strong>: pick a trigger
-                        (<em>when it starts, while key held, when it hits…, when tapped, when it leaves the
-                        screen</em>) and one or more actions (<em>move, glide, bounce, change score, spawn,
-                        destroy, go to state, play effect, win, game over…</em>).</li>
+                        (<em>when it starts, every moment, key pressed/held, when tapped, when it hits…, when it
+                        leaves the screen, when a variable reaches…, every few seconds</em>) and one or more
+                        actions (<em>move, glide, bounce, change score, set/change/show variable, jump to,
+                        spawn, destroy, go to state, play effect, go to page, win, game over…</em>).</li>
+                    <li><strong>Variables</strong> track things like lives or health: a Scene rule
+                        <em>on start → set variable "lives" to 3</em>, a sprite rule
+                        <em>when it hits Spike → change variable "lives" by −1</em>, and a Scene rule
+                        <em>when "lives" is at most 0 → game over</em>. Use <em>show variable</em> to display
+                        it on screen.</li>
                     <li>The <strong>Scene</strong> tab holds whole-game rules (set the score at start, win/lose).
                         The <strong>Code</strong> tab shows the <code>game.*</code> code your blocks generate —
                         a read-only peek that's a nice bridge to real coding.</li>

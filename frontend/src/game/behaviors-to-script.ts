@@ -78,6 +78,12 @@ function emitAction(a: Action, me: string, other: string, dt: string, elements: 
             return a.target === 'this' ? `${me}.destroy();` : `{ const _t = S(${q(a.target)}); if (_t) _t.destroy(); }`;
         case 'score':
             return `game.score(${num(a.delta)});`;
+        case 'setVar':
+            return `_setVar(${q(a.name)}, ${num(a.value)});`;
+        case 'changeVar':
+            return `_setVar(${q(a.name)}, (_vars[${q(a.name)}] || 0) + ${num(a.delta)});`;
+        case 'showVar':
+            return `_showVar(${q(a.name)});`;
         case 'goToState':
             return `game.goToState(${q(a.state)});`;
         case 'playAnim':
@@ -97,6 +103,21 @@ function emitAction(a: Action, me: string, other: string, dt: string, elements: 
 function actionsBlock(actions: Action[], me: string, other: string, dt: string, elements: DrawingElement[], indent: string): string {
     const stmts = actions.map(a => emitAction(a, me, other, dt, elements)).filter(Boolean);
     return stmts.map(s => indent + s).join('\n');
+}
+
+/** Tick-body for a "when variable reaches" trigger (enter-detected via _hit). */
+function emitVarReaches(t: Extract<Trigger, { kind: 'varReaches' }>, b: Behavior, me: string, keyBase: string, elements: DrawingElement[]): string {
+    const cmp = t.compare === 'atMost' ? '<=' : t.compare === 'equals' ? '===' : '>=';
+    const key = q(keyBase);
+    return `  { const _me = ${me}; const _k = ${key}; const _cv = (_vars[${q(t.name)}] || 0);\n` +
+        `    if (_cv ${cmp} ${num(t.value)}) { if (!_hit.has(_k)) { _hit.add(_k);\n${actionsBlock(b.actions, '_me', 'null', 'dt', elements, '      ')}\n    } } else { _hit.delete(_k); } }`;
+}
+
+/** Tick-body for a repeating "every N seconds" timer trigger. */
+function emitTimer(t: Extract<Trigger, { kind: 'timer' }>, b: Behavior, me: string, elements: DrawingElement[]): string {
+    const id = q(b.id);
+    const secs = num(Math.max(0.05, t.seconds));
+    return `  { _tmr[${id}] = (_tmr[${id}] || 0) + dt; if (_tmr[${id}] >= ${secs}) { _tmr[${id}] = 0; const _me = ${me};\n${actionsBlock(b.actions, '_me', 'null', 'dt', elements, '    ')}\n  } }`;
 }
 
 /** Does this behavior list reference a sprite target for `hit`? Collect targets. */
@@ -149,6 +170,15 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
     L.push('  }');
     L.push('  _setV(sp, vx, vy);');
     L.push('}');
+    L.push('const _vars = {};                       // named numbers (lives, health, …)');
+    L.push('const _vh = {};                         // on-screen labels for shown variables');
+    L.push('function _showVar(name) {');
+    L.push('  const label = name + ": " + (_vars[name] || 0);');
+    L.push('  if (_vh[name] && _vh[name].alive) { _vh[name].setText(label); }');
+    L.push('  else { const i = Object.keys(_vh).length; _vh[name] = game.spawnText(label, X + 20, Y + 20 + i * 42, 28, { textColor: "#111827", textAlign: "left" }); }');
+    L.push('}');
+    L.push('function _setVar(name, v) { _vars[name] = v; if (_vh[name]) _showVar(name); }');
+    L.push('const _tmr = {};                        // per-timer accumulators');
     L.push('');
 
     // ── Setup: scene start, then per-sprite start ──
@@ -235,12 +265,20 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
                     L.push(`  { const _me = ${me}; const _other = S(${q(info.tag as string)}); const _k = ${key};`);
                     L.push(`    if (_me && _other && game.hit(_me, _other)) { if (!_hit.has(_k)) { _hit.add(_k);\n${actionsBlock(b.actions, '_me', '_other', 'dt', elements, '      ')}\n    } } else { _hit.delete(_k); } }`);
                 }
+            } else if (t.kind === 'varReaches') {
+                L.push(emitVarReaches(t, b, me, `${s.tag}|${b.id}`, elements));
+            } else if (t.kind === 'timer') {
+                L.push(emitTimer(t, b, me, elements));
             }
         }
     }
     for (const b of sceneBehaviors) {
         if (b.trigger.kind === 'tick') {
             L.push(`  {\n${actionsBlock(b.actions, 'null', 'null', 'dt', elements, '    ')}\n  }`);
+        } else if (b.trigger.kind === 'varReaches') {
+            L.push(emitVarReaches(b.trigger, b, 'null', `scene|${b.id}`, elements));
+        } else if (b.trigger.kind === 'timer') {
+            L.push(emitTimer(b.trigger, b, 'null', elements));
         }
     }
     L.push('});');

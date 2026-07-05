@@ -191,11 +191,32 @@ Shipped: game runtime (snapshot+rAF+game.* API), clean play stage, touch
 gamepad, script editor + Pong/Catch/Blank templates, persistence (doc +
 templates), HTML-export play, Replay/Exit. e2e green.
 
+Status update (2026-07-05):
+- [x] **Visual game builder SHIPPED as v0.6.0** — WHEN→DO behaviors panel
+  (Sprite/Scene/Code tabs), compiles to the same game.* runtime; Pong/Catch
+  block examples; idempotent code templates.
+- [x] **Variables & conditions** (feat/game-engine, not shipped) — set/change/
+  show variable actions + "when variable reaches" and "every N seconds"
+  triggers (lives/health/timers/win-lose).
+
+Engine roadmap (Flash/Animate now → Unreal-Blueprint no-code later):
+- **Phase A — Flash/Animate parity:** variables/conditions [done], **sound**
+  (SFX + music actions; the audio subsystem gap), **physics** (gravity + solid
+  collision so platformers feel real), sprite groups, more examples (platformer/
+  shooter/maze), builder polish (reorder/duplicate rules).
+- **Phase B — beyond Flash:** IF/branches inside a rule, a variables panel,
+  Scratch-style broadcast/receive messages, level/scene flow.
+- **Phase C — Unreal-tier no-code:** a visual node/wire graph as an alternate
+  view over the same behavior+logic model (event → branch/loop → action nodes),
+  compiling to the runtime; behaviors panel stays as the simple mode.
+
 Requested, not yet built:
-- **Kid-friendly visual game editor** — a no/low-code builder (blocks or
-  form-driven behaviours: "when A pressed → jump", "when hit → game over")
-  that emits the same game.* script the runtime already runs. The runtime and
-  API are the stable target; this is a UI layer on top. Big feature — own sprint.
+- **Distribute / publish games** (user request 2026-07-05) — beyond the current
+  single-file HTML export: a real distribution path. Options to scope: a
+  shareable link / hosted game page, a "publish to a games gallery" flow,
+  embeddable iframe snippet, and/or a downloadable bundle (itch.io-style zip).
+  The runtime already produces a self-contained playable file; this is the
+  packaging + hosting/sharing layer on top. Own sprint; decide hosting model
+  first.
 - Multiple games per document / a project shelf UI (today = one game per doc;
   My Templates is the interim library).
-- Sound (game SFX/music) — none yet; ties into the broader audio gap.

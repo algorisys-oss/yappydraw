@@ -29,7 +29,12 @@ const TRIGGERS: { v: Trigger['kind']; label: string }[] = [
     { v: 'tap', label: 'When tapped' },
     { v: 'hit', label: 'When it hits…' },
     { v: 'leaveScreen', label: 'When it leaves the screen' },
+    { v: 'varReaches', label: 'When a variable reaches…' },
+    { v: 'timer', label: 'Every few seconds' },
 ];
+const COMPARE = [
+    { v: 'atLeast', label: 'is at least' }, { v: 'atMost', label: 'is at most' }, { v: 'equals', label: 'equals' },
+] as const;
 const BUTTONS = [
     { v: 'left', label: '◀ Left' }, { v: 'right', label: '▶ Right' },
     { v: 'up', label: '▲ Up' }, { v: 'down', label: '▼ Down' },
@@ -52,15 +57,18 @@ const ACTIONS: { v: Action['kind']; label: string }[] = [
     { v: 'show', label: 'show' }, { v: 'hide', label: 'hide' },
     { v: 'setText', label: 'set text' }, { v: 'moveTo', label: 'jump to' }, { v: 'spawn', label: 'spawn a copy' },
     { v: 'destroy', label: 'destroy' }, { v: 'score', label: 'change score' },
+    { v: 'setVar', label: 'set variable' }, { v: 'changeVar', label: 'change variable' }, { v: 'showVar', label: 'show variable' },
     { v: 'goToState', label: 'go to state' }, { v: 'playAnim', label: 'play effect' },
     { v: 'goToPage', label: 'go to page' }, { v: 'win', label: 'win!' }, { v: 'gameOver', label: 'game over' },
 ];
-const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'spawn', 'goToState', 'goToPage', 'win', 'gameOver']);
+const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'setVar', 'changeVar', 'showVar', 'spawn', 'goToState', 'goToPage', 'win', 'gameOver']);
 
 const defaultTrigger = (kind: Trigger['kind']): Trigger => {
     switch (kind) {
         case 'keyPress': case 'keyHold': return { kind, button: 'left' } as Trigger;
         case 'hit': return { kind: 'hit', target: 'edge', edge: 'any' };
+        case 'varReaches': return { kind: 'varReaches', name: 'score', value: 10, compare: 'atLeast' };
+        case 'timer': return { kind: 'timer', seconds: 1 };
         default: return { kind } as Trigger;
     }
 };
@@ -76,6 +84,9 @@ const defaultAction = (kind: Action['kind']): Action => {
         case 'spawn': return { kind, sprite: '', at: 'randomTop' };
         case 'destroy': return { kind, target: 'this' };
         case 'score': return { kind, delta: 1 };
+        case 'setVar': return { kind, name: 'lives', value: 3 };
+        case 'changeVar': return { kind, name: 'lives', delta: -1 };
+        case 'showVar': return { kind, name: 'lives' };
         case 'goToState': return { kind, state: '' };
         case 'playAnim': return { kind, preset: 'bounce' };
         case 'goToPage': return { kind, index: 0 };
@@ -165,6 +176,16 @@ const BehaviorsPanel: Component = () => {
                         </select>
                     </Show>
                 </Show>
+                <Show when={t().kind === 'varReaches'}>
+                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={(t() as any).name} onInput={e => patchTrigger(p.i, { name: e.currentTarget.value })} />
+                    <select class="bp-sel" value={(t() as any).compare} onChange={e => patchTrigger(p.i, { compare: e.currentTarget.value })}>
+                        <For each={COMPARE}>{c => <option value={c.v}>{c.label}</option>}</For>
+                    </select>
+                    <input class="bp-num" type="number" value={(t() as any).value} onInput={e => patchTrigger(p.i, { value: Number(e.currentTarget.value) })} />
+                </Show>
+                <Show when={t().kind === 'timer'}>
+                    <input class="bp-num" type="number" step="0.5" value={(t() as any).seconds} onInput={e => patchTrigger(p.i, { seconds: Number(e.currentTarget.value) })} /><span class="bp-unit">s</span>
+                </Show>
             </>
         );
     };
@@ -197,6 +218,17 @@ const BehaviorsPanel: Component = () => {
                     <select class="bp-sel" value={a().target} onChange={e => set({ target: e.currentTarget.value })}><option value="this">this</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For></select>
                 </Show>
                 <Show when={a().kind === 'score'}><input class="bp-num" type="number" value={a().delta} onInput={e => set({ delta: Number(e.currentTarget.value) })} /></Show>
+                <Show when={a().kind === 'setVar'}>
+                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={a().name} onInput={e => set({ name: e.currentTarget.value })} /><span class="bp-unit">=</span>
+                    <input class="bp-num" type="number" value={a().value} onInput={e => set({ value: Number(e.currentTarget.value) })} />
+                </Show>
+                <Show when={a().kind === 'changeVar'}>
+                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={a().name} onInput={e => set({ name: e.currentTarget.value })} /><span class="bp-unit">by</span>
+                    <input class="bp-num" type="number" value={a().delta} onInput={e => set({ delta: Number(e.currentTarget.value) })} />
+                </Show>
+                <Show when={a().kind === 'showVar'}>
+                    <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={a().name} onInput={e => set({ name: e.currentTarget.value })} />
+                </Show>
                 <Show when={a().kind === 'goToState'}>
                     <select class="bp-sel" value={a().state} onChange={e => set({ state: e.currentTarget.value })}><option value="">(pick state)</option><For each={stateNames()}>{n => <option value={n}>{n}</option>}</For></select>
                 </Show>

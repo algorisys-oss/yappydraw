@@ -16,6 +16,7 @@ export type Dir8 =
 export type Dir4 = 'up' | 'down' | 'left' | 'right';
 export type Edge = 'any' | 'left' | 'right' | 'top' | 'bottom';
 export type SpawnAt = 'here' | 'randomTop' | 'randomEdge' | 'center';
+export type Compare = 'atLeast' | 'atMost' | 'equals';
 
 /** WHEN — what starts the rule. */
 export type Trigger =
@@ -26,7 +27,11 @@ export type Trigger =
     | { kind: 'tap' }
     /** target = a sprite tag, or 'edge' with a side. */
     | { kind: 'hit'; target: string; edge?: Edge }
-    | { kind: 'leaveScreen' };
+    | { kind: 'leaveScreen' }
+    /** A variable crosses a threshold (lives, health, score). */
+    | { kind: 'varReaches'; name: string; value: number; compare: Compare }
+    /** Repeats every `seconds` while the game runs. */
+    | { kind: 'timer'; seconds: number };
 
 /** DO — what happens. */
 export type Action =
@@ -43,6 +48,9 @@ export type Action =
     | { kind: 'spawn'; sprite: string; at: SpawnAt }
     | { kind: 'destroy'; target: 'this' | string }
     | { kind: 'score'; delta: number }
+    | { kind: 'setVar'; name: string; value: number }
+    | { kind: 'changeVar'; name: string; delta: number }
+    | { kind: 'showVar'; name: string }
     | { kind: 'goToState'; state: string }
     | { kind: 'playAnim'; preset: string }
     | { kind: 'goToPage'; index: number }
