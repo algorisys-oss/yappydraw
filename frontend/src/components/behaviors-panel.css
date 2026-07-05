@@ -66,6 +66,8 @@
     color: #6366f1; background: rgba(99,102,241,0.12); padding: 2px 6px; border-radius: 5px;
 }
 .bp-do-kw { color: #16a34a; background: rgba(22,163,74,0.12); }
+.bp-if-kw { color: #b45309; background: rgba(180,83,9,0.12); }
+.bp-if { padding-left: 10px; }
 
 .bp-sel, .bp-num, .bp-text {
     padding: 6px 8px; min-height: 32px;

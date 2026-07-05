@@ -32,6 +32,7 @@ const TRIGGERS: { v: Trigger['kind']; label: string }[] = [
     { v: 'leaveScreen', label: 'When it leaves the screen' },
     { v: 'varReaches', label: 'When a variable reaches…' },
     { v: 'timer', label: 'Every few seconds' },
+    { v: 'receive', label: 'When I receive message…' },
 ];
 const COMPARE = [
     { v: 'atLeast', label: 'is at least' }, { v: 'atMost', label: 'is at most' }, { v: 'equals', label: 'equals' },
@@ -63,9 +64,10 @@ const ACTIONS: { v: Action['kind']; label: string }[] = [
     { v: 'setVar', label: 'set variable' }, { v: 'changeVar', label: 'change variable' }, { v: 'showVar', label: 'show variable' },
     { v: 'goToState', label: 'go to state' }, { v: 'playAnim', label: 'play effect' },
     { v: 'playSound', label: 'play sound' }, { v: 'music', label: 'background music' },
+    { v: 'broadcast', label: 'broadcast message' },
     { v: 'goToPage', label: 'go to page' }, { v: 'win', label: 'win!' }, { v: 'gameOver', label: 'game over' },
 ];
-const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'setVar', 'changeVar', 'showVar', 'spawn', 'goToState', 'goToPage', 'playSound', 'music', 'win', 'gameOver']);
+const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'setVar', 'changeVar', 'showVar', 'spawn', 'goToState', 'goToPage', 'playSound', 'music', 'broadcast', 'win', 'gameOver']);
 
 const defaultTrigger = (kind: Trigger['kind']): Trigger => {
     switch (kind) {
@@ -74,6 +76,7 @@ const defaultTrigger = (kind: Trigger['kind']): Trigger => {
         case 'touching': return { kind: 'touching', target: '' };
         case 'varReaches': return { kind: 'varReaches', name: 'score', value: 10, compare: 'atLeast' };
         case 'timer': return { kind: 'timer', seconds: 1 };
+        case 'receive': return { kind: 'receive', message: 'go' };
         default: return { kind } as Trigger;
     }
 };
@@ -98,6 +101,7 @@ const defaultAction = (kind: Action['kind']): Action => {
         case 'playAnim': return { kind, preset: 'bounce' };
         case 'playSound': return { kind, sound: 'coin' };
         case 'music': return { kind, on: true };
+        case 'broadcast': return { kind, message: 'go' };
         case 'goToPage': return { kind, index: 0 };
         case 'win': return { kind, message: 'YOU WIN!' };
         case 'gameOver': return { kind, message: 'GAME OVER' };
@@ -172,6 +176,8 @@ const BehaviorsPanel: Component = () => {
     const setTrigger = (i: number, kind: Trigger['kind']) => updateBehavior(i, { trigger: defaultTrigger(kind) });
     const patchTrigger = (i: number, patch: any) => updateBehavior(i, { trigger: { ...list()[i].trigger, ...patch } as Trigger });
     const addAction = (i: number) => updateBehavior(i, { actions: [...list()[i].actions, defaultAction(isScene() ? 'score' : 'moveDir')] });
+    const toggleCondition = (i: number) => updateBehavior(i, { condition: list()[i].condition ? undefined : { name: 'lives', compare: 'atLeast', value: 1 } });
+    const patchCondition = (i: number, patch: any) => updateBehavior(i, { condition: { ...(list()[i].condition as any), ...patch } });
     const setAction = (i: number, k: number, kind: Action['kind']) => updateBehavior(i, { actions: list()[i].actions.map((a, j) => (j === k ? defaultAction(kind) : a)) });
     const patchAction = (i: number, k: number, patch: any) => updateBehavior(i, { actions: list()[i].actions.map((a, j) => (j === k ? { ...a, ...patch } : a)) });
     const removeAction = (i: number, k: number) => updateBehavior(i, { actions: list()[i].actions.filter((_, j) => j !== k) });
@@ -220,6 +226,9 @@ const BehaviorsPanel: Component = () => {
                     <select class="bp-sel" value={(t() as any).target} onChange={e => patchTrigger(p.i, { target: e.currentTarget.value })}>
                         <option value="">(pick sprite)</option><For each={namedSprites()}>{n => <option value={n}>{n}</option>}</For>
                     </select>
+                </Show>
+                <Show when={t().kind === 'receive'}>
+                    <input class="bp-text" type="text" placeholder="message" value={(t() as any).message} onInput={e => patchTrigger(p.i, { message: e.currentTarget.value })} />
                 </Show>
             </>
         );
@@ -284,6 +293,7 @@ const BehaviorsPanel: Component = () => {
                     <select class="bp-sel" value={a().on ? 'on' : 'off'} onChange={e => set({ on: e.currentTarget.value === 'on' })}><option value="on">on</option><option value="off">off</option></select>
                 </Show>
                 <Show when={a().kind === 'goToPage'}><input class="bp-num" type="number" value={a().index} onInput={e => set({ index: Number(e.currentTarget.value) })} /></Show>
+                <Show when={a().kind === 'broadcast'}><input class="bp-text" type="text" placeholder="message" value={a().message} onInput={e => set({ message: e.currentTarget.value })} /></Show>
                 <Show when={a().kind === 'win' || a().kind === 'gameOver'}><input class="bp-text" type="text" value={a().message} onInput={e => set({ message: e.currentTarget.value })} /></Show>
             </Show>
         );
@@ -304,9 +314,20 @@ const BehaviorsPanel: Component = () => {
                                 <button class="bp-del" title="Move up" onClick={() => moveBehavior(i(), -1)}><ChevronUp size={13} /></button>
                                 <button class="bp-del" title="Move down" onClick={() => moveBehavior(i(), 1)}><ChevronDown size={13} /></button>
                                 <button class="bp-del" title="Duplicate rule" onClick={() => duplicateBehavior(i())}><Copy size={13} /></button>
+                                <button class="bp-del" title={b.condition ? 'Remove condition' : 'Only if… (add a condition)'} onClick={() => toggleCondition(i())}>?</button>
                                 <button class="bp-del" title="Delete rule" onClick={() => removeBehavior(i())}><Trash2 size={13} /></button>
                             </div>
                         </div>
+                        <Show when={b.condition}>
+                            <div class="bp-do bp-if">
+                                <span class="bp-kw bp-if-kw">ONLY IF</span>
+                                <input class="bp-text" type="text" style={{ 'min-width': '70px' }} value={b.condition!.name} onInput={e => patchCondition(i(), { name: e.currentTarget.value })} />
+                                <select class="bp-sel" value={b.condition!.compare} onChange={e => patchCondition(i(), { compare: e.currentTarget.value })}>
+                                    <For each={COMPARE}>{c => <option value={c.v}>{c.label}</option>}</For>
+                                </select>
+                                <input class="bp-num" type="number" value={b.condition!.value} onInput={e => patchCondition(i(), { value: Number(e.currentTarget.value) })} />
+                            </div>
+                        </Show>
                         <For each={b.actions}>
                             {(a, k) => (
                                 <div class="bp-do">

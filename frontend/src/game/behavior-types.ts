@@ -33,7 +33,9 @@ export type Trigger =
     /** A variable crosses a threshold (lives, health, score). */
     | { kind: 'varReaches'; name: string; value: number; compare: Compare }
     /** Repeats every `seconds` while the game runs. */
-    | { kind: 'timer'; seconds: number };
+    | { kind: 'timer'; seconds: number }
+    /** Fires when any sprite broadcasts this message (event wiring). */
+    | { kind: 'receive'; message: string };
 
 /** DO — what happens. */
 export type Action =
@@ -64,13 +66,23 @@ export type Action =
     | { kind: 'playSound'; sound: string }
     | { kind: 'music'; on: boolean }
     | { kind: 'goToPage'; index: number }
+    | { kind: 'broadcast'; message: string }
     | { kind: 'win'; message: string }
     | { kind: 'gameOver'; message: string };
+
+/** Optional "only if" guard on a rule — a variable comparison. */
+export interface Condition {
+    name: string;
+    compare: Compare;
+    value: number;
+}
 
 export interface Behavior {
     id: string;
     trigger: Trigger;
     actions: Action[];
+    /** When set, the actions run only if this variable comparison is true. */
+    condition?: Condition;
 }
 
 /** Numeric speed (world px/s) for the friendly Speed levels. */

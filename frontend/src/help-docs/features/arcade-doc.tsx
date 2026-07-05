@@ -48,6 +48,12 @@ const ArcadeDoc: Component = () => {
                         <em>when it hits Spike → change variable "lives" by −1</em>, and a Scene rule
                         <em>when "lives" is at most 0 → game over</em>. Use <em>show variable</em> to display
                         it on screen.</li>
+                    <li><strong>Messages &amp; logic:</strong> a rule can <em>broadcast a message</em> and any sprite
+                        can react with <em>when I receive [message]</em> — wire a button to a door, a death to a
+                        "game over" everywhere. Add <strong>Only if…</strong> to a rule (the ? button) to gate it
+                        on a variable — two rules with opposite conditions give you if/else
+                        (<em>hit Spike, only if lives ≥ 2 → lose a life</em>; <em>hit Spike, only if lives ≤ 1 →
+                        game over</em>).</li>
                     <li>The <strong>Scene</strong> tab holds whole-game rules (set the score at start, win/lose).
                         The <strong>Code</strong> tab shows the <code>game.*</code> code your blocks generate —
                         a read-only peek that's a nice bridge to real coding.</li>
