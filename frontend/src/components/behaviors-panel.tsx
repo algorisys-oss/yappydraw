@@ -15,7 +15,7 @@ import { draggablePanel } from '../utils/draggable-panel';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { buildPongExample, buildCatchExample } from '../game/behavior-examples';
 import { startGame } from '../game/game-runtime';
-import { newBehaviorId, ANIM_PRESETS, type Behavior, type Trigger, type Action } from '../game/behavior-types';
+import { newBehaviorId, ANIM_PRESETS, SOUND_NAMES, type Behavior, type Trigger, type Action } from '../game/behavior-types';
 import type { DrawingElement } from '../types';
 import { showToast } from './toast';
 import './behaviors-panel.css';
@@ -59,9 +59,10 @@ const ACTIONS: { v: Action['kind']; label: string }[] = [
     { v: 'destroy', label: 'destroy' }, { v: 'score', label: 'change score' },
     { v: 'setVar', label: 'set variable' }, { v: 'changeVar', label: 'change variable' }, { v: 'showVar', label: 'show variable' },
     { v: 'goToState', label: 'go to state' }, { v: 'playAnim', label: 'play effect' },
+    { v: 'playSound', label: 'play sound' }, { v: 'music', label: 'background music' },
     { v: 'goToPage', label: 'go to page' }, { v: 'win', label: 'win!' }, { v: 'gameOver', label: 'game over' },
 ];
-const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'setVar', 'changeVar', 'showVar', 'spawn', 'goToState', 'goToPage', 'win', 'gameOver']);
+const SCENE_ACTION_KINDS = new Set<Action['kind']>(['score', 'setVar', 'changeVar', 'showVar', 'spawn', 'goToState', 'goToPage', 'playSound', 'music', 'win', 'gameOver']);
 
 const defaultTrigger = (kind: Trigger['kind']): Trigger => {
     switch (kind) {
@@ -89,6 +90,8 @@ const defaultAction = (kind: Action['kind']): Action => {
         case 'showVar': return { kind, name: 'lives' };
         case 'goToState': return { kind, state: '' };
         case 'playAnim': return { kind, preset: 'bounce' };
+        case 'playSound': return { kind, sound: 'coin' };
+        case 'music': return { kind, on: true };
         case 'goToPage': return { kind, index: 0 };
         case 'win': return { kind, message: 'YOU WIN!' };
         case 'gameOver': return { kind, message: 'GAME OVER' };
@@ -234,6 +237,13 @@ const BehaviorsPanel: Component = () => {
                 </Show>
                 <Show when={a().kind === 'playAnim'}>
                     <select class="bp-sel" value={a().preset} onChange={e => set({ preset: e.currentTarget.value })}><For each={ANIM_PRESETS}>{pr => <option>{pr}</option>}</For></select>
+                </Show>
+                <Show when={a().kind === 'playSound'}>
+                    <select class="bp-sel" value={a().sound} onChange={e => set({ sound: e.currentTarget.value })}><For each={SOUND_NAMES}>{sn => <option>{sn}</option>}</For></select>
+                    <button class="bp-del" title="Hear it" onClick={() => import('../game/sound-engine').then(m => m.playSfx(a().sound))}>▶</button>
+                </Show>
+                <Show when={a().kind === 'music'}>
+                    <select class="bp-sel" value={a().on ? 'on' : 'off'} onChange={e => set({ on: e.currentTarget.value === 'on' })}><option value="on">on</option><option value="off">off</option></select>
                 </Show>
                 <Show when={a().kind === 'goToPage'}><input class="bp-num" type="number" value={a().index} onInput={e => set({ index: Number(e.currentTarget.value) })} /></Show>
                 <Show when={a().kind === 'win' || a().kind === 'gameOver'}><input class="bp-text" type="text" value={a().message} onInput={e => set({ message: e.currentTarget.value })} /></Show>

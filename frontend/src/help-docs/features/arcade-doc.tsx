@@ -34,7 +34,12 @@ const ArcadeDoc: Component = () => {
                         (<em>when it starts, every moment, key pressed/held, when tapped, when it hits…, when it
                         leaves the screen, when a variable reaches…, every few seconds</em>) and one or more
                         actions (<em>move, glide, bounce, change score, set/change/show variable, jump to,
-                        spawn, destroy, go to state, play effect, go to page, win, game over…</em>).</li>
+                        spawn, destroy, go to state, play effect, <strong>play sound</strong>,
+                        <strong>background music</strong>, go to page, win, game over…</em>).</li>
+                    <li><strong>Sound</strong> is built in — no files needed. <em>Play sound</em> offers arcade
+                        SFX (coin, jump, hit, powerup, explosion, win, lose…); the ▶ button in the panel lets
+                        you hear one. A Scene rule <em>on start → background music on</em> loops a gentle tune.
+                        Sound works offline and in exported games.</li>
                     <li><strong>Variables</strong> track things like lives or health: a Scene rule
                         <em>on start → set variable "lives" to 3</em>, a sprite rule
                         <em>when it hits Spike → change variable "lives" by −1</em>, and a Scene rule

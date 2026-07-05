@@ -53,6 +53,8 @@ export type Action =
     | { kind: 'showVar'; name: string }
     | { kind: 'goToState'; state: string }
     | { kind: 'playAnim'; preset: string }
+    | { kind: 'playSound'; sound: string }
+    | { kind: 'music'; on: boolean }
     | { kind: 'goToPage'; index: number }
     | { kind: 'win'; message: string }
     | { kind: 'gameOver'; message: string };
@@ -79,6 +81,9 @@ export const DIR4_VEC: Record<Dir4, { x: number; y: number }> = {
 
 /** Animation presets offered by the builder (subset of element-animator presets). */
 export const ANIM_PRESETS = ['bounce', 'pulse', 'shakeX', 'flash', 'tada', 'wobble', 'rubberBand'] as const;
+
+/** Built-in sound effects (synthesized — see sound-engine.ts). */
+export const SOUND_NAMES = ['coin', 'jump', 'hit', 'powerup', 'explosion', 'blip', 'win', 'lose', 'click'] as const;
 
 let _bid = 0;
 export const newBehaviorId = (): string => `bhv-${Date.now()}-${++_bid}`;

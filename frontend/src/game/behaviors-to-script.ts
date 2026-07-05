@@ -88,6 +88,10 @@ function emitAction(a: Action, me: string, other: string, dt: string, elements: 
             return `game.goToState(${q(a.state)});`;
         case 'playAnim':
             return `game.playAnim(${me}, ${q(a.preset)});`;
+        case 'playSound':
+            return `game.sound(${q(a.sound)});`;
+        case 'music':
+            return `game.music(${a.on ? 'true' : 'false'});`;
         case 'goToPage':
             return `game.goToPage(${num(a.index)});`;
         case 'win':

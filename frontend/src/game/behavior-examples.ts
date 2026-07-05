@@ -35,9 +35,9 @@ export function buildPongExample(): void {
     ]);
     const ball = mk('circle', X + W / 2 - 16, Y + H / 2, 32, 32, 'Ball', '#dc2626', [
         b({ kind: 'start' }, [{ kind: 'glide', dir: 'upRight', speed: 'medium' }]),
-        b({ kind: 'hit', target: 'edge', edge: 'any' }, [{ kind: 'bounce' }]),
-        b({ kind: 'hit', target: 'Paddle' }, [{ kind: 'bounce' }, { kind: 'score', delta: 1 }]),
-        b({ kind: 'leaveScreen' }, [{ kind: 'gameOver', message: 'GAME OVER' }]),
+        b({ kind: 'hit', target: 'edge', edge: 'any' }, [{ kind: 'bounce' }, { kind: 'playSound', sound: 'blip' }]),
+        b({ kind: 'hit', target: 'Paddle' }, [{ kind: 'bounce' }, { kind: 'score', delta: 1 }, { kind: 'playSound', sound: 'coin' }]),
+        b({ kind: 'leaveScreen' }, [{ kind: 'playSound', sound: 'lose' }, { kind: 'gameOver', message: 'GAME OVER' }]),
     ]);
 
     pushToHistory();
