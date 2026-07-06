@@ -1,5 +1,26 @@
 # Bug Fixes Log
 
+## 2026-07-06 — Quick toolbar font colour
+
+### 136. Quick toolbar "Text Color" did nothing for text/rich-text
+
+**Files:** `frontend/src/components/quick-toolbar.tsx`.
+
+**Symptom:** selecting a text (or rich-text) element and picking a colour from
+the floating quick ("Shape") toolbar's **Text Color** swatch moved the swatch
+but never changed the actual font colour — the text stayed its original colour.
+
+**Cause:** the visible font colour is resolved as `textColor || strokeColor`,
+and new elements are created with a baked-in default `textColor: '#000000'`
+(`app-store.ts`). The quick toolbar's colour control only wrote `strokeColor`
+via `handlePropertyChange`, so the baked-in `textColor` always won. The main
+color picker (`p3-color-picker.tsx`) already guards against this by writing both
+keys for text/rich-text; the quick toolbar didn't.
+
+**Fix:** `handlePropertyChange` now mirrors the color picker — when the
+`strokeColor` control is applied to a `text`/`richtext` element it writes both
+`strokeColor` and `textColor`. Shape stroke-colour behaviour is unchanged.
+
 ## 2026-06-28 (pm) — Table reorder feedback + touch select-all
 
 ### 134. Table column reorder was a blind drag (no drop feedback)

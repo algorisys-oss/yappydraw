@@ -3532,3 +3532,17 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   position/owner via `nodes().find(...)` inside each row. Now editing one rule
   makes only that behavior a new ref → only that card recreates; the rest of the
   graph stays mounted. Same reason the panel's `<For>` only rebuilds the edited row.
+
+## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
+
+- **`textColor || strokeColor` means a color control that only sets `strokeColor`
+  is a no-op once `textColor` is baked in.** Text/rich-text elements resolve their
+  font colour as `el.textColor || el.strokeColor`, and defaults bake in
+  `textColor: '#000000'` (`app-store.ts`). So the quick toolbar's "Text Color"
+  swatch (which is really the `strokeColor` control) changed nothing visible — the
+  baked default always won. The main color picker already knew this and writes
+  BOTH keys for text/richtext (`p3-color-picker.tsx`), but the quick toolbar's
+  `handlePropertyChange` didn't. Fix: same guard — when `strokeColor` is applied to
+  a `text`/`richtext` element, patch `{ strokeColor, textColor }` together. Lesson:
+  any new surface that edits a "text colour" must set `textColor`, not just
+  `strokeColor`, or a stale baked default silently swallows the change.
