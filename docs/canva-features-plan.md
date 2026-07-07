@@ -336,10 +336,17 @@ Requested, not yet built:
     Code — each resets to a fresh game doc and opens the right editor, so the
     authoring mode is chosen up front.
 
-Arcade Hub — Phase 2c (planned): the **My Games** gallery — a card grid over the
-existing IndexedDB documents filtered to games (reuse `doc-thumbnails`, tag saves
-with `isGame`), with Play / Open / Duplicate / Export-HTML / Delete and the New Game
-tile. This is the "list all created games" piece.
+- [x] **Arcade Hub — Phase 2c (My Games library)**: a launcher gallery of every saved
+  game. A game IS a document, so it reuses the saved-drawings store + `doc-thumbnails`;
+  saves are tagged `isGame` (+ `mode`) so the gallery filters cheaply. Cards show a cover
+  thumbnail with a hover **Play** (load + run, no editor chrome), click-to-**Open** (into
+  the right editor by mode), **Delete**, and a **＋ New Game** tile. Fixed a real
+  persistence bug found along the way: the manual Save paths dropped `blueprints` and
+  `gameAuthoringMode` and weren't mode-aware. `components/my-games-dialog.tsx` (+ signal).
+
+Arcade Hub — done (Phases 1, 2a, 2b, 2c). Later polish: hover-to-Play latency, Export-HTML
+per card, Duplicate, search/sort, and legacy games (saved before the `isGame` tag) surface
+only after a re-save.
 
 Phase C.11+ (deferred): time/elapsed data getter (context-aware); node collapse/group;
 minimap; multi-output exec on more nodes. Known limitation: a sprite Blueprint is keyed by

@@ -3657,6 +3657,26 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   generalization (entry-as-{to,port}), sibling features you'd scoped as "later" often become
   trivial on top of it.
 
+## 2026-07-07 — Arcade Hub: a game is a document; reuse, don't reinvent
+
+- **My Games is not a new store — it's a filtered view of saved documents.** A game IS
+  a document, so the library reuses `storage.listDrawings()` + the `doc-thumbnails` map
+  rather than a parallel "games" store. The only new bit: tag each save with `isGame`
+  (computed from the store at `setDocThumbnail` time) so the gallery filters without
+  loading every doc. Thumbnails are keyed by the SAME id `listDrawings()` returns
+  (extension included) — mismatching that (e.g. a bare name) silently drops the card.
+- **The manual Save paths had drifted from `buildCurrentDocument`.** Autosave included
+  `blueprints`; the two Save-dialog paths in menu.tsx hand-built their own `SlideDocument`
+  and never added `blueprints` or `gameAuthoringMode`, and weren't mode-aware — so a
+  saved-to-disk game lost its Blueprint and a code game would be re-generated from blocks.
+  Lesson: when you add a document field, grep for EVERY place that builds a
+  `SlideDocument` (autosave, manual save ×2, version-history), not just the autosave one.
+- **`gameAuthoringMode` makes "eject to code" real.** Without a mode flag,
+  `effectiveGameScript` always prefers generated-from-blocks when blocks exist, so a
+  hand-edited script could never win. The one-line fix (`if (mode === 'code') return the
+  authored script`) plus threading the mode through every run/compile call site is what
+  lets visual↔code be a clean one-way switch instead of an unwinnable two-way sync.
+
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 
 - **`textColor || strokeColor` means a color control that only sets `strokeColor`
