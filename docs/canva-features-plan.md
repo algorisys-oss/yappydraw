@@ -318,6 +318,18 @@ Requested, not yet built:
     target pill to re-target its goToState/goToPage jump.
   e2e: blueprint-graph.spec.ts (21) + game-graph.spec.ts (rewire); arcade 9 green.
 
+- [x] **Arcade Hub — Phase 1 (menu grouping + view switcher)**: the five scattered
+  game menu items collapse into one **Game** group (Build / Node Graph / Blueprint /
+  Play / Advanced Script). A shared **GameViewSwitcher** (Simple · Graph · Blueprint)
+  now sits in all three editor headers so they read as one tool (three views of the
+  same behaviors+blueprints model). Phase 2 = the "My Games" library (a card-grid
+  launcher over the existing IndexedDB documents, filtered to games).
+
+Arcade Hub — Phase 2 (planned): "My Games" gallery — card grid over IndexedDB docs
+(reuse doc-thumbnails), hover-to-Play, Export HTML, New Game tile; and revisit the
+New Game flow (Manual / From Template) so a game — script included — is created as a
+first-class thing rather than a standalone script.
+
 Phase C.11+ (deferred): time/elapsed data getter (context-aware); node collapse/group;
 minimap; multi-output exec on more nodes. Known limitation: a sprite Blueprint is keyed by
 tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
