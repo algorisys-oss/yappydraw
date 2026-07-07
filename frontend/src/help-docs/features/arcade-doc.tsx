@@ -79,6 +79,9 @@ const ArcadeDoc: Component = () => {
                     Every rule is a <strong>node</strong> (its sprite, WHEN trigger, and DO actions); a
                     <em>broadcast</em> in one node draws a <strong>wire</strong> to every node that
                     <em>receives</em> that message, so you can see at a glance how the game's events connect.
+                    Rules that <em>go to a state</em> or <em>go to a page</em> also draw a dashed
+                    <strong>flow wire</strong> to a target pill (violet for states, sky-blue for pages), so
+                    your scene / level flow is visible too.
                 </p>
                 <ul>
                     <li><strong>Edit rules right in the node</strong> — each card has the same editable

@@ -239,5 +239,12 @@ Requested, not yet built:
   more bounce-to-panel. `<For>` keys by raw behavior refs so one edit recrates only
   that card. e2e: tests/game-graph.spec.ts (6).
 
-Phase C.3+ (deferred): wires for goToState/goToPage; free-form exec/data-flow node
+- [x] **Phase C.3 — scene-flow wires (goToState / goToPage)**: rules that jump to a
+  state or page now draw a dashed **flow wire** to an auto-placed **target pill**
+  (violet = state, sky = page), so level/scene flow is visible alongside message
+  wires. Derived (not persisted) in `graph-layout.ts` (`flowTargetsOf`,
+  `deriveFlowTargets`, `deriveFlowWires`); target column tracks the graph as nodes
+  move. e2e: tests/game-graph.spec.ts (now 7 specs).
+
+Phase C.3+ (deferred): drag-to-rewire flow ports; free-form exec/data-flow node
 model (true Blueprint); collapse/group; minimap; reorder actions within a node.

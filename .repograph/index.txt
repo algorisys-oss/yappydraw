@@ -133,8 +133,8 @@ frontend/src/components/export-dialog.css | - | 147 |
 frontend/src/components/export-dialog.tsx | typescript | 176 | Component:1 ExportDialogProps:9 ExportDialog:14 isPaged:20 handleKeyDown:34 handleExport:45
 frontend/src/components/file-open-dialog.css | - | 158 |
 frontend/src/components/file-open-dialog.tsx | typescript | 192 | Component:1 FileOpenDialogProps:8 FileOpenDialog:14 fetchFiles:22 handleDelete:45 handleKeyDown:61 handleMouseMove:97
-frontend/src/components/game-graph.css | - | 111 |
-frontend/src/components/game-graph.tsx | typescript | 285 | Component:9 Behavior:15 GameGraph:26 triggersFor:38 actionsFor:39 posOf:47 onWheel:60 onSurfaceDown:72 toSurface:78 onSurfaceMove:83 onSurfaceUp:88 startWire:94 resolveWire:99 startNodeDrag:121 moveNodeDrag:128 endNodeDrag:133 writeOwner:140 behaviorsOf:144 addNode:146 deleteNode:155 bhv:158 patchBehavior:159 setTriggerKind:161 patchTrigger:162 toggleCondition:163 patchCondition:164 addActionTo:165 setActionKind:166 patchActionAt:167 removeActionAt:168 play:170 onKey:178 a:205 a:212 meta:220 owner:221
+frontend/src/components/game-graph.css | - | 132 |
+frontend/src/components/game-graph.tsx | typescript | 315 | Component:9 Behavior:15 GameGraph:31 triggersFor:43 actionsFor:44 posOf:52 targetPosOf:57 flowColor:58 onWheel:70 onSurfaceDown:82 toSurface:88 onSurfaceMove:93 onSurfaceUp:98 startWire:104 resolveWire:109 startNodeDrag:131 moveNodeDrag:138 endNodeDrag:143 writeOwner:150 behaviorsOf:154 addNode:156 deleteNode:165 bhv:168 patchBehavior:169 setTriggerKind:171 patchTrigger:172 toggleCondition:173 patchCondition:174 addActionTo:175 setActionKind:176 patchActionAt:177 removeActionAt:178 play:180 onKey:188 a:215 a:222 a:229 meta:237 owner:238
 frontend/src/components/game-overlay.css | - | 110 |
 frontend/src/components/game-overlay.tsx | typescript | 108 | Component:11 GameButton:19 GameOverlay:23 padVisible:28 ended:32 toWorld:34 onDown:36 onMove:41 onUp:45
 frontend/src/components/game-script-dialog.css | - | 122 |
@@ -330,10 +330,10 @@ frontend/src/game/behavior-ui.ts | typescript | 161 | triggerLabel:99 actionLabe
 frontend/src/game/behaviors-to-script.ts | typescript | 352 | SpriteWithBehaviors:18 taggedSprites:21 emitAction:35 actionsBlock:117 guarded:123 emitVarReaches:132 emitTimer:140 hitTargets:147 effectiveGameScript:158 GameVar:163 generateGameScript:168
 frontend/src/game/game-runtime.ts | typescript | 415 | GameButton:25 Sprite:63{constructor:65 el:66 alive:67 x:68 y:69 width:70 height:71 angle:72 text:73 cx:75 cy:76 set:78 moveTo:79 moveBy:80 centerAt:81 rotateBy:82 color:83 setText:84 hide:85 show:86 destroy:87} GameApi:99{onTick:103 onKey:105 key:107 pointer:109 onPointerDown:110 find:112 findAll:113 spawn:115 spawnText:117 hit:119 hud:121 score:123 getScore:125 goToState:127 playAnim:129 goToPage:131 sound:133 music:135 end:137 pad:139 random:140 clamp:141} Snapshot:146 pageRect:197 buildApi:203 startGame:310
 frontend/src/game/game-templates.ts | typescript | 98 | GameTemplate:3
-frontend/src/game/graph-layout.ts | typescript | 92 | GraphNode:14 GraphWire:22 buildGraphNodes:30 deriveWires:53 wirePath:74 messageColor:88
+frontend/src/game/graph-layout.ts | typescript | 160 | GraphNode:14 GraphWire:22 FlowTarget:25 FlowWire:33 buildGraphNodes:45 deriveWires:68 flowTargetsOf:90 deriveFlowTargets:110 deriveFlowWires:124 wirePath:142 messageColor:156
 frontend/src/game/sound-engine.ts | typescript | 120 | ac:14 tone:31 sweep:46 noise:62 Sfx:78 playSfx:80 startMusic:99 stopMusic:111 setMuted:115
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1113 | AnimationDoc:8 to:715
-frontend/src/help-docs/features/arcade-doc.tsx | typescript | 174 | ArcadeDoc:8 a:87
+frontend/src/help-docs/features/arcade-doc.tsx | typescript | 177 | ArcadeDoc:8 a:90
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 110 | ArtboardsDoc:9
 frontend/src/help-docs/features/bulk-editing-doc.tsx | typescript | 113 | BulkEditingDoc:3 entries:62 entries:63 or:97
 frontend/src/help-docs/features/design-studio-doc.tsx | typescript | 248 | DesignStudioDoc:9
@@ -658,7 +658,7 @@ tests/free-transform-pivot.spec.ts | typescript | 72 |
 tests/free-transform-rotated-resize.spec.ts | typescript | 111 | toClient:40
 tests/free-transform-shear.spec.ts | typescript | 86 | clickWorld:25
 tests/free-transform-warp.spec.ts | typescript | 308 | clickWorld:25
-tests/game-graph.spec.ts | typescript | 135 | Window:7
+tests/game-graph.spec.ts | typescript | 155 | Window:7
 tests/generate-samples.spec.ts | typescript | 122 | saveState:13
 tests/generative-shapes.spec.ts | typescript | 31 |
 tests/global.d.ts | typescript | 241 | Window:2

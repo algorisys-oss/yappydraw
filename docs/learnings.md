@@ -3544,6 +3544,17 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   position/owner via `nodes().find(...)` inside each row. Now editing one rule
   makes only that behavior a new ref → only that card recreates; the rest of the
   graph stays mounted. Same reason the panel's `<For>` only rebuilds the edited row.
+- **Phase C.3 — flow wires reuse the derive-don't-store pattern.** goToState /
+  goToPage jumps became wires by DERIVING targets from the existing actions
+  (`flowTargetsOf`/`deriveFlowTargets`/`deriveFlowWires` in graph-layout.ts),
+  exactly like message wires derive from broadcast/receive — no new model field,
+  no persistence. States/pages aren't behaviors, so they render as lightweight
+  read-only **target pills** in an auto-placed column (`maxRight + gap`) that
+  tracks the graph as nodes move; a second output port (`.gg-out-flow`, below the
+  broadcast port) and a distinct dashed stroke + colour (violet=state, sky=page)
+  keep flow visually separate from message wires. Kept it read-only for v1 —
+  drag-to-rewire deferred — because the value is *seeing* scene/level flow, which
+  needs zero interaction.
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 
