@@ -18,7 +18,7 @@
 import type { DrawingElement } from '../types';
 import type { Blueprint, BPPin } from './blueprint-types';
 import type { Compare } from './behavior-types';
-import { seqCount } from './blueprint-types';
+import { seqCount, dataInputs } from './blueprint-types';
 import { emitAction } from './behaviors-to-script';
 
 const q = (s: string): string => JSON.stringify(s ?? '');
@@ -59,6 +59,11 @@ function evalDataNode(bp: Blueprint, nodeId: string): string {
         const b = evalInput(bp, n.id, 'b') ?? '0';
         return `(${a} ${cmpOp(n.op ?? 'atLeast')} ${b})`;
     }
+    if (n.kind === 'math') {
+        const a = evalInput(bp, n.id, 'a') ?? '0';
+        const b = evalInput(bp, n.id, 'b') ?? '0';
+        return `(${a} ${n.mathOp ?? '+'} ${b})`;
+    }
     return '0';
 }
 
@@ -74,7 +79,13 @@ function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElemen
     const seen = new Set(visited); seen.add(nodeId);
 
     if (n.kind === 'action' && n.action) {
-        const stmt = emitAction(n.action, me, other, dt, elements);
+        // Any wired numeric params (score delta, setVar value, …) override the literal.
+        let ov: Record<string, string> | undefined;
+        for (const port of dataInputs(n)) {
+            const expr = evalInput(bp, n.id, port);
+            if (expr) (ov ||= {})[port] = expr;
+        }
+        const stmt = emitAction(n.action, me, other, dt, elements, ov);
         const rest = emitChain(bp, follow(bp, n.id, 'out'), elements, me, other, dt, indent, seen);
         const here = stmt ? indent + stmt : '';
         return here && rest ? `${here}\n${rest}` : here || rest;

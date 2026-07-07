@@ -283,8 +283,15 @@ Requested, not yet built:
   (`evalDataNode`/`evalInput`). Wiring drops on the target node and auto-picks the first
   free data input (no per-pin hit-testing). e2e: blueprint-graph.spec.ts now 13.
 
-Phase C.7+ (deferred): math data nodes (a+b, etc.) and data inputs on action params
-(e.g. setVar value from a Get); ForLoop / Gate flow nodes; drag-to-rewire flow ports on
-the Game Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is keyed by
-tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
-compiler already makes).
+- [x] **Phase C.8 — Math node + data-driven action params (computed values)**: a
+  **math** data node (`a ⟨+ − × ÷ %⟩ b → number`) plus data inputs on numeric ACTION
+  params (score/changeVar `delta`, setVar `value`) via `actionDataPorts`. So a value can
+  be COMPUTED at runtime — e.g. wire `getVar(level) × literal(10)` into a change-score
+  node → `game.score(((_vars["level"] || 0) * 10))`. `emitAction` gained an optional
+  `ov` param-override map (behaviors pass none); the Blueprint action emitter fills it
+  from wired data inputs. e2e: blueprint-graph.spec.ts now 15; arcade/behaviors 21 green.
+
+Phase C.8+ (deferred): more data getters (sprite x/y, random, time) and string/text data;
+ForLoop / Gate flow nodes; drag-to-rewire flow ports on the Game Graph; collapse/group;
+minimap. Known limitation: a sprite Blueprint is keyed by tag, so renaming a sprite orphans
+its graph (same tag-identity assumption the behaviors compiler already makes).

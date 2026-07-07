@@ -98,8 +98,8 @@ frontend/src/components/behaviors-panel.css | - | 133 |
 frontend/src/components/behaviors-panel.tsx | typescript | 294 | Component:11 Behavior:18 BehaviorsPanel:25 spriteBehaviors:43 sceneBehaviors:44 writeSprite:46 writeScene:47 isScene:48 list:49 write:50 gameVars:53 scan:58 undefinedVars:71 addVar:73 removeVar:77 patchVarInitial:78 renameVar:80 fix:83 ensureName:93 cloneBehaviors:103 addBehavior:106 updateBehavior:111 removeBehavior:112 moveBehavior:113 duplicateBehavior:118 copyAll:122 pasteAll:123 duplicateAction:124 moveAction:125 setTrigger:130 patchTrigger:131 addAction:132 toggleCondition:133 patchCondition:134 setAction:135 patchAction:136 removeAction:137 play:139 availableActions:145 RuleList:147
 frontend/src/components/blob-brush-overlay.css | - | 24 |
 frontend/src/components/blob-brush-overlay.tsx | typescript | 73 | BlobBrushOverlay:11 active:17 toWorld:18 onDown:20 onMove:26 onUp:31 onKey:43 scale:53 strokeScreen:54 cur:55
-frontend/src/components/blueprint-graph.css | - | 118 |
-frontend/src/components/blueprint-graph.tsx | typescript | 387 | Component:16 BPNode:26 pinOutY:40 pinColor:41 pinLabel:42 dataOutY:44 dataInY:46 BlueprintGraph:48 isSprite:57 nodeById:67 posOf:68 srcPinY:70 writeNodes:77 writeEdges:78 patchNode:79 deleteNode:80 connect:85 connectData:91 addNode:97 onWheel:117 onSurfaceDown:128 toSurface:133 onSurfaceMove:138 onSurfaceUp:143 startWire:149 resolveWire:154 startNodeDrag:175 moveNodeDrag:182 endNodeDrag:187 setEventKind:194 patchTrigger:195 setActKind:196 patchAction:197 patchCond:198 setSeqCount:200 play:206 onKey:214 from:249 isData:250 x1:251 y1:252 x2:253 y2:254 a:262
+frontend/src/components/blueprint-graph.css | - | 119 |
+frontend/src/components/blueprint-graph.tsx | typescript | 399 | Component:16 BPNode:26 pinOutY:40 pinColor:41 pinLabel:42 dataOutY:44 dataInY:46 BlueprintGraph:48 isSprite:57 nodeById:67 posOf:68 srcPinY:70 writeNodes:77 writeEdges:78 patchNode:79 deleteNode:80 connect:85 connectData:91 addNode:97 onWheel:118 onSurfaceDown:129 toSurface:134 onSurfaceMove:139 onSurfaceUp:144 startWire:150 resolveWire:155 startNodeDrag:176 moveNodeDrag:183 endNodeDrag:188 setEventKind:195 patchTrigger:196 setActKind:197 patchAction:198 patchCond:199 setSeqCount:201 play:207 onKey:215 from:251 isData:252 x1:253 y1:254 x2:255 y2:256 a:264
 frontend/src/components/bpmn-tool-group.tsx | typescript | 249 | Component:1 BpmnToolGroup:137 handler:144 getActiveTool:154 handleToolClick:163 as:171 as:177 handleRightClick:185 toggleMenu:191 activeTool:198 isActive:199 getDropdownPosition:201
 frontend/src/components/brand-kit-panel.css | - | 69 |
 frontend/src/components/brand-kit-panel.tsx | typescript | 179 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
@@ -329,15 +329,15 @@ frontend/src/game/behavior-editors.tsx | typescript | 125 | Component:11 Trigger
 frontend/src/game/behavior-examples.ts | typescript | 103 | Behavior:8 buildPongExample:25 buildCatchExample:54 buildPlatformerExample:81
 frontend/src/game/behavior-types.ts | typescript | 115 | Speed:12 Dir8:13 Dir4:16 Edge:17 SpawnAt:18 Compare:19 Trigger:22 Action:41 Condition:74 Behavior:80
 frontend/src/game/behavior-ui.ts | typescript | 161 | triggerLabel:99 actionLabel:116 conditionLabel:149
-frontend/src/game/behaviors-to-script.ts | typescript | 368 | SpriteWithBehaviors:20 taggedSprites:23 emitAction:38 actionsBlock:120 guarded:126 emitVarReaches:135 emitTimer:143 hitTargets:150 effectiveGameScript:161 GameVar:166 generateGameScript:174
-frontend/src/game/blueprint-to-script.ts | typescript | 211 | BPFragments:29 follow:40 evalInput:46 evalDataNode:52 emitChain:70 compileBlueprintFragments:115 compileAllBlueprints:193 blueprintsProduceCode:208
-frontend/src/game/blueprint-types.ts | typescript | 110 | BPNodeKind:29 BPPin:33 BPNode:35 BPEdge:74 Blueprint:81
+frontend/src/game/behaviors-to-script.ts | typescript | 370 | SpriteWithBehaviors:20 taggedSprites:23 emitAction:40 actionsBlock:122 guarded:128 emitVarReaches:137 emitTimer:145 hitTargets:152 effectiveGameScript:163 GameVar:168 generateGameScript:176
+frontend/src/game/blueprint-to-script.ts | typescript | 222 | BPFragments:29 follow:40 evalInput:46 evalDataNode:52 emitChain:75 compileBlueprintFragments:126 compileAllBlueprints:204 blueprintsProduceCode:219
+frontend/src/game/blueprint-types.ts | typescript | 132 | BPNodeKind:33 MathOp:37 BPPin:41 BPNode:43 BPEdge:96 Blueprint:103
 frontend/src/game/game-runtime.ts | typescript | 415 | GameButton:25 Sprite:63{constructor:65 el:66 alive:67 x:68 y:69 width:70 height:71 angle:72 text:73 cx:75 cy:76 set:78 moveTo:79 moveBy:80 centerAt:81 rotateBy:82 color:83 setText:84 hide:85 show:86 destroy:87} GameApi:99{onTick:103 onKey:105 key:107 pointer:109 onPointerDown:110 find:112 findAll:113 spawn:115 spawnText:117 hit:119 hud:121 score:123 getScore:125 goToState:127 playAnim:129 goToPage:131 sound:133 music:135 end:137 pad:139 random:140 clamp:141} Snapshot:146 pageRect:197 buildApi:203 startGame:310
 frontend/src/game/game-templates.ts | typescript | 98 | GameTemplate:3
 frontend/src/game/graph-layout.ts | typescript | 160 | GraphNode:14 GraphWire:22 FlowTarget:25 FlowWire:33 buildGraphNodes:45 deriveWires:68 flowTargetsOf:90 deriveFlowTargets:110 deriveFlowWires:124 wirePath:142 messageColor:156
 frontend/src/game/sound-engine.ts | typescript | 120 | ac:14 tone:31 sweep:46 noise:62 Sfx:78 playSfx:80 startMusic:99 stopMusic:111 setMuted:115
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1113 | AnimationDoc:8 to:715
-frontend/src/help-docs/features/arcade-doc.tsx | typescript | 218 | ArcadeDoc:8 a:90
+frontend/src/help-docs/features/arcade-doc.tsx | typescript | 220 | ArcadeDoc:8 a:90
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 110 | ArtboardsDoc:9
 frontend/src/help-docs/features/bulk-editing-doc.tsx | typescript | 113 | BulkEditingDoc:3 entries:62 entries:63 or:97
 frontend/src/help-docs/features/design-studio-doc.tsx | typescript | 248 | DesignStudioDoc:9
@@ -634,7 +634,7 @@ tests/behaviors-builder.spec.ts | typescript | 339 | Window:6 buildPong:19
 tests/behaviors-panel.spec.ts | typescript | 126 | Window:7
 tests/blend.spec.ts | typescript | 41 | S:10 hex:37
 tests/blob-brush.spec.ts | typescript | 24 | paths:3
-tests/blueprint-graph.spec.ts | typescript | 289 | Window:7
+tests/blueprint-graph.spec.ts | typescript | 321 | Window:7
 tests/bpmn.spec.ts | typescript | 327 | markers:152
 tests/brand-kit.spec.ts | typescript | 97 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 31 | drag:13

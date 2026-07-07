@@ -3609,6 +3609,18 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   it's indistinguishable from precise targeting. Also: a fall-through kind label (data
   nodes rendered as "DO") is the classic cost of an `else` branch in a growing switch —
   add the new kinds to EVERY kind-keyed render site, not just the compiler.
+- **Phase C.8 — computed action params via an override map, not a forked emitter.**
+  To let a data wire drive a numeric action param (e.g. `set score = level*10`) without
+  duplicating `emitAction`, I added an optional `ov?: Record<string,string>` override map:
+  `score`/`setVar`/`changeVar` now read `ov?.delta ?? num(a.delta)`. Behaviors call
+  `emitAction` with no `ov` (→ literal, unchanged); the Blueprint action emitter fills
+  `ov` from the node's wired data inputs (`actionDataPorts` names which params are
+  drivable, keyed to the same string the override map uses). One function serves both
+  models; the discriminator is just "was this param wired?". The Math node was a trivial
+  clone of Compare (two data inputs → a JS binary expr) — the data-flow substrate from
+  C.7 meant new pure nodes cost almost nothing. `dataInputs(actionNode)` returning the
+  param ports means action nodes became valid data-wire targets and got input pins with
+  zero editor changes (the generic pin renderer + auto-pick-first-free wiring just work).
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

@@ -22,12 +22,20 @@
  *   - getVar   : reads a variable's current value.
  *   - literal  : a constant number.
  *   - compare  : a ⟨op⟩ b → a boolean, used to drive a branch's condition input.
+ *   - math     : a ⟨+ − × ÷ %⟩ b → a number, feeds compares or action params.
+ *
+ * Data can also drive numeric ACTION params (score delta, setVar value, …) — see
+ * `actionDataPorts` — so e.g. `set score = level × 10` is fully wireable.
  */
 
 import type { Trigger, Action, Condition, Compare } from './behavior-types';
 
 export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay'
-    | 'getVar' | 'literal' | 'compare';
+    | 'getVar' | 'literal' | 'compare' | 'math';
+
+/** Math operators (compile straight to JS). */
+export type MathOp = '+' | '-' | '*' | '/' | '%';
+export const MATH_OPS: MathOp[] = ['+', '-', '*', '/', '%'];
 
 /** An execution output pin ('out' | 'true' | 'false' | 'seqN') or the data output 'val'. */
 export type BPPin = string;
@@ -54,17 +62,31 @@ export interface BPNode {
     dataValue?: number;
     /** compare nodes: the comparison operator. */
     op?: Compare;
+    /** math nodes: the arithmetic operator. */
+    mathOp?: MathOp;
 }
 
 /** Pure/data node kinds (no exec pins; they produce a value on the 'val' data pin). */
-export const DATA_KINDS: BPNodeKind[] = ['getVar', 'literal', 'compare'];
+export const DATA_KINDS: BPNodeKind[] = ['getVar', 'literal', 'compare', 'math'];
 export const isDataNode = (k: BPNodeKind): boolean => DATA_KINDS.includes(k);
 
-/** Data OUTPUT pins a node exposes (getVar/literal/compare → one 'val'). */
+/** Data OUTPUT pins a node exposes (data nodes → one 'val'). */
 export const dataOutputs = (n: BPNode): BPPin[] => isDataNode(n.kind) ? ['val'] : [];
-/** Data INPUT ports a node accepts (compare: a,b · branch: cond). */
+
+/** The numeric action params a data wire can drive (port name = the value it replaces). */
+export const actionDataPorts = (a?: Action): BPPin[] => {
+    if (!a) return [];
+    if (a.kind === 'score' || a.kind === 'changeVar') return ['delta'];
+    if (a.kind === 'setVar') return ['value'];
+    return [];
+};
+
+/** Data INPUT ports a node accepts (compare/math: a,b · branch: cond · action: its numeric params). */
 export const dataInputs = (n: BPNode): BPPin[] =>
-    n.kind === 'compare' ? ['a', 'b'] : n.kind === 'branch' ? ['cond'] : [];
+    n.kind === 'compare' || n.kind === 'math' ? ['a', 'b']
+        : n.kind === 'branch' ? ['cond']
+            : n.kind === 'action' ? actionDataPorts(n.action)
+                : [];
 
 /**
  * A directed wire. Exec wires connect an output pin to a node's exec input

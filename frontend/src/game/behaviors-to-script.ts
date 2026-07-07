@@ -34,8 +34,10 @@ const velFor = (dir: Dir4 | Dir8, speed: Speed, table: Record<string, { x: numbe
 
 /** One action → a JS statement. `me` and `other` are sprite-handle expressions;
  *  `dt` is the delta-time expression (real dt inside tick, a small step elsewhere).
+ *  `ov` optionally overrides numeric params with a JS expression (Blueprint data
+ *  wires — e.g. `set score = level * 10`); behaviors pass none.
  *  Exported so the Blueprint compiler can reuse the exact same action emission. */
-export function emitAction(a: Action, me: string, other: string, dt: string, elements: DrawingElement[]): string {
+export function emitAction(a: Action, me: string, other: string, dt: string, elements: DrawingElement[], ov?: Record<string, string>): string {
     switch (a.kind) {
         case 'moveDir': {
             const v = velFor(a.dir, a.speed, DIR4_VEC);
@@ -88,11 +90,11 @@ export function emitAction(a: Action, me: string, other: string, dt: string, ele
         case 'destroy':
             return a.target === 'this' ? `${me}.destroy();` : `{ const _t = S(${q(a.target)}); if (_t) _t.destroy(); }`;
         case 'score':
-            return `game.score(${num(a.delta)});`;
+            return `game.score(${ov?.delta ?? num(a.delta)});`;
         case 'setVar':
-            return `_setVar(${q(a.name)}, ${num(a.value)});`;
+            return `_setVar(${q(a.name)}, ${ov?.value ?? num(a.value)});`;
         case 'changeVar':
-            return `_setVar(${q(a.name)}, (_vars[${q(a.name)}] || 0) + ${num(a.delta)});`;
+            return `_setVar(${q(a.name)}, (_vars[${q(a.name)}] || 0) + ${ov?.delta ?? num(a.delta)});`;
         case 'showVar':
             return `_showVar(${q(a.name)});`;
         case 'goToState':
