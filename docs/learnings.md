@@ -3783,3 +3783,34 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **Floating canvas controls must dodge the fixed toolbar.** The main tool palette
   is `position: fixed; top: 12px; left: 50%` (top-center); a new top-center bar
   collides and steals its clicks. The game-mode bar lives at bottom-center instead.
+
+## 2026-07-07 — Pointer + vector nodes: a drag-aim Slingshot in Blueprint
+
+- **What a real drag-aim game needs, and how few primitives unlock it.** The
+  Blueprint node set couldn't express a slingshot because it had (a) no way to read
+  the pointer and (b) no way to set an arbitrary velocity or position. Three small
+  additions fixed both: a `pointer` DATA node (x / y / down→1|0) and two actions
+  `setVelocity {vx,vy}` + `moveToXY {x,y}` whose params are data-wireable (added to
+  `actionDataPorts`). Everything else (aim math, launch, gravity, respawn) is
+  existing nodes. Launch velocity = `(anchor − pointer) × POWER` via two Math nodes
+  per axis feeding `setVelocity`.
+
+- **`_setV` + `gravity on` = a projectile; toggle both to hold/reset it.** A sprite
+  only integrates while it has a `_vel` entry AND is in `_grav`. So the bird sits
+  still at the sling (no velocity, no gravity), launches on release (setVelocity +
+  gravity on), and resets on leaveScreen (setVelocity 0,0 + gravity off + moveToXY
+  back to the anchor). This is how you get multi-shot without custom code.
+
+- **The Blueprint editor renders nodes by a per-kind `<Show>` chain, but PINS are
+  generic.** Data input/output pins come from `dataInputs`/`dataOutputs`, so a new
+  action's data ports (vx/vy) draw automatically once `actionDataPorts` returns
+  them — you only hand-write the node's title + body control and (for data nodes)
+  add it to `DATA_KINDS` and the palette list. Sprite-owned blueprints already
+  offer hit/touching/leaveScreen in the palette (`isSprite ? TRIGGERS : filtered`),
+  so no palette change was needed for collisions.
+
+- **Verify aim/drag in two layers.** Deterministic harness (self-contained graph +
+  real `generateGameScript`) proves the *logic* — launch vector, pig-pop, win,
+  respawn. Playwright with real mouse over `.game-overlay` proves the *input path*
+  (drag world→screen, sample the flight). The editor render is a third check: switch
+  the owner dropdown to the sprite and assert the new node kinds paint without error.
