@@ -348,13 +348,17 @@ Arcade Hub — done (Phases 1, 2a, 2b, 2c). Later polish: hover-to-Play latency,
 per card, Duplicate, search/sort, and legacy games (saved before the `isGame` tag) surface
 only after a re-save.
 
-- [x] **Game Stage**: a game is now a **paged (design) document — its page is the fixed
+- [x] **Game Stage**: a game is a single-stage **paged document — its page is the fixed
   play window** (`game.width/height/x/y` bind to it, Play fits it letterboxed, export &
-  launcher are deterministic). New Game creates a design-paged game with a chosen stage size
-  (Landscape 800×600 / Wide 1280×720 / Portrait 540×960 / Square 720×720). This was mostly
-  free — the runtime already staged on `pageRect()` and Play already fit the page; the gap
-  was New Game making *infinite* docs. Existing infinite games still run (page falls back to
-  slide[0]).
+  launcher deterministic). New Game creates it with a chosen stage size (Landscape 800×600 /
+  Wide 1280×720 / Portrait 540×960 / Square 720×720). The runtime already staged on
+  `pageRect()`; the gap was New Game making *infinite* docs.
+- [x] **`game` docType (single-stage, no slide chrome)**: making games `design` docs
+  wrongly gave them the multi-page Design chrome (slide navigator, Add Page, page-control
+  toolbar, Present, "Slide 1/1"). Split the concepts: `isPagedDocType` (renders as a page /
+  stage — slides + design + **game**) vs `isMultiPageDocType` (the navigator / Add Page /
+  present chrome — slides + design only). New Game now creates docType **`game`**: it renders
+  and plays as a stage but has no paging/present UI. Existing infinite games still run.
 - [x] **Landing page redesign**: dropped the hand-drawn pointer arrows + UI callouts;
   replaced with a bold "Click anywhere to sketch your first idea" over a muted, organized
   two-column feature list (`welcome-screen.tsx`).
