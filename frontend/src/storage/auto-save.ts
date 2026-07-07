@@ -187,10 +187,10 @@ export function buildCurrentDocument(): SlideDocument {
         swatches: JSON.parse(JSON.stringify(store.swatches ?? [])),
         patterns: JSON.parse(JSON.stringify(store.patterns ?? [])),
         artboards: JSON.parse(JSON.stringify(store.artboards ?? [])),
-        gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript, store.gameVars ?? [], store.blueprint),
+        gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript, store.gameVars ?? [], store.blueprints),
         sceneBehaviors: store.sceneBehaviors?.length ? JSON.parse(JSON.stringify(store.sceneBehaviors)) : undefined,
         gameVars: store.gameVars?.length ? JSON.parse(JSON.stringify(store.gameVars)) : undefined,
-        blueprint: store.blueprint?.nodes?.length ? JSON.parse(JSON.stringify(store.blueprint)) : undefined,
+        blueprints: store.blueprints && Object.keys(store.blueprints).length ? JSON.parse(JSON.stringify(store.blueprints)) : undefined,
     };
 }
 

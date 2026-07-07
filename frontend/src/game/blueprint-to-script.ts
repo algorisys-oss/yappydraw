@@ -4,13 +4,15 @@
  * Walks the execution wires of a Blueprint (see `blueprint-types.ts`) and emits
  * JS statements that slot into the SAME generated script as the behaviors
  * compiler — reusing its preamble helpers (`_vars`, `_setVar`, `_emit`, `_tmr`,
- * `_hit`, `game.*`) and its event sections. That's why this returns *fragments*
- * grouped by event placement rather than a standalone script: one shared runtime,
- * two authoring models.
+ * `_hit`, `_off`, `game.*`) and its event sections. That's why this returns
+ * *fragments* grouped by event placement rather than a standalone script: one
+ * shared runtime, two authoring models.
  *
- * Scene-level (Phase 1): no per-sprite `this`, so `me`/`other` are `null` and
- * action nodes are the scene-safe subset. Execution flows action→action along
- * `out` pins; a branch routes to its `true` / `false` pin.
+ * Owner-aware: a Blueprint belongs to an owner — the Scene (`ownerTag === ''`,
+ * so `me` is `null` and only scene-safe actions apply) or a sprite (its tag, so
+ * `me = S("<tag>")` and the full action + event set applies, exactly like a
+ * per-sprite behavior). Execution flows action→action along `out` pins; a branch
+ * routes to its `true` / `false` pin.
  */
 
 import type { DrawingElement } from '../types';
@@ -24,17 +26,14 @@ const cmpOp = (c: Compare): string => c === 'atMost' ? '<=' : c === 'equals' ? '
 
 /** Statements grouped by where they attach in the generated script. */
 export interface BPFragments {
-    /** Run once on start. */
     start: string[];
-    /** `_on(message, handler)` registrations. */
     recv: { message: string; body: string }[];
-    /** button → statements (keyPress: fires once per press). */
     press: Record<string, string[]>;
-    /** Unconditional tap handlers (scene tap = any pointer-down). */
     tap: string[];
-    /** Statements that live inside `game.onTick((dt, t) => { … })`. */
     tick: string[];
 }
+
+const emptyFragments = (): BPFragments => ({ start: [], recv: [], press: {}, tap: [], tick: [] });
 
 /** The node an output pin wires to (first match; Phase 1 = one target per pin). */
 function follow(bp: Blueprint, nodeId: string, pin: BPPin): string | null {
@@ -43,26 +42,26 @@ function follow(bp: Blueprint, nodeId: string, pin: BPPin): string | null {
 }
 
 /**
- * Emit the execution chain starting at `nodeId` (the node an event/branch pin
- * points to), following `out` pins. `dt` is the delta-time expression for the
- * event context. Cycles are cut (Phase 1 has no loop nodes).
+ * Emit the execution chain starting at `nodeId`, following `out` pins. `me` /
+ * `other` are the sprite-handle expressions for this event context; `dt` is its
+ * delta-time expression. Cycles are cut (Phase 1 has no loop nodes).
  */
-function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElement[], dt: string, indent: string, visited: Set<string>): string {
+function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElement[], me: string, other: string, dt: string, indent: string, visited: Set<string>): string {
     if (!nodeId || visited.has(nodeId)) return '';
     const n = bp.nodes.find(x => x.id === nodeId);
     if (!n) return '';
     const seen = new Set(visited); seen.add(nodeId);
 
     if (n.kind === 'action' && n.action) {
-        const stmt = emitAction(n.action, 'null', 'null', dt, elements);
-        const rest = emitChain(bp, follow(bp, n.id, 'out'), elements, dt, indent, seen);
+        const stmt = emitAction(n.action, me, other, dt, elements);
+        const rest = emitChain(bp, follow(bp, n.id, 'out'), elements, me, other, dt, indent, seen);
         const here = stmt ? indent + stmt : '';
         return here && rest ? `${here}\n${rest}` : here || rest;
     }
     if (n.kind === 'branch' && n.condition) {
         const c = n.condition;
-        const tBody = emitChain(bp, follow(bp, n.id, 'true'), elements, dt, indent + '  ', seen);
-        const fBody = emitChain(bp, follow(bp, n.id, 'false'), elements, dt, indent + '  ', seen);
+        const tBody = emitChain(bp, follow(bp, n.id, 'true'), elements, me, other, dt, indent + '  ', seen);
+        const fBody = emitChain(bp, follow(bp, n.id, 'false'), elements, me, other, dt, indent + '  ', seen);
         let s = `${indent}if ((_vars[${q(c.name)}] || 0) ${cmpOp(c.compare)} ${num(c.value)}) {\n${tBody}\n${indent}}`;
         if (fBody) s += ` else {\n${fBody}\n${indent}}`;
         return s;
@@ -70,44 +69,80 @@ function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElemen
     return '';
 }
 
-/** Compile a Blueprint into script fragments grouped by event placement. */
-export function compileBlueprintFragments(bp: Blueprint | null | undefined, elements: DrawingElement[]): BPFragments {
-    const frag: BPFragments = { start: [], recv: [], press: {}, tap: [], tick: [] };
+/**
+ * Compile one owner's Blueprint into script fragments. `ownerTag` is '' for the
+ * scene, or a sprite tag (then `me = S("tag")` and sprite-context events apply).
+ */
+export function compileBlueprintFragments(bp: Blueprint | null | undefined, elements: DrawingElement[], ownerTag = ''): BPFragments {
+    const frag = emptyFragments();
     if (!bp || !bp.nodes.length) return frag;
+
+    const isSprite = ownerTag !== '';
+    const me = isSprite ? '_me' : 'null';
+    const meDecl = isSprite ? `const _me = S(${q(ownerTag)}); ` : '';
+    const chain = (first: string | null, dt: string, other: string, indent: string) =>
+        emitChain(bp, first, elements, me, other, dt, indent, new Set());
 
     for (const n of bp.nodes) {
         if (n.kind !== 'event' || !n.trigger) continue;
         const first = follow(bp, n.id, 'out');
         if (!first) continue; // event wired to nothing → nothing to run
         const t = n.trigger;
+        const key = q(`bp|${ownerTag}|${n.id}`);
+
         switch (t.kind) {
             case 'start':
-                frag.start.push(emitChain(bp, first, elements, '0.016', '', new Set()));
+                frag.start.push(isSprite ? `{ ${meDecl}if (_me) {\n${chain(first, '0.016', 'null', '  ')}\n} }` : chain(first, '0.016', 'null', ''));
                 break;
             case 'receive':
-                frag.recv.push({ message: t.message, body: emitChain(bp, first, elements, '0.12', '  ', new Set()) });
+                frag.recv.push({ message: t.message, body: isSprite ? `  { ${meDecl}if (_me) {\n${chain(first, '0.12', 'null', '    ')}\n  } }` : chain(first, '0.12', 'null', '  ') });
                 break;
             case 'keyPress':
-                (frag.press[t.button] ||= []).push(emitChain(bp, first, elements, '0.12', '', new Set()));
+                (frag.press[t.button] ||= []).push(isSprite ? `{ ${meDecl}if (_me) {\n${chain(first, '0.12', 'null', '  ')}\n} }` : chain(first, '0.12', 'null', ''));
                 break;
             case 'keyHold':
-                frag.tick.push(`  if (game.key(${q(t.button)})) {\n${emitChain(bp, first, elements, 'dt', '    ', new Set())}\n  }`);
+                frag.tick.push(`  if (game.key(${q(t.button)})) { ${meDecl}${isSprite ? 'if (_me) ' : ''}{\n${chain(first, 'dt', 'null', '    ')}\n  } }`);
                 break;
             case 'tap':
-                frag.tap.push(emitChain(bp, first, elements, '0.12', '  ', new Set()));
+                // Scene tap = any pointer-down; sprite tap = pointer inside the sprite.
+                frag.tap.push(isSprite
+                    ? `${meDecl}if (_me && px >= _me.x && px <= _me.x + _me.width && py >= _me.y && py <= _me.y + _me.height) {\n${chain(first, '0.12', 'null', '  ')}\n}`
+                    : chain(first, '0.12', 'null', '  '));
                 break;
             case 'tick':
-                frag.tick.push(`  {\n${emitChain(bp, first, elements, 'dt', '    ', new Set())}\n  }`);
+                frag.tick.push(`  { ${meDecl}${isSprite ? 'if (_me) ' : ''}{\n${chain(first, 'dt', 'null', '    ')}\n  } }`);
                 break;
+            case 'leaveScreen':
+                if (!isSprite) break; // needs a sprite to test
+                frag.tick.push(`  { ${meDecl}if (_me && _off(_me)) {\n${chain(first, 'dt', 'null', '    ')}\n  } }`);
+                break;
+            case 'hit': {
+                if (!isSprite) break;
+                if (t.target === 'edge') {
+                    const side = t.edge || 'any';
+                    const test = side === 'left' ? '_me.x <= X'
+                        : side === 'right' ? '_me.x + _me.width >= X + W'
+                        : side === 'top' ? '_me.y <= Y'
+                        : side === 'bottom' ? '_me.y + _me.height >= Y + H'
+                        : '(_me.x <= X || _me.x + _me.width >= X + W || _me.y <= Y || _me.y + _me.height >= Y + H)';
+                    frag.tick.push(`  { ${meDecl}const _k = ${key}; if (_me && ${test}) { if (!_hit.has(_k)) { _hit.add(_k);\n${chain(first, 'dt', 'null', '    ')}\n  } } else { _hit.delete(_k); } }`);
+                } else {
+                    frag.tick.push(`  { ${meDecl}const _other = S(${q(t.target)}); const _k = ${key}; if (_me && _other && game.hit(_me, _other)) { if (!_hit.has(_k)) { _hit.add(_k);\n${chain(first, 'dt', '_other', '    ')}\n  } } else { _hit.delete(_k); } }`);
+                }
+                break;
+            }
+            case 'touching': {
+                if (!isSprite) break;
+                frag.tick.push(`  { ${meDecl}const _other = S(${q(t.target)}); if (_me && _other && game.hit(_me, _other)) {\n${chain(first, 'dt', '_other', '    ')}\n  } }`);
+                break;
+            }
             case 'timer': {
                 const secs = num(Math.max(0.05, t.seconds));
-                const id = q(`bp|${n.id}`);
-                frag.tick.push(`  { _tmr[${id}] = (_tmr[${id}] || 0) + dt; if (_tmr[${id}] >= ${secs}) { _tmr[${id}] = 0;\n${emitChain(bp, first, elements, 'dt', '    ', new Set())}\n  } }`);
+                frag.tick.push(`  { _tmr[${key}] = (_tmr[${key}] || 0) + dt; if (_tmr[${key}] >= ${secs}) { _tmr[${key}] = 0; ${meDecl}${isSprite ? 'if (_me) ' : ''}{\n${chain(first, 'dt', 'null', '    ')}\n  } } }`);
                 break;
             }
             case 'varReaches': {
-                const id = q(`bp|${n.id}`);
-                frag.tick.push(`  { const _k = ${id}; const _cv = (_vars[${q(t.name)}] || 0); if (_cv ${cmpOp(t.compare)} ${num(t.value)}) { if (!_hit.has(_k)) { _hit.add(_k);\n${emitChain(bp, first, elements, 'dt', '    ', new Set())}\n  } } else { _hit.delete(_k); } }`);
+                frag.tick.push(`  { const _k = ${key}; const _cv = (_vars[${q(t.name)}] || 0); if (_cv ${cmpOp(t.compare)} ${num(t.value)}) { if (!_hit.has(_k)) { _hit.add(_k); ${meDecl}${isSprite ? 'if (_me) ' : ''}{\n${chain(first, 'dt', 'null', '    ')}\n  } } } else { _hit.delete(_k); } }`);
                 break;
             }
         }
@@ -115,8 +150,23 @@ export function compileBlueprintFragments(bp: Blueprint | null | undefined, elem
     return frag;
 }
 
-/** True if the blueprint has any wired event (i.e. it would emit runnable code). */
-export function blueprintProducesCode(bp: Blueprint | null | undefined): boolean {
-    if (!bp || !bp.nodes.length) return false;
-    return bp.nodes.some(n => n.kind === 'event' && bp.edges.some(e => e.from === n.id && e.pin === 'out'));
+/** Merge every owner's Blueprint (`'' → scene`, `tag → sprite`) into one set of fragments. */
+export function compileAllBlueprints(blueprints: Record<string, Blueprint> | null | undefined, elements: DrawingElement[]): BPFragments {
+    const all = emptyFragments();
+    if (!blueprints) return all;
+    for (const [owner, g] of Object.entries(blueprints)) {
+        const f = compileBlueprintFragments(g, elements, owner);
+        all.start.push(...f.start);
+        all.recv.push(...f.recv);
+        for (const [btn, arr] of Object.entries(f.press)) (all.press[btn] ||= []).push(...arr);
+        all.tap.push(...f.tap);
+        all.tick.push(...f.tick);
+    }
+    return all;
+}
+
+/** True if any owner's blueprint has a wired event (i.e. it would emit runnable code). */
+export function blueprintsProduceCode(blueprints: Record<string, Blueprint> | null | undefined): boolean {
+    if (!blueprints) return false;
+    return Object.values(blueprints).some(bp => bp && bp.nodes.some(n => n.kind === 'event' && bp.edges.some(e => e.from === n.id && e.pin === 'out')));
 }

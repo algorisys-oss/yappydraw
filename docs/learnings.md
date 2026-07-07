@@ -3570,6 +3570,20 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   mirrored the `gameVars` pattern exactly (SlideDocument field → store default → load
   → autosave), and the editor reused game-graph's pan/zoom/drag + `TriggerParams`/
   `ActionParams`, so the whole vertical slice landed small.
+- **Phase C.5 — per-sprite Blueprints via an owner-keyed MAP, not per-element storage.**
+  Going from scene-only to per-sprite meant every graph needs a `me`. The cheap way
+  to add ownership without touching `DrawingElement`/`normalizeElement`/migration was
+  to key graphs by owner in a document-level `blueprints: Record<string, Blueprint>`
+  (`'' = scene`, `tag = sprite`) — one field, same persistence path as before, plus a
+  legacy `blueprint → blueprints['']` migration on load. The compiler became
+  owner-aware (`compileBlueprintFragments(g, els, ownerTag)`): sprite owners bind
+  `me = S("tag")`, wrap each event body in `{ const _me = …; if (_me) { … } }`, and
+  reuse the behaviors compiler's exact sprite-event emission (hit enter-detection via
+  `_hit`, touching, leaveScreen via `_off`, keyHold/tap hit-test). Because the chain
+  emitter already takes `me`/`other` params, the SAME `emitChain` serves scene and
+  sprite — only the wrapper differs. **Gotcha (not a code bug): a second stale `vite`
+  on :5173 made Playwright hit old code** — every test failed at `waitForFunction(Yappy)`.
+  When a whole e2e suite dies at bootstrap, suspect the dev server / port before the diff.
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

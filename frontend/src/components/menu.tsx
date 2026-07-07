@@ -175,7 +175,7 @@ const Menu: Component = () => {
                 graphicStyles: JSON.parse(JSON.stringify(store.graphicStyles)),
                 swatches: JSON.parse(JSON.stringify(store.swatches)),
                 artboards: JSON.parse(JSON.stringify(store.artboards)),
-                gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript, store.gameVars ?? [], store.blueprint),
+                gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript, store.gameVars ?? [], store.blueprints),
                 sceneBehaviors: store.sceneBehaviors?.length ? JSON.parse(JSON.stringify(store.sceneBehaviors)) : undefined,
                 gameVars: store.gameVars?.length ? JSON.parse(JSON.stringify(store.gameVars)) : undefined
             };
@@ -402,7 +402,7 @@ const Menu: Component = () => {
                 graphicStyles: JSON.parse(JSON.stringify(store.graphicStyles)),
                 swatches: JSON.parse(JSON.stringify(store.swatches)),
                 artboards: JSON.parse(JSON.stringify(store.artboards)),
-                gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript, store.gameVars ?? [], store.blueprint),
+                gameScript: effectiveGameScript(store.elements, store.sceneBehaviors ?? [], store.gameScript, store.gameVars ?? [], store.blueprints),
                 sceneBehaviors: store.sceneBehaviors?.length ? JSON.parse(JSON.stringify(store.sceneBehaviors)) : undefined,
                 gameVars: store.gameVars?.length ? JSON.parse(JSON.stringify(store.gameVars)) : undefined
             };
@@ -809,7 +809,7 @@ const Menu: Component = () => {
                                         <button class="menu-item" onClick={() => {
                                             setIsMenuOpen(false);
                                             Promise.all([import('../game/behaviors-to-script'), import('../game/game-runtime')]).then(([g, r]) => {
-                                                const script = g.generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprint) || store.gameScript;
+                                                const script = g.generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprints) || store.gameScript;
                                                 if (script) r.startGame(script);
                                             });
                                         }}>

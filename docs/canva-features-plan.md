@@ -257,7 +257,18 @@ Requested, not yet built:
   `SlideDocument.blueprint` + `store.blueprint`; API `Y.getBlueprint/setBlueprint/
   toggleBlueprint`; Menu → Blueprint (exec-flow). e2e: tests/blueprint-graph.spec.ts (5).
 
-Phase C.4+ (deferred): per-sprite Blueprints (`this` binding) with full action set;
-data pins (get-var / compare / math nodes) so branch conditions are wired, not inline;
-Sequence / ForLoop / Delay / Gate flow nodes; drag-to-rewire flow ports on the Game
-Graph; collapse/group; minimap.
+- [x] **Phase C.5 — per-sprite Blueprints (owner binding + full set)**: a Blueprint
+  now belongs to an OWNER — Scene or a sprite, picked from a header dropdown. Sprite
+  owners bind `me = S("tag")` and unlock the full trigger (hit / touching / leaveScreen)
+  + action set; Scene keeps the safe subset. Storage moved from a single
+  `blueprint` to an owner-keyed `blueprints` map (`'' = scene`, `tag = sprite`) —
+  document-level, so no per-element/migration churn — with legacy-`blueprint`
+  migration on load. Compiler is owner-aware (`compileBlueprintFragments(g, els,
+  ownerTag)`, `compileAllBlueprints`) and reuses the behaviors sprite-event patterns.
+  API `Y.getBlueprint(owner)` / `setBlueprintFor(owner, g)`. e2e: blueprint-graph.spec.ts (8).
+
+Phase C.5+ (deferred): data pins (get-var / compare / math nodes) so branch conditions
+are wired, not inline; Sequence / ForLoop / Delay / Gate flow nodes; drag-to-rewire flow
+ports on the Game Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is
+keyed by tag, so renaming a sprite orphans its graph (same tag-identity assumption the
+behaviors compiler already makes).

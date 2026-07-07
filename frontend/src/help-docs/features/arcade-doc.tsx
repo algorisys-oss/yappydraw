@@ -108,25 +108,27 @@ const ArcadeDoc: Component = () => {
                     existing rules, the Blueprint lets you draw the <em>order</em> things happen in.
                 </p>
                 <ul>
-                    <li><strong>Event</strong> nodes are entry points (on start, every moment, key, tap,
-                        timer, when a variable reaches…, when a message is received). Each has one
-                        <strong>output pin</strong> on its right edge.</li>
-                    <li><strong>Action</strong> nodes do one scene-level thing (change score / variables,
-                        spawn, go to state / page, play sound, music, broadcast, win, game over). They have an
-                        <strong>exec-in</strong> pin (left) and an <strong>exec-out</strong> pin (right).</li>
+                    <li><strong>Owner dropdown:</strong> each Blueprint belongs to an owner — the
+                        <strong>Scene</strong> or a specific <strong>sprite</strong>. Pick a sprite and its
+                        actions bind to it (move, jump, bounce, hit…); pick Scene for game-wide logic
+                        (score, variables, spawn, go to state / page, win / game over).</li>
+                    <li><strong>Event</strong> nodes are entry points. Scene events: on start, every moment,
+                        key, tap, timer, when a variable reaches…, when a message is received. Sprite owners
+                        also get <em>when it hits…</em>, <em>while touching…</em>, and <em>when it leaves the
+                        screen</em>. Each event has one <strong>output pin</strong>.</li>
+                    <li><strong>Action</strong> nodes do one thing, with an <strong>exec-in</strong> pin (left)
+                        and an <strong>exec-out</strong> pin (right). Sprite owners unlock the full action set;
+                        the Scene owner offers the scene-safe subset.</li>
                     <li><strong>Branch</strong> nodes route execution: <code>if [variable] [compares] [value]</code>
                         sends flow out the green <strong>T</strong> pin when true, the red <strong>F</strong> pin
                         when false.</li>
                     <li><strong>Wire it up:</strong> drag from a node's right-edge pin onto another node to
                         connect execution. Drag a node's header to move it; scroll to zoom; <kbd>Esc</kbd> closes.</li>
-                    <li><strong>▶ Play</strong> compiles the graph to the same runtime as the blocks — it runs
-                        alongside any behaviors you've built. API: <code>Y.getBlueprint()</code> /
-                        <code>Y.setBlueprint(&#123;nodes, edges&#125;)</code>, <code>Y.toggleBlueprint(true)</code>.</li>
+                    <li><strong>▶ Play</strong> compiles every owner's graph to the same runtime as the blocks —
+                        it runs alongside any behaviors you've built. API:
+                        <code>Y.getBlueprint(owner)</code> / <code>Y.setBlueprintFor(owner, &#123;nodes, edges&#125;)</code>
+                        (owner <code>''</code> = Scene), <code>Y.toggleBlueprint(true)</code>.</li>
                 </ul>
-                <p class="tip-box">
-                    Phase 1 is <strong>scene-level</strong>: action nodes are the scene-safe set (the same ones
-                    the Game Graph offers for the Scene owner) — no per-sprite <em>this</em> yet.
-                </p>
             </section>
 
             <section class="doc-section">
