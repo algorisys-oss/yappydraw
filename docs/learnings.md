@@ -3707,3 +3707,42 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   a `text`/`richtext` element, patch `{ strokeColor, textColor }` together. Lesson:
   any new surface that edits a "text colour" must set `textColor`, not just
   `strokeColor`, or a stale baked default silently swallows the change.
+
+## 2026-07-07 — Game physics & testing the arcade runtime
+
+- **Settle/rest checks must use post-collision velocity, not the mid-integration
+  value.** In a semi-implicit Euler loop, `vy += GRAV·dt` runs *before* the ground
+  clamp zeroes it, so any "is it at rest?" test that reads velocity before the
+  clamp sees a permanent `≈ GRAV·dt` floor. Slingshot's `STOP=24` sat *below* the
+  per-frame gravity impulse (`1600·0.0167 ≈ 26.7`), so a bird on the ground never
+  counted as settled. Judge rest from the clamped state (an `onGround` flag + the
+  post-clamp `vx`/`vy`).
+
+- **Range before power: a projectile can be *physically* unable to reach a target.**
+  Max 45° range is `v²/g`. Always sanity-check `MAXPULL·POWER` against the actual
+  distance to the level's targets before assuming a "feel" problem — Slingshot's
+  1012 px/s gave 640px of range for targets 900px away.
+
+- **Gate `jump` on a grounded flag for real platformer feel.** Applying jump
+  velocity on every keypress yields floaty mid-air multi-jumps. Track grounded in
+  the land handler, clear it each integration step, and only jump when set — but
+  scope the gate to gravity sprites so non-gravity `jump` uses stay unconditional.
+
+- **`hit`/`touching` resolve ONE sprite per tag (`S(tag)` = `game.find`).** To land
+  on several platforms or collect several coins from blocks, give each its own tag
+  and one rule per tag. Same-tag duplicates are invisible to hit-detection.
+
+- **Dynamic `import()` of an app module inside `page.evaluate` can be a SEPARATE
+  instance from the running app** (different module graph than the app bundle), so
+  calling its exported setters/handlers is a no-op on the live app. Two concrete
+  bites: `import('game-runtime').gamePointerDown()` didn't reach the running game
+  (drive real mouse on `.game-overlay` instead), and `import('app-store')
+  .toggleBehaviorsPanel()` didn't open the panel (use the app-exposed
+  `window.Yappy.toggleGameBuilder()` / `Y.startGame()` which are the app's own
+  instances). When a headless mock and the real app disagree, suspect this first.
+
+- **A deterministic headless mock of the runtime is great for physics, useless for
+  input wiring.** The Node mock (real script + faithful `Sprite`/`game` API, stepped
+  tick loop) matched the real runtime for slingshot *physics* — the only mismatch
+  was how *I* drove the pointer. Use the mock to prove trajectories/settle/scoring;
+  use Playwright + real mouse/keyboard to prove input.

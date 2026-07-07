@@ -2540,3 +2540,71 @@ Paddle, HUD cleaned up).
 spawned sprite — so running a code template reuses existing sprites instead of
 duplicating them. Deferred per "check later"; the recommended authoring path
 (Game Builder) is already clean.
+
+## 2026-07-07 — Slingshot: "one shot, then the ball stays on the ground"
+
+**Report:** in the Slingshot sample you could fire once; after that the bird lay
+on the ground and nothing happened — you couldn't shoot again.
+
+**Cause (`game/game-templates.ts`):** the "next bird" only spawns once the fired
+bird *settles*, but the settle test compared a **pre-clamp** velocity
+(`speed = hypot(vx, vy)` computed before the ground bounce) against `STOP = 24`.
+Every tick gravity adds `vy += GRAV·dt ≈ 26.7` *before* the ground branch clamps
+it back to 0, so a bird resting on the grass always measured `speed ≈ 26.7 > 24`
+→ `settled` never became true → `birdsLeft` never decremented → `loadBird()` never
+ran, and the fired bird stayed `launched` on the ground (which also blocks
+`onPointerDown`).
+
+**Fix:** judge rest from the **post-clamp** state — track an `onGround` flag set
+inside the ground branch and require `onGround && |vx|<STOP && |vy|<STOP`. A
+resting bird (vy clamped to 0, vx decayed by friction) now settles and the next
+bird respawns. Verified end-to-end in the real runtime with real mouse
+(`tests/slingshot-repro.spec.ts`): fire → fly across → respawn → fire again.
+
+## 2026-07-07 — Slingshot: not enough power to reach the pigs
+
+**Report:** even a full pull couldn't reach the blocks/pigs.
+
+**Cause:** max launch speed was `MAXPULL·POWER = 135·7.5 = 1012 px/s`, giving a
+45° range of only `v²/g ≈ 640px`, but the pouch is at x≈150 and the targets sit
+at x≈1010–1150 (860–1000px away) — physically unreachable.
+
+**Fix:** `POWER 7.5→10.5`, `MAXPULL 135→145` (max speed 1522 px/s, range ~1450px).
+A full pull now clears the gap with control margin; measured reach x≈1360 in
+`tests/slingshot-repro.spec.ts`.
+
+## 2026-07-07 — Platformer: "no gameplay, just jumping" + floaty/mid-air jump
+
+**Report:** the Platformer sample had nothing to do (flat bar), and the jump felt
+floaty and could be repeated in mid-air.
+
+**Cause & fix:**
+- *No ground gate (`game/behaviors-to-script.ts`).* The `jump` action applied its
+  velocity on every press, mid-air included. Added a `_ground` set (`_land` marks
+  it, the integrator clears it each frame); `jump` on a gravity sprite now only
+  fires while grounded — non-gravity sprites keep the old unconditional behaviour.
+- *Floaty tuning.* `GRAV 1500→2200`, `JUMP {560/780/1000}→{680/860/1040}` for a
+  snappier ~0.78s arc.
+- *No gameplay (`game/behavior-examples.ts`).* Rebuilt the Platformer example into
+  a real level: three floating platforms, three coins (+100 each), and a goal flag
+  (`win`), with fall-off = game over. Gaps/heights are tuned to the jump arc so
+  every jump is makeable. Verified in the real runtime
+  (`tests/platformer-repro.spec.ts`) and deterministically (land on platform,
+  collect coin → score, reach flag → "YOU WIN!").
+
+## 2026-07-07 — Game view switcher: Play (run) button clipped in the behaviors panel
+
+**Report:** in the Simple builder header, the view switcher (Simple · Graph ·
+Blueprint · Code) plus the ▶ Play button overflowed the 340px panel and the Play
+button was cut off.
+
+**Cause (`components/behaviors-panel.css` + `game-view-switcher.css`):** the four
+labelled switcher buttons (~297px) + Play + Close exceeded the panel width, and the
+panel's `overflow: hidden` clipped the right edge.
+
+**Fix:** in the narrow behaviors panel, compact the switcher — show each tab's
+label only when active, icon-only otherwise (tooltip still names it) — so it fits
+on one row beside Play. Also made `.gvs` scroll instead of overflow, and let the
+header `flex-wrap` (with `.bp-head-actions` shrink-protected) as a safety net. The
+wide Graph/Blueprint/Code headers are unaffected (full labels). Verified the Play
+button sits fully inside the panel in `tests/behaviors-header-fit.spec.ts`.
