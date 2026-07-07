@@ -135,6 +135,8 @@
 .bp-din { left: -7px; background: #22d3ee; border-radius: 3px; }
 .bp-din-lbl { font-size: 10px; font-weight: 800; color: #0891b2; }
 .bp-pin-lbl { position: absolute; right: 10px; font-size: 9px; font-weight: 800; color: var(--text-secondary); }
+.bp-execin-lbl { right: auto; left: 9px; color: #e11d48; }
+.bp-gate-hint { font-size: 9px; color: var(--text-secondary); white-space: nowrap; }
 
 .bp-empty {
     position: absolute; left: 40px; top: 40px; max-width: 320px;

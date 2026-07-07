@@ -3641,6 +3641,21 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   palette into dropdowns broke 4 e2e that clicked `getByRole('button',{name})`** — moving a
   button into a menu changes how you reach it; grep the specs for every moved label when you
   reorganize a toolbar (the 4 failures were all test-reachability, not product bugs).
+- **Phase C.11 — multi-exec-input was the real unlock; the rest fell out.** The full
+  Unreal Gate needed nodes with several exec INPUTS (enter/open/close/toggle), which forced
+  three coordinated changes: (1) exec edges carry a target port in `toPin` — so the
+  data/exec discriminator had to move from "`toPin` present" to "`pin === 'val'`" (data
+  outputs are always 'val'); (2) `follow()` returns `{ to, port }` and `emitChain` takes
+  that entry, so a gate can branch on *which* input fired; (3) the cycle guard keys by
+  `node:port` not just node — without that, the Enter→…→Close "do once" idiom would be cut
+  as a self-cycle. Once exec-input ports existed, the editor just iterated `execInputs(kind)`
+  for pins and hit-tested `[data-execin]` on drop. **ForLoop index** was a one-liner
+  (`evalDataNode(forLoop) → loopVar`) plus hoisting the `let` out of the `for` so the index
+  survives into the `done` chain. **Game-Graph rewire** reused the existing wire-drag
+  pattern verbatim — a second `flowWiring` signal + a `resolveFlowWire` that reads
+  `data-target-*` off the pill under the cursor. Lesson: when one feature forces a core
+  generalization (entry-as-{to,port}), sibling features you'd scoped as "later" often become
+  trivial on top of it.
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

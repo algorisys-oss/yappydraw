@@ -306,8 +306,19 @@ Requested, not yet built:
   pass only) or `toggle` (every other), via a `_gate` map in the preamble. Both fit the
   single-exec-in/out model — no core refactor. e2e: blueprint-graph.spec.ts now 20.
 
-Phase C.10+ (deferred): full Unreal-style Gate (Open/Close/Toggle exec inputs — needs
-multi-exec-input ports); time/elapsed getter (context-aware); loop index out of ForLoop;
-drag-to-rewire flow ports on the Game Graph; collapse/group; minimap. Known limitation: a
-sprite Blueprint is keyed by tag, so renaming a sprite orphans its graph (same tag-identity
-assumption the behaviors compiler already makes).
+- [x] **Phase C.11 — full Unreal Gate + ForLoop index + Game-Graph rewire**:
+  - **Gate** upgraded to the real Unreal shape: exec INPUTS enter / open / close /
+    toggle → one `out`, with a start-open/closed state. Needed multi-exec-input ports:
+    exec edges now carry a target port (`toPin`), the data/exec discriminator switched to
+    `pin === 'val'`, and `emitChain` entry is `{ to, port }` — a gate branches on the entry
+    port (cycle guard keyed by node+port so the Enter→…→Close "do once" idiom compiles).
+  - **ForLoop index**: the loop node exposes its counter as a data output (`val`); the loop
+    var is declared in the enclosing scope so the index is readable in the `done` chain too.
+  - **Game Graph drag-to-rewire**: a rule's flow-out port is now draggable onto a state/page
+    target pill to re-target its goToState/goToPage jump.
+  e2e: blueprint-graph.spec.ts (21) + game-graph.spec.ts (rewire); arcade 9 green.
+
+Phase C.11+ (deferred): time/elapsed data getter (context-aware); node collapse/group;
+minimap; multi-output exec on more nodes. Known limitation: a sprite Blueprint is keyed by
+tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
+compiler already makes).
