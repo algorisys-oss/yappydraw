@@ -46,9 +46,11 @@
     font-size: 12px;
 }
 /* kind accents on the left edge */
-.bp-event  { border-left: 4px solid #f59e0b; }
-.bp-action { border-left: 4px solid #16a34a; }
-.bp-branch { border-left: 4px solid #6366f1; }
+.bp-event    { border-left: 4px solid #f59e0b; }
+.bp-action   { border-left: 4px solid #16a34a; }
+.bp-branch   { border-left: 4px solid #6366f1; }
+.bp-sequence { border-left: 4px solid #0ea5e9; }
+.bp-delay    { border-left: 4px solid #a855f7; }
 
 .bp-node-head {
     display: flex; align-items: center; justify-content: space-between;
@@ -60,15 +62,26 @@
 .bp-branch .bp-node-head { background: rgba(99,102,241,0.14); }
 .bp-node-head:active { cursor: grabbing; }
 .bp-kind { display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 10px; letter-spacing: 0.04em; }
+.bp-sequence .bp-node-head { background: rgba(14,165,233,0.14); }
+.bp-delay    .bp-node-head { background: rgba(168,85,247,0.14); }
 .bp-event  .bp-kind { color: #f59e0b; }
 .bp-action .bp-kind { color: #16a34a; }
 .bp-branch .bp-kind { color: var(--accent-color, #6366f1); }
+.bp-sequence .bp-kind { color: #0ea5e9; }
+.bp-delay    .bp-kind { color: #a855f7; }
 .bp-del { border: none; background: transparent; color: var(--text-secondary); cursor: pointer; padding: 3px; border-radius: 4px; display: flex; }
 .bp-del:hover { color: #ef4444; background: var(--bg-secondary); }
 
 .bp-body { padding: 8px 10px 10px; }
 .bp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .bp-if { font-size: 11px; font-weight: 800; color: var(--accent-color, #6366f1); }
+.bp-seq-lbl { font-size: 11px; color: var(--text-secondary); }
+.bp-step {
+    display: flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; padding: 0; border-radius: 5px;
+    border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary); cursor: pointer;
+}
+.bp-step:hover { border-color: #0ea5e9; }
 
 /* pins */
 .bp-pin {
@@ -76,13 +89,10 @@
     border: 2px solid var(--bg-panel); background: #94a3b8;
 }
 .bp-in { left: -7px; top: 20px; background: #e2e8f0; }
-.bp-out { right: -7px; top: 20px; background: #e2e8f0; cursor: crosshair; }
+/* output pins are positioned per-pin via inline `top` (they stack for sequence/branch). */
+.bp-out { right: -7px; cursor: crosshair; }
 .bp-out:hover { transform: scale(1.3); }
-.bp-out-true  { top: 20px; background: #22c55e; }
-.bp-out-false { top: 46px; background: #ef4444; }
 .bp-pin-lbl { position: absolute; right: 10px; font-size: 9px; font-weight: 800; color: var(--text-secondary); }
-.bp-lbl-true  { top: 15px; }
-.bp-lbl-false { top: 41px; }
 
 .bp-empty {
     position: absolute; left: 40px; top: 40px; max-width: 320px;

@@ -18,6 +18,7 @@
 import type { DrawingElement } from '../types';
 import type { Blueprint, BPPin } from './blueprint-types';
 import type { Compare } from './behavior-types';
+import { seqCount } from './blueprint-types';
 import { emitAction } from './behaviors-to-script';
 
 const q = (s: string): string => JSON.stringify(s ?? '');
@@ -65,6 +66,22 @@ function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElemen
         let s = `${indent}if ((_vars[${q(c.name)}] || 0) ${cmpOp(c.compare)} ${num(c.value)}) {\n${tBody}\n${indent}}`;
         if (fBody) s += ` else {\n${fBody}\n${indent}}`;
         return s;
+    }
+    if (n.kind === 'sequence') {
+        // Run each ordered output chain in turn.
+        const parts: string[] = [];
+        for (let i = 0; i < seqCount(n); i++) {
+            const body = emitChain(bp, follow(bp, n.id, `seq${i}`), elements, me, other, dt, indent, seen);
+            if (body) parts.push(body);
+        }
+        return parts.join('\n');
+    }
+    if (n.kind === 'delay') {
+        // Wait `seconds`, then run the continuation (drained in the tick via _after).
+        const secs = num(Math.max(0, n.seconds ?? 1));
+        const rest = emitChain(bp, follow(bp, n.id, 'out'), elements, me, other, '0.12', indent + '  ', seen);
+        if (!rest) return '';
+        return `${indent}_after(${secs}, () => {\n${rest}\n${indent}});`;
     }
     return '';
 }

@@ -12,17 +12,19 @@
  * Phase 1 is scene-level (no per-sprite `this`), so action nodes are restricted
  * to the scene-safe actions (score/vars/spawn/goToState/goToPage/sound/music/
  * broadcast/win/gameOver) that don't need an owner sprite. Node kinds:
- *   - event  : an entry point (a Trigger — the scene-level subset).
- *   - action : does one thing (an Action — scene-safe subset). One exec in/out.
- *   - branch : `if (variable ? value)` → routes execution to a true / false pin.
+ *   - event    : an entry point (a Trigger — the scene-level subset).
+ *   - action   : does one thing (an Action). One exec in/out.
+ *   - branch   : `if (variable ? value)` → routes execution to a true / false pin.
+ *   - sequence : run its ordered outputs (seq0, seq1, …) one after another.
+ *   - delay    : wait `seconds`, then continue out (one-shot; drained in the tick).
  */
 
 import type { Trigger, Action, Condition } from './behavior-types';
 
-export type BPNodeKind = 'event' | 'action' | 'branch';
+export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay';
 
-/** An execution output pin on a node. */
-export type BPPin = 'out' | 'true' | 'false';
+/** An execution output pin on a node ('out' | 'true' | 'false' | 'seq0' | 'seq1' | …). */
+export type BPPin = string;
 
 export interface BPNode {
     id: string;
@@ -36,6 +38,10 @@ export interface BPNode {
     action?: Action;
     /** branch nodes: the variable comparison that routes true / false. */
     condition?: Condition;
+    /** sequence nodes: how many ordered outputs (default 2). */
+    count?: number;
+    /** delay nodes: seconds to wait before continuing. */
+    seconds?: number;
 }
 
 /** A directed execution wire from a node's output pin to another node's exec input. */
@@ -56,9 +62,15 @@ export const emptyBlueprint = (): Blueprint => ({ nodes: [], edges: [] });
 export const blueprintHasContent = (bp?: Blueprint | null): boolean =>
     !!bp && Array.isArray(bp.nodes) && bp.nodes.length > 0;
 
-/** The exec output pins a node kind exposes. */
-export const pinsOf = (kind: BPNodeKind): BPPin[] =>
-    kind === 'branch' ? ['true', 'false'] : ['out'];
+/** How many ordered outputs a sequence node has (min 2). */
+export const seqCount = (n: BPNode): number => Math.max(2, n.count ?? 2);
+
+/** The exec output pins a node exposes, in draw order. */
+export const pinsOf = (n: BPNode): BPPin[] => {
+    if (n.kind === 'branch') return ['true', 'false'];
+    if (n.kind === 'sequence') return Array.from({ length: seqCount(n) }, (_, i) => `seq${i}`);
+    return ['out']; // event, action, delay
+};
 
 /** Whether a node kind has an exec INPUT pin (events are entry points — none). */
 export const hasExecIn = (kind: BPNodeKind): boolean => kind !== 'event';

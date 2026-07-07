@@ -211,6 +211,8 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
     L.push('}');
     L.push('function _setVar(name, v) { _vars[name] = v; if (_vh[name]) _showVar(name); }');
     L.push('const _tmr = {};                        // per-timer accumulators');
+    L.push('const _pending = [];                     // one-shot delayed continuations (Blueprint delay)');
+    L.push('const _after = (secs, fn) => _pending.push({ t: Math.max(0, secs), fn });');
     L.push('const _msg = {};                         // message bus: name -> handlers');
     L.push('const _on = (m, fn) => { (_msg[m] || (_msg[m] = [])).push(fn); };');
     L.push('const _emit = (m) => { (_msg[m] || []).forEach(fn => { try { fn(); } catch (e) {} }); };');
@@ -311,6 +313,7 @@ export function generateGameScript(elements: DrawingElement[], sceneBehaviors: B
 
     // ── onTick: integrate velocity, keyHold, hit, leaveScreen, tick ──
     L.push('game.onTick((dt, t) => {');
+    L.push('  for (let _i = _pending.length - 1; _i >= 0; _i--) { _pending[_i].t -= dt; if (_pending[_i].t <= 0) { const _f = _pending.splice(_i, 1)[0].fn; try { _f(); } catch (e) {} } }');
     L.push('  for (const [id, v] of _vel) { if (_grav.has(id)) v.vy += GRAV * dt; const sp = game.find(id); if (sp && sp.alive) sp.moveBy(v.vx * dt, v.vy * dt); }');
 
     for (const s of sprites) {

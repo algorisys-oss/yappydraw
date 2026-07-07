@@ -267,8 +267,15 @@ Requested, not yet built:
   ownerTag)`, `compileAllBlueprints`) and reuses the behaviors sprite-event patterns.
   API `Y.getBlueprint(owner)` / `setBlueprintFor(owner, g)`. e2e: blueprint-graph.spec.ts (8).
 
-Phase C.5+ (deferred): data pins (get-var / compare / math nodes) so branch conditions
-are wired, not inline; Sequence / ForLoop / Delay / Gate flow nodes; drag-to-rewire flow
-ports on the Game Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is
-keyed by tag, so renaming a sprite orphans its graph (same tag-identity assumption the
-behaviors compiler already makes).
+- [x] **Phase C.6 — flow-control nodes (Sequence + Delay)**: two new Blueprint node
+  kinds. **Sequence** has N ordered outputs (seq0…, adjustable via ＋/−) run in order;
+  **Delay** waits `seconds` then continues via a one-shot scheduler (`_after` / `_pending`
+  drained at the top of `onTick`). Pins generalized to a dynamic list (`pinsOf(node)`),
+  so outputs stack and wire from per-pin y. e2e: blueprint-graph.spec.ts now 11; arcade
+  regression green (preamble additions are inert for behavior-only games).
+
+Phase C.6+ (deferred): data pins (get-var / compare / math nodes) so branch conditions
+are wired, not inline; ForLoop / Gate flow nodes; drag-to-rewire flow ports on the Game
+Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is keyed by tag, so
+renaming a sprite orphans its graph (same tag-identity assumption the behaviors compiler
+already makes).

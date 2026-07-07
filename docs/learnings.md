@@ -3584,6 +3584,18 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   sprite — only the wrapper differs. **Gotcha (not a code bug): a second stale `vite`
   on :5173 made Playwright hit old code** — every test failed at `waitForFunction(Yappy)`.
   When a whole e2e suite dies at bootstrap, suspect the dev server / port before the diff.
+- **Phase C.6 — flow nodes: Sequence is pure emission, Delay needs a scheduler.**
+  Sequence fell straight out of the existing `emitChain` (concat each ordered output's
+  chain) with zero runtime change — the only real work was generalizing pins from a
+  fixed `'out'|'true'|'false'` to a dynamic `pinsOf(node)` list so outputs stack and
+  wires anchor at a per-pin y. Delay is different: the exec model emits *synchronous*
+  inlined statements, so "wait then continue" can't be inlined — it needs the rest-of-
+  chain captured as a closure and run later. Added a tiny one-shot scheduler to the
+  shared preamble (`_pending` array + `_after(secs, fn)`) drained at the top of
+  `onTick`; the delay node emits `_after(secs, () => { <rest chain> })`. Because the
+  preamble is shared, the two lines are inert for behavior-only games (verified: arcade
+  suite green). The closure captures `_me`/`_other` locals — fine, though a sprite
+  destroyed during the wait is a known soft edge (actions on a dead handle no-op).
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

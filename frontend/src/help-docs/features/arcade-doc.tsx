@@ -122,6 +122,9 @@ const ArcadeDoc: Component = () => {
                     <li><strong>Branch</strong> nodes route execution: <code>if [variable] [compares] [value]</code>
                         sends flow out the green <strong>T</strong> pin when true, the red <strong>F</strong> pin
                         when false.</li>
+                    <li><strong>Sequence</strong> nodes run their outputs <em>in order</em> (1, 2, 3…) — use
+                        <strong>＋ / −</strong> to add or remove steps. <strong>Delay</strong> nodes wait a number
+                        of seconds, then continue — great for "spawn, wait 2s, spawn again".</li>
                     <li><strong>Wire it up:</strong> drag from a node's right-edge pin onto another node to
                         connect execution. Drag a node's header to move it; scroll to zoom; <kbd>Esc</kbd> closes.</li>
                     <li><strong>▶ Play</strong> compiles every owner's graph to the same runtime as the blocks —

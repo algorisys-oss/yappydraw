@@ -15,7 +15,7 @@
 
 import { type Component, For, Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog } from 'lucide-solid';
+import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus } from 'lucide-solid';
 import {
     store, blueprintFor, setBlueprintNodes, setBlueprintEdges, setBlueprintNodePos, toggleBlueprint,
 } from '../store/app-store';
@@ -23,7 +23,7 @@ import type { Trigger, Action } from '../game/behavior-types';
 import { TRIGGERS, COMPARE, ACTIONS, SCENE_ACTION_KINDS, defaultTrigger, defaultAction } from '../game/behavior-ui';
 import { TriggerParams, ActionParams } from '../game/behavior-editors';
 import { wirePath } from '../game/graph-layout';
-import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn } from '../game/blueprint-types';
+import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn, pinsOf, seqCount } from '../game/blueprint-types';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { startGame } from '../game/game-runtime';
 import { showToast } from './toast';
@@ -31,11 +31,14 @@ import './blueprint-graph.css';
 
 const BP_NODE_W = 236;
 const IN_Y = 26;      // exec-input pin y (below node top)
-const OUT_Y = 26;     // exec-output pin y (out / true)
-const FALSE_Y = 52;   // branch "false" pin y
+const OUT_Y = 26;     // first exec-output pin y
+const PIN_STEP = 24;  // vertical gap between stacked output pins
 const EXEC_COLOR = '#e2e8f0';
 
-const pinY = (pin: BPPin) => pin === 'false' ? FALSE_Y : OUT_Y;
+/** y of a given output pin on a node (pins stack top-down in `pinsOf` order). */
+const pinOutY = (n: BPNode, pin: BPPin) => OUT_Y + Math.max(0, pinsOf(n).indexOf(pin)) * PIN_STEP;
+const pinColor = (pin: BPPin) => pin === 'true' ? '#22c55e' : pin === 'false' ? '#ef4444' : EXEC_COLOR;
+const pinLabel = (pin: BPPin): string => pin === 'true' ? 'T' : pin === 'false' ? 'F' : pin.startsWith('seq') ? String(Number(pin.slice(3)) + 1) : '';
 
 const BlueprintGraph: Component = () => {
     const [scale, setScale] = createSignal(1);
@@ -56,7 +59,10 @@ const BlueprintGraph: Component = () => {
     });
     const edges = createMemo(() => graph().edges);
     const states = createMemo(() => store.states.map(s => s.name));
-    const posOf = (id: string) => { const n = nodes().find(x => x.id === id); return n ? { x: n.x, y: n.y } : { x: 0, y: 0 }; };
+    const nodeById = (id: string) => nodes().find(x => x.id === id);
+    const posOf = (id: string) => { const n = nodeById(id); return n ? { x: n.x, y: n.y } : { x: 0, y: 0 }; };
+    /** Absolute y of a source node's output pin (falls back to first pin). */
+    const srcPinY = (id: string, pin: BPPin) => { const n = nodeById(id); return (n ? n.y : 0) + (n ? pinOutY(n, pin) : OUT_Y); };
 
     // Trigger / action palettes depend on the owner: sprites get the full set.
     const eventTriggers = createMemo(() => isSprite() ? TRIGGERS : TRIGGERS.filter(t => BP_EVENT_KINDS.includes(t.v)));
@@ -86,7 +92,9 @@ const BlueprintGraph: Component = () => {
         const node: BPNode =
             kind === 'event' ? { ...base, trigger: { kind: 'start' } }
                 : kind === 'action' ? { ...base, action: defaultAction(isSprite() ? 'moveDir' : 'score') }
-                    : { ...base, condition: { name: 'score', compare: 'atLeast', value: 1 } };
+                    : kind === 'branch' ? { ...base, condition: { name: 'score', compare: 'atLeast', value: 1 } }
+                        : kind === 'sequence' ? { ...base, count: 2 }
+                            : { ...base, seconds: 1 }; // delay
         writeNodes([...graph().nodes, node]);
     };
 
@@ -165,6 +173,12 @@ const BlueprintGraph: Component = () => {
     const setActKind = (id: string, kind: Action['kind']) => patchNode(id, { action: defaultAction(kind) });
     const patchAction = (id: string, patch: any) => { const n = nodes().find(x => x.id === id); if (n?.action) patchNode(id, { action: { ...n.action, ...patch } as Action }); };
     const patchCond = (id: string, patch: any) => { const n = nodes().find(x => x.id === id); if (n?.condition) patchNode(id, { condition: { ...n.condition, ...patch } }); };
+    /** Change a sequence's output count, pruning wires on any removed pins. */
+    const setSeqCount = (id: string, count: number) => {
+        const c = Math.max(2, Math.min(6, count));
+        writeNodes(graph().nodes.map(n => n.id === id ? { ...n, count: c } : n));
+        writeEdges(graph().edges.filter(e => !(e.from === id && e.pin.startsWith('seq') && Number(e.pin.slice(3)) >= c)));
+    };
 
     const play = () => {
         const script = generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprints);
@@ -192,6 +206,8 @@ const BlueprintGraph: Component = () => {
                             <button class="bp-add" title="Add an event (entry point)" onClick={() => addNode('event')}><Zap size={14} /> Event</button>
                             <button class="bp-add" title="Add an action" onClick={() => addNode('action')}><Cog size={14} /> Action</button>
                             <button class="bp-add" title="Add a branch (if / else)" onClick={() => addNode('branch')}><GitBranch size={14} /> Branch</button>
+                            <button class="bp-add" title="Add a sequence (run outputs in order)" onClick={() => addNode('sequence')}><ListOrdered size={14} /> Sequence</button>
+                            <button class="bp-add" title="Add a delay (wait, then continue)" onClick={() => addNode('delay')}><Timer size={14} /> Delay</button>
                             <button class="bp-play" onClick={play}><Play size={14} /> Play</button>
                             <button class="bp-close" onClick={() => toggleBlueprint(false)}><X size={18} /></button>
                         </div>
@@ -204,24 +220,29 @@ const BlueprintGraph: Component = () => {
                                 <For each={edges()}>
                                     {(e) => {
                                         const a = () => posOf(e.from), b = () => posOf(e.to);
-                                        return <path d={wirePath(a().x + BP_NODE_W, a().y + pinY(e.pin), b().x, b().y + IN_Y)}
-                                            fill="none" stroke={e.pin === 'false' ? '#ef4444' : e.pin === 'true' ? '#22c55e' : EXEC_COLOR} stroke-width="2.5" opacity="0.9" />;
+                                        return <path d={wirePath(a().x + BP_NODE_W, srcPinY(e.from, e.pin), b().x, b().y + IN_Y)}
+                                            fill="none" stroke={pinColor(e.pin)} stroke-width="2.5" opacity="0.9" />;
                                     }}
                                 </For>
                                 <Show when={wiring()}>
                                     {w => {
                                         const a = () => posOf(w().fromId);
-                                        return <path d={wirePath(a().x + BP_NODE_W, a().y + pinY(w().pin), w().cx, w().cy)}
-                                            fill="none" stroke={EXEC_COLOR} stroke-width="2.5" stroke-dasharray="6 4" opacity="0.9" />;
+                                        return <path d={wirePath(a().x + BP_NODE_W, srcPinY(w().fromId, w().pin), w().cx, w().cy)}
+                                            fill="none" stroke={pinColor(w().pin)} stroke-width="2.5" stroke-dasharray="6 4" opacity="0.9" />;
                                     }}
                                 </Show>
                             </svg>
                             <For each={nodes()}>
                                 {(n) => (
-                                    <div class={`bp-node bp-${n.kind}`} data-id={n.id} style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${BP_NODE_W}px` }}>
+                                    <div class={`bp-node bp-${n.kind}`} data-id={n.id}
+                                        style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${BP_NODE_W}px`, 'min-height': n.kind === 'sequence' ? `${40 + seqCount(n) * PIN_STEP}px` : undefined }}>
                                         <div class="bp-node-head" onPointerDown={e => startNodeDrag(e, n.id)} onPointerMove={moveNodeDrag} onPointerUp={endNodeDrag} onPointerCancel={endNodeDrag}>
                                             <span class="bp-kind">
-                                                {n.kind === 'event' ? <><Zap size={11} /> EVENT</> : n.kind === 'branch' ? <><GitBranch size={11} /> BRANCH</> : <><Cog size={11} /> DO</>}
+                                                {n.kind === 'event' ? <><Zap size={11} /> EVENT</>
+                                                    : n.kind === 'branch' ? <><GitBranch size={11} /> BRANCH</>
+                                                        : n.kind === 'sequence' ? <><ListOrdered size={11} /> SEQUENCE</>
+                                                            : n.kind === 'delay' ? <><Timer size={11} /> DELAY</>
+                                                                : <><Cog size={11} /> DO</>}
                                             </span>
                                             <button class="bp-del" title="Delete node" onPointerDown={e => e.stopPropagation()} onClick={() => deleteNode(n.id)}><Trash2 size={12} /></button>
                                         </div>
@@ -255,17 +276,30 @@ const BlueprintGraph: Component = () => {
                                                     <input class="be-num" type="number" value={n.condition!.value} onInput={e => patchCond(n.id, { value: Number(e.currentTarget.value) })} />
                                                 </div>
                                             </Show>
+                                            <Show when={n.kind === 'sequence'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-seq-lbl">{seqCount(n)} steps, in order</span>
+                                                    <button class="bp-step" title="Fewer outputs" onClick={() => setSeqCount(n.id, seqCount(n) - 1)}><Minus size={12} /></button>
+                                                    <button class="bp-step" title="More outputs" onClick={() => setSeqCount(n.id, seqCount(n) + 1)}><Plus size={12} /></button>
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'delay'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">wait</span>
+                                                    <input class="be-num" type="number" step="0.1" min="0" value={n.seconds ?? 1} onInput={e => patchNode(n.id, { seconds: Number(e.currentTarget.value) })} />
+                                                    <span class="be-unit">s</span>
+                                                </div>
+                                            </Show>
                                         </div>
 
-                                        <Show when={n.kind === 'branch'}>
-                                            <span class="bp-pin bp-out bp-out-true" title="drag: runs if true" onPointerDown={e => startWire(e, n.id, 'true')} />
-                                            <span class="bp-pin bp-out bp-out-false" title="drag: runs if false" onPointerDown={e => startWire(e, n.id, 'false')} />
-                                            <span class="bp-pin-lbl bp-lbl-true">T</span>
-                                            <span class="bp-pin-lbl bp-lbl-false">F</span>
-                                        </Show>
-                                        <Show when={n.kind !== 'branch'}>
-                                            <span class="bp-pin bp-out" title="drag to an action / branch to wire execution" onPointerDown={e => startWire(e, n.id, 'out')} />
-                                        </Show>
+                                        <For each={pinsOf(n)}>
+                                            {(pin) => (<>
+                                                <span class="bp-pin bp-out" title="drag to an action / branch to wire execution"
+                                                    style={{ top: `${pinOutY(n, pin) - 6}px`, background: pinColor(pin) }}
+                                                    onPointerDown={e => startWire(e, n.id, pin)} />
+                                                <Show when={pinLabel(pin)}><span class="bp-pin-lbl" style={{ top: `${pinOutY(n, pin) - 6}px` }}>{pinLabel(pin)}</span></Show>
+                                            </>)}
+                                        </For>
                                     </div>
                                 )}
                             </For>
