@@ -1,5 +1,36 @@
 # Bug Fixes Log
 
+## 2026-07-07 — Blueprint empty-state box collapsed + manual Save dropped game data
+
+### 139. Blueprint empty-state hint rendered ~80px wide (one word per line)
+
+**Files:** `frontend/src/components/blueprint-graph.css`.
+
+**Symptom:** with no nodes, the Blueprint's "Add an Event, an Action, then drag…"
+hint box was a tall, ~80px-wide sliver wrapping one word per line.
+
+**Cause:** `.bp-empty` is absolutely positioned inside `.bp-surface`, which is
+itself `position:absolute` with no intrinsic width. An absolutely-positioned block
+with only `max-width` (no `width`) resolves its width to the containing block —
+which is 0 — so it shrank to min-content.
+
+**Fix:** give `.bp-empty` an explicit `width: 320px` instead of `max-width: 320px`.
+
+### 138. Manual Save dropped Blueprint + authoring mode (games saved to disk lost logic)
+
+**Files:** `frontend/src/components/menu.tsx`.
+
+**Symptom:** saving a game via the Save dialog (workspace/disk) and reopening it
+lost its Blueprint; a code-authored game could come back regenerated from blocks.
+
+**Cause:** the two Save paths hand-built a `SlideDocument` that never included
+`blueprints` or `gameAuthoringMode`, and called `effectiveGameScript` without the
+mode. Autosave (`buildCurrentDocument`) had them; the manual paths had drifted.
+
+**Fix:** both Save paths now persist `blueprints` + `gameAuthoringMode` and pass
+the mode to `effectiveGameScript`.
+
+
 ## 2026-07-07 — Design export was cropped to elements
 
 ### 137. Exporting a Design/Slides doc to PNG/JPG/SVG didn't show the whole design

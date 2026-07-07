@@ -3677,6 +3677,23 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   authored script`) plus threading the mode through every run/compile call site is what
   lets visual↔code be a clean one-way switch instead of an unwinnable two-way sync.
 
+## 2026-07-07 — Game Stage was already built; only New Game had to change
+
+- **The "defined play window" already existed — as the page.** `pageRect()` staged
+  `game.*` on the active slide and Play already fit it; the arcade e2e even play games on
+  `newDesign()` docs. So "give games their own window" wasn't a new system — it was one
+  change: make **New Game create a paged (design) doc with a stage size** instead of an
+  infinite one. Lesson: before building a stage/frame subsystem, check whether the runtime
+  already keys off an existing frame (a page/artboard) — reframing the *creation* path is
+  usually cheaper than adding a parallel concept.
+- **Absolute-in-absolute needs `width`, not `max-width`.** An absolutely-positioned box
+  inside a zero-width absolute parent (`.bp-surface`) resolves `max-width` against a 0-width
+  containing block → collapses to min-content (one word per line). Set an explicit `width`.
+- **Landing pages: the canvas is the invitation.** The old welcome drew hand-drawn arrows
+  pointing at each UI control — clever but noisy. One bold CTA ("Click anywhere to sketch
+  your first idea") over a quiet, muted feature list reads better and dropped a whole
+  rough.js canvas layer + four positioned callout labels.
+
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 
 - **`textColor || strokeColor` means a color control that only sets `strokeColor`

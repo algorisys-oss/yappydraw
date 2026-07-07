@@ -348,6 +348,20 @@ Arcade Hub — done (Phases 1, 2a, 2b, 2c). Later polish: hover-to-Play latency,
 per card, Duplicate, search/sort, and legacy games (saved before the `isGame` tag) surface
 only after a re-save.
 
+- [x] **Game Stage**: a game is now a **paged (design) document — its page is the fixed
+  play window** (`game.width/height/x/y` bind to it, Play fits it letterboxed, export &
+  launcher are deterministic). New Game creates a design-paged game with a chosen stage size
+  (Landscape 800×600 / Wide 1280×720 / Portrait 540×960 / Square 720×720). This was mostly
+  free — the runtime already staged on `pageRect()` and Play already fit the page; the gap
+  was New Game making *infinite* docs. Existing infinite games still run (page falls back to
+  slide[0]).
+- [x] **Landing page redesign**: dropped the hand-drawn pointer arrows + UI callouts;
+  replaced with a bold "Click anywhere to sketch your first idea" over a muted, organized
+  two-column feature list (`welcome-screen.tsx`).
+- [x] **Fix**: the Blueprint empty-state hint box collapsed to ~80px (one word per line) —
+  it lived in the zero-width absolute `.bp-surface`, so `max-width` fell to min-content;
+  changed to an explicit `width`.
+
 Phase C.11+ (deferred): time/elapsed data getter (context-aware); node collapse/group;
 minimap; multi-output exec on more nodes. Known limitation: a sprite Blueprint is keyed by
 tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
