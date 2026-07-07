@@ -1,0 +1,279 @@
+/**
+ * Blueprint Graph — the full-screen execution-flow editor (Unreal-style).
+ *
+ * Unlike the Game Graph (which renders behaviors as nodes with derived wires),
+ * this is a true exec-flow graph: you place Event / Action / Branch nodes and
+ * draw EXECUTION wires between them — an event fires, execution flows along the
+ * wires in the order you draw. It compiles to the same `game.*` runtime via
+ * `blueprint-to-script.ts`. Phase 1 is scene-level (scene-safe actions only).
+ *
+ * Pan/zoom/drag scaffolding mirrors game-graph.tsx.
+ */
+
+import { type Component, For, Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
+import { Portal } from 'solid-js/web';
+import { X, Play, Zap, Trash2, Workflow, GitBranch, CirclePlay, Cog } from 'lucide-solid';
+import {
+    store, setBlueprintNodes, setBlueprintEdges, setBlueprintNodePos, toggleBlueprint,
+} from '../store/app-store';
+import type { Trigger, Action } from '../game/behavior-types';
+import { TRIGGERS, COMPARE, ACTIONS, SCENE_ACTION_KINDS, defaultTrigger, defaultAction } from '../game/behavior-ui';
+import { TriggerParams, ActionParams } from '../game/behavior-editors';
+import { wirePath } from '../game/graph-layout';
+import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn } from '../game/blueprint-types';
+import { generateGameScript } from '../game/behaviors-to-script';
+import { startGame } from '../game/game-runtime';
+import { showToast } from './toast';
+import './blueprint-graph.css';
+
+const BP_NODE_W = 236;
+const IN_Y = 26;      // exec-input pin y (below node top)
+const OUT_Y = 26;     // exec-output pin y (out / true)
+const FALSE_Y = 52;   // branch "false" pin y
+const EXEC_COLOR = '#e2e8f0';
+
+const pinY = (pin: BPPin) => pin === 'false' ? FALSE_Y : OUT_Y;
+
+const BlueprintGraph: Component = () => {
+    const [scale, setScale] = createSignal(1);
+    const [pan, setPan] = createSignal({ x: 60, y: 60 });
+    const [drag, setDrag] = createSignal<{ id: string; x: number; y: number } | null>(null);
+    const [wiring, setWiring] = createSignal<{ fromId: string; pin: BPPin; cx: number; cy: number } | null>(null);
+
+    const nodes = createMemo(() => {
+        store.dirtyRevision;
+        const ns = store.blueprint.nodes;
+        const d = drag();
+        return d ? ns.map(n => n.id === d.id ? { ...n, x: d.x, y: d.y } : n) : ns;
+    });
+    const edges = createMemo(() => { store.dirtyRevision; return store.blueprint.edges; });
+    const sprites = createMemo(() => { store.dirtyRevision; return store.elements.filter(e => !!e.tag).map(e => e.tag as string); });
+    const states = createMemo(() => store.states.map(s => s.name));
+    const posOf = (id: string) => { const n = nodes().find(x => x.id === id); return n ? { x: n.x, y: n.y } : { x: 0, y: 0 }; };
+
+    // ── mutations (write through the store) ──
+    const writeNodes = (ns: BPNode[]) => setBlueprintNodes(ns);
+    const writeEdges = (es: BPEdge[]) => setBlueprintEdges(es);
+    const patchNode = (id: string, patch: Partial<BPNode>) => writeNodes(store.blueprint.nodes.map(n => n.id === id ? { ...n, ...patch } : n));
+    const deleteNode = (id: string) => {
+        writeNodes(store.blueprint.nodes.filter(n => n.id !== id));
+        writeEdges(store.blueprint.edges.filter(e => e.from !== id && e.to !== id));
+    };
+    /** A pin carries at most one wire — replace any existing wire from (from,pin). */
+    const connect = (from: string, pin: BPPin, to: string) => {
+        if (from === to) return;
+        const kept = store.blueprint.edges.filter(e => !(e.from === from && e.pin === pin));
+        writeEdges([...kept, { from, pin, to }]);
+    };
+
+    const addNode = (kind: BPNodeKind) => {
+        const p = pan(), s = scale();
+        const cx = ((vpRef!.clientWidth / 2) - p.x) / s;
+        const cy = ((vpRef!.clientHeight / 2) - p.y) / s;
+        // Cascade successive adds so they don't stack on top of each other.
+        const off = (store.blueprint.nodes.length % 6) * 28;
+        const base = { id: newBPNodeId(), kind, x: Math.round(cx - BP_NODE_W / 2 + off), y: Math.round(cy - 40 + off) };
+        const node: BPNode =
+            kind === 'event' ? { ...base, trigger: { kind: 'start' } }
+                : kind === 'action' ? { ...base, action: defaultAction('score') }
+                    : { ...base, condition: { name: 'score', compare: 'atLeast', value: 1 } };
+        writeNodes([...store.blueprint.nodes, node]);
+    };
+
+    // ── pan / zoom (mirrors game-graph) ──
+    let vpRef: HTMLDivElement | undefined;
+    const onWheel = (e: WheelEvent) => {
+        e.preventDefault();
+        const rect = vpRef!.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        const s0 = scale(), s1 = Math.max(0.25, Math.min(2.5, s0 * factor));
+        const p = pan();
+        setPan({ x: mx - (mx - p.x) * (s1 / s0), y: my - (my - p.y) * (s1 / s0) });
+        setScale(s1);
+    };
+    let panning: { sx: number; sy: number; px: number; py: number } | null = null;
+    const onSurfaceDown = (e: PointerEvent) => {
+        if ((e.target as HTMLElement).closest('.bp-node')) return;
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        panning = { sx: e.clientX, sy: e.clientY, px: pan().x, py: pan().y };
+    };
+    const toSurface = (clientX: number, clientY: number) => {
+        const r = vpRef!.getBoundingClientRect();
+        const p = pan(), s = scale();
+        return { x: (clientX - r.left - p.x) / s, y: (clientY - r.top - p.y) / s };
+    };
+    const onSurfaceMove = (e: PointerEvent) => {
+        if (wiring()) { const w = wiring()!; const p = toSurface(e.clientX, e.clientY); setWiring({ ...w, cx: p.x, cy: p.y }); return; }
+        if (!panning) return;
+        setPan({ x: panning.px + (e.clientX - panning.sx), y: panning.py + (e.clientY - panning.sy) });
+    };
+    const onSurfaceUp = (e: PointerEvent) => {
+        if (wiring()) { resolveWire(e); setWiring(null); return; }
+        panning = null;
+    };
+
+    // ── exec-wire drag ──
+    const startWire = (e: PointerEvent, fromId: string, pin: BPPin) => {
+        e.stopPropagation();
+        const p = toSurface(e.clientX, e.clientY);
+        setWiring({ fromId, pin, cx: p.x, cy: p.y });
+    };
+    const resolveWire = (e: PointerEvent) => {
+        const w = wiring()!;
+        const card = (e.target as HTMLElement)?.closest?.('.bp-node') as HTMLElement | null;
+        if (!card) return;
+        const targetId = card.dataset.id!;
+        const target = store.blueprint.nodes.find(n => n.id === targetId);
+        if (!target || !hasExecIn(target.kind)) { showToast('Wire must end on an action or branch', 'info'); return; }
+        connect(w.fromId, w.pin, targetId);
+    };
+
+    // ── node drag ──
+    let nodeDrag: { id: string; sx: number; sy: number; ox: number; oy: number } | null = null;
+    const startNodeDrag = (e: PointerEvent, id: string) => {
+        e.stopPropagation();
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        const p = posOf(id);
+        nodeDrag = { id, sx: e.clientX, sy: e.clientY, ox: p.x, oy: p.y };
+        setDrag({ id, x: p.x, y: p.y });
+    };
+    const moveNodeDrag = (e: PointerEvent) => {
+        if (!nodeDrag) return;
+        const s = scale();
+        setDrag({ id: nodeDrag.id, x: nodeDrag.ox + (e.clientX - nodeDrag.sx) / s, y: nodeDrag.oy + (e.clientY - nodeDrag.sy) / s });
+    };
+    const endNodeDrag = () => {
+        const d = drag();
+        if (d) setBlueprintNodePos(d.id, { x: d.x, y: d.y });
+        nodeDrag = null; setDrag(null);
+    };
+
+    // ── inline edits ──
+    const setEventKind = (id: string, kind: Trigger['kind']) => patchNode(id, { trigger: defaultTrigger(kind) });
+    const patchTrigger = (id: string, patch: any) => { const n = nodes().find(x => x.id === id); if (n?.trigger) patchNode(id, { trigger: { ...n.trigger, ...patch } as Trigger }); };
+    const setActKind = (id: string, kind: Action['kind']) => patchNode(id, { action: defaultAction(kind) });
+    const patchAction = (id: string, patch: any) => { const n = nodes().find(x => x.id === id); if (n?.action) patchNode(id, { action: { ...n.action, ...patch } as Action }); };
+    const patchCond = (id: string, patch: any) => { const n = nodes().find(x => x.id === id); if (n?.condition) patchNode(id, { condition: { ...n.condition, ...patch } }); };
+
+    const play = () => {
+        const script = generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprint);
+        if (!script) { showToast('Add an event wired to an action first', 'info'); return; }
+        toggleBlueprint(false);
+        if (startGame(script)) showToast('Playing — Esc or Stop to end', 'info');
+    };
+
+    onMount(() => {
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && store.showBlueprint && !store.gameActive) toggleBlueprint(false); };
+        window.addEventListener('keydown', onKey);
+        onCleanup(() => window.removeEventListener('keydown', onKey));
+    });
+
+    const eventTriggers = TRIGGERS.filter(t => BP_EVENT_KINDS.includes(t.v));
+    const sceneActions = ACTIONS.filter(a => SCENE_ACTION_KINDS.has(a.v));
+
+    return (
+        <Show when={store.showBlueprint}>
+            <Portal>
+                <div class="bp-overlay">
+                    <div class="bp-header">
+                        <div class="bp-title"><Workflow size={16} /><h2>Blueprint</h2><span class="bp-sub">events flow along exec wires → actions</span></div>
+                        <div class="bp-head-actions">
+                            <button class="bp-add" title="Add an event (entry point)" onClick={() => addNode('event')}><CirclePlay size={14} /> Event</button>
+                            <button class="bp-add" title="Add an action" onClick={() => addNode('action')}><Cog size={14} /> Action</button>
+                            <button class="bp-add" title="Add a branch (if / else)" onClick={() => addNode('branch')}><GitBranch size={14} /> Branch</button>
+                            <button class="bp-play" onClick={play}><Play size={14} /> Play</button>
+                            <button class="bp-close" onClick={() => toggleBlueprint(false)}><X size={18} /></button>
+                        </div>
+                    </div>
+
+                    <div class="bp-viewport" ref={el => vpRef = el}
+                        onWheel={onWheel} onPointerDown={onSurfaceDown} onPointerMove={onSurfaceMove} onPointerUp={onSurfaceUp} onPointerCancel={onSurfaceUp}>
+                        <div class="bp-surface" style={{ transform: `translate(${pan().x}px, ${pan().y}px) scale(${scale()})` }}>
+                            <svg class="bp-wires" width="8000" height="8000">
+                                <For each={edges()}>
+                                    {(e) => {
+                                        const a = () => posOf(e.from), b = () => posOf(e.to);
+                                        return <path d={wirePath(a().x + BP_NODE_W, a().y + pinY(e.pin), b().x, b().y + IN_Y)}
+                                            fill="none" stroke={e.pin === 'false' ? '#ef4444' : e.pin === 'true' ? '#22c55e' : EXEC_COLOR} stroke-width="2.5" opacity="0.9" />;
+                                    }}
+                                </For>
+                                <Show when={wiring()}>
+                                    {w => {
+                                        const a = () => posOf(w().fromId);
+                                        return <path d={wirePath(a().x + BP_NODE_W, a().y + pinY(w().pin), w().cx, w().cy)}
+                                            fill="none" stroke={EXEC_COLOR} stroke-width="2.5" stroke-dasharray="6 4" opacity="0.9" />;
+                                    }}
+                                </Show>
+                            </svg>
+                            <For each={nodes()}>
+                                {(n) => (
+                                    <div class={`bp-node bp-${n.kind}`} data-id={n.id} style={{ left: `${n.x}px`, top: `${n.y}px`, width: `${BP_NODE_W}px` }}>
+                                        <div class="bp-node-head" onPointerDown={e => startNodeDrag(e, n.id)} onPointerMove={moveNodeDrag} onPointerUp={endNodeDrag} onPointerCancel={endNodeDrag}>
+                                            <span class="bp-kind">
+                                                {n.kind === 'event' ? <><Zap size={11} /> EVENT</> : n.kind === 'branch' ? <><GitBranch size={11} /> BRANCH</> : <><Cog size={11} /> DO</>}
+                                            </span>
+                                            <button class="bp-del" title="Delete node" onPointerDown={e => e.stopPropagation()} onClick={() => deleteNode(n.id)}><Trash2 size={12} /></button>
+                                        </div>
+
+                                        {/* exec input pin (all but events) */}
+                                        <Show when={hasExecIn(n.kind)}><span class="bp-pin bp-in" title="exec in" /></Show>
+
+                                        <div class="bp-body">
+                                            <Show when={n.kind === 'event' && n.trigger}>
+                                                <div class="bp-row">
+                                                    <select class="be-sel" value={n.trigger!.kind} onChange={e => setEventKind(n.id, e.currentTarget.value as Trigger['kind'])}>
+                                                        <For each={eventTriggers}>{t => <option value={t.v}>{t.label}</option>}</For>
+                                                    </select>
+                                                    <TriggerParams trigger={n.trigger!} sprites={sprites()} onPatch={patch => patchTrigger(n.id, patch)} />
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'action' && n.action}>
+                                                <div class="bp-row">
+                                                    <select class="be-sel" value={n.action!.kind} onChange={e => setActKind(n.id, e.currentTarget.value as Action['kind'])}>
+                                                        <For each={sceneActions}>{a => <option value={a.v}>{a.label}</option>}</For>
+                                                    </select>
+                                                    <ActionParams action={n.action!} sprites={sprites()} states={states()} onPatch={patch => patchAction(n.id, patch)} />
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'branch' && n.condition}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">if</span>
+                                                    <input class="be-text" type="text" style={{ 'min-width': '64px' }} value={n.condition!.name} onInput={e => patchCond(n.id, { name: e.currentTarget.value })} />
+                                                    <select class="be-sel" value={n.condition!.compare} onChange={e => patchCond(n.id, { compare: e.currentTarget.value })}>
+                                                        <For each={COMPARE}>{c => <option value={c.v}>{c.label}</option>}</For>
+                                                    </select>
+                                                    <input class="be-num" type="number" value={n.condition!.value} onInput={e => patchCond(n.id, { value: Number(e.currentTarget.value) })} />
+                                                </div>
+                                            </Show>
+                                        </div>
+
+                                        {/* output pins */}
+                                        <Show when={n.kind === 'branch'}>
+                                            <span class="bp-pin bp-out bp-out-true" title="drag: runs if true"
+                                                onPointerDown={e => startWire(e, n.id, 'true')} />
+                                            <span class="bp-pin bp-out bp-out-false" title="drag: runs if false"
+                                                onPointerDown={e => startWire(e, n.id, 'false')} />
+                                            <span class="bp-pin-lbl bp-lbl-true">T</span>
+                                            <span class="bp-pin-lbl bp-lbl-false">F</span>
+                                        </Show>
+                                        <Show when={n.kind !== 'branch'}>
+                                            <span class="bp-pin bp-out" title="drag to an action / branch to wire execution"
+                                                onPointerDown={e => startWire(e, n.id, 'out')} />
+                                        </Show>
+                                    </div>
+                                )}
+                            </For>
+                            <Show when={nodes().length === 0}>
+                                <div class="bp-empty">Add an <strong>Event</strong>, an <strong>Action</strong>, then drag from the event's right pin to the action to wire them.</div>
+                            </Show>
+                        </div>
+                    </div>
+                    <div class="bp-foot">Drag a node's header to move · drag a right-edge pin onto another node to wire execution · scroll to zoom · Esc closes</div>
+                </div>
+            </Portal>
+        </Show>
+    );
+};
+
+export default BlueprintGraph;

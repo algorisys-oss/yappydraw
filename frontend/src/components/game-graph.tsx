@@ -178,7 +178,7 @@ const GameGraph: Component = () => {
     const removeActionAt = (owner: string, id: string, k: number) => { const b = bhv(owner, id); if (b) patchBehavior(owner, id, { actions: b.actions.filter((_, j) => j !== k) }); };
 
     const play = () => {
-        const script = generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? []);
+        const script = generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprint);
         if (!script) { showToast('Add some rules first', 'info'); return; }
         toggleGameGraph(false);
         if (startGame(script)) showToast('Playing — Esc or Stop to end', 'info');

@@ -253,10 +253,14 @@ interface AppState {
     sceneBehaviors: import('../types').DrawingElement['behaviors'];
     /** Visual builder: declared game variables with starting values. */
     gameVars: { name: string; initial: number }[];
+    /** Blueprint: the free-form execution-flow graph (persisted in SlideDocument.blueprint). */
+    blueprint: import('../game/blueprint-types').Blueprint;
     /** Visual builder: the floating Behaviors panel is open. */
     showBehaviorsPanel: boolean;
     /** Visual builder: the full-screen node-graph editor is open. */
     showGameGraph: boolean;
+    /** Blueprint: the full-screen execution-flow editor is open. */
+    showBlueprint: boolean;
 
     // Video Playback
     activeVideoElementIds: string[];
@@ -472,8 +476,10 @@ const initialState: AppState = {
     gameScript: '',
     sceneBehaviors: [],
     gameVars: [],
+    blueprint: { nodes: [], edges: [] },
     showBehaviorsPanel: false,
     showGameGraph: false,
+    showBlueprint: false,
     activeVideoElementIds: [],
     dirtyRevision: 0,
 };
@@ -1438,6 +1444,31 @@ export const setGameVars = (vars: { name: string; initial: number }[]) => {
     bumpDirtyRevision();
 };
 
+// --- Blueprint (execution-flow graph) ---
+/** Replace the whole Blueprint graph (nodes + edges). */
+export const setBlueprint = (bp: import('../game/blueprint-types').Blueprint) => {
+    setStore('blueprint', { nodes: bp.nodes ?? [], edges: bp.edges ?? [] });
+    bumpDirtyRevision();
+};
+/** Replace just the nodes. */
+export const setBlueprintNodes = (nodes: import('../game/blueprint-types').BPNode[]) => {
+    setStore('blueprint', 'nodes', nodes);
+    bumpDirtyRevision();
+};
+/** Replace just the edges. */
+export const setBlueprintEdges = (edges: import('../game/blueprint-types').BPEdge[]) => {
+    setStore('blueprint', 'edges', edges);
+    bumpDirtyRevision();
+};
+/** Move a node (persists its position). */
+export const setBlueprintNodePos = (id: string, pos: { x: number; y: number }) => {
+    setStore('blueprint', 'nodes', n => n.id === id, p => ({ ...p, x: Math.round(pos.x), y: Math.round(pos.y) }));
+    bumpDirtyRevision();
+};
+
+export const toggleBlueprint = (visible?: boolean) =>
+    setStore('showBlueprint', v => visible ?? !v);
+
 // --- Video Playback Actions ---
 export const startVideoPlayback = (elementId: string) => {
     const el = store.elements.find(e => e.id === elementId);
@@ -2073,6 +2104,7 @@ export const loadDocument = (doc: any) => {
         setStore("gameScript", typeof doc.gameScript === 'string' ? doc.gameScript : '');
         setStore("sceneBehaviors", Array.isArray(doc.sceneBehaviors) ? doc.sceneBehaviors : []);
         setStore("gameVars", Array.isArray(doc.gameVars) ? doc.gameVars : []);
+        setStore("blueprint", (doc.blueprint && Array.isArray(doc.blueprint.nodes)) ? { nodes: doc.blueprint.nodes, edges: doc.blueprint.edges ?? [] } : { nodes: [], edges: [] });
         setStore("gameActive", false);
 
         // Apply first slide's explicit background if set (overrides theme default)

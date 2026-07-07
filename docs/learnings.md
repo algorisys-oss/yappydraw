@@ -3555,6 +3555,21 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   keep flow visually separate from message wires. Kept it read-only for v1 —
   drag-to-rewire deferred — because the value is *seeing* scene/level flow, which
   needs zero interaction.
+- **Phase C.4 — true Blueprint by REUSING the compiler primitive, not forking it.**
+  The exec-flow graph (event→action→branch, wired by execution edges) is a genuinely
+  new authoring model, but it emits into the SAME generated script: the trick was
+  exporting `emitAction()` from behaviors-to-script and having `blueprint-to-script`
+  return *fragments* (start / recv / press / tap / tick) that `generateGameScript`
+  merges into its existing event sections. So the Blueprint shares the whole preamble
+  (`_vars`, `_setVar`, `_emit`, `_tmr`, `_hit`, `game.*`) and coexists with behaviors —
+  one runtime, two models, zero runtime changes. **Scene-level scoping was the key
+  simplification**: restricting action nodes to `SCENE_ACTION_KINDS` means `me`/`other`
+  are `null`, sidestepping per-sprite `this` binding entirely for Phase 1. Branch =
+  `if (cond) { <true chain> } else { <false chain> }` by recursively emitting each
+  pin's exec chain (cycle-cut via a visited set — no loop nodes yet). Persistence
+  mirrored the `gameVars` pattern exactly (SlideDocument field → store default → load
+  → autosave), and the editor reused game-graph's pan/zoom/drag + `TriggerParams`/
+  `ActionParams`, so the whole vertical slice landed small.
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

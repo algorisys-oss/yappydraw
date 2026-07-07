@@ -246,5 +246,18 @@ Requested, not yet built:
   `deriveFlowTargets`, `deriveFlowWires`); target column tracks the graph as nodes
   move. e2e: tests/game-graph.spec.ts (now 7 specs).
 
-Phase C.3+ (deferred): drag-to-rewire flow ports; free-form exec/data-flow node
-model (true Blueprint); collapse/group; minimap; reorder actions within a node.
+- [x] **Phase C.4 — true Blueprint exec-flow model (Phase 1)**: a NEW free-form
+  execution-flow graph (Unreal-style) alongside behaviors. Event / Action / Branch
+  nodes wired by **execution** edges; an event fires and flow runs along the wires,
+  a branch routes true/false. Scene-level for Phase 1 (scene-safe actions, no per-
+  sprite `this`) which lets it reuse `emitAction` + the behaviors preamble. New:
+  `game/blueprint-types.ts` (model), `game/blueprint-to-script.ts` (compiler
+  fragments merged into `generateGameScript`), `components/blueprint-graph.tsx`
+  (editor, adapted from game-graph pan/zoom/drag). Persisted in
+  `SlideDocument.blueprint` + `store.blueprint`; API `Y.getBlueprint/setBlueprint/
+  toggleBlueprint`; Menu → Blueprint (exec-flow). e2e: tests/blueprint-graph.spec.ts (5).
+
+Phase C.4+ (deferred): per-sprite Blueprints (`this` binding) with full action set;
+data pins (get-var / compare / math nodes) so branch conditions are wired, not inline;
+Sequence / ForLoop / Delay / Gate flow nodes; drag-to-rewire flow ports on the Game
+Graph; collapse/group; minimap.

@@ -20,6 +20,7 @@ import {
     toggleSymmetryGuide, setSymmetryAxis, setSymmetryPos, mirrorAcrossSymmetry,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
     updateSlideTransition, updateSlideBackground, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
+    setBlueprint, toggleBlueprint,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, startEyedropper, applyEyedropperFrom, cancelEyedropper, blendShapes, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, projectToPlane,
@@ -2130,15 +2131,20 @@ export const YappyAPI = {
     toggleGameBuilder(visible?: boolean) { toggleBehaviorsPanel(visible); },
     /** Show/hide the full-screen node-graph editor. */
     toggleGameGraph(visible?: boolean) { toggleGameGraph(visible); },
+    /** Get / set the Blueprint (free-form execution-flow graph: {nodes, edges}). */
+    getBlueprint() { return store.blueprint; },
+    setBlueprint(bp: { nodes: any[]; edges: any[] }) { setBlueprint(bp as any); },
+    /** Show/hide the full-screen Blueprint (execution-flow) editor. */
+    toggleBlueprint(visible?: boolean) { toggleBlueprint(visible); },
     /** Compile the current document's blocks to a `game.*` script (the "See the code" view). */
     async compileGame(): Promise<string> {
         const m = await import('./game/behaviors-to-script');
-        return m.generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? []);
+        return m.generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprint);
     },
     /** Compile the blocks and play the resulting game (Play button). */
     async playBehaviorGame(): Promise<boolean> {
         const [g, r] = await Promise.all([import('./game/behaviors-to-script'), import('./game/game-runtime')]);
-        const script = g.generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? []);
+        const script = g.generateGameScript(store.elements, store.sceneBehaviors ?? [], store.gameVars ?? [], store.blueprint);
         if (!script) return false;
         return r.startGame(script);
     },
