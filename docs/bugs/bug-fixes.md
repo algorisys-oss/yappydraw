@@ -1,5 +1,23 @@
 # Bug Fixes Log
 
+## 2026-07-07 (pm) — Game Stop button needed two clicks
+
+### 140. Stop button (game play) required two clicks
+
+**Files:** `frontend/src/components/game-overlay.tsx`.
+
+**Symptom:** after playing a game (especially after interacting with it), the
+first click on the **Stop** pill did nothing; a second click stopped it.
+
+**Cause:** the full-viewport `.game-overlay` calls `setPointerCapture` on
+pointerdown to forward input to the runtime. A lingering capture redirects the
+Stop button's `pointerup` to the overlay, so a `click` (which needs down+up on the
+same element) never fires on the button — the first press is lost.
+
+**Fix:** the Stop / Replay / Exit buttons now act on `pointerdown` (with
+`stopPropagation`) instead of `click`, and the overlay releases the pointer capture
+on pointerup so the next tap lands on the control it hit.
+
 ## 2026-07-07 — Blueprint empty-state box collapsed + manual Save dropped game data
 
 ### 139. Blueprint empty-state hint rendered ~80px wide (one word per line)
