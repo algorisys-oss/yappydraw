@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Paged-doc export must be page-aware, not element-bounds-aware (v0.7.2)
+
+When Design/Slides share the "spatial pages" substrate, every export path has to
+know about pages — not just PDF/PPTX. `exportToPng`/`exportToJpg`/`exportToSvg`
+computed bounds from the element bounding box and painted one flat white
+background, so a Canva design exported cropped, with no page background. Lesson:
+whenever a format handles `isSlides` per-page, the raster/vector siblings need the
+same branch. The clip-and-background recipe already existed in `exportPageToPng`
+(clip to page rect → `renderSlideBackground` → render elements whose centre is on
+the page); the fix was extracting it into `renderPagedDocToCanvas` and stacking
+pages vertically. Reuse the proven single-page path — don't invent a second one.
+
 ## Vector pattern fills (v0.5.10)
 
 Added `fillStyle: 'pattern'` + `el.patternFill` (5 seamless motifs: stripes/grid/dots/checker/

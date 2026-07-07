@@ -1,5 +1,32 @@
 # Bug Fixes Log
 
+## 2026-07-07 — Design export was cropped to elements
+
+### 137. Exporting a Design/Slides doc to PNG/JPG/SVG didn't show the whole design
+
+**Files:** `frontend/src/utils/export.ts`.
+
+**Symptom:** downloading a Canva-style **Design** document (or a multi-page
+Slides doc) as PNG, JPG or SVG produced an image cropped tightly around the
+elements — the page's background (colour/gradient/texture) and any empty margin
+were missing, and multi-page designs only exported a jumbled element-bounding
+box. "The entire design isn't showing up."
+
+**Cause:** `exportToPng` / `exportToJpg` / `exportToSvg` always computed bounds
+from the element bounding box and rendered on a single flat white background,
+with no notion of page frames. Only `exportToPdf` / `exportToPptx` rendered
+paged docs per-page (background + exact page bounds). So the whole-document
+raster/vector export ignored the pages entirely.
+
+**Fix:** whole-document PNG/JPG export of a paged doc (`design`/`slides`, when
+not "selection only") now renders **every page at its exact page bounds with its
+own background**, stacked vertically with a gap (widest page sets the width,
+narrower pages centred) — via a new `renderPagedDocToCanvas` helper that mirrors
+the proven `exportPageToPng` clip-and-background logic. SVG export now unions the
+page rectangles into the bounds and draws each page's background rect beneath its
+elements (solid colours exact; gradient/texture/image backgrounds fall back to
+the page base colour). PDF/PPTX were already correct and are unchanged.
+
 ## 2026-07-06 — Quick toolbar font colour
 
 ### 136. Quick toolbar "Text Color" did nothing for text/rich-text
