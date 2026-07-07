@@ -28,6 +28,8 @@ const SaveDialog = lazy(() => import("./save-dialog"));
 const TemplateBrowser = lazy(() => import("./template-browser"));
 const VersionHistoryDialog = lazy(() => import("./version-history-dialog"));
 const GameScriptDialog = lazy(() => import("./game-script-dialog"));
+const NewGameDialog = lazy(() => import("./new-game-dialog"));
+import { setShowNewGame } from "./new-game-signal";
 const CloudStorageDialogLazy = lazy(() => import("./cloud-storage-dialog").then(m => ({ default: m.CloudStorageDialog as any })));
 const DSLImportDialog = lazy(() => import("./dsl-import-dialog"));
 const UnsavedChangesDialog = lazy(() => import("./unsaved-changes-dialog"));
@@ -668,6 +670,8 @@ const Menu: Component = () => {
 
                 <GameScriptDialog />
 
+                <NewGameDialog />
+
                 <DesignSizeDialog
                     title="Magic Resize"
                     isOpen={isMagicResizeOpen()}
@@ -797,6 +801,10 @@ const Menu: Component = () => {
                                         <ChevronDown size={14} class="menu-group-chevron" />
                                     </button>
                                     <Show when={gameMenuOpen()}>
+                                        <button class="menu-item menu-sub" onClick={() => { setShowNewGame(true); setIsMenuOpen(false); }}>
+                                            <FilePlus size={15} />
+                                            <span class="label">New Game…</span>
+                                        </button>
                                         <button class="menu-item menu-sub" onClick={() => { toggleBehaviorsPanel(true); setIsMenuOpen(false); }}>
                                             <Gamepad2 size={15} />
                                             <span class="label">Build</span>

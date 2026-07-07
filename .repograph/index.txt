@@ -164,11 +164,14 @@ frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 d
 frontend/src/components/measure-overlay.css | - | 46 |
 frontend/src/components/measure-overlay.tsx | typescript | 78 | MeasureOverlay:11 toWorld:16 onDown:18 onMove:25 onUp:30 onKey:35 seg:44
 frontend/src/components/menu.css | - | 292 |
-frontend/src/components/menu.tsx | typescript | 1269 | Component:1 handleSaveRequest:75 handleNew:82 proceed:83 Menu:98 handleUnsavedCancel:112 handleUnsavedDiscard:117 handleUnsavedSave:124 onPaletteEscape:141 performSave:152 is:215 handleLoad:251 handleResetView:271 loadTemplateAction:276 handleTemplateSelect:316 handleOpenJson:325 handleLoadJsonText:367 handleExportHtml:383 handleExportRocket:419 handleDeployToRocket:452 onLeftMouseDown:503 onRightMouseDown:518 onMouseMove:532 onMouseUp:547 handleResize:556
+frontend/src/components/menu.tsx | typescript | 1277 | Component:1 handleSaveRequest:77 handleNew:84 proceed:85 Menu:100 handleUnsavedCancel:114 handleUnsavedDiscard:119 handleUnsavedSave:126 onPaletteEscape:143 performSave:154 is:217 handleLoad:253 handleResetView:273 loadTemplateAction:278 handleTemplateSelect:318 handleOpenJson:327 handleLoadJsonText:369 handleExportHtml:385 handleExportRocket:421 handleDeployToRocket:454 onLeftMouseDown:505 onRightMouseDown:520 onMouseMove:534 onMouseUp:549 handleResize:558
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 135 | Component:1 MindmapToolGroup:16 handler:23 getActiveMindmapTool:34 handleToolClick:48 as:56 as:61 handleRightClick:68 toggleMenu:74 as:76 activeTool:81 isActive:82 getDropdownPosition:84
 frontend/src/components/minimap.tsx | typescript | 282 | MinimapProps:8 Minimap:13 getContentBounds:23 getMinimapScale:56 renderMinimap:63 handleClick:123 handlePointerDown:147 handlePointerMove:173 handlePointerUp:194 track:209
+frontend/src/components/new-game-dialog.css | - | 41 |
+frontend/src/components/new-game-dialog.tsx | typescript | 63 | Component:11 Choice:20 newGame:23 NewGameDialog:33 pick:34
+frontend/src/components/new-game-signal.ts | typescript | 4 |
 frontend/src/components/p3-color-picker.tsx | typescript | 265 | Component:1 setPalettePinned:15 ColorPalettePicker:20 activePalette:25 applyAsset:27 onSwatchPointerDown:82 onSwatchPointerMove:87 onSwatchPointerUp:99 handleDragStart:110
 frontend/src/components/path-editor-overlay.tsx | typescript | 303 | Component:8 onMove:120 onUp:156
 frontend/src/components/path-eraser-overlay.css | - | 24 |

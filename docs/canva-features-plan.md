@@ -325,10 +325,21 @@ Requested, not yet built:
   same behaviors+blueprints model). Phase 2 = the "My Games" library (a card-grid
   launcher over the existing IndexedDB documents, filtered to games).
 
-Arcade Hub — Phase 2 (planned): "My Games" gallery — card grid over IndexedDB docs
-(reuse doc-thumbnails), hover-to-Play, Export HTML, New Game tile; and revisit the
-New Game flow (Manual / From Template) so a game — script included — is created as a
-first-class thing rather than a standalone script.
+- [x] **Arcade Hub — Phase 2a/2b (Code-as-a-view + New Game chooser)**:
+  - The game script is no longer standalone. A **gameAuthoringMode** ('visual' |
+    'code') lives on the document; `effectiveGameScript` is mode-aware (code games
+    use the hand-written script as the source, never regenerated). The **Code** view
+    joins the switcher (Simple · Graph · Blueprint · Code): read-only generated code
+    for visual games, with a one-way **Eject to code**; editable for code games.
+    "Advanced Script…" retired.
+  - **New Game chooser** (`new-game-dialog.tsx`): Blank / Pong / Catch / Platformer /
+    Code — each resets to a fresh game doc and opens the right editor, so the
+    authoring mode is chosen up front.
+
+Arcade Hub — Phase 2c (planned): the **My Games** gallery — a card grid over the
+existing IndexedDB documents filtered to games (reuse `doc-thumbnails`, tag saves
+with `isGame`), with Play / Open / Duplicate / Export-HTML / Delete and the New Game
+tile. This is the "list all created games" piece.
 
 Phase C.11+ (deferred): time/elapsed data getter (context-aware); node collapse/group;
 minimap; multi-output exec on more nodes. Known limitation: a sprite Blueprint is keyed by
