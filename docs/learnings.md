@@ -3746,3 +3746,40 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   tick loop) matched the real runtime for slingshot *physics* — the only mismatch
   was how *I* drove the pointer. Use the mock to prove trajectories/settle/scoring;
   use Playwright + real mouse/keyboard to prove input.
+
+## 2026-07-07 — Blueprint-authored sample games + a canvas view switcher
+
+- **Blueprints compile through the SAME preamble/pipeline as behaviors.**
+  `generateGameScript(elements, sceneBehaviors, gameVars, blueprints)` emits one
+  shared preamble (`_grav`/`_ground`/`GRAV`/`JUMP`/`_land`/`_vel`…) and merges the
+  blueprint fragments into it, so a blueprint game gets identical physics — the
+  grounded-jump gate and land logic "just work" for Blueprint Platformer too.
+  Verified: the Blueprint Platformer produces byte-identical gameplay to the block
+  Platformer (same land/jump/coin/win outcomes).
+
+- **A Blueprint is just data: author it like `behavior-examples` authors rules.**
+  `store.blueprints` is an owner-keyed map (`'' = scene`, tag = sprite);
+  `setBlueprint(owner, {nodes, edges})` installs it. A WHEN→DO rule maps to an
+  `event` node wired through a left-to-right chain of `action` nodes (exec
+  `out`→`in`). `blueprint-examples.ts` builds Platformer + Breakout this way.
+
+- **The blueprint COMPILER supports collision events the palette doesn't list.**
+  `compileBlueprintFragments` handles `hit`/`touching`/`leaveScreen` for sprite
+  owners, but `BP_EVENT_KINDS` (the palette) omits them. Authoring them in a
+  sample is valid and compiles fine; the gap is only that a user can't add those
+  event nodes from the palette yet — a real DX follow-up.
+
+- **A true drag-aim Blueprint Slingshot needs new nodes.** The node set has no
+  pointer-drag input and no clean projectile-respawn, so a faithful Slingshot
+  isn't expressible today. The unlock is a small pointer node group (pointer-down
+  event + pointerX/pointerY/pressed data) — a general win for any aim/drag game.
+
+- **Same module-instance trap, second surface.** `import('/src/store/app-store')`
+  inside `page.evaluate` is a different instance than the running app, so
+  `setDocType`/`toggleBehaviorsPanel` there are no-ops. Drive through the app's own
+  `window.Yappy.setDocType(...)` / `toggleGameBuilder(...)`. (Also bit the
+  behaviors-panel and game-mode-bar specs.)
+
+- **Floating canvas controls must dodge the fixed toolbar.** The main tool palette
+  is `position: fixed; top: 12px; left: 50%` (top-center); a new top-center bar
+  collides and steals its clicks. The game-mode bar lives at bottom-center instead.
