@@ -353,6 +353,13 @@ only after a re-save.
   launcher deterministic). New Game creates it with a chosen stage size (Landscape 800×600 /
   Wide 1280×720 / Portrait 540×960 / Square 720×720). The runtime already staged on
   `pageRect()`; the gap was New Game making *infinite* docs.
+- [x] **Slingshot — an advanced Angry-Birds sample**: a shapes-only, code-authored
+  game with custom projectile physics (gravity, ground bounce with restitution/friction,
+  AABB circle-vs-box collisions), a drag-to-aim slingshot with a live trajectory preview,
+  destructible wooden blocks, poppable pigs, multiple levels, and score/HUD. Ported in
+  spirit from the raylib reference at `~/lab/csharp/csharp-raylib-angrybirds`. Lives as a
+  `GAME_TEMPLATES` entry + a one-click **New Game → Slingshot** starter (forces a 1280×720
+  stage, opens as a code game). Demonstrates the full `game.*` API doing real gameplay.
 - [x] **`game` docType (single-stage, no slide chrome)**: making games `design` docs
   wrongly gave them the multi-page Design chrome (slide navigator, Add Page, page-control
   toolbar, Present, "Slide 1/1"). Split the concepts: `isPagedDocType` (renders as a page /
