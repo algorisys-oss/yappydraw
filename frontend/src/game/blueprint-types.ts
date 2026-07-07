@@ -22,7 +22,9 @@
  *   - getVar   : reads a variable's current value.
  *   - literal  : a constant number.
  *   - compare  : a ⟨op⟩ b → a boolean, used to drive a branch's condition input.
- *   - math     : a ⟨+ − × ÷ %⟩ b → a number, feeds compares or action params.
+ *   - math       : a ⟨+ − × ÷ %⟩ b → a number, feeds compares or action params.
+ *   - random     : a random number in [min, max).
+ *   - spriteProp : a sprite's x / y / width / height.
  *
  * Data can also drive numeric ACTION params (score delta, setVar value, …) — see
  * `actionDataPorts` — so e.g. `set score = level × 10` is fully wireable.
@@ -31,11 +33,15 @@
 import type { Trigger, Action, Condition, Compare } from './behavior-types';
 
 export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay'
-    | 'getVar' | 'literal' | 'compare' | 'math';
+    | 'getVar' | 'literal' | 'compare' | 'math' | 'random' | 'spriteProp';
 
 /** Math operators (compile straight to JS). */
 export type MathOp = '+' | '-' | '*' | '/' | '%';
 export const MATH_OPS: MathOp[] = ['+', '-', '*', '/', '%'];
+
+/** Sprite properties a spriteProp node can read. */
+export type SpriteProp = 'x' | 'y' | 'width' | 'height';
+export const SPRITE_PROPS: SpriteProp[] = ['x', 'y', 'width', 'height'];
 
 /** An execution output pin ('out' | 'true' | 'false' | 'seqN') or the data output 'val'. */
 export type BPPin = string;
@@ -64,10 +70,16 @@ export interface BPNode {
     op?: Compare;
     /** math nodes: the arithmetic operator. */
     mathOp?: MathOp;
+    /** random nodes: inclusive-low / exclusive-high bounds. */
+    min?: number;
+    max?: number;
+    /** spriteProp nodes: which sprite (tag) and which property to read. */
+    spriteTag?: string;
+    prop?: SpriteProp;
 }
 
 /** Pure/data node kinds (no exec pins; they produce a value on the 'val' data pin). */
-export const DATA_KINDS: BPNodeKind[] = ['getVar', 'literal', 'compare', 'math'];
+export const DATA_KINDS: BPNodeKind[] = ['getVar', 'literal', 'compare', 'math', 'random', 'spriteProp'];
 export const isDataNode = (k: BPNodeKind): boolean => DATA_KINDS.includes(k);
 
 /** Data OUTPUT pins a node exposes (data nodes → one 'val'). */

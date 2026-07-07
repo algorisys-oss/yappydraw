@@ -15,7 +15,7 @@
 
 import { type Component, For, Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus, Variable, Hash, Scale, Sigma } from 'lucide-solid';
+import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus, Variable, Hash, Scale, Sigma, Dices, Move } from 'lucide-solid';
 import {
     store, blueprintFor, setBlueprintNodes, setBlueprintEdges, setBlueprintNodePos, toggleBlueprint,
 } from '../store/app-store';
@@ -23,7 +23,7 @@ import type { Trigger, Action } from '../game/behavior-types';
 import { TRIGGERS, COMPARE, ACTIONS, SCENE_ACTION_KINDS, defaultTrigger, defaultAction } from '../game/behavior-ui';
 import { TriggerParams, ActionParams } from '../game/behavior-editors';
 import { wirePath } from '../game/graph-layout';
-import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn, pinsOf, seqCount, isDataNode, dataInputs, MATH_OPS } from '../game/blueprint-types';
+import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn, pinsOf, seqCount, isDataNode, dataInputs, MATH_OPS, SPRITE_PROPS } from '../game/blueprint-types';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { startGame } from '../game/game-runtime';
 import { showToast } from './toast';
@@ -109,7 +109,9 @@ const BlueprintGraph: Component = () => {
                                 : kind === 'getVar' ? { ...base, varName: 'score' }
                                     : kind === 'literal' ? { ...base, dataValue: 0 }
                                         : kind === 'compare' ? { ...base, op: 'atLeast' }
-                                            : { ...base, mathOp: '+' }; // math
+                                            : kind === 'math' ? { ...base, mathOp: '+' }
+                                                : kind === 'random' ? { ...base, min: 1, max: 6 }
+                                                    : { ...base, spriteTag: sprites()[0] ?? '', prop: 'x' }; // spriteProp
         writeNodes([...graph().nodes, node]);
     };
 
@@ -237,6 +239,8 @@ const BlueprintGraph: Component = () => {
                             <button class="bp-add bp-add-data" title="A constant number" onClick={() => addNode('literal')}><Hash size={14} /> Value</button>
                             <button class="bp-add bp-add-data" title="Compare two values → true / false" onClick={() => addNode('compare')}><Scale size={14} /> Compare</button>
                             <button class="bp-add bp-add-data" title="Arithmetic: a ⟨+ − × ÷⟩ b → number" onClick={() => addNode('math')}><Sigma size={14} /> Math</button>
+                            <button class="bp-add bp-add-data" title="A random number in [min, max)" onClick={() => addNode('random')}><Dices size={14} /> Random</button>
+                            <button class="bp-add bp-add-data" title="Read a sprite's x / y / size" onClick={() => addNode('spriteProp')}><Move size={14} /> Sprite</button>
                             <button class="bp-play" onClick={play}><Play size={14} /> Play</button>
                             <button class="bp-close" onClick={() => toggleBlueprint(false)}><X size={18} /></button>
                         </div>
@@ -281,7 +285,9 @@ const BlueprintGraph: Component = () => {
                                                                     : n.kind === 'literal' ? <><Hash size={11} /> VALUE</>
                                                                         : n.kind === 'compare' ? <><Scale size={11} /> COMPARE</>
                                                                             : n.kind === 'math' ? <><Sigma size={11} /> MATH</>
-                                                                                : <><Cog size={11} /> DO</>}
+                                                                                : n.kind === 'random' ? <><Dices size={11} /> RANDOM</>
+                                                                                    : n.kind === 'spriteProp' ? <><Move size={11} /> SPRITE</>
+                                                                                        : <><Cog size={11} /> DO</>}
                                             </span>
                                             <button class="bp-del" title="Delete node" onPointerDown={e => e.stopPropagation()} onClick={() => deleteNode(n.id)}><Trash2 size={12} /></button>
                                         </div>
@@ -357,6 +363,25 @@ const BlueprintGraph: Component = () => {
                                                         <For each={MATH_OPS}>{o => <option value={o}>{o === '*' ? '×' : o === '/' ? '÷' : o === '-' ? '−' : o}</option>}</For>
                                                     </select>
                                                     <span class="bp-din-lbl">b</span>
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'random'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">min</span>
+                                                    <input class="be-num" type="number" value={n.min ?? 0} onInput={e => patchNode(n.id, { min: Number(e.currentTarget.value) })} />
+                                                    <span class="bp-if">max</span>
+                                                    <input class="be-num" type="number" value={n.max ?? 1} onInput={e => patchNode(n.id, { max: Number(e.currentTarget.value) })} />
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'spriteProp'}>
+                                                <div class="bp-row">
+                                                    <select class="be-sel" value={n.spriteTag ?? ''} onChange={e => patchNode(n.id, { spriteTag: e.currentTarget.value })}>
+                                                        <option value="">(pick sprite)</option>
+                                                        <For each={sprites()}>{s => <option value={s}>{s}</option>}</For>
+                                                    </select>
+                                                    <select class="be-sel" value={n.prop ?? 'x'} onChange={e => patchNode(n.id, { prop: e.currentTarget.value as any })}>
+                                                        <For each={SPRITE_PROPS}>{p => <option value={p}>{p}</option>}</For>
+                                                    </select>
                                                 </div>
                                             </Show>
                                         </div>

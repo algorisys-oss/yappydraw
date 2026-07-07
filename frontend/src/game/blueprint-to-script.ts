@@ -64,6 +64,13 @@ function evalDataNode(bp: Blueprint, nodeId: string): string {
         const b = evalInput(bp, n.id, 'b') ?? '0';
         return `(${a} ${n.mathOp ?? '+'} ${b})`;
     }
+    if (n.kind === 'random') {
+        const lo = num(n.min ?? 0), hi = num(n.max ?? 1);
+        return `(${lo} + Math.random() * (${hi} - ${lo}))`;
+    }
+    if (n.kind === 'spriteProp') {
+        return `(S(${q(n.spriteTag ?? '')}) ? S(${q(n.spriteTag ?? '')}).${n.prop ?? 'x'} : 0)`;
+    }
     return '0';
 }
 

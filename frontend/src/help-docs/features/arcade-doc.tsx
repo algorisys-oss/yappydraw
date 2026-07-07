@@ -132,7 +132,9 @@ const ArcadeDoc: Component = () => {
                         Compare/Math's <em>a</em>/<em>b</em>, then the Compare's output into a <strong>Branch</strong>'s
                         condition (a wired condition overrides the branch's typed-in fallback), or a Math/Get output
                         into a numeric <strong>action param</strong> — e.g. wire <em>level × 10</em> into a
-                        <em>change score</em> node so the amount is computed at runtime.</li>
+                        <em>change score</em> node so the amount is computed at runtime. <strong>Random</strong>
+                        gives a number in a range, and <strong>Sprite</strong> reads a sprite's x / y / size —
+                        feed them into Math/Compare or straight into an action param.</li>
                     <li><strong>Wire it up:</strong> drag from a node's right-edge pin onto another node to
                         connect execution. Drag a node's header to move it; scroll to zoom; <kbd>Esc</kbd> closes.</li>
                     <li><strong>▶ Play</strong> compiles every owner's graph to the same runtime as the blocks —

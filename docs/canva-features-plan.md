@@ -291,7 +291,15 @@ Requested, not yet built:
   `ov` param-override map (behaviors pass none); the Blueprint action emitter fills it
   from wired data inputs. e2e: blueprint-graph.spec.ts now 15; arcade/behaviors 21 green.
 
-Phase C.8+ (deferred): more data getters (sprite x/y, random, time) and string/text data;
-ForLoop / Gate flow nodes; drag-to-rewire flow ports on the Game Graph; collapse/group;
-minimap. Known limitation: a sprite Blueprint is keyed by tag, so renaming a sprite orphans
-its graph (same tag-identity assumption the behaviors compiler already makes).
+- [x] **Phase C.9 — data getters (Random + Sprite property)**: two more pure data
+  nodes. **random** → `(min + Math.random() * (max − min))`; **spriteProp** → a sprite's
+  `x/y/width/height` (`(S("tag") ? S("tag").x : 0)`). Both are sources (no data inputs) —
+  the C.7 substrate meant they were near-free. Also fixed a real UX bug the e2e caught:
+  the growing palette overflowed the fixed-width header and clipped Play → `.bp-head-actions`
+  now `flex-wrap`s. e2e: blueprint-graph.spec.ts now 17.
+
+Phase C.9+ (deferred): a "＋ Data ▾" dropdown to tidy the palette; time/elapsed getter
+(context-aware — only valid in tick); ForLoop / Gate flow nodes; drag-to-rewire flow ports
+on the Game Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is keyed
+by tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
+compiler already makes).

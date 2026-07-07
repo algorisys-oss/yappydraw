@@ -3621,6 +3621,15 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   C.7 meant new pure nodes cost almost nothing. `dataInputs(actionNode)` returning the
   param ports means action nodes became valid data-wire targets and got input pins with
   zero editor changes (the generic pin renderer + auto-pick-first-free wiring just work).
+- **Phase C.9 — new data getters are near-free; the cost was the palette, not the nodes.**
+  Random and spriteProp are pure source nodes (one `evalDataNode` case each, no data
+  inputs) — the C.7 substrate absorbed them with a body editor + accent and nothing else.
+  The actual bug was UX: each phase added palette buttons to a fixed-width, non-wrapping
+  header, and by 12 buttons the **Play button clipped off the right edge** — Playwright
+  can't scroll a clipped flex row, so the `.bp-play` *click* (not a later assertion)
+  failed. `flex-wrap: wrap` on the actions row fixed it. Lesson: a growing toolbar needs a
+  wrap or an overflow menu before ~8 items; and an e2e that *interacts* (clicks the real
+  button) catches layout regressions a compile-only test never would.
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 
