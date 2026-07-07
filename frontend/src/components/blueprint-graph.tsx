@@ -15,7 +15,7 @@
 
 import { type Component, For, Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus } from 'lucide-solid';
+import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus, Variable, Hash, Scale } from 'lucide-solid';
 import {
     store, blueprintFor, setBlueprintNodes, setBlueprintEdges, setBlueprintNodePos, toggleBlueprint,
 } from '../store/app-store';
@@ -23,7 +23,7 @@ import type { Trigger, Action } from '../game/behavior-types';
 import { TRIGGERS, COMPARE, ACTIONS, SCENE_ACTION_KINDS, defaultTrigger, defaultAction } from '../game/behavior-ui';
 import { TriggerParams, ActionParams } from '../game/behavior-editors';
 import { wirePath } from '../game/graph-layout';
-import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn, pinsOf, seqCount } from '../game/blueprint-types';
+import { type BPNode, type BPEdge, type BPPin, type BPNodeKind, newBPNodeId, BP_EVENT_KINDS, hasExecIn, pinsOf, seqCount, isDataNode, dataInputs } from '../game/blueprint-types';
 import { generateGameScript } from '../game/behaviors-to-script';
 import { startGame } from '../game/game-runtime';
 import { showToast } from './toast';
@@ -34,11 +34,16 @@ const IN_Y = 26;      // exec-input pin y (below node top)
 const OUT_Y = 26;     // first exec-output pin y
 const PIN_STEP = 24;  // vertical gap between stacked output pins
 const EXEC_COLOR = '#e2e8f0';
+const DATA_COLOR = '#22d3ee'; // data wires / pins (cyan)
 
-/** y of a given output pin on a node (pins stack top-down in `pinsOf` order). */
+/** y of a given exec output pin on a node (pins stack top-down in `pinsOf` order). */
 const pinOutY = (n: BPNode, pin: BPPin) => OUT_Y + Math.max(0, pinsOf(n).indexOf(pin)) * PIN_STEP;
-const pinColor = (pin: BPPin) => pin === 'true' ? '#22c55e' : pin === 'false' ? '#ef4444' : EXEC_COLOR;
+const pinColor = (pin: BPPin) => pin === 'val' ? DATA_COLOR : pin === 'true' ? '#22c55e' : pin === 'false' ? '#ef4444' : EXEC_COLOR;
 const pinLabel = (pin: BPPin): string => pin === 'true' ? 'T' : pin === 'false' ? 'F' : pin.startsWith('seq') ? String(Number(pin.slice(3)) + 1) : '';
+/** y of the single data OUTPUT pin ('val'). */
+const dataOutY = (_n: BPNode) => OUT_Y;
+/** y of a data INPUT port — below the exec-in if the node has one, then stacked. */
+const dataInY = (n: BPNode, inPin: BPPin) => (hasExecIn(n.kind) ? IN_Y + PIN_STEP : IN_Y) + Math.max(0, dataInputs(n).indexOf(inPin)) * PIN_STEP;
 
 const BlueprintGraph: Component = () => {
     const [scale, setScale] = createSignal(1);
@@ -76,11 +81,17 @@ const BlueprintGraph: Component = () => {
         writeNodes(graph().nodes.filter(n => n.id !== id));
         writeEdges(graph().edges.filter(e => e.from !== id && e.to !== id));
     };
-    /** A pin carries at most one wire — replace any existing wire from (from,pin). */
+    /** An exec pin carries at most one wire — replace any existing wire from (from,pin). */
     const connect = (from: string, pin: BPPin, to: string) => {
         if (from === to) return;
-        const kept = graph().edges.filter(e => !(e.from === from && e.pin === pin));
+        const kept = graph().edges.filter(e => !(e.from === from && e.pin === pin && e.toPin === undefined));
         writeEdges([...kept, { from, pin, to }]);
+    };
+    /** A data input holds at most one wire — replace any existing wire into (to,toPin). */
+    const connectData = (from: string, to: string, toPin: BPPin) => {
+        if (from === to) return;
+        const kept = graph().edges.filter(e => !(e.to === to && e.toPin === toPin));
+        writeEdges([...kept, { from, pin: 'val', to, toPin }]);
     };
 
     const addNode = (kind: BPNodeKind) => {
@@ -94,7 +105,10 @@ const BlueprintGraph: Component = () => {
                 : kind === 'action' ? { ...base, action: defaultAction(isSprite() ? 'moveDir' : 'score') }
                     : kind === 'branch' ? { ...base, condition: { name: 'score', compare: 'atLeast', value: 1 } }
                         : kind === 'sequence' ? { ...base, count: 2 }
-                            : { ...base, seconds: 1 }; // delay
+                            : kind === 'delay' ? { ...base, seconds: 1 }
+                                : kind === 'getVar' ? { ...base, varName: 'score' }
+                                    : kind === 'literal' ? { ...base, dataValue: 0 }
+                                        : { ...base, op: 'atLeast' }; // compare
         writeNodes([...graph().nodes, node]);
     };
 
@@ -143,8 +157,17 @@ const BlueprintGraph: Component = () => {
         if (!card) return;
         const targetId = card.dataset.id!;
         const target = graph().nodes.find(n => n.id === targetId);
-        if (!target || !hasExecIn(target.kind)) { showToast('Wire must end on an action or branch', 'info'); return; }
-        connect(w.fromId, w.pin, targetId);
+        if (!target) return;
+        if (w.pin === 'val') {
+            // Data wire: land on the first free data input (else the first).
+            const ins = dataInputs(target);
+            if (!ins.length) { showToast('Data wire needs a Compare or Branch target', 'info'); return; }
+            const used = new Set(graph().edges.filter(x => x.to === targetId && x.toPin).map(x => x.toPin));
+            connectData(w.fromId, targetId, ins.find(p => !used.has(p)) ?? ins[0]);
+        } else {
+            if (!hasExecIn(target.kind)) { showToast('Wire must end on an action, branch, sequence or delay', 'info'); return; }
+            connect(w.fromId, w.pin, targetId);
+        }
     };
 
     // ── node drag ──
@@ -208,6 +231,10 @@ const BlueprintGraph: Component = () => {
                             <button class="bp-add" title="Add a branch (if / else)" onClick={() => addNode('branch')}><GitBranch size={14} /> Branch</button>
                             <button class="bp-add" title="Add a sequence (run outputs in order)" onClick={() => addNode('sequence')}><ListOrdered size={14} /> Sequence</button>
                             <button class="bp-add" title="Add a delay (wait, then continue)" onClick={() => addNode('delay')}><Timer size={14} /> Delay</button>
+                            <span class="bp-sep" />
+                            <button class="bp-add bp-add-data" title="Read a variable's value" onClick={() => addNode('getVar')}><Variable size={14} /> Get</button>
+                            <button class="bp-add bp-add-data" title="A constant number" onClick={() => addNode('literal')}><Hash size={14} /> Value</button>
+                            <button class="bp-add bp-add-data" title="Compare two values → true / false" onClick={() => addNode('compare')}><Scale size={14} /> Compare</button>
                             <button class="bp-play" onClick={play}><Play size={14} /> Play</button>
                             <button class="bp-close" onClick={() => toggleBlueprint(false)}><X size={18} /></button>
                         </div>
@@ -219,9 +246,15 @@ const BlueprintGraph: Component = () => {
                             <svg class="bp-wires" width="8000" height="8000">
                                 <For each={edges()}>
                                     {(e) => {
-                                        const a = () => posOf(e.from), b = () => posOf(e.to);
-                                        return <path d={wirePath(a().x + BP_NODE_W, srcPinY(e.from, e.pin), b().x, b().y + IN_Y)}
-                                            fill="none" stroke={pinColor(e.pin)} stroke-width="2.5" opacity="0.9" />;
+                                        const from = () => nodeById(e.from), to = () => nodeById(e.to);
+                                        const isData = () => e.toPin !== undefined;
+                                        const x1 = () => (from()?.x ?? 0) + BP_NODE_W;
+                                        const y1 = () => (from()?.y ?? 0) + (isData() ? dataOutY(from()!) : (from() ? pinOutY(from()!, e.pin) : OUT_Y));
+                                        const x2 = () => to()?.x ?? 0;
+                                        const y2 = () => (to()?.y ?? 0) + (isData() && to() ? dataInY(to()!, e.toPin!) : IN_Y);
+                                        return <path d={wirePath(x1(), y1(), x2(), y2())}
+                                            fill="none" stroke={isData() ? DATA_COLOR : pinColor(e.pin)} stroke-width="2.5"
+                                            stroke-dasharray={isData() ? '4 4' : undefined} opacity="0.9" />;
                                     }}
                                 </For>
                                 <Show when={wiring()}>
@@ -242,7 +275,10 @@ const BlueprintGraph: Component = () => {
                                                     : n.kind === 'branch' ? <><GitBranch size={11} /> BRANCH</>
                                                         : n.kind === 'sequence' ? <><ListOrdered size={11} /> SEQUENCE</>
                                                             : n.kind === 'delay' ? <><Timer size={11} /> DELAY</>
-                                                                : <><Cog size={11} /> DO</>}
+                                                                : n.kind === 'getVar' ? <><Variable size={11} /> GET</>
+                                                                    : n.kind === 'literal' ? <><Hash size={11} /> VALUE</>
+                                                                        : n.kind === 'compare' ? <><Scale size={11} /> COMPARE</>
+                                                                            : <><Cog size={11} /> DO</>}
                                             </span>
                                             <button class="bp-del" title="Delete node" onPointerDown={e => e.stopPropagation()} onClick={() => deleteNode(n.id)}><Trash2 size={12} /></button>
                                         </div>
@@ -290,6 +326,27 @@ const BlueprintGraph: Component = () => {
                                                     <span class="be-unit">s</span>
                                                 </div>
                                             </Show>
+                                            <Show when={n.kind === 'getVar'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">read</span>
+                                                    <input class="be-text" type="text" style={{ 'min-width': '90px' }} value={n.varName ?? ''} onInput={e => patchNode(n.id, { varName: e.currentTarget.value })} />
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'literal'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">value</span>
+                                                    <input class="be-num" type="number" value={n.dataValue ?? 0} onInput={e => patchNode(n.id, { dataValue: Number(e.currentTarget.value) })} />
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'compare'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-din-lbl">a</span>
+                                                    <select class="be-sel" value={n.op ?? 'atLeast'} onChange={e => patchNode(n.id, { op: e.currentTarget.value as any })}>
+                                                        <For each={COMPARE}>{c => <option value={c.v}>{c.label}</option>}</For>
+                                                    </select>
+                                                    <span class="bp-din-lbl">b</span>
+                                                </div>
+                                            </Show>
                                         </div>
 
                                         <For each={pinsOf(n)}>
@@ -299,6 +356,15 @@ const BlueprintGraph: Component = () => {
                                                     onPointerDown={e => startWire(e, n.id, pin)} />
                                                 <Show when={pinLabel(pin)}><span class="bp-pin-lbl" style={{ top: `${pinOutY(n, pin) - 6}px` }}>{pinLabel(pin)}</span></Show>
                                             </>)}
+                                        </For>
+                                        {/* data output ('val') on data nodes */}
+                                        <Show when={isDataNode(n.kind)}>
+                                            <span class="bp-pin bp-dout" title="value out — drag onto a Compare or Branch"
+                                                style={{ top: `${dataOutY(n) - 6}px` }} onPointerDown={e => startWire(e, n.id, 'val')} />
+                                        </Show>
+                                        {/* data input ports (compare: a,b · branch: cond) — targets for data wires */}
+                                        <For each={dataInputs(n)}>
+                                            {(inp) => <span class="bp-pin bp-din" title={`data in: ${inp}`} style={{ top: `${dataInY(n, inp) - 6}px` }} />}
                                         </For>
                                     </div>
                                 )}

@@ -3596,6 +3596,19 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   preamble is shared, the two lines are inert for behavior-only games (verified: arcade
   suite green). The closure captures `_me`/`_other` locals — fine, though a sprite
   destroyed during the wait is a known soft edge (actions on a dead handle no-op).
+- **Phase C.7 — data pins: a second wire type, distinguished by `edge.toPin`.** Exec
+  and data wires share one `BPEdge`; the discriminator is `toPin` — absent = exec (lands
+  on the node's exec-in), present = data (lands on a named input port 'a'/'b'/'cond').
+  `follow()` (exec) now filters `toPin === undefined` so data edges never masquerade as
+  exec. Data nodes compile as EXPRESSIONS not statements: `evalDataNode` returns a JS
+  value string (`getVar → (_vars[n]||0)`, `literal → num`, `compare → (a op b)`),
+  recursing through `evalInput(to, toPin)`; a Branch prefers its wired `cond` expression
+  and falls back to the inline condition when unwired. **UX shortcut that paid off:**
+  instead of per-pin drop hit-testing, data wiring drops on the target *node* and
+  auto-picks the first free data input — trivial to implement, and for 1–2 input nodes
+  it's indistinguishable from precise targeting. Also: a fall-through kind label (data
+  nodes rendered as "DO") is the classic cost of an `else` branch in a growing switch —
+  add the new kinds to EVERY kind-keyed render site, not just the compiler.
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

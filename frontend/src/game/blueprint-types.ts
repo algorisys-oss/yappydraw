@@ -17,13 +17,19 @@
  *   - branch   : `if (variable ? value)` → routes execution to a true / false pin.
  *   - sequence : run its ordered outputs (seq0, seq1, …) one after another.
  *   - delay    : wait `seconds`, then continue out (one-shot; drained in the tick).
+ *
+ * Data (pure) nodes carry a VALUE along data wires instead of execution:
+ *   - getVar   : reads a variable's current value.
+ *   - literal  : a constant number.
+ *   - compare  : a ⟨op⟩ b → a boolean, used to drive a branch's condition input.
  */
 
-import type { Trigger, Action, Condition } from './behavior-types';
+import type { Trigger, Action, Condition, Compare } from './behavior-types';
 
-export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay';
+export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay'
+    | 'getVar' | 'literal' | 'compare';
 
-/** An execution output pin on a node ('out' | 'true' | 'false' | 'seq0' | 'seq1' | …). */
+/** An execution output pin ('out' | 'true' | 'false' | 'seqN') or the data output 'val'. */
 export type BPPin = string;
 
 export interface BPNode {
@@ -36,19 +42,40 @@ export interface BPNode {
     trigger?: Trigger;
     /** action nodes: the thing to do. */
     action?: Action;
-    /** branch nodes: the variable comparison that routes true / false. */
+    /** branch nodes: inline fallback comparison (used when no data wire feeds `cond`). */
     condition?: Condition;
     /** sequence nodes: how many ordered outputs (default 2). */
     count?: number;
     /** delay nodes: seconds to wait before continuing. */
     seconds?: number;
+    /** getVar nodes: the variable name to read. */
+    varName?: string;
+    /** literal nodes: the constant value. */
+    dataValue?: number;
+    /** compare nodes: the comparison operator. */
+    op?: Compare;
 }
 
-/** A directed execution wire from a node's output pin to another node's exec input. */
+/** Pure/data node kinds (no exec pins; they produce a value on the 'val' data pin). */
+export const DATA_KINDS: BPNodeKind[] = ['getVar', 'literal', 'compare'];
+export const isDataNode = (k: BPNodeKind): boolean => DATA_KINDS.includes(k);
+
+/** Data OUTPUT pins a node exposes (getVar/literal/compare → one 'val'). */
+export const dataOutputs = (n: BPNode): BPPin[] => isDataNode(n.kind) ? ['val'] : [];
+/** Data INPUT ports a node accepts (compare: a,b · branch: cond). */
+export const dataInputs = (n: BPNode): BPPin[] =>
+    n.kind === 'compare' ? ['a', 'b'] : n.kind === 'branch' ? ['cond'] : [];
+
+/**
+ * A directed wire. Exec wires connect an output pin to a node's exec input
+ * (`toPin` omitted). Data wires connect a data output ('val') to a specific data
+ * input port (`toPin` = 'a' | 'b' | 'cond').
+ */
 export interface BPEdge {
     from: string;   // source node id
-    pin: BPPin;     // which output pin of the source
-    to: string;     // destination node id (its exec input)
+    pin: BPPin;     // which output pin of the source ('out'/'true'/…/'val')
+    to: string;     // destination node id
+    toPin?: BPPin;  // data wires: which input port on the destination
 }
 
 export interface Blueprint {
@@ -65,15 +92,16 @@ export const blueprintHasContent = (bp?: Blueprint | null): boolean =>
 /** How many ordered outputs a sequence node has (min 2). */
 export const seqCount = (n: BPNode): number => Math.max(2, n.count ?? 2);
 
-/** The exec output pins a node exposes, in draw order. */
+/** The exec output pins a node exposes, in draw order (data nodes have none). */
 export const pinsOf = (n: BPNode): BPPin[] => {
+    if (isDataNode(n.kind)) return [];
     if (n.kind === 'branch') return ['true', 'false'];
     if (n.kind === 'sequence') return Array.from({ length: seqCount(n) }, (_, i) => `seq${i}`);
     return ['out']; // event, action, delay
 };
 
-/** Whether a node kind has an exec INPUT pin (events are entry points — none). */
-export const hasExecIn = (kind: BPNodeKind): boolean => kind !== 'event';
+/** Whether a node kind has an exec INPUT pin (events start chains; data nodes are pure). */
+export const hasExecIn = (kind: BPNodeKind): boolean => kind !== 'event' && !isDataNode(kind);
 
 let _bpid = 0;
 export const newBPNodeId = (): string => `bp-${Date.now()}-${++_bpid}`;

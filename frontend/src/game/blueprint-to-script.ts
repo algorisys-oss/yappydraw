@@ -36,10 +36,30 @@ export interface BPFragments {
 
 const emptyFragments = (): BPFragments => ({ start: [], recv: [], press: {}, tap: [], tick: [] });
 
-/** The node an output pin wires to (first match; Phase 1 = one target per pin). */
+/** The node an EXEC output pin wires to (first match; Phase 1 = one target per pin). */
 function follow(bp: Blueprint, nodeId: string, pin: BPPin): string | null {
-    const e = bp.edges.find(e => e.from === nodeId && e.pin === pin);
+    const e = bp.edges.find(e => e.from === nodeId && e.pin === pin && e.toPin === undefined);
     return e ? e.to : null;
+}
+
+/** The data expression feeding an input port (`to`,`toPin`), or null if unwired. */
+function evalInput(bp: Blueprint, to: string, toPin: BPPin): string | null {
+    const e = bp.edges.find(e => e.to === to && e.toPin === toPin && e.pin === 'val');
+    return e ? evalDataNode(bp, e.from) : null;
+}
+
+/** A pure/data node → a JS value expression. */
+function evalDataNode(bp: Blueprint, nodeId: string): string {
+    const n = bp.nodes.find(x => x.id === nodeId);
+    if (!n) return '0';
+    if (n.kind === 'getVar') return `(_vars[${q(n.varName ?? '')}] || 0)`;
+    if (n.kind === 'literal') return num(n.dataValue ?? 0);
+    if (n.kind === 'compare') {
+        const a = evalInput(bp, n.id, 'a') ?? '0';
+        const b = evalInput(bp, n.id, 'b') ?? '0';
+        return `(${a} ${cmpOp(n.op ?? 'atLeast')} ${b})`;
+    }
+    return '0';
 }
 
 /**
@@ -59,11 +79,13 @@ function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElemen
         const here = stmt ? indent + stmt : '';
         return here && rest ? `${here}\n${rest}` : here || rest;
     }
-    if (n.kind === 'branch' && n.condition) {
-        const c = n.condition;
+    if (n.kind === 'branch') {
+        // A wired `cond` data input wins; otherwise fall back to the inline comparison.
+        const wired = evalInput(bp, n.id, 'cond');
+        const test = wired ?? (n.condition ? `(_vars[${q(n.condition.name)}] || 0) ${cmpOp(n.condition.compare)} ${num(n.condition.value)}` : 'false');
         const tBody = emitChain(bp, follow(bp, n.id, 'true'), elements, me, other, dt, indent + '  ', seen);
         const fBody = emitChain(bp, follow(bp, n.id, 'false'), elements, me, other, dt, indent + '  ', seen);
-        let s = `${indent}if ((_vars[${q(c.name)}] || 0) ${cmpOp(c.compare)} ${num(c.value)}) {\n${tBody}\n${indent}}`;
+        let s = `${indent}if (${test}) {\n${tBody}\n${indent}}`;
         if (fBody) s += ` else {\n${fBody}\n${indent}}`;
         return s;
     }

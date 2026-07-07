@@ -274,8 +274,17 @@ Requested, not yet built:
   so outputs stack and wire from per-pin y. e2e: blueprint-graph.spec.ts now 11; arcade
   regression green (preamble additions are inert for behavior-only games).
 
-Phase C.6+ (deferred): data pins (get-var / compare / math nodes) so branch conditions
-are wired, not inline; ForLoop / Gate flow nodes; drag-to-rewire flow ports on the Game
-Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is keyed by tag, so
-renaming a sprite orphans its graph (same tag-identity assumption the behaviors compiler
-already makes).
+- [x] **Phase C.7 — data pins (get / value / compare → wired branch)**: a real
+  second wire type. Data (pure) nodes — **getVar** (read a variable), **literal**
+  (constant), **compare** (`a ⟨op⟩ b → bool`) — carry a VALUE along dashed cyan data
+  wires. A Branch's condition can be *wired* from a Compare (fed by Get/Value) instead
+  of typed inline; the wired expression overrides the inline fallback. Edge gained
+  `toPin` (data input port); compiler evaluates data nodes to JS expressions
+  (`evalDataNode`/`evalInput`). Wiring drops on the target node and auto-picks the first
+  free data input (no per-pin hit-testing). e2e: blueprint-graph.spec.ts now 13.
+
+Phase C.7+ (deferred): math data nodes (a+b, etc.) and data inputs on action params
+(e.g. setVar value from a Get); ForLoop / Gate flow nodes; drag-to-rewire flow ports on
+the Game Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is keyed by
+tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
+compiler already makes).
