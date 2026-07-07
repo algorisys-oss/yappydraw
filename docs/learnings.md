@@ -3630,6 +3630,17 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   failed. `flex-wrap: wrap` on the actions row fixed it. Lesson: a growing toolbar needs a
   wrap or an overflow menu before ~8 items; and an e2e that *interacts* (clicks the real
   button) catches layout regressions a compile-only test never would.
+- **Phase C.10 — Gate: pick the design that fits your model, not the textbook one.**
+  Unreal's Gate has four exec INPUTS (Enter/Open/Close/Toggle) — implementing that means
+  multiple exec-input ports, per-port exec wiring, and entry-port-aware compilation: a core
+  refactor. A stateful `once`/`toggle` gate (single exec-in/out + a `_gate[id]` flag in the
+  preamble) delivers the *essence* of a gate — persistent state that blocks/passes — with
+  zero model change. ForLoop was likewise trivial (`for` wrapping the `loop` chain, then the
+  `done` chain), the one gotcha being a **node-scoped loop var** (`_l<sanitized id>`) so
+  nested loops and the tick-drain's own `_i` never collide. Also: **restructuring the
+  palette into dropdowns broke 4 e2e that clicked `getByRole('button',{name})`** — moving a
+  button into a menu changes how you reach it; grep the specs for every moved label when you
+  reorganize a toolbar (the 4 failures were all test-reachability, not product bugs).
 
 ## 2026-07-06 — Quick toolbar font colour = write both strokeColor + textColor
 

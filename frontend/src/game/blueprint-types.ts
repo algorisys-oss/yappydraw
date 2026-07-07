@@ -17,6 +17,8 @@
  *   - branch   : `if (variable ? value)` → routes execution to a true / false pin.
  *   - sequence : run its ordered outputs (seq0, seq1, …) one after another.
  *   - delay    : wait `seconds`, then continue out (one-shot; drained in the tick).
+ *   - forLoop  : repeat the `loop` output N times, then continue out `done`.
+ *   - gate     : stateful pass — 'once' (first time only) or 'toggle' (every other).
  *
  * Data (pure) nodes carry a VALUE along data wires instead of execution:
  *   - getVar   : reads a variable's current value.
@@ -32,8 +34,11 @@
 
 import type { Trigger, Action, Condition, Compare } from './behavior-types';
 
-export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay'
+export type BPNodeKind = 'event' | 'action' | 'branch' | 'sequence' | 'delay' | 'forLoop' | 'gate'
     | 'getVar' | 'literal' | 'compare' | 'math' | 'random' | 'spriteProp';
+
+/** Gate behaviour: pass execution the first time only, or on every other pass. */
+export type GateMode = 'once' | 'toggle';
 
 /** Math operators (compile straight to JS). */
 export type MathOp = '+' | '-' | '*' | '/' | '%';
@@ -76,6 +81,10 @@ export interface BPNode {
     /** spriteProp nodes: which sprite (tag) and which property to read. */
     spriteTag?: string;
     prop?: SpriteProp;
+    /** forLoop nodes: iteration count (inline fallback; a wired `times` input wins). */
+    times?: number;
+    /** gate nodes: pass-once or toggle. */
+    gateMode?: GateMode;
 }
 
 /** Pure/data node kinds (no exec pins; they produce a value on the 'val' data pin). */
@@ -93,12 +102,13 @@ export const actionDataPorts = (a?: Action): BPPin[] => {
     return [];
 };
 
-/** Data INPUT ports a node accepts (compare/math: a,b · branch: cond · action: its numeric params). */
+/** Data INPUT ports a node accepts (compare/math: a,b · branch: cond · forLoop: times · action: numeric params). */
 export const dataInputs = (n: BPNode): BPPin[] =>
     n.kind === 'compare' || n.kind === 'math' ? ['a', 'b']
         : n.kind === 'branch' ? ['cond']
-            : n.kind === 'action' ? actionDataPorts(n.action)
-                : [];
+            : n.kind === 'forLoop' ? ['times']
+                : n.kind === 'action' ? actionDataPorts(n.action)
+                    : [];
 
 /**
  * A directed wire. Exec wires connect an output pin to a node's exec input
@@ -130,8 +140,9 @@ export const seqCount = (n: BPNode): number => Math.max(2, n.count ?? 2);
 export const pinsOf = (n: BPNode): BPPin[] => {
     if (isDataNode(n.kind)) return [];
     if (n.kind === 'branch') return ['true', 'false'];
+    if (n.kind === 'forLoop') return ['loop', 'done'];
     if (n.kind === 'sequence') return Array.from({ length: seqCount(n) }, (_, i) => `seq${i}`);
-    return ['out']; // event, action, delay
+    return ['out']; // event, action, delay, gate
 };
 
 /** Whether a node kind has an exec INPUT pin (events start chains; data nodes are pure). */

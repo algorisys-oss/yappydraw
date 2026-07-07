@@ -298,8 +298,16 @@ Requested, not yet built:
   the growing palette overflowed the fixed-width header and clipped Play → `.bp-head-actions`
   now `flex-wrap`s. e2e: blueprint-graph.spec.ts now 17.
 
-Phase C.9+ (deferred): a "＋ Data ▾" dropdown to tidy the palette; time/elapsed getter
-(context-aware — only valid in tick); ForLoop / Gate flow nodes; drag-to-rewire flow ports
-on the Game Graph; collapse/group; minimap. Known limitation: a sprite Blueprint is keyed
-by tag, so renaming a sprite orphans its graph (same tag-identity assumption the behaviors
-compiler already makes).
+- [x] **Phase C.10 — palette dropdowns + ForLoop / Gate flow nodes**: the growing
+  palette collapsed into **Flow ▾** (Branch/Sequence/Delay/ForLoop/Gate) and **Data ▾**
+  (Get/Value/Compare/Math/Random/Sprite) menus, with Event/Action as direct buttons.
+  **ForLoop** repeats its `loop` output N times (count inline or wired), then continues
+  `done` (node-scoped loop var to survive nesting). **Gate** is stateful: `once` (first
+  pass only) or `toggle` (every other), via a `_gate` map in the preamble. Both fit the
+  single-exec-in/out model — no core refactor. e2e: blueprint-graph.spec.ts now 20.
+
+Phase C.10+ (deferred): full Unreal-style Gate (Open/Close/Toggle exec inputs — needs
+multi-exec-input ports); time/elapsed getter (context-aware); loop index out of ForLoop;
+drag-to-rewire flow ports on the Game Graph; collapse/group; minimap. Known limitation: a
+sprite Blueprint is keyed by tag, so renaming a sprite orphans its graph (same tag-identity
+assumption the behaviors compiler already makes).

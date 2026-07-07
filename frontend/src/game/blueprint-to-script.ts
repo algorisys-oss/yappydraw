@@ -107,6 +107,25 @@ function emitChain(bp: Blueprint, nodeId: string | null, elements: DrawingElemen
         if (fBody) s += ` else {\n${fBody}\n${indent}}`;
         return s;
     }
+    if (n.kind === 'forLoop') {
+        // Repeat the `loop` chain N times (wired `times` wins over the inline count),
+        // then continue out `done`. Loop var is node-scoped to avoid nesting collisions.
+        const timesExpr = evalInput(bp, n.id, 'times') ?? num(Math.max(0, n.times ?? 3));
+        const lv = '_l' + n.id.replace(/[^A-Za-z0-9]/g, '_');
+        const body = emitChain(bp, follow(bp, n.id, 'loop'), elements, me, other, dt, indent + '  ', seen);
+        const done = emitChain(bp, follow(bp, n.id, 'done'), elements, me, other, dt, indent, seen);
+        let s = `${indent}for (let ${lv} = 0; ${lv} < (${timesExpr}); ${lv}++) {\n${body}\n${indent}}`;
+        if (done) s += `\n${done}`;
+        return s;
+    }
+    if (n.kind === 'gate') {
+        const key = q(`bp|gate|${n.id}`);
+        const out = emitChain(bp, follow(bp, n.id, 'out'), elements, me, other, dt, indent + '  ', seen);
+        if (n.gateMode === 'toggle') {
+            return `${indent}{ _gate[${key}] = !_gate[${key}]; if (_gate[${key}]) {\n${out}\n${indent}} }`;
+        }
+        return `${indent}if (!_gate[${key}]) { _gate[${key}] = true;\n${out}\n${indent}}`; // once
+    }
     if (n.kind === 'sequence') {
         // Run each ordered output chain in turn.
         const parts: string[] = [];

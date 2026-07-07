@@ -14,8 +14,8 @@
  */
 
 import { type Component, For, Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus, Variable, Hash, Scale, Sigma, Dices, Move } from 'lucide-solid';
+import { Portal, Dynamic } from 'solid-js/web';
+import { X, Play, Zap, Trash2, Workflow, GitBranch, Cog, ListOrdered, Timer, Plus, Minus, Variable, Hash, Scale, Sigma, Dices, Move, Repeat, DoorOpen, ChevronDown, Database } from 'lucide-solid';
 import {
     store, blueprintFor, setBlueprintNodes, setBlueprintEdges, setBlueprintNodePos, toggleBlueprint,
 } from '../store/app-store';
@@ -39,7 +39,25 @@ const DATA_COLOR = '#22d3ee'; // data wires / pins (cyan)
 /** y of a given exec output pin on a node (pins stack top-down in `pinsOf` order). */
 const pinOutY = (n: BPNode, pin: BPPin) => OUT_Y + Math.max(0, pinsOf(n).indexOf(pin)) * PIN_STEP;
 const pinColor = (pin: BPPin) => pin === 'val' ? DATA_COLOR : pin === 'true' ? '#22c55e' : pin === 'false' ? '#ef4444' : EXEC_COLOR;
-const pinLabel = (pin: BPPin): string => pin === 'true' ? 'T' : pin === 'false' ? 'F' : pin.startsWith('seq') ? String(Number(pin.slice(3)) + 1) : '';
+const pinLabel = (pin: BPPin): string =>
+    pin === 'true' ? 'T' : pin === 'false' ? 'F' : pin === 'loop' ? '↻' : pin === 'done' ? '✓' : pin.startsWith('seq') ? String(Number(pin.slice(3)) + 1) : '';
+
+// Palette dropdown groups (keep Event/Action as primary buttons).
+const FLOW_ITEMS: { k: BPNodeKind; label: string; icon: any }[] = [
+    { k: 'branch', label: 'Branch', icon: GitBranch },
+    { k: 'sequence', label: 'Sequence', icon: ListOrdered },
+    { k: 'delay', label: 'Delay', icon: Timer },
+    { k: 'forLoop', label: 'For Loop', icon: Repeat },
+    { k: 'gate', label: 'Gate', icon: DoorOpen },
+];
+const DATA_ITEMS: { k: BPNodeKind; label: string; icon: any }[] = [
+    { k: 'getVar', label: 'Get Variable', icon: Variable },
+    { k: 'literal', label: 'Value', icon: Hash },
+    { k: 'compare', label: 'Compare', icon: Scale },
+    { k: 'math', label: 'Math', icon: Sigma },
+    { k: 'random', label: 'Random', icon: Dices },
+    { k: 'spriteProp', label: 'Sprite Property', icon: Move },
+];
 /** y of the single data OUTPUT pin ('val'). */
 const dataOutY = (_n: BPNode) => OUT_Y;
 /** y of a data INPUT port — below the exec-in if the node has one, then stacked. */
@@ -49,6 +67,7 @@ const BlueprintGraph: Component = () => {
     const [scale, setScale] = createSignal(1);
     const [pan, setPan] = createSignal({ x: 60, y: 60 });
     const [owner, setOwner] = createSignal(''); // '' = Scene, else a sprite tag
+    const [menu, setMenu] = createSignal<'flow' | 'data' | null>(null);
     const [drag, setDrag] = createSignal<{ id: string; x: number; y: number } | null>(null);
     const [wiring, setWiring] = createSignal<{ fromId: string; pin: BPPin; cx: number; cy: number } | null>(null);
 
@@ -111,7 +130,9 @@ const BlueprintGraph: Component = () => {
                                         : kind === 'compare' ? { ...base, op: 'atLeast' }
                                             : kind === 'math' ? { ...base, mathOp: '+' }
                                                 : kind === 'random' ? { ...base, min: 1, max: 6 }
-                                                    : { ...base, spriteTag: sprites()[0] ?? '', prop: 'x' }; // spriteProp
+                                                    : kind === 'forLoop' ? { ...base, times: 3 }
+                                                        : kind === 'gate' ? { ...base, gateMode: 'once' }
+                                                            : { ...base, spriteTag: sprites()[0] ?? '', prop: 'x' }; // spriteProp
         writeNodes([...graph().nodes, node]);
     };
 
@@ -214,7 +235,11 @@ const BlueprintGraph: Component = () => {
     };
 
     onMount(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && store.showBlueprint && !store.gameActive) toggleBlueprint(false); };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape' || !store.showBlueprint || store.gameActive) return;
+            if (menu()) { setMenu(null); return; } // close an open palette menu first
+            toggleBlueprint(false);
+        };
         window.addEventListener('keydown', onKey);
         onCleanup(() => window.removeEventListener('keydown', onKey));
     });
@@ -231,16 +256,36 @@ const BlueprintGraph: Component = () => {
                             </select>
                             <button class="bp-add" title="Add an event (entry point)" onClick={() => addNode('event')}><Zap size={14} /> Event</button>
                             <button class="bp-add" title="Add an action" onClick={() => addNode('action')}><Cog size={14} /> Action</button>
-                            <button class="bp-add" title="Add a branch (if / else)" onClick={() => addNode('branch')}><GitBranch size={14} /> Branch</button>
-                            <button class="bp-add" title="Add a sequence (run outputs in order)" onClick={() => addNode('sequence')}><ListOrdered size={14} /> Sequence</button>
-                            <button class="bp-add" title="Add a delay (wait, then continue)" onClick={() => addNode('delay')}><Timer size={14} /> Delay</button>
-                            <span class="bp-sep" />
-                            <button class="bp-add bp-add-data" title="Read a variable's value" onClick={() => addNode('getVar')}><Variable size={14} /> Get</button>
-                            <button class="bp-add bp-add-data" title="A constant number" onClick={() => addNode('literal')}><Hash size={14} /> Value</button>
-                            <button class="bp-add bp-add-data" title="Compare two values → true / false" onClick={() => addNode('compare')}><Scale size={14} /> Compare</button>
-                            <button class="bp-add bp-add-data" title="Arithmetic: a ⟨+ − × ÷⟩ b → number" onClick={() => addNode('math')}><Sigma size={14} /> Math</button>
-                            <button class="bp-add bp-add-data" title="A random number in [min, max)" onClick={() => addNode('random')}><Dices size={14} /> Random</button>
-                            <button class="bp-add bp-add-data" title="Read a sprite's x / y / size" onClick={() => addNode('spriteProp')}><Move size={14} /> Sprite</button>
+                            <div class="bp-dd">
+                                <button class="bp-add" title="Flow control nodes" onClick={() => setMenu(m => m === 'flow' ? null : 'flow')}>
+                                    <Workflow size={14} /> Flow <ChevronDown size={12} />
+                                </button>
+                                <Show when={menu() === 'flow'}>
+                                    <div class="bp-dd-backdrop" onPointerDown={() => setMenu(null)} />
+                                    <div class="bp-dd-menu">
+                                        <For each={FLOW_ITEMS}>{it =>
+                                            <button class="bp-dd-item" onClick={() => { addNode(it.k); setMenu(null); }}>
+                                                <Dynamic component={it.icon} size={14} /> {it.label}
+                                            </button>}
+                                        </For>
+                                    </div>
+                                </Show>
+                            </div>
+                            <div class="bp-dd">
+                                <button class="bp-add bp-add-data" title="Data (value) nodes" onClick={() => setMenu(m => m === 'data' ? null : 'data')}>
+                                    <Database size={14} /> Data <ChevronDown size={12} />
+                                </button>
+                                <Show when={menu() === 'data'}>
+                                    <div class="bp-dd-backdrop" onPointerDown={() => setMenu(null)} />
+                                    <div class="bp-dd-menu">
+                                        <For each={DATA_ITEMS}>{it =>
+                                            <button class="bp-dd-item" onClick={() => { addNode(it.k); setMenu(null); }}>
+                                                <Dynamic component={it.icon} size={14} /> {it.label}
+                                            </button>}
+                                        </For>
+                                    </div>
+                                </Show>
+                            </div>
                             <button class="bp-play" onClick={play}><Play size={14} /> Play</button>
                             <button class="bp-close" onClick={() => toggleBlueprint(false)}><X size={18} /></button>
                         </div>
@@ -281,6 +326,8 @@ const BlueprintGraph: Component = () => {
                                                     : n.kind === 'branch' ? <><GitBranch size={11} /> BRANCH</>
                                                         : n.kind === 'sequence' ? <><ListOrdered size={11} /> SEQUENCE</>
                                                             : n.kind === 'delay' ? <><Timer size={11} /> DELAY</>
+                                                        : n.kind === 'forLoop' ? <><Repeat size={11} /> FOR LOOP</>
+                                                            : n.kind === 'gate' ? <><DoorOpen size={11} /> GATE</>
                                                                 : n.kind === 'getVar' ? <><Variable size={11} /> GET</>
                                                                     : n.kind === 'literal' ? <><Hash size={11} /> VALUE</>
                                                                         : n.kind === 'compare' ? <><Scale size={11} /> COMPARE</>
@@ -381,6 +428,22 @@ const BlueprintGraph: Component = () => {
                                                     </select>
                                                     <select class="be-sel" value={n.prop ?? 'x'} onChange={e => patchNode(n.id, { prop: e.currentTarget.value as any })}>
                                                         <For each={SPRITE_PROPS}>{p => <option value={p}>{p}</option>}</For>
+                                                    </select>
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'forLoop'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">repeat</span>
+                                                    <input class="be-num" type="number" min="0" value={n.times ?? 3} onInput={e => patchNode(n.id, { times: Number(e.currentTarget.value) })} />
+                                                    <span class="be-unit">times</span>
+                                                </div>
+                                            </Show>
+                                            <Show when={n.kind === 'gate'}>
+                                                <div class="bp-row">
+                                                    <span class="bp-if">pass</span>
+                                                    <select class="be-sel" value={n.gateMode ?? 'once'} onChange={e => patchNode(n.id, { gateMode: e.currentTarget.value as any })}>
+                                                        <option value="once">once</option>
+                                                        <option value="toggle">every other</option>
                                                     </select>
                                                 </div>
                                             </Show>
