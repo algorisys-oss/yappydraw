@@ -3814,3 +3814,15 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   respawn. Playwright with real mouse over `.game-overlay` proves the *input path*
   (drag world→screen, sample the flight). The editor render is a third check: switch
   the owner dropdown to the sprite and assert the new node kinds paint without error.
+
+## 2026-07-08 — One-click game export (discoverability + a shared helper)
+
+- **Export already worked; it was just undiscoverable.** `exportToHtml` bundles the
+  player runtime and bakes in `effectiveGameScript` (which compiles behaviors AND
+  Blueprints), so visual/blueprint games have always exported like code games. The
+  win was surfacing it: an Export button on the game-mode bar next to Play, so you
+  don't have to dig into Menu → Save. Lesson — before building an "export" feature,
+  check whether one exists and only the entry point is missing.
+- **Extracted `utils/export-game.ts#exportSceneAsHtml(name)`** so the menu and the
+  game bar share one build path (menu's `handleExportHtml` now just wraps it with
+  toasts). Prevents the two from drifting.
