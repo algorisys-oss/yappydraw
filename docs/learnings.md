@@ -4082,6 +4082,13 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   clip-agnostic, and looks smooth. The previous step's "final" pose is `poseAt(prev.clip, prev.dur/
   prevClipDuration, facing)`; wrap the index for the loop seam (step 0 ← last step).
 
+- **Timeline block-resize: capture px-per-second at drag start, snap the result.** Blocks are laid out
+  as `% of storyDuration`, but dragging is easiest in pixels: on pointerdown grab `pps = rowRect.width /
+  storyDuration` and the step's start duration, then `newDur = startDur + (dx / pps)` snapped to 0.5s,
+  writing back via `setFigureSequence`. The scene auto-duration effect reflows the other blocks as one
+  grows — expected. `pointer-events:none` on the block label so the resize grip (right-edge overlay)
+  gets the drag.
+
 - **The exported HTML player already renders everything the app does — it's just a stale bundle.**
   The player entry (`player.tsx` → `components/player-app.tsx`) mounts the SAME `Canvas` component and calls
   `registerShapes` from the same registry, so once `StickRigRenderer` + the force-ticker predicate exist,
