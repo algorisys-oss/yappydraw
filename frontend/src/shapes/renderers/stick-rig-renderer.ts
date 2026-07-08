@@ -8,8 +8,10 @@ import { ShapeRenderer } from '../base/shape-renderer';
 import { RenderPipeline } from '../base/render-pipeline';
 import type { RenderContext } from '../base/types';
 import type { IRenderer } from '../../rendering/IRenderer';
+import { store } from '../../store/app-store';
 import { effectiveTime } from '../../utils/animation/animation-engine';
-import { getClip, poseAt } from '../../library/stick-figures/anim/clips';
+import { getClip, poseAt, WALK_STRIDE } from '../../library/stick-figures/anim/clips';
+import { elementPathSample, sampleAt } from '../../library/stick-figures/anim/path-follow';
 import { RIG_W, RIG_H, type JointId, type RigPose } from '../../library/stick-figures/anim/rig';
 
 interface BoxPose {
@@ -31,21 +33,46 @@ export class StickRigRenderer extends ShapeRenderer {
     /** Evaluate the current pose and map it into the element's bounding box. */
     private computePose(el: any): BoxPose {
         const data = el.stickRig || { clip: 'idle' };
-        const clip = getClip(data.clip);
-        const playing = data.playing !== false;
-        const speed = data.speed ?? 1;
-        const phase = playing
-            ? (effectiveTime() / 1000) * speed / clip.duration
-            : (data.previewPhase ?? 0);
-        const facing: 1 | -1 = data.facing ?? 1;
-        const pose: RigPose = poseAt(data.clip || 'idle', phase, facing);
-
         const sx = el.width / RIG_W, sy = el.height / RIG_H;
-        const X = (p: { x: number; y: number }) => [el.x + p.x * sx, el.y + p.y * sy] as [number, number];
+        const t = effectiveTime() / 1000;
+
+        let clipId: string = data.clip || 'idle';
+        let facing: 1 | -1 = data.facing ?? 1;
+        let phase: number | undefined;
+        let originX = el.x, originY = el.y;
+
+        // Walk-along-a-path: move the figure along a route, feet planted, auto-facing.
+        const pathEl = data.path?.pathId && store.elements.find((e: any) => e.id === data.path.pathId);
+        if (pathEl) {
+            const s = elementPathSample(pathEl);
+            if (s) {
+                const dur = data.path.dur || 4;
+                const prog = data.path.loop !== false ? ((t / dur) % 1 + 1) % 1 : Math.min(1, t / dur);
+                const at = sampleAt(s, prog);
+                if (data.path.autoFace !== false) facing = at.tx >= 0 ? 1 : -1;
+                const strideWorld = Math.max(1, WALK_STRIDE * sx);   // ground per cycle, world units
+                const cycles = Math.max(1, s.len / strideWorld);
+                phase = (prog * cycles) % 1;
+                clipId = 'walk';
+                // Place the figure so its feet (rig y≈226) sit on the path point.
+                originX = at.x - 70 * sx;
+                originY = at.y - 226 * sy;
+            }
+        }
+
+        if (phase === undefined) {
+            const clip = getClip(clipId);
+            phase = data.playing !== false
+                ? t * (data.speed ?? 1) / clip.duration
+                : (data.previewPhase ?? 0);
+        }
+
+        const pose: RigPose = poseAt(clipId, phase ?? 0, facing);
+        const X = (p: { x: number; y: number }) => [originX + p.x * sx, originY + p.y * sy] as [number, number];
         const bones = CHAINS.map(chain => chain.map(id => X(pose.joints.get(id)!)));
         return {
             bones,
-            head: { cx: el.x + pose.head.x * sx, cy: el.y + pose.head.y * sy, rx: pose.headR * sx, ry: pose.headR * sy },
+            head: { cx: originX + pose.head.x * sx, cy: originY + pose.head.y * sy, rx: pose.headR * sx, ry: pose.headR * sy },
         };
     }
 

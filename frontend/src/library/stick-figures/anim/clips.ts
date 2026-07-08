@@ -9,6 +9,8 @@ const TAU = Math.PI * 2;
 
 // ─── Walk (side profile, foot-planting) ─────────────────────────────────────
 const STRIDE = 26;     // ± foot travel in x under the hip
+/** Ground distance the body advances per walk cycle (rig units) — for path stride-sync. */
+export const WALK_STRIDE = STRIDE * 2;
 const LIFT = 22;       // swing-foot lift height
 const GROUND_Y = 76;   // foot depth below the pelvis at rest
 const STANCE = 0.6;    // fraction of the cycle a foot is planted

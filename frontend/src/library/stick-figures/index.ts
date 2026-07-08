@@ -15,6 +15,7 @@ import { getStickAsset } from './registry';
 import { stickColorMode, pushStickRecent } from './prefs';
 import { defaultRig, rigPoseToSvg, RIG_W, RIG_H } from './anim/rig';
 import { getClip, poseAt } from './anim/clips';
+import { isPathLike } from './anim/path-follow';
 import type { DrawingElement } from '../../types';
 
 export * from './types';
@@ -243,6 +244,53 @@ export function setAnimatedFigureClip(ids: string[], clip: string): void {
         for (const e of rigs) updateElement(e.id, { stickRig: { ...(e.stickRig as any), clip } });
     });
     bumpDirtyRevision();
+}
+
+/** Attach an animated figure to a path element so it walks the route (feet planted, auto-facing). */
+export function attachFigureToPath(figureId: string, pathId: string, opts?: { dur?: number; loop?: boolean; autoFace?: boolean }): boolean {
+    const el = store.elements.find(e => e.id === figureId && e.type === 'stickRig');
+    const path = store.elements.find(e => e.id === pathId);
+    if (!el || !path) return false;
+    updateElement(figureId, {
+        stickRig: { ...(el.stickRig as any), clip: 'walk', playing: true, path: { pathId, dur: opts?.dur ?? 4, loop: opts?.loop ?? true, autoFace: opts?.autoFace ?? true } },
+    }, true);
+    bumpDirtyRevision();
+    return true;
+}
+
+/** Remove a figure's path-follow (it animates in place again). */
+export function detachFigurePath(id: string): void {
+    const el = store.elements.find(e => e.id === id && e.type === 'stickRig');
+    if (!el?.stickRig?.path) return;
+    const { path, ...rest } = el.stickRig as any;
+    updateElement(id, { stickRig: rest }, true);
+    bumpDirtyRevision();
+}
+
+/** Set the traversal duration (seconds) of a path-following figure. */
+export function setFigurePathDuration(id: string, dur: number): void {
+    const el = store.elements.find(e => e.id === id && e.type === 'stickRig');
+    if (!el?.stickRig?.path) return;
+    updateElement(id, { stickRig: { ...(el.stickRig as any), path: { ...(el.stickRig.path as any), dur: Math.max(0.5, dur) } } }, true);
+    bumpDirtyRevision();
+}
+
+/**
+ * From a selection, find a (figure, path) pair suitable for "walk this path":
+ * exactly one stickRig and one path-like element. Returns null otherwise.
+ */
+export function pathFollowCandidate(ids: string[]): { figureId: string; pathId: string } | null {
+    const els = store.elements.filter(e => ids.includes(e.id));
+    const figs = els.filter(e => e.type === 'stickRig');
+    const paths = els.filter(e => e.type !== 'stickRig' && isPathLike(e));
+    if (figs.length === 1 && paths.length === 1) return { figureId: figs[0].id, pathId: paths[0].id };
+    return null;
+}
+
+/** The path a selected figure is currently following (if any). */
+export function selectedFigurePath(ids: string[]): { figureId: string; pathId: string } | null {
+    const fig = store.elements.find(e => ids.includes(e.id) && e.type === 'stickRig' && e.stickRig?.path);
+    return fig ? { figureId: fig.id, pathId: (fig.stickRig!.path as any).pathId } : null;
 }
 
 /** Flip the facing (left/right) of the selected/given animated figures. */

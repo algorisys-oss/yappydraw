@@ -4048,3 +4048,22 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   Bake action reads `window.yappyGlobalTime` for the live phase, builds the role-tagged SVG, runs
   `svgToElements`, then `setStore('elements', prev => [...prev.filter(!== rigId), ...bakedPaths])` in one
   history step. Freezes a moving figure into an ordinary editable grouped figure.
+
+## 2026-07-08 — Stick-figure animation Phase C (walk-along-a-path)
+
+- **Path-follow is render-time, not element mutation — and stride-sync is what sells it.** Store just
+  `stickRig.path = { pathId, dur, loop, autoFace }`. The renderer samples the referenced path element
+  into a world polyline with cumulative arc length (`anim/path-follow.ts`), reads `effectiveTime()`,
+  computes `prog = (t/dur) % 1`, and positions the figure so its FEET (rig y≈226) sit on
+  `sampleAt(path, prog)`. Facing = sign of the path tangent x. The no-skate trick: set the walk phase
+  to `prog * (pathLen / strideWorld)` where `strideWorld = WALK_STRIDE * (width/RIG_W)` — i.e. one walk
+  cycle per stride of ground covered, so the planted foot matches ground speed. Like orbit/spin, the
+  bbox (selection) stays where authored; only the drawing moves (consistent with existing behaviour).
+
+- **Sample any path element, not just `path`.** `elementPathSample` handles `pathSubpaths` (longest
+  subpath), `pathAnchors` (flatten cubics via in/out handles), and raw `points` — so a Line, Pen/Curve,
+  Pencil or imported path all work as routes. Points are element-local (add `el.x/el.y`).
+
+- **The "attach" UX = two-selection intent.** `pathFollowCandidate(selection)` returns a (figure,path)
+  pair only when the selection is exactly one `stickRig` + one path-like element, driving a single
+  "Walk this path" button. `selectedFigurePath` drives the "Stop following" state. No modal path-picking.

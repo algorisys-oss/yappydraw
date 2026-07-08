@@ -86,6 +86,31 @@ const StickAnimationDoc: Component = () => {
                 </p>
             </section>
 
+            {/* ─── WALK A ROUTE ─────────────────────────────────────────── */}
+            <section class="doc-section">
+                <h2>Make a figure walk a route (path-follow)</h2>
+                <p>
+                    The most powerful storytelling move: have a figure <strong>walk along a path you draw</strong>. It
+                    travels the route at a steady pace with its <strong>feet planted</strong> (no sliding) and
+                    automatically <strong>faces the direction of travel</strong>.
+                </p>
+                <ol class="doc-steps">
+                    <li><strong>Draw a path</strong> — use the Line, Pen/Curve, or Pencil tool to draw the route the
+                        figure should follow (a straight line, an arc, a wavy stroll — anything).</li>
+                    <li><strong>Add an animated figure</strong> (Animated tab → any motion) near the path.</li>
+                    <li><strong>Select both</strong> — click the figure, then shift-click the path (so the figure
+                        <em> and</em> the path are selected together).</li>
+                    <li><strong>Click “Walk this path”</strong> in the Animated figure controls. The figure snaps onto
+                        the path and walks it end to end, looping, facing the way it's going.</li>
+                    <li><strong>Adjust</strong> — reshape the path and the figure re-routes; use <strong>Stop following
+                        path</strong> to release it. (Speed follows the path length; a longer path takes longer.)</li>
+                </ol>
+                <p class="tip-box">
+                    Two figures + two paths crossing = a little scene. Add speech bubbles and props to set the stage.
+                    API: <code>attachFigureToPath(figureId, pathId, {'{ dur }'})</code>, <code>detachFigurePath(id)</code>.
+                </p>
+            </section>
+
             {/* ─── API ──────────────────────────────────────────────────── */}
             <section class="doc-section">
                 <h2>Automate it (API)</h2>

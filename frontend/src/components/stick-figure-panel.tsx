@@ -2,7 +2,7 @@ import { type Component, For, Show, createSignal, createMemo } from 'solid-js';
 import { store, toggleStickFigurePanel, createSymbol, toggleSymbolsPanel } from '../store/app-store';
 import { draggablePanel } from '../utils/draggable-panel';
 import { showToast } from './toast';
-import { PersonStanding, X, Search, Component as ComponentIcon, Star, Clock, Play, Pause, Film, Layers, FlipHorizontal2 } from 'lucide-solid';
+import { PersonStanding, X, Search, Component as ComponentIcon, Star, Clock, Play, Pause, Film, Layers, FlipHorizontal2, Route } from 'lucide-solid';
 import {
     STICK_CATEGORIES, filterStickAssets, searchStickAssets, getStickAsset,
     insertStickFigure, recolorStickFigure, selectionHasStickFigure,
@@ -11,6 +11,7 @@ import {
     CLIP_LIST, poseAt, rigPoseToSvg, defaultRig,
     insertAnimatedFigure, setAnimatedFigureClip, setAnimatedFigurePlaying,
     flipAnimatedFigure, bakeAnimatedFigure, selectionHasAnimatedFigure,
+    attachFigureToPath, detachFigurePath, pathFollowCandidate, selectedFigurePath,
     STICK_FIGURE_MIME, type StickAsset, type StickCategory, type StickVariant,
 } from '../library/stick-figures';
 import './stick-figure-panel.css';
@@ -85,6 +86,11 @@ const StickFigurePanel: Component = () => {
     const selRig = createMemo(() => store.elements.find(e => store.selection.includes(e.id) && e.type === 'stickRig')?.stickRig);
     const dropAnimated = (clipId: string) => insertAnimatedFigure(clipId);
     const bakeSelected = () => { const n = bakeAnimatedFigure(store.selection[0]); if (n.length) showToast('Baked to editable paths', 'success'); };
+    /** (figure, path) pair available in the selection to attach. */
+    const pathCandidate = createMemo(() => pathFollowCandidate(store.selection));
+    /** Whether the selected figure is already following a path. */
+    const followingPath = createMemo(() => selectedFigurePath(store.selection));
+    const walkPath = () => { const c = pathCandidate(); if (c) { attachFigureToPath(c.figureId, c.pathId); showToast('Figure now walks the path', 'success'); } };
 
     return (
         <Show when={store.showStickFigurePanel}>
@@ -219,6 +225,20 @@ const StickFigurePanel: Component = () => {
                                 <Layers size={13} /> Bake
                             </button>
                         </div>
+                        {/* Walk-along-a-path */}
+                        <Show when={pathCandidate() && !followingPath()}>
+                            <button class="sp-symbol-btn sp-path-btn" title="The figure walks along the selected path" onClick={walkPath}>
+                                <Route size={13} /> Walk this path
+                            </button>
+                        </Show>
+                        <Show when={followingPath()}>
+                            <button class="sp-symbol-btn sp-path-btn" title="Stop following the path" onClick={() => detachFigurePath(followingPath()!.figureId)}>
+                                <Route size={13} /> Stop following path
+                            </button>
+                        </Show>
+                        <Show when={!pathCandidate() && !followingPath()}>
+                            <div class="sp-anim-hint">Tip: draw a line/path, then select it <em>and</em> the figure (shift-click) to make the figure walk it.</div>
+                        </Show>
                     </div>
                 </Show>
 

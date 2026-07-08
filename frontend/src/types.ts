@@ -279,6 +279,8 @@ export interface DrawingElement {
         facing?: 1 | -1;
         playing?: boolean;
         previewPhase?: number;
+        /** Walk-along-a-path: the figure traverses element `pathId` over `dur` seconds. */
+        path?: { pathId: string; dur: number; loop?: boolean; autoFace?: boolean };
     };
 
     // Specific to Linear (Line, Arrow, Pencil)
