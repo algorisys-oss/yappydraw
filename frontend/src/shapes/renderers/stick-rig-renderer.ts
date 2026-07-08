@@ -60,6 +60,18 @@ export class StickRigRenderer extends ShapeRenderer {
             }
         }
 
+        // Action sequence: cycle through timed steps (unless following a path).
+        if (phase === undefined && data.sequence?.length) {
+            const seq = data.sequence as { clip: string; dur: number }[];
+            const total = seq.reduce((s, a) => s + Math.max(0.1, a.dur), 0);
+            const base = data.playing !== false ? t * (data.speed ?? 1) : (data.previewPhase ?? 0) * total;
+            let tt = ((base % total) + total) % total;
+            let step = seq[0], local = tt;
+            for (const a of seq) { const d = Math.max(0.1, a.dur); if (tt < d) { step = a; local = tt; break; } tt -= d; }
+            clipId = step.clip;
+            phase = local / getClip(clipId).duration;
+        }
+
         if (phase === undefined) {
             const clip = getClip(clipId);
             phase = data.playing !== false

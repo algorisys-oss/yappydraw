@@ -4067,3 +4067,10 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **The "attach" UX = two-selection intent.** `pathFollowCandidate(selection)` returns a (figure,path)
   pair only when the selection is exactly one `stickRig` + one path-like element, driving a single
   "Walk this path" button. `selectedFigurePath` drives the "Stop following" state. No modal path-picking.
+
+- **Timed action sequences = a cumulative-duration lookup, no timeline engine.** `stickRig.sequence`
+  is a `{clip,dur}[]`; the renderer computes `tt = (t*speed) % totalDur`, walks the steps subtracting
+  durations to find the active step + its local time, and sets `phase = local/clipDuration`. Overridden
+  by path-follow (which runs first). Deterministic to test: set `playing:false` + `previewPhase` so
+  `base = previewPhase*total` samples an exact point in the sequence (0.25 → step 0, 0.75 → step 1),
+  screenshot each, and confirm the right clip's pose renders — no need to race the free-running clock.
