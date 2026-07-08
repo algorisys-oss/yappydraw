@@ -4082,6 +4082,20 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   clip-agnostic, and looks smooth. The previous step's "final" pose is `poseAt(prev.clip, prev.dur/
   prevClipDuration, facing)`; wrap the index for the loop seam (step 0 ← last step).
 
+- **A scrubbable "scene clock" is just one store signal the renderer reads instead of the wall clock.**
+  The Scene Timeline sets `store.storyTime` (seconds); the stickRig renderer uses
+  `t = store.showSceneTimeline ? store.storyTime : effectiveTime()/1000`. A single controller effect
+  (subscribed to `effectiveTime()`, so it fires each forced-ticker frame) advances `storyTime` by the
+  per-frame delta while `storyPlaying`, wrapping at `storyDuration`. Scrubbing = set `storyTime` directly
+  + pause. No per-element mutation, no second animation engine — figures (incl. path-follow, whose
+  `prog=t/dur` now tracks the playhead) all become scrubbable for free. Verified: `seekScene(4)` posed a
+  Walk→Wave figure into Wave and an Idle→Jump→Point figure into Point simultaneously.
+
+- **Timeline blocks + playhead: align the % coordinate systems.** Track blocks live in a `.st-row`
+  (flex:1 after an 82px label), positioned `left/width` as `% of duration`. The playhead is absolute in
+  the timeline body, so its left must re-add the label offset: `calc(88px + (100% - 88px) * frac)`. Keep
+  the ruler `margin-left` matched to the label width so ticks line up with blocks.
+
 - **Animated export was already 90% built — reuse `requestRecording`.** `recording-manager.ts` wraps
   `VideoRecorder` (MediaRecorder over `canvas.captureStream(60)`), driven by a `requestRecording` signal
   and tracked by `store.isRecording`; the Export dialog already triggered it. Because it records the LIVE
