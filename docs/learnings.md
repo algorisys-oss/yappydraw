@@ -4082,6 +4082,19 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   clip-agnostic, and looks smooth. The previous step's "final" pose is `poseAt(prev.clip, prev.dur/
   prevClipDuration, facing)`; wrap the index for the loop seam (step 0 ← last step).
 
+- **Timeline block-reorder = live splice-move, not a floating ghost.** On block-body drag, each move
+  removes the dragged step from the sequence, finds the insert slot by comparing the pointer time to the
+  remaining blocks' centres, re-inserts, and `setFigureSequence`s — the row re-renders in the new order.
+  Track the dragged index across moves (it changes as you reorder). A 5px threshold before the first
+  reorder keeps a plain click from shuffling. Resize grip lives inside the block with `stopPropagation`,
+  so grabbing the edge resizes and grabbing the body reorders.
+
+- **Slide-synced trigger = `createEffect(on(activeSlideIndex, …, {defer:true}))`.** `defer:true` skips the
+  initial run so it only fires on real slide changes; guard on `showSceneTimeline && storySyncSlides` and
+  reset `{storyTime:0, storyPlaying:true}`. Gate the toggle button on `isPagedDocType(store.docType)`
+  (paged = `slides`/`design`/`game`, NOT the string "presentation" — that bit me in a test). Verified:
+  `setActiveSlide` flipped the playhead 3.0 → ~0.
+
 - **Timeline block-resize: capture px-per-second at drag start, snap the result.** Blocks are laid out
   as `% of storyDuration`, but dragging is easiest in pixels: on pointerdown grab `pps = rowRect.width /
   storyDuration` and the step's start duration, then `newDur = startDur + (dx / pps)` snapped to 0.5s,
