@@ -68,6 +68,23 @@ export const defaultRig = (pos: Vec = { x: 70, y: 150 }): StickRig => ({
     pos, scale: 1, facing: 1, style: { stroke: '#1f2937', strokeWidth: 6 },
 });
 
+/** Payload stored on a `stickRig` DrawingElement (stroke/width come from the element). */
+export interface StickRigData {
+    /** Motion clip id (see CLIPS). */
+    clip: string;
+    /** Playback rate multiplier (default 1). */
+    speed?: number;
+    /** Facing direction: 1 = right, -1 = left. */
+    facing?: 1 | -1;
+    /** Whether the figure is animating (default true). */
+    playing?: boolean;
+    /** Frozen phase [0,1) shown when not playing (default 0). */
+    previewPhase?: number;
+}
+
+/** Canonical rig frame — matches the 140×260 authoring box. */
+export const RIG_W = 140, RIG_H = 260;
+
 /** What a motion clip contributes at a given phase. */
 export interface ClipPose {
     /** Pelvis offset from `rig.pos` (world units, pre-facing). */

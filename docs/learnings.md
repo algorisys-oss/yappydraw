@@ -4020,3 +4020,31 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **The IK knee-bend solution flips with facing.** `solveTwoBone(hip, foot, l1, l2, bend)` has two
   solutions; pick `bend = facing===1 ? -1 : 1` so knees bend forward (shin can swing back) whichever
   way the figure faces.
+
+## 2026-07-08 — Stick-figure animation Phase B (stickRig element, clock-driven, in-app)
+
+- **A procedurally-animated element repaints via the forced ticker, not a new loop.** The canvas draw
+  effect (`canvas.tsx:452`) subscribes to `effectiveTime()` and self-reschedules `requestAnimationFrame`;
+  the engine only advances `effectiveTime` when `hasRunningAnimations || forceTicker`. So to make a
+  `stickRig` animate continuously, extend the force-ticker predicate (`canvas.tsx:156`) to include
+  `el.type === 'stickRig' && el.stickRig?.playing !== false`. The renderer then reads `effectiveTime()`
+  each repaint and computes its pose — no changes to `calculateAllAnimatedStates`. `effectiveTime()` is
+  pause-aware (freezes on global pause) — use it, not `globalTime()`, so global play/pause works for free.
+  Verified by screenshotting two frames 400 ms apart and asserting the PNGs differ.
+
+- **A new element type is ~7 small touch-points, all discoverable from one example.** `ElementType`
+  union + a `stickRig?` field (`types.ts`); a `ShapeRenderer` subclass (copy `people-renderer.ts`:
+  `renderArchitectural` draws with the IRenderer in ABSOLUTE coords — rotation is handled by the
+  transform wrapper — and `renderSketch` uses `rc` RoughJS); one `shapeRegistry.register('stickRig', …)`
+  line; add the type to the hit-testing bbox-fallback list (`hit-testing.ts:303`) for selection; one
+  migration passthrough line. Creation is generic (driven by `selectedTool`), so no factory code.
+
+- **Reuse the element's own stroke for the figure — recolour & sketch come free.** The renderer calls
+  `RenderPipeline.applyStrokeStyle(renderer, el, …)` (reads `el.strokeColor`/`strokeWidth`) and maps the
+  canonical 140×260 rig pose into the element bbox (`sx=w/140, sy=h/260`). Result: changing the element's
+  stroke recolours the figure, and `renderStyle:'sketch'` animates in RoughJS with zero extra code.
+
+- **Bake = evaluate current pose → `rigPoseToSvg` → the existing importer, swapping the element.** The
+  Bake action reads `window.yappyGlobalTime` for the live phase, builds the role-tagged SVG, runs
+  `svgToElements`, then `setStore('elements', prev => [...prev.filter(!== rigId), ...bakedPaths])` in one
+  history step. Freezes a moving figure into an ordinary editable grouped figure.
