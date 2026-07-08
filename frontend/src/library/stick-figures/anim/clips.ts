@@ -16,7 +16,7 @@ const GROUND_Y = 76;   // foot depth below the pelvis at rest
 const STANCE = 0.6;    // fraction of the cycle a foot is planted
 const HIP_BOB = 5;     // pelvis vertical bob amplitude
 const ARM_SWING = 0.5; // shoulder swing amplitude (rad)
-const ELBOW = 0.35;    // constant slight elbow bend (rad)
+const ELBOW = -0.4;    // slight elbow bend — forearm leads FORWARD (negative = hand in front)
 
 /** Foot target (pelvis-relative) for a leg at its own phase q. */
 function footAt(q: number): { x: number; y: number } {
