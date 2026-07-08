@@ -3979,3 +3979,19 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   an Enter/Space keydown to insert) so the star `<button>` nests legally; `e.stopPropagation()` on the
   star keeps a favourite-toggle from also dropping the figure. This also set up arrow-key roving focus
   across the grid (compute column stride = 3, move focus on Arrow keys).
+
+## 2026-07-08 — Stick-figure art depth + monochrome thumbnail parity
+
+- **Monochrome PREVIEW must classify fills the same way the INSERT does.** The insert strips accent
+  fills by role, where role = explicit `data-sf-role` **or** `roleFromFill(bg)` for untagged props.
+  The first `toMonochromeSvg` only stripped `[data-sf-role="accent"]`, so props that set a bare
+  `fill="#3b82f6"` (laptop screen, briefcase, phone — classified at insert, not tagged in the SVG)
+  stayed colourful in the thumbnail while dropping monochrome. Fix: in the preview, strip any `[fill]`
+  whose role is `accent` OR (untagged) whose fill `roleFromFill`s to `accent`. Keep the preview and the
+  drop reading from the SAME classifier or they drift. (Colour *strokes* — a red chart line, hair — are
+  deliberately left; mono only strips fills, in both preview and drop.)
+
+- **Adding a pose is cheap; the variant matrix multiplies it.** +18 base poses took the catalog from
+  163 → 225 assets because ~most are variantable (×4). Author once in `poses.ts` with head/hip/bones/
+  props; the generator does the rest. Gallery-render just the new slice (`POSES.slice(-18)`) to eyeball
+  only what changed instead of all 225.
