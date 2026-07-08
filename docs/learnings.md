@@ -4081,3 +4081,11 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   coordinates over a short window (SEQ_BLEND 0.18s at each step start, factor `local/BLEND`). Cheap,
   clip-agnostic, and looks smooth. The previous step's "final" pose is `poseAt(prev.clip, prev.dur/
   prevClipDuration, facing)`; wrap the index for the loop seam (step 0 ← last step).
+
+- **Animated export was already 90% built — reuse `requestRecording`.** `recording-manager.ts` wraps
+  `VideoRecorder` (MediaRecorder over `canvas.captureStream(60)`), driven by a `requestRecording` signal
+  and tracked by `store.isRecording`; the Export dialog already triggered it. Because it records the LIVE
+  canvas, procedurally-animated `stickRig` figures are captured with zero export-specific code — a 2.5s
+  walk recorded to a ~304 KB webm. Only change needed: let the signal carry a STOP (`{start:false}` →
+  `handleStopRecording`) so the panel button / `Yappy.recordAnimation(seconds?)` can start AND stop. The
+  exported HTML player still renders a single baked frame (no rig runtime) — video is the motion path.
