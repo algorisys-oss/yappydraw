@@ -380,6 +380,8 @@ frontend/src/help-docs/shapes/vector-paths-doc.tsx | typescript | 221 | VectorPa
 frontend/src/help-docs/shapes/wireframing-doc.tsx | typescript | 236 | WireframingDoc:8
 frontend/src/index.css | - | 453 |
 frontend/src/index.tsx | typescript | 109 | Router:21 handleHashChange:25 isEmbedRoute:80 isHelpRoute:81 isExamplesRoute:82 LoadingFallback:84
+frontend/src/library/stick-figures/anim/clips.ts | typescript | 93 | footAt:20
+frontend/src/library/stick-figures/anim/rig.ts | typescript | 177 | JointId:13 Bone:18 Vec:27 StickRig:59 ClipPose:72 MotionClip:81 solveTwoBone:94 RigPose:105 evaluateRig:116 rigPoseToSvg:163
 frontend/src/library/stick-figures/assets.ts | typescript | 47 | Variant:11 buildVariantAssets:22
 frontend/src/library/stick-figures/builder.ts | typescript | 138 | Variant:20 doc:26 subToPoints:35 curveLimb:42 hair:79 skirt:87 Pose:93 figureInner:115 buildFigure:120
 frontend/src/library/stick-figures/index.ts | typescript | 174 | StickPartRole:30 parseHex:34 roleFromFill:46 InsertStickOptions:57 insertStickFigure:75 StickRecolor:112 recolorStickFigure:122 selectionHasStickFigure:145 toMonochromeSvg:158

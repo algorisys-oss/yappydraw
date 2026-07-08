@@ -3995,3 +3995,28 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   163 → 225 assets because ~most are variantable (×4). Author once in `poses.ts` with head/hip/bones/
   props; the generator does the rest. Gallery-render just the new slice (`POSES.slice(-18)`) to eyeball
   only what changed instead of all 225.
+
+## 2026-07-08 — Stick-figure animation Phase A spike (rig + FK + foot IK) validated
+
+- **A tiny FK rig + a procedural walk with foot IK is enough for a believable stick walk.**
+  `library/stick-figures/anim/rig.ts`: 11-joint hierarchy (pelvis root → spine → head; shoulder→
+  elbow→hand ×2; hip→knee→foot ×2) with bone lengths + absolute rest angles; `evaluateRig` walks the
+  tree (world angle = parent world angle + localRest + clip offset) and, for any foot with a world
+  target, replaces the leg with a 2-bone analytic IK solve. Rest angles are authored as absolute and
+  converted to local (`absRest[j] − absRest[parent]`) so hierarchy "just works" (rotating a shoulder
+  swings the forearm).
+
+- **Foot planting is easier as a foot TARGET + IK than as hand-keyed knee angles.** The walk clip emits
+  a pelvis-relative foot target per phase (stance = slides front→back on the ground at constant rate =
+  treadmill, so the planted foot doesn't skate; swing = arcs back→front, lifting via `sin`); IK solves
+  the knee. Arms are plain angle-offset FK (counter-swing the legs). Verified with an 8-frame filmstrip
+  rendered offline (tsx importing the rig + Playwright `setContent`) — high signal, no app needed.
+
+- **Bake-to-vectors is free via the existing SVG importer.** `rigPoseToSvg` emits the same role-tagged
+  (`data-sf-role`) bone paths + head circle the library uses, so `Yappy.importSvg(svg)` turns a rig
+  frame into 7 editable `path` elements with bezier handles — no new bake pipeline. Confirmed in-app
+  (3 walk frames → 21 grouped editable paths, rendering identically to dropped figures).
+
+- **The IK knee-bend solution flips with facing.** `solveTwoBone(hip, foot, l1, l2, bend)` has two
+  solutions; pick `bend = facing===1 ? -1 : 1` so knees bend forward (shin can swing back) whichever
+  way the figure faces.
