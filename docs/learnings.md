@@ -4082,6 +4082,16 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   clip-agnostic, and looks smooth. The previous step's "final" pose is `poseAt(prev.clip, prev.dur/
   prevClipDuration, facing)`; wrap the index for the loop seam (step 0 ← last step).
 
+- **The exported HTML player already renders everything the app does — it's just a stale bundle.**
+  The player entry (`player.tsx` → `components/player-app.tsx`) mounts the SAME `Canvas` component and calls
+  `registerShapes` from the same registry, so once `StickRigRenderer` + the force-ticker predicate exist,
+  exported HTML animates stick figures with ZERO player-specific code. The catch: `assets/player-assets.ts`
+  is a committed, prebuilt 2.2 MB bundle (`scripts/embed-player.js` → `vite.player.config.ts`), so it must be
+  **regenerated** (`node scripts/embed-player.js`) after any change that should reach exports — otherwise the
+  export ships stale code. Verified: exported a walk figure to a self-contained `.html`, opened it via
+  `file://`, and two frames 600 ms apart differed (it animates standalone). Remember to rebuild the player on
+  release when the render/animation path changed.
+
 - **A scrubbable "scene clock" is just one store signal the renderer reads instead of the wall clock.**
   The Scene Timeline sets `store.storyTime` (seconds); the stickRig renderer uses
   `t = store.showSceneTimeline ? store.storyTime : effectiveTime()/1000`. A single controller effect
