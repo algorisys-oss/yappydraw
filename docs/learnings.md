@@ -3949,3 +3949,15 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **A dev server launched from the wrong cwd roots vite there.** After a `cd frontend/src` earlier
   in the shell, `npx vite` served with root=frontend/src → `/` 404, `window.Yappy` never set.
   Persisted shell cwd bites again — always `cd` to the repo root before launching vite.
+
+- **A gender/variant filter must decide what to do with genderless items.** Props and scenes have no
+  `variant`, so the first cut let them pass every variant filter — picking "Boy" still showed a pile
+  of laptops/handshakes and read as "not filtering." Fix: when a specific variant is active, hide
+  no-variant assets from mixed (`category:'all'`) views, but keep them when their own category chip
+  is selected or the variant filter is off. "Boy" now shows only Boy figures; Props/Scenes stay one
+  chip away.
+
+- **Playwright filter-count checks need real settle time.** Clicking variant chips 250 ms apart read
+  a mid-render DOM and reported bogus counts (Man=0, Boy showing base names) — a test artefact, not a
+  bug. At 500 ms the counts were correct. When asserting on reactive UI after a click, wait for the
+  re-render (or poll the active-chip state) before reading the grid.
