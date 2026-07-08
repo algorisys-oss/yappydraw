@@ -380,7 +380,7 @@ frontend/src/help-docs/shapes/vector-paths-doc.tsx | typescript | 221 | VectorPa
 frontend/src/help-docs/shapes/wireframing-doc.tsx | typescript | 236 | WireframingDoc:8
 frontend/src/index.css | - | 453 |
 frontend/src/index.tsx | typescript | 109 | Router:21 handleHashChange:25 isEmbedRoute:80 isHelpRoute:81 isExamplesRoute:82 LoadingFallback:84
-frontend/src/library/stick-figures/assets.ts | typescript | 222 | doc:21
+frontend/src/library/stick-figures/assets.ts | typescript | 265 | doc:21 subToPoints:31 curveLimb:43
 frontend/src/library/stick-figures/index.ts | typescript | 140 | StickPartRole:28 parseHex:32 roleFromFill:44 InsertStickOptions:55 insertStickFigure:71 StickRecolor:104 recolorStickFigure:114 selectionHasStickFigure:137
 frontend/src/library/stick-figures/registry.ts | typescript | 33 | searchStickAssets:24
 frontend/src/library/stick-figures/types.ts | typescript | 47 | StickCategory:12 StickCategoryInfo:20 StickAsset:28

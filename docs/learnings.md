@@ -3900,3 +3900,18 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   (4), keeping props proportional — exact 4px at any drop size. Doing insert via
   `svgToElements` + manual `setStore` (instead of `importSvgToCanvas` + `groupSelected`)
   folds stroke-normalise + role-tag + group into ONE history entry (single-step undo).
+
+- **"SVG vs native Yappy shapes" is a false dichotomy.** SVG is only the authoring format —
+  `svgToElements` converts every shape into a native `path` element whose `PathAnchor`s carry
+  `inX/inY/outX/outY` bezier handles (same data model the Pen tool produces). So dropped limbs
+  are already fully node-editable/curvable; nothing is lost by authoring in SVG. Round caps are
+  also already handled — `render-pipeline.ts` `applyStrokeStyle` forces `lineCap='round'` for all
+  path strokes, so no per-element cap field is needed.
+
+- **Curve limbs at build time so they arrive WITH grabbable handles.** A straight `L` segment
+  imports as two corner anchors with no handles — editable, but you'd have to add curvature. The
+  `bones()` helper now smooths each subpath: a 2-point limb gets a subtle perpendicular bow (0.05 ×
+  length) via a `Q`, a jointed limb is smoothed through its points with a Catmull-Rom → cubic
+  spline. Authoring still uses one straight `d` string; output limbs are gentle beziers (more
+  organic, drawify-style) whose anchors already have `in/out` handles. Verified: imported limb
+  anchors report `hasHandles: true`.

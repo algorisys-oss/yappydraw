@@ -25,13 +25,56 @@ function doc(inner: string): string {
 /** Head circle at (cx,cy) radius r. Tagged `head` for per-part recolour. */
 const head = (cx = 70, cy = 34, r = 22) => `<circle cx="${cx}" cy="${cy}" r="${r}" data-sf-role="head"/>`;
 
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Parse an `M…L…L…` subpath (only M/L commands) into a list of [x,y] points. */
+function subToPoints(sub: string): number[][] {
+    return sub.replace(/^M/, '').split('L')
+        .map(s => s.trim().split(/[ ,]+/).map(Number))
+        .filter(p => p.length === 2 && p.every(Number.isFinite));
+}
+
 /**
- * Skeleton from a `d` string. Each `M…` subpath (torso, each arm, each leg) becomes
- * its OWN `<path>` element so that, after ungrouping a dropped figure, every limb is
- * independently selectable and stylable. All are tagged `body` for role recolour.
+ * Turn a straight/polyline limb into a smooth bezier path so that a selected limb
+ * already carries editable curve handles (and reads a touch more organic, drawify-
+ * style). A two-point limb gets a subtle perpendicular bow; a jointed limb (arm/leg
+ * with a bend) is smoothed through its points with a Catmull-Rom spline.
+ */
+function curveLimb(points: number[][], bow = 0.05): string {
+    if (points.length < 2) return '';
+    if (points.length === 2) {
+        const [a, b] = points;
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const off = len * bow;                       // perpendicular offset (px)
+        const cx = (a[0] + b[0]) / 2 - (dy / len) * off;
+        const cy = (a[1] + b[1]) / 2 + (dx / len) * off;
+        return `M${a[0]} ${a[1]}Q${r1(cx)} ${r1(cy)} ${b[0]} ${b[1]}`;
+    }
+    // Catmull-Rom → cubic beziers through all points (rounds the joint naturally).
+    let d = `M${points[0][0]} ${points[0][1]}`;
+    for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i - 1] || points[i];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[i + 2] || p2;
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+        d += `C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${p2[0]} ${p2[1]}`;
+    }
+    return d;
+}
+
+/**
+ * Skeleton from a straight `d` string. Each `M…` subpath (torso, each arm, each leg)
+ * becomes its OWN smooth-curved `<path>` element, so that after ungrouping a dropped
+ * figure every limb is independently selectable, stylable, AND already a bezier curve
+ * with grabbable handles. All are tagged `body` for role recolour.
  */
 const bones = (d: string) =>
     d.split(/(?=M)/).map(seg => seg.trim()).filter(Boolean)
+        .map(seg => curveLimb(subToPoints(seg)))
+        .filter(Boolean)
         .map(seg => `<path d="${seg}" data-sf-role="body"/>`).join('');
 
 // ─── Category 1 · Daily Actions & Emotions ──────────────────────────────────
