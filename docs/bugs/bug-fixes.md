@@ -2608,3 +2608,23 @@ on one row beside Play. Also made `.gvs` scroll instead of overflow, and let the
 header `flex-wrap` (with `.bp-head-actions` shrink-protected) as a safety net. The
 wide Graph/Blueprint/Code headers are unaffected (full labels). Verified the Play
 button sits fully inside the panel in `tests/behaviors-header-fit.spec.ts`.
+
+## Convert to Path shifts a line / freehand by half its bounding box (2026-07-08)
+
+**Symptom:** Drawing a line / curved zig-zag / freehand stroke and choosing
+**Convert to Path** moved the resulting path down-and-right — by exactly (w/2, h/2)
+of its bounding box. Closed shapes (rect, circle, star…) converted in place; only
+`points`-based elements shifted.
+
+**Cause (`utils/shape-to-path.ts`):** `getShapeGeometry` returns most shapes'
+geometry in **centre-relative** coords, and `shapeToPath` accordingly offsets every
+point by `(+w/2, +h/2)` to reach element-origin coords. But line/connector/freehand
+elements store `el.points` in **element-origin** coords already (`(0,0)` = top-left;
+see `draw-handler.ts` `[0,0,w,h]`). Those points fall through the same centre-offset
+path, so they were pushed an extra half-bbox.
+
+**Fix:** in `shapeToPath`, handle `el.points` elements up front — normalise the
+points (packed `number[]` or `{x,y}[]`) and emit them **directly** as anchors
+(open path), with no centre offset. Closed shapes are unaffected. Verified: an
+origin-relative zig-zag converts to anchors spanning `0..w × 0..h` (was
+`w/2..1.5w × h/2..1.5h`), and packed 2-point lines round-trip exactly.
