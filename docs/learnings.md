@@ -3915,3 +3915,37 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   spline. Authoring still uses one straight `d` string; output limbs are gentle beziers (more
   organic, drawify-style) whose anchors already have `in/out` handles. Verified: imported limb
   anchors report `hasHandles: true`.
+
+## 2026-07-08 — Stick-figure full catalog (Phase 2): generate the variant matrix, don't author it
+
+- **"Every pose × 4 variants" is only sane if you GENERATE variants, not author them.** Refactored
+  figures from pre-baked SVG strings into structured `Pose` objects (`poses.ts`: head `[cx,cy,r]`,
+  hip `[x,y]`, straight `bones` d-string, optional props). `buildFigure(pose, variant)`
+  (`builder.ts`) derives male/female/boy/girl from ONE source: feminine = add hair (fringe + two
+  side locks) + a skirt trapezoid hung from the hip; child = enlarge the head (×1.28) and wrap the
+  body in a vertical squash `<g transform>` about the neck so the head-to-body ratio reads young.
+  40 base poses → 163 catalog assets. Add a pose once, get up to 4 figures free.
+
+- **The skirt must live INSIDE the child squash group, the hair OUTSIDE it.** For a girl (feminine
+  + child) the skirt is placed with the body (so it squashes with the legs and stays aligned to the
+  shrunken hip), while hair is drawn with the enlarged head. Getting the z-order right — body+skirt
+  first, then head+hair on top — keeps the skirt covering the thighs and the hair over the head.
+
+- **Composites reuse the same builder at scene coordinates.** `scenes.ts` authors multi-figure
+  bundles (handshake/team/family/celebration) by calling `head()`/`bones()` at absolute scene
+  positions in a wider viewBox; `figureInner(pose, variant)` (buildFigure minus the `<svg>` wrapper)
+  lets a scene embed a full variant figure. Every limb stays an editable part.
+
+- **Props/scenes have their own aspect ratio — the drag-drop centring must read it per asset.**
+  The MVP hardcoded `TARGET_H = TARGET_W * 260/140` (figure ratio); a landscape prop dropped
+  off-centre. Fixed by looking up `getStickAsset(id)` in the drop handler and using `asset.h/asset.w`.
+  `StickCategory` gained `props`/`scenes`; `filterStickAssets({category, variant})` skips the variant
+  filter for assets with no `variant` (props/scenes always show).
+
+- **"Add to Symbols" is just `createSymbol(selection, name)`.** The dropped figure is already a
+  grouped set of path elements, so registering it as a reusable linked Symbol is a one-liner + a
+  panel button (then `toggleSymbolsPanel(true)` to reveal it). No new symbol machinery needed.
+
+- **A dev server launched from the wrong cwd roots vite there.** After a `cd frontend/src` earlier
+  in the shell, `npx vite` served with root=frontend/src → `/` 404, `window.Yappy` never set.
+  Persisted shell cwd bites again — always `cd` to the repo root before launching vite.
