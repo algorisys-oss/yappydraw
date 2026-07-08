@@ -3826,3 +3826,77 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **Extracted `utils/export-game.ts#exportSceneAsHtml(name)`** so the menu and the
   game bar share one build path (menu's `handleExportHtml` now just wraps it with
   toasts). Prevents the two from drifting.
+
+## 2026-07-08 — Stick-figure library (assembly over new engines)
+
+- **The whole feature is reuse.** A drawify-style, searchable panel of editable
+  stick figures needed *no* new rendering/geometry: `svgToElements()`
+  (`utils/svg-import.ts`) already turns any SVG into normal Yappy `path` elements
+  with `backgroundColor`/`strokeColor`, so a dropped figure is recolourable/editable
+  for free. Inserting = `importSvgToCanvas()` (which selects the new elements) then
+  `groupSelected()` → one editable group. New code was: an inline data module
+  (`library/stick-figures/`, mirroring `templates/registry.ts`), a panel copied from
+  `elements-panel.tsx`, a store toggle, a menu entry, a drop-MIME branch, and API
+  methods. No WASM parity triggered.
+
+- **Author figures from primitives with a shared builder, not raw SVG each.**
+  `assets.ts` wraps every figure in one `doc()` (viewBox 0 0 140 260, stroke #1f2937
+  width 7, `fill="none"`) and composes a `<circle>` head + ONE multi-subpath
+  `<path>` skeleton (torso/arms/legs as `M…L…` subpaths) + coloured prop elements.
+  One `<path>` = one Yappy element with `pathSubpaths`, so a figure is ~2–5 editable
+  parts (body, head, props) rather than a dozen. Keeps the family consistent and the
+  element count sane for grouping.
+
+- **`fill="none"` → `normColor` returns `transparent`**, which the importer maps to
+  `strokeWidth: 0`… no — fill transparent just means hollow; stroke is preserved
+  separately. Hollow heads/limbs "just work" because the root `fill="none"` inherits
+  down and each prop overrides its own `fill`. `text`/`use`/`image` are in the
+  importer's `SKIP_TAGS`, so no labels inside the SVGs.
+
+- **Render-style parity was free here** and worth re-confirming why: `svgToElements`
+  produces *point-based* `pathAnchors`/`pathSubpaths`, NOT a self-contained `Path2D`
+  `d`. So figures go through the `beginPath()+renderGeometry()+fill()/stroke()` path
+  that handles fill AND stroke in both styles — unlike SVG-`path`-geometry shapes
+  (the CLAUDE.md gotcha). Verified in-app: dropped figures render correctly in
+  architectural, and converting `renderStyle:'sketch'` gives the rough.js look with
+  fill+stroke intact.
+
+- **Verify the real pipeline, not just the SVG art.** Rendering the 24 SVG strings
+  to a PNG gallery (esbuild/tsx + Playwright `setContent`) catches bad coordinates
+  cheaply, but only driving `window.Yappy.insertStickFigure(...)` on the running app
+  + `zoomToFit` proves the import→group→canvas path. Gotcha: a stale dev server
+  returns `504 Outdated Optimize Dep` (deps re-optimizing) and never sets
+  `window.Yappy` — start a fresh `vite --port <n>` instead of fighting the running one.
+
+### Semantic part tagging + per-limb editing (follow-up)
+
+- **A new `DrawingElement` field is silently dropped on load unless whitelisted.**
+  `utils/migration.ts#normalizeElement` rebuilds every element field-by-field with an
+  explicit optional-passthrough list. Added `sfRole?: string` to `types.ts` AND
+  `...(el.sfRole !== undefined && { sfRole: el.sfRole })` to the passthrough — without
+  the second edit, roles survive in memory but vanish after save→reload.
+
+- **Carry semantic roles through the SVG importer via `data-sf-role`.** `collectDrawables`
+  now reads `data-sf-role` (inheriting down the tree like style) and stamps it on the
+  element as `sfRole`. Authoring: head/body come from tagged helpers; props are left
+  untagged and classified at insert by `roleFromFill()` (transparent→body, low-sat/near-
+  white→prop, vivid→accent). This cleanly separates a laptop *screen* (accent, recolours)
+  from its neutral *base* (prop, stays grey) with zero per-prop authoring.
+
+- **`tag` is taken — don't reuse it.** The game engine uses `DrawingElement.tag` as the
+  user-facing sprite name (`nameSprite`, sprite lookups in `game-runtime.ts`), so a
+  dedicated `sfRole` field avoids colliding with sprites.
+
+- **One combined `<path>` = one element = no per-limb editing.** Authoring the skeleton
+  as a single multi-`M` `d` string imports as ONE element (subpaths), so ungroup can't
+  separate arms/legs. Fix without rewriting 24 figures: `bones(d)` splits on `d.split(/(?=M)/)`
+  and emits one `<path>` per subpath — authoring stays a single `d` string, but torso/each
+  arm/each leg become independent elements. "Standing" went 2→6 elements; each limb is now
+  selectable/stylable after ungroup, with identical rendering (no gaps).
+
+- **Normalise stroke deterministically at insert, not in authoring.** Absolute px stroke
+  can't be baked into the SVG (the importer scales stroke by `targetWidth`). `insertStickFigure`
+  now scales every part's `strokeWidth` so the heaviest (main outline) = `STICK_STROKE_PX`
+  (4), keeping props proportional — exact 4px at any drop size. Doing insert via
+  `svgToElements` + manual `setStore` (instead of `importSvgToCanvas` + `groupSelected`)
+  folds stroke-normalise + role-tag + group into ONE history entry (single-step undo).
