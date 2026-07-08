@@ -3961,3 +3961,21 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   a mid-render DOM and reported bogus counts (Man=0, Boy showing base names) — a test artefact, not a
   bug. At 500 ms the counts were correct. When asserting on reactive UI after a click, wait for the
   re-render (or poll the active-chip state) before reading the grid.
+
+## 2026-07-08 — Stick-figure browsing ergonomics (Phase 3): prefs as module-level Solid signals
+
+- **Persist small library prefs as module-level Solid signals over localStorage.** `prefs.ts` holds
+  favourites, recents and colour mode as `createSignal`s seeded from localStorage; setters update the
+  signal AND persist. The panel imports the signal getters directly and reacts with no store plumbing.
+  Module-level signals are fine in Solid and keep the state out of the global app store.
+
+- **Monochrome tier is a one-line transform on the semantic roles.** Because parts are already tagged
+  `accent`, "drop in mono" = set `backgroundColor:'transparent'` on accent parts at insert time. No
+  separate monochrome art needed — the same generated SVGs serve both tiers. `insertStickFigure`
+  reads the panel's colour mode by default (overridable via `opts.monochrome`).
+
+- **A favourite star inside a clickable cell can't be a `<button>` in a `<button>`.** Nested buttons
+  are invalid HTML and swallow events oddly. Made the cell a `<div role="button" tabindex="0">` (with
+  an Enter/Space keydown to insert) so the star `<button>` nests legally; `e.stopPropagation()` on the
+  star keeps a favourite-toggle from also dropping the figure. This also set up arrow-key roving focus
+  across the grid (compute column stride = 3, move focus on Arrow keys).
