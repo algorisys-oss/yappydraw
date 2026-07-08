@@ -4074,3 +4074,10 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   by path-follow (which runs first). Deterministic to test: set `playing:false` + `previewPhase` so
   `base = previewPhase*total` samples an exact point in the sequence (0.25 → step 0, 0.75 → step 1),
   screenshot each, and confirm the right clip's pose renders — no need to race the free-running clock.
+
+- **Blend at the POSE level, not the clip-parameter level.** Clips are heterogeneous (walk uses foot-IK
+  `footTargets`; wave/talk use angle offsets) so you can't lerp their parameters. Instead evaluate BOTH
+  clips to `RigPose` (world joint positions) at the transition and `lerpRigPose(a, b, f)` the joint
+  coordinates over a short window (SEQ_BLEND 0.18s at each step start, factor `local/BLEND`). Cheap,
+  clip-agnostic, and looks smooth. The previous step's "final" pose is `poseAt(prev.clip, prev.dur/
+  prevClipDuration, facing)`; wrap the index for the loop seam (step 0 ← last step).

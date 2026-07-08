@@ -127,8 +127,10 @@ const StickAnimationDoc: Component = () => {
                     <li>Remove a step with <strong>×</strong>, or <strong>Clear</strong> to go back to a single clip.</li>
                 </ol>
                 <p class="tip-box">
-                    A sequence plays in place; combine figures with different sequences (and path-follow) to stage a
-                    whole little scene. API: <code>setFigureSequence([{'{ clip:\'walk\', dur:3 }'}, …], id?)</code>.
+                    Transitions between steps are <strong>cross-faded</strong> automatically, so the figure eases from
+                    one motion into the next instead of snapping. A sequence plays in place; combine figures with
+                    different sequences (and path-follow) to stage a whole little scene.
+                    API: <code>setFigureSequence([{'{ clip:\'walk\', dur:3 }'}, …], id?)</code>.
                 </p>
             </section>
 
