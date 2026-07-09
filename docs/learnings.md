@@ -4155,3 +4155,26 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   not per keystroke, so a typed edit is a single undo step. Lesson: when a component is the shared
   renderer for a control kind, fixing an ergonomics gap there fixes every instance for free; check
   whether the "full" panel already solved it and port the pattern rather than reinventing.
+
+- **Mermaid `classDiagram` UML relations: three bugs, all in the parser — the render layer was ready.**
+  Generating UML class diagrams from the DSL produced name-only boxes with identical arrows. Three
+  distinct causes, none in the renderer:
+  1. *Members invisible (field-name mismatch).* The class parser emitted `node.sections.{attributes,
+     methods}` and `dsl-engine` mapped them onto `umlAttributes`/`umlMethods`, but the UML renderers +
+     `uml-layout-utils` + SVG export read `attributesText`/`methodsText`. Writing to the wrong field is
+     a silent no-op. Fix: map onto the canonical `attributesText`/`methodsText`.
+  2. *`o--` dropped the source class.* `RELATION_RE` listed the arrow alternative as `" o--"` with a
+     **leading space**; since the pattern is `^(\S+)\s+(<arrow>)…`, the `\s+` already consumes the
+     separator, so ` o--` can never match — the line fell through to the "unrecognized syntax" branch and
+     no edge (and, when the class was relation-only, no node) was created. Lesson: never bake a separator
+     space into an alternation that a preceding `\s+` already ate. Also added missing `o-->`/`*-->`,
+     reversed `<--o`/`<--*`, and optional quoted cardinality (`"1" o-- "0..*"`).
+  3. *All relations drew the same arrow, differentiated only by a text label.* The fix was purely in the
+     parser: the `ArrowHead` vocabulary (`triangle` hollow, `diamond` hollow, `diamondFilled` filled) and
+     `renderEdge`'s `start/endArrowhead` passthrough already existed. `mapRelationship` now returns a
+     `RelationSpec { decorated, glyph, dashed, nav }` and the edge is *oriented* so the glyph lands on the
+     decorated end (generalization/composition/aggregation → base/whole/left; association/dependency →
+     target/right; reversed forms flip). Set BOTH `start`- and `endArrowhead` explicitly — `createElement`
+     defaults `endArrowhead` to `'arrow'`, so leaving it undefined leaks a stray head onto plain/decorated
+     relations. Lesson: when the output looks wrong, check whether the capability already exists downstream
+     (it usually does) before adding rendering code — the fix is often just wiring the right value through.

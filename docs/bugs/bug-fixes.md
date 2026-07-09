@@ -2648,3 +2648,34 @@ SVG builder (`rigPoseToSvg`, used by thumbnails + bake) and the live canvas rend
 (`StickRigRenderer.computePose`, `CHAINS[1]`) now end the neck at that edge point
 instead of the centre. Verified: idle pose neck now runs shoulder (70,84) → (70,56)
 = head bottom edge, instead of → (70,34) centre.
+
+## Mermaid `classDiagram` imports: empty member boxes, dropped `o--` class, undifferentiated arrows (2026-07-09)
+
+**Symptom:** Importing a Mermaid `classDiagram` produced (1) boxes containing only
+the class name — attributes/methods compartments empty; (2) an aggregation line
+`Subject o-- Observer` silently dropped the left-hand class (`Subject` never
+rendered); (3) inheritance/composition/aggregation/dependency all drew the **same**
+arrow, distinguished only by a text label.
+
+**Causes (all in `dsl/adapters/mermaid/class-parser.ts` + `dsl/engine/dsl-engine.ts`):**
+1. Field-name mismatch — parser sections were mapped onto `umlAttributes`/`umlMethods`
+   in `dsl-engine`, but renderers/layout/export read `attributesText`/`methodsText`.
+2. `RELATION_RE` listed the arrow as `" o--"` with a **leading space**; the preceding
+   `\s+` consumes the separator, so `o--` never matched and the line fell through to the
+   "unrecognized syntax" branch → no edge, and no node for a relation-only class.
+3. `mapRelationship` returned a text label (`'composition'`, `'aggregation'`, …) instead
+   of a UML arrowhead.
+
+**Fix:**
+1. `dsl-engine` writes `attributesText`/`methodsText` (the canonical fields).
+2. Removed leading spaces from all arrow alternatives; added `o-->`/`*-->`, reversed
+   `<--o`/`<--*`/`<--`, and optional quoted cardinality both sides.
+3. `mapRelationship` now returns a `RelationSpec { decorated, glyph, dashed, nav }`; the
+   edge is oriented so the glyph lands on the correct end — hollow `triangle` on the base
+   (generalization/realization), `diamondFilled` on the whole (composition), hollow
+   `diamond` on the aggregate (aggregation), open `arrow` on the target (association/
+   dependency; `..>`/`<|..` dashed). Both `start`- and `endArrowhead` are set explicitly so
+   the `createElement` default (`endArrowhead: 'arrow'`) can't leak a stray head. Old text
+   labels dropped; user-supplied `: role` labels preserved. Verified via regex + edge-build
+   simulation across all forward/reversed/nav/cardinality forms. See
+   [docs/dsl-uml-gaps.md](../dsl-uml-gaps.md) (Gaps 1–3).
