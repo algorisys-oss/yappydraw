@@ -2628,3 +2628,23 @@ points (packed `number[]` or `{x,y}[]`) and emit them **directly** as anchors
 (open path), with no centre offset. Closed shapes are unaffected. Verified: an
 origin-relative zig-zag converts to anchors spanning `0..w × 0..h` (was
 `w/2..1.5w × h/2..1.5h`), and packed 2-point lines round-trip exactly.
+
+## Animated stick-figure neck draws a radius line inside the head (2026-07-09)
+
+**Symptom:** Every animated stick figure (`stickRig`) — on the canvas, in the
+clip-picker thumbnails, and when baked to SVG — drew the neck as a line that
+continued past the head outline to the head **centre**, so a stub was visible
+inside the circle, reading as a radius. Static library poses were unaffected
+(they author the torso to start at the head's bottom edge).
+
+**Cause (`library/stick-figures/anim/rig.ts`, `shapes/renderers/stick-rig-renderer.ts`):**
+the neck bone was `shoulder → head`, where the `head` joint IS the head-circle
+centre. FK places the head centre exactly `HEAD_RADIUS` beyond the outline, so the
+last `HEAD_RADIUS` of the neck segment sat inside the head.
+
+**Fix:** added `headAttach(pose)` in `rig.ts` — the point on the head outline along
+the shoulder→centre direction (`centre + unit(shoulder − centre) · headR`). Both the
+SVG builder (`rigPoseToSvg`, used by thumbnails + bake) and the live canvas renderer
+(`StickRigRenderer.computePose`, `CHAINS[1]`) now end the neck at that edge point
+instead of the centre. Verified: idle pose neck now runs shoulder (70,84) → (70,56)
+= head bottom edge, instead of → (70,34) centre.

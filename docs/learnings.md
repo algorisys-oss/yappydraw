@@ -4133,3 +4133,13 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   walk recorded to a ~304 KB webm. Only change needed: let the signal carry a STOP (`{start:false}` →
   `handleStopRecording`) so the panel button / `Yappy.recordAnimation(seconds?)` can start AND stop. The
   exported HTML player still renders a single baked frame (no rig runtime) — video is the motion path.
+
+- **A rig bone that ends at a joint which is a shape's *centre* draws inside that shape.**
+  The animated stick figure's neck bone was `shoulder → head`, where the `head` joint is the
+  head-*circle's centre*. FK puts that centre `HEAD_RADIUS` beyond the outline, so the neck's last
+  ~22px sat inside the head and read as a radius line. Static library poses never showed this: they
+  author the torso to *start* at the head's bottom edge (head `[70,34,22]` → `M70 56`). Fix: a shared
+  `headAttach(pose)` helper returns the outline point along the shoulder→centre direction
+  (`centre + unit(shoulder − centre)·headR`), used by BOTH render paths — `rigPoseToSvg` (thumbnails +
+  bake) and `StickRigRenderer.computePose` (live canvas). Lesson: when a bone visually terminates at a
+  circle/blob, end it at the *outline*, not the centre joint.
