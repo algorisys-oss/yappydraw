@@ -4202,3 +4202,13 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **A same-line vs next-line delimiter is an easy regex blind spot.** `class Foo {` vs `class Foo\n{`
   looked interchangeable but the parser only handled the latter. When a grammar allows a brace/keyword
   either trailing the current line or leading the next, test BOTH — they take different regex branches.
+
+- **A capability can be fully implemented in the renderer yet hidden by a property's `applicableTo`.**
+  Standalone curvy `bezier` lines couldn't get begin/end arrowheads from the panel — but the
+  `ConnectorRenderer` already draws heads for `curveType === 'bezier'` (it derives the tangent angle
+  from the control points). The only gap was that `bezier` was absent from the arrowhead properties'
+  `applicableTo` (`['arrow','line','organicBranch']`) in `config/properties.ts`, so the controls never
+  showed. Adding `'bezier'` was the whole fix (verified: a bezier with `startArrowhead:'diamond'` +
+  `endArrowhead:'triangle'` renders both). Lesson: when "the feature exists but the UI won't let me set
+  it," check the property registry's `applicableTo`/`dependsOn` before touching renderer code — and note
+  that `path`-type (freeform) is rendered by a different renderer that would need real head-drawing work.
