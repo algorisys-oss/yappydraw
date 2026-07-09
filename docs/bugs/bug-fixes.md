@@ -2756,3 +2756,24 @@ they don't leak onto the element). Scoped to edges with `umlClass`/`umlInterface
 *both* ends — sequence/flowchart/ER diagrams are untouched; groups of one keep the
 natural center clip. Verified: three `Shape <|-- X` edges land at `fy` 0.2 / 0.5 / 0.8
 on Shape's border as three distinct triangles.
+
+## Global colour palette — first swatches indistinguishable (transparent looked like white) (2026-07-09)
+
+**Symptom:** In the global colour palette (the "PALETTE Default" panel), the first five
+swatches all looked like the same white tile. The **Transparent** swatch in particular
+was indistinguishable from **White**.
+
+**Cause (`p3-color-picker.tsx`):** the swatch painted `transparent` as solid `white`
+(`background: value === 'transparent' ? 'white' : value`) with no indicator, so it read
+as a plain white square identical to the White swatch. The Default palette's first five
+values are also all near-white (`transparent`, `#ffffff`, `#f8f9fa`, `#f1f3f5`,
+`#fff5f5`), and the swatch border was a barely-visible `rgba(0,0,0,0.1)`, so the tiles
+had no delineation.
+
+**Fix:** render `transparent` as a **checkerboard** (the standard "no colour" convention)
+so it's clearly ≠ White, and give every swatch a two-ring outline — a darker border
+(`rgba(0,0,0,0.18)`, crisp edge for light tiles) plus a subtle outer light halo
+(`0 0 0 1px rgba(255,255,255,0.10)`, separates dark tiles from the dark panel). Verified
+via an old-vs-new render. (Palette *curation* — the run of near-white values — left as a
+separate taste call; `property-panel.tsx` already indicates transparent with a diagonal
+line, so only the global palette needed the fix.)
