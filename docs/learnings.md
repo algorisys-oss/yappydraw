@@ -4143,3 +4143,15 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   (`centre + unit(shoulder − centre)·headR`), used by BOTH render paths — `rigPoseToSvg` (thumbnails +
   bake) and `StickRigRenderer.computePose` (live canvas). Lesson: when a bone visually terminates at a
   circle/blob, end it at the *outline*, not the centre joint.
+
+- **Quick-toolbar mini-sliders now accept typed input — one shared component fix.** The floating
+  quick-properties toolbar rendered every mini-slider (Font Size, Opacity, …) via `MiniSliderControl`
+  in `components/quick-toolbar.tsx`, whose value was a read-only `<span>` — draggable but not typeable.
+  The full Properties panel already paired its `slider` property type with a `type="number"` input
+  (`property-panel.tsx`, `case 'slider'`), so the gap was only in the ad-hoc mini-sliders. Fix: the
+  value `<span>` becomes an inline `<input type="number">` on click/tap (auto-focus + select, live
+  `onChange`, clamp to min/max, commit on Enter/blur, Esc cancels). Take the history snapshot ONCE when
+  editing begins (`onStart()` in a `beginEdit` handler) — mirroring the track's `onMouseDown → onStart` —
+  not per keystroke, so a typed edit is a single undo step. Lesson: when a component is the shared
+  renderer for a control kind, fixing an ergonomics gap there fixes every instance for free; check
+  whether the "full" panel already solved it and port the pattern rather than reinventing.
