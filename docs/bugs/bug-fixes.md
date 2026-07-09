@@ -2792,3 +2792,19 @@ arrow keys, so the arrows nudged by 2. (This is why a first pass that only check
 **Fix:** set both quick-toolbar `fontSize` entries to `step: 1`. Arrow keys / the number
 spinner now move by 1. Other deliberately-coarse steps (opacity/filters `5`, angle `5`)
 are left as-is.
+
+## Bezier/elbow connectors exported to SVG as straight chords (2026-07-09)
+
+**Symptom:** Curved (bezier) and elbow connectors rendered as **straight lines** in
+exported SVG — the on-canvas curve was lost. (Surfaced while building mind-maps, where
+`mindmap-down-curved` looked identical to `-straight` in export.)
+
+**Cause (`export.ts`):** the line/arrow export branch always drew `rc.line(el.x, el.y,
+endX, endY)` — a straight chord — ignoring `el.curveType`.
+
+**Fix:** added `connectorCurvePath(el)` (mirrors the connector-renderer's default control
+points — cp offset along the dominant axis; honours explicit `controlPoints`; elbow → a
+right-angle polyline) and `connectorPathEl` (a clean stroked `<path>`). The line branch
+and the arrow's base line now emit the real curve when `curveType` is `bezier`/`elbow`.
+Fixes it app-wide, not just mind-maps. Verified: `mindmap-down-curved` exports smooth
+per-branch curves; straight/UML diagrams unaffected.
