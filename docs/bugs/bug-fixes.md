@@ -2679,3 +2679,36 @@ arrow, distinguished only by a text label.
    labels dropped; user-supplied `: role` labels preserved. Verified via regex + edge-build
    simulation across all forward/reversed/nav/cardinality forms. See
    [docs/dsl-uml-gaps.md](../dsl-uml-gaps.md) (Gaps 1–3).
+
+## Mermaid `classDiagram` members never parsed + missing from SVG export (2026-07-09)
+
+**Symptom:** Even after the field-mapping fix above, importing a Mermaid `classDiagram`
+still produced empty member compartments, and exported SVG showed only class-name
+boxes with identical open-arrow relationships.
+
+**Causes:**
+1. **Parser (`class-parser.ts`):** `class Foo {` with the opening brace on the *same
+   line* (Mermaid's canonical form) failed `CLASS_DEF_RE` (the inline-body group needs a
+   closing `}`), so the line was "unrecognized", the body parsed as loose statements, and
+   `+observers: List` became a bogus class `+observers` while the real class stayed empty.
+2. **SVG export (`export.ts`):** `exportToSvg` is a separate `rough.svg` renderer with its
+   own per-type branches — it never runs the on-canvas uml-class-renderer — so it emitted
+   only the box + `containerText` (name), never the compartments. The arrow branch also
+   drew only an open-V head, ignoring `endArrowhead` type.
+
+**Fix:**
+1. `CLASS_DEF_RE` captures an optional trailing `{` and opens the multi-line block from it
+   (brace-on-next-line path retained); block-close also accepts a member with a trailing `}`.
+2. Added `buildUmlClassNode` in `export.ts` (reuses `calculateUmlClassLayout` /
+   `calculateUml2SectionLayout`) to emit header + attribute/method compartments + dividers,
+   and `umlArrowheadGlyph` so `triangle`/`diamond`/`diamondFilled` export as proper polygons.
+   Verified end-to-end with the new `render:dsl` CLI (rasterized the SVG and eyeballed a
+   correct observer-pattern diagram: hollow triangle + hollow diamond, populated members).
+
+## YSL member syntax + headless CLI (2026-07-09, features)
+
+- Native text DSL node blocks now accept `attributes:` / `methods:` (`;`-separated) →
+  `node.sections` (`text-parser.ts`, Gap 4).
+- Added `scripts/render-dsl.mjs` (`npm run render:dsl`) — headless DSL→SVG via Playwright
+  (Gap 6). Gap 5 (per-node `borderRadius` etc. + public `updateElement`) was already
+  supported; confirmed and documented.

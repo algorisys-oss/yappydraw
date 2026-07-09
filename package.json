@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.8.30",
+  "version": "0.8.31",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "deploy": "VITE_ENABLE_WORKSPACE_PERSISTENCE=false npm run build && gh-pages -d dist",
+    "render:dsl": "node scripts/render-dsl.mjs",
     "repograph": "bash scripts/repograph-refresh.sh"
   },
   "dependencies": {

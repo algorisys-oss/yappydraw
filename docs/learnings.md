@@ -4178,3 +4178,27 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
      defaults `endArrowhead` to `'arrow'`, so leaving it undefined leaks a stray head onto plain/decorated
      relations. Lesson: when the output looks wrong, check whether the capability already exists downstream
      (it usually does) before adding rendering code — the fix is often just wiring the right value through.
+
+- **The "obvious" root cause in a bug report can be a red herring — verify end-to-end before trusting it.**
+  The `dsl-uml-gaps.md` report pinned empty `classDiagram` members on a field-name mismatch
+  (`umlAttributes` vs `attributesText`). That fix was real but **insufficient**: driving the actual
+  repro headlessly (via the new `render:dsl` CLI + a `window.Yappy.state` probe) showed the members
+  never even parsed. Two deeper causes only a real run surfaced:
+  1. **Parser:** `class Foo {` with the opening brace on the *same line* (Mermaid's canonical form)
+     didn't match `CLASS_DEF_RE` (its optional body group needs a closing `}`), so the class def line
+     was "unrecognized", the body was parsed as loose statements, and `+observers: List` became a bogus
+     class named `+observers` while `Subject` stayed empty. Fix: capture an optional trailing `{` and
+     open the multi-line block from it (keep the brace-on-next-line path too).
+  2. **SVG export is a separate renderer.** `exportToSvg` uses `rough.svg` with its own per-type
+     branches — NOT the shape renderers — so the on-canvas uml-class-renderer (which draws the member
+     compartments via a clipped path) never runs on export. The box + `containerText` (name) were the
+     only things emitted. Fix: a `buildUmlClassNode` branch in `export.ts` reusing
+     `calculateUmlClassLayout` / `calculateUml2SectionLayout` to emit header + compartments + dividers
+     as vector `<text>`/`<line>`; and `umlArrowheadGlyph` so `endArrowhead: triangle|diamond|diamondFilled`
+     export as real polygons (the arrow branch had only ever drawn an open-V). Lesson: when a feature
+     "works on canvas but not in export," suspect a **parallel export renderer** with its own type
+     switch, and always confirm the pipeline with a real headless render, not just the unit-level fix.
+
+- **A same-line vs next-line delimiter is an easy regex blind spot.** `class Foo {` vs `class Foo\n{`
+  looked interchangeable but the parser only handled the latter. When a grammar allows a brace/keyword
+  either trailing the current line or leading the next, test BOTH — they take different regex branches.
