@@ -2837,3 +2837,15 @@ item) and a decorative leading `…` in the label, so they read as empty dots.
 
 **Fix:** gave them icons (Network / Sparkles) and clean labels ("Sitemap" /
 "Random Words"), kept the `menu-sub` indent. Verified in the rendered menu.
+
+## Palette + theme-toggle icons overlapped the Properties panel (2026-07-09)
+
+**Symptom:** The fixed top-right **Color Palette** and **light/dark Theme** buttons
+(z-index 10000) sat on top of the Properties panel's header when the panel was open —
+the panel docks to the right edge (~280px) and the buttons live in that same corner.
+
+**Fix (`menu.tsx`):** shift both controls (and the palette dropdown) left by the panel
+width (`propPanelOffset()` = 290 when `showPropertyPanel && !isPropertyPanelMinimized`)
+so they clear the panel; they slide back to the corner when it closes (0.15s ease).
+Verified: with the panel open (left edge x=1020) the icons now end at x≈943/991 — left of
+the panel, no overlap.
