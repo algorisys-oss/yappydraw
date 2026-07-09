@@ -2732,3 +2732,27 @@ and every member line, and sizes the box to fit that width plus a row per member
 member wraps now; canvas and export both benefit (single-source fix). Verified: the
 Account box renders `-balance: number` / `-owner: string` / `-strategy: Strategy` each
 on one line.
+
+## UML relations: arrowheads piled up on a shared base, and `{ }`-block arrowheads ignored (2026-07-09)
+
+Two related UML-relation polish fixes.
+
+**Fix A — native text-DSL edge `{ endArrowhead: … }` was ignored.** In the compact
+text DSL, arrowhead keys inside an edge's `{ }` block were treated as *style* props
+and dropped, so `sub -> base { endArrowhead: triangle }` never decorated the head.
+`text-parser.ts` now hoists `startArrowhead`/`endArrowhead` out of the parsed style
+into edge-level props (the engine reads `edge.startArrowhead`/`endArrowhead`);
+`none`/`null` mean "no head" (e.g. a diamond-only end). Verified: the edge now carries
+`endArrowhead: 'triangle'`.
+
+**Fix B — inheritance-fan arrowheads overlapped on the base.** When many edges share
+one class/interface endpoint (many subclasses → one base, an interface with many
+implementers), the default center-line clip landed every arrowhead on nearly the same
+border point, so the heads overlapped. Added `distributeClassEdgeAnchors` (dsl-engine)
+which spreads each such group evenly (fractions 0.2–0.8, off the corners) along the
+border facing its neighbours, and `connect()` (api.ts) gained optional
+`startAnchor`/`endAnchor` fraction overrides (destructured out of the element options so
+they don't leak onto the element). Scoped to edges with `umlClass`/`umlInterface` on
+*both* ends — sequence/flowchart/ER diagrams are untouched; groups of one keep the
+natural center clip. Verified: three `Shape <|-- X` edges land at `fy` 0.2 / 0.5 / 0.8
+on Shape's border as three distinct triangles.

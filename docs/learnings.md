@@ -4223,3 +4223,18 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   when a shape has compartments/sub-text beyond its title, the auto-sizer must consider ALL of it, and
   size using the identical measurement path the renderer wraps with — otherwise the box and the text
   disagree about what fits.
+
+- **Fan-in connectors need endpoint distribution, not just per-edge routing.** When N edges terminate on
+  one shape (inheritance fan, an interface's implementers), each edge independently clips to the shape's
+  center line, so all N arrowheads land on ~the same border point and overlap. The fix is a *group* pass:
+  `distributeClassEdgeAnchors` collects edges sharing an endpoint, picks the border facing the group's
+  average neighbour, and spreads them across fractions 0.2–0.8 (off the corners); `connect()` takes
+  `startAnchor`/`endAnchor` fraction overrides to honor it. Lesson: overlap at a shared endpoint is a
+  layout-level (all-edges-at-once) concern — a single edge can't know it needs to move aside. Keep the
+  override optional and destructure it out of the element options so anchor metadata never leaks onto the
+  created element.
+
+- **In a DSL `{ }` block, separate *element/edge* props from *style* props explicitly.** Arrowheads are
+  edge-level fields the engine reads directly (`edge.startArrowhead`), not style keys — so a parser that
+  funnels the whole `{ }` block into `edge.style` silently drops them. Hoist the known non-style keys out
+  before assigning the rest to style (and treat `none`/`null` as an explicit "no head").
