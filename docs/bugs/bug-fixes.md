@@ -2712,3 +2712,23 @@ boxes with identical open-arrow relationships.
 - Added `scripts/render-dsl.mjs` (`npm run render:dsl`) — headless DSL→SVG via Playwright
   (Gap 6). Gap 5 (per-node `borderRadius` etc. + public `updateElement`) was already
   supported; confirmed and documented.
+
+## UML class boxes too narrow — long `name: Type` members wrap/overflow on export (2026-07-09)
+
+**Symptom:** In imported UML class diagrams, a member like `-strategy: Strategy` or
+`-balance: number` wrapped to two lines and, in SVG export (compartments aren't
+clipped there), the wrapped tail spilled past the compartment so the type after the
+colon looked dropped. Shorter members (`-owner: string`) rendered intact — the
+give-away that the box width, not the text, was the problem.
+
+**Cause (`dsl-engine.ts`):** `applyAutoSizing` sized each node to fit its **label**
+only. For `umlClass`/`umlInterface` that's just the class *name*, so the box stayed at
+its 180px default regardless of member width → members wider than the compartment
+wrapped (clipped on canvas, overflowing on export).
+
+**Fix:** added `computeUmlFittedSize` — for `umlClass`/`umlInterface` with sections it
+measures (with the same renderer/font the drawers use) the widest of the header name
+and every member line, and sizes the box to fit that width plus a row per member. No
+member wraps now; canvas and export both benefit (single-source fix). Verified: the
+Account box renders `-balance: number` / `-owner: string` / `-strategy: Strategy` each
+on one line.

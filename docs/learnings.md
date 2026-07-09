@@ -4212,3 +4212,14 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
   `endArrowhead:'triangle'` renders both). Lesson: when "the feature exists but the UI won't let me set
   it," check the property registry's `applicableTo`/`dependsOn` before touching renderer code — and note
   that `path`-type (freeform) is rendered by a different renderer that would need real head-drawing work.
+
+- **Auto-fit-to-label misses multi-compartment shapes — fit to the widest *content* line.** DSL
+  `applyAutoSizing` sized every node to its label; for a UML class that's only the class name, so the
+  box ignored its attribute/method lines and stayed at the 180px default — `-strategy: Strategy` then
+  wrapped (clipped on canvas, overflowing on unclipped export, so the type looked "dropped"). The tell
+  was that *same-length* lines behaved differently: it's a width threshold, not a font glitch. Fix:
+  `computeUmlFittedSize` measures the widest of the header name + every member line (with the SAME
+  renderer/font the drawer uses, so sizing and wrap decisions agree) and adds a row per member. Lesson:
+  when a shape has compartments/sub-text beyond its title, the auto-sizer must consider ALL of it, and
+  size using the identical measurement path the renderer wraps with — otherwise the box and the text
+  disagree about what fits.
