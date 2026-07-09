@@ -2808,3 +2808,21 @@ right-angle polyline) and `connectorPathEl` (a clean stroked `<path>`). The line
 and the arrow's base line now emit the real curve when `curveType` is `bezier`/`elbow`.
 Fixes it app-wide, not just mind-maps. Verified: `mindmap-down-curved` exports smooth
 per-branch curves; straight/UML diagrams unaffected.
+
+## Several dialogs couldn't be closed with Escape (2026-07-09)
+
+**Symptom:** A number of modal dialogs didn't close on the Escape key. Some had an
+`onKeyDown={… Escape …}` on their overlay `<div>`, but a `<div>` only receives keydown
+when it (or a child) has focus — which it usually doesn't — so Escape did nothing.
+
+**Fix:** added a shared `onEscapeKey(isOpen, handler)` hook (`utils/use-escape.ts`) that
+installs a **window-level** keydown listener while the dialog is open (and tears it down
+on close/unmount), and wired it into the 9 dialogs that lacked reliable Escape:
+design-size, save, unsaved-changes, version-history, video-url, repeat, game-script,
+my-games, new-game. The ~12 dialogs that already used a window listener are unchanged.
+
+**Verified end-to-end** (drove the real menu → opened each dialog → pressed Escape →
+asserted it closed): design-size, version-history, new-game, my-games, and game-script
+all close on Escape, and a previously-working dialog (dsl-import) still does (no
+regression). Covers all three close patterns — `props.onClose`, a signal setter, and a
+`store` getter.
