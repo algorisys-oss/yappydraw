@@ -2826,3 +2826,14 @@ asserted it closed): design-size, version-history, new-game, my-games, and game-
 all close on Escape, and a previously-working dialog (dsl-import) still does (no
 regression). Covers all three close patterns — `props.onClose`, a signal setter, and a
 `store` getter.
+
+## Sitemap / Random Words menu items looked empty (2026-07-09)
+
+**Symptom:** The new Sitemap / Random Words mind-map presets showed as bare "…" rows
+in the menu — no icon and no readable label.
+
+**Cause (`menu.tsx`):** the two items had no leading icon (unlike every other menu
+item) and a decorative leading `…` in the label, so they read as empty dots.
+
+**Fix:** gave them icons (Network / Sparkles) and clean labels ("Sitemap" /
+"Random Words"), kept the `menu-sub` indent. Verified in the rendered menu.
