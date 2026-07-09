@@ -2777,3 +2777,18 @@ so it's clearly ≠ White, and give every swatch a two-ring outline — a darker
 via an old-vs-new render. (Palette *curation* — the run of near-white values — left as a
 separate taste call; `property-panel.tsx` already indicates transparent with a diagonal
 line, so only the global palette needed the fix.)
+
+## Quick-toolbar font-size slider stepped by 2, not 1 (2026-07-09)
+
+**Symptom:** In the shape/quick toolbar, focusing the Font Size mini-slider and pressing
+ArrowLeft/ArrowRight changed the size by **2** at a time instead of 1.
+
+**Cause (`config/quick-toolbar-config.ts`):** the quick toolbar has its *own* control
+config (separate from `config/properties.ts`), and both `fontSize` mini-slider entries
+were declared `step: 2`. A native `<input type="range">` moves by exactly its `step` on
+arrow keys, so the arrows nudged by 2. (This is why a first pass that only checked
+`config/properties.ts` — where fontSize is `step: 1` — missed it.)
+
+**Fix:** set both quick-toolbar `fontSize` entries to `step: 1`. Arrow keys / the number
+spinner now move by 1. Other deliberately-coarse steps (opacity/filters `5`, angle `5`)
+are left as-is.
