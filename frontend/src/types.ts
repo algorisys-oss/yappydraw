@@ -274,6 +274,8 @@ export interface Extrude3D {
     depth: number;
     angle: number;
     shade?: number;
+    rotX?: number;   // tilt about the horizontal axis (deg) — foreshortens vertically
+    rotY?: number;   // tilt about the vertical axis (deg) — foreshortens horizontally
 }
 
 export interface DrawingElement {

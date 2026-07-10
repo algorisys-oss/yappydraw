@@ -133,8 +133,7 @@ Extend `utils/envelope-warp.ts`:
 > in app-store + api.ts; property-panel *3D EXTRUDE* editor (Depth/Angle/Shade sliders); context-menu
 > *3D Extrude* presets; migration passthrough; help doc (`effects-doc`). Verified in-app (star/circle
 > get real depth in both styles). **Known limit:** text extrudes its bbox — Convert to Outlines first for
-> 3D letters. **Remaining Phase 4:** bevel profile, true 3D Rotate (X/Y/Z) + Revolve, front-face
-> lighting, Expand-to-elements, per-face SVG export.
+> 3D letters. **Now also shipped:** 3D **Tilt (rotX/rotY)** foreshortening (full tilted-solid render) + **Expand to Faces** (`expandExtrude` → back/side-union/front editable paths, SVG-exportable). **Remaining Phase 4:** bevel profile, true Revolve, front-face lighting/gradients when tilted.
 
 ### Phase 4 — 3D Extrude & Bevel / Revolve / Rotate *(unlocks 5)* — **XL, schedule separately**
 - Live `extrude3D` effect: extrude a 2D path outline to a depth, front/back faces + side walls, bevel profile, single directional light + ambient; **3D Rotate** (X/Y/Z) via a small matrix; **Revolve** for the lathe cases.

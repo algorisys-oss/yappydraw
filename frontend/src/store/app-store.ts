@@ -21,6 +21,7 @@ import { rasterizeWarpedImage } from "../utils/image-warp";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
 import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D } from "../types";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
+import { extrudeGeometry } from "../utils/extrude";
 import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-follow";
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
@@ -6584,6 +6585,57 @@ export const clearExtrude = (ids: string[]) => {
     pushToHistory();
     setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ extrude: undefined }));
     bumpDirtyRevision();
+};
+
+/**
+ * Expand (bake) the 3D extrude into editable face elements (Illustrator "Expand Appearance"):
+ * a back-face path, a unioned side-wall path, and a front-face path — grouped, replacing the
+ * original. Makes the 3D result editable per-face and SVG-exportable. Returns the new ids.
+ */
+export const expandExtrude = (ids: string[]): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.extrude && (e.extrude.depth || 0) > 0);
+    if (targets.length === 0) { showToast('Expand: no 3D extrude', 'info'); return []; }
+    pushToHistory();
+    const batch = new Set<string>();
+    const additions: DrawingElement[] = [];
+    const removeIds = new Set<string>();
+    for (const el of targets) {
+        const g = extrudeGeometry(el);
+        if (!g) continue;
+        removeIds.add(el.id);
+        const grp = generateId('group', batch);
+        const shift = (ring: [number, number][]) => ring.map(([x, y]) => [x + g.dx, y + g.dy] as [number, number]);
+        // Side walls → union of per-edge quads into a clean region.
+        const quads: Poly[] = [];
+        for (const poly of g.front) for (const ring of poly) {
+            for (let i = 0; i < ring.length; i++) {
+                const a = ring[i], b = ring[(i + 1) % ring.length];
+                quads.push([[a, b, [b[0] + g.dx, b[1] + g.dy], [a[0] + g.dx, a[1] + g.dy], a]]);
+            }
+        }
+        const side = unionPolys(quads);
+        const backPoly: Poly = (g.front.flat() as [number, number][][]).map(shift);
+        const frontPoly: Poly = (g.front.flat() as [number, number][][]).map((r) => r.slice());
+        const mk = (poly: Poly, fill: string, withStroke: boolean) => {
+            const p = buildPathFromPoly(poly, {
+                backgroundColor: fill, fillStyle: 'solid',
+                strokeColor: withStroke && el.strokeColor && el.strokeColor !== 'transparent' ? el.strokeColor : 'transparent',
+                strokeWidth: withStroke ? (el.strokeWidth ?? 0) : 0,
+                renderStyle: el.renderStyle, opacity: el.opacity, groupIds: [grp],
+            }, undefined, batch);
+            if (p) additions.push(p);
+        };
+        // back (furthest) → side → front (nearest, on top)
+        mk(backPoly, g.backCol, false);
+        for (const sp of side) mk(sp, g.wallCol, false);
+        mk(frontPoly, g.base, true);
+    }
+    if (!additions.length) { showToast('Expand: could not bake', 'info'); return []; }
+    setStore('elements', list => [...list.filter(e => !removeIds.has(e.id)), ...additions]);
+    setStore('selection', additions.map(a => a.id));
+    bumpDirtyRevision();
+    showToast(`Expanded 3D — ${additions.length} faces`, 'success');
+    return additions.map(a => a.id);
 };
 
 /**

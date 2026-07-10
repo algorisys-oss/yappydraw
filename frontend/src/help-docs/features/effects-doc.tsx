@@ -60,10 +60,13 @@ Y.convertToGuides();                  // drop guides at every cell edge`}</code>
                 </p>
                 <p>
                     <strong>Property panel → 3D EXTRUDE</strong>: <em>+ Add 3D Extrude</em>, then drag
-                    <strong> Depth</strong> (length), <strong>Angle</strong> (direction), and <strong>Shade</strong>
-                    (wall darkness). Or right-click → <strong>Repeat &amp; Mirror ▸ 3D Extrude</strong>.
+                    <strong> Depth</strong> (length), <strong>Angle</strong> (direction), <strong>Tilt X/Y</strong>
+                    (rotate the shape in 3D), and <strong>Shade</strong> (wall darkness). <strong>Expand</strong>
+                    bakes the result into editable face elements (front / side / back) — which also makes it
+                    SVG-exportable. Or right-click → <strong>Repeat &amp; Mirror ▸ 3D Extrude</strong>.
                 </p>
-                <pre><code>{`Yappy.setExtrude({ depth: 40, angle: 135, shade: 0.4 }); // depth px, angle deg, shade 0..1
+                <pre><code>{`Yappy.setExtrude({ depth: 40, angle: 135, rotX: 25, rotY: -20, shade: 0.4 });
+Yappy.expandExtrude();   // bake to editable front/side/back face paths
 Yappy.clearExtrude();`}</code></pre>
                 <p class="tip-box">
                     <strong>3D text:</strong> extrude works on a shape's <em>outline</em>, and a text element's
