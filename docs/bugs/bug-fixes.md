@@ -2923,3 +2923,20 @@ jumped to 8 when cleared/retyped.
    live-preview only complete, **in-range** values; a partial/below-min entry stays in the field,
    and the final value is clamped on blur/Enter. (Property-panel path re-verified: clear → type
    "1" stays "1" → "16" → stores 16.)
+
+## Export worked once then silently did nothing (2026-07-10)
+
+**Symptom (user-reported):** export worked the first time, then subsequent exports "not working
+or irregular."
+
+**Cause (`export-dialog.tsx`):** the dialog's `onlySelected` signal was set to `true` when opened
+with a selection but **never reset** — the component persists across opens (shown/hidden via
+`isOpen`), so it stuck at `true`. Re-opening later with nothing selected left "Only selected"
+checked, and `exportToPng/Jpg/Svg(..., onlySelected=true)` **silently `return`ed** on an empty
+selection → nothing happened.
+
+**Fix:** (1) the dialog now resets `onlySelected` to match the *current* selection on each open
+(untracking the selection read so it resets on the open-transition only). (2) The export functions
+now show a toast ("Nothing selected — uncheck 'Only selected'…") instead of a silent return, so a
+no-op is never invisible. Verified: selection-only export with nothing selected toasts; whole-
+drawing export still downloads.

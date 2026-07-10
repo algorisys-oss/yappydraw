@@ -134,7 +134,7 @@ frontend/src/components/elements-panel.tsx | typescript | 327 | Component:1 Font
 frontend/src/components/embed-viewer.css | - | 81 |
 frontend/src/components/embed-viewer.tsx | typescript | 170 | EmbedOptions:12 parseEmbedOptions:20 EmbedViewer:36 fitToView:41 handleResize:123 openUrl:129
 frontend/src/components/export-dialog.css | - | 147 |
-frontend/src/components/export-dialog.tsx | typescript | 176 | Component:1 ExportDialogProps:9 ExportDialog:14 isPaged:20 handleKeyDown:34 handleExport:45
+frontend/src/components/export-dialog.tsx | typescript | 177 | Component:1 ExportDialogProps:9 ExportDialog:14 isPaged:20 handleKeyDown:35 handleExport:46
 frontend/src/components/file-open-dialog.css | - | 158 |
 frontend/src/components/file-open-dialog.tsx | typescript | 192 | Component:1 FileOpenDialogProps:8 FileOpenDialog:14 fetchFiles:22 handleDelete:45 handleKeyDown:61 handleMouseMove:97
 frontend/src/components/game-graph.css | - | 133 |
@@ -529,7 +529,7 @@ frontend/src/utils/envelope-warp.ts | typescript | 327 | Pt:20 WarpGrid:21 getWa
 frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19 parseExpr:72
 frontend/src/utils/export-game.ts | typescript | 42 | exportSceneAsHtml:20
 frontend/src/utils/export-to-html.ts | typescript | 129 | blobUrlToBase64:7 embedImages:26 exportToHtml:47
-frontend/src/utils/export.ts | typescript | 1418 | ShapeGeometry:13 Bounds:24 elementAABB:31 elementsBounds:55 overlapsRect:67 renderElWithEffects:77 buildAppearanceSvgGroup:91 buildUmlClassNode:150 umlArrowheadGlyph:242 connectorCurvePath:267 connectorPathEl:295 geometryToDs:313 renderPagedDocToCanvas:358
+frontend/src/utils/export.ts | typescript | 1419 | ShapeGeometry:13 Bounds:25 elementAABB:32 elementsBounds:56 overlapsRect:68 renderElWithEffects:78 buildAppearanceSvgGroup:92 buildUmlClassNode:151 umlArrowheadGlyph:243 connectorCurvePath:268 connectorPathEl:296 geometryToDs:314 renderPagedDocToCanvas:359
 frontend/src/utils/extrude.ts | typescript | 187 | Poly:12 Ring:12 MultiPoly:16 hasExtrude:18 isExtrudeTilted:24 extrudeOwnsFront:30 tilted:35 darken:43 lighten:58 insetRing:67 baseColor:79 extrudeGeometry:86 drawBody:101 drawFront:127 drawBevelFront:143 renderExtrudeBody:177
 frontend/src/utils/geometry-scale.ts | typescript | 69 | scalePoints:13 scalePathAnchors:33 scalePathSubpaths:47 scaleEraseStrokes:53
 frontend/src/utils/geometry-to-ds.ts | typescript | 42 | geometryToDs:9

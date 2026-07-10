@@ -18,6 +18,7 @@ import { rasterizeWarpedImage } from "./image-warp";
 import { transformEffectRenderCopies, hasTransformEffect } from "./transform-effect";
 import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from "./extrude";
 import { hasRevolve, renderRevolve } from "./revolve";
+import { showToast } from "../components/toast";
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -415,7 +416,7 @@ export const exportToPng = async (scale: number, background: boolean, onlySelect
 
     let elements = store.elements;
     if (onlySelected) {
-        if (store.selection.length === 0) return; // Nothing to export
+        if (store.selection.length === 0) { showToast('Nothing selected — uncheck “Only selected” to export the whole drawing', 'info'); return; }
         elements = elements.filter(el => store.selection.includes(el.id));
     }
     if (elements.length === 0) return;
@@ -561,7 +562,7 @@ export const exportToJpg = async (scale: number, onlySelected: boolean) => {
 
     let elements = store.elements;
     if (onlySelected) {
-        if (store.selection.length === 0) return;
+        if (store.selection.length === 0) { showToast('Nothing selected — uncheck “Only selected” to export the whole drawing', 'info'); return; }
         elements = elements.filter(el => store.selection.includes(el.id));
     }
     if (elements.length === 0) return;
@@ -642,7 +643,7 @@ export const copyCanvasAsPng = async (scale: number) => {
 export const exportToSvg = (onlySelected: boolean) => {
     let elements = store.elements;
     if (onlySelected) {
-        if (store.selection.length === 0) return;
+        if (store.selection.length === 0) { showToast('Nothing selected — uncheck “Only selected” to export the whole drawing', 'info'); return; }
         elements = elements.filter(el => store.selection.includes(el.id));
     }
     // Paged docs (design / slides): include the full page area so the entire
