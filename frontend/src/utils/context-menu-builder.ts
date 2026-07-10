@@ -410,6 +410,7 @@ export function getContextMenuItems(
                         { label: 'Extrude (depth 28)', icon: '⬗', onClick: () => setExtrude([...store.selection], { depth: 28, angle: 135 }) },
                         { label: 'Deep (depth 60)', icon: '◆', onClick: () => setExtrude([...store.selection], { depth: 60, angle: 135 }) },
                         { label: 'Tilted (3D perspective)', icon: '◈', onClick: () => setExtrude([...store.selection], { depth: 40, angle: 135, rotX: 25, rotY: -20 }) },
+                        { label: 'Beveled edge', icon: '◇', onClick: () => setExtrude([...store.selection], { depth: 40, angle: 135, bevel: 10 }) },
                         { separator: true },
                         { label: 'Expand to Faces', icon: '⤓', onClick: () => expandExtrude([...store.selection]) },
                         { label: 'Remove 3D', icon: '✕', onClick: () => clearExtrude([...store.selection]) },

@@ -276,6 +276,7 @@ export interface Extrude3D {
     shade?: number;
     rotX?: number;   // tilt about the horizontal axis (deg) — foreshortens vertically
     rotY?: number;   // tilt about the vertical axis (deg) — foreshortens horizontally
+    bevel?: number;  // bevel/chamfer size in px on the front edge (0 = flat front)
 }
 
 export interface DrawingElement {

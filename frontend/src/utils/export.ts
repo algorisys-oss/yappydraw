@@ -16,7 +16,7 @@ import { SvgRenderer } from "../rendering/SvgRenderer";
 import { getImage } from "./image-cache";
 import { rasterizeWarpedImage } from "./image-warp";
 import { transformEffectRenderCopies, hasTransformEffect } from "./transform-effect";
-import { hasExtrude, isExtrudeTilted, renderExtrudeBody } from "./extrude";
+import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from "./extrude";
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -76,7 +76,7 @@ function overlapsRect(el: DrawingElement, rx: number, ry: number, rw: number, rh
 function renderElWithEffects(rc: ReturnType<typeof rough.canvas>, ctx: CanvasRenderingContext2D, el: DrawingElement): void {
     if (hasExtrude(el)) {
         renderExtrudeBody(ctx, el);
-        if (isExtrudeTilted(el)) return; // the full tilted solid (incl. front) is already drawn
+        if (extrudeOwnsFront(el)) return; // full 3D solid (tilt/bevel front) already drawn
     }
     if (hasTransformEffect(el)) {
         for (const copy of transformEffectRenderCopies(el)) renderElement(rc, ctx, copy);
