@@ -116,9 +116,9 @@ Extend `utils/envelope-warp.ts`:
 > orient)` distributes `steps` interpolated copies of two shapes along a selected path/line by arc
 > length (reusing `elementPathSample`/`sampleAt`), auto-oriented to the tangent, interpolating
 > size/colour/opacity/stroke. Context menu (*Blend Along Spine*, shown for 2 shapes + 1 spine) +
-> API + help doc (`workspace-doc`). Verified in-app (circle→star trail along a curve). **Remaining
-> Phase 3:** live blend (`el.blend`) + Replace/Reverse Spine; **smooth shape-morph** (anchor
-> correspondence so two *different* outlines morph, not just size/colour).
+> API + help doc (`workspace-doc`). Verified in-app (circle→star trail along a curve). **smooth shape-morph SHIPPED** (`blendShapesMorph`/
+> `Yappy.blendMorph`: resample+align both outlines, lerp point-for-point → true circle→star morph;
+> context menu Blend ▸ Smooth Morph). **Remaining Phase 3:** live blend (`el.blend`) + Replace/Reverse Spine.
 
 ### Phase 3 — Blend upgrades *(unlocks 3)*
 - **Blend along a spine** — after `blendShapes`, distribute the intermediates along a selected path (reuse `path-follow.ts` arc-length sampler); auto-orient to the tangent.

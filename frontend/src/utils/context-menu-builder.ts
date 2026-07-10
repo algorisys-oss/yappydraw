@@ -11,7 +11,7 @@ import { WARP_PRESETS } from './envelope-warp';
 import {
     store, setStore, pushToHistory, updateElement, selectAll,
     duplicateElement, groupSelected, ungroupSelected, makeClippingMask, makeOpacityMask, releaseClippingMask, createSymbol, createPatternFromSelection, detachInstance, enterSymbolEdit, startEyedropper, createGraphicStyle, addArtboard, deleteArtboard,
-    blendShapes, blendAlongPath,
+    blendShapes, blendAlongPath, blendShapesMorph,
     toggleRecolorPanel, toggleBehaviorsPanel,
     toggleShapeBuilder,
     toggleCutTool,
@@ -1301,6 +1301,9 @@ export function getContextMenuItems(
                     { label: '4 steps', onClick: () => blendShapes(two, 4) },
                     { label: '8 steps', onClick: () => blendShapes(two, 8) },
                     { label: '16 steps', onClick: () => blendShapes(two, 16) },
+                    { separator: true },
+                    { label: 'Smooth Morph ×8', icon: '❈', onClick: () => blendShapesMorph(two, 8) },
+                    { label: 'Smooth Morph ×16', icon: '❈', onClick: () => blendShapesMorph(two, 16) },
                 ],
             });
         }
