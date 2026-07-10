@@ -84,8 +84,10 @@ already produces a cleaned client-only copy, and workspace persistence works wit
 > **Phase 2 STATUS (2026-07-10): file Open/Save + menu SHIPPED.** Native menu bar (File/Edit/View)
 > emits `menu-action` events; Rust `open_file`/`save_file` commands (dialog + disk I/O); frontend
 > `desktop-bridge.ts` + `document-io.ts` (de)serialize `.yappy` (GZIP) / `.json`, all behind `isTauri()`.
-> Verified: doc round-trips (serialize→gzip→decode→load); Rust compiles; web build inert. **Remaining
-> Phase 2:** file associations, recent-files, auto-update, single-instance.
+> Verified: doc round-trips (serialize→gzip→decode→load); Rust compiles; web build inert. **Also now shipped:** recent files (Open Recent), `.yappy` file associations,
+> single-instance (double-click opens in the running app), and **auto-update** (Help ▸ Check for
+> Updates → download + install + relaunch; signed via an embedded pubkey). **Remaining Phase 3:**
+> stylus/pressure verification on the tablet, macOS/Windows signing + notarization, CI matrix.
 
 - **Native file open/save** (`tauri-plugin-dialog` + `tauri-plugin-fs`): a real `.yappy` document format
   (the existing JSON doc), `Cmd/Ctrl+S` / `Cmd/Ctrl+O`, recent-files, "Open with Yappy" **file
