@@ -13,7 +13,10 @@
 > - **D (in progress):** migrate the ~15 *existing* panels onto the shared chrome/registry, 2–3 at a
 >   time. **Done (v0.8.58):** **History** + **Swatches**. **Done (v0.8.59):** **Graphic Styles** +
 >   **Patterns** + **Symbols** — same recipe; each panel's single header action (Save style / Capture /
->   Create symbol) moved into an in-body toolbar. All refactored to render body-only, registered
+>   Create symbol) moved into an in-body toolbar. **Done (v0.8.60):** **Recolor** + **Brand Kit** +
+>   **Elements** — same recipe; Brand Kit's two "new kit" actions moved into an in-body toolbar, and the
+>   two internal reads of the old `showXxxPanel` flags (Brand Kit's kit-list memo, Elements' heavy
+>   lucide lazy-load) were rewired to `isPanelOpen(id)` so they still fire on open. All refactored to render body-only, registered
 >   in `panel-registry`, and their `toggleXxxPanel` actions bridged to the dock via
 >   `dock-layout.setPanelOpen()` so every existing entry point (toolbar/menu/hotkey/API) now opens the
 >   *dockable* version (menu checkmarks read `isPanelOpen(id)`; legacy floating mounts removed).
@@ -21,7 +24,7 @@
 >   body only; move any header actions into an in-body toolbar; (2) add to `PANEL_REGISTRY`; (3) point
 >   `toggleXxxPanel` → `setPanelOpen('id', visible)`; (4) update the menu checkmark to `isPanelOpen`;
 >   (5) delete the standalone `<XxxPanel/>` mount + lazy import from `app.tsx`. **Remaining:** property,
->   layers, recolor, brand-kit, elements, state, animation,
+>   layers, state, animation,
 >   behaviors, stick-figure, ds-ops, vector-tools (property/layers are the most coupled — do last).
 >
 > This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
