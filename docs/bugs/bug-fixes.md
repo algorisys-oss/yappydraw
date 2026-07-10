@@ -2849,3 +2849,19 @@ width (`propPanelOffset()` = 290 when `showPropertyPanel && !isPropertyPanelMini
 so they clear the panel; they slide back to the corner when it closes (0.15s ease).
 Verified: with the panel open (left edge x=1020) the icons now end at x≈943/991 — left of
 the panel, no overlap.
+
+## createElement accepted invalid type names → invisible, non-functional elements (2026-07-10)
+
+**Symptom:** `Yappy.createElement('ellipse', …)` created an element that neither rendered
+nor participated in Pathfinder/boolean ops (empty result). `'ellipse'` is not a valid
+`ElementType` — the toolbar "Ellipse (4)" tool actually creates `type: 'circle'` — but the
+API stored the bad type verbatim, and `getShapeGeometry` returns `null` for unknown types,
+so the element had no geometry (invisible, no hit-test, no boolean input). `'ellipse'` is the
+single most natural name for a scripter to try (it's literally the toolbar label).
+
+**Fix:** (1) `api.ts` — `normalizeElementType()` maps common synonyms (`ellipse`/`oval`→`circle`,
+`rect`/`square`→`rectangle`, `tri`→`triangle`) and `console.warn`s on remap; called at the top
+of `createElement`. (2) Defensive: `shape-geometry.ts` `getShapeGeometry` now shares the `circle`
+case with `ellipse`/`oval` so any such element that already slipped in (old doc / API) still
+renders and unions. Verified in-app: `createElement('ellipse')` now yields a circle that renders
+and its union with a rectangle produces a merged path.

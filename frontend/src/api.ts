@@ -286,6 +286,31 @@ interface ElementOptions {
     poolLaneIndex?: number;
 }
 
+/**
+ * Common synonyms scripters intuitively reach for that aren't real `ElementType`s.
+ * The toolbar labels the circle tool "Ellipse", so `createElement('ellipse', …)` is a
+ * very natural call — but `'ellipse'` isn't a valid type, and an unrecognized type
+ * produces an invisible, non-functional element (no geometry, no Pathfinder/boolean
+ * participation). Remap the obvious ones to what the caller clearly meant.
+ */
+const ELEMENT_TYPE_ALIASES: Record<string, ElementType> = {
+    ellipse: 'circle',
+    oval: 'circle',
+    rect: 'rectangle',
+    square: 'rectangle',
+    tri: 'triangle',
+};
+
+/** Normalize a caller-supplied element type: resolve known synonyms, warn on remap. */
+function normalizeElementType(type: ElementType): ElementType {
+    const alias = ELEMENT_TYPE_ALIASES[type as string];
+    if (alias) {
+        console.warn(`[Yappy] createElement: '${type}' is not a valid element type; using '${alias}' instead.`);
+        return alias;
+    }
+    return type;
+}
+
 export const YappyAPI = {
     /**
      * Get the current state wrapper
@@ -298,6 +323,7 @@ export const YappyAPI = {
      * Create a generic element
      */
     createElement(type: ElementType, x: number, y: number, width: number, height: number, options?: ElementOptions): string {
+        type = normalizeElementType(type);
         const id = generateId(type);
         const defaults = store.defaultElementStyles;
 
