@@ -16,7 +16,13 @@
 >   Create symbol) moved into an in-body toolbar. **Done (v0.8.60):** **Recolor** + **Brand Kit** +
 >   **Elements** — same recipe; Brand Kit's two "new kit" actions moved into an in-body toolbar, and the
 >   two internal reads of the old `showXxxPanel` flags (Brand Kit's kit-list memo, Elements' heavy
->   lucide lazy-load) were rewired to `isPanelOpen(id)` so they still fire on open. All refactored to render body-only, registered
+>   lucide lazy-load) were rewired to `isPanelOpen(id)` so they still fire on open. **Done (v0.8.61):**
+>   **Display States** + **Behaviors** + **Stick Figures** — State had its own custom drag (stripped) and
+>   heavily `.state-panel`-scoped CSS with generic child names (kept the wrapper class on the body root,
+>   just neutralized its `position:fixed`); Behaviors' `GameViewSwitcher` + Play moved to an in-body
+>   `.bp-toolbar` (re-scoped the 2 `.behaviors-panel .gvs-btn` rules). **Grep for EXTERNAL reads too:**
+>   toolbar's stick-figure button (`active` highlight) and the on-canvas game-mode-bar (visibility +
+>   current-view) both read the old flags and were rewired to `isPanelOpen(id)`. All refactored to render body-only, registered
 >   in `panel-registry`, and their `toggleXxxPanel` actions bridged to the dock via
 >   `dock-layout.setPanelOpen()` so every existing entry point (toolbar/menu/hotkey/API) now opens the
 >   *dockable* version (menu checkmarks read `isPanelOpen(id)`; legacy floating mounts removed).
@@ -24,8 +30,7 @@
 >   body only; move any header actions into an in-body toolbar; (2) add to `PANEL_REGISTRY`; (3) point
 >   `toggleXxxPanel` → `setPanelOpen('id', visible)`; (4) update the menu checkmark to `isPanelOpen`;
 >   (5) delete the standalone `<XxxPanel/>` mount + lazy import from `app.tsx`. **Remaining:** property,
->   layers, state, animation,
->   behaviors, stick-figure, ds-ops, vector-tools (property/layers are the most coupled — do last).
+>   layers, animation, ds-ops, vector-tools (property/layers are the most coupled — do last).
 >
 > This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
 > dockable/browsable*, not just *invoke-and-go*. **Date:** 2026-07-10. Complexity: **L–XL**.
