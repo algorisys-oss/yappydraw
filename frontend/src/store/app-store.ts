@@ -30,7 +30,7 @@ import { isSolidColor, shiftHexHue, adjustHexLightness, adjustHexSaturation } fr
 import { getStyleSnapshot } from "../utils/object-context-actions";
 import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
 import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from "../utils/geometry-scale";
-import { defaultWarpGrid, getWarpGrid, warpPresetGrid, type WarpPreset } from "../utils/envelope-warp";
+import { defaultWarpGrid, getWarpGrid, warpPresetGrid, silhouetteWarpGrid, type WarpPreset } from "../utils/envelope-warp";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
@@ -6559,6 +6559,52 @@ export const applyWarpPreset = (ids: string[], preset: WarpPreset, bend = 0.5, h
     bumpDirtyRevision();
     if (history) showToast(out.length ? `Warp: ${preset}` : 'Warp: unsupported shape', out.length ? 'success' : 'info');
     return out;
+};
+
+/**
+ * Envelope Distort ▸ Make with Top Object — warp artwork into the SILHOUETTE of the frontmost
+ * selected shape. The top shape becomes the envelope (consumed); the lower artwork is scaled to
+ * the top's bounding box and squeezed into its outline via a silhouette warp grid. Selection =
+ * artwork + a top shape (≥2). Returns the warped artwork id.
+ */
+export const envelopeWithTopObject = (ids?: string[]): string[] => {
+    const sel = ids ?? store.selection;
+    if (sel.length < 2) { showToast('Envelope: select artwork + a top shape', 'info'); return []; }
+    const ordered = store.elements.filter(e => sel.includes(e.id)); // z-order (bottom→top)
+    const top = ordered[ordered.length - 1];
+    const artwork = ordered[0];
+    if (top.id === artwork.id) { showToast('Envelope: need two objects', 'info'); return []; }
+    const ring = elementToMultiPolygon(top)[0]?.[0];
+    if (!ring || ring.length < 3) { showToast('Envelope: top shape has no outline', 'info'); return []; }
+    let bx = Infinity, by = Infinity, mx = -Infinity, my = -Infinity;
+    for (const [x, y] of ring) { bx = Math.min(bx, x); by = Math.min(by, y); mx = Math.max(mx, x); my = Math.max(my, y); }
+    const bw = Math.max(1, mx - bx), bh = Math.max(1, my - by);
+    const grid = silhouetteWarpGrid(ring, bx, by, bw, bh);
+
+    pushToHistory();
+    setStore('elements', list => list.map(el => {
+        if (el.id !== artwork.id) return el;
+        let base = el;
+        if (el.type !== 'path' && el.type !== 'image') {
+            const r = shapeToPath(el);
+            if (!r) return el;
+            base = { ...el, type: 'path', pathAnchors: r.anchors, pathClosed: r.closed, points: undefined, controlPoints: undefined } as DrawingElement;
+        }
+        const sx = bw / Math.max(1, base.width), sy = bh / Math.max(1, base.height);
+        return {
+            ...base,
+            x: bx, y: by, width: bw, height: bh,
+            pathAnchors: scalePathAnchors(base.pathAnchors as any, sx, sy) as any,
+            pathSubpaths: scalePathSubpaths(base.pathSubpaths as any, sx, sy) as any,
+            warp: { ...grid, smooth: true },
+        } as DrawingElement;
+    }));
+    // The top object is consumed as the envelope.
+    setStore('elements', list => list.filter(e => e.id !== top.id));
+    setStore('selection', [artwork.id]);
+    bumpDirtyRevision();
+    showToast('Envelope: made with top object', 'success');
+    return [artwork.id];
 };
 
 /** Toggle bicubic (Catmull-Rom) smoothing on a warped element's mesh. */

@@ -11,7 +11,7 @@ import {
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
     setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, applyPathfinder, applyPathfinderRegion, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths,
-    radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, makeClippingMask, makeOpacityMask, releaseClippingMask,
+    radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
     applyPatternFill, setPatternFill, clearPatternFill, createPatternFromSelection,
@@ -1555,6 +1555,12 @@ export const YappyAPI = {
     applyWarpPreset(preset: 'arc' | 'arch' | 'flag' | 'wave' | 'rise' | 'bulge', bend = 0.5, ids?: string[]): string[] {
         return applyWarpPreset(ids ?? [...store.selection], preset, bend);
     },
+
+    /**
+     * Envelope Distort ▸ Make with Top Object: warp the lower artwork into the SILHOUETTE of the
+     * frontmost selected shape (consumed as the envelope). Selection = artwork + top shape.
+     */
+    envelopeWithTopObject(ids?: string[]): string[] { return envelopeWithTopObject(ids ?? [...store.selection]); },
 
     /** Free Transform: toggle bicubic (Catmull-Rom) smoothing on a warped element's mesh. */
     toggleMeshSmooth(ids?: string[]): string[] {

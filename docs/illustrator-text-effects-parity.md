@@ -102,9 +102,10 @@ in the Appearance panel, and bakeable (reuse the `bakeWarp` "Expand" pattern).
 > `warpPresetGrid` in `utils/envelope-warp.ts`, stored on `el.warp` (with `preset`+`bend` so it's
 > live/re-editable), rendered by the existing warp path in BOTH styles, bakeable via `bakeWarp`.
 > Context-menu (Path ▸ Warp Preset) + API + help doc (`illustrator-tools-doc`). Verified in-app
-> (all 6 presets deform text in both styles; live re-bend). **Remaining Phase 2:** **Make with Top
-> Object** (use a selected shape's outline as the envelope) + a bend slider in the panel + more
-> presets (Fish/Shell/Squeeze/Inflate/Fisheye/Twist).
+> (all 6 presets deform text in both styles; live re-bend). **Make with Top Object SHIPPED**
+> (`envelopeWithTopObject`/`Yappy.envelopeWithTopObject` — silhouette warp grid via `silhouetteWarpGrid`;
+> top shape consumed, artwork scaled to its bbox + squeezed into its outline; context menu). **Remaining
+> Phase 2:** more presets (Fish/Shell/Squeeze/Inflate/Fisheye/Twist).
 
 ### Phase 2 — Warp presets + Make-with-Top-Object *(unlocks 3)*
 Extend `utils/envelope-warp.ts`:
