@@ -2881,3 +2881,26 @@ is `Number('') === 0`, which was written to the store immediately; a clamped pro
 so the field stays editable, committing only real numbers. Added `onBlur` to resync an
 empty/invalid field back to the current value (no blank box). Verified: clear→stays empty,
 type 64→stores 64, blur→shows 64.
+
+## Export cropped artwork / dropped elements / missing effects (2026-07-10)
+
+**Symptom:** Exporting (PNG/JPG/page) cropped the artwork, dropped shapes entirely, and
+(for the new live effects) omitted them.
+
+**Causes (`utils/export.ts`):**
+1. **Crop** — the export crop box was the raw `x/y/w/h` union, ignoring **rotation, stroke
+   width, shadow/glow/feather, 3D-extrude depth, and Transform-effect copies**, so all of those
+   spilled past the canvas edge and were clipped.
+2. **Dropped elements** — the paged (design/poster) export (`renderPagedDocToCanvas`,
+   `exportPageToPng`) included an element only if its **centre** fell inside the page rect, so a
+   shape overlapping the page but centred off it vanished from the output.
+3. **Missing effects** — export called `renderElement` directly, which draws only the flat base
+   shape; the 3D-extrude body and Transform-effect copies live in the canvas render *hook*, so
+   they never reached the exported image.
+
+**Fix:** added `elementAABB` (rotation + stroke + shadow/glow/feather + extrude aware) and
+`elementsBounds` (unions Transform-effect copies) — used for the crop box in all raster exports.
+Paged exports now use an **overlap** test (`overlapsRect`) instead of centre-inside. Added
+`renderElWithEffects` (replays the extrude body + transform copies) and routed every raster
+export render through it. Verified: rotated bar, transform fan, and extruded star all export
+uncropped with their effects.
