@@ -2904,3 +2904,22 @@ Paged exports now use an **overlap** test (`overlapsRect`) instead of centre-ins
 `renderElWithEffects` (replays the extrude body + transform copies) and routed every raster
 export render through it. Verified: rotated bar, transform fan, and extruded star all export
 uncropped with their effects.
+
+## Export added a 20px transparent border; quick-toolbar font size still snapped to 8 (2026-07-10)
+
+**Symptoms (user-reported):** (1) exported PNG/JPG/SVG had a transparent margin around the
+artwork; (2) the earlier font-size-snap fix (property panel) didn't help — font size still
+jumped to 8 when cleared/retyped.
+
+**Cause & fix:**
+1. **Transparent border** — the freeform image/vector exports padded the crop box by a fixed
+   **20px** (`export.ts`), which is transparent when the background is off. Reduced PNG / JPG /
+   copy-PNG / SVG padding to **2px** (the visual bounds already include stroke/effects); PDF/PPTX
+   keep a print margin. Verified: a 162px shape now exports 166px (2px each side, was 202px).
+2. **Font size still snapping to 8** — the earlier fix only covered the **property-panel** input.
+   The **quick-toolbar mini-slider** (`quick-toolbar.tsx`) had the same bug from a different cause:
+   its `onInput` called `clamp(n)` on **every keystroke**, so typing "1" (for "16") was clamped to
+   the min (8) and the controlled field snapped to "8", blocking further typing. Fixed to
+   live-preview only complete, **in-range** values; a partial/below-min entry stays in the field,
+   and the final value is clamped on blur/Enter. (Property-panel path re-verified: clear → type
+   "1" stays "1" → "16" → stores 16.)
