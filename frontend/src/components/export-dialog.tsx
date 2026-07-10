@@ -2,7 +2,7 @@ import { type Component, createSignal, Show, createEffect, onCleanup, untrack } 
 import { X } from "lucide-solid";
 import { store, pageNoun } from "../store/app-store";
 import { isPagedDocType } from "../types/slide-types";
-import { exportToPng, exportToSvg, exportToPdf, exportToPptx, exportPageToPng, exportToJpg } from "../utils/export";
+import { exportToPng, exportToSvg, exportToPdf, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages } from "../utils/export";
 import { setRequestRecording } from "./canvas";
 import "./export-dialog.css";
 
@@ -43,7 +43,9 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
         }
     });
 
-    const handleExport = () => {
+    const handleExport = async () => {
+        // Decode all images first so nothing exports blank (esp. exportPageToPng, which is sync).
+        await ensureExportImages();
         if (format() === 'png') {
             if (currentPageOnly() && isPaged() && !onlySelected()) {
                 exportPageToPng(store.activeSlideIndex, scale());

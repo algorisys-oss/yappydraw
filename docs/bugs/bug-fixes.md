@@ -2940,3 +2940,18 @@ selection → nothing happened.
 now show a toast ("Nothing selected — uncheck 'Only selected'…") instead of a silent return, so a
 no-op is never invisible. Verified: selection-only export with nothing selected toasts; whole-
 drawing export still downloads.
+
+## Images not appearing in export (only the background) (2026-07-10)
+
+**Symptom (user-reported):** "I have an image and on top I put another image — only the background
+exported." The top (recently placed) image was missing from the exported PNG.
+
+**Cause (`image-cache.ts` + `export.ts`):** exporters render **synchronously**, but images are
+decoded **asynchronously** — `getImage(dataURL)` returns `null` on a cache miss and kicks off a
+background load. So an image that hadn't been decoded yet (just placed, off-screen, or in a
+freshly-loaded doc) drew nothing, while an already-cached image (the background) rendered fine.
+
+**Fix:** added `preloadImages(urls)` (decode + cache all given dataURLs, awaitable) and
+`ensureExportImages()` (gathers element image + slide-background dataURLs). Every async raster
+export (PNG/JPG/PDF/PPTX/copy) now `await`s it first, and the export dialog awaits it before the
+sync `exportPageToPng` too. Verified: an image placed on top of another now appears in the export.
