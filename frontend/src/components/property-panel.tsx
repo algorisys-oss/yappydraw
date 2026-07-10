@@ -1589,7 +1589,25 @@ const PropertyPanel: Component = () => {
                                 value={isMixed(sliderVal()) ? '' : (sliderVal() ?? prop.defaultValue)}
                                 placeholder={isMixed(sliderVal()) ? '—' : undefined}
                                 onFocus={() => pushToHistory()}
-                                onInput={(e) => handleChange(prop.key, Number(e.currentTarget.value), activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false)}
+                                onInput={(e) => {
+                                    // Allow the field to be cleared/edited: empty or partial (e.g. "-", ".")
+                                    // input must NOT commit — otherwise Number('')=0 snaps the value (and a
+                                    // clamped field like font-size jumps to its min) mid-edit.
+                                    const raw = e.currentTarget.value;
+                                    if (raw === '' || raw === '-' || raw === '.' || raw === '-.') return;
+                                    const n = Number(raw);
+                                    if (!Number.isFinite(n)) return;
+                                    handleChange(prop.key, n, activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false);
+                                }}
+                                onBlur={(e) => {
+                                    // On blur, resync an empty/invalid field back to the current value so it
+                                    // never shows a stale/blank box.
+                                    const raw = e.currentTarget.value;
+                                    if (raw === '' || !Number.isFinite(Number(raw))) {
+                                        const v = sliderVal();
+                                        e.currentTarget.value = String(isMixed(v) ? '' : (v ?? prop.defaultValue));
+                                    }
+                                }}
                             />
                         </div>
                     </div>

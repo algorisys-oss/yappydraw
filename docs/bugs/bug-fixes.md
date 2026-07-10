@@ -2865,3 +2865,19 @@ of `createElement`. (2) Defensive: `shape-geometry.ts` `getShapeGeometry` now sh
 case with `ellipse`/`oval` so any such element that already slipped in (old doc / API) still
 renders and unions. Verified in-app: `createElement('ellipse')` now yields a circle that renders
 and its union with a rectangle produces a merged path.
+
+## Numeric property inputs snapped to min (e.g. font-size → 8) when cleared (2026-07-10)
+
+**Symptom:** Clearing a numeric field in the Properties panel (font size, opacity,
+sloppiness, effect sliders…) to type a new value made it jump to a number — font
+size to **8**, others to 0 or their own min — so you couldn't delete-and-retype.
+
+**Cause (`property-panel.tsx` `renderControl` slider `precise-number-input`):** the
+`onInput` committed `Number(e.currentTarget.value)` on every keystroke. An empty field
+is `Number('') === 0`, which was written to the store immediately; a clamped property
+(font size, min 8) then snapped to its minimum mid-edit.
+
+**Fix:** `onInput` now ignores empty / partial (`''`, `-`, `.`, `-.`) / non-finite input
+so the field stays editable, committing only real numbers. Added `onBlur` to resync an
+empty/invalid field back to the current value (no blank box). Verified: clear→stays empty,
+type 64→stores 64, blur→shows 64.
