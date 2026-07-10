@@ -6444,15 +6444,16 @@ export const bakeWarp = (ids: string[]): string[] => {
 
 const DEFAULT_TRANSFORM_EFFECT: TransformEffect = { copies: 6, rotate: 15, scaleX: 1, scaleY: 1, moveX: 0, moveY: 0 };
 
-/** Apply / update the live Transform effect on the given elements (merges over existing). */
-export const setTransformEffect = (ids: string[], fx?: Partial<TransformEffect>) => {
-    if (ids.length === 0) { showToast('Transform: select an object', 'info'); return; }
-    pushToHistory();
+/** Apply / update the live Transform effect on the given elements (merges over existing).
+ *  `history=false` skips the undo snapshot + toast (for live slider dragging). */
+export const setTransformEffect = (ids: string[], fx?: Partial<TransformEffect>, history = true) => {
+    if (ids.length === 0) { if (history) showToast('Transform: select an object', 'info'); return; }
+    if (history) pushToHistory();
     setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
         transformEffect: { ...DEFAULT_TRANSFORM_EFFECT, ...e.transformEffect, ...fx } as TransformEffect,
     }));
     bumpDirtyRevision();
-    showToast('Transform effect applied', 'success');
+    if (history) showToast('Transform effect applied', 'success');
 };
 
 /** Remove the live Transform effect, leaving just the base element. */
