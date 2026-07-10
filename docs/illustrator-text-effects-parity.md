@@ -127,6 +127,15 @@ Extend `utils/envelope-warp.ts`:
 - Make blend **live** (`el.blend = {aId,bId,steps,spineId}`) so editing an end updates the chain.
 - **Delivers:** Blend (1), Spine (8), Flip (2, the blended-shadow half).
 
+> **Status (2026-07-10):** Phase 4 **3D Extrude — SHIPPED (core, live).** `el.extrude` draws a shaded
+> back face + side walls behind the shape at render time (`utils/extrude.ts` via `elementToMultiPolygon`
+> world outlines + nonzero-winding walls), re-editable, both render styles. `setExtrude`/`clearExtrude`
+> in app-store + api.ts; property-panel *3D EXTRUDE* editor (Depth/Angle/Shade sliders); context-menu
+> *3D Extrude* presets; migration passthrough; help doc (`effects-doc`). Verified in-app (star/circle
+> get real depth in both styles). **Known limit:** text extrudes its bbox — Convert to Outlines first for
+> 3D letters. **Remaining Phase 4:** bevel profile, true 3D Rotate (X/Y/Z) + Revolve, front-face
+> lighting, Expand-to-elements, per-face SVG export.
+
 ### Phase 4 — 3D Extrude & Bevel / Revolve / Rotate *(unlocks 5)* — **XL, schedule separately**
 - Live `extrude3D` effect: extrude a 2D path outline to a depth, front/back faces + side walls, bevel profile, single directional light + ambient; **3D Rotate** (X/Y/Z) via a small matrix; **Revolve** for the lathe cases.
 - Start from `projectToPlane` + perspective grid for the *Rotate/Vanishing-Point* subset (Steps #9, Warp-to-3D #17) which need rotation but not full extrusion — ship that slice first as **Phase 4a**, full extrude/bevel as **4b**.

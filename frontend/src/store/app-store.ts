@@ -19,7 +19,7 @@ import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
-import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect } from "../types";
+import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D } from "../types";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
 import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-follow";
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
@@ -6559,6 +6559,30 @@ export const clearTransformEffect = (ids: string[]) => {
     if (ids.length === 0) return;
     pushToHistory();
     setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ transformEffect: undefined }));
+    bumpDirtyRevision();
+};
+
+// ── Live 3D Extrude effect (Illustrator's Effect ▸ 3D ▸ Extrude & Bevel) ──
+
+const DEFAULT_EXTRUDE: Extrude3D = { depth: 28, angle: 135, shade: 0.35 };
+
+/** Apply / update the live 3D Extrude effect (shaded depth behind the shape). `history=false`
+ *  skips the undo snapshot + toast (for live slider dragging). */
+export const setExtrude = (ids: string[], ex?: Partial<Extrude3D>, history = true) => {
+    if (ids.length === 0) { if (history) showToast('3D: select an object', 'info'); return; }
+    if (history) pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
+        extrude: { ...DEFAULT_EXTRUDE, ...e.extrude, ...ex } as Extrude3D,
+    }));
+    bumpDirtyRevision();
+    if (history) showToast('3D extrude applied', 'success');
+};
+
+/** Remove the 3D Extrude effect, leaving the flat shape. */
+export const clearExtrude = (ids: string[]) => {
+    if (ids.length === 0) return;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ extrude: undefined }));
     bumpDirtyRevision();
 };
 

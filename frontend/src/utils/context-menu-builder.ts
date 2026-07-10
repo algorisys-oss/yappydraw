@@ -22,7 +22,7 @@ import {
     selectSimilar,
     applyDistort,
     addAppearanceFill, addAppearanceStroke, clearAppearance, applyMeshGradient, clearMeshGradient, traceImage,
-    mirrorCopy, transformAgain, mirrorAcrossSymmetry, setTransformEffect, expandTransformEffect, clearTransformEffect,
+    mirrorCopy, transformAgain, mirrorAcrossSymmetry, setTransformEffect, expandTransformEffect, clearTransformEffect, setExtrude, clearExtrude,
     bringToFront, sendToBack, moveElementZIndex,
     toggleGrid, toggleSnapToGrid, toggleZenMode,
     setViewState, setShowCanvasProperties, deleteElements,
@@ -403,6 +403,14 @@ export function getContextMenuItems(
                         { separator: true },
                         { label: 'Expand to Elements', icon: '⤓', onClick: () => expandTransformEffect([...store.selection]) },
                         { label: 'Remove Effect', icon: '✕', onClick: () => clearTransformEffect([...store.selection]) },
+                    ]
+                },
+                {
+                    label: '3D Extrude', icon: '⬗', submenu: [
+                        { label: 'Extrude (depth 28)', icon: '⬗', onClick: () => setExtrude([...store.selection], { depth: 28, angle: 135 }) },
+                        { label: 'Deep (depth 60)', icon: '◆', onClick: () => setExtrude([...store.selection], { depth: 60, angle: 135 }) },
+                        { separator: true },
+                        { label: 'Remove 3D', icon: '✕', onClick: () => clearExtrude([...store.selection]) },
                     ]
                 },
             ]
