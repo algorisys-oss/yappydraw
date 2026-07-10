@@ -76,6 +76,15 @@ Ranked by **leverage** (tutorials unlocked) × **tractability** (reuse of existi
 
 ## 4. Phased plan
 
+> **Status (2026-07-10):** Phase 1 **Transform effect — SHIPPED (core).** Live, non-destructive
+> `el.transformEffect` renders N accumulating copies (move/rotate/uniform-scale/reflect) in BOTH
+> render styles via element-clone + re-`renderElement` (`utils/transform-effect.ts`, hook at
+> `canvas-renderer.ts`). `setTransformEffect`/`clearTransformEffect`/`expandTransformEffect` in
+> app-store + `api.ts`; context-menu presets (Radial Fan / Rosette / Spiral / Echo) under
+> Repeat & Mirror; migration passthrough; help doc (`effects-doc`). Verified in-app (fan, spiral,
+> both styles, Expand→15 elements). **Remaining Phase 1:** generalize to an `el.effects[]` stack,
+> add the **Blur** effect, a property-panel slider editor, non-uniform-scale + shear-decompose Expand.
+
 ### Phase 1 — Live Effect foundation + Transform effect + Blur *(unlocks 7 tutorials)*
 The keystone: a **non-destructive live-effect stack** (`el.effects: LiveEffect[]`), evaluated at
 render time (mirrors how `el.warp` and `el.appearance` already layer over the base shape), re-editable

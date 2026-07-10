@@ -11,7 +11,7 @@ import {
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
     setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, applyPathfinder, applyPathfinderRegion, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths,
-    radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, toggleMeshSmooth, bakeWarp, makeClippingMask, makeOpacityMask, releaseClippingMask,
+    radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
     applyPatternFill, setPatternFill, clearPatternFill, createPatternFromSelection,
@@ -1559,6 +1559,21 @@ export const YappyAPI = {
     bakeWarp(ids?: string[]): string[] {
         return bakeWarp(ids ?? store.selection);
     },
+
+    /**
+     * Live Transform effect (Illustrator's Effect ▸ Distort & Transform ▸ Transform): draw
+     * `copies` accumulating, non-destructive copies of the element, each with the per-step
+     * move/rotate/scale/reflect applied one more time — spirals, echoes, radial fans. Merges
+     * over any existing effect. Renders in both sketch & architectural styles.
+     * @param fx `{ copies, moveX, moveY, scaleX, scaleY, rotate, reflectX, reflectY, originX, originY }`
+     */
+    setTransformEffect(fx?: Partial<import("./types").TransformEffect>, ids?: string[]) {
+        setTransformEffect(ids ?? [...store.selection], fx);
+    },
+    /** Remove the live Transform effect, leaving just the base element. */
+    clearTransformEffect(ids?: string[]) { clearTransformEffect(ids ?? [...store.selection]); },
+    /** Expand the live Transform effect into real elements (copies 1..N become new elements). */
+    expandTransformEffect(ids?: string[]): string[] { return expandTransformEffect(ids ?? [...store.selection]); },
 
     /** Appearance stack: add an extra fill/stroke over the base shape (both render styles). */
     addAppearanceFill(fill?: any, ids?: string[]) { addAppearanceFill(ids ?? store.selection, fill); },

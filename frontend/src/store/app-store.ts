@@ -19,7 +19,8 @@ import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
-import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch } from "../types";
+import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect } from "../types";
+import { transformCopy, effectiveCopies } from "../utils/transform-effect";
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
 import { captureElementsToDataURL } from "../utils/pattern-capture";
@@ -6437,6 +6438,58 @@ export const bakeWarp = (ids: string[]): string[] => {
     bumpDirtyRevision();
     showToast(out.length ? 'Warp baked' : 'Bake: unsupported shape', out.length ? 'success' : 'info');
     return out;
+};
+
+// ── Live Transform effect (Illustrator's Effect ▸ Distort & Transform ▸ Transform) ──
+
+const DEFAULT_TRANSFORM_EFFECT: TransformEffect = { copies: 6, rotate: 15, scaleX: 1, scaleY: 1, moveX: 0, moveY: 0 };
+
+/** Apply / update the live Transform effect on the given elements (merges over existing). */
+export const setTransformEffect = (ids: string[], fx?: Partial<TransformEffect>) => {
+    if (ids.length === 0) { showToast('Transform: select an object', 'info'); return; }
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
+        transformEffect: { ...DEFAULT_TRANSFORM_EFFECT, ...e.transformEffect, ...fx } as TransformEffect,
+    }));
+    bumpDirtyRevision();
+    showToast('Transform effect applied', 'success');
+};
+
+/** Remove the live Transform effect, leaving just the base element. */
+export const clearTransformEffect = (ids: string[]) => {
+    if (ids.length === 0) return;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ transformEffect: undefined }));
+    bumpDirtyRevision();
+};
+
+/**
+ * Expand (bake) the live Transform effect into real elements — Illustrator's "Expand
+ * Appearance". The source keeps its geometry (effect stripped); copies 1..N become new
+ * elements via the SAME per-copy math the live renderer uses. Returns the new copy ids.
+ */
+export const expandTransformEffect = (ids: string[]): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && effectiveCopies(e.transformEffect) > 0);
+    if (targets.length === 0) { showToast('Expand: no transform effect', 'info'); return []; }
+    pushToHistory();
+    const newIds: string[] = [];
+    for (const el of targets) {
+        const fx = el.transformEffect!;
+        const n = effectiveCopies(fx);
+        // Append copies 1..N as fresh elements (cloneSelection gives group-aware new ids/seeds).
+        for (let k = 1; k <= n; k++) {
+            const made = cloneSelection([el.id], (clone, src) => {
+                const t = transformCopy(src, fx, k, ''); // reuse the render math; ignore its id
+                return { ...clone, x: t.x, y: t.y, angle: t.angle, renderScale: t.renderScale, flipX: t.flipX, flipY: t.flipY };
+            });
+            newIds.push(...made);
+        }
+    }
+    // Strip the live effect from the sources (they now render as their plain base).
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ transformEffect: undefined }));
+    bumpDirtyRevision();
+    showToast(`Expanded — ${newIds.length} copies`, 'success');
+    return newIds;
 };
 
 const applyWarpGrid = (ids: string[], rows: number, cols: number, mode: 'toggle' | 'set'): string[] => {
