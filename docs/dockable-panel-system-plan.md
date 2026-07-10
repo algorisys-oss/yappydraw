@@ -38,9 +38,16 @@
 >   **Migration recipe (repeat per panel):** (1) strip the outer container/header/drag → export the
 >   body only; move any header actions into an in-body toolbar; (2) add to `PANEL_REGISTRY`; (3) point
 >   `toggleXxxPanel` → `setPanelOpen('id', visible)`; (4) update the menu checkmark to `isPanelOpen`;
->   (5) delete the standalone `<XxxPanel/>` mount + lazy import from `app.tsx`. **Remaining:** property,
->   layers (the most coupled — do last). (`animation` is embedded in property; `ds-ops` is a
->   presentation-mode overlay; `scene-timeline` is a bottom bar — none are standalone dock candidates.)
+>   (5) delete the standalone `<XxxPanel/>` mount + lazy import from `app.tsx`. **Done (v0.8.63):**
+>   **Layers** — dropped its bespoke minimize subsystem (`isLayerPanelMinimized` + minimize/expand
+>   buttons + `.minimized` class + body `<Show>` guards; the dock's collapse replaces it), moved
+>   Groups/New-Group/Add-Layer into an in-body `.layer-toolbar`, and rewired the external `\` hotkey
+>   (toggles Property+Layers together) from `store.showLayerPanel` → `isPanelOpen('layers')`. Left the
+>   `setStore("showLayerPanel", false)` writes in player-app/embed-viewer as inert (NOT `setPanelOpen`,
+>   which would flip the persisted dock layout the editor shares). **Remaining:** property (the last and
+>   most-coupled — it hosts the embedded animation sub-panel and is referenced app-wide). (`animation`
+>   is embedded in property; `ds-ops` is a presentation-mode overlay; `scene-timeline` is a bottom bar —
+>   none are standalone dock candidates.)
 >
 > This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
 > dockable/browsable*, not just *invoke-and-go*. **Date:** 2026-07-10. Complexity: **L–XL**.
