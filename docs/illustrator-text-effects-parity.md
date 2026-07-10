@@ -127,19 +127,21 @@ the hotkeys list (`components/help-dialog.tsx`), and `api.ts`. New/changed docs 
 - Confirm the **Vector Paths** doc mentions Pathfinder is menu-only (no panel button) if that stays true.
 - After the API-robustness fix (createElement type aliasing), note valid shape-type names in the `api.ts` doc/reference so scripters don't reach for `'ellipse'`.
 
-## 5b. Logo-design video (separate track)
+## 5b. Logo-design video (reviewed 2026-07-10 — no new gaps)
 
-`3 Advanced logo design techniques ｜ Adobe Illustrator [bPrFoxDX-XM].mp4` (added 2026-07-10)
-is **logo construction**, not a text effect. ⚠️ **The title doesn't name the 3 techniques**, so
-this needs the video description (or a watch) to scope precisely — I won't guess the specifics.
+`3 Advanced logo design techniques ｜ Adobe Illustrator [bPrFoxDX-XM].mp4` — **reviewed by
+frame extraction** (ffmpeg contact sheets across the 14.5-min video). The 3 techniques:
 
-Most "advanced logo" Illustrator techniques, however, reuse primitives **Yappy already has**:
-Pathfinder (unite/minus-front/intersect), **rotate-a-copy around a reference point** (`transformAgain`
-/ `radialRepeat`), **offset path**, **blend**, grid/golden-ratio construction (guides + snapping),
-gradient mesh, and corner rounding. The two most likely *new* asks that would surface:
-**rotate-around-an-arbitrary-point + Transform-Again** (covered by Phase 1's live Transform effect)
-and **precise numeric rotate-copy** dialog. **Action:** get the 3 technique names, then map each to
-Have / Phase-N — likely a small addendum, not a new phase.
+| # | Technique (as shown) | Yappy status |
+|---|----------------------|--------------|
+| 1 | **Rotational symmetry** — rotate-a-copy around a centre + **Transform Again (⌘D)**; builds the pinwheel mark, radial starburst, and hex-packed dot patterns | ✅ Have (`radialRepeat`, `transformAgain`, `mirrorCopy`) — destructive, which is fine for logo work; **Phase 1** makes it live |
+| 2 | **Pathfinder + bounding-shape construction** — intersect / minus-front / divide against a hexagon boundary, built in **Outline view (⌘Y)** with radial guides | ✅ Have (full Pathfinder + region ops, outline view, guides + snapping) |
+| 3 | **Stroke/line Blend along a spine** — concentric-line blend flowing into a "1" letterform via a Replace-Spine curve; stripe fill | ⚠️ **Phase 3** (blend-along-spine + replace-spine) — today's blend is bbox-lerp only |
+
+**Conclusion: the logo video introduces NO new primitives** — it's covered by *existing*
+capabilities (1, 2) plus **Phase 3** (3). One tiny enhancement worth noting: **rotate-copy
+around an arbitrary reference point** (make `radialRepeat` / the Phase-1 Transform effect honour
+a custom pivot via `setTransformPivot`, not just the selection centre). Add to Phase 1 scope.
 
 ## 6. Notes / decisions to settle before coding
 - **Live-effect vs bake:** Illustrator effects are live & re-editable. Yappy's `warp`/`appearance`
