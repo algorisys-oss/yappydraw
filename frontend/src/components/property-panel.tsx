@@ -699,6 +699,50 @@ const PatternEditor: Component<{ el: () => any }> = (props) => {
     );
 };
 
+/** Glow & Feather editor — live sliders for the soft-edge feather radius and the outer-glow
+ *  colour + radius. `updateElement` writes the element fields directly; history is snapshotted
+ *  once on interaction start (like the shared number controls). */
+const GlowFeatherEditor: Component<{ el: () => any }> = (props) => {
+    const el = () => props.el();
+    const id = () => el()?.id as string | undefined;
+    const set = (patch: any) => { const i = id(); if (i) updateElement(i, patch, false); };
+    const snap = () => pushToHistory();
+    const feather = () => Math.round(el()?.featherRadius ?? 0);
+    const glowOn = () => !!el()?.glowEnabled;
+    const glowBlur = () => Math.round(el()?.glowBlur ?? 12);
+    const glowColor = () => el()?.glowColor ?? '#ffd400';
+    return (
+        <Show when={id()}>
+            <div class="property-group">
+                <div class="group-title"><span>GLOW &amp; FEATHER</span></div>
+                {/* Feather (soft edge) */}
+                <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
+                    <span style={{ 'font-size': '11px', 'min-width': '54px' }}>Feather</span>
+                    <input type="range" style={{ flex: '1' }} min={0} max={60} step={1} value={feather()}
+                        onMouseDown={snap} onInput={e => set({ featherRadius: parseInt(e.currentTarget.value) })} />
+                    <span style={{ 'font-size': '11px', 'min-width': '30px', 'text-align': 'right' }}>{feather()}</span>
+                </div>
+                {/* Outer glow */}
+                <label class="control-row" style={{ gap: '6px', 'align-items': 'center', 'font-size': '11px', cursor: 'pointer', 'margin-bottom': glowOn() ? '6px' : '0' }}>
+                    <input type="checkbox" checked={glowOn()} onChange={e => { snap(); set({ glowEnabled: e.currentTarget.checked, glowColor: glowColor(), glowBlur: glowBlur() }); }} />
+                    <span>Outer Glow</span>
+                </label>
+                <Show when={glowOn()}>
+                    <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
+                        <span style={{ 'font-size': '11px', 'min-width': '54px' }}>Colour</span>
+                        <input type="color" style={{ width: '28px', height: '20px', padding: '0', border: '1px solid var(--border-color)', 'border-radius': '3px', cursor: 'pointer' }}
+                            value={glowColor()} onInput={e => { snap(); set({ glowColor: e.currentTarget.value }); }} />
+                        <span style={{ 'font-size': '11px', 'min-width': '40px' }}>Radius</span>
+                        <input type="range" style={{ flex: '1' }} min={0} max={40} step={1} value={glowBlur()}
+                            onMouseDown={snap} onInput={e => set({ glowBlur: parseInt(e.currentTarget.value) })} />
+                        <span style={{ 'font-size': '11px', 'min-width': '24px', 'text-align': 'right' }}>{glowBlur()}</span>
+                    </div>
+                </Show>
+            </div>
+        </Show>
+    );
+};
+
 /** Warp-preset editor — preset picker + live bend slider + Bake/Remove. Self-gating: only
  *  shows when the element carries a preset warp (`el.warp.preset`), so free-drag envelope /
  *  mesh warps are unaffected. Operates on the active element's `warp`. */
@@ -2254,6 +2298,11 @@ const PropertyPanel: Component = () => {
                                 {/* Live 3D Extrude editor (Add button when absent; controls when present) */}
                                 <Show when={isElement() && targetData()}>
                                     <ExtrudeEditor el={() => targetData()} />
+                                </Show>
+
+                                {/* Glow & Feather live sliders */}
+                                <Show when={isElement() && targetData()}>
+                                    <GlowFeatherEditor el={() => targetData()} />
                                 </Show>
 
                                 {/* Layers for elements */}
