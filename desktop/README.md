@@ -5,7 +5,19 @@ built with **Tauri v2** + a tiny Rust core. The whole app lives in `frontend/`; 
 loads the built client in the system webview. It runs **fully client-side and offline**
 (no backend), mirroring the OSS/PWA build.
 
-> Full roadmap (native file open/save, menus, auto-update, stylus): `../docs/tauri-desktop-plan.md`.
+> Full roadmap (auto-update, file associations, stylus): `../docs/tauri-desktop-plan.md`.
+
+## Native features (Phase 2)
+
+- **Menu bar** — File (New / Open… / Save / Save As… / Export PNG / Export SVG / Quit),
+  Edit (Undo / Redo), View (Reset View / Toggle Properties Panel). File actions carry
+  accelerators (⌘/Ctrl+N/O/S/⇧S/E).
+- **Native Open/Save** — reads/writes `.yappy` (GZIP-compressed JSON) and `.json` documents
+  through a native file picker. Interchangeable with the web app's files.
+- Implemented as: Rust commands `open_file`/`save_file` (native dialog + disk I/O) in
+  `src-tauri/src/lib.rs`; the frontend `src/desktop/desktop-bridge.ts` does the
+  (de)serialization (`utils/document-io.ts`) and maps menu events to store actions. All behind
+  `isTauri()`, so the web build is unaffected (`withGlobalTauri: true` exposes `window.__TAURI__`).
 
 ## Prerequisites
 
