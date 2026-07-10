@@ -112,6 +112,14 @@ Extend `utils/envelope-warp.ts`:
 - **Make with Top Object** — use the frontmost selected shape's outline as the envelope target; map the lower artwork into it (inverse bilinear / boundary-warp).
 - **Delivers:** Warp-Warp (16), Warp-TopObject (14), and completes Wave (18).
 
+> **Status (2026-07-10):** Phase 3 **blend-along-a-spine — SHIPPED.** `blendAlongPath(ids, steps,
+> orient)` distributes `steps` interpolated copies of two shapes along a selected path/line by arc
+> length (reusing `elementPathSample`/`sampleAt`), auto-oriented to the tangent, interpolating
+> size/colour/opacity/stroke. Context menu (*Blend Along Spine*, shown for 2 shapes + 1 spine) +
+> API + help doc (`workspace-doc`). Verified in-app (circle→star trail along a curve). **Remaining
+> Phase 3:** live blend (`el.blend`) + Replace/Reverse Spine; **smooth shape-morph** (anchor
+> correspondence so two *different* outlines morph, not just size/colour).
+
 ### Phase 3 — Blend upgrades *(unlocks 3)*
 - **Blend along a spine** — after `blendShapes`, distribute the intermediates along a selected path (reuse `path-follow.ts` arc-length sampler); auto-orient to the tangent.
 - **Replace / Reverse Spine** — swap the blend's spine for another path / reverse direction (Illustrator's Object ▸ Blend ▸ Replace Spine).

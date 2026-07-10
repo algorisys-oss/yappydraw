@@ -21,6 +21,7 @@ import { rasterizeWarpedImage } from "../utils/image-warp";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
 import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect } from "../types";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
+import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-follow";
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
 import { captureElementsToDataURL } from "../utils/pattern-capture";
@@ -4461,6 +4462,75 @@ export const blendShapes = (ids?: string[], steps = 4) => {
     setStore('selection', [a.id, ...additions.map(x => x.id), b.id]);
     bumpDirtyRevision();
     showToast(`Blended — ${n} steps`, 'success');
+};
+
+/** Element types usable as a blend spine (an open path/line to distribute the blend along). */
+const SPINE_TYPES = ['line', 'arrow', 'bezier', 'polyline', 'elbow', 'path', 'fineliner', 'ink'];
+
+/**
+ * Blend along a spine (Illustrator's Object ▸ Blend, then Replace Spine): distribute `steps`
+ * interpolated copies of two shapes ALONG a selected path, each interpolating size/colour
+ * between the two endpoints and (by default) oriented to the path tangent. Reuses the
+ * arc-length path sampler (`elementPathSample`/`sampleAt`). Selection = two shapes + one
+ * path/line spine (auto-detected). Destructive (creates real copies).
+ */
+export const blendAlongPath = (ids?: string[], steps = 8, orient = true): string[] => {
+    const sel = ids ?? store.selection;
+    const els = store.elements.filter(e => sel.includes(e.id));
+    const spine = els.find(e => SPINE_TYPES.includes(e.type));
+    if (!spine) { showToast('Blend along spine: include a path/line as the spine', 'info'); return []; }
+    const shapes = els.filter(e => e.id !== spine.id);
+    if (shapes.length < 2) { showToast('Blend along spine: select two shapes + a path', 'info'); return []; }
+    const a = shapes[0], b = shapes[shapes.length - 1];
+    const sample = elementPathSample(spine);
+    if (!sample) { showToast('Blend along spine: path too short', 'info'); return []; }
+
+    const n = Math.max(1, Math.min(60, Math.round(steps)));
+    const lerp = (x: number, y: number, t: number) => x + (y - x) * t;
+    const lerpColor = (c1?: string, c2?: string, t = 0): string | undefined => {
+        if (!c1 || c1 === 'transparent') return c2;
+        if (!c2 || c2 === 'transparent') return c1;
+        const A = parseHex(c1), B = parseHex(c2);
+        return rgbToHex(lerp(A.r, B.r, t), lerp(A.g, B.g, t), lerp(A.b, B.b, t));
+    };
+    const tangentDeg = (pp: { tx: number; ty: number }) => Math.atan2(pp.ty, pp.tx) * 180 / Math.PI;
+
+    pushToHistory();
+    const batch = new Set<string>();
+    const additions: DrawingElement[] = [];
+    // Endpoints: move A → path start, B → path end (keep their own size).
+    const pa = sampleAt(sample, 0), pb = sampleAt(sample, 1);
+    const aEnd = { x: pa.x - a.width / 2, y: pa.y - a.height / 2, angle: orient ? tangentDeg(pa) : (a.angle || 0) };
+    const bEnd = { x: pb.x - b.width / 2, y: pb.y - b.height / 2, angle: orient ? tangentDeg(pb) : (b.angle || 0) };
+    // Intermediates k=1..n interpolate A→B, positioned along the spine.
+    for (let k = 1; k <= n; k++) {
+        const t = k / (n + 1);
+        const pp = sampleAt(sample, t);
+        const w = lerp(a.width, b.width, t), h = lerp(a.height, b.height, t);
+        const id = generateId(a.type as any, batch); batch.add(id);
+        additions.push({
+            ...a, id,
+            x: pp.x - w / 2, y: pp.y - h / 2, width: w, height: h,
+            angle: orient ? tangentDeg(pp) : lerp(a.angle || 0, b.angle || 0, t),
+            opacity: lerp(a.opacity ?? 100, b.opacity ?? 100, t),
+            strokeWidth: lerp(a.strokeWidth ?? 1, b.strokeWidth ?? 1, t),
+            backgroundColor: lerpColor(a.backgroundColor, b.backgroundColor, t) ?? a.backgroundColor,
+            strokeColor: lerpColor(a.strokeColor, b.strokeColor, t) ?? a.strokeColor,
+            groupIds: undefined, fillSwatchId: undefined, strokeSwatchId: undefined,
+        } as DrawingElement);
+    }
+    setStore('elements', (list: DrawingElement[]) => {
+        const copy = list.map(e =>
+            e.id === a.id ? { ...e, ...aEnd } as DrawingElement :
+            e.id === b.id ? { ...e, ...bEnd } as DrawingElement : e);
+        const idx = copy.findIndex(e => e.id === a.id);
+        copy.splice(idx + 1, 0, ...additions);
+        return copy;
+    });
+    setStore('selection', [a.id, ...additions.map(x => x.id), b.id]);
+    bumpDirtyRevision();
+    showToast(`Blended along spine — ${n} steps`, 'success');
+    return additions.map(x => x.id);
 };
 
 // ── Recolor artwork ──────────────────────────────────────────────────────────
