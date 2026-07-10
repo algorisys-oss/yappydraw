@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Drag-to-dock: edge detection must widen over a populated zone (v0.8.57)
+
+The drag-to-dock drop target was first computed from screen-edge proximity alone
+(`clientX ≤ EDGE_THRESHOLD`). That works to dock a *floating* panel to a bare edge,
+but it silently broke **reorder within a zone**: a right-docked panel's title bar
+sits at the zone's *inner* edge — hundreds of px from the screen edge — so
+reordering it read as "no zone" and the panel floated away. Fix: when a zone is
+already populated, extend its catch region to the full zone width
+(`max(EDGE_THRESHOLD, zoneWidth)`), so dragging *anywhere over the zone* targets it.
+Lesson: a drop-zone hit region isn't the screen edge — it's the zone's actual
+occupied rectangle; derive it from the live layout, not a fixed threshold.
+
+## Ghost elements: a click without a drag must not commit (v0.8.57)
+
+A single click/tap with the line/arrow/pen tools created a 0×0 element that renders
+nothing yet persists — an invisible "ghost" that inflates the element count and
+survives reload. The degenerate-discard existed but *exempted* exactly these tools
+(to protect short/multi-point strokes). Lesson: "exempt from the size check" isn't
+the same as "always keep" — the exempt tools still need their own zero-extent guard
+(bbox < 3px in both axes, minus bound connectors). Test the stray-click path
+explicitly; it's easy to miss because the ghost is, by definition, invisible.
+
 ## Responsive gotcha: a bottom-docked toolbar silently eats taps (v0.8.56)
 
 The phone tool toolbar force-docks to the bottom band at `z-index:10002`. Three

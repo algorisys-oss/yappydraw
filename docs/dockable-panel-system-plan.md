@@ -1,15 +1,21 @@
 # Dockable Panel System — Scoping Plan
 
-> **Status:** **Phase A SHIPPED** (foundation) — the rest deferred. Phase A delivers the
-> `store/dock-layout.ts` store (docked left/right / floating / hidden, persisted), a shared
-> `components/dock/` chrome + container (Dock-left/right / Float / Collapse / Close / resize), a
-> panel registry, and a pilot **Effects** dock panel (open via ⌘K → "Panel: Effects"). Remaining:
-> Phase B drag-to-dock + canvas insets, Phase C persistence polish + Reset UI, Phase D migrate the
-> ~18 existing panels, Phase E responsive. This is the one change that closes
-> Yappy's remaining UX gap vs Illustrator: advanced panels are *invoke-and-go* today, not
-> *persistently dockable/browsable*. See the UX assessment in this session's notes and the
-> checklist in `todo.md` ("Dockable Toolbar / Panel System — DEFERRED"). **Date:** 2026-07-10.
-> Complexity: **L–XL**.
+> **Status:** **Phases A, B, C, E SHIPPED; D (migrate the 18 existing panels) remains.**
+> - **A** (v0.8.55): `store/dock-layout.ts` store (docked left/right / floating / hidden, persisted),
+>   shared `components/dock/` chrome + container, panel registry, pilot **Effects** panel.
+> - **B** (v0.8.57): **drag-to-dock** — grab a panel's title bar, a docked panel tears out into a
+>   floating one and follows the cursor, live left/right **drop indicators** light up near the edges,
+>   release over an edge docks it. Opaque zones keep the canvas hit-area protected (no draw-under).
+> - **C** (v0.8.57): two more dock-native panels (**Align & Distribute**, **Arrange**) so the dock is
+>   genuinely multi-panel; **reorder within a zone** (drop between siblings by pointer Y);
+>   resize/collapse/persistence already worked; **Reset Dock Layout** + per-panel open via ⌘K.
+> - **E** (v0.8.57): phones fall back to a bottom sheet lifted clear of the bottom toolbar.
+> - **D (remaining):** migrate the ~18 *existing* panels (property/layers/swatches/…) onto the shared
+>   chrome/registry. This is the bulk — do it incrementally (2–3 at a time), regression-checking each;
+>   the existing panels each still carry their own visibility flag + ad-hoc drag. Not yet started.
+>
+> This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
+> dockable/browsable*, not just *invoke-and-go*. **Date:** 2026-07-10. Complexity: **L–XL**.
 
 ## 1. Goal
 

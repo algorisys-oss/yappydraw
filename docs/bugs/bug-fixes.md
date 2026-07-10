@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-07-10 (pm) — Invisible "ghost" line/arrow/pen elements from a stray click
+
+### 144. Single click/tap with line, arrow, or pen tools left an invisible element
+
+**Files:** `frontend/src/utils/tool-handlers/draw-handler.ts`.
+
+**Symptom:** a stray single click (line/arrow) or tap (fine-liner/ink-brush/marker)
+created a 0×0 element that renders nothing, yet stayed in the document — the
+status bar showed e.g. "3 elements" with only one visible, and the ghosts
+survived reload (reported as "fine-1 / arrw-1 is hidden after refresh").
+
+**Cause:** `drawOnUp`'s degenerate-discard (`CLICK_EXEMPT`) intentionally exempts
+`line`, `arrow`, and the pen tools so that legitimately short or multi-point
+strokes aren't deleted — but that also let a zero-drag click through as an
+invisible element.
+
+**Fix:** after the existing discard, a targeted `GHOST_PRONE` check deletes a
+just-drawn line/arrow/pen element whose bounding box is < 3px in **both**
+dimensions — unless it's a bound connector (a deliberately short arrow snapped
+between adjacent shapes) or has real extent. Verified: stray tap+click → 0
+elements; two proper strokes → 2 elements kept.
+
 ## 2026-07-10 — Mobile/tablet responsive pass
 
 ### 141. Phone: Settings / Properties / Help buttons were untappable
