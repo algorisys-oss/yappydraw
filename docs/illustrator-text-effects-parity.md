@@ -49,7 +49,8 @@ Legend: ✅ Have · ⚠️ Partial · ❌ Missing
 | Clipping & opacity masks | ✅ | `makeClippingMask`/`makeOpacityMask` | Striped, Retro |
 | Envelope distort — **free / mesh** (drag) | ✅ | `toggleEnvelopeWarp`, `applyMeshWarp` (R×C) | Warp-Mesh, Wave (partial) |
 | Shear / skew | ✅ | `shearX/shearY` decomposed + gesture | Transform-Shear |
-| Blur / drop-shadow appearance | ⚠️ | shadow fields exist; no stackable Gaussian-blur *effect* | Glow |
+| Blur (full-element Gaussian) + outer glow | ✅ | `setFeather(r)` = `filter: blur()` on the whole element; `setGlow({color,blur})` = halo. **Correction:** Blur was NOT missing. | Glow (largely covered) |
+| Per-appearance-fill blur (each stacked fill its own blur) | ⚠️ | blur is a whole-element property, not per-`PaintFill` | Glow (multi-layer refinement only) |
 | **Blend — along a spine / replace-spine / reverse** | ⚠️ | `blendShapes` = destructive **bbox-lerp only** | Blend, Spine, Flip |
 | **Blend — smooth (shape-morph outlines)** | ❌ | no anchor-correspondence morph | Blend |
 | **Live Transform effect (Copies, re-editable)** | ❌ | only destructive `radialRepeat`/`gridRepeat`/`mirrorCopy`/`transformAgain` | Steps, Vintage, Transform×2, Wave, Pattern |
@@ -95,6 +96,15 @@ in the Appearance panel, and bakeable (reuse the `bakeWarp` "Expand" pattern).
 - **Blur effect** node (Gaussian) — reuse the opacity-mask offscreen+filter path.
 - Wire both into the Appearance panel (add/remove/reorder/toggle), `api.ts` (`addTransformEffect`, `addBlurEffect`, `expandEffects`), and SVG export (`<feGaussianBlur>` / expanded copies).
 - **Delivers:** Steps, Vintage (13), Transform (10 & 11), Wave, Glow, Pattern (partial).
+
+> **Status (2026-07-10):** Phase 2 **Warp presets — SHIPPED.** `applyWarpPreset(preset, bend)` +
+> `WARP_PRESETS` (Arc/Arch/Flag/Wave/Rise/Bulge) generate a displaced control grid via
+> `warpPresetGrid` in `utils/envelope-warp.ts`, stored on `el.warp` (with `preset`+`bend` so it's
+> live/re-editable), rendered by the existing warp path in BOTH styles, bakeable via `bakeWarp`.
+> Context-menu (Path ▸ Warp Preset) + API + help doc (`illustrator-tools-doc`). Verified in-app
+> (all 6 presets deform text in both styles; live re-bend). **Remaining Phase 2:** **Make with Top
+> Object** (use a selected shape's outline as the envelope) + a bend slider in the panel + more
+> presets (Fish/Shell/Squeeze/Inflate/Fisheye/Twist).
 
 ### Phase 2 — Warp presets + Make-with-Top-Object *(unlocks 3)*
 Extend `utils/envelope-warp.ts`:

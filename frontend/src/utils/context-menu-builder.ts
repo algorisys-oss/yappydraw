@@ -7,6 +7,7 @@
 import type { DrawingElement, TableCellSelection } from '../types';
 import { isPagedDocType } from '../types/slide-types';
 import type { MenuItem } from '../components/context-menu';
+import { WARP_PRESETS } from './envelope-warp';
 import {
     store, setStore, pushToHistory, updateElement, selectAll,
     duplicateElement, groupSelected, ungroupSelected, makeClippingMask, makeOpacityMask, releaseClippingMask, createSymbol, createPatternFromSelection, detachInstance, enterSymbolEdit, startEyedropper, createGraphicStyle, addArtboard, deleteArtboard,
@@ -26,7 +27,7 @@ import {
     toggleGrid, toggleSnapToGrid, toggleZenMode,
     setViewState, setShowCanvasProperties, deleteElements,
     togglePropertyPanel, toggleCollapse, setParent, clearParent,
-    addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, applyPathfinder, applyPathfinderRegion, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, toggleEnvelopeWarp, applyMeshWarp, toggleMeshSmooth, bakeWarp,
+    addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, applyPathfinder, applyPathfinderRegion, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, toggleMeshSmooth, bakeWarp,
     zoomToFit, zoomToFitSlide, updateGlobalSettings, detachSlideBackgroundImage, updateSlideBackground,
     toggleVideoPlayback, isVideoPlaying, bumpDirtyRevision
 } from '../store/app-store';
@@ -367,6 +368,11 @@ export function getContextMenuItems(
                     { label: '4 × 4', onClick: () => applyMeshWarp([...store.selection], 4, 4) },
                     { label: '5 × 5', onClick: () => applyMeshWarp([...store.selection], 5, 5) },
                 ]
+            });
+            pathOps.push({
+                label: 'Warp Preset', icon: '〜', submenu: WARP_PRESETS.map(w => (
+                    { label: w.label, onClick: () => applyWarpPreset([...store.selection], w.id, 0.5) }
+                ))
             });
             if (anyWarped) {
                 const anySmooth = store.selection.some(id => store.elements.find(x => x.id === id)?.warp?.smooth);

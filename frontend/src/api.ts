@@ -11,7 +11,7 @@ import {
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
     setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, applyPathfinder, applyPathfinderRegion, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths,
-    radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, makeClippingMask, makeOpacityMask, releaseClippingMask,
+    radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
     applyPatternFill, setPatternFill, clearPatternFill, createPatternFromSelection,
@@ -1544,6 +1544,16 @@ export const YappyAPI = {
      */
     applyMeshWarp(rows = 3, cols = 3, ids?: string[]): string[] {
         return applyMeshWarp(ids ?? store.selection, rows, cols);
+    },
+
+    /**
+     * Warp preset (Illustrator "Make with Warp"): deform the selection along a named envelope —
+     * `'arc' | 'arch' | 'flag' | 'wave' | 'rise' | 'bulge'`, bent by `bend` (-1..1). Live &
+     * re-editable (change bend to re-warp); non-path shapes convert to a path first. Bake
+     * permanently with `bakeWarp`. Renders in both sketch & architectural styles.
+     */
+    applyWarpPreset(preset: 'arc' | 'arch' | 'flag' | 'wave' | 'rise' | 'bulge', bend = 0.5, ids?: string[]): string[] {
+        return applyWarpPreset(ids ?? [...store.selection], preset, bend);
     },
 
     /** Free Transform: toggle bicubic (Catmull-Rom) smoothing on a warped element's mesh. */

@@ -28,7 +28,7 @@ import { isSolidColor, shiftHexHue, adjustHexLightness, adjustHexSaturation } fr
 import { getStyleSnapshot } from "../utils/object-context-actions";
 import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
 import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from "../utils/geometry-scale";
-import { defaultWarpGrid, getWarpGrid } from "../utils/envelope-warp";
+import { defaultWarpGrid, getWarpGrid, warpPresetGrid, type WarpPreset } from "../utils/envelope-warp";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
@@ -6369,6 +6369,34 @@ export const toggleEnvelopeWarp = (ids: string[]): string[] => applyWarpGrid(ids
  * selection re-initializes the grid (so you can switch resolutions); `toggle` removes it.
  */
 export const applyMeshWarp = (ids: string[], rows = 3, cols = 3): string[] => applyWarpGrid(ids, rows, cols, 'set');
+
+/**
+ * Apply a named warp preset (Illustrator "Make with Warp"): Arc/Arch/Flag/Wave/Rise/Bulge,
+ * bent by `bend` (-1..1). Non-path/image shapes convert to a path first (so the warp deforms
+ * an outline). Stores `preset`+`bend` on `el.warp` so a bend slider stays live/re-editable.
+ * Bake with `bakeWarp` to make it permanent geometry.
+ */
+export const applyWarpPreset = (ids: string[], preset: WarpPreset, bend = 0.5, history = true): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id));
+    if (targets.length === 0) { if (history) showToast('Warp: select a shape', 'info'); return []; }
+    if (history) pushToHistory();
+    const out: string[] = [];
+    setStore('elements', list => list.map(el => {
+        if (!ids.includes(el.id)) return el;
+        let base = el;
+        if (el.type !== 'path' && el.type !== 'image') {
+            const r = shapeToPath(el);
+            if (!r) return el;
+            base = { ...el, type: 'path', pathAnchors: r.anchors, pathClosed: r.closed, points: undefined, controlPoints: undefined } as DrawingElement;
+        }
+        out.push(el.id);
+        const grid = warpPresetGrid(base.width, base.height, preset, bend);
+        return { ...base, warp: { ...grid, smooth: true, preset, bend } } as DrawingElement;
+    }));
+    bumpDirtyRevision();
+    if (history) showToast(out.length ? `Warp: ${preset}` : 'Warp: unsupported shape', out.length ? 'success' : 'info');
+    return out;
+};
 
 /** Toggle bicubic (Catmull-Rom) smoothing on a warped element's mesh. */
 export const toggleMeshSmooth = (ids: string[]): string[] => {

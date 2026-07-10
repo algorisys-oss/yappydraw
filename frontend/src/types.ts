@@ -466,7 +466,10 @@ export interface DrawingElement {
     // Envelope / mesh warp — non-affine free-distort by an R×C control-point grid (row-major
     // `points`, in the centred-local frame). `corners` [TL,TR,BR,BL] is the legacy 2×2 form,
     // still read for back-compat. Absent = no warp. See utils/envelope-warp.ts.
-    warp?: { corners?: { x: number; y: number }[]; rows?: number; cols?: number; points?: { x: number; y: number }[]; smooth?: boolean };
+    warp?: { corners?: { x: number; y: number }[]; rows?: number; cols?: number; points?: { x: number; y: number }[]; smooth?: boolean;
+        // Named warp preset (Arc/Arch/Flag/Wave/Rise/Bulge) + its bend amount [-1..1]. When set,
+        // the control `points` are regenerated from the preset, so a bend slider stays live.
+        preset?: string; bend?: number };
     /** Puppet Warp pins (centred-local coords): `base` = rest position, current = {x,y}. The
      *  warp grid is recomputed from pin displacements via RBF interpolation. */
     puppetPins?: { baseX: number; baseY: number; x: number; y: number }[];
