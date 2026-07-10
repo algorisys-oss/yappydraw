@@ -10,7 +10,11 @@
     "preview": "vite preview",
     "deploy": "VITE_ENABLE_WORKSPACE_PERSISTENCE=false npm run build && gh-pages -d dist",
     "render:dsl": "node scripts/render-dsl.mjs",
-    "repograph": "bash scripts/repograph-refresh.sh"
+    "repograph": "bash scripts/repograph-refresh.sh",
+    "desktop:dev": "vite --port 1420 --strictPort",
+    "desktop:build": "npm run build",
+    "desktop": "cd desktop/src-tauri && cargo tauri dev",
+    "desktop:bundle": "cd desktop/src-tauri && cargo tauri build"
   },
   "dependencies": {
     "cors": "^2.8.6",
