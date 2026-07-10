@@ -14,6 +14,7 @@ import { recognizeStrokeShape } from "../utils/shape-recognition";
 import type { DrawingElement } from "../types";
 import ContextMenu from "./context-menu";
 import { setImageLoadCallback } from "../utils/image-cache";
+import { replaceImageOn } from "../utils/image-actions";
 import type { SnappingGuide } from "../utils/object-snapping";
 import type { SpacingGuide } from "../utils/spacing";
 import { createPointerState } from "../utils/pointer-state";
@@ -1744,6 +1745,22 @@ const Canvas: Component = () => {
                     e.preventDefault();
                     enterSymbolEdit(el.id);
                     requestAnimationFrame(draw);
+                    return;
+                }
+            }
+        }
+
+        // Double-click an image (or empty placeholder) → pick a file to fill / replace it in place.
+        if (store.selectedTool === 'selection') {
+            const { x: wx, y: wy } = getWorldCoordinates(e.clientX, e.clientY);
+            const threshold = 8 / store.viewState.scale;
+            const elementMap = new Map<string, DrawingElement>();
+            for (const el of store.elements) elementMap.set(el.id, el);
+            for (let i = store.elements.length - 1; i >= 0; i--) {
+                const el = store.elements[i];
+                if (el.type === 'image' && hitTestElement(el, wx, wy, threshold, store.elements, elementMap)) {
+                    e.preventDefault();
+                    void replaceImageOn(el.id).then(() => requestAnimationFrame(draw));
                     return;
                 }
             }

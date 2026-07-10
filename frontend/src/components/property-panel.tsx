@@ -4,6 +4,7 @@ import { store, updateElement, renameElement, deleteElements, duplicateElement, 
 import { pageNoun, setPageSize } from "../store/app-store";
 import { setTransformEffect, clearTransformEffect, expandTransformEffect, applyWarpPreset, bakeWarp, toggleEnvelopeWarp, setExtrude, clearExtrude, expandExtrude } from "../store/app-store";
 import { WARP_PRESETS } from "../utils/envelope-warp";
+import { replaceImageOn } from "../utils/image-actions";
 import { slideTransitionManager } from "../utils/animation";
 import { customFontOptions, addCustomFontFromFile } from "../utils/custom-fonts";
 import GoogleFontsDialog from "./google-fonts-dialog";
@@ -229,6 +230,15 @@ const ImagePixelEffectActions: Component<{ elementId: string }> = (props) => {
 
     return (
         <Show when={isImage()}>
+            <div class="property-group">
+                <div class="group-title">IMAGE</div>
+                <button
+                    class="icon-btn"
+                    style={{ width: '100%', "font-size": "12px", padding: '6px' }}
+                    onClick={() => { void replaceImageOn(props.elementId); }}
+                    title="Pick a file to fill / replace this image (keeps its size & position)"
+                >{el()?.dataURL ? '↻ Replace Image…' : '＋ Add Image…'}</button>
+            </div>
             <div class="property-group">
                 <div class="group-title">PIXEL EFFECTS - QUICK PREVIEW</div>
                 <div class="alignment-row" style={{ "display": "grid", "grid-template-columns": "repeat(3, 1fr)", "gap": "6px" }}>
