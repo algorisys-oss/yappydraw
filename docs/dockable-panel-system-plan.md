@@ -52,7 +52,10 @@
 >   (`menu.propPanelOffset()` = 290px; `quick-toolbar` positioning). Forcing it into the user-parked dock
 >   model would touch ~20 files, break the auto-hide-on-deselect UX, and invalidate the 290px offsets —
 >   making a contextual inspector strictly worse. So Property stays as the contextual right-side panel.
->   **Phase D is therefore complete: 11 dockable panels migrated; Property deliberately excluded.**
+>   **Phase D is therefore complete: 13 existing panels migrated onto the dock (History, Swatches,
+>   Graphic Styles, Patterns, Symbols, Recolor, Brand Kit, Elements, Display States, Behaviors, Stick
+>   Figures, Vector Tools, Layers), alongside the 3 dock-native panels (Effects, Align, Arrange);
+>   Property deliberately excluded.**
 >   (`animation` is embedded in property; `ds-ops` is a presentation-mode overlay; `scene-timeline` is a
 >   bottom bar — none are standalone dock candidates either.)
 >
