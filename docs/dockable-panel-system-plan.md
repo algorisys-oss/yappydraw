@@ -22,7 +22,16 @@
 >   just neutralized its `position:fixed`); Behaviors' `GameViewSwitcher` + Play moved to an in-body
 >   `.bp-toolbar` (re-scoped the 2 `.behaviors-panel .gvs-btn` rules). **Grep for EXTERNAL reads too:**
 >   toolbar's stick-figure button (`active` highlight) and the on-canvas game-mode-bar (visibility +
->   current-view) both read the old flags and were rewired to `isPanelOpen(id)`. All refactored to render body-only, registered
+>   current-view) both read the old flags and were rewired to `isPanelOpen(id)`. **Done (v0.8.62):**
+>   **Vector Tools** — dropped its bespoke `setupPanel` (drag + localStorage resize persistence; the dock
+>   owns both now) and its manual `showVectorToolsPanel` localStorage flag; toolbar's Vector-Tools button
+>   `active` highlight rewired to `isPanelOpen('vectorTools')`. **Scope correction:** the earlier
+>   "remaining" list named `animation`, `ds-ops`, `scene-timeline` as if dockable, but they are NOT
+>   standalone dockable panels — `animation-panel` is embedded inside the property panel (migrates with
+>   it), `ds-ops-panel` is a presentation-mode contextual overlay (gated on `appMode==='presentation'`,
+>   no toggle), and `scene-timeline` is a full-width fixed BOTTOM bar that doesn't fit a narrow left/right
+>   dock. So the only remaining true dock candidates are **property** + **layers** (the coupled finale).
+>   All refactored to render body-only, registered
 >   in `panel-registry`, and their `toggleXxxPanel` actions bridged to the dock via
 >   `dock-layout.setPanelOpen()` so every existing entry point (toolbar/menu/hotkey/API) now opens the
 >   *dockable* version (menu checkmarks read `isPanelOpen(id)`; legacy floating mounts removed).
@@ -30,7 +39,8 @@
 >   body only; move any header actions into an in-body toolbar; (2) add to `PANEL_REGISTRY`; (3) point
 >   `toggleXxxPanel` → `setPanelOpen('id', visible)`; (4) update the menu checkmark to `isPanelOpen`;
 >   (5) delete the standalone `<XxxPanel/>` mount + lazy import from `app.tsx`. **Remaining:** property,
->   layers, animation, ds-ops, vector-tools (property/layers are the most coupled — do last).
+>   layers (the most coupled — do last). (`animation` is embedded in property; `ds-ops` is a
+>   presentation-mode overlay; `scene-timeline` is a bottom bar — none are standalone dock candidates.)
 >
 > This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
 > dockable/browsable*, not just *invoke-and-go*. **Date:** 2026-07-10. Complexity: **L–XL**.
