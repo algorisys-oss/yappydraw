@@ -44,10 +44,17 @@
 >   Groups/New-Group/Add-Layer into an in-body `.layer-toolbar`, and rewired the external `\` hotkey
 >   (toggles Property+Layers together) from `store.showLayerPanel` → `isPanelOpen('layers')`. Left the
 >   `setStore("showLayerPanel", false)` writes in player-app/embed-viewer as inert (NOT `setPanelOpen`,
->   which would flip the persisted dock layout the editor shares). **Remaining:** property (the last and
->   most-coupled — it hosts the embedded animation sub-panel and is referenced app-wide). (`animation`
->   is embedded in property; `ds-ops` is a presentation-mode overlay; `scene-timeline` is a bottom bar —
->   none are standalone dock candidates.)
+>   which would flip the persisted dock layout the editor shares). **Property — intentionally NOT migrated
+>   (decision 2026-07-10).** Property is a *contextual auto-managed inspector*, not a user-parked panel:
+>   its visibility is written from ~20 call sites (every tool-group + `setSelectedTool` auto-open it on
+>   tool/selection), it auto-HIDES when nothing is selected (`showPropertyPanel && (activeTarget() ||
+>   isPropertyPanelMinimized)`), and its open state drives fixed-width layout math elsewhere
+>   (`menu.propPanelOffset()` = 290px; `quick-toolbar` positioning). Forcing it into the user-parked dock
+>   model would touch ~20 files, break the auto-hide-on-deselect UX, and invalidate the 290px offsets —
+>   making a contextual inspector strictly worse. So Property stays as the contextual right-side panel.
+>   **Phase D is therefore complete: 11 dockable panels migrated; Property deliberately excluded.**
+>   (`animation` is embedded in property; `ds-ops` is a presentation-mode overlay; `scene-timeline` is a
+>   bottom bar — none are standalone dock candidates either.)
 >
 > This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
 > dockable/browsable*, not just *invoke-and-go*. **Date:** 2026-07-10. Complexity: **L–XL**.
