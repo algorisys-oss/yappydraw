@@ -17,6 +17,7 @@ import { getImage } from "./image-cache";
 import { rasterizeWarpedImage } from "./image-warp";
 import { transformEffectRenderCopies, hasTransformEffect } from "./transform-effect";
 import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from "./extrude";
+import { hasRevolve, renderRevolve } from "./revolve";
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -74,6 +75,7 @@ function overlapsRect(el: DrawingElement, rx: number, ry: number, rw: number, rh
  * the canvas render hook), so exports must replay that hook or effects vanish from the output.
  */
 function renderElWithEffects(rc: ReturnType<typeof rough.canvas>, ctx: CanvasRenderingContext2D, el: DrawingElement): void {
+    if (hasRevolve(el)) { renderRevolve(ctx, el); return; } // full lathe solid replaces the shape
     if (hasExtrude(el)) {
         renderExtrudeBody(ctx, el);
         if (extrudeOwnsFront(el)) return; // full 3D solid (tilt/bevel front) already drawn

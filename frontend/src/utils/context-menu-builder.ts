@@ -22,7 +22,7 @@ import {
     selectSimilar,
     applyDistort,
     addAppearanceFill, addAppearanceStroke, clearAppearance, applyMeshGradient, clearMeshGradient, traceImage,
-    mirrorCopy, transformAgain, mirrorAcrossSymmetry, setTransformEffect, expandTransformEffect, clearTransformEffect, setExtrude, clearExtrude, expandExtrude,
+    mirrorCopy, transformAgain, mirrorAcrossSymmetry, setTransformEffect, expandTransformEffect, clearTransformEffect, setExtrude, clearExtrude, expandExtrude, toggleRevolve,
     bringToFront, sendToBack, moveElementZIndex,
     toggleGrid, toggleSnapToGrid, toggleZenMode,
     setViewState, setShowCanvasProperties, deleteElements,
@@ -411,9 +411,10 @@ export function getContextMenuItems(
                         { label: 'Deep (depth 60)', icon: '◆', onClick: () => setExtrude([...store.selection], { depth: 60, angle: 135 }) },
                         { label: 'Tilted (3D perspective)', icon: '◈', onClick: () => setExtrude([...store.selection], { depth: 40, angle: 135, rotX: 25, rotY: -20 }) },
                         { label: 'Beveled edge', icon: '◇', onClick: () => setExtrude([...store.selection], { depth: 40, angle: 135, bevel: 10 }) },
+                        { label: 'Revolve (lathe)', icon: '◉', onClick: () => toggleRevolve([...store.selection], true) },
                         { separator: true },
                         { label: 'Expand to Faces', icon: '⤓', onClick: () => expandExtrude([...store.selection]) },
-                        { label: 'Remove 3D', icon: '✕', onClick: () => clearExtrude([...store.selection]) },
+                        { label: 'Remove 3D', icon: '✕', onClick: () => { clearExtrude([...store.selection]); toggleRevolve([...store.selection], false); } },
                     ]
                 },
             ]

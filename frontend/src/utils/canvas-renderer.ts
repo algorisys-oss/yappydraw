@@ -13,6 +13,7 @@ import { isElementHiddenByHierarchy } from './hierarchy';
 import { renderElement } from './render-element';
 import { hasTransformEffect, transformEffectRenderCopies } from './transform-effect';
 import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from './extrude';
+import { hasRevolve, renderRevolve } from './revolve';
 import { buildClipPath2D, maskFillRule } from './clip-mask';
 import { beginElement, endElement, computeElementHash, createCachedRc } from './rough-cache';
 import { RenderPipeline } from '../shapes/base/render-pipeline';
@@ -878,9 +879,11 @@ export function renderLayersAndElements(
                 // renders on top via the normal path below. When TILTED, the body render also draws
                 // the (foreshortened) flat front, so skip the normal render. Skipped in outline view.
                 const extrudeOwns = extrudeOwnsFront(renderedEl) && !store.outlineView;
+                const revolveOwns = hasRevolve(renderedEl) && !store.outlineView;
                 if (hasExtrude(renderedEl) && !store.outlineView) renderExtrudeBody(ctx, renderedEl);
-                if (extrudeOwns) {
-                    // full 3D solid already drawn (body + tilted/beveled front) — nothing more to render
+                if (revolveOwns) renderRevolve(ctx, renderedEl);
+                if (extrudeOwns || revolveOwns) {
+                    // full 3D solid already drawn (extrude front / lathe) — nothing more to render
                 } else if (opacityMask) {
                     renderOpacityMasked(ctx, renderedEl, mask!, isDarkMode, layerOpacity);
                 } else if (hasTransformEffect(renderedEl)) {

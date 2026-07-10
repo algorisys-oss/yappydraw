@@ -6725,6 +6725,18 @@ export const clearExtrude = (ids: string[]) => {
     bumpDirtyRevision();
 };
 
+/** Toggle the live 3D Revolve (lathe) effect — spins the shape's silhouette into a solid. */
+export const toggleRevolve = (ids: string[], on?: boolean) => {
+    if (ids.length === 0) { showToast('Revolve: select an object', 'info'); return; }
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
+        revolve3d: (on ?? !e.revolve3d?.on) ? { on: true } : undefined,
+        extrude: undefined, // extrude + revolve are mutually exclusive
+    }));
+    bumpDirtyRevision();
+    showToast('3D revolve applied', 'success');
+};
+
 /**
  * Expand (bake) the 3D extrude into editable face elements (Illustrator "Expand Appearance"):
  * a back-face path, a unioned side-wall path, and a front-face path — grouped, replacing the
