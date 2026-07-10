@@ -52,6 +52,7 @@ import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
 import { updateElement, deleteArtboard, swapFillStroke, selectAll } from './store/app-store';
 const PropertyPanel = lazy(() => import('./components/property-panel'));
+const DockContainer = lazy(() => import('./components/dock/dock-container'));
 const LayerPanel = lazy(() => import('./components/layer-panel'));
 const SymbolsPanel = lazy(() => import('./components/symbols-panel'));
 const GraphicStylesPanel = lazy(() => import('./components/graphic-styles-panel'));
@@ -1298,6 +1299,7 @@ const App: Component = () => {
             <Toolbar />
           </Show>
           <Show when={!store.zenMode}>
+            <DockContainer />
             <PropertyPanel />
             <LayerPanel />
             <SymbolsPanel />

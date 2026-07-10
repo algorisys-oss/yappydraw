@@ -1,6 +1,11 @@
 # Dockable Panel System — Scoping Plan
 
-> **Status:** scoped, NOT started (deferred — start later). This is the one change that closes
+> **Status:** **Phase A SHIPPED** (foundation) — the rest deferred. Phase A delivers the
+> `store/dock-layout.ts` store (docked left/right / floating / hidden, persisted), a shared
+> `components/dock/` chrome + container (Dock-left/right / Float / Collapse / Close / resize), a
+> panel registry, and a pilot **Effects** dock panel (open via ⌘K → "Panel: Effects"). Remaining:
+> Phase B drag-to-dock + canvas insets, Phase C persistence polish + Reset UI, Phase D migrate the
+> ~18 existing panels, Phase E responsive. This is the one change that closes
 > Yappy's remaining UX gap vs Illustrator: advanced panels are *invoke-and-go* today, not
 > *persistently dockable/browsable*. See the UX assessment in this session's notes and the
 > checklist in `todo.md` ("Dockable Toolbar / Panel System — DEFERRED"). **Date:** 2026-07-10.
