@@ -10,9 +10,17 @@
 >   genuinely multi-panel; **reorder within a zone** (drop between siblings by pointer Y);
 >   resize/collapse/persistence already worked; **Reset Dock Layout** + per-panel open via ⌘K.
 > - **E** (v0.8.57): phones fall back to a bottom sheet lifted clear of the bottom toolbar.
-> - **D (remaining):** migrate the ~18 *existing* panels (property/layers/swatches/…) onto the shared
->   chrome/registry. This is the bulk — do it incrementally (2–3 at a time), regression-checking each;
->   the existing panels each still carry their own visibility flag + ad-hoc drag. Not yet started.
+> - **D (in progress):** migrate the ~15 *existing* panels onto the shared chrome/registry, 2–3 at a
+>   time. **Done (v0.8.58):** **History** + **Swatches** — refactored to render body-only, registered
+>   in `panel-registry`, and their `toggleXxxPanel` actions bridged to the dock via
+>   `dock-layout.setPanelOpen()` so every existing entry point (toolbar/menu/hotkey/API) now opens the
+>   *dockable* version (menu checkmarks read `isPanelOpen(id)`; legacy floating mounts removed).
+>   **Migration recipe (repeat per panel):** (1) strip the outer container/header/drag → export the
+>   body only; move any header actions into an in-body toolbar; (2) add to `PANEL_REGISTRY`; (3) point
+>   `toggleXxxPanel` → `setPanelOpen('id', visible)`; (4) update the menu checkmark to `isPanelOpen`;
+>   (5) delete the standalone `<XxxPanel/>` mount + lazy import from `app.tsx`. **Remaining:** property,
+>   layers, symbols, graphic-styles, patterns, recolor, brand-kit, elements, state, animation,
+>   behaviors, stick-figure, ds-ops, vector-tools (property/layers are the most coupled — do last).
 >
 > This closes Yappy's remaining UX gap vs Illustrator: advanced panels become *persistently
 > dockable/browsable*, not just *invoke-and-go*. **Date:** 2026-07-10. Complexity: **L–XL**.
