@@ -2,7 +2,8 @@ import { type Component, Show, createMemo, For, createSignal, createEffect, Inde
 import { draggablePanel } from '../utils/draggable-panel';
 import { store, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, updateGridSettings, setGridStyle, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, togglePropertyPanel, minimizePropertyPanel, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement } from "../store/app-store";
 import { pageNoun, setPageSize } from "../store/app-store";
-import { setTransformEffect, clearTransformEffect, expandTransformEffect } from "../store/app-store";
+import { setTransformEffect, clearTransformEffect, expandTransformEffect, applyWarpPreset, bakeWarp, toggleEnvelopeWarp } from "../store/app-store";
+import { WARP_PRESETS } from "../utils/envelope-warp";
 import { slideTransitionManager } from "../utils/animation";
 import { customFontOptions, addCustomFontFromFile } from "../utils/custom-fonts";
 import GoogleFontsDialog from "./google-fonts-dialog";
@@ -682,6 +683,42 @@ const PatternEditor: Component<{ el: () => any }> = (props) => {
                 <div class="control-row" style={{ gap: '6px', 'margin-top': '6px' }}>
                     <button style={btn} title="Save this pattern to the Patterns library (Alt+P)" onClick={() => savePatternSwatchFromElement(ids())}>Save to Library</button>
                     <button style={btn} title="Remove the pattern fill" onClick={() => clearPatternFill(ids())}>Remove pattern</button>
+                </div>
+            </div>
+        </Show>
+    );
+};
+
+/** Warp-preset editor — preset picker + live bend slider + Bake/Remove. Self-gating: only
+ *  shows when the element carries a preset warp (`el.warp.preset`), so free-drag envelope /
+ *  mesh warps are unaffected. Operates on the active element's `warp`. */
+const WarpPresetEditor: Component<{ el: () => any }> = (props) => {
+    const warp = () => props.el()?.warp as { preset?: string; bend?: number } | undefined;
+    const ids = () => [props.el()?.id].filter(Boolean) as string[];
+    const btn = { padding: '2px 8px', cursor: 'pointer', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', 'border-radius': '4px', 'font-size': '11px' } as any;
+    const bend = () => Math.round((warp()?.bend ?? 0.5) * 100);
+    const preset = () => (warp()?.preset ?? 'arc') as any;
+    const reapply = (p: string, b: number, history: boolean) => applyWarpPreset(ids(), p as any, b, history);
+    return (
+        <Show when={ids().length === 1 && warp()?.preset}>
+            <div class="property-group">
+                <div class="group-title"><span>WARP PRESET</span></div>
+                <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
+                    <span style={{ 'font-size': '11px', 'min-width': '54px' }}>Style</span>
+                    <select style={{ flex: '1', 'font-size': '11px' }} value={preset()} onChange={e => reapply(e.currentTarget.value, (warp()?.bend ?? 0.5), true)}>
+                        <For each={WARP_PRESETS}>{(w) => <option value={w.id}>{w.label}</option>}</For>
+                    </select>
+                </div>
+                <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
+                    <span style={{ 'font-size': '11px', 'min-width': '54px' }}>Bend</span>
+                    <input type="range" style={{ flex: '1' }} min={-100} max={100} step={1} value={bend()}
+                        onInput={e => reapply(preset(), parseInt(e.currentTarget.value) / 100, false)}
+                        onChange={e => reapply(preset(), parseInt(e.currentTarget.value) / 100, true)} />
+                    <span style={{ 'font-size': '11px', 'min-width': '34px', 'text-align': 'right' }}>{bend()}%</span>
+                </div>
+                <div class="control-row" style={{ gap: '6px' }}>
+                    <button style={btn} title="Bake the warp into permanent geometry" onClick={() => bakeWarp(ids())}>Bake</button>
+                    <button style={btn} title="Remove the warp" onClick={() => toggleEnvelopeWarp(ids())}>Remove</button>
                 </div>
             </div>
         </Show>
@@ -2135,6 +2172,11 @@ const PropertyPanel: Component = () => {
                                 {/* Vector pattern editor (self-gating: only when a pattern fill is set) */}
                                 <Show when={isElement() && targetData()}>
                                     <PatternEditor el={() => targetData()} />
+                                </Show>
+
+                                {/* Warp-preset editor (self-gating: only when a preset warp is set) */}
+                                <Show when={isElement() && targetData()}>
+                                    <WarpPresetEditor el={() => targetData()} />
                                 </Show>
 
                                 {/* Live Transform effect editor (Add button when absent; controls when present) */}
