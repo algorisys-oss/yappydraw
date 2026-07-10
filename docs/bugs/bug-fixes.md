@@ -1,5 +1,47 @@
 # Bug Fixes Log
 
+## 2026-07-10 — Mobile/tablet responsive pass
+
+### 141. Phone: Settings / Properties / Help buttons were untappable
+
+**Files:** `frontend/src/app.tsx`, `frontend/src/index.css`.
+
+**Symptom:** on phones (≤600px) the three floating utility buttons
+(Settings, Properties toggle, Help) did nothing when tapped.
+
+**Cause:** the tool toolbar force-docks to the bottom band on phones with
+`z-index:10002`; the floating buttons sat at `bottom:34px` beneath it, so the
+toolbar physically intercepted their pointer events (verified: Playwright
+reported `toolbar-container intercepts pointer events`).
+
+**Fix:** refactored the three inline-positioned buttons into a single
+`.floating-tools-cluster`. Desktop/tablet keep the bottom-left row; on phones the
+cluster relocates to a top-right vertical rail (`z-index:10003`), clear of the
+bottom toolbar, status bar, and property bottom-sheet.
+
+### 142. Phone: property bottom-sheet hidden behind the docked toolbar
+
+**Files:** `frontend/src/components/property-panel.css`.
+
+**Symptom:** the property panel's `≤768px` bottom-sheet had its lower half
+covered by the bottom-docked toolbar + status bar on phones.
+
+**Fix:** phone-only (`≤600px`) rule lifts the sheet to
+`bottom: calc(84px + safe-area)` so it clears the toolbar; tablets (601–768px,
+toolbar at top) keep `bottom:0`.
+
+### 143. Phone: floating panels/dialogs ran off-screen or overflowed
+
+**Files:** `settings-dialog.css`, `stick-figure-panel.css`, `brand-kit-panel.css`,
+`behaviors-panel.css`.
+
+**Symptom:** Settings modal (`width:420px`) clipped horizontally; the Stick-figure
+and Brand-kit panels (`left:260px`) sat entirely off-screen; the Behaviors panel
+(`340px`) clipped on ≤360px phones.
+
+**Fix:** Settings modal gained `max-width:92vw`; the three floating panels become
+full-width bottom sheets (clearing the toolbar) at `≤600px`.
+
 ## 2026-07-07 (pm) — Game Stop button needed two clicks
 
 ### 140. Stop button (game play) required two clicks

@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Responsive gotcha: a bottom-docked toolbar silently eats taps (v0.8.56)
+
+The phone tool toolbar force-docks to the bottom band at `z-index:10002`. Three
+floating utility buttons (Settings / Properties / Help) sat at `bottom:34px`
+*underneath* it — visible but untappable, because the toolbar intercepted their
+pointer events. Lessons:
+- **On a small screen, "visible" ≠ "reachable".** A higher-z sibling that overlaps
+  an interactive element steals its taps even when nothing looks wrong. Test
+  reachability, not just layout — Playwright's `click()` surfaces this as
+  `<other-el> intercepts pointer events`, a fast way to catch occlusion.
+- **Inline styles beat CSS media queries**, so responsive repositioning of an
+  inline-styled element needs `!important` — or, cleaner, refactor the inline
+  styles into a class first (here: three buttons → one `.floating-tools-cluster`),
+  then the phone rule is a plain, override-free media query.
+- **Breakpoints that bundle tablet+phone hide position divergence.** The property
+  panel's `≤768px` bottom-sheet was fine on tablets (toolbar at top) but broken on
+  phones (toolbar at bottom). When one breakpoint spans devices whose *other*
+  chrome differs, add a narrower phone-only rule *after* it to win the cascade.
+- **`left:260px`-style "clear the left rail" offsets go off-screen on phones.**
+  Any panel positioned by a fixed desktop offset needs a phone fallback — the
+  reliable one is a full-width bottom sheet lifted clear of the docked toolbar.
+
 ## Paged-doc export must be page-aware, not element-bounds-aware (v0.7.2)
 
 When Design/Slides share the "spatial pages" substrate, every export path has to
