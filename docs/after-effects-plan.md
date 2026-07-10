@@ -1,0 +1,166 @@
+# After Effects–class motion in Yappy — plan
+
+> **TL;DR.** Yappy already owns most of the animation *engine* (per-property keyframes,
+> an easing library incl. springs, interpolation, a `Timeline` sequencer, morph/Magic-Move,
+> text animators, and a webm/mp4 recording path). What's missing to feel like After Effects is
+> (1) an **absolute-time timeline model + a `seek(t)` evaluator** (the current engine is
+> trigger/duration-based and only plays *forward*), (2) a **universal keyframe timeline / dope-sheet
+> UI** (none exists today), (3) a **graph/easing-curve editor**, and (4) a few model features —
+> **parenting/null objects** and **keyframable effect params**. Build the motion-graphics/explainer
+> subset (Phases 1–4); leave AE's deep end (expressions, pre-comps, mattes) for later.
+> **Date:** 2026-07-11. Complexity: **XL** (multi-phase; each phase ships value on its own).
+
+## 1. Goal
+
+Any element property (transform, opacity, color, stroke, and eventually effect params) is
+**keyframable on an absolute-time timeline** with a **scrubbable playhead**, **per-keyframe easing
+curves** (graph editor), and **transform parenting**. Playback previews live on the canvas and the
+same evaluation drives the existing video export. The target user is the **motion-graphics /
+explainer-video** author (Yappy's Canva/explainer audience), *not* a full VFX compositor.
+
+## 2. Current state (validated against the code)
+
+Yappy is much closer than a from-scratch build. What already exists:
+
+- **Data model** (`frontend/src/types/motion-types.ts`): `ElementAnimation` union with
+  `KeyframeAnimation { property, keyframes: AnimationKeyframe[] }` where
+  `AnimationKeyframe = { offset: 0..1, value, easing? }`, plus `PropertyAnimation`, `PathAnimation`,
+  `RotateAnimation`, `AutoSpinAnimation`, `MorphAnimation`, `PresetAnimation`. Animations attach to
+  elements via `DrawingElement.animations?: ElementAnimation[]` (`types.ts:655`).
+- **Engine** (`frontend/src/utils/animation/`): `Timeline` class (`timeline.ts` — `.add/.parallel/
+  .delay/.call/.play/.pause/.stop/.reset`), `orchestrator`, `element-animator`, `sequence-animator`
+  (staggered builds), `morph-animator` (shape/position morph), `pixel-effect-animator` (image
+  reveals), `slide-build-manager` + `slide-transition-manager`, `state-manager`.
+- **Easing** (`animation-types.ts`): `easings`, `getEasing`, `lerp`, `lerpColor`, **`createSpring`**
+  (spring physics — AE doesn't ship this natively).
+- **Text animators**: typewriter / word-by-word / char-by-char / kinetic typography (AE's
+  per-character text animators, already shipping).
+- **Comp-level morphing**: `DisplayState` (`motion-types.ts`) — Keynote-Magic-Move between captured
+  canvas states; complements keyframes.
+- **A timeline UI seed**: `scene-timeline.tsx` — a bottom transport with `storyTime` / `storyDuration`
+  / `storyPlaying` / `storyLoop`, a track model (`FigTrack`), pixels-per-second mapping, a RAF
+  playback loop, and click-to-scrub. Currently scoped to *animated stick-figure clips*, but it is the
+  reusable skeleton for the dope sheet.
+- **Render/output**: `recording-manager.ts` → webm/mp4 capture of the canvas. The "render" side of AE
+  is already covered.
+
+### What's genuinely missing (the gap)
+
+1. **Absolute-time semantics + random-access `seek(t)`.** Today's model is *trigger + duration + delay*
+   (`trigger: on-load | on-click | after-prev …`), and `Timeline.play()` runs *forward* — there is no
+   "evaluate every element at time t" function. AE needs a deterministic
+   **`evaluateAt(t) → per-element property overrides`**, independent of triggers, driving both the
+   scrubber preview and the frame-exact render.
+2. **A universal keyframe timeline / dope-sheet UI.** Confirmed: no keyframe-editing component exists
+   (keyframing is preset-driven through the embedded animation panel). No track rows per
+   element/property, no draggable keyframe diamonds, no playhead over arbitrary elements.
+3. **A graph / easing-curve editor.** The engine has easing *names*; AE-style per-segment **bezier
+   handles** need a small model addition + a curve-editing UI.
+4. **Transform parenting / null objects.** No `parentId` / null-object concept on `DrawingElement`
+   (the stick-figure rig proves hierarchical transforms internally, but there's no general element
+   parenting).
+5. **Keyframable effect params.** Only image pixel-reveals animate today; glow / blur / extrude / warp
+   params are static live-effects, not yet keyframable over time.
+
+## 3. Core architecture — the spine
+
+Everything hangs off two new pieces:
+
+### 3a. Absolute-time timeline model
+
+Introduce a document-level **Composition** (reuse/extend the existing `story*` fields rather than a
+new store if possible):
+
+```ts
+interface Composition {
+  id: string;
+  duration: number;   // seconds (already have store.storyDuration)
+  fps: number;        // 30 default — needed for frame-exact export + snapping
+  // playhead = store.storyTime (already exists)
+}
+```
+
+Extend keyframes so a track lives in **absolute time**, not a normalized 0..1 window:
+
+```ts
+interface TimedKeyframe { t: number; value: number | string; ease?: BezierEase } // t in seconds
+interface PropertyTrack { elementId: string; property: string; keys: TimedKeyframe[] }
+type BezierEase = { ox: number; oy: number; ix: number; iy: number } // out/in tangent handles
+```
+
+Keep the existing normalized `KeyframeAnimation` for *presentation/trigger* animations (it's a
+different, still-useful mode); the new `PropertyTrack[]` is the AE-mode source of truth. A one-time
+**adapter** can lift an existing `KeyframeAnimation` (offset 0..1 + duration/delay) onto an absolute
+`PropertyTrack` so nothing is thrown away.
+
+### 3b. The `seek(t)` evaluator (the single most important function)
+
+```ts
+// Pure, deterministic. No side effects on the store; returns overrides to apply for rendering.
+function evaluateCompositionAt(t: number, tracks: PropertyTrack[]): Map<elementId, Partial<DrawingElementState>>
+```
+
+- For each track, find the bracketing keyframes around `t`, interpolate with the segment's
+  `BezierEase` (reuse `lerp`/`lerpColor`/`getEasing`).
+- Compose with **parenting** (Phase 3): resolve a child's world transform from its parent chain.
+- The canvas renderer applies the returned overrides as a transient layer (same pattern the live
+  transform/extrude effects already use — render-time overrides, element cache bypassed for animated
+  ids). The scrubber, playback RAF loop, and the export encoder all call the *same* evaluator → WYSIWYG.
+
+This decouples "what the animation is" (data) from "when it fires" (trigger/presentation) from "what
+it looks like at time t" (evaluator) — which is exactly the separation AE has and Yappy currently lacks.
+
+## 4. Phased delivery (each phase ships independently)
+
+| Phase | Deliverable | Leverages | Effort |
+|---|---|---|---|
+| **0 — Spine** | `PropertyTrack` model + `evaluateCompositionAt(t)` + render-time override hook; adapter from existing `KeyframeAnimation`. No UI yet — prove it by scrubbing `store.storyTime` and watching a hand-authored track. | `lerp`/`getEasing`, existing render-override pattern | M |
+| **1 — Dope sheet** | Universal keyframe timeline panel: select element → twirl its animatable props → track rows with draggable keyframe diamonds, a playhead, play/scrub/loop. Set a keyframe = record current property value at `t`. | `scene-timeline.tsx` UI skeleton, `storyTime/Duration/Playing/Loop`, Phase 0 evaluator | L–XL |
+| **2 — Graph editor** | Bezier easing handles per keyframe segment; a curve-editing view; presets (ease in/out, hold, linear). | `BezierEase` from Phase 0 | M–L |
+| **3 — Parenting / nulls** | `parentId` on elements + null-object element type; evaluator resolves parent chains; pick-whip UI to set parent. | stick-rig hierarchy concepts | L |
+| **4 — Keyframable effects + adjustment layers** | Make existing effect params (glow, blur/feather, extrude depth, warp) animatable as tracks; an "adjustment layer" element that applies effects to layers beneath. | live-effects stack (`transform-effect`, `extrude`, warp, glow) | L |
+| **5 — Advanced (optional / later)** | Pre-comps (nest a composition as a layer), track mattes (alpha/luma), expressions (property linking), motion blur, time remapping. | — | XL |
+
+## 5. Key risks & decisions
+
+- **Two animation modes coexisting.** Yappy already has a *presentation* animation model (triggers,
+  slide builds). The AE timeline is a *second* mode. Decide the relationship early: keep them separate
+  (a "Timeline" panel vs. the per-element "Animate on click" presets) with the adapter bridging them,
+  rather than trying to unify into one model on day one.
+- **`Timeline` class is play-forward, not seekable.** Don't retrofit `seek()` into the promise-based
+  `Timeline`; author the pure `evaluateCompositionAt(t)` fresh (Phase 0) and let `Timeline` remain the
+  trigger/sequence runtime for presentation mode.
+- **Render-time overrides must go through the same hook as export.** The canvas preview and the
+  `recording-manager` encoder must both apply evaluator output, or the exported video won't match the
+  scrub preview. Grep every element-render surface (per CLAUDE.md's export-parity rule) when wiring the
+  override layer.
+- **Both render styles.** Animated shapes still must render in `sketch` and `architectural` (CLAUDE.md
+  invariant). The evaluator only produces property overrides — the existing dual-style renderer handles
+  the rest — but verify rough.js seed stability during animation (a changing seed = per-frame jitter).
+- **Perf.** Canvas 2D + per-element cache is fine for authoring/preview at explainer scale. If real-time
+  playback of *many keyframed effects* gets heavy, that's the one place a targeted **WebGL effect-
+  compositing layer** earns its keep (see the WebGL discussion) — not the vector core.
+- **Undo/history granularity.** Dragging a keyframe or a bezier handle should be one history entry per
+  gesture (snapshot on gesture start), mirroring the existing colour-picker/drag pattern.
+
+## 6. Non-goals (scope boundaries)
+
+- Not cloning all of After Effects. **Phase 5 is explicitly "later, if users pull us there."**
+- No expression language, 3D layers/cameras, or a full effects marketplace in the initial arc.
+- The bottom **scene-timeline** stays a full-width transport bar (it's why it wasn't docked); the new
+  dope sheet is a richer sibling, not a replacement — decide whether they merge in Phase 1.
+
+## 7. Open questions (resolve before Phase 1)
+
+1. **Composition scope** — one timeline per *slide/page*, or one per document? (Slides already have
+   builds/transitions; a per-slide comp is probably right.)
+2. **Merge or split** the new dope sheet and the existing `scene-timeline`?
+3. **Keyframe authoring UX** — auto-keyframe on property change (AE's "stopwatch on" mode) vs. explicit
+   "add keyframe" only? Auto-keyframe is more AE-like but riskier for accidental keys.
+4. **fps** — fixed 30, or user-selectable per composition (affects export + snapping)?
+
+## 8. Suggested first step
+
+Ship **Phase 0** as a spike: add the `PropertyTrack` type + `evaluateCompositionAt(t)` + the render
+override hook, and prove it by hand-authoring one position/opacity track and scrubbing `store.storyTime`.
+That de-risks the whole plan (it's the spine) in a small, self-contained change before any UI work.
