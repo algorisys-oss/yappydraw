@@ -1,0 +1,141 @@
+# Turntable — rotate 2D vector art in "3D" — Plan
+
+Status: **planning / not started** · Date: 2026-07-11 · Inspired by
+**Adobe Project Turntable** (Adobe MAX Sneaks 2024; shipped into Illustrator Mar 2026):
+spin a flat 2D vector illustration around as if it were a 3D object, and at every angle
+it stays clean, **fully editable 2D vector** art — with AI inventing the geometry that
+was hidden (the "2-legged horse → 4 legs when turned" trick).
+
+## TL;DR
+Let a user grab a selected vector shape (or group), **drag a slider to rotate it about a
+vertical (or tilt) axis**, and settle on a new angle that is a clean, editable `path`.
+Yappy already has the *substrate* for this — editable vector paths, shape→path,
+2.5D extrude, and a scrubbable time evaluator — so the interactive rig + bake-out is
+mostly reuse. The genuinely hard part is **reconstructing occluded geometry** at the new
+angle. We stage that: **deterministic pseudo-3D** first (real, ships without AI), then
+**symmetry-based gap-fill**, then an **optional AI reconstruction** tier for the true
+"reimagine from a new viewpoint" magic.
+
+## Why this fits Yappy (and where it doesn't yet)
+- **We own the vector substrate.** The editable vector-path keystone is feature-complete
+  (`docs/vector-path-tool-spec.md`): `type: 'path'` with `PathAnchor[]` (corner/smooth +
+  bezier handles, `closed`), `shapeToPath()` to convert any shape, pathfinder booleans,
+  offset/outline. Turntable output is *just another editable path* — nothing new to store.
+- **We already fake depth.** `utils/extrude.ts` does 2.5D: `isExtrudeTilted`, tilt X/Y,
+  `extrudeGeometry()` projects a front polygon + walls. Turntable is the same family of
+  math (project anchors through a rotation, reproject to screen) — but rotating the art
+  *itself*, not extruding a wall behind it.
+- **We have a per-frame evaluator + a slider-driven animation model.** The AE work
+  shipped a `seek(t)` evaluator, dope sheet, graph editor, keyframable effects
+  (`docs/after-effects-plan.md`, Phases 0–4 SHIPPED). Orbit/spin already animate per
+  frame via `utils/animation-utils.ts calculateAllAnimatedStates`. A Turntable angle is
+  a keyframable scalar → it plugs straight into scrub/playback/export with no new clock.
+- **What we do NOT have:** any notion of *depth per anchor*, occlusion/z-order between
+  subpaths, or reconstruction of hidden parts. Yappy's only rotation is whole-element
+  `angle` about a pivot (`utils/transform-pivot.ts`) — a flat spin in the picture plane,
+  not an out-of-plane turn. That gap is the whole design problem below.
+
+## The core design decision
+**Turntable is a live, re-applicable transform on a path/group — not a new element type**
+(contrast the stick-figure rig, which needed `type:'stickRig'` for a bone hierarchy).
+A turntable state is a small set of scalars on the element:
+
+```
+turntable?: {
+  axis: 'y' | 'x' | 'free',   // vertical spin (default), vertical tilt, or both
+  yaw: number,                 // degrees around the vertical axis (the slider)
+  pitch: number,               // degrees of tilt (secondary slider)
+  depthModel: 'flat' | 'symmetry' | 'heightfield' | 'ai', // how per-anchor z is derived
+  baked?: boolean,             // once the user commits, we replace anchors and drop this
+}
+```
+
+Rendered live via the evaluator; **Bake** replaces the element's `anchors` with the
+projected+reconstructed path at the current `yaw/pitch` (single undo), same as
+`convertToPath`/`outlineStroke` replace-in-place. This keeps the model tiny and makes
+every angle a real editable vector, which is the defining Turntable property.
+
+### How rotation actually works (the geometry)
+A flat path has no z, so we **assign a depth `z` to each anchor**, rotate the 3D point
+about the chosen axis, and project back to 2D:
+1. **Depth model** produces `z(anchor)`:
+   - `flat` — every anchor `z=0`. Rotating a flat sheet about Y just foreshortens it
+     (a cos(yaw) horizontal squash + perspective). Trivial, always correct, no magic —
+     good default and the honest floor.
+   - `symmetry` — detect a symmetry axis (vertical mirror is the common case for
+     characters/logos); pair mirrored anchors and give the pair a depth bulge so the
+     shape reads as having a front/back. This is what lets a turned figure look round.
+   - `heightfield` — treat luminance/fill as a bump map for a subtle relief (later).
+   - `ai` — a model returns a redrawn path (or a depth field) for the target viewpoint.
+2. **Rotate** each `(x, y, z)` about the axis by `yaw`/`pitch` (standard rotation matrix),
+   apply a light perspective divide (reuse the extrude projection constants for
+   consistency), reproject to `(x', y')`.
+3. **Occlusion / z-order** — for multi-subpath art, sort subpaths by rotated mean-z so
+   back parts draw behind front parts; reveal mirror-hidden subpaths (the 4th leg) when
+   they rotate into view.
+4. **Re-fit anchors** — the rotated control points *are* the new bezier anchors, so the
+   output stays a clean editable path (no re-sampling needed for `flat`/`symmetry`).
+
+## Phases (ship value early, defer the AI)
+
+| Phase | Scope | Reuses / touches | Size |
+|---|---|---|---|
+| **0 — Spike** | Prove the pipeline on one symmetric closed path: assign `z` from vertical-mirror pairing, rotate about Y, reproject, render live under a temp slider. Throwaway UI. Answer: does `symmetry` read as "3D" on real art? | `extrude.ts` projection math, `path-utils.ts` sampling, a scratch overlay | S |
+| **1 — Deterministic turntable (flat + symmetry)** | The real feature for simple/symmetric shapes: `turntable` state on element, live render via the evaluator, **yaw slider + tilt** in the property panel, **Bake to path**, subpath z-order occlusion. No AI, no gap invention beyond mirror reveal. Ships as "rotate this shape in 3D". | evaluator (`animation-utils`/AE `seek`), property-panel controls (`config/properties.ts`), replace-in-place (`convertToPath` pattern), `api.ts` | L |
+| **2 — Symmetry gap-fill + multi-part** | Infer the hidden half from a detected symmetry so turning reveals occluded parts cleanly (the horse's 4th leg); handle groups/`multi` geometry; per-subpath depth; smarter z-order & self-occlusion trimming (boolean-subtract hidden regions using the existing pathfinder). | pathfinder booleans, `shape-to-path`, symmetry detector (new, small) | L |
+| **3 — AI reconstruction (premium, optional)** | The true Project-Turntable magic: send the current art + target viewpoint to a model that **reimagines** the drawing from that angle and returns editable vector (or a raster we vectorize). Server-side, keyed, premium-gated; degrades to Phase 1/2 offline. | existing AI plumbing (see `docs/canva-features-plan.md` AI rounds), `api.ts` | XL |
+| **4 — Motion & export** | Keyframe `yaw`/`pitch` on the dope sheet → a rotating turntable animation; export to HTML/video via the shipped recorder. Mostly free once Phase 1 is on the evaluator. | AE dope sheet/graph editor, `utils/video-recorder.ts`, `export-to-html.ts` | S–M |
+
+Recommended first deliverable: **Phase 0 spike, then Phase 1**. Phase 1 alone is a
+genuine, demoable feature ("turn a 2D shape in 3D, keep it editable") without any AI cost.
+
+## Reuse map (do NOT rebuild)
+- **Depth/projection math** — `utils/extrude.ts` (`extrudeGeometry`, tilt projection).
+- **Path model & sampling** — `PathAnchor`/`type:'path'` (types.ts), `utils/math/path-utils.ts`
+  (`parsePath`, `getPointOnPath`, smooth/unsmooth), `utils/shape-to-path.ts`.
+- **Replace-in-place + undo** — the `convertToPath` / `outlineStroke` app-store pattern.
+- **Live per-frame render** — `utils/animation-utils.ts calculateAllAnimatedStates` and
+  the AE `seek(t)` evaluator (`docs/after-effects-plan.md`); drive `yaw` from `window.yappyGlobalTime`.
+- **Occlusion via booleans** — pathfinder (subtract hidden regions) from the vector keystone.
+- **Property panel & API** — `config/properties.ts`, `config/quick-toolbar-config.ts`, `api.ts`.
+- **Motion/export** — dope sheet + graph editor, `utils/video-recorder.ts`, `utils/export-to-html.ts`.
+
+## Cross-cutting requirements (from CLAUDE.md)
+- **Render-style parity** — the baked/live turntable path must render fill **and** stroke
+  in **both** `sketch` (rough.js) and `architectural` modes. Path geometry is a
+  self-contained `Path2D` → fill via `renderer.fillPath(d)`, stroke via
+  `renderer.strokePath(d)` (the `beginPath()+renderGeometry()` pattern drops the stroke).
+- **WASM parity** — if any depth/rotation math lands in `utils/geometry.ts` (or a new
+  hot util reachable from hit-testing/routing/snapping), mirror it in
+  `wasm/assemblyscript/assembly/` + `wasm/bridge/`. Bake-out to a plain path means
+  hit-testing/snapping need no turntable awareness once baked.
+- **Docs/help/api** — new `turntable` field → `utils/migration.ts` passthrough; property
+  controls → help doc (`frontend/src/help-docs/`) + hotkeys (`components/help-dialog.tsx`);
+  `Yappy.turntable(id, {yaw,pitch})` / `Yappy.bakeTurntable(id)` in `api.ts` + `docs/api.md`.
+
+## Open questions
+- **Symmetry detection robustness** — auto-detect the mirror axis, or let the user set it
+  (drag an axis line)? Lean **user-set with an auto-guess**, since arbitrary art won't be
+  cleanly symmetric.
+- **Perspective vs orthographic** — a perspective divide reads more "3D" but distorts
+  editable anchors more; orthographic keeps anchors tidy. Offer a toggle; default ortho.
+- **Where does AI run** — reuse whatever backend the Canva AI rounds use; must degrade
+  gracefully to Phase 1/2 when no key/offline (Yappy is offline-first / PWA).
+- **Scope of "group" turntable** — Phase 1 single path; groups/`multi` deferred to Phase 2.
+
+## Key files (entry points when we start)
+- `frontend/src/types.ts` — add the `turntable` field to the element model.
+- `frontend/src/utils/extrude.ts` — projection math to generalize into a rotate-about-axis.
+- `frontend/src/utils/shape-to-path.ts` + `utils/math/path-utils.ts` — anchors in/out.
+- `frontend/src/utils/animation-utils.ts` (+ AE evaluator) — live per-frame yaw.
+- `frontend/src/app-store` (convertToPath/outlineStroke neighbours) — bake-in-place + undo.
+- `frontend/src/config/properties.ts` — yaw/tilt sliders + Bake button.
+- `frontend/src/api.ts` + `docs/api.md` — scripting surface.
+
+## References
+- Adobe Project Turntable — [Adobe Research](https://research.adobe.com/news/turntable-and-project-turn-style-a-fresh-spin-on-your-original-art/),
+  [9to5Mac (shipped in Illustrator, up to 74 editable views)](https://9to5mac.com/2026/03/30/adobe-illustrator-now-lets-you-rotate-2d-vectors-in-3d-space/),
+  [Creative Bloq](https://www.creativebloq.com/design/adobes-new-image-rotation-tool-is-one-of-the-most-impressive-ai-concepts-weve-seen).
+- Internal: `docs/vector-path-tool-spec.md` (path substrate), `docs/after-effects-plan.md`
+  (evaluator/dope sheet), `docs/canva-features-plan.md` (AI plumbing),
+  `docs/stick-figure-animation-plan.md` (new-element-vs-transform decision precedent).
