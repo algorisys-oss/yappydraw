@@ -1,5 +1,48 @@
 # Bug Fixes Log
 
+## 2026-07-12 — Deployed app blank on first load; dropdown text illegible
+
+### 153. yappydraw.com renders blank on first visit, works after a refresh
+
+**Files:** `vite.config.ts`, `frontend/src/utils/pwa.ts` (new), `frontend/src/app.tsx`,
+`frontend/src/utils/hard-refresh.ts`, `tsconfig.app.json`.
+
+**Symptom:** visiting the deployed static app showed a blank page (splash faded, `#root` empty);
+a manual refresh then loaded it fine — reproducibly, especially for returning visitors after a
+new deploy.
+
+**Cause:** the PWA used `registerType: 'autoUpdate'`, so Workbox emitted `self.skipWaiting()` +
+`clientsClaim()` in `sw.js`. When a returning visitor loaded the page after a new deploy, the
+freshly-installed SW would activate and **evict the old precache while the previous page was still
+fetching its old content-hashed chunks** (`vendor-export`, `solid-framework`, …). Those chunks
+404'd (gone from cache *and* from the server), the ESM module graph failed to execute, and the
+inline splash-fade code in `index.tsx` still cleared the splash → empty `#root` = blank. A refresh
+loaded the now-consistent new build, so it "worked on refresh".
+
+**Fix:** switched to `registerType: 'prompt'` (`injectRegister: false`, register via
+`registerSW()`). The generated SW no longer calls `clientsClaim()` and only calls `skipWaiting()`
+on an explicit `SKIP_WAITING` message — so a new build installs and *waits* instead of hijacking
+the running page. New `utils/pwa.ts#initPWA` shows offline-ready / update-available toasts; the
+status-bar version-tap `hardRefresh` applies the waiting update. Verified from the build output:
+`clientsClaim` = 0 occurrences in `dist/sw.js`, `skipWaiting` is message-gated.
+
+### 154. Palette/Background dropdown options unreadable (light text on white popup)
+
+**Files:** `frontend/src/index.css`, `frontend/src/components/property-panel.css`.
+
+**Symptom:** opening the Background/Color-Palette `<select>` showed nearly-invisible option text
+(light grey on a white native popup) while the app was in dark theme.
+
+**Cause:** `:root` and the select rules hardcoded `color-scheme: light dark`, which makes the
+OS-native option popup follow the **OS** light/dark preference. The app forces its own theme via
+`data-theme`, so a dark app on a light-mode OS got a white system popup while the `option` text was
+`var(--text-primary)` = light → illegible.
+
+**Fix:** bound `color-scheme` to the applied theme in `index.css`
+(`[data-theme="dark"|"focus"] { color-scheme: dark } [data-theme="light"] { color-scheme: light }`)
+and changed `.palette-selector` / `select` to `color-scheme: inherit` so the native popup follows
+the app theme, not the OS.
+
 ## 2026-07-11 (pm) — Non-destructive compound shapes
 
 ### 151. Single-ring compound shape rendered blank
