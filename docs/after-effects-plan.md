@@ -247,8 +247,10 @@ Shipped the easing / graph editor on top of the Phase 1 dope sheet:
   incoming handle reshapes the curve → Hold makes it stepped + square marker). Build + all specs green.
 - **Docs**: help doc gains an "Easing & the graph editor" subsection with the preset table + API snippet.
 
-**Still open:** Property-panel animated-value editing / auto-keyframe, hit-testing overrides, document
-persistence of `compositionTracks`, and adjustment-layer support in PNG/SVG export.
+**Closed in v0.8.70:** `compositionTracks` document persistence (saved to auto-save + `.yappy`, restored
+on load — dimensions too, which had the same gap), adjustment-layer support in **raster** export, and
+`transformEffect.*` / stroke-gradient / fill-gradient keyframe rows. **Still open:** Property-panel
+animated-value editing / auto-keyframe, hit-testing overrides, adjustment layers in **SVG** export.
 
 ## 14. Phase 4 completion — nested effects + adjustment layers (2026-07-11, v0.8.69)
 

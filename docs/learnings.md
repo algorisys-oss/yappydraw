@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Persistence has more than one home — wiring a store collection to auto-save isn't "persisted" (v0.8.70)
+
+Making `compositionTracks` persist revealed that `dimensionAnnotations` (shipped in 0.8.66) was only half-
+persisted: I'd wired it into `storage/auto-save.ts buildCurrentDocument` but NOT `utils/document-io.ts
+buildSlideDocument` — the on-disk `.yappy`/export format. So dimensions survived a reload (auto-save →
+IndexedDB) but would have been dropped on Save-to-file / Open-file. Yappy has (at least) two document
+serializers plus the history snapshot; a new persisted collection needs all of them. Grep the field name
+across `buildCurrentDocument`, `buildSlideDocument`, `captureSnapshot`, and the load path when adding one,
+and prove it with a `getDocument()` → `clear()` → `loadDocument()` round-trip test (added
+`Yappy.getDocument()` for exactly this). Also: the adjustment-layer export is the same self-canvas snapshot
+trick as the on-canvas render — since the export loop draws elements in z-order, the composite beneath is
+already painted by the time `renderElWithEffects` reaches the adjustment element, so the identical
+snapshot→clip→filter→draw-back works in `export.ts` unchanged.
+
 ## Batch of three (v0.8.69): dotted-path overrides, self-canvas adjustment layers, and a sibling app squatting on port 5173
 
 Three lessons from finishing the effects/compound trio. (1) **Nested keyframing = one resolver, not a new
