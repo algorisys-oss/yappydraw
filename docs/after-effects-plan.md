@@ -118,7 +118,7 @@ it looks like at time t" (evaluator) — which is exactly the separation AE has 
 | **1 — Dope sheet** ✅ SHIPPED | Universal keyframe timeline panel: select element → track rows with draggable keyframe diamonds, a playhead, play/scrub/loop. Set a keyframe = record current property value at `t`. | `scene-timeline.tsx` UI skeleton, `storyTime/Duration/Playing/Loop`, Phase 0 evaluator | L–XL |
 | **2 — Graph editor** ✅ SHIPPED | Bezier easing handles per keyframe segment; a curve-editing view; presets (ease in/out, hold, linear). | `BezierEase` from Phase 0 | M–L |
 | **3 — Parenting / nulls** ✅ SHIPPED | `transformParentId` on elements + null-object gizmo; evaluator resolves parent chains (affine composition); parent-selector UI. | stick-rig hierarchy concepts | L |
-| **4 — Keyframable effects + adjustment layers** | Make existing effect params (glow, blur/feather, extrude depth, warp) animatable as tracks; an "adjustment layer" element that applies effects to layers beneath. | live-effects stack (`transform-effect`, `extrude`, warp, glow) | L |
+| **4 — Keyframable effects** ✅ SHIPPED (params) / adjustment layers deferred | Flat effect params (glow, feather, blur, shadow, stroke width) animatable as tracks — they ride the existing override spread, no engine change. Nested effects (extrude/warp) need a dotted-path model (deferred). Adjustment layers deferred. | live-effects stack (glow, shadow, feather, filter) | L |
 | **5 — Advanced (optional / later)** | Pre-comps (nest a composition as a layer), track mattes (alpha/luma), expressions (property linking), motion blur, time remapping. | — | XL |
 
 ## 5. Key risks & decisions
@@ -247,9 +247,30 @@ Shipped the easing / graph editor on top of the Phase 1 dope sheet:
   incoming handle reshapes the curve → Hold makes it stepped + square marker). Build + all specs green.
 - **Docs**: help doc gains an "Easing & the graph editor" subsection with the preset table + API snippet.
 
-**Still open (Phase 4+):** keyframable effect params + adjustment layers (Phase 4). Also unwired from
-earlier phases: Property-panel animated-value editing / auto-keyframe, hit-testing overrides, and
-document persistence of `compositionTracks`.
+**Still open:** adjustment layers, nested-effect (extrude/warp) keyframing (needs a dotted-path model).
+Also unwired from earlier phases: Property-panel animated-value editing / auto-keyframe, hit-testing
+overrides, and document persistence of `compositionTracks`.
+
+## 13. Phase 4 — keyframable effect params — as built (2026-07-11, v0.8.68)
+
+Live-effect parameters are now keyframable on the timeline **with zero engine changes** — the win is
+that flat effect fields ride the same generic override path the transform props already use:
+
+- The render pipeline reads effect fields straight off the element
+  (`render-pipeline.ts:150-170`: `shadowBlur`/`glowBlur`/`featherRadius`/…), the render spread is
+  `{ ...el, ...animState }`, and a keyframed element bypasses the element cache
+  (`shouldCache = !animState`) — so an overridden effect field takes effect live. The evaluator writes
+  any track's `property` key generically, so no evaluator change was needed.
+- **Panel** (`keyframe-panel.tsx`): `ANIMATABLE_PROPS` → a dynamic `animatablePropsFor(el)` = base
+  transform/appearance (now incl. **Stroke Width**) + **Feather** (any shape) + **Blur** (image/video)
+  + **Glow Radius/Color** (when `glowEnabled`) + **Shadow Blur/X/Y/Color** (when `shadowEnabled`).
+  Numeric effect params default to **0** in the readout and stopwatch, so you can keyframe them from
+  "off" (undefined) — the fix that makes a feather/glow *reveal* authorable.
+- **Deferred:** nested effects (`extrude.depth`, `warp.bend`, `transformEffect.*`, `strokeGradient.angle`)
+  need `PropertyTrack.property` to accept a dotted path + a deep-set in the evaluator + a nested merge in
+  the render spread. Adjustment layers (an element that applies effects to layers beneath) also deferred.
+- **Tests**: `tests/keyframe-effects.spec.ts` (e2e: feather interpolates 0→15→30 and the canvas differs
+  sharp-vs-soft; enabling glow surfaces the Glow Radius row; glow keyframes interpolate + repaint).
 
 ## 12. Phase 3 — as built (2026-07-11)
 

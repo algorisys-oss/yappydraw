@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## AE keyframable effects: a good override seam makes a whole feature "free" (v0.8.68)
+
+Making live-effect params (glow/shadow/feather/blur) keyframable turned out to need **zero** engine
+code — only UI. Why: the composition evaluator already writes any track's `property` key generically
+into the override map; the renderer already spreads `{ ...el, ...animState }` before reading effect
+fields off the element (`render-pipeline.ts` reads `el.glowBlur`/`el.featherRadius`/… directly); and a
+keyframed element already bypasses the element cache (`shouldCache = !animState`), so an overridden
+effect field renders live. The Phase-0 decision to make the override a *generic property spread* (not a
+fixed `{x,y,angle}` copy) is what paid off three phases later — a reminder that a clean, generic seam
+turns future features into config, not code. The only real UX fix: numeric effect params are `undefined`
+when off, which blocked keyframing from the default state — default them to **0** in both the value
+readout and the stopwatch so a "reveal from off" is authorable. Caveat that bounds the freebie: it only
+works for **flat** fields; nested effects (`extrude.depth`, `warp.bend`) need a dotted-path model
+(track property → deep-set → nested-merge in the spread) before they can ride the same seam.
+
 ## Non-destructive compound shapes: reuse the `path` element, and a "differs vs empty" test beats "A differs vs B" (v0.8.67)
 
 Two lessons from compound shapes. (1) **Reuse beat inventing.** A subagent mapped the "right"
