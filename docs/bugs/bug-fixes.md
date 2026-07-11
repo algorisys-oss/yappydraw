@@ -1,5 +1,35 @@
 # Bug Fixes Log
 
+## 2026-07-11 (pm) — Dimension annotations (Phase 5)
+
+### 149. Store field name collided with the page-size `dimensions`
+
+**Files:** `frontend/src/store/app-store.ts` (+ callers).
+
+**Symptom (caught at build):** adding a `dimensions: DimensionAnnotation[]` store field
+produced `Property 'some' does not exist on type '{ width; height }'` — and worse, the
+initial value `dimensions: []` would have silently overwritten the existing page-size
+`dimensions: { width, height }` at runtime.
+
+**Cause:** the store already had `dimensions` (the canvas/page size). Two keys can't
+coexist; the later literal wins.
+
+**Fix:** renamed the annotation collection to `dimensionAnnotations` everywhere
+(store field, history snapshot, save/load, API, renderer, context menu).
+
+### 150. Second dimension re-used the first's id
+
+**Files:** `frontend/src/utils/id-generator.ts`.
+
+**Symptom:** adding a width **and** a height dimension to the same element produced two
+annotations with the same id (`dime-1`), so `getDimensionValue`/remove hit the wrong one.
+
+**Cause:** `generateId` (max-suffix scan) scanned elements/layers/slides/… but not the
+new `dimensionAnnotations` collection, so the second id's "max" was 0 again.
+
+**Fix:** added `store.dimensionAnnotations` to the `generateId` scan list. Caught by the
+Phase 5 e2e (a height dimension reported the width's value).
+
 ## 2026-07-11 — After-Effects keyframe timeline (Phases 0–3)
 
 ### 146. Keyframes dope-sheet playhead didn't repaint the canvas

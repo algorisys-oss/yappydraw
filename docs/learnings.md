@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Dimension annotations: a new store collection needs both a non-colliding name AND a slot in generateId's scan (v0.8.66)
+
+Adding persistent dimension annotations surfaced two collection-plumbing traps worth
+remembering. (1) **Name collision:** `store.dimensions` already existed as the page size
+(`{ width, height }`). Declaring a second `dimensions: DimensionAnnotation[]` didn't just
+type-error — the initializer `dimensions: []` would have silently *replaced the page size at
+runtime* (last literal key wins). Renamed to `dimensionAnnotations`. Before adding a store
+field, grep the field name across the store first. (2) **Id uniqueness:** `generateId` derives
+"max suffix + 1" by scanning a fixed list of collections (elements/layers/slides/…). A brand-new
+collection is invisible to it, so every id came back `dime-1` — the second dimension re-used the
+first's id and `getDimensionValue`/remove hit the wrong record. Any new id-bearing collection must
+be added to `generateId`'s scan list. Both bugs were caught by tests (build type-error + an e2e
+where a height dimension reported the width's value) — a reminder that "add to the save file" isn't
+the whole job for a new collection: name, id-scan, history snapshot, load, and delete-cleanup are
+all part of wiring one in.
+
 ## After-Effects Phase 3 parenting: don't overload an existing `parentId`, and a live-preview clock silently gated the whole feature (unreleased)
 
 Two lessons from AE transform parenting. (1) `DrawingElement.parentId` already existed — but an Explore
