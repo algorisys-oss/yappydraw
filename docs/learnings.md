@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Non-destructive compound shapes: reuse the `path` element, and a "differs vs empty" test beats "A differs vs B" (v0.8.67)
+
+Two lessons from compound shapes. (1) **Reuse beat inventing.** A subagent mapped the "right"
+architecture (a first-class `type:'compound'` element evaluated live in `getShapeGeometry`, symbol-style
+with enter-to-edit). But modelling a compound as a plain **`path` element that retains its operands +
+op** (rendering the evaluated boolean into its own `pathAnchors`/`pathSubpaths`) delivered the entire
+non-destructive value — change-op-live, release, expand — with *zero* new element type, renderer, or
+hit-test, because it IS a path. Storing operands inline means serialization is automatic too. The
+first-class type is a genuinely better long-term home (in-place editing, live re-eval), but the
+path-based model shipped the value at a fraction of the surface. (2) **A weak canvas test hid a real
+render bug for hours.** The e2e asserted "union frame ≠ exclude frame" — which passes even if union
+renders *blank*, because blank ≠ non-blank. A single-ring compound (Unite) was in fact drawing nothing
+(it needed `pathAnchors`, not a lone `pathSubpaths` entry, to fill), yet every assertion was green. Only
+a *screenshot* revealed it. Fix the test, not just the bug: assert the result **differs from an empty
+canvas** (proves pixels were drawn), not merely that two states differ. (3) **Dev-server aside:** a Vite
+`504 (Outdated Optimize Dep)` from churning/killing dev servers blanks the whole app while `window.Yappy`
+still answers and the production build passes — if screenshots go blank app-wide (no UI chrome) but
+`evaluate()` works, clear `node_modules/.vite` and restart, don't chase it as a code bug.
+
 ## Dimension annotations: a new store collection needs both a non-colliding name AND a slot in generateId's scan (v0.8.66)
 
 Adding persistent dimension annotations surfaced two collection-plumbing traps worth

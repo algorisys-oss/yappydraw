@@ -1,5 +1,23 @@
 # Bug Fixes Log
 
+## 2026-07-11 (pm) — Non-destructive compound shapes
+
+### 151. Single-ring compound shape rendered blank
+
+**Files:** `frontend/src/store/app-store.ts` (`buildCompoundPath`).
+
+**Symptom:** a compound whose boolean result is a single ring (e.g. Unite, or a Minus with
+no hole) drew nothing on the canvas, while multi-ring results (Exclude, holes) drew fine.
+
+**Cause:** the compound path was always built with `pathSubpaths`. A `path` element fills a
+lone subpath via `pathAnchors`+`pathClosed` (see `buildPathFromPoly`) — a single `pathSubpaths`
+entry with no `pathAnchors` does not fill. So single-ring compounds had geometry but no fill.
+
+**Fix:** mirror `buildPathFromPoly` — `single = subpaths.length === 1` → set
+`pathAnchors`+`pathClosed`; only use `pathSubpaths` for holes/disjoint results. `setCompoundShapeOp`
+now carries all three path fields from the rebuild. Caught by an e2e that compares the union frame
+against an *empty* canvas (a "differs from empty" assertion, not just "union ≠ exclude").
+
 ## 2026-07-11 (pm) — Dimension annotations (Phase 5)
 
 ### 149. Store field name collided with the page-size `dimensions`
