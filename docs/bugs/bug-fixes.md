@@ -1,5 +1,100 @@
 # Bug Fixes Log
 
+## 2026-07-12 — Animation presets (drawIn/shakeX/…) not working on paths & groups
+
+### 155. drawIn/drawOut invisible on freehand strokes; broken on SVG `path`; presets unavailable on groups
+
+**Files:** `frontend/src/shapes/base/shape-renderer.ts`,
+`frontend/src/shapes/renderers/specialty-shape-renderer.ts`,
+`frontend/src/shapes/renderers/freehand-renderer.ts`,
+`frontend/src/components/animation-panel.tsx`.
+
+**Symptom:** applying entrance presets like `drawIn` / `shakeX` did nothing (or made the element
+pop in at the end) on freehand strokes, SVG pen `path` elements, and grouped/multi-selected
+elements.
+
+**Causes (three distinct):**
+1. **Freehand** (`fineliner/inkbrush/marker/ink`): `FreehandRenderer.render()` overrode the base
+   and never checked `drawProgress`. `drawIn` sets `opacity:0` and animates `drawProgress` 0→100,
+   so the stroke rendered fully but invisibly, then popped in on completion. (The renderer already
+   had `definePath`/`estimatePathLength`, so the base reveal was ready to use — just unwired.)
+2. **SVG `path`** (via `SpecialtyShapeRenderer`): base `renderDrawProgress` traced the reveal
+   stroke with `beginPath()+definePath()+stroke()`. For these shapes `definePath` lays down a
+   self-contained `Path2D` (`renderGeometry`→`fillPath`), which does **not** append to the current
+   path — so the dashed reveal stroke drew nothing (element stayed hidden by `opacity:0`).
+3. **Groups**: a group is a multi-selection (shared `groupIds`, no container element), so the
+   Animation panel routed to the "Stagger" branch, whose preset list excluded
+   `drawIn/drawOut/shakeX/shakeY/revolve/glitch`, and whose preview used a hardcoded property-tween
+   shim that couldn't express those effects.
+
+**Fix:**
+1. Wired the `drawProgress` branch into `FreehandRenderer.render()`.
+2. Extracted the reveal stroke into an overridable `ShapeRenderer.traceDrawStroke()`;
+   `SpecialtyShapeRenderer` overrides it to stroke the SVG `d` directly via
+   `renderer.strokePath(d)` (honoring the active `lineDash`), using `geometryToDs()`.
+3. Expanded `STAGGER_PRESETS` to mirror `COMMON_PRESETS`, and rewrote `handlePlayStagger` to run
+   the real preset function per element (via `sequenceAnimator.playAnimation`) with per-member
+   stagger delays — so a group animates each member with the genuine effect. (`handleApplyStagger`
+   already persisted the preset onto each member.)
+
+## 2026-07-12 — Layer panel & dock fixes (contrast, copy linkage, tray icons, first-open flash)
+
+### 156. Layer-toolbar New-Group / Add-layer icons render as black blocks; unstyled buttons black on dark-mode OS
+
+**Files:** `frontend/src/components/layer-panel.css`, `frontend/src/index.css`.
+
+**Symptom:** the Folder (New Group) and Plus (Add layer) buttons in the layer toolbar showed as
+solid near-black rounded rectangles with no contrast (esp. in light theme on a dark-mode OS).
+
+**Cause:** `.icon-button` had **no CSS rule anywhere**, so it fell back to the bare `<button>`
+default. `index.css` still carried leftover Vite boilerplate — a 3rd `button {}` block with
+`background-color: #1a1a1a`, only overridden by `@media (prefers-color-scheme: light)`. So every
+unstyled button went near-black whenever the OS wasn't in light mode, regardless of app theme.
+
+**Fix:** added a themed `.layer-toolbar .icon-button` rule (CSS vars, hover, disabled). Changed the
+stale `button` default `#1a1a1a` → `var(--btn-bg)` + `color: var(--text-primary)`, and removed the
+`@media (prefers-color-scheme: light) button { background: #f9f9f9 }` override so the app theme
+(`--btn-bg`), not the OS, governs bare buttons. (Same class as #154.)
+
+### 157. Duplicating a layer linked the copy to the original (move one → both move)
+
+**Files:** `frontend/src/store/app-store.ts`.
+
+**Symptom:** after "Duplicate" on a layer, selecting/moving an element in the copy also moved the
+matching element in the original — they behaved as one.
+
+**Cause:** `duplicateLayer` deep-cloned elements and remapped `id`, `layerId`, bindings and
+`parentId`, but **not `groupIds`/`clipMaskId`**. The copies kept the originals' group ids, so the
+selection handler (which selects every element sharing the outermost groupId) grabbed both the
+original's and the copy's members together.
+
+**Fix:** remap each distinct original group id (and `clipMaskId`) to a fresh id, consistently across
+the duplicated members, so the copied layer's groups are independent.
+
+### 158. Layer swipe-tray action icons too small
+
+**Files:** `frontend/src/components/layer-panel.tsx`.
+
+**Symptom:** the three swipe-tray buttons (Lock / Duplicate / Delete) had undersized glyphs in their
+44px buttons.
+
+**Fix:** bumped the tray icon size `15` → `20`.
+
+### 159. First Alt+L (open Layers) flashed/"refreshed" the whole screen
+
+**Files:** `frontend/src/components/dock/dock-container.tsx`, `frontend/src/components/dock/dock.css`.
+
+**Symptom:** the first time a dock panel was opened (e.g. Alt+L for Layers), the entire UI chrome
+appeared to blink/refresh; subsequent toggles were clean.
+
+**Cause:** dock panel bodies are `lazy()`-loaded, but `dock-container` had no `Suspense` of its own,
+so a panel's first-open suspension bubbled up to app.tsx's single shared `<Suspense fallback={null}>`
+that wraps the toolbar, dock, property panel and status bar — blanking all of them for a frame while
+the chunk loaded.
+
+**Fix:** wrapped each panel body in its own `<Suspense fallback={<div class="dock-panel-loading"/>}>`
+so a first-open load only affects that panel, leaving the rest of the chrome mounted.
+
 ## 2026-07-12 — Deployed app blank on first load; dropdown text illegible
 
 ### 153. yappydraw.com renders blank on first visit, works after a refresh
