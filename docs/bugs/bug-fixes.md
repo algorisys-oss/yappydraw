@@ -1,5 +1,38 @@
 # Bug Fixes Log
 
+## 2026-07-11 — After-Effects keyframe timeline (Phases 0–3)
+
+### 146. Keyframes dope-sheet playhead didn't repaint the canvas
+
+**Files:** `frontend/src/components/canvas.tsx`.
+
+**Symptom:** with the Keyframes panel open, scrubbing/playing its playhead updated the
+timeline UI and the evaluator, but the shapes on the canvas didn't move. Only obvious once
+transform parenting (Phase 3) made a static-looking result visible in a screenshot.
+
+**Cause:** the canvas composition clock was gated on `store.showSceneTimeline` only
+(`compTime = showSceneTimeline ? storyTime : freeClock`). Opening the Keyframes panel sets
+`showSceneTimeline = false`, so `compTime` fell back to the free-running clock and never
+followed `storyTime`. Every earlier e2e asserted `evaluateComposition(...)`/DOM diamonds, not
+canvas pixels, so it slipped through three phases.
+
+**Fix:** gate on either panel — `compTime = (showSceneTimeline || showKeyframePanel) ? storyTime
+: freeClock` — and added a canvas-pixel diff across a scrub to the Phase 3 e2e so it can't
+regress silently.
+
+### 147. Stopwatch recorded the evaluated value, not the stored one
+
+**Files:** `frontend/src/components/keyframe-panel.tsx`.
+
+**Symptom:** after keyframing a property, moving the playhead, changing the value, and adding a
+second keyframe, both keyframes held the same value — no interpolation ever appeared.
+
+**Cause:** "add keyframe" read `evaluateCompositionAt(playhead)`. Once a track exists it *holds*
+at its last key outside the keyed range, so the second key just cloned the first's value.
+
+**Fix:** the stopwatch snapshots the element's **stored** property (`el[prop]`, the value the
+user just set), which is AE's model. Caught by the Phase 1 e2e (midpoint X came back 100, not 200).
+
 ## 2026-07-10 (pm) — Invisible "ghost" line/arrow/pen elements from a stray click
 
 ### 144. Single click/tap with line, arrow, or pen tools left an invisible element

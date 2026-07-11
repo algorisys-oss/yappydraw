@@ -2,6 +2,71 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## After-Effects Phase 3 parenting: don't overload an existing `parentId`, and a live-preview clock silently gated the whole feature (unreleased)
+
+Two lessons from AE transform parenting. (1) `DrawingElement.parentId` already existed — but an Explore
+pass showed it's the **mind-map tree** (drives collapse, focus-mode dimming, and translation-only,
+Alt-gated child-drag), never a composed transform. Reusing it for AE parenting would have silently
+collided with all three. The fix was a dedicated `transformParentId` field and composing the parent chain
+as pure affine matrices in the evaluator/override stage only (`resolveParentedPoses`: `ownDelta = T(Cₐ)·
+R(Δθ)·S·T(-C_b)`, `worldDelta = parentWorldDelta ∘ ownDelta`, decomposed back to x/y/w/h/angle) — the
+render pipeline's per-element `applyTransformations` never needed to change. Rule: before reusing a field
+name that "sounds right", grep every reader and classify it; a hierarchy field can mean four different
+things. (2) A latent bug hid for three phases: the canvas composition clock was
+`showSceneTimeline ? storyTime : freeClock`, but the Keyframes dope sheet sets `showSceneTimeline=false`,
+so scrubbing its playhead updated the evaluator/DOM but **not the canvas pixels**. Every earlier e2e
+asserted `evaluateComposition(...)` or DOM diamonds — never a canvas screenshot — so it passed while the
+live preview was actually dead for panel-driven scrubbing. Only a *visual* screenshot review caught it.
+Lesson: when a feature's whole point is live on-canvas preview, at least one test must diff actual canvas
+pixels across a scrub; evaluator/DOM assertions can't see a render-clock gating bug.
+
+## After-Effects Phase 2 graph editor: keep the easing frame-of-reference consistent, and map handle drags via the client rect (unreleased)
+
+The Phase 0 evaluator already decided "the segment's easing belongs to the RIGHT keyframe" (easing INTO
+b). When adding the bezier graph editor + hold keyframes in Phase 2, the temptation was to attach "hold"
+to the LEFT key (it reads as "hold FROM this key"). Resisting that kept one rule for the whole feature:
+`ease`, `easing`, and the new `hold` all describe the **incoming** segment and live on the later key — so
+the UI ("Easing — segment into this key"), the evaluator (`if (b.hold) return a.value`), and the presets
+all line up with no special cases. Two implementation notes worth keeping: (1) map graph-handle drags
+through `getBoundingClientRect()` fractions, not the SVG viewBox units — `nx = (clientX-rect.left)/rect.width`
+then un-pad — so the mapping is immune to CSS scaling / devicePixelRatio; allow y outside [0,1] (clamp
+~[-0.4,1.4]) so overshoot/anticipation curves are authorable. (2) Presets and handle edits must clear the
+conflicting field (`ease` clears `hold`/`easing`; `hold` clears `ease`) or a stale field silently wins in
+the evaluator's precedence order (bezier > named, hold > everything).
+
+## After-Effects Phase 1 dope sheet: the stopwatch must record the STORED value, not the evaluated one (unreleased)
+
+Building the keyframe dope sheet, the "add keyframe" (stopwatch) button first recorded
+`evaluateCompositionAt(playhead)` — the value the *existing* track produces at that time. That felt
+right (record what's on screen) but is a trap: once a track exists it *holds* at its last key outside the
+keyed range, so the second keyframe just cloned the first key's value and no interpolation ever
+appeared. The e2e caught it (midpoint X came back `100`, not `200`). Fix: the stopwatch snapshots the
+element's **stored** property (`el[prop]`) — i.e. the value the user just set via the Property panel —
+which is exactly AE's model (change the value at the playhead, then key it). Corollary for later: to make
+the on-screen animated value editable directly (AE's "stopwatch armed" auto-key mode), the Property panel
+must first surface the *evaluated* value at the playhead and write edits back to the keyframe — a bigger
+integration deferred to Phase 2. Second gotcha in the same panel: dragging a diamond re-sorts the keys
+array, so the dragged key's index changes mid-gesture — track it by matching the snapped time after each
+`moveKey`, not by the stale index, or the drag "jumps" to a neighbour.
+
+## After-Effects Phase 0: reuse the existing render-override channel, don't invent one (unreleased)
+
+Building the AE-class keyframe evaluator, the instinct was to add a fresh "render-time
+override layer". It already existed: `calculateAllAnimatedStates()` precomputes a
+`Map<id,{x,y,angle,opacity}>` each frame (for orbit/spin) that the renderer spreads over a
+shallow element clone at `canvas-renderer.ts` — the canonical "for animated ids, render
+overridden props instead of stored props, without mutating the store" pattern. The pure
+`evaluateCompositionAt(t)` just merges into that same map (`applyCompositionOverrides`), so the
+scrubber, hit-test map, and video export (which captures the live `canvasRef` stream — same
+`draw()` path) all inherit it for free. Two gotchas the merge exposed: (1) the render spread was
+a *fixed* `{x, y, angle}` copy — a composition-only entry like `{opacity: 50}` would have written
+`x: undefined`; switching to a generic `{ ...el, ...animState }` fixes it and lets overrides carry
+opacity/size/color/text. (2) That newly-applied opacity revealed a latent `el.opacity || 100` in
+`animation-utils.ts` that would flip a genuine opacity of 0 to 100 — changed to `?? 100`. Lesson:
+before adding a parallel system, grep for the property-override plumbing the app already renders
+through; extending one channel keeps every consumer (preview, hit-test, export) in WYSIWYG sync,
+where a second channel silently diverges from export.
+
 ## Drag-to-dock: edge detection must widen over a populated zone (v0.8.57)
 
 The drag-to-dock drop target was first computed from screen-edge proximity alone

@@ -114,10 +114,10 @@ it looks like at time t" (evaluator) — which is exactly the separation AE has 
 
 | Phase | Deliverable | Leverages | Effort |
 |---|---|---|---|
-| **0 — Spine** | `PropertyTrack` model + `evaluateCompositionAt(t)` + render-time override hook; adapter from existing `KeyframeAnimation`. No UI yet — prove it by scrubbing `store.storyTime` and watching a hand-authored track. | `lerp`/`getEasing`, existing render-override pattern | M |
-| **1 — Dope sheet** | Universal keyframe timeline panel: select element → twirl its animatable props → track rows with draggable keyframe diamonds, a playhead, play/scrub/loop. Set a keyframe = record current property value at `t`. | `scene-timeline.tsx` UI skeleton, `storyTime/Duration/Playing/Loop`, Phase 0 evaluator | L–XL |
-| **2 — Graph editor** | Bezier easing handles per keyframe segment; a curve-editing view; presets (ease in/out, hold, linear). | `BezierEase` from Phase 0 | M–L |
-| **3 — Parenting / nulls** | `parentId` on elements + null-object element type; evaluator resolves parent chains; pick-whip UI to set parent. | stick-rig hierarchy concepts | L |
+| **0 — Spine** ✅ SHIPPED | `PropertyTrack`/`TimedKeyframe`/`BezierEase`/`Composition` model + pure `evaluateCompositionAt(t)` + render-time override hook; adapter from existing `KeyframeAnimation`. No UI yet — proved by scrubbing `store.storyTime` over a hand-authored track. | `lerp`/`getEasing`, existing render-override pattern | M |
+| **1 — Dope sheet** ✅ SHIPPED | Universal keyframe timeline panel: select element → track rows with draggable keyframe diamonds, a playhead, play/scrub/loop. Set a keyframe = record current property value at `t`. | `scene-timeline.tsx` UI skeleton, `storyTime/Duration/Playing/Loop`, Phase 0 evaluator | L–XL |
+| **2 — Graph editor** ✅ SHIPPED | Bezier easing handles per keyframe segment; a curve-editing view; presets (ease in/out, hold, linear). | `BezierEase` from Phase 0 | M–L |
+| **3 — Parenting / nulls** ✅ SHIPPED | `transformParentId` on elements + null-object gizmo; evaluator resolves parent chains (affine composition); parent-selector UI. | stick-rig hierarchy concepts | L |
 | **4 — Keyframable effects + adjustment layers** | Make existing effect params (glow, blur/feather, extrude depth, warp) animatable as tracks; an "adjustment layer" element that applies effects to layers beneath. | live-effects stack (`transform-effect`, `extrude`, warp, glow) | L |
 | **5 — Advanced (optional / later)** | Pre-comps (nest a composition as a layer), track mattes (alpha/luma), expressions (property linking), motion blur, time remapping. | — | XL |
 
@@ -164,3 +164,123 @@ it looks like at time t" (evaluator) — which is exactly the separation AE has 
 Ship **Phase 0** as a spike: add the `PropertyTrack` type + `evaluateCompositionAt(t)` + the render
 override hook, and prove it by hand-authoring one position/opacity track and scrubbing `store.storyTime`.
 That de-risks the whole plan (it's the spine) in a small, self-contained change before any UI work.
+
+## 9. Phase 0 — as built (2026-07-11)
+
+Landed the spine end-to-end, no UI:
+
+- **Model** (`types/motion-types.ts`): `BezierEase`, `TimedKeyframe`, `PropertyTrack`, `Composition`.
+  The `DisplayState`-style `Partial<DrawingElementState>` is reused as the evaluator's override shape.
+- **Evaluator** (`utils/animation/composition-evaluator.ts`): pure `evaluateCompositionAt(t, tracks) →
+  Map<id, Partial<DrawingElementState>>`. Binary-searches the bracketing segment, holds outside range
+  (AE default), interpolates numbers via `lerp` and colors via `lerpColor`. Per-segment easing: a
+  keyframe's `ease` (cubic-bezier handles, solved with Newton→bisection like CSS `cubic-bezier()`) wins
+  over its named `easing`; the segment's easing belongs to the RIGHT keyframe. Also ships
+  `keyframeAnimationToTrack()` (offset 0..1 → `delay + offset*duration` seconds) and
+  `applyCompositionOverrides()` (merges into the render-time `animatedStates` map; composition wins over
+  orbit/spin).
+- **Render hook**: `store.compositionTracks` (transient) → merged into `animatedStates` at
+  `components/canvas.tsx` right after `calculateAllAnimatedStates`, driven by `storyTime` when the Scene
+  Timeline is open (same clock convention as the stick-rig renderer). The render spread at
+  `canvas-renderer.ts` changed from a fixed `{x,y,angle}` copy to a generic `{ ...el, ...animState }` so
+  overrides can carry opacity/size/color/text; `animation-utils.ts` opacity default switched `|| 100` →
+  `?? 100` so a genuine 0 survives. Export parity is automatic — `recording-manager` captures the live
+  `canvasRef` stream, i.e. the same `draw()` path.
+- **API** (`api.ts`): `setCompositionTracks` / `getCompositionTracks` / `clearComposition` /
+  `addKeyframe(id, prop, t, value, easing?)` / `evaluateComposition(t)`.
+- **Tests**: `composition-evaluator.test.ts` (11 unit tests: hold/lerp/color/named+bezier easing/adapter)
+  + `tests/composition-evaluator.spec.ts` (e2e: scrub proves override fires AND the stored element is
+  untouched — the purity claim — plus a t=0≠t=1 canvas-pixel check).
+
+**Not yet done / known gaps:** hit-testing paths (`canvas-event-handlers`, `selection-handler`) do NOT
+apply composition overrides — clicking a composition-moved element hits its stored position (fine for
+authoring; revisit later). `compositionTracks` is not yet persisted to the document. Only
+x/y/width/height/opacity/angle/colors are wired as override channels.
+
+## 10. Phase 1 — as built (2026-07-11)
+
+Shipped the universal dope-sheet UI on top of the Phase 0 spine:
+
+- **Panel** (`components/keyframe-panel.tsx` + `.css`): a bottom transport bar (sibling of
+  `scene-timeline`, mutually exclusive with it so only one play-controller drives the shared
+  `storyTime`/`storyDuration`/`storyPlaying`/`storyLoop` clock). Targets the **first selected element**.
+  Rows for the 8 animatable channels (Position X/Y, Width, Height, Rotation, Opacity, Fill, Stroke),
+  each with a ◆ stopwatch (add key at playhead), a live evaluated value readout, and a lane of draggable
+  keyframe diamonds. Ruler + red playhead scrub; a `dur` field edits the composition length.
+- **Interactions**: stopwatch records the element's **stored** property value at the snapped playhead
+  time (0.05 s grid) — *not* the evaluated value, or a second key would just clone the first's held
+  value (bug found + fixed in the e2e). Drag a diamond to retime (one history entry per gesture, tracked
+  by identity across the re-sort); double-click or Del deletes; click an empty lane seeks.
+- **Store/history**: new `showKeyframePanel` flag + `toggleKeyframePanel()` (closes the Scene Timeline
+  when opened). `compositionTracks` added to the history snapshot (`captureSnapshot`/`restoreSnapshot`)
+  so keyframe edits undo/redo. Note `restoreSnapshot` clears selection, so an undo collapses the panel
+  until the element is re-selected — acceptable, pre-existing global behavior.
+- **Entry points**: Menu → View → **Keyframes**, hotkey **Alt+K** (distinct from Ctrl/Cmd+K palette),
+  API `Yappy.toggleKeyframePanel()`. Help doc + hotkey list updated.
+- **Tests**: `tests/keyframe-panel.spec.ts` (e2e: add via stopwatch → interpolation → drag-retime →
+  double-click delete → undo restores from history). Build + all specs green.
+
+**Deferred to later phases:** Property panel doesn't yet show/edit the *animated* value at the playhead
+(you set the stored value, then stopwatch) — the natural "auto-keyframe / stopwatch-armed" mode is still
+open. Multi-element dope sheet, twirl-down groups, and persistence still open.
+
+## 11. Phase 2 — as built (2026-07-11)
+
+Shipped the easing / graph editor on top of the Phase 1 dope sheet:
+
+- **Model + evaluator**: added `hold?: boolean` to `TimedKeyframe`. The evaluator short-circuits a
+  segment whose RIGHT key has `hold` to the LEFT key's value (AE stepped/hold — value jumps at the key).
+  Bezier `ease` and named `easing` were already supported from Phase 0; no evaluator change needed for
+  those. Framing stays consistent: easing/ease/hold all describe the segment ENTERING a keyframe (stored
+  on the later key).
+- **Easing popover** (`keyframe-panel.tsx`): selecting a diamond opens a floating card anchored above the
+  panel near the key (`selAnchorX` captured on pointer-down, clamped to the viewport). Contains 5
+  **presets** (Linear / Ease In / Ease Out / Ease In-Out / Hold) with active-state highlight
+  (`matchPreset`), and a **bezier graph editor** — an SVG unit square with the linear reference diagonal,
+  the easing curve, two handle stems, and two draggable handle circles. Handle drag maps client-rect
+  fractions → normalized `[0,1]` (x clamped to [0,1]; y allowed `[-0.4,1.4]` for overshoot), writing
+  `ease` live (one history entry per gesture); presets/handles clear `hold`, and Hold clears `ease`.
+  Only shown for keys with an incoming segment (index > 0). Hold keys render as an **amber square**
+  instead of a diamond.
+- **Tests**: 2 new unit tests (hold stepping, ease-out shape) → `composition-evaluator.test.ts` now 13.
+  `tests/keyframe-easing.spec.ts` (e2e: select key → Ease In (<45) / Ease Out (>55) presets → drag the
+  incoming handle reshapes the curve → Hold makes it stepped + square marker). Build + all specs green.
+- **Docs**: help doc gains an "Easing & the graph editor" subsection with the preset table + API snippet.
+
+**Still open (Phase 4+):** keyframable effect params + adjustment layers (Phase 4). Also unwired from
+earlier phases: Property-panel animated-value editing / auto-keyframe, hit-testing overrides, and
+document persistence of `compositionTracks`.
+
+## 12. Phase 3 — as built (2026-07-11)
+
+Shipped AE transform parenting + null objects:
+
+- **New field, not `parentId`.** Added `transformParentId?: string | null` (+ `isNullObject?: boolean`)
+  to `DrawingElement`. The existing `parentId` is the **mindmap tree** (collapse, focus dimming,
+  translation-only drag-follow) — overloading it would collide, so AE parenting is a separate concern
+  layered purely in the evaluator/override stage (confirmed by an Explore pass over every `parentId`
+  reader).
+- **Affine parent composition** (`composition-evaluator.ts` → `resolveParentedPoses`, pure): each
+  element gets an `ownDelta` matrix (rest pose → own-animated pose = `T(Cₐ)·R(Δθ)·S(w/w₀,h/h₀)·T(-C_b)`);
+  a child's `worldDelta = parentWorldDelta ∘ ownDelta`, composed up the chain (memoised, cycle-guarded).
+  The composed matrix is decomposed back to x/y/width/height/angle. So a child inherits the parent's
+  animated **position, rotation, AND scale** (a child with no own tracks still follows an animated
+  parent). Wired into `applyCompositionOverrides` (render path) and `api.evaluateComposition` (inspection)
+  — both use the composed result when any element has a `transformParentId`, else the flat per-element eval.
+- **Null objects**: `isNullObject` elements render as a small crosshair+dashed-box gizmo
+  (`render-element.ts renderNullGizmo`), are **skipped in presentation/embed** (`canvas-renderer.ts`),
+  and **excluded from export** (`export.ts` filters them). `Yappy.createNull(x?,y?)` creates one; a ⊕
+  button in the Keyframes header drops one at the viewport centre.
+- **Pick-whip UI**: the Keyframes panel header gains a **Parent** `<select>` for the focused element
+  (candidates exclude self + descendants to prevent cycles), plus `Yappy.setTransformParent(child, parent)`.
+- **Bug fixed en route**: the canvas composition clock was gated on `showSceneTimeline` only, so scrubbing
+  the **Keyframes** playhead never re-rendered the canvas (earlier phases' e2e checked the evaluator/DOM,
+  not pixels, so it slipped through). Now `compTime = (showSceneTimeline || showKeyframePanel) ? storyTime
+  : freeClock`. A canvas-pixel diff was added to the Phase 3 e2e to lock this in.
+- **Tests**: `composition-evaluator.test.ts` now 18 (added translate-follow, rotation-orbit, chain, scale
+  inheritance, cycle-safety). `tests/keyframe-parenting.spec.ts` (e2e: child follows an animated null in
+  position+rotation, has no own tracks, canvas re-renders on scrub, and the Parent selector clears the
+  link). Build + all specs green.
+
+**Deferred:** null objects are a flagged `rectangle` (not a first-class `ElementType`) to avoid touching
+~200 type switches — fine for the transform-holder role. Full pre-comp nesting is Phase 5.
