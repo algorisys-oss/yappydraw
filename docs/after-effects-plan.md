@@ -118,7 +118,7 @@ it looks like at time t" (evaluator) — which is exactly the separation AE has 
 | **1 — Dope sheet** ✅ SHIPPED | Universal keyframe timeline panel: select element → track rows with draggable keyframe diamonds, a playhead, play/scrub/loop. Set a keyframe = record current property value at `t`. | `scene-timeline.tsx` UI skeleton, `storyTime/Duration/Playing/Loop`, Phase 0 evaluator | L–XL |
 | **2 — Graph editor** ✅ SHIPPED | Bezier easing handles per keyframe segment; a curve-editing view; presets (ease in/out, hold, linear). | `BezierEase` from Phase 0 | M–L |
 | **3 — Parenting / nulls** ✅ SHIPPED | `transformParentId` on elements + null-object gizmo; evaluator resolves parent chains (affine composition); parent-selector UI. | stick-rig hierarchy concepts | L |
-| **4 — Keyframable effects** ✅ SHIPPED (params) / adjustment layers deferred | Flat effect params (glow, feather, blur, shadow, stroke width) animatable as tracks — they ride the existing override spread, no engine change. Nested effects (extrude/warp) need a dotted-path model (deferred). Adjustment layers deferred. | live-effects stack (glow, shadow, feather, filter) | L |
+| **4 — Keyframable effects + adjustment layers** ✅ SHIPPED | Flat effect params (v0.8.68) + **nested effects via dotted-path tracks** (`extrude.depth`, `warp.bend`) + **adjustment layers** (a region that filters everything beneath it) — all v0.8.69. | live-effects stack + evaluator dotted-path resolver | L |
 | **5 — Advanced (optional / later)** | Pre-comps (nest a composition as a layer), track mattes (alpha/luma), expressions (property linking), motion blur, time remapping. | — | XL |
 
 ## 5. Key risks & decisions
@@ -247,9 +247,29 @@ Shipped the easing / graph editor on top of the Phase 1 dope sheet:
   incoming handle reshapes the curve → Hold makes it stepped + square marker). Build + all specs green.
 - **Docs**: help doc gains an "Easing & the graph editor" subsection with the preset table + API snippet.
 
-**Still open:** adjustment layers, nested-effect (extrude/warp) keyframing (needs a dotted-path model).
-Also unwired from earlier phases: Property-panel animated-value editing / auto-keyframe, hit-testing
-overrides, and document persistence of `compositionTracks`.
+**Still open:** Property-panel animated-value editing / auto-keyframe, hit-testing overrides, document
+persistence of `compositionTracks`, and adjustment-layer support in PNG/SVG export.
+
+## 14. Phase 4 completion — nested effects + adjustment layers (2026-07-11, v0.8.69)
+
+- **Nested-effect keyframing (dotted paths).** `PropertyTrack.property` now accepts a dotted path
+  (`"extrude.depth"`, `"warp.bend"`). The evaluator still writes the key generically; a new
+  `resolveNestedOverrides(overrides, elMap)` (called in `applyCompositionOverrides` and
+  `api.evaluateComposition`) turns dotted keys into a COMPLETE nested object — it clones the element's
+  current nested value and sets the sub-field(s), so the shallow render spread `{ ...el, ...animState }`
+  applies a full `extrude`/`warp` object. The panel exposes Extrude Depth/Angle/Tilt/Bevel (when
+  `el.extrude`) and Warp Bend (when `el.warp.preset`), read via a `getPath()` dotted accessor.
+- **Adjustment layers.** `isAdjustmentLayer` flag on a rectangle. In the canvas render loop it snapshots
+  the composite drawn so far into a scratch canvas and re-draws it back through its CSS filter
+  (`buildFilterString`), clipped to its bounds — filtering everything beneath. A dashed gizmo marks it
+  while authoring (hidden in presentation/embed; excluded from export). Its filter params
+  (Blur/Brightness/Contrast/Saturate/HueRotate) are keyframable. `Yappy.createAdjustmentLayer()` +
+  Menu → View → Add Adjustment Layer.
+- **Tests**: `keyframe-nested-effects.spec.ts` (extrude.depth interpolates + base field preserved +
+  canvas differs), `adjustment-layer.spec.ts` (brightness filters the region + keyframable + canvas
+  animates). Both visually confirmed.
+- **Deferred**: adjustment-layer effect in raster/SVG export; nested keyframing for `transformEffect.*`
+  / `strokeGradient.angle` (same dotted-path mechanism, just add the panel rows).
 
 ## 13. Phase 4 — keyframable effect params — as built (2026-07-11, v0.8.68)
 

@@ -37,9 +37,17 @@ selected compound → **Compound Shape ▸ Op: … / Release / Expand**. API: `Y
 result draws pixels — differs from an empty canvas; op-change re-renders; release → 2 circles back;
 expand → plain path with no operands).
 
-## 3. Known limitations / follow-ups
-- **No in-place operand editing yet.** To edit a source, *Release*, edit, then re-make. The natural
-  next step is an isolation edit-mode modeled on `enterSymbolEdit`/`exitSymbolEdit`.
+## 3. In-place editing — as built (v0.8.69)
+**Double-click a compound** (or right-click → Compound Shape ▸ Edit Contents) to edit its sources in
+place, modeled on the symbol edit-in-place flow: `enterCompoundEdit` explodes the retained operands
+into real, grouped, selectable elements (the compound is removed; the original is stashed in the
+`compoundEdit` session); edit them freely; **Esc** (or `finishCompoundEdit()`) rebuilds the compound
+from the edited sources by re-running the boolean. Cancel (`finishCompoundEdit(false)`) restores the
+stashed original unchanged. `syncCompoundOperands` positions the exploded sources at the compound's
+current spot. e2e: `tests/compound-edit.spec.ts` (explode → move a source → rebuild wider; cancel
+restores). Visually confirmed.
+
+## 4. Known limitations / follow-ups
 - Operand sync handles **translation** of the compound; rotating/scaling the compound then changing the
   op re-evaluates from the un-rotated operands (rare; note for a future first-class `type:'compound'`).
 - Node-editing the result path directly desyncs it from the operands (as in Illustrator).

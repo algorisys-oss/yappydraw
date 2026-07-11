@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Batch of three (v0.8.69): dotted-path overrides, self-canvas adjustment layers, and a sibling app squatting on port 5173
+
+Three lessons from finishing the effects/compound trio. (1) **Nested keyframing = one resolver, not a new
+model.** Rather than teaching `PropertyTrack` about nested objects, keep the evaluator writing flat keys
+and add `resolveNestedOverrides` at the override stage: a dotted key like `"extrude.depth"` is turned into
+a COMPLETE `{ extrude: { ...el.extrude, depth } }` object (clone base + set sub-field, merge keys sharing a
+root) so the existing shallow render spread applies it. The whole feature is ~20 lines + panel rows with a
+`getPath()` accessor. (2) **Adjustment layers via self-canvas snapshot.** A region that filters everything
+beneath it is just: snapshot the composite-so-far into a scratch canvas, `ctx.clip()` to the region,
+`ctx.filter = buildFilterString(el)`, reset the transform to device space, and `drawImage` the snapshot
+back. No compositing framework — the z-ordered render already drew everything below by the time the loop
+reaches the adjustment element. (3) **The 3-hour-if-you-miss-it gotcha: a sibling Vite app on 5173.**
+Playwright's `webServer` uses `reuseExistingServer:true` on 5173; a different project (`tinyfly`) had
+grabbed 5173, so every spec silently loaded the WRONG app and `window.Yappy` was `undefined` — with *no*
+error (it's a valid page, just not ours). Yappy's own vite had fallen back to **5175**. Fix: `curl` the
+`<title>` on 5173–5177 to find yappy, then `YAPPY_URL=http://localhost:5175 npx playwright test …`. When
+`window.Yappy` is undefined but the page loads clean, suspect the port before the code. [[yappy-e2e-testing]]
+
 ## AE keyframable effects: a good override seam makes a whole feature "free" (v0.8.68)
 
 Making live-effect params (glow/shadow/feather/blur) keyframable turned out to need **zero** engine
