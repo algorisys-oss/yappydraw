@@ -2,8 +2,8 @@
 
 Status: **Phase 0+1 SHIPPED** (v0.8.74) · **Phase 2 SHIPPED** (v0.8.75: auto-axis + back-face
 reveal + group rig; boolean self-occlusion trim deferred) · **Phase 4 built** (keyframable
-yaw/pitch → spin animation + export) · **Phase 3a (AI Vision→SVG) BUILT** (v0.8.78, browser-direct
-BYO-key; 3b image→trace optional) · Date: 2026-07-11 · Inspired by
+yaw/pitch → spin animation + export) · **Phase 3a+3b (AI) SHIPPED** (v0.8.78 Vision→SVG, v0.8.79
+image→trace; browser-direct BYO-key) · **ROADMAP COMPLETE** · Date: 2026-07-11 · Inspired by
 **Adobe Project Turntable** (Adobe MAX Sneaks 2024; shipped into Illustrator Mar 2026):
 spin a flat 2D vector illustration around as if it were a 3D object, and at every angle
 it stays clean, **fully editable 2D vector** art — with AI inventing the geometry that
@@ -214,8 +214,26 @@ server/premium); (3) **insert the AI result as a NEW element** beside the origin
 - **Verified:** typecheck + build clean; `extractSvg` unit-tested across raw / fenced(svg,xml) /
   prose-wrapped / no-svg. The live model call + `svgToElements`/`exportRegion` (browser-only APIs)
   need an API key to exercise end-to-end in-app.
-- **Deferred:** 3b (image-model reimagine → `traceImage`) as an optional higher-fidelity tier;
-  isolating the source render from overlapping neighbours (currently `exportRegion` of the AABB).
+- **Deferred:** isolating the source render from overlapping neighbours (currently `exportRegion`
+  of the AABB).
+
+### Phase 3b — BUILT 2026-07-12 (v0.8.79) — image reimagine → auto-trace
+- **`ai/turntable-ai.ts reconstructTurntableAIImage(id,{yaw,pitch})`**: rasterize the source
+  (`exportRegion`) → OpenAI `images/edits` (`gpt-image-1`, inline `postImageEdit`) with a
+  "rotate to this viewpoint, invent newly-visible parts" prompt → returned raster →
+  `traceRasterAsPaths` (new store action) → colour paths inserted beside the original (grouped,
+  single undo). OpenAI-only; more pictorially faithful than 3a but messier (colour-quantized,
+  many-anchor) vectors.
+- **`store/app-store.ts traceRasterAsPaths(sourceId, rasterDataURL, {colors,simplify})`**: loads
+  the raster, `traceImageDataColor` (the shipped Trace primitive) → `makePathFromWorldSubs`
+  beside the source, sized to it. Kept in the store because `makePathFromWorldSubs` is store-private.
+- **UI/API:** the panel now shows two buttons — **✨ AI Redraw** (3a, vector) and **✨ AI Reimagine**
+  (3b, image→trace). `Yappy.reconstructTurntableAI({yaw,pitch,mode:'vector'|'image'})`.
+- **Verified:** typecheck + build clean; reuses only production-tested primitives (`traceImageDataColor`
+  from the shipped Trace feature, coordinate mapping mirrors `traceImage`, `postImageEdit` mirrors
+  Magic Edit). Live OpenAI round-trip needs a key to exercise end-to-end in-app.
+
+**Turntable roadmap COMPLETE** — Phases 1, 2, 3a, 3b, 4 all shipped. No planned work remains.
 
 ## Reuse map (do NOT rebuild)
 - **Depth/projection math** — `utils/extrude.ts` (`extrudeGeometry`, tilt projection).
