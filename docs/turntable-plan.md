@@ -1,6 +1,6 @@
 # Turntable — rotate 2D vector art in "3D" — Plan
 
-Status: **planning / not started** · Date: 2026-07-11 · Inspired by
+Status: **Phase 0+1 SHIPPED** (2026-07-12) · Phases 2–4 not started · Date: 2026-07-11 · Inspired by
 **Adobe Project Turntable** (Adobe MAX Sneaks 2024; shipped into Illustrator Mar 2026):
 spin a flat 2D vector illustration around as if it were a 3D object, and at every angle
 it stays clean, **fully editable 2D vector** art — with AI inventing the geometry that
@@ -88,6 +88,25 @@ about the chosen axis, and project back to 2D:
 
 Recommended first deliverable: **Phase 0 spike, then Phase 1**. Phase 1 alone is a
 genuine, demoable feature ("turn a 2D shape in 3D, keep it editable") without any AI cost.
+
+### Phase 0+1 — SHIPPED 2026-07-12 (as implemented)
+Built together (substrate was solid enough to skip throwaway UI). What landed:
+- **Model** — `Turntable` interface (`axis`/`yaw`/`pitch`/`depthModel`/`depthScale`/`axisX`/
+  `perspective`/`baked`) + optional `turntable?` field on `DrawingElement` (`types.ts`).
+- **Math** — `utils/turntable.ts`: `applyTurntable(el) → PathSubpath[]`, per-anchor depth
+  (`flat` = z0 foreshorten; `symmetry` = parabolic cylinder bulge about the mirror axis),
+  yaw→pitch rotation, ortho/perspective projection, handle-aware, subpath z-order sort.
+- **Live render** — hooked at `shape-geometry.ts` `case 'path'` (`applyTurntable(el) ??
+  getPathSubpaths(el)`), so sketch + architectural + SVG export all inherit it for free.
+- **Store** — `setTurntable`/`clearTurntable`/`bakeTurntable` (mirror the Extrude pattern;
+  auto-`convertToPath` on add; Bake = replace-in-place, single undo).
+- **UI** — `TurntableEditor` in `property-panel.tsx` (yaw/pitch/depth/persp sliders, volume
+  model select, Bake/Remove) under group **TURNTABLE (3D SPIN)**.
+- **API** — `Yappy.turntable({...})`, `Yappy.clearTurntable()`, `Yappy.bakeTurntable()`.
+- **Migration** — `turntable` passthrough added; also fixed a latent `pathSubpaths` drop.
+- **Docs** — help `effects-doc.tsx` "Turntable" section; `docs/learnings.md`.
+- **Not done (deferred as planned):** symmetry gap-fill / hidden-part reveal (P2), AI
+  reconstruction (P3), keyframing yaw on the dope sheet (P4 — field ready via dotted key).
 
 ## Reuse map (do NOT rebuild)
 - **Depth/projection math** — `utils/extrude.ts` (`extrudeGeometry`, tilt projection).
