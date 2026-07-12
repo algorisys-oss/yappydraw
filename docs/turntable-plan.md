@@ -1,6 +1,7 @@
 # Turntable — rotate 2D vector art in "3D" — Plan
 
-Status: **Phase 0+1 SHIPPED** (2026-07-12) · Phases 2–4 not started · Date: 2026-07-11 · Inspired by
+Status: **Phase 0+1 SHIPPED** (v0.8.74) · **Phase 2 built** (auto-axis + back-face reveal +
+group rig; boolean self-occlusion trim deferred) · Phases 3–4 not started · Date: 2026-07-11 · Inspired by
 **Adobe Project Turntable** (Adobe MAX Sneaks 2024; shipped into Illustrator Mar 2026):
 spin a flat 2D vector illustration around as if it were a 3D object, and at every angle
 it stays clean, **fully editable 2D vector** art — with AI inventing the geometry that
@@ -107,6 +108,26 @@ Built together (substrate was solid enough to skip throwaway UI). What landed:
 - **Docs** — help `effects-doc.tsx` "Turntable" section; `docs/learnings.md`.
 - **Not done (deferred as planned):** symmetry gap-fill / hidden-part reveal (P2), AI
   reconstruction (P3), keyframing yaw on the dope sheet (P4 — field ready via dotted key).
+
+### Phase 2 — BUILT 2026-07-12 (as implemented)
+- **Auto mirror-axis detection** — `detectMirrorAxisX(subs, fallback)`: centroid seed + a small
+  reflection-error search; the `symmetry` model uses it when `axisX` is unset (better default
+  look, no manual axis needed).
+- **Symmetry back-face reveal** — `Turntable.reveal`: builds a mirrored back layer (−z) alongside
+  the front (+z); both are z-sorted so a strong turn shows the occluded far side (reads as a
+  closed 3D volume). Toggle in the panel under the Symmetry model.
+- **Group / multi-element rig** — a 2+-selection shares ONE turntable: `Turntable.cx/cy` hold the
+  selection-centre in each member's local frame, so every member *orbits* the common axis
+  (position + shape), not just spins in place. `setTurntable` computes the shared centre and pins
+  it per member; the panel shows **TURNTABLE — GROUP**; default depth model is `flat` for groups.
+- **Bake bounds-normalize** — `bakeTurntable` now re-tightens each element's bbox (shift anchors
+  to origin, push offset onto `x/y` + `w/h`) so a rotated/orbited element's selection box is
+  correct after baking.
+- **Panel gating** — the editor renders only for turntable-capable shapes (`canTurntable`: a path
+  or anything `shapeToPath` accepts); hidden for text/connectors/tables/etc.
+- **Deferred (Phase 2.5 polish):** boolean self-occlusion trimming (pathfinder-subtract the
+  hidden regions). z-order draw-sorting is in; explicit hidden-region clipping is not — low
+  visual payoff vs. the pathfinder complexity, revisit if needed.
 
 ## Reuse map (do NOT rebuild)
 - **Depth/projection math** — `utils/extrude.ts` (`extrudeGeometry`, tilt projection).
