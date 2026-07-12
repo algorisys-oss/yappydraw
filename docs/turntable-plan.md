@@ -138,8 +138,9 @@ Built together (substrate was solid enough to skip throwaway UI). What landed:
   deep-merges `{ turntable: { ...el.turntable, yaw } }` per frame (verified: 0→90→180→360 while
   preserving depthModel/depthScale/cx), and the same render path feeds video/HTML export — no
   new clock or exporter work. Nothing else to build for motion.
-- **Not done:** a one-click "Spin 360°" convenience that auto-authors the yaw keyframes (nice
-  UX, but manual keyframing already delivers the feature) — easy follow-up if wanted.
+- **One-click "Spin 360°"** (v0.8.77) — `spinTurntable360(ids, {seconds, turns})` ensures a
+  turntable then authors a clean linear `turntable.yaw` 0→360° track across the story duration
+  (loops seamlessly). Panel button **↻ Spin 360°** + `Yappy.spinTurntable360()`. Works on groups.
 
 **Remaining:** only **Phase 3 (AI reconstruction)** — premium/keyed, reimagine occluded
 geometry from the new viewpoint; degrades to Phase 1/2 offline.
