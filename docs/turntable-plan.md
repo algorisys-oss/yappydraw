@@ -2,7 +2,8 @@
 
 Status: **Phase 0+1 SHIPPED** (v0.8.74) · **Phase 2 SHIPPED** (v0.8.75: auto-axis + back-face
 reveal + group rig; boolean self-occlusion trim deferred) · **Phase 4 built** (keyframable
-yaw/pitch → spin animation + export) · **Phase 3 (AI) not started** · Date: 2026-07-11 · Inspired by
+yaw/pitch → spin animation + export) · **Phase 3a (AI Vision→SVG) BUILT** (v0.8.78, browser-direct
+BYO-key; 3b image→trace optional) · Date: 2026-07-11 · Inspired by
 **Adobe Project Turntable** (Adobe MAX Sneaks 2024; shipped into Illustrator Mar 2026):
 spin a flat 2D vector illustration around as if it were a 3D object, and at every angle
 it stays clean, **fully editable 2D vector** art — with AI inventing the geometry that
@@ -142,8 +143,79 @@ Built together (substrate was solid enough to skip throwaway UI). What landed:
   turntable then authors a clean linear `turntable.yaw` 0→360° track across the story duration
   (loops seamlessly). Panel button **↻ Spin 360°** + `Yappy.spinTurntable360()`. Works on groups.
 
-**Remaining:** only **Phase 3 (AI reconstruction)** — premium/keyed, reimagine occluded
-geometry from the new viewpoint; degrades to Phase 1/2 offline.
+**Remaining:** only **Phase 3 (AI reconstruction)** — reimagine occluded geometry from the new
+viewpoint; degrades to Phase 1/2 when no key/offline.
+
+### Phase 3 — AI reconstruction — SCOPED 2026-07-12 (grounded in the actual AI plumbing)
+
+**Reality corrections vs. the original Phase-3 row** (from an audit of `frontend/src/ai/*`):
+- **There is NO AI backend.** Every AI feature is **browser → provider direct**, keyed from a
+  user-pasted API key in localStorage (`ai/ai-settings.ts` `getActiveProviderConfig`,
+  `hasAnyApiKey`), through one transport: `ai/ai-providers.ts` `callLLM(LLMRequest)` (OpenAI /
+  Gemini / Anthropic; vision via `images: ImageContent[]`). The backend is a file-CRUD store only.
+- **There is NO premium / subscription / entitlement / metering** anywhere. So the original
+  "server-side, keyed, premium-gated" has **no substrate** — building it would be net-new infra
+  (a server proxy + a billing/entitlement system) unrelated to this feature. **Recommendation:
+  drop "premium/server" and follow the house pattern — browser-direct, BYO-key, degrade-to-
+  deterministic when no key.** Same UX as every other AI feature.
+- **No image model returns vector** (image gen is raster: OpenAI `gpt-image-1`/`dall-e-3`). But a
+  production raster→vector tracer exists (`utils/image-trace.ts` + `app-store.ts traceImage`), so
+  "vectorize the raster" is a real, tested route.
+
+**Two viable approaches (genuine quality/cost trade-off):**
+- **3a — Vision-LLM → editable SVG (cleaner, cheaper, ships first).** Rasterize the current art
+  (`ai/image-utils.ts processImageForVision` / `utils/export.ts exportRegion`) → `callLLM` on the
+  active vision provider with a `build3DVisionSystemPrompt`-style instruction ("redraw this 2D
+  vector art as seen rotated N° about the vertical axis; return SVG path(s)") → parse the SVG into
+  `type:'path'` elements (reuse the SVG-import path). *Pros:* editable vector directly; reuses the
+  `drawing-engine.ts generateDiagramFromSketch` vision precedent almost verbatim; all 3 providers;
+  cheap. *Cons:* LLM-drawn geometry is crude for complex/organic art — good for logos/simple
+  characters, weak for detailed scenes.
+- **3b — Image reimagine → trace (more faithful, messier vectors, later).** Rasterize → OpenAI
+  image-edit (`canva-ai.ts magicEditImage`/`postImageEdit`) with a "rotate to this viewpoint"
+  instruction → raster back → `traceImage` → editable paths. *Pros:* best at *inventing* occluded
+  geometry (the "2-legged horse → 4 legs" magic). *Cons:* OpenAI-only; traced output is many-anchor
+  / colour-quantized (loses the clean-vector promise); weak control over the exact angle;
+  non-deterministic.
+
+**Integration (both approaches):**
+- A **one-shot** "Reconstruct with AI" action — NOT a live slider or a keyframable channel (AI is
+  slow, costly, and non-deterministic, so it can't drive per-frame playback). It takes the current
+  `turntable.yaw`/`pitch` as the target viewpoint and produces a new editable path.
+- Result handling: **insert as a new element** beside the original (safer than replace; original
+  stays), single undo. Async with a spinner/toast.
+- **Degrade-to-deterministic:** no key / offline / failure → toast + fall back to the deterministic
+  `bakeTurntable` (Phases 1/2). Matches the `hasAnyApiKey`→toast pattern.
+- Surface: panel button + `Yappy.reconstructTurntableAI(id, { yaw, pitch })`. A `depthModel:'ai'`
+  enum value is NOT needed (AI is a bake-time action, not a live depth model).
+
+**Reuse map (all production-tested, do NOT rebuild):** transport `callLLM`+`images`; keys/gating
+`ai-settings.ts`; rasterize `processImageForVision`/`exportRegion`; vector-return SVG-import (3a)
+or `image-trace.ts traceImage` (3b); insert `canva-ai.ts insertImageElement`/`makePathFromWorldSubs`;
+prompt precedent `drawing-engine.ts generateDiagramFromSketch` + `system-prompt.ts build3DVisionSystemPrompt`.
+
+**Risks / expectations:** LLM geometry fidelity (3a) and trace messiness + OpenAI-only (3b); cost
+& latency per call; run-to-run non-determinism (hence one-shot, not animatable). Frame it in-app as
+**experimental / best-effort**. Sizing: **3a ≈ M** (mostly reuse), **3b ≈ M–L**.
+
+**DECISIONS LOCKED (2026-07-12):** (1) **3a — Vision→SVG**; (2) **browser-direct BYO-key** (no
+server/premium); (3) **insert the AI result as a NEW element** beside the original. Build 3a now;
+3b (image→trace) remains an optional future follow-up.
+
+### Phase 3a — BUILT 2026-07-12 (v0.8.78)
+- **`ai/turntable-ai.ts`** `reconstructTurntableAI(id, {yaw,pitch})`: rasterize the element region
+  (`exportRegion`, download=false) → `parseDataURL` → `callLLM` on the active vision provider with a
+  new SVG-out system prompt (redraw at the target viewpoint, invent newly-visible parts) →
+  `extractSvg` (tolerates fences/prose) → `svgToElements` placed beside the original → insert with
+  one undo (`pushToHistory` + `batch(setStore)`). BYO-key gated (`getApiKey`); toast on no-key/
+  failure; the source is never modified.
+- **UI/API:** panel button **✨ Reconstruct with AI** (single shape only, lazy-imports the AI
+  module so it stays out of the main bundle) + `Yappy.reconstructTurntableAI({yaw,pitch})`.
+- **Verified:** typecheck + build clean; `extractSvg` unit-tested across raw / fenced(svg,xml) /
+  prose-wrapped / no-svg. The live model call + `svgToElements`/`exportRegion` (browser-only APIs)
+  need an API key to exercise end-to-end in-app.
+- **Deferred:** 3b (image-model reimagine → `traceImage`) as an optional higher-fidelity tier;
+  isolating the source render from overlapping neighbours (currently `exportRegion` of the AABB).
 
 ## Reuse map (do NOT rebuild)
 - **Depth/projection math** — `utils/extrude.ts` (`extrudeGeometry`, tilt projection).
