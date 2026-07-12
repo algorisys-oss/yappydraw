@@ -1,7 +1,8 @@
 # Turntable — rotate 2D vector art in "3D" — Plan
 
-Status: **Phase 0+1 SHIPPED** (v0.8.74) · **Phase 2 built** (auto-axis + back-face reveal +
-group rig; boolean self-occlusion trim deferred) · Phases 3–4 not started · Date: 2026-07-11 · Inspired by
+Status: **Phase 0+1 SHIPPED** (v0.8.74) · **Phase 2 SHIPPED** (v0.8.75: auto-axis + back-face
+reveal + group rig; boolean self-occlusion trim deferred) · **Phase 4 built** (keyframable
+yaw/pitch → spin animation + export) · **Phase 3 (AI) not started** · Date: 2026-07-11 · Inspired by
 **Adobe Project Turntable** (Adobe MAX Sneaks 2024; shipped into Illustrator Mar 2026):
 spin a flat 2D vector illustration around as if it were a 3D object, and at every angle
 it stays clean, **fully editable 2D vector** art — with AI inventing the geometry that
@@ -128,6 +129,20 @@ Built together (substrate was solid enough to skip throwaway UI). What landed:
 - **Deferred (Phase 2.5 polish):** boolean self-occlusion trimming (pathfinder-subtract the
   hidden regions). z-order draw-sorting is in; explicit hidden-region clipping is not — low
   visual payoff vs. the pathfinder complexity, revisit if needed.
+
+### Phase 4 — BUILT 2026-07-12 (motion & export)
+- **Keyframable `turntable.yaw` / `turntable.pitch`** — registered as `TURNTABLE_PROPS` in
+  `keyframe-panel.tsx` (mirrors `EXTRUDE_PROPS`), exposed on the dope sheet when the element has
+  a turntable. Keyframe yaw 0→360 for a rotating-turntable loop.
+- **Free scrub / playback / export** — the composition evaluator's `resolveNestedOverrides`
+  deep-merges `{ turntable: { ...el.turntable, yaw } }` per frame (verified: 0→90→180→360 while
+  preserving depthModel/depthScale/cx), and the same render path feeds video/HTML export — no
+  new clock or exporter work. Nothing else to build for motion.
+- **Not done:** a one-click "Spin 360°" convenience that auto-authors the yaw keyframes (nice
+  UX, but manual keyframing already delivers the feature) — easy follow-up if wanted.
+
+**Remaining:** only **Phase 3 (AI reconstruction)** — premium/keyed, reimagine occluded
+geometry from the new viewpoint; degrades to Phase 1/2 offline.
 
 ## Reuse map (do NOT rebuild)
 - **Depth/projection math** — `utils/extrude.ts` (`extrudeGeometry`, tilt projection).
