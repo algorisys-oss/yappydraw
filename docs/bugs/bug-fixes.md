@@ -1,5 +1,29 @@
 # Bug Fixes Log
 
+## 2026-07-13 — AI in-progress indicator vanished mid-operation
+
+### 158. AI "…" toast auto-hid after 3s while the operation was still running
+
+**Files:** `frontend/src/ai/canva-ai.ts`.
+
+**Symptom (user-reported):** starting an AI image op (Remove/Replace Background, Magic Edit/Expand,
+image generation) briefly flashed a "Removing background…" message that disappeared after a few
+seconds, then the result popped in much later — so for most of the wait the screen looked idle with
+no sign work was happening.
+
+**Cause:** the in-progress messages were shown as `showToast('…', 'info')`, whose default duration is
+3000ms. Every AI edit takes longer than that, so the indicator auto-hid long before the async
+`fetch` to OpenAI resolved. The app already had a `'loading'` toast type (duration 0 ⇒ no auto-hide,
+spinning `Loader2` icon, pinned bottom-center) built for exactly this — it just wasn't being used.
+
+**Fix:** switched all six in-progress toasts (`magicWrite`, `generateImage`, `magicEditImage`,
+`replaceBackground`, `expandImage`, `removeBackground`) to `type: 'loading'`. The spinner now
+persists for the whole operation and is replaced by the terminal success/error toast on completion.
+Because a `loading` toast never auto-hides, audited every exit path: added an `errored` flag +
+`hideToast()` to `magicWrite`'s no-op case (all targets returned empty text, no error), and an error
+toast to `expandImage`'s rare "no canvas 2D context" return. All other paths already ended in a
+success/error toast that replaces the spinner.
+
 ## 2026-07-13 — Baked stick figure shows un-draggable path anchor squares; figures drop too large
 
 ### 157. Anchor squares appear on a grouped/baked figure but can't be node-edited
