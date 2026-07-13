@@ -42,7 +42,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
   **Transform** section in the property panel gives X/Y/W/H + rotation° fields (`TransformControls`),
   and `setElementTransform` accepts `angle`.
 - **Distribute** — distributes *centers* only (no equal-gap / edge variants).
-- **Dashes** — solid/dashed/dotted presets only (no custom dash-pattern UI).
+- ~~**Dashes** — solid/dashed/dotted presets only (no custom dash-pattern UI)~~ **DONE (0.8.82):**
+  custom on/off pixel dash arrays (`strokeDashArray` / `PaintStroke.dashArray`) via the Stroke Dash
+  panel + `setStrokeDash` API; shared `utils/stroke-dash.ts` resolver covers canvas + SVG export.
 - **Align target** — selection bounding box only (no align-to-canvas / key-object).
 - ~~**SVG export** — rough.js-per-shape with a **raster fallback**~~ **DONE (0.27.58–60):**
   shapes/paths now serialize to real `<path>`s (sketch → rough vector, architectural →

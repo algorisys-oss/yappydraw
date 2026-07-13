@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Custom stroke dashes: the renderer already spoke it — the model was the bottleneck (v0.8.82)
+
+Adding arbitrary dash patterns turned out to be a model problem, not a rendering one: `IRenderer.
+setLineDash(number[])`, the canvas ctx, and `SvgRenderer` (→ `stroke-dasharray`) already accept any
+array — the only thing missing was a place to *store* one. The stroke model held just a preset enum
+('solid'/'dashed'/'dotted') that each render site expanded to a fixed array inline. Fix = add
+`strokeDashArray?: number[]` (+ `PaintStroke.dashArray`) and a shared `resolveDash(style, array,
+dashedPreset, dottedPreset)` that returns the custom array when present, else the caller's preset.
+
+The trap: **there are two independent dash expansions.** The live canvas path (`render-pipeline.ts`,
+3 sites) uses `[8,8]`/`[2,4]`; the **SVG export path (`export.ts`)** has its *own* copies at 6 sites
+using `[10,10]`/`[2,8]`/`[5,10]` — export does not go through RenderPipeline. Miss those and dashes
+look right on canvas but vanish (or fall back to preset) in exported SVG. The shared resolver takes
+the preset values as arguments precisely so each site keeps its historical pixel values while all of
+them gain the custom-array override. Always grep the *whole* repo for a style enum before assuming
+one render path covers it — canvas and SVG export are separate pipelines here.
+
 ## The roadmap doc lied — most "quick wins" were already shipped; verify before building (v0.8.81)
 
 Picking up the vector-illustration "quick-win" list, four of five items (distribute-by-spacing,
