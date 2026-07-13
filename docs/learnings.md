@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## An effect that "owns the front" must own EVERY front, images included (v0.8.80)
+
+The 3D Extrude effect skips the element's normal render when it draws the front face itself
+(`extrudeOwnsFront` = tilt or bevel). That contract silently assumed the front is a flat *fill* —
+`drawFront`/`drawBevelFront` just filled the outline with the shape's base colour. Correct for
+rects/text/paths; wrong for an **image**, whose "fill" is a bitmap — tilting or beveling it erased
+the picture. Lesson: whenever an effect takes over rendering a face that the base pipeline would
+otherwise draw, it inherits responsibility for *all* the ways that face can be painted — solid,
+gradient, and **bitmap**. The tell is `el.type === 'image'` (and, later, pattern/gradient fills):
+if the takeover path only sets `fillStyle`, image elements lose their content.
+
+The reusable trick for painting a bitmap onto a foreshortened face: the tilt in `extrude.ts` is a
+pure **scale-about-centre in world axes** (`fx = cos(rotY)`, `fy = cos(rotX)`) composed *after* the
+element's rotation. So the face's world transform is `translate(cx,cy) · scale(fx,fy) ·
+rotate(angle)`, and you can `drawImage` the element's local rect straight into it (clipping to the
+outline) — no per-corner quad mapping needed, because a scale∘rotate is affine. Baking (`expand`)
+must mirror the live render: emit a real image element for the front, not a solid path, or Expand
+disagrees with what the user saw.
+
 ## Persistence has more than one home — wiring a store collection to auto-save isn't "persisted" (v0.8.70)
 
 Making `compositionTracks` persist revealed that `dimensionAnnotations` (shipped in 0.8.66) was only half-

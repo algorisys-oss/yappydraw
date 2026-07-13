@@ -1,5 +1,37 @@
 # Bug Fixes Log
 
+## 2026-07-13 — 3D Extrude on an image loses the bitmap when tilted / beveled / expanded
+
+### 156. Tilted/beveled/expanded image extrude renders a flat base colour instead of the image
+
+**Files:** `frontend/src/utils/extrude.ts`, `frontend/src/store/app-store.ts`.
+
+**Symptom:** applying **3D Extrude & Bevel** to an image and then giving it a **Tilt X/Y** or a
+**Bevel** (or running **Expand to Faces**) replaced the image's front face with a solid **base
+colour** rectangle — the picture vanished. A non-tilted, non-beveled extrude was fine (the normal
+image render still drew the front).
+
+**Cause:** when the extrude *owns the front* (`extrudeOwnsFront` → tilt or bevel), the caller skips
+the element's normal render and `extrude.ts` draws the front itself. `drawFront` /
+`drawBevelFront` unconditionally **filled** the (foreshortened) outline with `baseColor(el)`,
+never consulting the bitmap. `expandExtrude` likewise baked the front via `buildPathFromPoly` as a
+solid-fill path.
+
+**Fix:**
+- **Live render** — new `drawImageFront()` helper: for `type === 'image'` with a loaded bitmap
+  (`getImage`), clip to the front outline (full face, or the bevel-inset ring) and `drawImage`
+  through the front-face world transform — element rotation, then a world-axis foreshorten about
+  the centre (the exact map `tilted()` applies to the outline), honouring `el.crop`. `drawFront`
+  and `drawBevelFront` call it first and only fall back to the flat base fill for non-image shapes
+  (or while the bitmap is still loading). `extrudeGeometry` now also returns the foreshorten
+  factors `fx`/`fy`.
+- **Expand to Faces** — for image elements, the front face is emitted as a real **image element**
+  (bitmap preserved) instead of a flat path: untilted/bevel-only keeps the original image geometry
+  exactly; tilted fits the bitmap to the foreshortened front bbox.
+
+**Verified:** Playwright — tilted and beveled extrudes sample the image's saturated colours on the
+front face (not a flat fill); Expand yields 2 path faces + 1 image front, source removed.
+
 ## 2026-07-12 — Animation presets (drawIn/shakeX/…) not working on paths & groups
 
 ### 155. drawIn/drawOut invisible on freehand strokes; broken on SVG `path`; presets unavailable on groups
