@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Main menu: collapse every top-level cluster into named groups (v0.8.89)
+
+The hamburger dropdown had grown long and flat — ~55 items, with only **Game** collapsed. The
+**Panels** section alone was ~17 items behind a plain `menu-header` text label. Reorganised the whole
+menu into collapsible groups mirroring the existing Game-group pattern: a header
+`<button class="menu-item menu-group" classList={{ expanded: sig() }}>` with a
+`ChevronDown.menu-group-chevron`, a `[sig, setSig]` signal, and the section body wrapped in a
+`<Show when={sig()}>`. New groups: **New** (create/templates/import, default open), **File**
+(load/save/export/history/time-lapse, default open), **AI** (the four AI operations), and the three
+former `menu-header` sections **Panels / Toolbars / Settings** (default collapsed). Order was fixed so
+document I/O sits at the top: **New → File → AI → Game → Panels → Toolbars → Settings**.
+
+Lessons:
+- **Convert existing `menu-header` labels straight into `menu-group` headers** — the section
+  boundaries (header → next separator) were already there, so it's a mechanical header-swap +
+  `<Show>` wrap. Zero new CSS (all classes existed for the Game group).
+- **Grouping surfaces drift.** Consolidating exposed that **AI Image…** had wandered *below* the Game
+  group, orphaned from the other AI actions — a bug you only see once you try to gather the family.
+- **Prove nothing was dropped after a big JSX move**: `diff` the **sorted** list of
+  `<span class="label">` texts between `HEAD` and the working copy. Only-additions (the new group
+  headers), zero removals ⇒ every original item survived. A positional diff is useless here because
+  moves read as delete+add; sorting cancels the moves.
+- Kept **AI Settings** in the Settings group (config), not the AI group (operations). Verified with a
+  clean `npm run build` (JSX balance is easy to break across 6 `<Show>` insertions).
+
 ## Unified element search Phases 2–3 — bundled illustrations, alias map, scriptable API (v0.8.88)
 
 Phase 1 gave the fan-out; Phases 2–3 filled it out. Lessons:
