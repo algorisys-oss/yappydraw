@@ -78,7 +78,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 3547 | Theme:3 HarmonyType:54 DimensionMeasure:61 ElementOptions:130 normalizeElementType:336 ElementType:541 as:541 Window:3536
+frontend/src/api.ts | typescript | 3559 | Theme:3 HarmonyType:54 DimensionMeasure:61 ElementOptions:131 normalizeElementType:337 ElementType:542 as:542 Window:3548
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1402 | Component:1 App:88 moves:108 onPenMove:109 hidePen:113 handleKeyUp:152 handleKeyDown:162 as:682 handleFullscreenChange:797 handleBeforeUnload:803 handlePaste:807 handleGlobalDragEnter:909 handleGlobalDragOver:924 showDropFallbackPrompt:943 cleanup:973 outsideClick:1001 isImageFile:1013 first:1014 must:1027 extractDropData:1029 processExtractedDrop:1084 handleGlobalDrop:1201 handleDocumentDrop:1247
 frontend/src/assets/solid.svg | - | 1 |
@@ -176,8 +176,8 @@ frontend/src/components/load-export-dialog.tsx | typescript | 308 | Component:1 
 frontend/src/components/mascot.tsx | typescript | 131 | Component:1 size:14 spin:15 animated:16
 frontend/src/components/math-number-input.css | - | 55 |
 frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 display:32 round:36 clamp:37 commit:43 liveCommit:54 bump:63 step:71
-frontend/src/components/measure-overlay.css | - | 46 |
-frontend/src/components/measure-overlay.tsx | typescript | 78 | MeasureOverlay:11 toWorld:16 onDown:18 onMove:25 onUp:30 onKey:35 seg:44
+frontend/src/components/measure-overlay.css | - | 83 |
+frontend/src/components/measure-overlay.tsx | typescript | 116 | MeasureOverlay:14 toWorld:19 onDown:21 onMove:28 onUp:33 onKey:38 seg:47 metrics:62 fmt:70
 frontend/src/components/menu.css | - | 292 |
 frontend/src/components/menu.tsx | typescript | 1372 | Component:1 handleSaveRequest:81 handleNew:88 proceed:89 Menu:104 handleUnsavedCancel:126 handleUnsavedDiscard:131 handleUnsavedSave:138 propPanelOffset:148 onPaletteEscape:158 performSave:169 is:234 handleLoad:270 handleResetView:290 loadTemplateAction:295 handleTemplateSelect:335 handleOpenJson:344 handleLoadJsonText:386 handleExportHtml:402 handleExportRocket:414 handleDeployToRocket:447 onLeftMouseDown:498 onRightMouseDown:513 onMouseMove:527 onMouseUp:542 handleResize:551
 frontend/src/components/mesh-overlay.css | - | 47 |
@@ -378,7 +378,7 @@ frontend/src/help-docs/features/design-studio-doc.tsx | typescript | 289 | Desig
 frontend/src/help-docs/features/effects-doc.tsx | typescript | 277 | EffectsDoc:10 Tools:270
 frontend/src/help-docs/features/elements-search-doc.tsx | typescript | 119 | chips:5 ElementsSearchDoc:11 chips:41
 frontend/src/help-docs/features/embedding-doc.tsx | typescript | 204 | EmbeddingDoc:3
-frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 527 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27
+frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 534 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27
 frontend/src/help-docs/features/logo-toolkit-doc.tsx | typescript | 394 | LogoToolkitDoc:9 the:167
 frontend/src/help-docs/features/masks-appearance-trace-doc.tsx | typescript | 377 | MasksAppearanceTraceDoc:8 tools:14 dropdown:161
 frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 229 | StickAnimationDoc:9
@@ -583,6 +583,8 @@ frontend/src/utils/math/morph-utils.ts | typescript | 202 | Point:7 MorphUtils:9
 frontend/src/utils/math/path-utils.ts | typescript | 395 | anchorsToPathData:18 PathLike:43 getPathSubpaths:54 subpathsToPathData:65 PathPoint:71 PathCommand:77 PathUtils:84{parsePath:89}
 frontend/src/utils/measure-gap.test.ts | typescript | 103 | Rect:2
 frontend/src/utils/measure-gap.ts | typescript | 97 | Rect:13 MeasureSegment:15 Bounds:30 measureGap:47 measureEdges:79 getMeasureSegments:92
+frontend/src/utils/measure-readout.test.ts | typescript | 62 |
+frontend/src/utils/measure-readout.ts | typescript | 70 | LineReadout:10 measureLine:21 ShapeMetrics:27 ellipsePerimeter:37 shapeMetrics:50
 frontend/src/utils/mesh-gradient.ts | typescript | 295 | RGB:18 parseHex:21 rgbToHex:34 isValidMesh:42 defaultMesh:56 rasterizeMesh:202
 frontend/src/utils/migration.ts | typescript | 300 | normalizeElement:10 as:14 migrateElements:159 isSlideDocument:219 migrateToSlideFormat:226
 frontend/src/utils/mindmap-layout.ts | typescript | 416 | MindmapNode:3 LayoutDirection:16 OutlineNode:19 parseOutline:32 MindmapLayoutEngine:96{constructor:100} getBranchInfo:373
@@ -780,6 +782,7 @@ tests/live-paint-select.spec.ts | typescript | 22 |
 tests/live-paint.spec.ts | typescript | 45 | lpFills:4
 tests/magic-wand-distort.spec.ts | typescript | 36 |
 tests/measure-neighbor.spec.ts | typescript | 62 |
+tests/measure-readout.spec.ts | typescript | 61 |
 tests/measure.spec.ts | typescript | 38 |
 tests/mesh-drag.spec.ts | typescript | 57 | S:13 w2s:33
 tests/mesh-overlay.spec.ts | typescript | 55 | w2s:27 near:31

@@ -457,10 +457,17 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                 </p>
                 <p>
                     <strong>Measure tool</strong> (View menu → <em>Measure</em>): drag a line across the
-                    canvas to read its <strong>distance</strong> and <strong>angle</strong>. Pair it with
+                    canvas to read its <strong>distance</strong> and <strong>angle</strong>. For a diagonal drag
+                    it also draws the <strong>right triangle</strong> with its <strong>Δx</strong> and
+                    <strong> Δy</strong> legs labelled, so you can read the horizontal and vertical spans at a
+                    glance. If you <em>select a single shape first</em>, the tool shows a card with that shape's
+                    <strong> W/H, area, and perimeter</strong> (circles/ellipses use true πab area and
+                    circumference; lines report their length). Pair it with
                     <strong> Rulers &amp; Guides</strong> (<span class="kbd">Alt</span>+<span class="kbd">R</span>),
                     <strong>Snap to Grid</strong> (<span class="kbd">Shift</span>+<span class="kbd">;</span>),
                     and the alignment/equal-spacing guides that appear while you drag for precise layout.
+                    Scripting: <code>Yappy.measureShape(id)</code> returns
+                    <code>{'{ width, height, area, perimeter }'}</code>. <span class="kbd">Esc</span> exits.
                 </p>
                 <p>
                     <strong>Measure to a neighbour</strong> (<span class="kbd">Alt</span>-hover). With one or

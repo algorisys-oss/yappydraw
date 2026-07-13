@@ -61,6 +61,7 @@ import { buildSlideDocument } from "./utils/document-io";
 import { dimensionGeometry, type DimensionMeasure } from "./utils/dimension-geometry";
 import { addDimension as storeAddDimension, removeDimension as storeRemoveDimension, removeDimensionsForTarget as storeRemoveDimensionsForTarget } from "./store/app-store";
 import { getMeasureSegments } from "./utils/measure-gap";
+import { shapeMetrics } from "./utils/measure-readout";
 import { isPagedDocType } from "./types/slide-types";
 import type { AlignmentType, DistributionType } from "./utils/alignment";
 import type { LayoutDirection } from "./utils/mindmap-layout";
@@ -2632,6 +2633,17 @@ export const YappyAPI = {
             }
         }
         return getMeasureSegments(ra, rb, ab);
+    },
+    /**
+     * Shape metrics (the Measure tool's single-selection readout, scripted):
+     * `{ width, height, area, perimeter }` for one element. Shape-aware for
+     * circles/ellipses (πab area, Ramanujan circumference) and lines/arrows
+     * (zero area, segment length); rectangle bbox otherwise. Read-only.
+     */
+    measureShape(id: string) {
+        const el = this.getElement(id);
+        if (!el) return null;
+        return shapeMetrics({ type: el.type, width: el.width, height: el.height });
     },
     /** Export the current scene as a self-contained HTML file (animated figures play in it). */
     async exportHtml(name = 'animation') { const m = await import('./utils/export-game'); return m.exportSceneAsHtml(name); },

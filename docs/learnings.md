@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Richer Measure readout (Phase 3): pure metrics util + −0 gotcha; ellipse type is `circle`
+
+Extended the Measure tool with Δx/Δy/diagonal/angle (right-triangle overlay) + a single-selection
+W/H/area/perimeter card. Notes:
+
+- **`Math.atan2(-0, +x)` returns `-0`**, and Jest/`bun:test` `toBe(0)` uses `Object.is`, so `-0 !== 0`.
+  Normalise negative zero at the API boundary (`Object.is(a, -0) ? 0 : a`) — cleaner for consumers than
+  making every caller `Math.abs` it.
+- **Yappy's ellipse element type is `'circle'`, not `'ellipse'`** (see the `ElementType` union). Shape-aware
+  metrics branch on `'circle'` for πab area + Ramanujan circumference; `'line'`/`'arrow'` → zero area,
+  segment length; everything else → bbox. Pure `utils/measure-readout.ts`, `bun test`-covered.
+- The Measure overlay is a full-screen `pointer-events:auto` DOM/SVG layer, so you **can't click-select
+  while it's active** — the single-selection metrics card reads whatever was selected *before* toggling
+  Measure on. That's the intended flow (select → Measure → read + drag).
+
 ## Measure-to-neighbor (Alt-hover): overlay = pure geometry + a transient render-params signal
 
 Precision & Measurement Phase 2 (measure the gap to an Alt-hovered object). Two reusable
