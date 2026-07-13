@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A `prepare` script in a git-dependency can break every consumer's `npm install` (2026-07-13)
+
+Updating the `repograph` devDependency to its latest commit silently broke the **static-deploy
+`npm install`** (and my own local install, which I'd papered over with `--ignore-scripts`). Cause:
+repograph's `package.json` had `"prepare": "git config core.hooksPath .githooks"`. The `prepare`
+lifecycle runs **when a package is installed as a git dependency** — npm clones it into a cache dir
+and runs `prepare` to build it — but that cache dir is not a git work tree, so the command exited
+`fatal: not in a git directory` and failed the *consumer's entire install*. Lessons: (1) never put
+an unconditional `git config`/hook-setup in `prepare` of a publishable package — guard it to no-op
+outside its own checkout and never exit non-zero (fixed repograph via `bin/setup-hooks.js` checking
+`git rev-parse --is-inside-work-tree` + `.githooks` presence, wrapped so it can't throw). (2) A git
+dep is pinned by **commit hash in the lockfile** — fixing the dep's HEAD isn't enough; you must
+repin the lockfile to the fixed commit for CI/deploy to pick it up. (3) `--ignore-scripts` masking a
+failing install locally is a smell that a real install elsewhere (CI, static deploy) will break.
+
 ## Custom stroke dashes: the renderer already spoke it — the model was the bottleneck (v0.8.82)
 
 Adding arbitrary dash patterns turned out to be a model problem, not a rendering one: `IRenderer.
