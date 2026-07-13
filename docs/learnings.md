@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Native `<input type="color">` needs a stable DOM node — use `<Index>`, not `<For>` (v0.8.92)
+
+A browser's native colour popup lives *inside* the `<input type="color">` element's
+DOM node. If a live `onInput` drag triggers a re-render that **recreates** that node,
+the popup is torn down mid-drag and the drag silently dies. In the Appearance stack
+editor, `editFill`/`editStroke` rebuild every fill/stroke object on each tick, so the
+reference-keyed `<For>` disposed and recreated each row (and its colour input) every
+tick — "can't drag the colour picker." Same root cause as the earlier Recolor fix (#114).
+
+**Rule:** for any list row that hosts a native picker / uncontrolled input whose *value*
+changes on every drag tick, render with `<Index>` (keys by position → reuses the DOM
+node) rather than `<For>` (keys by reference → recreates on new object identity).
+`<Index>` flips the callback shape: item becomes an accessor `f()`, index becomes a
+plain number `i` (not `i()`).
+
 ## Two bug-fix-branch changes: hatch-fill clip + text autosize/fixed-width (v0.8.91)
 
 Two things on the `bug-fixes` branch:

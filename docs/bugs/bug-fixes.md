@@ -1,5 +1,24 @@
 # Bug Fixes Log
 
+## 2026-07-13 — Native colour picker couldn't be dragged in the APPEARANCE fill/stroke rows
+
+### 162. `<input type="color">` popup wouldn't drag in the Appearance stack editor
+
+**Files:** `frontend/src/components/property-panel.tsx` (`AppearanceEditor`).
+
+**Symptom (user-reported):** open a per-fill/stroke row's colour swatch (the browser's native
+`<input type="color">` popup — SV square + hue bar + R/G/B fields), and dragging the crosshair in
+the SV square did nothing / kept resetting.
+
+**Cause:** same root cause as fix #114 (recolor). `editFill`/`editStroke` rebuild *every* fill/stroke
+object on each `onInput` tick, and the rows were rendered with reference-keyed `<For>`. New object
+identities each tick → `<For>` disposed and recreated each row's DOM, destroying the open native
+colour input mid-drag, so the drag never registered.
+
+**Fix:** render both the fills and strokes lists with `<Index>` (keys by position, reuses the DOM
+nodes) instead of `<For>`. The native picker's element now survives a live drag. Callbacks updated
+for Index's accessor-item / numeric-index signature.
+
 ## 2026-07-13 — Sketch-mode hatch/zig-zag fill bled outside the shape
 
 ### 161. Zig-zag / hachure fill lines overshot the outline (intermittent, sketch style)
