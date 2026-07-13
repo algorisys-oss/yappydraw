@@ -1,18 +1,30 @@
 # Bug Fixes Log
 
-## ⚠ Open / to verify (not yet fixed)
+## 2026-07-13 — Sketch-mode hatch/zig-zag fill bled outside the shape
 
-- **Background texture/fill strokes bleed outside the fill region (intermittent)** — reported
-  2026-07-13. When a background **texture or fill** is applied (e.g. a **zig-zag / chevron line**
-  pattern), the pattern lines sometimes extend slightly **beyond the intended bounds** (the shape /
-  page / fill region), and at other times render correctly — so it's **inconsistent**, not a hard
-  every-time failure. Suggests a clipping / bounds-rounding issue in the texture or pattern renderer:
-  the pattern tile isn't being clipped tightly to the region, or a sub-pixel/rounding difference in
-  the clip rect vs. the fill rect leaks a stroke at the edge (possibly scale/DPR- or zoom-dependent,
-  which would explain the intermittency). **To verify:** reproduce with a zig-zag background texture at
-  a few zoom levels / DPRs, watch the region edges; then check the texture/pattern render path
-  (canvas pattern fill + clip) for a missing or loose `ctx.clip()` / off-by-one bounds. Likely files:
-  the canvas texture/pattern renderer and background-fill code. Not yet triaged.
+### 161. Zig-zag / hachure fill lines overshot the outline (intermittent, sketch style)
+
+**Files:** `frontend/src/shapes/base/render-pipeline.ts`.
+
+**Symptom (user-reported):** filling a shape with a **zig-zag / hachure** style, the fill lines
+sometimes extended slightly **beyond the shape outline**, and at other times rendered correctly —
+inconsistent, not every-time.
+
+**Cause:** the intermittency was the tell. In **architectural** mode the hatch fill is drawn by the
+clean, shape-**clipped** `applyHatchFill`. In **sketch** mode the fill was left to **RoughJS**
+(`buildRenderOptions` kept `fill` set for hatch styles, and `applyComplexFills`' clipped hatch was
+gated to architectural). RoughJS's hachure/zig-zag fill is **unclipped**, and with `roughness` its
+randomized line endpoints overshoot the polygon edge by a few px — the overshoot varies with the
+element `seed`, so the same shape looked fine or bled depending on its seed (→ "sometimes proper").
+
+**Fix:** route the hatch fill through the clean, clipped path in **both** render modes:
+- `buildRenderOptions` now suppresses RoughJS's own `fill` for **all** `HATCH_FILL_STYLES`
+  (hachure / cross-hatch / zigzag / zigzag-line / dashed), not just architectural.
+- `applyComplexFills`' `useHatch` no longer requires architectural, so `applyHatchFill` (which
+  `clip()`s to the shape/`clipPath`s the geometry) draws the fill in sketch mode too.
+The **sketchy outline stroke is still drawn by RoughJS** — only the fill hatching is now clean and
+clipped, so it can no longer bleed. Fixes all five hatch styles at once. Change is gated on the fill
+style, so solid/gradient/dots/image/mesh/pattern fills (already clipped) are untouched.
 
 ## 2026-07-13 — Right-clicking an existing group offered "Group" instead of "Ungroup"
 

@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Two bug-fix-branch changes: hatch-fill clip + text autosize/fixed-width (v0.8.91)
+
+Two things on the `bug-fixes` branch:
+
+**1. Sketch hatch/zig-zag fill bled outside the shape.** Root cause found by the *intermittency*:
+architectural hatch fills were clipped (`applyHatchFill`), but sketch mode left the fill to RoughJS,
+whose unclipped, `roughness`-jittered hachure endpoints overshoot the outline — and the overshoot is
+seed-dependent, so it looked fine or bled per shape. Fix: route hatch fills through the clipped
+`applyHatchFill` in **both** modes (drop the `architectural`-only guard in `buildRenderOptions` and
+`applyComplexFills`); RoughJS still strokes the sketchy outline. Lesson: **"sometimes right, sometimes
+wrong" on a seeded/random renderer almost always means an unclipped draw whose jitter crosses a
+boundary** — look for the missing clip, not a data bug. One fix covered all five HATCH_FILL_STYLES.
+
+**2. Text element: click = autosize, drag = fixed-width box (Excalidraw/tldraw parity).** The whole
+text system was fixed-width + auto-grow-height (always wrapped). Added an autosize mode gated on the
+existing `autoResize` flag: click-placed text sets `autoResize: true` and grows BOTH width (longest
+line via `measureMaxLineWidth`) and height (line count), no wrap; drag-placed keeps `autoResize:false`
+(wrap). Touched four coordinated spots that must agree or the editor and canvas drift: creation
+(`minor-handlers.ts` `textOnUp`), renderer (`text-renderer.ts` — no-wrap branch), live editor overlay
+(`text-editing-overlay.tsx` — grow width + `wrap="off"`/`white-space:pre`), and commit
+(`text-editing-handler.ts`). Lesson: **gating the new path entirely on `autoResize` made it safe** —
+every pre-existing text (autoResize falsy) renders byte-identically, so the only behavioural delta is
+"clicking the text tool now autosizes." Scoped the change to the plain `text` tool; left the rich-text
+tool on the old fixed-width default.
+
 ## Unified element search Phase 4 — templates in the feed + greeting-card pack (v0.8.90)
 
 Closed the last gap vs Canva: search now spans **elements *and* templates** in one feed.
