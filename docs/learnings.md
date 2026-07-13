@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Unified element search — one provider contract lets one box search everything (v0.8.87)
+
+Canva's headline "type a word → get graphics/icons/photos" is, structurally, just a **fan-out over
+providers that already exist**. The Elements panel had three isolated tab-searches (Lucide icons,
+static shapes, Wikimedia photos). Phase 1 unified them by introducing one `AssetHit` contract
+(`{kind, id, label, thumbSvg?|thumbUrl?, insert()}`) in `library/elements/search.ts` and wrapping
+each existing capability as a provider — **zero new insert logic**: shapes still go through
+`YappyAPI.createElement`, icons through `importSvgToCanvas`, photos through `insertStockPhoto`. So
+render-style parity (sketch/architectural) came for free — the change is pure discovery/routing, not
+rendering. Lessons: (1) When you already have N working insert paths, a **uniform result type +
+`insert()` closure** turns "N separate searches" into "one blended search" without touching any
+renderer. (2) Offline providers (icons/shapes) resolve synchronously and render instantly; the async
+one (photos) is **debounced 400ms + sequence-guarded** (`++photoSeq`, compare on resolve) so a fast
+typist doesn't paint stale results — reuse the existing loading/empty states, don't invent new ones.
+(3) A tiny hand-written **alias map** (`love→heart`, `chat→speech`) is the cheapest 80% of "semantic"
+search; substring matching also over-matches amusingly (`love` hits Lucide **`Clover`** — c-*love*-r),
+which is acceptable, not a bug. (4) Keep the empty-query **browse view** (shapes/frames/featured
+icons/font pairs) so removing the tabs loses no feature.
+
 ## A `prepare` script in a git-dependency can break every consumer's `npm install` (2026-07-13)
 
 Updating the `repograph` devDependency to its latest commit silently broke the **static-deploy
