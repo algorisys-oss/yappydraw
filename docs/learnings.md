@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Shift+drag axis-constrained move — beware the modifier-toggle conflict (v0.8.97)
+
+Added Shift+drag = axis-constrained element move (reuses `constrainToAngle(0,0,dx,dy,45)` on the move
+delta, in `handleMove` after snap/grid). **The trap:** Shift is also the multi-select toggle, and
+Shift+pointer-**down** on an already-selected element deselected it immediately → the move set was
+empty, nothing moved. Fix = **defer the toggle**: keep it selected on down, record
+`pState.pendingShiftDeselect`, and on pointer-up toggle it out *only if the pointer didn't drag past
+slop* (a click) — otherwise it was a drag (move). This is the general pattern for any
+"modifier-click toggles / modifier-drag acts" gesture. Also: closed-path interior hit-testing shouldn't
+gate on fill — unfilled boolean results were only outline-clickable until `hitTestPathElement` dropped
+the `fillable` requirement for closed subpaths (matches rect/circle behaviour; narrow-phase JS, no WASM).
+
 ## Dimension export inclusion (v0.8.96): opt-in, one canvas replay + a parallel SVG emitter
 
 Baking dimension annotations into exports. Patterns:

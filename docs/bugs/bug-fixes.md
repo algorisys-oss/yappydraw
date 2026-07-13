@@ -1,5 +1,35 @@
 # Bug Fixes Log
 
+## 2026-07-14 — Boolean-result hard to select + Shift-constrained move
+
+### 164. Unfilled boolean/compound result only selectable by its outline (had to marquee)
+
+**Files:** `frontend/src/utils/hit-testing.ts` (`hitTestPathElement`).
+
+**Symptom (user-reported):** after Unite/Intersect/etc., the resulting shape was hard to click —
+you had to drag a marquee around it. **Cause:** the path fill hit-test only counted an interior
+hit when the element had a visible `backgroundColor` (`fillable`), so an *unfilled* result (transparent
+fill, common when the operands were unfilled) was grabbable only on its stroke outline — unlike
+rectangles/circles/etc., which select anywhere inside their bounds regardless of fill.
+
+**Fix:** drop the `fillable` gate — a **closed** subpath's interior counts as a hit even when unfilled
+(even-odd across subpaths still handles holes), matching every other shape. Narrow-phase only (JS),
+so no WASM change (the WASM path does bbox broad-phase, which is unchanged).
+
+### 165. Shift+drag couldn't move a selected element (instantly deselected it)
+
+**Files:** `frontend/src/utils/tool-handlers/selection-handler.ts`, `pointer-state.ts`.
+
+**Context:** added **Shift+drag = axis-constrained move** (horizontal/vertical/45°, keeping the drag
+length — great for logos). But Shift+**pointer-down** on an already-selected element toggled it *out*
+of the selection immediately, so the move set was empty and nothing moved.
+
+**Fix:** defer the modifier-toggle. Shift/Ctrl/Cmd on an already-selected element keeps it selected and
+records a `pendingShiftDeselect`; on pointer-up, if the pointer didn't drag (< slop) it was a
+modifier-*click* → toggle it out then; if it dragged, it was a move (Shift → constrained via
+`constrainToAngle(…,45)`). Illustrator/Figma parity.
+
+
 ## 2026-07-13 — Native colour picker couldn't be dragged in the APPEARANCE fill/stroke rows
 
 ### 162. `<input type="color">` popup wouldn't drag in the Appearance stack editor
