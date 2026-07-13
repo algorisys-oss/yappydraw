@@ -1,5 +1,29 @@
 # Bug Fixes Log
 
+## 2026-07-13 — Baked stick figure shows un-draggable path anchor squares; figures drop too large
+
+### 157. Anchor squares appear on a grouped/baked figure but can't be node-edited
+
+**Files:** `frontend/src/utils/selection-renderer.ts`, `frontend/src/library/stick-figures/index.ts`.
+
+**Symptom:** clicking **Bake** on an animated stick figure (or selecting any dropped figure) showed
+small rectangles (path node handles) all over the shape, but they couldn't be grabbed to
+reshape/morph the path. Separately, figures dropped from the library were larger than expected.
+
+**Cause:** a draw/edit gate mismatch. `selection-renderer.ts` drew the editable-path anchor squares
+for **every** selected `path` element (`el.type === 'path' && selectedTool === 'selection'`), with
+no single-selection check — but node hit-testing/dragging is gated on `selection.length === 1`
+(`handle-detection.ts`). A baked/dropped figure is a **group of many path parts**, so selecting it
+makes `selection.length > 1`: every part rendered its squares, yet none were hit-testable. (Clicking
+a grouped element always selects the whole outermost group, so the count is never 1 while grouped.)
+
+**Fix:**
+- Gate the anchor-square drawing on `selectionLength === 1`, matching the hit-test gate — squares now
+  appear **iff** they're editable. To node-edit a baked figure, ungroup it and select a single part
+  (or use the **Reshape** tool, which bends whichever part you grab). No more dead handles on a group.
+- Reduced `STICK_DEFAULT_WIDTH` 130 → **110** (figure viewBox 140×260 ⇒ ~110×204), so library drops
+  land at a more reasonable size next to ~120px icon inserts.
+
 ## 2026-07-13 — 3D Extrude on an image loses the bitmap when tilted / beveled / expanded
 
 ### 156. Tilted/beveled/expanded image extrude renders a flat base colour instead of the image
