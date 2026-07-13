@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Path-intersection snapping (Phase 4c): extra snap targets, computed once per drag
+
+Completes the smart-guide plan: snap the dragged anchor onto where two *static* outlines cross.
+
+- **Reuses the Phase 4b machinery instead of a new snap path.** `getIntersectionPoints`
+  (`path-intersection.ts`) turns pairwise segment crossings into a list of points; those are passed
+  to `getPointSnap` as `extraTargets`. No second snap loop, no renderer change (the same diamond
+  marker) — a crossing is just another target the existing both-axis point snap can lock onto.
+- **Compute once per gesture.** Static (non-active) outlines don't move during a drag, so the O(N²·seg²)
+  intersection scan runs on the first snapping frame and caches on `pState.intersectionSnapPoints`
+  (cleared on pointer-up). A bbox broad-phase skips non-overlapping pairs. Still throttled + JS-only —
+  a new module, so (again) no `object-snapping.ts`/WASM change.
+- **Outlines are approximated as segments:** bbox edges for most shapes, an N-gon for circles/ellipses,
+  the single segment for lines, the anchor polyline (closed) for paths. Good for lines/rects/paths;
+  concave shape outlines are bbox-approximate in v1 (documented limitation).
+- **e2e design:** choose a crossing that is NOT any element's bbox anchor (two overlapping rects cross
+  at (560,400), which is on an edge but not a corner/mid/centre) — otherwise anchor snapping, not
+  intersection snapping, could satisfy the assertion.
+
 ## Anchor-point snapping (Phase 4b): new module dodges WASM parity; drag double-count gotcha
 
 "Snap to point" — dragging locks bbox corners/mids/centre + path anchors onto another element's
