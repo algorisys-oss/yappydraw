@@ -463,6 +463,17 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                     and the alignment/equal-spacing guides that appear while you drag for precise layout.
                 </p>
                 <p>
+                    <strong>Measure to a neighbour</strong> (<span class="kbd">Alt</span>-hover). With one or
+                    more objects selected, hold <span class="kbd">Alt</span> and hover another object: red
+                    dimension lines show the exact <strong>pixel gaps</strong> between your selection and that
+                    object, plus the distance from the selection to each edge of its <strong>artboard</strong>
+                    (or page). It's a read-only inspection — nothing moves — and the lines vanish the moment you
+                    release <span class="kbd">Alt</span> or move off. This is the Illustrator/Figma
+                    "measure-the-gap" gesture. Scripting:
+                    <code>Yappy.measureBetween(idA, idB, includeArtboardEdges?)</code> returns the same gap
+                    segments (distance, orientation, kind). <em>(v1: axis-aligned bounding boxes.)</em>
+                </p>
+                <p>
                     <strong>Dimension annotations.</strong> Right-click a shape →
                     <strong> Dimensions ▸ Add Width</strong> or <strong>Add Height</strong> to attach a
                     persistent, CAD-style dimension line (extension lines, arrowheads, and a px label). Unlike

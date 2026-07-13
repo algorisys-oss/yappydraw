@@ -6,6 +6,7 @@
 
 import type { SnappingGuide } from './object-snapping';
 import type { SpacingGuide } from './spacing';
+import type { MeasureSegment } from './measure-gap';
 
 /**
  * Draw magenta dashed alignment guides (vertical/horizontal lines).
@@ -114,6 +115,70 @@ export function renderSpacingGuides(
                 ctx.fillStyle = '#ff00ff'; // Restore
             }
         });
+    });
+    ctx.restore();
+}
+
+/**
+ * Draw measure-to-neighbor dimension lines (Precision & Measurement — Phase 2).
+ * Red arrowed lines with end ticks and a px label at the midpoint, matching the
+ * spacing-guide grammar but in the "measure" colour so it reads as inspection,
+ * not snapping. Purely presentational; segments come from `getMeasureSegments`.
+ */
+export function renderMeasureGaps(
+    ctx: CanvasRenderingContext2D,
+    segments: MeasureSegment[],
+    scale: number
+): void {
+    if (segments.length === 0) return;
+
+    const COLOR = '#ff3b30'; // measure red
+    ctx.save();
+    ctx.strokeStyle = COLOR;
+    ctx.lineWidth = 1 / scale;
+    ctx.font = `${Math.floor(10 / scale)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const tickSize = 4 / scale;
+    const textH = 12 / scale;
+    const pad = 2 / scale;
+
+    segments.forEach(seg => {
+        const label = Math.round(seg.distance).toString();
+        const textW = ctx.measureText(label).width + pad * 4;
+
+        if (seg.orientation === 'horizontal') {
+            // Line + end ticks
+            ctx.beginPath();
+            ctx.moveTo(seg.from, seg.coordinate);
+            ctx.lineTo(seg.to, seg.coordinate);
+            ctx.moveTo(seg.from, seg.coordinate - tickSize);
+            ctx.lineTo(seg.from, seg.coordinate + tickSize);
+            ctx.moveTo(seg.to, seg.coordinate - tickSize);
+            ctx.lineTo(seg.to, seg.coordinate + tickSize);
+            ctx.stroke();
+            // Label chip
+            const midX = (seg.from + seg.to) / 2;
+            ctx.fillStyle = COLOR;
+            ctx.fillRect(midX - textW / 2, seg.coordinate - textH / 2, textW, textH);
+            ctx.fillStyle = 'white';
+            ctx.fillText(label, midX, seg.coordinate);
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(seg.coordinate, seg.from);
+            ctx.lineTo(seg.coordinate, seg.to);
+            ctx.moveTo(seg.coordinate - tickSize, seg.from);
+            ctx.lineTo(seg.coordinate + tickSize, seg.from);
+            ctx.moveTo(seg.coordinate - tickSize, seg.to);
+            ctx.lineTo(seg.coordinate + tickSize, seg.to);
+            ctx.stroke();
+            const midY = (seg.from + seg.to) / 2;
+            ctx.fillStyle = COLOR;
+            ctx.fillRect(seg.coordinate - textW / 2, midY - textH / 2, textW, textH);
+            ctx.fillStyle = 'white';
+            ctx.fillText(label, seg.coordinate, midY);
+        }
     });
     ctx.restore();
 }

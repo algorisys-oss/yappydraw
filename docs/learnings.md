@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Measure-to-neighbor (Alt-hover): overlay = pure geometry + a transient render-params signal
+
+Precision & Measurement Phase 2 (measure the gap to an Alt-hovered object). Two reusable
+patterns confirmed:
+
+- **Transient canvas overlays ride the render-params path, not the store.** Like
+  `snappingGuides`/`spacingGuides`, the measure lines live as a local `createSignal` in
+  `canvas.tsx`, are tracked in the redraw `createEffect`, and are passed into
+  `renderSelectionOverlays` params — never into the document store. No history, no
+  serialization, no undo surface. New overlays should follow this, not add store fields.
+- **Idle-hover vs drag is `e.buttons === 0`.** Alt-hover measuring must not fight Alt+drag
+  (clone/duplicate). Gating the hover branch on `e.buttons === 0 && e.altKey` in
+  `handlePointerMove` cleanly separates read-only inspection from any dragging gesture.
+- **Give a new overlay its own colour grammar.** Snapping/spacing guides are magenta
+  (`#ff00ff`); measure lines are red (`#ff3b30`) so "inspecting distances" reads differently
+  from "snapping is happening", even though `renderMeasureGaps` mirrors `renderSpacingGuides`.
+- `getSpacingGuides` looked reusable but computes *equal-distribution* snapping (3-box gap
+  equalization), not a direct two-box gap — Phase 2 needed its own `measure-gap.ts` geometry.
+- Gotcha: `DrawingElement` has `locked` but **no `visible`** field (visibility is layer-level) —
+  filter hover candidates on `locked` only. `bun test` for the pure util; a Playwright spec drives
+  the real Alt-hover + asserts canvas frames change/clear.
+
 ## Native `<input type="color">` needs a stable DOM node — use `<Index>`, not `<For>` (v0.8.92)
 
 A browser's native colour popup lives *inside* the `<input type="color">` element's
