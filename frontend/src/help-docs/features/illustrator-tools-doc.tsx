@@ -470,6 +470,14 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                     <code>{'{ width, height, area, perimeter }'}</code>. <span class="kbd">Esc</span> exits.
                 </p>
                 <p>
+                    <strong>Snap to point.</strong> With object snapping on, dragging an element makes its
+                    corners, edge midpoints, centre — and the anchor points of vector paths — <strong>snap
+                    onto another element's matching points</strong> when they line up on both axes. A small
+                    magenta diamond marks where it locked, so you can butt shapes corner-to-corner (or onto a
+                    path anchor) exactly, not just align a single edge. Hold <span class="kbd">Shift</span>
+                    while dragging to suspend snapping.
+                </p>
+                <p>
                     <strong>Fixed-angle constraint</strong> (<span class="kbd">Shift</span>). Hold
                     <span class="kbd">Shift</span> to lock to clean <strong>15° increments</strong> while you
                     <strong> draw a line/arrow</strong>, <strong>rotate</strong> an element, or drag the

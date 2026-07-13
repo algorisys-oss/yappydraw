@@ -204,6 +204,8 @@ const Canvas: Component = () => {
     const [suggestedBinding, setSuggestedBinding] = createSignal<{ elementId: string; px: number; py: number; position?: string } | null>(null);
     const [snappingGuides, setSnappingGuides] = createSignal<SnappingGuide[]>([]);
     const [spacingGuides, setSpacingGuides] = createSignal<SpacingGuide[]>([]);
+    // Anchor-point snap marker (world point the dragged anchor locked onto) — transient.
+    const [pointSnap, setPointSnap] = createSignal<{ x: number; y: number } | null>(null);
     // Measure-to-neighbor (Alt-hover) dimension lines — transient, no history.
     const [measureGuides, setMeasureGuides] = createSignal<MeasureSegment[]>([]);
     const [reparentDropTarget, setReparentDropTarget] = createSignal<string | null>(null);
@@ -443,6 +445,7 @@ const Canvas: Component = () => {
             selectionBox: selectionBox(), lassoPoints: lassoPoints(),
             suggestedBinding: suggestedBinding(),
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
+            pointSnap: pointSnap(),
             measureGuides: measureGuides(),
             tableCellSelection: tableCellSelectionSignal(),
             isDarkMode, appMode: store.appMode,
@@ -529,6 +532,7 @@ const Canvas: Component = () => {
         store.cropModeElementId;
         store.cropRect;
         snappingGuides();
+        pointSnap();
         measureGuides();
         // Redraw on reactive changes
         requestAnimationFrame(draw);
@@ -677,6 +681,7 @@ const Canvas: Component = () => {
         suggestedBinding, setSuggestedBinding,
         snappingGuides, setSnappingGuides,
         spacingGuides, setSpacingGuides,
+        setPointSnap,
         reparentDropTarget, setReparentDropTarget,
         poolLaneDropTarget, setPoolLaneDropTarget,
         tableColumnDrop, setTableColumnDrop,

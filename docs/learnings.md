@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Anchor-point snapping (Phase 4b): new module dodges WASM parity; drag double-count gotcha
+
+"Snap to point" — dragging locks bbox corners/mids/centre + path anchors onto another element's
+anchors when within threshold on **both** axes. Notes:
+
+- **New module `point-snapping.ts`, NOT `object-snapping.ts`.** The WASM-parity rule (CLAUDE.md) is
+  about a JS function and its AssemblyScript twin not diverging. A *new* function has no twin, so
+  adding point-snapping as its own JS module is clean and honest — no WASM burden. (A port can come
+  later if it profiles hot; the plan's own perf note says snapping is cheap.) Keeping it separate also
+  left the WASM-mirrored bbox-axis snap untouched.
+- **Drag double-count gotcha (important):** `updateElement` mutates `store.elements` *every* frame, and
+  `dx` in `handleMove` is cumulative from pointer-down (`startX` is never re-based mid-drag). So passing
+  the **live** store to a snap function computes `moved-position + full dx` = ~2× displacement — it only
+  snaps on the first frame and is non-deterministic after. Fix: build the active elements from
+  `pState.initialPositions` (original pre-drag x/y) before calling `getPointSnap`; targets are static so
+  the live store is fine for them. (The pre-existing axis snap shares this latent structure — left as-is
+  to avoid changing established behaviour, but worth knowing.)
+- **Playwright:** a single decisive `mouse.move` from down snaps (store still original that frame); to
+  test the *real* multi-frame case, do stepped moves with `waitForTimeout` spacing (>16ms throttle) and
+  assert the final committed position. Both pass now thanks to the initial-positions fix.
+
 ## Fixed-angle constraint (Phase 4a): one pure util, three call sites; Playwright canvas-mount gotcha
 
 Shift → 15° increment snapping for line/arrow **drawing**, element **rotation**, and the **Measure**

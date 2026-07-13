@@ -120,6 +120,39 @@ export function renderSpacingGuides(
 }
 
 /**
+ * Draw the anchor-point snap marker (Precision & Measurement — Phase 4b):
+ * a small magenta rotated square (diamond) + cross at the world point the dragged
+ * anchor locked onto, so a "snap to point" reads differently from an axis guide.
+ */
+export function renderPointSnapMarker(
+    ctx: CanvasRenderingContext2D,
+    marker: { x: number; y: number } | null,
+    scale: number
+): void {
+    if (!marker) return;
+    const s = 5 / scale; // half-size
+    ctx.save();
+    ctx.strokeStyle = '#ff00ff';
+    ctx.lineWidth = 1.5 / scale;
+    // Diamond
+    ctx.beginPath();
+    ctx.moveTo(marker.x, marker.y - s);
+    ctx.lineTo(marker.x + s, marker.y);
+    ctx.lineTo(marker.x, marker.y + s);
+    ctx.lineTo(marker.x - s, marker.y);
+    ctx.closePath();
+    ctx.stroke();
+    // Cross through the centre
+    ctx.beginPath();
+    ctx.moveTo(marker.x - s, marker.y);
+    ctx.lineTo(marker.x + s, marker.y);
+    ctx.moveTo(marker.x, marker.y - s);
+    ctx.lineTo(marker.x, marker.y + s);
+    ctx.stroke();
+    ctx.restore();
+}
+
+/**
  * Draw measure-to-neighbor dimension lines (Precision & Measurement — Phase 2).
  * Red arrowed lines with end ticks and a px label at the midpoint, matching the
  * spacing-guide grammar but in the "measure" colour so it reads as inspection,
