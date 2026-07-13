@@ -38,7 +38,9 @@ LPE, SVG, 2geom) and Krita `.../krita` (brush engines, stylus, layers/masks).
 
 **Partial (the roadmap's quick-win surface):**
 - **Skew/shear** — only `perspectiveBlock`, not general shapes.
-- **Numeric transform input** — angle only; **no X/Y/W/H/scale fields** (settable via API).
+- ~~**Numeric transform input** — angle only; no X/Y/W/H/scale fields~~ **DONE (0.8.81):** the
+  **Transform** section in the property panel gives X/Y/W/H + rotation° fields (`TransformControls`),
+  and `setElementTransform` accepts `angle`.
 - **Distribute** — distributes *centers* only (no equal-gap / edge variants).
 - **Dashes** — solid/dashed/dotted presets only (no custom dash-pattern UI).
 - **Align target** — selection bounding box only (no align-to-canvas / key-object).

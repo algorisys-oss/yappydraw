@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The roadmap doc lied — most "quick wins" were already shipped; verify before building (v0.8.81)
+
+Picking up the vector-illustration "quick-win" list, four of five items (distribute-by-spacing,
+align-to-key-object, eyedropper, dash *presets*) were **already in `api.ts`** and the UI — the
+roadmap doc's "nothing in Tier 1+ started" status line is ~40 versions stale. The codebase routinely
+runs ahead of its own planning docs. Lesson: before implementing anything off a roadmap, grep
+`api.ts` + the relevant panel for the feature name; treat roadmap status as a hint, not truth. The
+one genuine gap was the **numeric Transform panel** (X/Y/W/H + rotation) — and even there the store
+action (`setElementTransform`) and API already existed; only the property-panel UI was missing.
+
+Two gotchas wiring it: (1) `el.angle` is stored in **radians**, not degrees — the rotate handler
+does `Math.cos(newAngle - el.angle)` directly, so the panel shows `angle*180/π` and writes back
+`deg*π/180`. (2) For live-updating numeric fields that the user also types into, bind `value={get()}`
+but commit on **`onChange`** (fires on Enter/blur), not `onInput` — so on-canvas drags refresh the
+field while mid-typing keystrokes aren't clobbered by the reactive value.
+
 ## An effect that "owns the front" must own EVERY front, images included (v0.8.80)
 
 The 3D Extrude effect skips the element's normal render when it draws the front face itself
