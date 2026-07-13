@@ -2,6 +2,30 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Precision & Measurement polish (v0.8.95): units, angular/radial dims, rotation-aware, true outlines
+
+Four follow-ups completing the plan. Patterns worth keeping:
+
+- **One `units.ts` formatter for every readout.** `pxToUnit` + `formatLength`/`formatArea`/`formatValue`
+  (96px = 1in, 25.4mm = 1in) threaded through the HUD, Measure overlay, gap render, and dimension
+  labels — so switching `globalSettings.measurementUnit` changes them all consistently. **Gotcha:** the
+  Measure tool is a *precision* readout — standard `formatLength` rounds px to whole and dropped its
+  historical 1-decimal ("200.0 px" → "200 px"), breaking specs. Keep a `≥1 decimal` variant for the
+  measuring line only; the W/H/area card can use whole px. Also the units formatter has no thousands
+  separator, so area went "9,600" → "9600" (update the spec, not the formatter — locale commas are flaky).
+- **Rotation-aware dimensions via rotate-the-key-points, renderer unchanged.** `dimensionGeometry` now
+  rotates e1/e2 and offsets along the edge's *outward normal* (sign-picked by dot with centre→edge). The
+  renderer stayed point-based, so it needed no change for linear rotation — only new branches for the new
+  `kind: 'radial' | 'angular'` (a straight spoke, or an arc + two radius spokes).
+- **New measures piggyback on the discriminated geometry.** Extending `DimensionMeasure` with
+  radius/diameter/angle meant one `dimensionGeometry` switch + one renderer switch on `g.kind` — the
+  label formatter branches too (`angular` → degrees, else `formatLength`).
+- **True outlines by dependency injection.** `getIntersectionPoints(elements, outlineOf?)` keeps the util
+  pure/testable; the caller passes a `shapeToPath`-backed supplier (mapping origin-relative anchors →
+  world, then applying the element's rotation) so concave/rotated shapes cross on real edges. Circles keep
+  the built-in N-gon; lines/paths their own segments.
+- **e2e tip:** `setElementTransform({ angle })` takes **radians**, not degrees — pass `Math.PI/4` for 45°.
+
 ## Path-intersection snapping (Phase 4c): extra snap targets, computed once per drag
 
 Completes the smart-guide plan: snap the dragged anchor onto where two *static* outlines cross.
