@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Unified element search Phase 4 — templates in the feed + greeting-card pack (v0.8.90)
+
+Closed the last gap vs Canva: search now spans **elements *and* templates** in one feed.
+Lessons:
+- **The provider interface paid off exactly as designed.** Adding templates was additive — a
+  new `'template'` `AssetKind`, a provider wrapping the existing `searchTemplates(q)`, and a
+  Templates filter chip — with no changes to the panel's core loop. When you design a fan-out
+  around a uniform `AssetHit` contract, later kinds cost ~one provider each.
+- **Render a cheap thumbnail from your own data, don't rasterise.** `templatePreviewSvg` draws a
+  template's first page as a tiny SVG (rects/ellipses/text-as-bars) straight from the template's
+  element data + palette — no offscreen canvas, no image decode — so template hits are as cheap
+  to preview as an icon.
+- **A feature can be "done" but under-documented.** The Phase-4 code (search, api, help, test)
+  landed complete and tested, but the plan-doc status and learnings weren't updated — worth a
+  ship-time sweep so `Status:` lines don't lie. Reuse-don't-rebuild held: the card pack uses the
+  same `makeDesign(...)` builder as the existing designs, tagged by occasion so it surfaces in
+  both the unified feed and the standalone template browser.
+
 ## Main menu: collapse every top-level cluster into named groups (v0.8.89)
 
 The hamburger dropdown had grown long and flat — ~55 items, with only **Game** collapsed. The

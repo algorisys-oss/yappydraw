@@ -1,8 +1,11 @@
 # Unified Element Search — plan
 
-**Status:** Phases 1–3 SHIPPED (Phase 1 v0.8.87; Phases 2–3 v0.8.88, 2026-07-13):
-unified box, OpenMoji illustrations + keyword-alias map, `api.ts`
-`searchElements`/`insertElement`, Alt+E hotkey. Phase 4 (templates in the feed) pending.
+**Status:** Phases 1–4 SHIPPED (Phase 1 v0.8.87; Phases 2–3 v0.8.88; Phase 4 v0.8.90,
+2026-07-13): unified box, OpenMoji illustrations + keyword-alias map, `api.ts`
+`searchElements`/`insertElement`, Alt+E hotkey, and **templates in the feed** (Templates
+chip + `templatePreviewSvg` thumbnails wrapping `searchTemplates`) with a new
+**greeting-card design pack** (birthday / thank-you / congrats / party invite /
+anniversary / new baby). This completes Canva's element + template two-tier search.
 **Goal:** One search box in the Elements panel that fans a single query across
 **icons + illustrations + photos + shapes** and returns a **blended grid** —
 Canva's "type a word → get everything" behaviour. Closes two gaps vs Canva:
