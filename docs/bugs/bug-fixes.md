@@ -1,5 +1,50 @@
 # Bug Fixes Log
 
+## 2026-07-13 — Right-clicking an existing group offered "Group" instead of "Ungroup"
+
+### 160. Context menu showed "Group" prominently on an already-grouped selection
+
+**Files:** `frontend/src/utils/context-menu-builder.ts`.
+
+**Symptom (user-reported):** grouping elements, then right-clicking the group, showed **Group** near
+the top of the context menu — reading as a bug, since the thing is already grouped. Expected
+**Ungroup**.
+
+**Cause:** clicking a grouped element selects all its members (`selectionCount > 1`), so the menu
+pushed "Group" unconditionally (gated only on `selectionCount > 1`). "Ungroup" *was* also added, but
+~68 lines lower — after the Pathfinder / Compound Shape / Dimensions submenus — so the prominent
+"Group" is what the user saw. The two grouping actions weren't aware of each other.
+
+**Fix:** hoisted the grouped-detection above the grouping block and added `isFullyGrouped` (every
+selected element shares one common outer group id ⇒ the selection *is* a single existing group). When
+`isFullyGrouped`, the top grouping slot now shows **Ungroup** instead of Group (re-grouping an
+existing group just nests it, rarely wanted). The buried Ungroup now only appears for a *mixed*
+selection (a group + loose elements / several distinct groups), where Group up top is still valid —
+so it's never duplicated.
+
+## 2026-07-13 — Swarm of green connector arrows on a grouped/multi-selection
+
+### 159. Quick-connect ports drawn N×4 times across a multi-selection
+
+**Files:** `frontend/src/utils/selection-renderer.ts`.
+
+**Symptom (user-reported):** grouping / multi-selecting several elements (e.g. an imported icon such
+as a trophy = many path parts) covered the selection in dozens of green circle-with-arrow handles —
+one set of 4 per child element. Cluttered and confusing, though each handle was still individually
+draggable.
+
+**Cause:** the connector quick-connect ports are drawn inside `renderElementOverlays`, which runs
+once per element (`canvas-renderer.ts`). The connector block was gated only on element type +
+`selectedTool === 'selection'`, **not** on `selectionLength === 1` — so every selected element in a
+group painted its own 4 ports (N×4 total). Same class of bug as #157 (path-anchor squares on a
+multi-selection): sibling handle blocks (resize handles, path anchors) already gate on
+`selectionLength === 1`; the connector block was simply missed.
+
+**Fix:** added `&& selectionLength === 1` to the connector-handle guard, matching the adjacent
+path-anchor and resize-handle blocks. Quick-connect ports now appear only for a single selected
+element — the only case where connecting from a specific shape (rather than a whole group) is
+meaningful. One-line change + explanatory comment.
+
 ## 2026-07-13 — AI in-progress indicator vanished mid-operation
 
 ### 158. AI "…" toast auto-hid after 3s while the operation was still running

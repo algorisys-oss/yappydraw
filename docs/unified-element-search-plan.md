@@ -1,7 +1,8 @@
 # Unified Element Search — plan
 
-**Status:** Phase 1 SHIPPED v0.8.87 (2026-07-13). Phases 2–3 pending (OpenMoji
-illustrations + full alias map, `api.ts` `searchElements`, hotkey).
+**Status:** Phases 1–3 SHIPPED (Phase 1 v0.8.87; Phases 2–3 v0.8.88, 2026-07-13):
+unified box, OpenMoji illustrations + keyword-alias map, `api.ts`
+`searchElements`/`insertElement`, Alt+E hotkey. Phase 4 (templates in the feed) pending.
 **Goal:** One search box in the Elements panel that fans a single query across
 **icons + illustrations + photos + shapes** and returns a **blended grid** —
 Canva's "type a word → get everything" behaviour. Closes two gaps vs Canva:
@@ -118,3 +119,42 @@ New module `library/elements/`:
   stock-photo convention).
 - Render-style parity: imported SVG illustrations must fill **and** stroke in both
   sketch and architectural modes (CLAUDE.md path-geometry gotcha).
+
+---
+
+## Phase 4 — templates in the unified feed (Canva's second tier)
+
+**Why:** Canva's search is two-tier — *elements* (graphics/shapes/photos/icons)
+**and** *templates* (whole designs: "birthday card", "poster", "quote card"). Phases
+1–3 deliver the element tier only. Yappy already has the template half — a mature
+`TemplateRegistry.searchTemplates(q)` (`templates/registry.ts`, matches
+name/description/**tags**) and ~33 Canva-style design docs
+(`templates/data/designs/*`) — but it lives behind a **separate** search box
+(`components/template-browser.tsx`). This phase unifies the two so one query returns
+both, closing the last real gap vs Canva. Independent-review finding, 2026-07-13.
+
+- **New `TemplateProvider` (`kind: 'template'`)** in `search.ts`, wrapping the
+  existing `searchTemplates(q)` — **do not** rebuild template search. Each `AssetHit`
+  carries a page-preview `thumbSvg`/`thumbUrl` (reuse `template-browser.tsx`'s
+  `designPreviewStyle` mini-preview) and an `insert()` that loads the design via the
+  existing template-load path (`menu.tsx` `loadTemplateAction` / `handleTemplateSelect`).
+  - The `AssetProvider` interface was designed to absorb new kinds without touching
+    the panel — this should be additive: register the provider, add a `Templates`
+    filter chip, done.
+  - Ranking nuance: templates are heavier hits than a single icon — cap count and/or
+    float them into their own chip so a query like `star` doesn't bury the star icon
+    under star-themed posters.
+- **Author a greeting/card design pack** (separate, parallel task): the catalog has
+  social/business designs but **no cards family**. Add birthday / thank-you /
+  invitation / congrats designs in the same `makeDesign(...)` style
+  (`templates/data/designs/`), with tags (`birthday`, `card`, `greeting`, `invite`)
+  so they surface in both the unified feed and the template browser.
+- **Consider deduping the two search UIs** once the provider lands — the standalone
+  template-browser search can stay (it's category-scoped), but the Elements-panel
+  feed becomes the single "type a word, get everything" entry point.
+- Reuse (do NOT rebuild): `searchTemplates`, the template-load action, and
+  `template-browser.tsx`'s preview rendering. api.ts: extend `searchElements` to
+  include template hits (or a `kinds: ['template']` filter).
+
+**Out of scope here / deferred:** semantic template ranking, AI-generated
+one-off templates from the query (the Design Generator already covers bespoke).

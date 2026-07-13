@@ -2,6 +2,44 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Unified element search Phases 2–3 — bundled illustrations, alias map, scriptable API (v0.8.88)
+
+Phase 1 gave the fan-out; Phases 2–3 filled it out. Lessons:
+
+- **A curated open-asset subset beats "bundle everything".** OpenMoji ships ~4,000 SVGs; a
+  hand-picked **85-emoji `TABLE`** (`scripts/build-illustrations.mjs`, keyed by hex codepoint →
+  name + tags) covers the everyday concepts users actually search (heart/rocket/target/trophy/
+  chart/money/tools/weather/food/travel) at **229 KB**, generated + whitespace-minified offline.
+  The generator lives in `scripts/` (not scratchpad) so the bundle is reproducible.
+- **Bundle weight is a chunking question, not a size question.** 229 KB of inlined SVG sounds
+  heavy, but `elements-panel` is a `lazy(() => import(...))` route, so `assets.ts` lands in the
+  panel's own chunk and only downloads when the user opens Elements — never in the main bundle.
+  Verify with the Vite build output (a distinct `elements-panel-*.js` chunk), not by eyeballing.
+- **The alias map is the single highest-leverage relevance win** and it's just data. Icon/illus
+  search is substring-over-name/tags; natural words ("money", "idea", "secure") miss assets named
+  differently ("DollarSign", "Lightbulb", "lock"). A ~180-entry `Record<string,string[]>`
+  (`aliases.ts`) expanding query → concept tokens, searched as `[nq, ...aliasesFor(nq)]`, fixes it
+  with **zero ML**. Rank **direct-query matches before alias matches** (two-pass in `iconHits`) so
+  aliases augment rather than pollute the ordering.
+- **Illustrations = icons for parity.** Inserting OpenMoji through the *same* `importSvgToCanvas`
+  path as Lucide icons means editable coloured vector paths and sketch/architectural render parity
+  for free — no new insert/render code. (Confirmed: a Heart inserts as 2 editable `path-*` els.)
+- **Scriptable API: return the `insert()` closure, don't re-serialize.** `Yappy.searchElements(q,
+  {kinds?,includePhotos?})` returns the same `AssetHit[]` the panel uses; `insertElement(hit,at?)`
+  just calls `hit.insert(at)`. In-page JS on `window.Yappy` can hold closures fine — no need for an
+  id-registry round-trip. Photo-provider errors **degrade to `[]`** so a script always gets offline
+  results.
+- **Hotkeys are bound in `app.tsx`, not derived from `command-registry`** — the registry's
+  `shortcut` field is palette-display metadata only. Adding `Alt+E` meant editing *both* (the
+  keydown block in `app.tsx` **and** the palette entry + `help-dialog.tsx` list). Also: a naive
+  `grep "Alt+E"` false-positives on `Alt+Enter` — the key was actually free.
+- **Multi-part inserts stress-test selection/overlay code.** Dropping an icon/illustration = a
+  group of many `path` parts immediately surfaced two latent per-element-overlay bugs (connector
+  quick-connect ports and the Group/Ungroup context item) that only bite on multi-selections —
+  same class as the earlier path-anchor-on-multiselection fix. New "insert a group" features are a
+  good moment to audit every `renderElementOverlays` block for a missing `selectionLength === 1`
+  guard.
+
 ## Unified element search — one provider contract lets one box search everything (v0.8.87)
 
 Canva's headline "type a word → get graphics/icons/photos" is, structurally, just a **fan-out over
