@@ -160,7 +160,7 @@ frontend/src/components/google-fonts-dialog.tsx | typescript | 133 | Component:1
 frontend/src/components/graphic-styles-panel.css | - | 87 |
 frontend/src/components/graphic-styles-panel.tsx | typescript | 88 | Component:1 draw:17 GraphicStylesPanel:43 startRename:47 commitRename:48
 frontend/src/components/help-dialog.css | - | 184 |
-frontend/src/components/help-dialog.tsx | typescript | 302 | ShortcutEntry:5 ShortcutCategory:10 parseKeys:175 Props:194 HelpDialog:199 handleKeyDown:202
+frontend/src/components/help-dialog.tsx | typescript | 304 | ShortcutEntry:5 ShortcutCategory:10 parseKeys:177 Props:196 HelpDialog:201 handleKeyDown:204
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 38 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 137 | Component:1 InfraToolGroup:22 handler:29 getActiveTool:39 handleToolClick:48 as:56 as:62 handleRightClick:70 toggleMenu:76 activeTool:83 isActive:84 getDropdownPosition:86
@@ -177,7 +177,7 @@ frontend/src/components/mascot.tsx | typescript | 131 | Component:1 size:14 spin
 frontend/src/components/math-number-input.css | - | 55 |
 frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 display:32 round:36 clamp:37 commit:43 liveCommit:54 bump:63 step:71
 frontend/src/components/measure-overlay.css | - | 83 |
-frontend/src/components/measure-overlay.tsx | typescript | 116 | MeasureOverlay:14 toWorld:19 onDown:21 onMove:28 onUp:33 onKey:38 seg:47 metrics:62 fmt:70
+frontend/src/components/measure-overlay.tsx | typescript | 122 | MeasureOverlay:15 toWorld:20 onDown:22 onMove:29 onUp:39 onKey:44 seg:53 metrics:68 fmt:76
 frontend/src/components/menu.css | - | 292 |
 frontend/src/components/menu.tsx | typescript | 1372 | Component:1 handleSaveRequest:81 handleNew:88 proceed:89 Menu:104 handleUnsavedCancel:126 handleUnsavedDiscard:131 handleUnsavedSave:138 propPanelOffset:148 onPaletteEscape:158 performSave:169 is:234 handleLoad:270 handleResetView:290 loadTemplateAction:295 handleTemplateSelect:335 handleOpenJson:344 handleLoadJsonText:386 handleExportHtml:402 handleExportRocket:414 handleDeployToRocket:447 onLeftMouseDown:498 onRightMouseDown:513 onMouseMove:527 onMouseUp:542 handleResize:551
 frontend/src/components/mesh-overlay.css | - | 47 |
@@ -378,7 +378,7 @@ frontend/src/help-docs/features/design-studio-doc.tsx | typescript | 289 | Desig
 frontend/src/help-docs/features/effects-doc.tsx | typescript | 277 | EffectsDoc:10 Tools:270
 frontend/src/help-docs/features/elements-search-doc.tsx | typescript | 119 | chips:5 ElementsSearchDoc:11 chips:41
 frontend/src/help-docs/features/embedding-doc.tsx | typescript | 204 | EmbeddingDoc:3
-frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 534 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27
+frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 542 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27
 frontend/src/help-docs/features/logo-toolkit-doc.tsx | typescript | 394 | LogoToolkitDoc:9 the:167
 frontend/src/help-docs/features/masks-appearance-trace-doc.tsx | typescript | 377 | MasksAppearanceTraceDoc:8 tools:14 dropdown:161
 frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 229 | StickAnimationDoc:9
@@ -518,6 +518,8 @@ frontend/src/types/slide-types.ts | typescript | 208 | SlideTransitionType:7 Sli
 frontend/src/types/template-types.ts | typescript | 147 | TemplateCategory:7 TemplateMetadata:20 DrawingData:36 Template:48 CategoryInfo:58 SlidePalette:70 PresentationSlideTemplate:87 PresentationTemplate:101 DesignPageTemplate:115 DesignTemplate:128 UserTemplate:141
 frontend/src/utils/alignment.ts | typescript | 165 | AlignmentType:3 DistributionType:4
 frontend/src/utils/anchor-points.ts | typescript | 232 | Point:4 AnchorPoint:9 getAnchorPoints:17 findClosestAnchor:199 isNearAnchor:226
+frontend/src/utils/angle-constrain.test.ts | typescript | 49 |
+frontend/src/utils/angle-constrain.ts | typescript | 48 | ConstrainedPoint:10 normDeg:19 constrainToAngle:30 snapAngleRad:44
 frontend/src/utils/animation-utils.ts | typescript | 125 | AnimatedTransform:4
 frontend/src/utils/animation/animation-engine.ts | typescript | 333 | AnimationEngine:21 generateAnimationId:331
 frontend/src/utils/animation/animation-types.ts | typescript | 300 | EasingFunction:10 createSpring:23 lerp:269 lerpColor:278
@@ -627,12 +629,12 @@ frontend/src/utils/text-to-outlines.ts | typescript | 160 | OutlineResult:94
 frontend/src/utils/text-utils.ts | typescript | 352 | TextMetrics:5 VerticalTextLayout:186
 frontend/src/utils/timelapse-manager.ts | typescript | 297 | TimelapseManifest:28 VideoFormat:30 newRecordingId:48 toBlobAsync:53 exportTimelapse:65 renderFrame:120 setupTimelapse:166
 frontend/src/utils/tool-handlers/canvas-event-handlers.ts | typescript | 317 | StockPhoto:15 CanvasEventContext:22 handleDragOver:30 handleDrop:39 applyAssetAtClientPoint:96 any:154 as:154 WheelContext:192 handleUmlSectionScroll:199 handleWheel:270
-frontend/src/utils/tool-handlers/draw-handler.ts | typescript | 632 | drawOnDown:75 drawOnMove:311 drawOnUp:399 normalizeOrganicBranch:607
+frontend/src/utils/tool-handlers/draw-handler.ts | typescript | 646 | drawOnDown:76 drawOnMove:312 drawOnUp:413 normalizeOrganicBranch:621
 frontend/src/utils/tool-handlers/minor-handlers.ts | typescript | 1018 | triggerOpenBoxReveal:26 presentationOnDown:154 presentationOnMove:235 presentationOnUp:267 panOnDown:298 panOnMove:306 panOnUp:320 laserOnDown:330 laserOnMove:340 laserOnUp:366 textOnDown:387 textOnMove:414 textOnUp:435 richTextOnDown:496 richTextOnMove:524 richTextOnUp:545 inkOnDown:603 appendEraseStroke:651 splitFreehandStroke:685 getEraserRadius:762 eraseAtPoint:768 eraserOnDown:804 eraserOnMove:817 eraserOnUp:825 connectorHandleOnDown:832 connectorHandleOnUp:913 handleAutoScroll:993
 frontend/src/utils/tool-handlers/pen-handler.ts | typescript | 55 | penOnMove:14
 frontend/src/utils/tool-handlers/pen-path-handler.ts | typescript | 205 | snap:23 constrainHandleVec:34 writePenElement:47 resetPen:79 penOnDown:90 penOnMove:144 penOnUp:167 penFinalize:176 penUndo:193
 frontend/src/utils/tool-handlers/polyline-handler.ts | typescript | 208 | polylineOnDown:17 polylineOnMove:93 polylineOnUp:148 polylineFinalize:154 polylineUndo:190
-frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 2692 | getMeasureRenderer:39 captureInitialPositions:49 scaleEraseStrokes:77 scalePathAnchors:100 scalePathSubpaths:113 cloneSubpaths:118 initMoveState:122 selectionOnDown:156 selectionOnMove:861 handleResize:1285 handleControlPointDrag:1541 handlePerspectiveBlockControl:1631 handlePolypointDrag:1700 EditSub:1723 editableSubpaths:1726 writeEditableSubpaths:1742 handlePathNodeDrag:1767 convertPathAnchor:1824 deletePathAnchor:1853 findClosestPathSegment:1870 canInsertPathAnchor:1905 insertPathAnchorAt:1913 handleSegmentDrag:1956 applyResize:1990 handle3DViewAngle:2182 handleMove:2228 selectionOnUp:2382
+frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 2695 | getMeasureRenderer:40 captureInitialPositions:50 scaleEraseStrokes:78 scalePathAnchors:101 scalePathSubpaths:114 cloneSubpaths:119 initMoveState:123 selectionOnDown:157 selectionOnMove:862 handleResize:1286 handleControlPointDrag:1544 handlePerspectiveBlockControl:1634 handlePolypointDrag:1703 EditSub:1726 editableSubpaths:1729 writeEditableSubpaths:1745 handlePathNodeDrag:1770 convertPathAnchor:1827 deletePathAnchor:1856 findClosestPathSegment:1873 canInsertPathAnchor:1908 insertPathAnchorAt:1916 handleSegmentDrag:1959 applyResize:1993 handle3DViewAngle:2185 handleMove:2231 selectionOnUp:2385
 frontend/src/utils/tool-handlers/text-editing-handler.ts | typescript | 511 | TableEditingCell:20 EditingPropertyType:29 TextEditingContext:31 commitText:52 commitRichText:188 handleDoubleClick:247
 frontend/src/utils/transform-effect.ts | typescript | 93 | effectiveCopies:21 hasTransformEffect:27 transformCopy:41 transformEffectRenderCopies:83
 frontend/src/utils/transform-pivot.ts | typescript | 48 | selectionKey:23 setTransformPivot:28 clearTransformPivot:33 getCustomPivot:38 getElementPivot:46
@@ -704,6 +706,7 @@ tests/algorisys-logo.spec.ts | typescript | 188 | the:6 sleep:44 setCur:56 ease:
 tests/algorisys-poster.spec.ts | typescript | 289 | to:6 sleep:49 setCur:68 ease:70 moveToClient:71 moveTo:75 clickFx:76 findBtn:85 cue:92 ensureTool:105 place:112 think:115 estW:119 tctr:120 tleft:122 line:124 typeText:127 swoosh:137 at:138 drawHRMS:231 drawPay:232 drawSkill:233
 tests/align-distribute.spec.ts | typescript | 63 | S:10 getX:11
 tests/alignment.spec.ts | typescript | 81 |
+tests/angle-constrain.spec.ts | typescript | 65 |
 tests/api.spec.ts | typescript | 155 |
 tests/appearance-stack.spec.ts | typescript | 102 | count:83
 tests/arcade-visual.spec.ts | typescript | 59 | Window:7

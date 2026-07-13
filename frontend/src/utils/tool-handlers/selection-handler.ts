@@ -20,6 +20,7 @@ import { isPointInPolygon, rotatePoint } from '../geometry';
 import { getWarpGrid, defaultWarpGrid } from '../envelope-warp';
 import { getSnappingGuides } from '../object-snapping';
 import { getSpacingGuides } from '../spacing';
+import { snapAngleRad } from '../angle-constrain';
 import { calculateAllAnimatedStates } from '../animation-utils';
 import { getGroupsSortedByPriority, isPointInGroupBounds } from '../group-utils';
 import { normalizePoints } from '../render-element';
@@ -1351,7 +1352,9 @@ function handleResize(
     // Rotate — about the (possibly custom) reference point, not always the centre.
     if (pState.draggingHandle === 'rotate') {
         const pivot = getElementPivot(el, store.selection);
-        const newAngle = Math.atan2(y - pivot.y, x - pivot.x) + Math.PI / 2;
+        let newAngle = Math.atan2(y - pivot.y, x - pivot.x) + Math.PI / 2;
+        // Shift constrains rotation to clean 15° increments.
+        if (e.shiftKey) newAngle = snapAngleRad(newAngle, 15);
         const custom = getCustomPivot(store.selection);
         if (custom) {
             // Rotating about an off-centre pivot also orbits the element's centre:

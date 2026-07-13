@@ -470,6 +470,14 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                     <code>{'{ width, height, area, perimeter }'}</code>. <span class="kbd">Esc</span> exits.
                 </p>
                 <p>
+                    <strong>Fixed-angle constraint</strong> (<span class="kbd">Shift</span>). Hold
+                    <span class="kbd">Shift</span> to lock to clean <strong>15° increments</strong> while you
+                    <strong> draw a line/arrow</strong>, <strong>rotate</strong> an element, or drag the
+                    <strong> Measure</strong> line — perfect horizontals, verticals, and 45° diagonals without
+                    guessing. The drag keeps its length; only the angle snaps. The rotation angle shows live in
+                    the transform badge, and the Measure line reports the locked angle.
+                </p>
+                <p>
                     <strong>Measure to a neighbour</strong> (<span class="kbd">Alt</span>-hover). With one or
                     more objects selected, hold <span class="kbd">Alt</span> and hover another object: red
                     dimension lines show the exact <strong>pixel gaps</strong> between your selection and that

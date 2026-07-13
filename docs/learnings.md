@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Fixed-angle constraint (Phase 4a): one pure util, three call sites; Playwright canvas-mount gotcha
+
+Shift → 15° increment snapping for line/arrow **drawing**, element **rotation**, and the **Measure**
+drag, all routed through one `utils/angle-constrain.ts` (`constrainToAngle` preserves drag length +
+returns the locked display angle; `snapAngleRad` for rotation). Notes:
+
+- **Threading the modifier:** `drawOnMove` didn't receive the event, so drawing had *no* Shift
+  behaviour at all. Added an optional `constrainAngle` param and pass `e.shiftKey` from `canvas.tsx`.
+  Angle-lock must take **precedence over grid snap** (grid snap would re-break the clean angle) — guard
+  the grid-snap block with `!angleConstrained`. Binding-to-a-port still wins (deliberate).
+- **Deliberately did NOT touch `object-snapping.ts`** → no WASM-parity burden. The anchor/intersection
+  half of Phase 4 (which *does* extend object-snapping) is split out as 4b for a dedicated WASM pass.
+- **Playwright canvas-mount gotcha:** after `Yappy.clear()` the blank-doc canvas mounts a frame later,
+  so `document.elementFromPoint(x,y)` is `HTML` (not `CANVAS`) briefly and a mouse-draw lands on nothing
+  (zero elements created). Fix: `waitForFunction(() => elementFromPoint(x,y)?.tagName === 'CANVAS')`
+  before drawing — a fixed `waitForTimeout` is flaky under parallel workers sharing the dev server. Also
+  the left region (x≲350) can be covered by a panel — start canvas drags around (400,350)+. And split a
+  heavy draw+measure spec into two tests so neither approaches the 30s per-test budget under load.
+
 ## Richer Measure readout (Phase 3): pure metrics util + −0 gotcha; ellipse type is `circle`
 
 Extended the Measure tool with Δx/Δy/diagonal/angle (right-triangle overlay) + a single-selection

@@ -2,6 +2,7 @@ import { Show, createSignal, onMount, onCleanup } from 'solid-js';
 import { store, toggleMeasure } from '../store/app-store';
 import { screenToWorld, worldToScreen } from '../utils/viewport-transforms';
 import { measureLine, shapeMetrics } from '../utils/measure-readout';
+import { constrainToAngle } from '../utils/angle-constrain';
 import './measure-overlay.css';
 
 /**
@@ -28,7 +29,12 @@ export const MeasureOverlay = () => {
     const onMove = (e: PointerEvent) => {
         if (!dragging) return;
         const w = toWorld(e);
-        setM(p => p ? { ...p, x2: w.x, y2: w.y } : p);
+        setM(p => {
+            if (!p) return p;
+            // Shift constrains the measuring line to clean 15° increments.
+            if (e.shiftKey) { const c = constrainToAngle(p.x1, p.y1, w.x, w.y, 15); return { ...p, x2: c.x, y2: c.y }; }
+            return { ...p, x2: w.x, y2: w.y };
+        });
     };
     const onUp = () => { dragging = false; };
 

@@ -1704,7 +1704,7 @@ const Canvas: Component = () => {
             penOnMove(e, pState, pHelpers, PEN_UPDATE_THROTTLE_MS);
             smartShape.note(e.clientX, e.clientY);
         } else {
-            drawOnMove(x, y, pState, pHelpers, pSignals);
+            drawOnMove(x, y, pState, pHelpers, pSignals, e.shiftKey);
         }
 
         // Auto-Scroll Check
