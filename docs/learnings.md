@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Dimension export inclusion (v0.8.96): opt-in, one canvas replay + a parallel SVG emitter
+
+Baking dimension annotations into exports. Patterns:
+
+- **Raster is a free replay.** The export ctx is already in world space (translated by −minX, scaled),
+  so `renderDimensions(ctx, …, scale)` — the same overlay pass the live canvas uses — drops straight in
+  after the element loop via a `paintDimensions(ctx, elements, scale)` helper, gated on the opt-in flag.
+  Pass the *exported* `elements` subset so dimensions on non-exported elements are skipped (the renderer
+  already no-ops orphans). Wired into every raster path (PNG/JPG/PDF/copy).
+- **SVG needs a parallel emitter, but shares the geometry.** `dimension-svg.ts` mirrors
+  `dimension-renderer.ts` node-for-node but emits `<line>/<polygon>/<path>/<text>` — both consume the
+  same pure `dimensionGeometry`, so vector and raster stay identical. Arc → SVG path `A`; arrowhead →
+  `<polygon>`; label → `<rect>`+`<text>` (dominant-baseline central).
+- **Opt-in by default.** Measurement chrome shouldn't leak into every export, so
+  `globalSettings.exportIncludeDimensions` defaults false (Settings toggle + `Yappy.setExportIncludeDimensions`).
+- **e2e without files:** `Yappy.exportSVG()` *returns* the serialized string (as well as downloading), so
+  assert the dimension accent `#6366f1` + label text are present only when opted in — no download plumbing.
+
 ## Precision & Measurement polish (v0.8.95): units, angular/radial dims, rotation-aware, true outlines
 
 Four follow-ups completing the plan. Patterns worth keeping:
