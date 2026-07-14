@@ -382,8 +382,8 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                         letter (discontiguous). On tablets, <strong>pinch&nbsp;to&nbsp;scale</strong> and
                         <strong>two-finger&nbsp;twist</strong> work too. <strong>Exit</strong> by clicking outside the
                         element, pressing <span class="kbd">Esc</span>, or <strong>Done&nbsp;✕</strong>.</li>
-                    <li><strong>Custom &amp; Google fonts</strong>: the property panel's <strong>Font</strong> dropdown
-                        is searchable — type to filter, <span class="kbd">↑</span>/<span class="kbd">↓</span> +
+                    <li><strong>Custom &amp; Google fonts</strong>: the <strong>Font</strong> dropdown (property panel
+                        and the Touch Type controls) is searchable — type to filter, <span class="kbd">↑</span>/<span class="kbd">↓</span> +
                         <span class="kbd">Enter</span> to apply, each row previewed in its own face — and it stays on
                         screen no matter how many fonts you've added. From it choose <strong>＋ Add font…</strong> to
                         upload a <code>.ttf/.otf/.woff/.woff2</code>,

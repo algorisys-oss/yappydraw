@@ -100,7 +100,7 @@ const FontPicker: Component<FontPickerProps> = (props) => {
                 style={{ 'font-family': props.value === '__mixed__' ? undefined : resolveFontFamily(props.value) }}
                 onClick={() => open() ? setOpen(false) : openPopup()}
                 onKeyDown={(e) => {
-                    if (!open() && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+                    if (!open() && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
                         e.preventDefault(); e.stopPropagation(); openPopup();
                     }
                 }}>

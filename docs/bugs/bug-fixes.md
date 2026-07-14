@@ -3553,3 +3553,19 @@ actions moved from fake `<option>` entries to real footer buttons. Other propert
 Verified (Playwright, `tests/font-picker-check.spec.ts`): popup bounding box stays inside the
 viewport, arrows move the focus row without nudging the element, Enter applies (Caveat), search
 filters, Escape closes without applying.
+
+## Arrows STILL nudged the element after clicking a font row (capture-phase hole) (2026-07-14)
+
+**Symptom (user-reported after the first fix):** arrows over the font list still moved the element.
+
+**Cause:** the global hotkey listener is registered with **`capture: true`** — it runs before any
+component handler, so the font picker's `stopPropagation()` could not shield it. The first fix's
+tag-based guard (INPUT/TEXTAREA/SELECT) only helped while the search input had focus; after clicking
+a font row (or after the popup closes and refocuses the trigger) focus sits on a **BUTTON**, which
+fell through to the arrow-nudge branch.
+
+**Fix:** the guard now also exempts focus anywhere inside `.fp-trigger, .fp-popup, .gf-modal,
+[role="dialog"]` — any widget that owns its own keyboard interaction. Rule: with a capture-phase
+global listener, exemptions must live IN the global guard; component-level stopPropagation is
+useless against it. Verified (Playwright, `tests/font-picker-check.spec.ts` 6/6): arrows after
+clicking a row, and inside the Google Fonts panel, no longer move the element.
