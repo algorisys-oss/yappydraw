@@ -490,8 +490,9 @@ frontend/src/store/app-store.ts | typescript | 7963 | LayoutDirection:15 Outline
 frontend/src/store/dock-layout.ts | typescript | 147 | DockZone:9 PanelDockState:11 DockLayout:20 load:29 persist:40 panelState:44 isPanelOpen:47 togglePanel:52 hidePanel:63 setPanelOpen:73 dockPanel:80 dockPanelAt:90
 frontend/src/templates/data/designs/cards.ts | typescript | 127 |
 frontend/src/templates/data/designs/helpers.ts | typescript | 101 | t:23 r:44 grad:58 circle:72 makeDesign:93
-frontend/src/templates/data/designs/index.ts | typescript | 274 |
+frontend/src/templates/data/designs/index.ts | typescript | 276 |
 frontend/src/templates/data/designs/pack.ts | typescript | 445 |
+frontend/src/templates/data/designs/stick-animation-demo.ts | typescript | 107 | rig:25
 frontend/src/templates/data/diagrams/flowchart.ts | typescript | 214 |
 frontend/src/templates/data/diagrams/index.ts | typescript | 8 |
 frontend/src/templates/data/diagrams/mindmap.ts | typescript | 222 |
@@ -840,6 +841,7 @@ tests/smooth-path.spec.ts | typescript | 35 | dev:27
 tests/snapping.spec.ts | typescript | 125 |
 tests/solid-block.spec.ts | typescript | 38 |
 tests/spacing-guides.spec.ts | typescript | 81 |
+tests/stick-anim-demo-check.spec.ts | typescript | 46 | Window:6
 tests/stick-rig-smoke.spec.ts | typescript | 86 | Window:6
 tests/stroke-gradient-batch3.spec.ts | typescript | 76 |
 tests/svg-import-elements.spec.ts | typescript | 98 | Window:6
