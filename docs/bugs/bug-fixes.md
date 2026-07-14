@@ -3603,3 +3603,31 @@ docs (infinite canvas keeps live capture); API: `Yappy.exportVideo(seconds?, for
 (Playwright, `tests/page-video-export-check.spec.ts`): with the viewport deliberately zoomed to
 35%, the download is h264 at exactly the page's 1600×1000 with animations mid-pose and no
 workspace chrome.
+
+## Exported HTML player: infinite-canvas content could open off-screen (2026-07-14)
+
+**Symptom:** exporting an infinite-canvas document to standalone HTML opened the player at pan
+(0,0), scale 1 — whatever the content's world position, it showed cropped or not at all (verified:
+content drawn at x≈1400+ appeared half-cut in a 1280-wide window).
+
+**Cause (`components/player-app.tsx`):** the player only positions the viewport for paged docs
+(slide-0 pan); the exported document carries no viewState, so non-paged docs kept the default.
+
+**Fix:** after load, non-paged docs now `zoomToFit()` — the player frames the actual content
+bounds. Verified: inked-pixel coverage in the player went from 22k (corner-cropped) to 258k
+(framed) for the same document.
+
+## Exported HTML player: no keyboard navigation for presentations (2026-07-14)
+
+**Symptom:** in an exported presentation HTML, arrow keys did nothing — only the on-screen
+chevrons advanced slides.
+
+**Cause:** presentation hotkeys live in `app.tsx`'s global handler, which the player never mounts
+(it mounts only Canvas + PresentationControls).
+
+**Fix:** `player-app.tsx` binds its own keys — →/↓/Space/PageDown advance (builds, then slide),
+←/↑/PageUp retreat, Home/End jump to first/last slide (via `setActiveSlide`, which also pans).
+Skipped while a game runs (the game runtime owns the keys) or while typing. REMEMBER: the player
+is a prebuilt bundle — `node scripts/embed-player.js` after any player-app change, or exports keep
+shipping the old behaviour. Verified via `tests/html-player-check.spec.ts` (both doc types,
+file:// load, pixel + navigation asserts).
