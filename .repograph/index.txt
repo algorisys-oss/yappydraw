@@ -78,7 +78,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 3571 | Theme:3 HarmonyType:54 DimensionMeasure:61 ElementOptions:131 normalizeElementType:337 ElementType:542 as:542 Window:3560
+frontend/src/api.ts | typescript | 3578 | Theme:3 HarmonyType:54 DimensionMeasure:61 ElementOptions:131 normalizeElementType:337 ElementType:542 as:542 Window:3567
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1418 | Component:1 App:89 moves:114 onPenMove:115 hidePen:119 handleKeyUp:158 handleKeyDown:168 as:697 handleFullscreenChange:812 handleBeforeUnload:818 handlePaste:822 handleGlobalDragEnter:924 handleGlobalDragOver:939 showDropFallbackPrompt:958 cleanup:988 outsideClick:1016 isImageFile:1028 first:1029 must:1042 extractDropData:1044 processExtractedDrop:1099 handleGlobalDrop:1216 handleDocumentDrop:1262
 frontend/src/assets/solid.svg | - | 1 |
@@ -106,7 +106,7 @@ frontend/src/components/bpmn-tool-group.tsx | typescript | 249 | Component:1 Bpm
 frontend/src/components/brand-kit-panel.css | - | 88 |
 frontend/src/components/brand-kit-panel.tsx | typescript | 171 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
 frontend/src/components/canvas-toolbar.tsx | typescript | 124 | Component:1 CanvasToolbar:5 resetHideTimeout:9 toolBtnStyle:27
-frontend/src/components/canvas.tsx | typescript | 2366 | Component:1 TextEditingContext:52 CanvasEventContext:54 MeasureSegment:59 CropHandle:60 Canvas:79 setEditingId:186 flushPenPoints:233 handleResize:262 buildAnchorMenu:296 draw:326 and:512 viewportTransform:559 getWorldCoordinates:568 getWheelCtx:576 onWheel:582 normalizePencil:585 applyMasterProjection:621 canInteractWithElement:631 checkBinding:637 refreshLinePoints:640 refreshBoundLine:643 commitText:662 commitRichText:670 isPenDrawingTool:699 pickStylusTouch:708 findTouchById:716 finalizeTouchStroke:724 smartShapeEnabled:754 cancelShapeHold:758 resetActiveStroke:766 fireShapeHold:777 armShapeHold:826 noteShapeMove:834 beginTouchPenStroke:850 handleTouchStart:870 handleTouchMove:901 handleTouchEnd:954 isTouchBlockedByGesture:997 cancelLongPress:1018 clearUndoRepeat:1065 fitView:1070 armUndoRepeat:1074 cancelInflightForGesture:1095 beginGesture:1122 updateGesture:1153 endGesture:1204 fireTap:1211 handleTouchStartGesture:1217 handleTouchMoveGesture:1252 handleTouchEndGesture:1337 handlePointerDown:1384 selectionRect:1557 artboardForRect:1568 updateMeasureHover:1583 handlePointerMove:1599 handlePointerUp:1724 handleDoubleClick:1806 onFontsLoaded:1923 clearMeasureOnAltUp:1932 handleCropKeys:1962 handlePolylineKeys:1987 handlePenKeys:2004 dropHandler:2022 for:2039
+frontend/src/components/canvas.tsx | typescript | 2367 | Component:1 TextEditingContext:52 CanvasEventContext:54 MeasureSegment:59 CropHandle:60 Canvas:79 setEditingId:187 flushPenPoints:234 handleResize:263 buildAnchorMenu:297 draw:327 and:513 viewportTransform:560 getWorldCoordinates:569 getWheelCtx:577 onWheel:583 normalizePencil:586 applyMasterProjection:622 canInteractWithElement:632 checkBinding:638 refreshLinePoints:641 refreshBoundLine:644 commitText:663 commitRichText:671 isPenDrawingTool:700 pickStylusTouch:709 findTouchById:717 finalizeTouchStroke:725 smartShapeEnabled:755 cancelShapeHold:759 resetActiveStroke:767 fireShapeHold:778 armShapeHold:827 noteShapeMove:835 beginTouchPenStroke:851 handleTouchStart:871 handleTouchMove:902 handleTouchEnd:955 isTouchBlockedByGesture:998 cancelLongPress:1019 clearUndoRepeat:1066 fitView:1071 armUndoRepeat:1075 cancelInflightForGesture:1096 beginGesture:1123 updateGesture:1154 endGesture:1205 fireTap:1212 handleTouchStartGesture:1218 handleTouchMoveGesture:1253 handleTouchEndGesture:1338 handlePointerDown:1385 selectionRect:1558 artboardForRect:1569 updateMeasureHover:1584 handlePointerMove:1600 handlePointerUp:1725 handleDoubleClick:1807 onFontsLoaded:1924 clearMeasureOnAltUp:1933 handleCropKeys:1963 handlePolylineKeys:1988 handlePenKeys:2005 dropHandler:2023 for:2040
 frontend/src/components/cloud-infra-tool-group.tsx | typescript | 221 | Component:1 CloudInfraToolGroup:106 handler:113 getActiveTool:123 handleToolClick:132 as:140 as:146 handleRightClick:154 toggleMenu:160 activeTool:167 isActive:168 getDropdownPosition:170
 frontend/src/components/cloud-storage-dialog.css | - | 475 |
 frontend/src/components/cloud-storage-dialog.tsx | typescript | 498 | CloudDialogMode:21 CloudStorageDialogProps:23 CloudStorageDialog:32 handleKeyDown:49 loadFiles:94 handleSignIn:118 handleSignOut:137 handleSave:147 handleLoad:197 handleDelete:212 handleSearch:225 formatDate:233 formatSize:244
@@ -142,7 +142,7 @@ frontend/src/components/elements-panel.tsx | typescript | 351 | Component:1 Font
 frontend/src/components/embed-viewer.css | - | 81 |
 frontend/src/components/embed-viewer.tsx | typescript | 170 | EmbedOptions:12 parseEmbedOptions:20 EmbedViewer:36 fitToView:41 handleResize:123 openUrl:129
 frontend/src/components/export-dialog.css | - | 147 |
-frontend/src/components/export-dialog.tsx | typescript | 179 | Component:1 ExportDialogProps:9 ExportDialog:14 isPaged:20 handleKeyDown:35 handleExport:46
+frontend/src/components/export-dialog.tsx | typescript | 203 | Component:1 ExportDialogProps:9 ExportDialog:14 isPaged:21 isVideo:22 handleKeyDown:37 handleExport:48
 frontend/src/components/file-open-dialog.css | - | 158 |
 frontend/src/components/file-open-dialog.tsx | typescript | 192 | Component:1 FileOpenDialogProps:8 FileOpenDialog:14 fetchFiles:22 handleDelete:45 handleKeyDown:61 handleMouseMove:97
 frontend/src/components/font-picker.css | - | 118 |
@@ -313,7 +313,7 @@ frontend/src/config/properties.ts | typescript | 1891 | PropertyConfig:18
 frontend/src/config/quick-toolbar-config.ts | typescript | 244 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getQuickPropertiesForType:235
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
-frontend/src/data/whats-new.ts | typescript | 82 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 87 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -388,7 +388,7 @@ frontend/src/help-docs/features/embedding-doc.tsx | typescript | 204 | Embedding
 frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 566 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27 to:386
 frontend/src/help-docs/features/logo-toolkit-doc.tsx | typescript | 394 | LogoToolkitDoc:9 the:167
 frontend/src/help-docs/features/masks-appearance-trace-doc.tsx | typescript | 377 | MasksAppearanceTraceDoc:8 tools:14 dropdown:161
-frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 230 | StickAnimationDoc:10
+frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 236 | StickAnimationDoc:10
 frontend/src/help-docs/features/stick-library-doc.tsx | typescript | 145 | StickLibraryDoc:9
 frontend/src/help-docs/features/symbols-doc.tsx | typescript | 143 | SymbolsDoc:9
 frontend/src/help-docs/features/workspace-doc.tsx | typescript | 272 | WorkspaceDoc:9 and:59 a:64
@@ -615,7 +615,7 @@ frontend/src/utils/pointer-helpers.ts | typescript | 57 | PointerHelpers:15 Poin
 frontend/src/utils/pointer-state.ts | typescript | 209 | PointerState:7 createPointerState:130
 frontend/src/utils/pool-containment.ts | typescript | 179 | getPoolLabelWidth:11 getLaneLabelWidth:14 getPoolLabelHeight:17 getLaneLabelHeight:20 computeLaneSizes:26 LaneRect:50 getPoolLaneRect:58 hitTestPoolLane:102 assignToPoolLane:145 unassignFromPool:149 shiftLaneIndicesOnRemove:154 shiftLaneIndicesOnInsert:168
 frontend/src/utils/pwa.ts | typescript | 45 | initPWA:20 applyPwaUpdate:43
-frontend/src/utils/recording-manager.ts | typescript | 155 | setupRecording:23
+frontend/src/utils/recording-manager.ts | typescript | 253 | VideoFormat:9 exportPageVideo:35 setupRecording:121
 frontend/src/utils/render-element.ts | typescript | 227 | cubicBezier:24 cubicBezierAngle:30 renderNullGizmo:103 renderVariableWidthStroke:192 adjustColor:223
 frontend/src/utils/reparent.ts | typescript | 186 | confirmAndReparent:17
 frontend/src/utils/revolve.ts | typescript | 85 | Ring:11 hasRevolve:14 baseColor:18 shade:23 horizontalSpan:32 renderRevolve:51
@@ -657,7 +657,7 @@ frontend/src/utils/units.test.ts | typescript | 27 |
 frontend/src/utils/units.ts | typescript | 47 | MeasurementUnit:11 pxToUnit:17 unitDecimals:24 formatValue:29 formatLength:36 formatArea:41
 frontend/src/utils/use-escape.ts | typescript | 24 | Accessor:1 onEscapeKey:12
 frontend/src/utils/variable-width.ts | typescript | 89 | WidthPoint:11 Pt:12 widthAt:15 centerlineCommands:31 sampleCenterline:39 buildWidthRibbon:62
-frontend/src/utils/video-recorder.ts | typescript | 104 | VideoFormat:6 VideoRecorder:8{constructor:15 start:19 stop:63 saveFile:70 cleanup:96}
+frontend/src/utils/video-recorder.ts | typescript | 116 | VideoFormat:6 VideoRecorder:8{constructor:16 start:21 stop:75 saveFile:82 cleanup:108}
 frontend/src/utils/video-utils.ts | typescript | 148 | VideoProvider:5 detectVideoProvider:12 extractYouTubeId:20 extractVimeoId:26 getEmbedURL:32 getPosterURL:46 fetchVimeoPoster:56 captureVideoFrame:70 isValidVideoURL:125 fetchPoster:137
 frontend/src/utils/viewport-transforms.ts | typescript | 62 | Viewport:18 worldToScreen:30 screenToWorld:47
 frontend/src/wasm/assemblyscript/asconfig.json | - | 24 |
@@ -809,9 +809,11 @@ tests/mesh-drag.spec.ts | typescript | 57 | S:13 w2s:33
 tests/mesh-overlay.spec.ts | typescript | 55 | w2s:27 near:31
 tests/mesh-smooth.spec.ts | typescript | 40 | S:9 sample:22
 tests/mono-logo.spec.ts | typescript | 256 | two:5 sleep:66 setCur:79 ease:80 moveToClient:81 moveTo:82 clickFx:83 findBtn:84 cue:94 ensureTool:103 estW:104 realW:107 centre:108 panel:111 line:112 the:126 mk:132 tline:218
+tests/mp4-record-check.spec.ts | typescript | 33 |
 tests/next-batch.spec.ts | typescript | 75 |
 tests/offline-check.spec.ts | typescript | 87 | Window:6
 tests/outline-artboards-batch4.spec.ts | typescript | 81 | countFill:51
+tests/page-video-export-check.spec.ts | typescript | 22 |
 tests/panel-drag.spec.ts | typescript | 35 |
 tests/path-eraser.spec.ts | typescript | 18 |
 tests/path-intersection-snap.spec.ts | typescript | 51 |

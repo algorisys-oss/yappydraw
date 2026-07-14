@@ -3569,3 +3569,37 @@ fell through to the arrow-nudge branch.
 global listener, exemptions must live IN the global guard; component-level stopPropagation is
 useless against it. Verified (Playwright, `tests/font-picker-check.spec.ts` 6/6): arrows after
 clicking a row, and inside the Google Fonts panel, no longer move the element.
+
+## MP4 recordings unplayable in most players (VP9 in an .mp4) (2026-07-14)
+
+**Symptom (user-reported):** MP4 animation exports "look weird" / don't play right outside the browser.
+
+**Cause (`utils/video-recorder.ts`):** the recorder asked MediaRecorder for bare `'video/mp4'`, and
+Chrome picks **VP9** as the codec — a VP9-in-.mp4 file won't decode in most consumers of mp4
+(Windows Media Player, QuickTime/macOS preview, WhatsApp, editors). ffprobe confirmed
+`codec_name=vp9` inside the mp4 container.
+
+**Fix:** pin the codec — try `'video/mp4;codecs=avc1.42E01E'` (H.264 baseline) first, then
+`avc1`, bare mp4, `webm;codecs=h264`. Also raised `videoBitsPerSecond` to 8 Mbps (default ~1-2.5
+Mbps smears line art during motion). Verified: ffprobe now reports h264 / Constrained Baseline /
+yuv420p.
+
+## "Export MP4" recorded the screen instead of exporting the animated post (2026-07-14)
+
+**Symptom (user-reported, with video):** exporting a post as MP4 started a live screen recording —
+output showed the post off-centre with grey workspace and neighbouring content, ran until stopped,
+and never matched the post's bounds.
+
+**Cause:** the Export dialog's video path only had live canvas capture (`requestRecording` →
+`canvas.captureStream`), which records the viewport — it was never a document export.
+
+**Fix:** new `exportPageVideo()` (`utils/recording-manager.ts`) — an OFFLINE page-scoped export:
+renders the active page to a hidden canvas at the page's own resolution (long side capped 1920)
+for N seconds using the same animation clocks as the live canvas (`calculateAllAnimatedStates`
+with shouldAnimate=true + composition overrides + the self-clocked stickRig renderer; a
+`pageVideoExporting` signal keeps the engine ticker alive), then downloads
+`yappy-animation-*.mp4`. Export dialog gains a Duration field and routes MP4/WebM to it on paged
+docs (infinite canvas keeps live capture); API: `Yappy.exportVideo(seconds?, format?)`. Verified
+(Playwright, `tests/page-video-export-check.spec.ts`): with the viewport deliberately zoomed to
+35%, the download is h264 at exactly the page's 1600×1000 with animations mid-pose and no
+workspace chrome.

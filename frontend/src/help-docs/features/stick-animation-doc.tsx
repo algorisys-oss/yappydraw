@@ -192,16 +192,22 @@ Y.bakeAnimatedFigure(a);                          // freeze current frame → ed
             <section class="doc-section">
                 <h2>Export your animation as a video</h2>
                 <p>
-                    To share a moving animation, <strong>record it to video</strong>. With an animated figure
-                    selected, click <strong>Record video</strong> in the panel — it captures the live canvas (all
-                    figures, sequences and path-follow, exactly as they play) and then <strong>Stop &amp; save
-                    recording</strong> downloads a <code>.webm</code> file. (A red recording indicator shows while
-                    it runs.)
+                    On a page document (a design/post or slides), <strong>Export → MP4 Video</strong> renders
+                    <em> the page itself</em> — exact page bounds at the page's own resolution, animations playing,
+                    no workspace around it — for the duration you choose, then downloads an H.264 <code>.mp4</code>
+                    (or <code>.webm</code>). Your zoom/pan doesn't matter; the export is framed to the page.
+                    API: <code>exportVideo(seconds?, 'mp4' | 'webm')</code>.
+                </p>
+                <p>
+                    Alternatively, <strong>record the live canvas</strong>: with an animated figure selected, click
+                    <strong> Record video</strong> in the panel — it captures whatever is on screen (all figures,
+                    sequences and path-follow, exactly as they play) and <strong>Stop &amp; save recording</strong>
+                    downloads the file. (A red recording indicator shows while it runs.)
                 </p>
                 <p class="tip-box">
-                    Recording captures whatever is on screen, so pan/zoom to frame your scene first. Also available
-                    from Export → Video, and via the API: <code>recordAnimation(seconds?)</code> /
-                    <code> stopRecording()</code>.
+                    Live recording captures whatever is on screen, so pan/zoom to frame your scene first. API:
+                    <code> recordAnimation(seconds?)</code> / <code>stopRecording()</code>. On an infinite-canvas
+                    doc, Export → Video also uses live capture (there are no page bounds to frame to).
                 </p>
                 <p>
                     Prefer a shareable webpage? <strong>Export → HTML</strong> writes a self-contained
