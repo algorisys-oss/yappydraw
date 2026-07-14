@@ -279,6 +279,7 @@ const App: Component = () => {
       const isInputFocused =
         target.tagName === 'INPUT' ||
         target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
         target.isContentEditable;
 
       if (isInputFocused) {

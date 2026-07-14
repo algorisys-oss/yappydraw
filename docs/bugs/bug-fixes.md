@@ -3522,3 +3522,34 @@ adjacent slides). Per-slide **ownership** for save/export still uses the centre 
 (`getElementsOnSlide`, `export.ts`) — this change only affects on-canvas visibility. Verified: post-fix
 the rect stays visible until `y=-200` (box fully clears the page top); a selected element renders even
 fully off-page; an unselected off-page element is correctly hidden.
+
+## Arrow keys nudge the selected element while a property dropdown is focused (2026-07-14)
+
+**Symptom (user-reported):** with the font dropdown open (or any property `<select>` focused) and an
+element selected, pressing ↑/↓ moved the element up/down instead of moving through the dropdown's
+options.
+
+**Cause (`app.tsx` global keydown):** the "typing in a field" guard only exempted
+`INPUT`/`TEXTAREA`/`isContentEditable`. A focused `<SELECT>` fell through to the arrow-nudge branch,
+which `preventDefault`ed the event and moved the selection — hijacking the browser's native option
+navigation.
+
+**Fix:** added `SELECT` to the guard, so every property dropdown gets its arrow keys back. Verified
+(Playwright): focusing a panel select and pressing ↑/↓ leaves the selected element's x/y untouched.
+
+## Font dropdown list spills past the bottom of the screen (2026-07-14)
+
+**Symptom (user-reported, with screenshot):** opening the Font dropdown in the Properties panel with
+many user-added Google fonts shows a native option popup that runs off the bottom edge of the screen.
+
+**Cause:** the font row used a native `<select>`, and a native popup is OS-rendered — its geometry
+can't be styled or clamped, and the font list grows unbounded as the user adds Google/custom fonts.
+
+**Fix:** new `components/font-picker.tsx` (+ `.css`) — a custom dropdown used only for `fontFamily`:
+portal-mounted, viewport-clamped (flips upward when there's more room above; max-height 340px,
+scrollable), searchable, ↑↓ + Enter keyboard navigation (events `stopPropagation`ed so canvas hotkeys
+can't fire), per-row previews in each font's own family, and the "🔍 Google Fonts… / ＋ Add font…"
+actions moved from fake `<option>` entries to real footer buttons. Other property selects stay native.
+Verified (Playwright, `tests/font-picker-check.spec.ts`): popup bounding box stays inside the
+viewport, arrows move the focus row without nudging the element, Enter applies (Caveat), search
+filters, Escape closes without applying.

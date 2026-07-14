@@ -80,7 +80,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 3571 | Theme:3 HarmonyType:54 DimensionMeasure:61 ElementOptions:131 normalizeElementType:337 ElementType:542 as:542 Window:3560
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1409 | Component:1 App:89 moves:114 onPenMove:115 hidePen:119 handleKeyUp:158 handleKeyDown:168 as:688 handleFullscreenChange:803 handleBeforeUnload:809 handlePaste:813 handleGlobalDragEnter:915 handleGlobalDragOver:930 showDropFallbackPrompt:949 cleanup:979 outsideClick:1007 isImageFile:1019 first:1020 must:1033 extractDropData:1035 processExtractedDrop:1090 handleGlobalDrop:1207 handleDocumentDrop:1253
+frontend/src/app.tsx | typescript | 1410 | Component:1 App:89 moves:114 onPenMove:115 hidePen:119 handleKeyUp:158 handleKeyDown:168 as:689 handleFullscreenChange:804 handleBeforeUnload:810 handlePaste:814 handleGlobalDragEnter:916 handleGlobalDragOver:931 showDropFallbackPrompt:950 cleanup:980 outsideClick:1008 isImageFile:1020 first:1021 must:1034 extractDropData:1036 processExtractedDrop:1091 handleGlobalDrop:1208 handleDocumentDrop:1254
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -145,6 +145,8 @@ frontend/src/components/export-dialog.css | - | 147 |
 frontend/src/components/export-dialog.tsx | typescript | 179 | Component:1 ExportDialogProps:9 ExportDialog:14 isPaged:20 handleKeyDown:35 handleExport:46
 frontend/src/components/file-open-dialog.css | - | 158 |
 frontend/src/components/file-open-dialog.tsx | typescript | 192 | Component:1 FileOpenDialogProps:8 FileOpenDialog:14 fetchFiles:22 handleDelete:45 handleKeyDown:61 handleMouseMove:97
+frontend/src/components/font-picker.css | - | 118 |
+frontend/src/components/font-picker.tsx | typescript | 147 | Component:1 FontOption:7 FontPickerProps:9 FontPicker:26 openPopup:46 onDown:63 onKey:67 onResize:68 pick:86 onListKeys:88
 frontend/src/components/game-graph.css | - | 133 |
 frontend/src/components/game-graph.tsx | typescript | 355 | Component:9 Behavior:15 GameGraph:32 triggersFor:46 actionsFor:47 posOf:55 targetPosOf:60 flowColor:61 onWheel:73 onSurfaceDown:85 toSurface:91 onSurfaceMove:96 onSurfaceUp:102 startFlowWire:109 resolveFlowWire:114 startWire:135 resolveWire:140 startNodeDrag:162 moveNodeDrag:169 endNodeDrag:174 writeOwner:181 behaviorsOf:185 addNode:187 deleteNode:196 bhv:199 patchBehavior:200 setTriggerKind:202 patchTrigger:203 toggleCondition:204 patchCondition:205 addActionTo:206 setActionKind:207 patchActionAt:208 removeActionAt:209 play:211 onKey:219 a:246 a:253 a:260 a:267 meta:275 owner:276
 frontend/src/components/game-mode-bar.css | - | 48 |
@@ -208,7 +210,7 @@ frontend/src/components/player-app.css | - | 47 |
 frontend/src/components/player-app.tsx | typescript | 125 | Window:18 PlayerApp:23
 frontend/src/components/presentation-controls.tsx | typescript | 226 | Component:1 PresentationControls:6 resetHideTimeout:10 handleNext:37 handlePrev:42
 frontend/src/components/property-panel.css | - | 832 |
-frontend/src/components/property-panel.tsx | typescript | 2579 | Component:1 PropertyConfig:27 isMixed:49 templates:72 handleClickOutside:74 handlePresent:129 calls:218 SlideActions:294 handlePreviewTransition:295 AlignmentControls:311 gapVal:313 el:356 r2:357 apply:358 applyAngle:362 num:366 any:405 el:415 hasStroke:416 preview:417 set:418 hasOptions:450 activePaletteId:455 activePalette:456 paletteSwatches:458 swatches:460 ap:560 fills:561 strokes:562 commit:563 editFill:569 editStroke:570 move:571 patValue:586 onPatChange:587 sg:634 stops:635 setSG:636 editStop:637 mesh:665 ids:666 row:685 col:686 pat:721 ids:722 transparentBg:726 isCustom:727 el:812 id:813 set:814 snap:815 feather:816 glowOn:817 glowBlur:818 glowColor:819 warp:856 ids:857 bend:859 preset:860 reapply:861 ex:891 ids:892 Row:896 TurntableEditor:933 els:934 capable:935 ids:936 isGroup:937 rep:938 tt:939 Row:943 fx:1007 ids:1008 num:1013 scalePct:1014 Row:1016 updateStops:1086 handleBarMouseDown:1091 handleThumbMouseDown:1108 onMove:1113 +31 more
+frontend/src/components/property-panel.tsx | typescript | 2585 | Component:1 PropertyConfig:28 isMixed:50 templates:73 handleClickOutside:75 handlePresent:130 calls:219 SlideActions:295 handlePreviewTransition:296 AlignmentControls:312 gapVal:314 el:357 r2:358 apply:359 applyAngle:363 num:367 any:406 el:416 hasStroke:417 preview:418 set:419 hasOptions:451 activePaletteId:456 activePalette:457 paletteSwatches:459 swatches:461 ap:561 fills:562 strokes:563 commit:564 editFill:570 editStroke:571 move:572 patValue:587 onPatChange:588 sg:635 stops:636 setSG:637 editStop:638 mesh:666 ids:667 row:686 col:687 pat:722 ids:723 transparentBg:727 isCustom:728 el:813 id:814 set:815 snap:816 feather:817 glowOn:818 glowBlur:819 glowColor:820 warp:857 ids:858 bend:860 preset:861 reapply:862 ex:892 ids:893 Row:897 TurntableEditor:934 els:935 capable:936 ids:937 isGroup:938 rep:939 tt:940 Row:944 fx:1008 ids:1009 num:1014 scalePct:1015 Row:1017 updateStops:1087 handleBarMouseDown:1092 handleThumbMouseDown:1109 onMove:1114 +31 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-toolbar.css | - | 537 |
@@ -383,7 +385,7 @@ frontend/src/help-docs/features/design-studio-doc.tsx | typescript | 289 | Desig
 frontend/src/help-docs/features/effects-doc.tsx | typescript | 277 | EffectsDoc:10 Tools:270
 frontend/src/help-docs/features/elements-search-doc.tsx | typescript | 119 | chips:5 ElementsSearchDoc:11 chips:41
 frontend/src/help-docs/features/embedding-doc.tsx | typescript | 204 | EmbeddingDoc:3
-frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 563 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27
+frontend/src/help-docs/features/illustrator-tools-doc.tsx | typescript | 566 | Tools:2 IllustratorToolsDoc:10 Tools:14 a:27 to:386
 frontend/src/help-docs/features/logo-toolkit-doc.tsx | typescript | 394 | LogoToolkitDoc:9 the:167
 frontend/src/help-docs/features/masks-appearance-trace-doc.tsx | typescript | 377 | MasksAppearanceTraceDoc:8 tools:14 dropdown:161
 frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 230 | StickAnimationDoc:10
@@ -764,6 +766,7 @@ tests/eyedropper.spec.ts | typescript | 37 |
 tests/flappy.spec.ts | typescript | 36 | Window:3
 tests/flare.spec.ts | typescript | 15 |
 tests/flowchart.spec.ts | typescript | 66 |
+tests/font-picker-check.spec.ts | typescript | 92 | Window:6
 tests/free-transform-numeric.spec.ts | typescript | 62 |
 tests/free-transform-pivot.spec.ts | typescript | 72 |
 tests/free-transform-rotated-resize.spec.ts | typescript | 111 | toClient:40
