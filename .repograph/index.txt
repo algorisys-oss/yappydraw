@@ -840,6 +840,7 @@ tests/smooth-path.spec.ts | typescript | 35 | dev:27
 tests/snapping.spec.ts | typescript | 125 |
 tests/solid-block.spec.ts | typescript | 38 |
 tests/spacing-guides.spec.ts | typescript | 81 |
+tests/stick-rig-smoke.spec.ts | typescript | 86 | Window:6
 tests/stroke-gradient-batch3.spec.ts | typescript | 76 |
 tests/svg-import-elements.spec.ts | typescript | 98 | Window:6
 tests/svg-vector-fallback.spec.ts | typescript | 27 |
