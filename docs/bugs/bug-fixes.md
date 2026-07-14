@@ -3438,3 +3438,49 @@ freshly-loaded doc) drew nothing, while an already-cached image (the background)
 `ensureExportImages()` (gathers element image + slide-background dataURLs). Every async raster
 export (PNG/JPG/PDF/PPTX/copy) now `await`s it first, and the export dialog awaits it before the
 sync `exportPageToPng` too. Verified: an image placed on top of another now appears in the export.
+
+## Text selection box stays tiny after enlarging the font (2026-07-14)
+
+**Symptom (user-reported, with screenshot):** added a text element, cranked the font size up, and
+the glyphs render huge but the **selection/hit box stays tiny** (e.g. `73.7 × 54.1`) in the corner —
+"I have to select on the corner, otherwise it's difficult to select" and resize is broken.
+
+**Cause (`store/app-store.ts updateElement`):** a text/richtext element's `width`/`height` were only
+re-fitted to the glyphs when the *text was edited* (`commitText` in `text-editing-handler.ts`).
+Changing `fontSize`/`fontFamily`/`letterSpacing` from the property panel or quick toolbar updated the
+font but never re-measured the box, so the hit rect kept the *old* font's size while the text drew at
+the new (much larger) size.
+
+**Fix:** `updateElement` now re-fits the box whenever a font-metric key
+(`fontSize`/`fontFamily`/`letterSpacing`/`fontWeight`/`fontStyle`) changes on a `text`/`richtext`
+element — mirroring `commitText`'s logic (vertical → `measureVerticalText`; auto-resize → longest-line
+width + line-count height; fixed-width → preserve width, re-flow height). Skipped when the caller
+already supplies an explicit `width`/`height` in the same patch (e.g. `setElementTransform`), so
+handle-resize is untouched. Verified live: a click-placed "Hello" at 40→400px grew from a sliver to
+**896 × 480**, matching the rendered glyphs.
+
+## Quick-toolbar flickers while dragging the Font Size slider (2026-07-14)
+
+**Symptom (user-reported):** dragging the Font Size slider on the floating "shapes" toolbar makes the
+toolbar flicker.
+
+**Cause (`components/quick-toolbar.tsx`):** a regression from the box-refit fix above — the floating
+toolbar anchors its screen position to the element's world `x`/`width`, and now that a font-size drag
+live-resizes a text element every input frame, the anchor moved every frame → the toolbar jittered.
+
+**Fix:** freeze the toolbar's **world-space** anchor (`x`/`y`/`width`) for the duration of a slider
+drag (captured in `handlePropertyStart`, released on the next `pointerup`/`touchend`/`mouseup`).
+Pan/zoom still track (we freeze world coords, not screen); the toolbar settles to its new position
+once on release. Verified: across a simulated drag the toolbar `left` held at 155px every frame while
+the element width grew to 438px, then moved once to 314px on release.
+
+## Web/custom fonts render as fallback until the next redraw (2026-07-14)
+
+**Symptom:** a just-selected Google/custom font (or a persisted one after reload) can keep showing the
+fallback face until some *other* interaction forces a redraw — reads as "the font change didn't apply".
+
+**Cause (`components/canvas.tsx`):** there was an image-load→redraw hook but no equivalent for fonts,
+so a `FontFace` resolving after the initial paint left stale text on the canvas.
+
+**Fix:** listen for `document.fonts` `loadingdone` and request a redraw (mirrors the existing image
+callback). Text using a font that finishes loading now repaints immediately.
