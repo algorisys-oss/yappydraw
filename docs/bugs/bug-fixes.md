@@ -3484,3 +3484,19 @@ so a `FontFace` resolving after the initial paint left stale text on the canvas.
 
 **Fix:** listen for `document.fonts` `loadingdone` and request a redraw (mirrors the existing image
 callback). Text using a font that finishes loading now repaints immediately.
+
+## Magenta spacing/alignment guides sometimes don't clear (even on click-outside) (2026-07-14)
+
+**Symptom (user-reported):** after dragging an element, the magenta equal-spacing badges/guides
+occasionally stay on the canvas and won't go away, even when you click on empty space.
+
+**Cause (`utils/tool-handlers/selection-handler.ts selectionOnUp`):** the end-of-pointer cleanup
+cleared `snappingGuides` and `pointSnap` but **not `spacingGuides`**. If a drag ended while the
+spacing badges were showing (i.e. the drag settled on an equal-spacing match rather than an alignment
+line), the spacing signal was never reset — so the badges lingered. Since every pointer-up (including a
+click-outside deselect) runs this same cleanup and it never cleared spacing, subsequent clicks didn't
+remove them either.
+
+**Fix:** clear `setSpacingGuides([])` alongside `setSnappingGuides([])` in the `selectionOnUp` cleanup.
+Verified (Playwright): dragged an element until the magenta guides appeared, released, clicked empty
+space — all guides cleared.
