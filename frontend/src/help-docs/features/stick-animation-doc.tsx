@@ -1,7 +1,8 @@
 /**
  * Animated Stick Figures — help doc + step-by-step tutorial.
- * Procedural skeletal figures (walk/wave/talk/point/jump/idle) that animate on the
- * canvas, with controls to switch motion, pause, flip, and bake to editable paths.
+ * Procedural skeletal figures (10 clips: idle/walk/run/wave/talk/point/clap/jump/
+ * dance/cheer) that animate on the canvas, with controls to switch motion, pause,
+ * flip, and bake to editable paths.
  */
 
 import type { Component } from 'solid-js';
@@ -48,7 +49,7 @@ const StickAnimationDoc: Component = () => {
                     </li>
                     <li>
                         <strong>Switch to the Animated tab.</strong> In the chip row, click <strong>🎞 Animated</strong>.
-                        You'll see the six motions as preview cells.
+                        You'll see all ten motions as preview cells.
                     </li>
                     <li>
                         <strong>Add a motion.</strong> Click <strong>Walk</strong> (or any motion). A figure appears on
@@ -116,7 +117,7 @@ const StickAnimationDoc: Component = () => {
                 </ol>
                 <p class="tip-box">
                     Two figures + two paths crossing = a little scene. Add speech bubbles and props to set the stage.
-                    API: <code>attachFigureToPath(figureId, pathId, {'{ dur }'})</code>, <code>detachFigurePath(id)</code>.
+                    API: <code>attachFigureToPath(figureId, pathId, {'{ dur, loop, autoFace }'})</code>, <code>detachFigurePath(id)</code>.
                 </p>
             </section>
 
@@ -148,7 +149,7 @@ const StickAnimationDoc: Component = () => {
                 <h2>Automate it (API)</h2>
                 <pre><code>{`const Y = window.Yappy;
 Y.listStickFigureClips();                       // [{id:'walk',name:'Walk'}, …]
-const a = Y.insertAnimatedFigure('walk', { x: 200, y: 200, width: 160, facing: 1 });
+const a = Y.insertAnimatedFigure('walk', { x: 200, y: 200, width: 160, facing: 1, speed: 1 });
 const b = Y.insertAnimatedFigure('talk', { x: 520, y: 200, facing: -1 });
 Y.setAnimatedFigureClip('wave', [a]);           // switch clip
 Y.flipAnimatedFigure([b]);                       // face the other way
@@ -178,8 +179,8 @@ Y.bakeAnimatedFigure(a);                          // freeze current frame → ed
                     <li><strong>Reorder a step</strong> — drag a block left/right to change the order of actions.</li>
                     <li><strong>Resize a step</strong> — drag the right edge of a block to change how long that motion
                         runs (snaps to ½&nbsp;second).</li>
-                    <li><strong>Sync to slides</strong> — on a slides/pages document, the screen button restarts the
-                        scene from the start whenever you change slide, so each slide plays its animation fresh.</li>
+                    <li><strong>Sync to slides</strong> — on a slides/pages document, toggle the monitor-play button
+                        (“Restart the scene when the slide/page changes”) so each slide plays its animation fresh.</li>
                 </ul>
                 <p class="tip-box">
                     The scene length is set automatically by the longest figure. API:
