@@ -3500,3 +3500,25 @@ remove them either.
 **Fix:** clear `setSpacingGuides([])` alongside `setSnappingGuides([])` in the `selectionOnUp` cleanup.
 Verified (Playwright): dragged an element until the magenta guides appeared, released, clicked empty
 space — all guides cleared.
+
+## Elements vanish when dragged past the page edge (design/slide docs) (2026-07-14)
+
+**Symptom (user-reported, with video — Instagram Post layout):** dragging an element/image/text toward
+an edge (up/down/left/right) makes it **disappear entirely** once it passes a certain point, even
+though it's still on screen and still overlapping the page.
+
+**Cause (`utils/canvas-renderer.ts` renderLayersAndElements — "strict slide isolation"):** on paged
+doc types (design/slides) an element was only drawn if its **centre point** fell inside the active
+slide's rectangle (`cx >= sX && … && cy <= sY + sH`). As soon as the drag pushed the element's centre
+past the page edge, the whole element was culled from the render — while its box (and the cursor) were
+still over the page. Reproduced (Playwright, 1080×1080 design doc): a 300×200 rect vanished at `y=-120`
+(centre at `-20`, just above the page top) while its bottom edge was at screen-y 94.
+
+**Fix:** render an element on the active slide when its **AABB overlaps** the slide (not just its
+centre), and **always** render a currently-**selected** element. So an element straddling the edge
+stays visible while any part is on the page, and dragging one never makes it disappear mid-move; an
+unselected element only hides once it's *fully* off the page (preserving per-page isolation for
+adjacent slides). Per-slide **ownership** for save/export still uses the centre test
+(`getElementsOnSlide`, `export.ts`) — this change only affects on-canvas visibility. Verified: post-fix
+the rect stays visible until `y=-200` (box fully clears the page top); a selected element renders even
+fully off-page; an unselected off-page element is correctly hidden.
