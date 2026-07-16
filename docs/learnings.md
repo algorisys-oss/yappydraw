@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## API default arrowheads: match the tool, not the element family (v0.8.107)
+
+`api.createElement` defaulted `endArrowhead` to `'arrow'` for **every** type, so scriptable
+`createLine`/`createRectGrid`/`createBezier` sprouted arrowheads the *interactive* line tool never
+adds (`polyline-handler.ts` / `draw-handler.ts` create plain lines; only the **arrow** tool/type
+carries a head). The tell was five logo specs manually passing `startArrowhead:null, endArrowhead:null`
+to `createLine` — a standing workaround for a wrong default. Lesson: when a scripting API mirrors an
+interactive tool, its defaults must mirror **that tool's** output, not a blanket per-family fallback.
+Here `line` and `arrow` are distinct tools, so the head belongs to `type === 'arrow'` only. Fix was one
+line — `?? (type === 'arrow' ? 'arrow' : null)` — plus a regression spec; the old workarounds still win
+because an explicit option overrides the default. Also a reminder that `createRectGrid` is reachable
+from the UI (Vector Tools panel / context menu), so an "API-only" quirk was actually user-visible.
+
 ## Excalidraw interop + the open format spec (v0.8.106)
 
 Yappy and Excalidraw share the same coordinate convention (world-space px, radians, points relative

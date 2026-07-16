@@ -1,5 +1,29 @@
 # Bug Fixes Log
 
+## 2026-07-16 — `createLine`/`createRectGrid` sprouted stray arrowheads
+
+### 172. Scriptable plain lines defaulted to an arrowhead
+
+**File:** `frontend/src/api.ts` (`createElement`).
+
+**Symptom:** construction scaffolds built with `Yappy.createRectGrid(...)` (and any
+`Yappy.createLine(...)`) rendered little chevron/arrowhead end-caps on their outer
+lines — wrong for guides/grids, and inconsistent with the *interactive* line tool,
+which draws a plain line (the separate **arrow** tool is what adds a head).
+
+**Cause:** `createElement` fell back to `endArrowhead: … ?? 'arrow'` for **every**
+element type, so lines/beziers created via the API inherited an arrowhead the
+line/polyline tool handlers (`polyline-handler.ts`, `draw-handler.ts`) never set.
+Tell-tale: five existing logo specs (`propeak-1`, `algorisys-logo`,
+`algorisys-poster`, `mono-logo`, `propeak-variations`) all manually passed
+`startArrowhead:null, endArrowhead:null` to `createLine` — a standing workaround.
+
+**Fix:** default the head only for the arrow type —
+`endArrowhead: … ?? (type === 'arrow' ? 'arrow' : null)`. Plain lines, beziers and
+non-connector shapes are now headless by default; `createArrow` (type `'arrow'`)
+still gets its head, and an explicit `endArrowhead` override still wins. Covered by
+`tests/line-arrowhead-default.spec.ts`.
+
 ## 2026-07-16 — Random text pasted on click (Linux middle-click)
 
 ### 171. Accidental middle-click dumped the X11 primary selection into a text label
