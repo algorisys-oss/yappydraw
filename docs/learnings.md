@@ -2,6 +2,72 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Excalidraw interop + the open format spec (v0.8.106)
+
+Yappy and Excalidraw share the same coordinate convention (world-space px, radians, points relative
+to element origin), so the interop is a pure field-mapping layer — no geometry conversion. Built
+`utils/excalidraw-io.ts` as a **dependency-light pure module** (`toExcalidraw`/`fromExcalidraw` take
+and return plain data, never touch the store) so it's unit-testable and reusable. Two design calls:
+(1) the ~300 Yappy-only shapes Excalidraw lacks are **downgraded to closed `line` polygons** via
+`shapeToPath` (outline + fill survive) rather than dropped, and the downgrade count is surfaced to the
+user; (2) on import, ids are regenerated and every cross-reference (bindings, boundElements, groupIds,
+containerId) rewritten through an `excalId→yappyId` map — do this in two passes (assign all ids, then
+build) so references resolve. The store integration lives only in the thin API wrappers
+(`api.exportExcalidraw`/`importExcalidraw`); import appends in ONE `setStore` batch with a single
+`pushToHistory` (calling `addElement` in a loop would create N undo steps). Also wrote
+`docs/yappy-format-spec.md` — the document format (`SlideDocument` v4) is now publicly documented so
+other tools can read/write `.yappy`. Gotcha captured there: `docType` lives at `metadata.docType`
+(not top-level), background colour is per-slide (no top-level `canvasBackgroundColor`), element
+`opacity` is 0–100 but layer `opacity` is 0–1, and freehand `points` must be flat-encoded.
+
+## Game engine: a `tether` action = a general connector without new physics (v0.8.106)
+
+The Slingshot needed elastic bands that stretch and swing as you pull the bird back. The action set
+couldn't express it — `rotate` is a *relative* delta and `scale` a *factor*, so nothing could set an
+element's absolute angle/length per frame. Rather than special-case "sling bands", added one general
+action: **`tether { ax, ay, target }`** — each tick it rewrites the owner sprite's geometry
+(`x,y,width,height,angle`) so it spans as a thin bar from a fixed anchor to the target's centre
+(`_tether` helper: `len = hypot(dx,dy)`, `angle = atan2(dy,dx)`, centre at the midpoint). That single
+primitive covers bands, ropes, laser beams, and links. Key wiring lessons: (1) `emitAction` in
+`behaviors-to-script.ts` is shared by BOTH the behaviors and blueprint compilers, so one case covers
+both authoring models; (2) the runtime `Sprite.set({...})` already accepts absolute geometry (the
+`scale` action uses it); (3) `ActionParams`/blueprint nodes render params via per-kind `<Show>`, so
+an unknown kind degrades to "no params" rather than crashing — but add the kind to `behavior-ui.ts`
+ACTIONS + `defaultAction` and an `ActionParams` case to make it a complete, editable action. The
+sample gates band visibility on a `launched` var (0 = in the sling → tether+show; 1 = fired → hide),
+toggled in the bird's release and leave-screen chains — cleaner than reusing `aiming`, which is only
+true during the drag.
+
+## Two copies of one condition drift apart — hoist to a single source of truth (v0.8.106)
+
+Three bugs this cycle were the same shape: a predicate duplicated in two places, then one copy
+edited and the other left behind. (1) The Properties panel rendered on `showPropertyPanel && (target
+|| minimized)`, but `menu.tsx`'s `propPanelOffset` shifted the top-right controls off
+`showPropertyPanel` *alone* — so Alt+Enter with an empty selection moved two icons and showed no
+panel. Fix: hoist the panel's `activeTarget` into the store as `propertyPanelTarget()` and derive
+`isPropertyPanelVisible()`; both call sites now share it. (2) Text re-fit was gated by
+`FONT_METRIC_KEYS.some(...)` in **both** `updateElement` (as a cheap pre-check) and inside
+`autoSizeTextUpdates` — so a first attempt that only patched the inner copy was dead code. Fix:
+one `needsTextRefit(updates)` predicate used by both. (3) `addChildNode`/`addSiblingNode` each
+hand-listed which props to inherit and both omitted fonts. Fix: both spread the canonical
+`getStyleSnapshot()`. **Lesson:** when a "should this show / should this fire / what carries over"
+rule appears in more than one place, make it one exported function — the second copy will eventually
+be edited without the first, and the symptom (a control that half-works) is hard to trace back.
+
+## `applicableTo` config gates whether a control renders at all — text lacked its own props (v0.8.106)
+
+The Properties panel is config-driven: each property's `applicableTo` array lists element types, and
+a type absent from the array simply never sees that control. Two properties were missing `'text'`:
+`autoResize` (so text had no auto-width/fixed-width toggle) — the sizing mode was frozen at creation.
+Fixing visibility alone isn't enough: `autoResize` also had to be **cleared on side-handle resize**
+(Figma's auto-width→fixed-width conversion) or the width wouldn't stick — the renderer keeps refusing
+to wrap and `commitText` re-hugs the box on the next edit. When adding a shape/attribute, audit
+`applicableTo` for every property that should apply to it (this is now the *third* such omission after
+the `autoResize`/shapes gap). Separately: fill controls (`backgroundColor`, `fillStyle`) live in the
+collapsible `background` group, and group-collapse is **global + persisted** in localStorage
+(`collapsed-prop-groups`) — one accidental header click hides fill for *every* shape until re-expanded,
+which reads as "fill is broken."
+
 ## Shift+drag axis-constrained move — beware the modifier-toggle conflict (v0.8.97)
 
 Added Shift+drag = axis-constrained element move (reuses `constrainToAngle(0,0,dx,dy,45)` on the move

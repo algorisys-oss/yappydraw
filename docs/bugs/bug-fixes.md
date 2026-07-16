@@ -1,5 +1,208 @@
 # Bug Fixes Log
 
+## 2026-07-16 — Random text pasted on click (Linux middle-click)
+
+### 171. Accidental middle-click dumped the X11 primary selection into a text label
+
+**Files:** `frontend/src/components/text-editing-overlay.tsx`, `frontend/src/components/rich-text-editing-overlay.tsx`.
+
+**Symptom (user-reported):** "sometimes randomly when I click, some previous random things get
+pasted in text."
+
+**Cause:** on Linux/X11, middle-clicking inside a focused editable pastes the **PRIMARY selection**
+— whatever text was last *highlighted* anywhere (this canvas, another window, the URL bar), with no
+Ctrl+V. Both on-canvas editors are real editable DOM nodes (a `<textarea>` and a `contentEditable`
+div) with no middle-click guard, and the app's global paste handler deliberately steps aside for
+editables (`app.tsx:826`), so the stray primary paste flowed straight in. Intermittent because it
+only happens while editing a label AND when a middle-click lands (scroll-wheel press, tilt-wheel, or
+a trackpad/WM gesture mapped to button 2).
+
+**Fix:** both editors now `preventDefault()` a button-1 (middle) `mousedown`/`auxclick`, which blocks
+the X11 primary paste. Ctrl/Cmd+V and right-click→Paste are untouched. Covered by
+`tests/paste-guard.spec.ts` (asserts a middle-button mousedown on the editor is defaultPrevented while
+a left-button one is not; fails on the old code). Note: headless Chromium has no PRIMARY buffer, so
+the test verifies the guard fires rather than pasting for real.
+
+## 2026-07-16 — Behaviors panel buried under the slide-navigator on game docs
+
+### 170. Non-Blueprint (behaviors) games: the builder panel's left half was unclickable
+
+**Files:** `frontend/src/store/dock-layout.ts` (`togglePanel` default float position),
+`frontend/src/components/dock/dock-container.tsx` (floating fallback), plus stale-test repairs in
+`tests/behaviors-panel.spec.ts` and `tests/behaviors-header-fit.spec.ts`.
+
+**Symptom (from checking the non-Blueprint game path):** the behaviors *engine* is healthy — Pong /
+Catch / Platformer compile and run with no errors (12/12 `behaviors-builder.spec.ts` pass). But the
+**Behaviors (Game Builder) panel** couldn't be fully used on a game document: clicks on its left
+portion (the Sprite/Scene/Vars/Code tabs, WHEN/DO selects, reorder buttons) did nothing.
+
+**Cause:** floating dock panels open at a default `floatX: 140` (`togglePanel`), but the
+slide-navigator is a `position: fixed`, 240px-wide left column at **z-index 1000** whose list area
+(`.slide-list-container`, `pointer-events: auto`) intercepts pointer events, while floating panels
+sit at **z-index 45**. Game docs are paged (`isPagedDocType('game') === true`), so the navigator is
+present and covered the panel's left ~100px. `elementFromPoint` over a tab returned the navigator; a
+`{force:true}` click worked, confirming the content was fine and only the stacking/position was wrong.
+
+**Fix:** default floating panels now open at `floatX: 260`, clearing the 240px navigator column
+(also updated the dock's render-time `?? 140` fallback to `260`). Persisted panel positions are
+unaffected (only first-open uses the default). New regression `tests/behaviors-panel-overlap.spec.ts`
+asserts the panel's left edge clears the column (x ≥ 240; fails at x=141 on the old code). Separately,
+three specs in `behaviors-panel.spec.ts` and one in `behaviors-header-fit.spec.ts` had been silently
+failing since the v0.8.61 dock migration (they targeted the removed `.behaviors-panel` wrapper class);
+repointed them at `.dock-panel[data-panel-id="behaviors"]`. **Noted, not changed:**
+`store.showBehaviorsPanel` is orphaned dead state after that migration (the panel is driven through
+`setPanelOpen('behaviors', …)`).
+
+## 2026-07-16 — Blueprint Slingshot felt "broken": bird nearly ungrabbable
+
+### 169. Sprite `tap` was a bare AABB — a few-px miss on a small sprite did nothing
+
+**Files:** `frontend/src/game/blueprint-to-script.ts` (`tap` case, new `TAP_GRAB_PAD`).
+
+**Symptom (user-reported):** the Blueprint Slingshot game "seems broken" — the bird sits on the
+sling and dragging it does nothing. The game **renders and its logic is fine** (launch, collision,
+pig removal, and the win rule were all verified end-to-end with real mouse input and zero console
+errors).
+
+**Cause:** the drag-launch mechanic is gated entirely by an `aiming` variable that is set **only**
+by a sprite `tap`, and the compiled sprite-tap was a strict axis-aligned box test
+(`px >= _me.x && px <= _me.x + _me.width && …`). The Slingshot bird is a **40×40** circle
+(`blueprint-examples.ts:217`), so pressing even ~10px off it set nothing — no aim, no launch, no
+feedback. Casual drags that grabbed slightly off-centre produced total silence, i.e. "broken".
+
+**Fix:** added an 18px `TAP_GRAB_PAD` grab margin to the sprite-tap hit-test, so small sprites are
+forgiving to grab (also helps touch input). Applies to every Blueprint game's sprite taps, not just
+Slingshot. Covered by a new near-miss test in `tests/blueprint-games.spec.ts` (presses 10px outside
+the bird's box and asserts it still launches; fails on the old code — the bird never moves).
+**Not changed (optional polish noted for later):** `POWER = 7` makes aiming touchy, and there's no
+aim-line while `aiming` is set — both would further reduce the "nothing happened" feel.
+
+**Follow-up (same sample, user-requested polish):** the sample looked bare — the "sling" was a
+single vertical `Post` (a plain stick with the bird balanced on top), and there were no hurdles.
+Added (a) a Y-fork: two angled prong rectangles (`ForkL`/`ForkR`, `angle: ∓0.42`) around the trunk
+so it reads as a slingshot with the bird in the crook, and (b) a 2×2 wall of destructible wooden
+blocks (`Block1..4`) guarding the pigs, each with a `hit → destroy + score(250) + 'hit' sound` rule
+(no effect on the pig counter / win rule). The runtime has no solid-collision/bounce, so blocks are
+destructible-on-contact rather than solid obstacles. Verified by screenshot + a block-smash test in
+`tests/blueprint-games.spec.ts`.
+
+**Follow-up 2 (user: "the sling thread is missing"):** the fork had no elastic bands. The existing
+action set couldn't express a stretching band — `rotate` is a relative delta and `scale` a factor,
+so there was no way to set an element's absolute angle/length per frame. Added a new **`tether`**
+action (`{ kind: 'tether'; ax; ay; target }`) to the shared model — it renders a sprite as a thin
+bar from a fixed anchor `(ax, ay)` to a target sprite's centre, re-fitted each tick; a general
+connector (bands, ropes, beams, links). Files: `behavior-types.ts` (union), `behaviors-to-script.ts`
+(`emitAction` case + `_tether` preamble helper, shared by the behaviors AND blueprint compilers),
+`behavior-ui.ts` (picker label + default), `behavior-editors.tsx` (param UI). The sample gained two
+`Band` sprites, each with its own graph that tethers it from a fork tip to the bird while a new
+`launched` var is 0, and hides it after release; the bird's release/reset chains toggle `launched`.
+Verified by screenshots (rest + mid-aim) and a bands test (rest opacity 100 / width re-fit from the
+6px placeholder to ~56; opacity 0 after launch).
+
+**Follow-up 3 (user: "the Blueprint pulling/gravity isn't like the non-Blueprint version"):** the two
+samples had drifted apart — the code Slingshot (`game-templates.ts`) uses `POWER 10.5`, `GRAV 1600`,
+anchor `X+150/GROUND-100`; the Blueprint one used `POWER 7`, the global `GRAV 2200`, anchor
+`X+130/GROUND-120`. Matched POWER and anchor. Gravity couldn't be matched before: `GRAV` is a single
+global constant in the generated preamble (Platformer jump heights are tuned to 2200), and velocity
+isn't readable via any data node, so manual integration in the blueprint was impossible. Added a
+general **per-sprite gravity**: the `gravity` action gained an optional `strength` (px/s²) that
+overrides the global default for that sprite (`_gravG` map; the tick integrator uses
+`_gravG.get(id) ?? GRAV`). The Blueprint bird now uses `strength: 1600`, matching the code version's
+fall; other sprites/games are unaffected. Verified by `tests/game-gravity.spec.ts` (a light-gravity
+sprite falls ~4.4× less than a default-gravity one; fails on the old code where both fall identically).
+**Still not matched (blueprint-model limit):** the code version clamps the pull to `MAXPULL 145`; a
+distance clamp needs `hypot`/`min` math the blueprint's `math` node (only `+ - * /`) can't express, so
+the Blueprint pull is still unbounded. Noted for a future math-node/clamp primitive.
+
+**Also found, not yet fixed (game engine sweep):** `tests/behaviors-panel.spec.ts` (all 3) is stale
+since the v0.8.61 dock migration removed the `.behaviors-panel` wrapper class its selectors target;
+and the `slide-navigator` (`position:fixed; z-index:1000`) overlaps the floating Behaviors panel's
+default position and can swallow clicks. The panel itself renders. `store.showBehaviorsPanel` is now
+orphaned (dead) after that migration.
+
+## 2026-07-16 — New mindmap nodes (Tab/Enter) lost the parent's fonts & style
+
+### 168. Tab/Enter-created mindmap node reverted to tool defaults instead of inheriting style
+
+**Files:** `frontend/src/store/app-store.ts` (`addChildNode`, `addSiblingNode`),
+`frontend/src/utils/object-context-actions.ts` (`getStyleSnapshot`).
+
+**Symptom (user-reported):** pressing Tab (add child) or Enter (add sibling) on a styled node
+created a node that did **not** carry the parent's font, size, bold/italic, text alignment/colour,
+fill style, or rounding — it fell back to the current tool defaults.
+
+**Cause:** both functions hand-picked a *partial* set of properties to inherit
+(strokeColor/backgroundColor/fillStyle/strokeWidth/roughness/renderStyle/opacity/strokeStyle) and
+omitted **all font/text styling** and roundness (they even forced `roundness: null`). So only colour
+and fill carried over; typography did not.
+
+**Fix:** both now spread the canonical `getStyleSnapshot(source)` — the same "what counts as style"
+list used by Copy/Paste Style and Graphic Styles — then re-apply the depth-based branch tapering
+(stroke colour/width/opacity) on top, preserving the mindmap's visual hierarchy. Also extended
+`getStyleSnapshot` with the font/text keys it was missing (`fontWeight`, `fontStyle`,
+`verticalAlign`, `letterSpacing`, `textColor`), which additionally fixes a latent gap where Copy
+Style / Graphic Styles silently dropped bold/italic/text-colour. Covered by
+`tests/mindmap-inherit.spec.ts` (child + sibling inheritance fail on the old code; a third test
+asserts branch tapering is *not* clobbered).
+
+## 2026-07-16 — Text auto-size unreachable and non-sticky
+
+### 167. "Auto Resize" never shown for text; resizing an auto-width text box didn't stick
+
+**Files:** `frontend/src/config/properties.ts`, `frontend/src/store/app-store.ts` (`needsTextRefit`,
+`autoSizeTextUpdates`, `updateElement`), `frontend/src/utils/tool-handlers/selection-handler.ts`.
+
+**Symptom (user-reported):** "autoresize is not visible in property window?" — confirmed: the toggle
+rendered for a rectangle-with-label but never for a `text` element.
+
+**Causes (three, stacked):**
+1. `properties.ts` declared the `autoResize` toggle with an `applicableTo` list of ~200 shape types
+   that **omitted `'text'`/`'richtext'`**, so the panel's `applicableTo` filter dropped it. The mode
+   was therefore fixed at creation time — click → auto-width, drag → fixed-width
+   (`minor-handlers.ts`) — and unchangeable by any means afterwards.
+2. Resizing an auto-width text wrote a new width, but nothing cleared `autoResize`, so the renderer
+   kept refusing to wrap and `commitText` (already guarded on `el.autoResize`) re-hugged the box on
+   the next edit — the width silently snapped back. The `lm/rm` branch also computed a *wrapped*
+   height that contradicted the non-wrapping renderer.
+3. Flipping the toggle wouldn't have re-fitted the box anyway: `updateElement` gated the re-fit on
+   `FONT_METRIC_KEYS.some(...)`, a **duplicate** of the condition inside `autoSizeTextUpdates`, so an
+   `autoResize`-only patch never reached it.
+
+**Fix:** added `'text'`/`'richtext'` to `applicableTo`; side-handle (`lm`/`rm`) resize now sets
+`autoResize: false`, converting auto-width → fixed-width as in Figma (which also makes the wrapped-height
+measurement true); and collapsed the duplicated trigger into one `needsTextRefit(updates)` predicate used
+by both `updateElement` (as its cheap gate before the O(n) lookup) and `autoSizeTextUpdates`, now also
+firing on `autoResize` so the box re-fits when the mode flips. Covered by `tests/text-autosize.spec.ts`
+(all 3 fail on the old code). **Not fixed / still open:** single-select resize keeps font size constant
+while multi-select resize scales it (`selection-handler.ts`) — same gesture, different result; and there
+is no third "fixed size" (clip) mode.
+
+## 2026-07-16 — Alt+Enter with nothing selected only shuffled the top-right icons
+
+### 166. Toggling Properties with an empty selection moved two buttons and nothing else
+
+**Files:** `frontend/src/store/app-store.ts` (`propertyPanelTarget`, `isPropertyPanelVisible`,
+`togglePropertyPanel`), `frontend/src/components/property-panel.tsx`, `frontend/src/components/menu.tsx`.
+
+**Symptom (user-reported):** with nothing selected, Alt+Enter made the palette/theme buttons in the
+top-right slide ~290px left/right — no panel ever appeared.
+
+**Cause:** two conditions had drifted apart. The panel renders on
+`showPropertyPanel && (activeTarget() || isPropertyPanelMinimized)`, and `activeTarget()` returns
+`null` for the Select/Pan tool with an empty selection — so nothing rendered. But `propPanelOffset`
+in `menu.tsx` shifted the fixed top-right controls off `store.showPropertyPanel` **alone**, so the
+flag flipping was visible *only* as those buttons moving to clear a header that wasn't there.
+(The panel's own `"No Selection"` fallback was unreachable dead code — the outer `Show` already
+required a target.)
+
+**Fix:** hoisted `activeTarget` into the store as `propertyPanelTarget()` so panel and menu share one
+source of truth, and keyed `propPanelOffset` off a new `isPropertyPanelVisible()` (flag AND a target)
+instead of the raw flag. `togglePropertyPanel` now falls back to **Canvas properties** when it would
+otherwise show an empty panel, so the toggle always does something visible; it clears
+`showCanvasProperties` on close, and `selection-handler` already clears it on empty-canvas click, so a
+later deselect can't resurrect it. Regression test in `tests/hotkeys.spec.ts` (asserts the panel is in
+the DOM, not just that the flag flipped — the old assertion passed against the bug).
+
 ## 2026-07-14 — Boolean-result hard to select + Shift-constrained move
 
 ### 164. Unfilled boolean/compound result only selectable by its outline (had to marquee)
