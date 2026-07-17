@@ -2,6 +2,7 @@
   "name": "yappy",
   "private": true,
   "version": "0.8.107",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
