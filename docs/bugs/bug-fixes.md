@@ -1,5 +1,31 @@
 # Bug Fixes Log
 
+## 2026-07-18 — Google Drive sign-in popup hung on "Connecting…"
+
+### 173. Service worker served the app shell for the OAuth callback page
+
+**Symptom:** After completing Google sign-in, the OAuth popup at
+`/oauth-callback.html?state=…&code=…&iss=…` showed the main YappyDraw loading
+screen (bicycle logo) instead of the tiny dark "Connecting…" page — its
+`<script>` never ran, no auth code was posted back, and the parent dialog was
+stuck on "Connecting…" forever.
+
+**Cause:** the PWA workbox service worker registered `navigateFallback:
+'index.html'` with **no `navigateFallbackDenylist`**. `oauth-callback.html` is
+precached under the query-less key `/oauth-callback.html`, but the callback
+returns as a *navigation* request carrying an OAuth query string. Workbox's
+default `ignoreURLParametersMatching` only strips `utm_*`/`fbclid`, so the
+query-laden URL failed to match the precache, fell through to the navigation
+route, and was served the precached `index.html` app shell.
+
+**Fix:** added `navigateFallbackDenylist: [/oauth-callback\.html/]` in
+`vite.config.ts` (matched against `url.pathname`, so the query string is
+irrelevant). The callback navigation now bypasses the app-shell fallback and is
+served from network/precache as the real static page, so its script posts the
+auth code back to the opener. NOTE: existing clients hold the old SW
+(`registerType: 'prompt'`) — they pick up the fix on the next version-tap hard
+refresh / SW update, not automatically.
+
 ## 2026-07-16 — `createLine`/`createRectGrid` sprouted stray arrowheads
 
 ### 172. Scriptable plain lines defaulted to an arrowhead
