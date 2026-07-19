@@ -7,7 +7,7 @@ import { getStickAsset } from '../stick-figures/registry';
 import { STICK_STROKE_PX, STICK_DEFAULT_WIDTH, roleFromFill } from '../stick-figures';
 import { stickColorMode } from '../stick-figures/prefs';
 import { getMeasurementRenderer, measureContainerText } from '../../utils/text-utils';
-import { poseForLine } from './pose-rules';
+import { poseForLine, poseForEmotion } from './pose-rules';
 import {
     parseScript, castSpeakers, inferPairs, orderCharacters, layoutPanel, splitIntoPanels,
     type Utterance, type PanelLayout,
@@ -44,6 +44,13 @@ export interface ComicPanelOptions {
      * would guess at people from their position in the script, so callers opt in.
      */
     variants?: Record<string, 'male' | 'female' | 'boy' | 'girl'>;
+    /**
+     * Emotion override per speaker, e.g. `{ Bob: 'angry' }` — see EMOTIONS in
+     * pose-rules.ts. Overrides what the text rules would have chosen, which is the
+     * point of Comic Chat's emotion wheel: the user knows the mood, the parser guesses.
+     * Omit (or use 'auto') to keep the inferred pose.
+     */
+    emotions?: Record<string, string>;
 }
 
 export interface ComicStripOptions extends ComicPanelOptions {
@@ -154,7 +161,9 @@ export function planComicPanel(
         const variant = opts.variants?.[s];
         // Male keeps the base asset id; other variants suffix it (assets.ts:29).
         const suffix = variant && variant !== 'male' ? `-${variant}` : '';
-        poses[s] = poseForLine(first.text) + suffix;
+        // An explicit emotion wins over whatever the text rules inferred.
+        const base = poseForEmotion(opts.emotions?.[s]) ?? poseForLine(first.text);
+        poses[s] = base + suffix;
     });
 
     const order = orderCharacters(speakers, inferPairs(utterances, speakers));

@@ -10,7 +10,7 @@ import { type Component, createSignal, createMemo, For, Show } from "solid-js";
 import { Clapperboard, Users } from "lucide-solid";
 import { createComicPanel, createComicStrip } from "../../library/comic";
 import { parseScript, castSpeakers, splitIntoPanels } from "../../library/comic/panel-layout";
-import { poseForLine } from "../../library/comic/pose-rules";
+import { poseForLine, poseForEmotion, EMOTIONS } from "../../library/comic/pose-rules";
 import { showToast } from "../toast";
 
 const SAMPLE = `Alice: Hi Bob!
@@ -37,6 +37,7 @@ const DockComicPanel: Component = () => {
     const [frame, setFrame] = createSignal(true);
     const [mono, setMono] = createSignal(false);
     const [variants, setVariants] = createSignal<Record<string, Variant>>({});
+    const [emotions, setEmotions] = createSignal<Record<string, string>>({});
 
     // Everything below is derived from the SAME pure functions the generator uses, so
     // the preview can never disagree with what gets drawn.
@@ -66,6 +67,7 @@ const DockComicPanel: Component = () => {
         frame: frame(),
         monochrome: mono(),
         variants: variants(),
+        emotions: emotions(),
     });
 
     const generate = (asStrip: boolean) => {
@@ -78,6 +80,15 @@ const DockComicPanel: Component = () => {
             : createComicPanel(script(), opts());
         if (!id) { showToast('Could not build a comic from that script', 'error'); return; }
         showToast(asStrip ? `Strip added (${panels().length} panels)` : 'Panel added', 'success');
+    };
+
+    /** 'auto' clears the override so the text rules decide again. */
+    const setEmotion = (speaker: string, id: string) => {
+        setEmotions(prev => {
+            const next = { ...prev };
+            if (id === 'auto') delete next[speaker]; else next[speaker] = id;
+            return next;
+        });
     };
 
     const setVariant = (speaker: string, v: Variant) => {
@@ -124,8 +135,11 @@ const DockComicPanel: Component = () => {
                                 <div style={{ border: '1px solid var(--border-color)', 'border-radius': '5px', padding: '5px 6px' }}>
                                     <div style={{ display: 'flex', 'align-items': 'baseline', gap: '6px' }}>
                                         <strong style={{ 'font-size': '12px' }}>{s}</strong>
+                                        {/* Show the pose that will ACTUALLY be drawn — the manual
+                                            emotion when set, otherwise what the words inferred. */}
                                         <span style={{ 'font-size': '10.5px', opacity: '0.65' }}>
-                                            {poseLabel(poseForLine(first()?.text ?? ''))}
+                                            {poseLabel(poseForEmotion(emotions()[s]) ?? poseForLine(first()?.text ?? ''))}
+                                            {emotions()[s] ? '' : ' (auto)'}
                                         </span>
                                     </div>
                                     <div style={{ display: 'flex', gap: '3px', 'margin-top': '4px' }}>
@@ -141,6 +155,28 @@ const DockComicPanel: Component = () => {
                                                 }}
                                             >{VARIANT_LABEL[v]}</button>
                                         )}</For>
+                                    </div>
+                                    {/* Emotion override — the panel's version of Comic Chat's
+                                        emotion wheel: the writer knows the mood, the parser guesses. */}
+                                    <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '3px', 'margin-top': '4px' }}>
+                                        <For each={EMOTIONS}>{(em) => {
+                                            const active = () => (emotions()[s] ?? 'auto') === em.id;
+                                            return (
+                                                <button
+                                                    title={em.id === 'auto'
+                                                        ? `Let the words decide (${poseLabel(poseForLine(first()?.text ?? ''))})`
+                                                        : `Always draw ${s} ${em.label.toLowerCase()}`}
+                                                    onClick={() => setEmotion(s, em.id)}
+                                                    style={{
+                                                        padding: '2px 6px', 'font-size': '10px', cursor: 'pointer',
+                                                        'border-radius': '9px', border: '1px solid var(--border-color)',
+                                                        background: active() ? 'var(--accent-color, #3b82f6)' : 'transparent',
+                                                        color: active() ? '#fff' : 'var(--text-color, inherit)',
+                                                        opacity: active() ? '1' : '0.8',
+                                                    }}
+                                                >{em.label}</button>
+                                            );
+                                        }}</For>
                                     </div>
                                 </div>
                             );

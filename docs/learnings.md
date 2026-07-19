@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Comic Studio: let the user overrule the inference (v0.8.112)
+
+Added strips, a panel UI and emotion overrides. Three things worth keeping:
+
+**1. Derive the preview from the same functions that do the work.** The panel reports "2 speakers
+· 2 panels, Alice waves" — all of it computed by calling `parseScript`/`castSpeakers`/
+`splitIntoPanels`/`poseForLine` directly, the very functions the generator calls. No layout logic
+lives in the component, so the preview physically cannot drift from the drawing. Keeping the
+engine pure is what makes that possible; it's the main payoff of having done so.
+
+**2. Don't infer things about people from incidental data.** v1 alternated male/female figures by
+turn order, so the second speaker was always drawn female — inferring a person from where their
+line happened to fall. Replaced with an explicit per-speaker map. The characters were already
+distinguished by pose and by facing each other, so the default needed no gendering at all.
+
+**3. Give the human the final say — that was Comic Chat's actual insight.** The emotion wheel
+existed because no parser can reliably tell how someone feels; the rule table is a good *default*,
+not an authority. Our emotion palette is the same bargain, and it's kept short on purpose: every
+entry maps to a pose we have art for, because an option that can't be drawn is worse than no
+option. Related: [[comic-panels-measure-the-art]].
+
 ## Comic panels: measure the art, don't assume it (v0.8.111)
 
 Second feature mined from the Comic Chat study ([docs/microsoft-comic-chat-algorithm.md](microsoft-comic-chat-algorithm.md)):

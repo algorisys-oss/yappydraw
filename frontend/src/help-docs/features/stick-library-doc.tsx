@@ -147,6 +147,13 @@ Y.toggleStickFigurePanel(true);         // open the panel`}</code></pre>
                     figures posed from what they say, arranged so they face each other, with
                     speech balloons above them in the right reading order.
                 </p>
+                <p class="tip-box">
+                    Open <strong>Comic Studio</strong> from the Window/Panels menu (or the command
+                    palette) to do all of this without touching code: type your script and the panel
+                    shows who it found, the pose each will strike and how many panels it will make.
+                    Pick a figure (Man/Woman/Boy/Girl) and an <strong>emotion</strong> per speaker to
+                    override what the words suggested, then hit Generate.
+                </p>
                 <pre><code>{`const Y = window.Yappy;
 Y.createComicPanel(\`Alice: Hi Bob!
 Bob: I think we should ship it.
@@ -161,6 +168,18 @@ Y.createComicPanel(script, {
   fontSize: 20,          // balloon text size
   variants: { Alice: 'female', Sam: 'boy' },   // pick a figure per speaker
 });`}</code></pre>
+                <h3>Setting the mood yourself</h3>
+                <p>
+                    The words only suggest a pose. When you know better, set an emotion for a
+                    speaker — Neutral, Happy, Laughing, Sad, Angry, Shouting, Thinking, Unsure,
+                    Waving, Pointing, Idea, Presenting, Love or Asking — in Comic Studio, or via
+                    the API:
+                </p>
+                <pre><code>{`Y.createComicPanel(script, { emotions: { Bob: 'angry', Ann: 'laughing' } });`}</code></pre>
+                <p>
+                    “Auto” hands the choice back to the words.
+                </p>
+
                 <p>
                     Each <code>Name: line</code> row becomes one balloon. The pose comes from the
                     words themselves: a greeting waves, ALL CAPS or <code>!!!</code> shouts,
