@@ -2536,12 +2536,17 @@ export const YappyAPI = {
      * tail aimed at its speaker. Up to 4 speakers per panel.
      *
      * Also accepts a structured array: `[{ speaker: 'Alice', text: 'Hi Bob!' }]`.
+     * Pick figures per speaker with `variants: { Alice: 'female', Sam: 'boy' }`.
      * Returns the panel's group id (the whole panel moves as one), or null if the
      * script has no usable dialogue.
      */
     createComicPanel(
         script: string | Array<{ speaker: string; text: string }>,
-        opts?: { x?: number; y?: number; figureWidth?: number; frame?: boolean; monochrome?: boolean; fontSize?: number },
+        opts?: {
+            x?: number; y?: number; figureHeight?: number; frame?: boolean;
+            monochrome?: boolean; fontSize?: number;
+            variants?: Record<string, 'male' | 'female' | 'boy' | 'girl'>;
+        },
     ) {
         return createComicPanel(script, opts);
     },

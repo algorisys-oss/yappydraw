@@ -38,13 +38,17 @@ export interface ComicPanelOptions {
     monochrome?: boolean;
     /** Font size for balloon text. Default 16. */
     fontSize?: number;
+    /**
+     * Figure variant per speaker, e.g. `{ Alice: 'female', Sam: 'boy' }`. Speakers not
+     * listed use the base figure. Assigning a variant automatically (say, by turn order)
+     * would guess at people from their position in the script, so callers opt in.
+     */
+    variants?: Record<string, 'male' | 'female' | 'boy' | 'girl'>;
 }
 
 /** Default figure height — comfortable next to balloons at the default font size. */
 const DEFAULT_FIGURE_HEIGHT = 210;
 
-/** Female/male alternation keeps a multi-character panel visually distinct. */
-const VARIANT_CYCLE = ['', '-female', '', '-female'];
 
 /**
  * Build (but do not commit) the elements for one stick figure at a box, mirrored when
@@ -138,9 +142,12 @@ export function planComicPanel(
     // One pose per speaker per panel — matching Comic Chat's one-balloon-per-character
     // rule. We pose from a speaker's FIRST line, which sets their attitude for the panel.
     const poses: Record<string, string> = {};
-    speakers.forEach((s, i) => {
+    speakers.forEach(s => {
         const first = utterances.find(u => u.speaker === s)!;
-        poses[s] = poseForLine(first.text) + (VARIANT_CYCLE[i % VARIANT_CYCLE.length] ?? '');
+        const variant = opts.variants?.[s];
+        // Male keeps the base asset id; other variants suffix it (assets.ts:29).
+        const suffix = variant && variant !== 'male' ? `-${variant}` : '';
+        poses[s] = poseForLine(first.text) + suffix;
     });
 
     const order = orderCharacters(speakers, inferPairs(utterances, speakers));
