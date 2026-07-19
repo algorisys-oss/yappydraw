@@ -148,6 +148,53 @@ describe("allocatePort — snaps ports to the true outline", () => {
     });
 });
 
+describe("regression fixes from review", () => {
+    it("degenerate side (zero span) still separates a bundle", () => {
+        // The removed sibling-spread handled collapsed/mid-resize shapes; ports must too.
+        // Zero-WIDTH node with both neighbours above → 'top' side, span 0.
+        const flat = node("F", 200, 200, 0, 100);
+        const A = node("A", 190, 0, 20, 20);    // directly above → 'top'
+        const B = node("B", 190, -100, 20, 20); // also directly above → 'top'
+        const cA = conn("cA", "A", "F", 0.5, 0);
+        const cB = conn("cB", "B", "F", 0.5, 0);
+        const els = [flat, A, B, cA, cB];
+        const pA = allocatePort(cA, flat, "end", els);
+        const pB = allocatePort(cB, flat, "end", els);
+        expect(pA).not.toBeNull();
+        expect(pB).not.toBeNull();
+        // distinct despite the side having no extent to spread along
+        expect(`${pA!.x},${pA!.y}`).not.toBe(`${pB!.x},${pB!.y}`);
+    });
+
+    it("returns null for non-finite geometry", () => {
+        const bad = node("X", 200, 200, NaN, 100);
+        const A = node("A", 0, 0, 20, 20);
+        const c = conn("c1", "A", "X", 0, 0.5);
+        expect(allocatePort(c, bad, "end", [bad, A, c])).toBeNull();
+    });
+
+    it("rotated node orders ports along the LOCAL side axis, not world axes", () => {
+        // N rotated 90°: its local left/right sides run horizontally in world space, so a
+        // world-axis sort key would collapse and fall back to the id tiebreak.
+        const N = node("N", 200, 200, 100, 100, Math.PI / 2);
+        // Two neighbours separated along world X (i.e. along the local side after rotation)
+        const L = node("L", -200, 240, 20, 20);
+        const R = node("R", 600, 240, 20, 20);
+        // ids chosen so the id-tiebreak order is the REVERSE of the spatial order
+        const cR = conn("aa", "R", "N", 0, 0.5);
+        const cL = conn("zz", "L", "N", 0, 0.5);
+        const els = [N, L, R, cR, cL];
+        const pR = allocatePort(cR, N, "end", els);
+        const pL = allocatePort(cL, N, "end", els);
+        if (pR && pL) {
+            // Ports must be distinct and ordered by the neighbours' spatial position
+            // along the side — not by id (which would put "aa" first regardless).
+            expect(`${pR.x},${pR.y}`).not.toBe(`${pL.x},${pL.y}`);
+            expect(pL.x).toBeLessThan(pR.x); // L is to the world-left of R
+        }
+    });
+});
+
 describe("rotation (sideFacing / sidePoint)", () => {
     // H centred at (250,250), rotated 90°.
     const H = node("H", 200, 200, 100, 100, Math.PI / 2);

@@ -1,7 +1,7 @@
 import type { DrawingElement, Point } from "../types";
 import { isWasmEnabled } from "../wasm/feature-flags";
 import { wasmCalculateSmartElbowRoute } from "../wasm/bridge/routing-bridge";
-import { CONNECTOR_PENALTY, collectConnectorSegments, segmentsCollinearOverlap } from "./connector-obstacles";
+import { CONNECTOR_PENALTY, collectConnectorSegments, routeBounds, segmentsCollinearOverlap } from "./connector-obstacles";
 
 // Connector-body obstacles live in their own module to avoid a routing <-> bridge
 // import cycle; re-exported here so existing importers keep working.
@@ -163,7 +163,11 @@ export const calculateSmartElbowRoute = (
     }
 
     // Bodies of already-routed lower-priority connectors to avoid running along.
-    const connectorSegs = selfLine ? collectConnectorSegments(selfLine, allElements) : [];
+    // Clipped to the route's neighbourhood and capped, so a busy document can't
+    // explode the A* grid (which would silently degrade routing to a naive elbow).
+    const connectorSegs = selfLine
+        ? collectConnectorSegments(selfLine, allElements, routeBounds(start, end))
+        : [];
 
     // 1. Build a sparse grid
     const xCoords = new Set<number>([start.x, end.x]);

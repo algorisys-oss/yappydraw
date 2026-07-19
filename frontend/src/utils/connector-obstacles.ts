@@ -19,6 +19,28 @@ const ELBOW_CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'organicBranch
  *  in wasm/assemblyscript/assembly/routing.ts. */
 export const CONNECTOR_PENALTY = 400;
 
+/**
+ * Hard ceiling on segments fed to the router. Each segment injects up to 4 grid
+ * coordinates; the A* grid is capped at 256 per axis (and the WASM bridge bails
+ * above that), so an unbounded set would blow up the grid, exhaust the 800-iteration
+ * A* budget and silently degrade routing to a naive elbow. Keep this well under that.
+ */
+export const MAX_CONNECTOR_SEGMENTS = 48;
+
+/** Padding around the start/end box used to decide which connectors are relevant.
+ *  Matches the shape-obstacle filter in utils/routing.ts. */
+const NEIGHBOURHOOD_PAD = 100;
+
+export interface Bounds { minX: number; maxX: number; minY: number; maxY: number; }
+
+/** The start/end neighbourhood a route can plausibly occupy. */
+export const routeBounds = (start: Point, end: Point): Bounds => ({
+    minX: Math.min(start.x, end.x) - NEIGHBOURHOOD_PAD,
+    maxX: Math.max(start.x, end.x) + NEIGHBOURHOOD_PAD,
+    minY: Math.min(start.y, end.y) - NEIGHBOURHOOD_PAD,
+    maxY: Math.max(start.y, end.y) + NEIGHBOURHOOD_PAD,
+});
+
 /** Read a connector's stored points (flat number[] or {x,y}[]) as world-space {x,y}. */
 const connectorWorldPoints = (el: DrawingElement): Point[] => {
     const pts = el.points;
@@ -41,7 +63,8 @@ const connectorWorldPoints = (el: DrawingElement): Point[] => {
  */
 export const collectConnectorSegments = (
     selfLine: DrawingElement,
-    allElements: DrawingElement[]
+    allElements: DrawingElement[],
+    bounds?: Bounds
 ): Seg[] => {
     const selfStart = selfLine.startBinding?.elementId;
     const selfEnd = selfLine.endBinding?.elementId;
@@ -59,9 +82,22 @@ export const collectConnectorSegments = (
         if (oStart && (oStart === selfStart || oStart === selfEnd)) continue;
         if (oEnd && (oEnd === selfStart || oEnd === selfEnd)) continue;
 
+        // Cheap bbox reject before touching points: a connector far from this route
+        // can never affect it, and including it would only bloat the A* grid.
+        if (bounds) {
+            const bx1 = Math.min(el.x, el.x + el.width), bx2 = Math.max(el.x, el.x + el.width);
+            const by1 = Math.min(el.y, el.y + el.height), by2 = Math.max(el.y, el.y + el.height);
+            if (bx1 > bounds.maxX || bx2 < bounds.minX || by1 > bounds.maxY || by2 < bounds.minY) continue;
+        }
+
+        // NOTE: filter at connector level only — never per segment. A connector's
+        // detour segments deliberately leave its own start→end box (that is what a
+        // detour is), so clipping segment-by-segment would drop precisely the
+        // segments this route needs to avoid.
         const pts = connectorWorldPoints(el);
         for (let i = 0; i + 1 < pts.length; i++) {
             segs.push({ x1: pts[i].x, y1: pts[i].y, x2: pts[i + 1].x, y2: pts[i + 1].y });
+            if (segs.length >= MAX_CONNECTOR_SEGMENTS) return segs; // bounded: protects the grid
         }
     }
     return segs;

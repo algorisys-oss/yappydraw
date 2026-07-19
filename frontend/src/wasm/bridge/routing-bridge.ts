@@ -4,7 +4,7 @@
 
 import type { DrawingElement, Point } from '../../types';
 import { getWasmExports } from './wasm-loader';
-import { collectConnectorSegments } from '../../utils/connector-obstacles';
+import { collectConnectorSegments, routeBounds } from '../../utils/connector-obstacles';
 import {
   getPointBufferPtr,
   getResultBufferPtr,
@@ -79,7 +79,9 @@ export function wasmCalculateSmartElbowRoute(
 
   // Bodies of already-routed lower-priority connectors to avoid running along.
   // Same helper the JS router uses, so both paths see an identical obstacle set.
-  const connectorSegs = selfLine ? collectConnectorSegments(selfLine, allElements) : [];
+  const connectorSegs = selfLine
+    ? collectConnectorSegments(selfLine, allElements, routeBounds(start, end)).slice(0, MAX_SEGMENT_COUNT)
+    : [];
 
   // --- Build sparse grid ---
   const xSet = new Set<number>([start.x, end.x]);

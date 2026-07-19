@@ -84,10 +84,26 @@ function oppositePoint(c: DrawingElement, which: 'start' | 'end', byId: Map<stri
         : { x: c.x, y: c.y };
 }
 
-/** Project a point onto the axis that runs along `side` (x for top/bottom, y for left/right). */
-function projectOntoSide(p: Pt, side: Side): number {
-    return side === 'top' || side === 'bottom' ? p.x : p.y;
+/**
+ * Project a point onto the axis running along `side`, in the NODE-LOCAL frame.
+ * `sideFacing` classifies sides locally, so the ordering key must be local too —
+ * projecting world coords would sort by the wrong axis on a rotated node and
+ * collapse the ordering to the id tiebreak (producing the crossings this prevents).
+ */
+function projectOntoSide(p: Pt, side: Side, node: DrawingElement): number {
+    let dx = p.x - (node.x + node.width / 2);
+    let dy = p.y - (node.y + node.height / 2);
+    if (node.angle) {
+        const c = Math.cos(-node.angle), s = Math.sin(-node.angle);
+        const rx = c * dx - s * dy;
+        const ry = s * dx + c * dy;
+        dx = rx; dy = ry;
+    }
+    return side === 'top' || side === 'bottom' ? dx : dy;
 }
+
+/** Fixed lane spacing used when a side has no extent to spread along (degenerate node). */
+const DEGENERATE_SPACING = 16;
 
 interface Member { key: string; proj: number; }
 
@@ -108,16 +124,17 @@ export function allocatePort(
     which: 'start' | 'end',
     elements: DrawingElement[]
 ): Pt | null {
-    if (!node.width || !node.height) return null;
+    // Reject only non-finite geometry. Zero width/height is still handled (see the
+    // degenerate branch below) — the sibling-spread this replaced separated bundles
+    // on collapsed/mid-resize shapes, and bailing here would regress that.
+    if (!Number.isFinite(node.width) || !Number.isFinite(node.height)) return null;
 
-    const byId = new Map<string, DrawingElement>();
-    for (const el of elements) byId.set(el.id, el);
-
-    const ownOpp = oppositePoint(line, which, byId);
-    const side = sideFacing(node, ownOpp);
-
-    // Gather every connector endpoint that faces the same side of this node.
-    const members: Member[] = [];
+    // Pass 1: connector endpoints bound to this node. Collect the opposite element ids
+    // we actually need, so we resolve just those instead of allocating a Map of every
+    // element on every call (this runs per connector, per refresh, during drags).
+    type Cand = { c: DrawingElement; w: 'start' | 'end'; otherId?: string };
+    const cands: Cand[] = [];
+    const needed = new Set<string>();
     for (const c of elements) {
         if (!CONNECTOR_TYPES.has(c.type)) continue;
         for (const w of ['start', 'end'] as const) {
@@ -125,10 +142,24 @@ export function allocatePort(
             if (!b || b.elementId !== node.id) continue;
             const otherBinding = w === 'start' ? c.endBinding : c.startBinding;
             if (otherBinding?.elementId === node.id) continue; // skip self-loops
-            const opp = oppositePoint(c, w, byId);
-            if (sideFacing(node, opp) !== side) continue;
-            members.push({ key: `${c.id}:${w}`, proj: projectOntoSide(opp, side) });
+            cands.push({ c, w, otherId: otherBinding?.elementId });
+            if (otherBinding?.elementId) needed.add(otherBinding.elementId);
         }
+    }
+    if (cands.length === 0) return null;
+
+    const byId = new Map<string, DrawingElement>();
+    if (needed.size) for (const el of elements) if (needed.has(el.id)) byId.set(el.id, el);
+
+    const ownOpp = oppositePoint(line, which, byId);
+    const side = sideFacing(node, ownOpp);
+
+    // Pass 2: keep the candidates that face the same side, ordered along that side.
+    const members: Member[] = [];
+    for (const { c, w } of cands) {
+        const opp = oppositePoint(c, w, byId);
+        if (sideFacing(node, opp) !== side) continue;
+        members.push({ key: `${c.id}:${w}`, proj: projectOntoSide(opp, side, node) });
     }
 
     // A lone endpoint on the side needs no de-overlap → keep its plain anchor.
@@ -141,6 +172,25 @@ export function allocatePort(
     const i = members.findIndex(m => m.key === ownKey);
     if (i < 0) return null; // defensive: own endpoint must be in the group
     const k = members.length;
+
+    // Degenerate node (zero width/height on this side's axis): there is no extent to
+    // spread ports along, so fan out perpendicular at a fixed spacing instead — this
+    // preserves the separation the old sibling-spread gave collapsed/mid-resize shapes.
+    const span = (side === 'top' || side === 'bottom') ? node.width : node.height;
+    if (!span) {
+        const base = sidePoint(node, side, 0);
+        const offset = (i - (k - 1) / 2) * DEGENERATE_SPACING;
+        const horizontalSide = side === 'top' || side === 'bottom';
+        let dx = horizontalSide ? offset : 0;
+        let dy = horizontalSide ? 0 : offset;
+        if (node.angle) {
+            const c = Math.cos(node.angle), s = Math.sin(node.angle);
+            const rx = c * dx - s * dy, ry = s * dx + c * dy;
+            dx = rx; dy = ry;
+        }
+        return { x: base.x + dx, y: base.y + dy };
+    }
+
     const f = PORT_MARGIN + ((i + 0.5) / k) * (1 - 2 * PORT_MARGIN);
     const portRaw = sidePoint(node, side, f);
 

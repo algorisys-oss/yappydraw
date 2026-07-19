@@ -49,30 +49,26 @@ export function initMemoryPool(): boolean {
   if (!exports) return false;
 
   try {
-    const mem = exports.memory;
-
-    // Allocate point buffer: MAX_POINTS * 2 floats (x,y) * 8 bytes
+    // Allocate EVERY buffer first. Each __new can trigger memory.grow, which
+    // detaches mem.buffer and invalidates any Float64Array view already created
+    // over it — so views must only be built once all allocations are done.
     const pointBytes = MAX_POINTS * 2 * 8;
     pointBufferPtr = exports.__new(pointBytes, 0);
     exports.__pin(pointBufferPtr);
-    pointBuffer = new Float64Array(mem.buffer, pointBufferPtr, MAX_POINTS * 2);
 
-    // Allocate result buffer (same size as point buffer)
     resultBufferPtr = exports.__new(pointBytes, 0);
     exports.__pin(resultBufferPtr);
-    resultBuffer = new Float64Array(mem.buffer, resultBufferPtr, MAX_POINTS * 2);
 
-    // Allocate element buffer: MAX_ELEMENTS * ELEMENT_FIELDS * 8 bytes
     const elemBytes = MAX_ELEMENTS * ELEMENT_FIELDS * 8;
     elementBufferPtr = exports.__new(elemBytes, 0);
     exports.__pin(elementBufferPtr);
-    elementBuffer = new Float64Array(mem.buffer, elementBufferPtr, MAX_ELEMENTS * ELEMENT_FIELDS);
 
-    // Allocate connector-segment buffer: MAX_SEGMENTS * SEGMENT_FIELDS * 8 bytes
     const segBytes = MAX_SEGMENTS * SEGMENT_FIELDS * 8;
     segmentBufferPtr = exports.__new(segBytes, 0);
     exports.__pin(segmentBufferPtr);
-    segmentBuffer = new Float64Array(mem.buffer, segmentBufferPtr, MAX_SEGMENTS * SEGMENT_FIELDS);
+
+    // Now that the heap has stopped growing, build all views over the final buffer.
+    refreshViews();
 
     return true;
   } catch (err) {

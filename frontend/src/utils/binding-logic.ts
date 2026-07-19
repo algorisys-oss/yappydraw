@@ -156,6 +156,43 @@ export function refreshLinePoints(
     return undefined;
 }
 
+const PORT_GROUP_CONNECTOR_TYPES = new Set(['line', 'arrow', 'bezier', 'organicBranch']);
+
+/**
+ * Expand a set of connector ids to every connector that shares a bound node with them
+ * — the "port group".
+ *
+ * Port allocation is a GROUP function: a connector's port depends on how many other
+ * endpoints share that node side and how they sort. So whenever one member is
+ * re-laid-out, every peer on those nodes must be too, or peers keep ports computed
+ * for a stale group size/order and two connectors can land on the SAME point. (The
+ * spread this replaced was pair-local, so refreshing only the moved element's own
+ * connectors used to be sufficient — it no longer is.)
+ *
+ * Returns ids sorted ascending. That order matters for connector-vs-connector
+ * avoidance: a connector only avoids lower-id ones, so refreshing in id order means
+ * each route reads its dependencies' fresh geometry rather than last frame's.
+ */
+export function expandToPortGroups(lineIds: string[], elements: DrawingElement[]): string[] {
+    const nodeIds = new Set<string>();
+    for (const id of lineIds) {
+        const line = elements.find(e => e.id === id);
+        if (!line) continue;
+        if (line.startBinding?.elementId) nodeIds.add(line.startBinding.elementId);
+        if (line.endBinding?.elementId) nodeIds.add(line.endBinding.elementId);
+    }
+    if (nodeIds.size === 0) return [...lineIds].sort();
+
+    const out = new Set(lineIds);
+    for (const el of elements) {
+        if (!PORT_GROUP_CONNECTOR_TYPES.has(el.type)) continue;
+        const s = el.startBinding?.elementId;
+        const e = el.endBinding?.elementId;
+        if ((s && nodeIds.has(s)) || (e && nodeIds.has(e))) out.add(el.id);
+    }
+    return [...out].sort();
+}
+
 /**
  * Compute anchor fractions (0-1) for a binding endpoint relative to a shape's bbox.
  * These fractions allow precise, stable repositioning when shapes move.
