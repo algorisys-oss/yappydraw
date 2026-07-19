@@ -173,6 +173,22 @@ Y.createComicPanel(script, {
                     moves — and undoes — as a single unit. Spacing is worked out when the panel is
                     created; nothing is locked, so you can drag any figure or balloon afterwards.
                 </p>
+
+                <h3>Longer scripts become a strip</h3>
+                <p>
+                    Give a longer conversation to <code>createComicStrip</code> and it breaks into
+                    multiple panels laid out left-to-right, wrapping into rows:
+                </p>
+                <pre><code>{`Y.createComicStrip(\`Ann: Hi Ben!
+Ben: Hey! Did you ship it?
+Ann: I think so
+Ben: ARE YOU SURE?\`, { columns: 3, panelGap: 32 });`}</code></pre>
+                <p>
+                    A speaker only gets one balloon per panel, so when someone takes another turn
+                    the strip moves to the next panel — an alternating back-and-forth naturally
+                    becomes a row of two-person panels. The strip is one group (each panel a group
+                    inside it), so you can move the whole thing or pull a single panel out.
+                </p>
             </section>
         </div>
     );
