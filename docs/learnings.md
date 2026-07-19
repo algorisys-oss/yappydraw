@@ -2,6 +2,15 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Keep the public API type in step with the options object (v0.8.113)
+
+Added thought/whisper balloons, and caught a gap while shipping: `emotions` had been added to
+`ComicPanelOptions` in the library but never to the **inline option type on `api.ts`**. It worked at
+runtime and every test passed — only a TypeScript caller would have hit it. When an API method
+re-declares its options inline rather than importing the library's type, the two silently drift.
+Either import the real type, or check both whenever an option is added. Cheap lesson; would have
+been an annoying bug report. Related: [[comic-studio-overrule-the-inference]].
+
 ## Comic Studio: let the user overrule the inference (v0.8.112)
 
 Added strips, a panel UI and emotion overrides. Three things worth keeping:
