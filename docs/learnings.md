@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Reference study: how Microsoft Comic Chat laid out comics with no NLP/LLM
+
+Deep-dive on the SIGGRAPH '96 *Comic Chat* algorithms (paper + Microsoft's now-open-sourced C++)
+written up in [docs/microsoft-comic-chat-algorithm.md](microsoft-comic-chat-algorithm.md). Directly
+relevant to our auto-layout/connector code: (1) **routing channels** — reserve disjoint horizontal
+intervals so deferred balloon *tails* can always be routed without overlap; the same idea maps onto
+connector/edge routing (`utils/routing.ts`). (2) **greedy bodies, deferred tails** — do the fast
+greedy pass where packing quality doesn't matter, defer the quality-sensitive part with reserved space.
+(3) **placement as a weighted evaluation function** minimized greedily (Facing/Neighbors penalties,
+40≫4≫1) — a lightweight alternative to a full constraint solver for auto-layout. Meta-lesson: push the
+intractable subproblem (emotion inference) into the UI (the emotion wheel) instead of guessing.
+
 ## API default arrowheads: match the tool, not the element family (v0.8.107)
 
 `api.createElement` defaulted `endArrowhead` to `'arrow'` for **every** type, so scriptable
