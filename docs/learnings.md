@@ -2,6 +2,42 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Comic panels: measure the art, don't assume it (v0.8.111)
+
+Second feature mined from the Comic Chat study ([docs/microsoft-comic-chat-algorithm.md](microsoft-comic-chat-algorithm.md)):
+`api.createComicPanel(script)` → posed figures + balloons. Four things worth keeping:
+
+**1. `generateId` scans the STORE, so batch generators must pass `batchIds`.** It derives the
+next number from existing elements, so generating 20 ids *before* committing any of them
+produced 20 identical ids — every balloon rendered the same text. `generateId(type, batchIds)`
+exists for exactly this; thread one Set through the whole generator. Any future "create N
+elements at once" API has this trap.
+
+**2. Imported SVG paths default to `architectural`.** `svgToElements` sets that regardless of
+the document style, so a generated panel came out half rough (balloons) and half clean
+(figures). Anything composing imported art with native shapes must force
+`store.defaultElementStyles.renderStyle` on the imported parts.
+
+**3. Measure the art instead of deriving from the viewBox.** Stick figures have a 140×260
+viewBox, so I predicted height = width × 1.857. Wrong: `svgToElements` scales to the
+**content** bounds, and content extent differs per pose — the real ratio was ~3.86 and varies.
+Fix: build the figure detached, measure it, then scale to a target *height*. Corollary: give
+the caller a height knob, not a width knob, when height is what they actually care about.
+
+**4. Layout slots must fit the widest thing in them.** Sizing each character's slot to the
+figure alone made balloons overlap horizontally, so the reading-order rule stacked them into a
+tall narrow column. Sizing the slot to `max(figure, that speaker's widest balloon)` turned it
+into a proper wide panel. Also: Comic Chat's §5.2 rule is pairwise, not sequential — a balloon
+must be no higher than the *bottom* of any balloon to its **left** and no higher than the *top*
+of any to its **right**; my first version only checked x-overlapping predecessors and let a
+left-hand balloon float up where it would be read too early.
+
+**Process note (again):** all four were invisible to 34 passing unit tests and were found by
+driving the real app and reading the numbers back. And a verification that can silently no-op
+is worse than none — my first render-style parity check called a non-existent
+`setDrawingStyle`, so both screenshots were identical and "proved" parity that didn't exist.
+Related: [[routing-channels-group-invalidation]].
+
 ## Routing channels: group layout needs group invalidation (v0.8.110)
 
 Ported Comic Chat's **routing-channel** idea (reserve disjoint intervals so competing elements
