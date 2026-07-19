@@ -1,5 +1,94 @@
 # Bug Fixes Log
 
+## 2026-07-19 — Connector routing channels (v0.8.110)
+
+### 174. Connector endpoints piled onto a single anchor
+
+**Symptom:** several arrows meeting the same side of a shape (a hub) all landed on
+the same point and drew on top of each other; you couldn't tell them apart.
+
+**Cause:** each endpoint resolved independently to the shape's anchor, with no
+awareness of the other endpoints sharing that side.
+
+**Fix:** `utils/connector-routing.ts` — endpoints on a side are distributed into
+evenly spaced ports, ordered by the neighbouring shapes' positions so the lines
+don't cross. Applied transiently during refresh; anchor fractions are not persisted.
+
+### 175. Endpoints stayed on a stale side after moving a shape
+
+**Symptom:** moving connected shapes to the other side of a node left the connector
+starts on the original edge, so lines doubled back. Intermittent — it only bit when
+two or more connectors shared a side.
+
+**Cause:** the first implementation derived the side from the persisted
+`anchorFractionX/Y`, which is written once at connect time. After a move it was
+stale, and it overrode `resolveBindingPoint`'s dynamic re-facing.
+
+**Fix:** derive the side from which neighbour the endpoint faces (node centre →
+opposite element), which is inherently move-aware.
+
+### 176. Two connectors could land on the same port after a drag
+
+**Symptom:** dragging one spoke of a hub put its connector on top of a peer's
+endpoint, and it stayed that way until an unrelated edit.
+
+**Cause:** port assignment is a *group* function, but only connectors bound to the
+moved element were refreshed, so peers kept ports sized for a stale group. The old
+sibling-spread was pair-local, so the existing invalidation had been sufficient.
+
+**Fix:** `expandToPortGroups()` in `utils/binding-logic.ts`, applied at the
+interaction boundaries where group membership/order changes — drag
+(`selection-handler`) and connector creation (`draw-handler`, `minor-handlers`).
+
+### 177. Connector routes drifted after unrelated edits
+
+**Symptom:** moving a shape away and back did not restore the original routes;
+geometry depended on edit history.
+
+**Cause:** the canvas refresh effect visited nodes in arbitrary order, so a
+connector could route against a peer's previous-frame geometry.
+
+**Fix:** refresh is de-duplicated and processed in ascending id order. Because
+connector avoidance only consults lower ids, each pass is a fixpoint of the current
+shape positions. (Expanding port groups inside the reactive effect was tried and
+reverted — it caused a re-entrant refresh storm.)
+
+### 178. Connector avoidance silently disabled by over-eager filtering
+
+**Symptom:** two elbow connectors ran fully along each other (475px of overlap)
+despite the avoidance feature.
+
+**Cause:** the obstacle filter clipped **per segment** to the route's own start→end
+box. A detour by definition leaves that box, so the filter dropped exactly the
+segments that needed avoiding.
+
+**Fix:** filter per connector (bbox reject) and never per segment, plus a hard cap
+on obstacle count so a busy document can't inflate the A* grid until the router
+exhausts its iteration budget and falls back to a naive elbow.
+
+### 179. `bun run dev` failed to compile AssemblyScript
+
+**Symptom:** `[assemblyscript] Compilation failed: /bin/sh: 1: npx: not found`, and
+the `.wasm` was never built.
+
+**Cause:** the Vite plugin shelled out to `npx asc`; in a bun-only environment
+neither `npx` nor `node` is on `PATH`.
+
+**Fix:** `frontend/src/wasm/vite-plugin-as.ts` runs the local compiler entry with
+`process.execPath` (the runtime already running Vite), falling back to `npx`.
+
+### 180. WASM memory pool detached an already-created buffer view
+
+**Symptom:** latent — with WASM batch rendering enabled, element bounds writes were
+silently discarded and elements could vanish from the canvas.
+
+**Cause:** `initMemoryPool` created each `Float64Array` view immediately after its
+allocation. Adding a fourth buffer meant a later `__new` grew the heap, detaching
+the earlier `elementBuffer` view. `refreshViews()` had no callers.
+
+**Fix:** allocate every buffer first, then build all views via `refreshViews()`.
+
+
 ## 2026-07-18 — Google Drive sign-in popup hung on "Connecting…"
 
 ### 173. Service worker served the app shell for the OAuth callback page

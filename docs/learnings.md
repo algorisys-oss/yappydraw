@@ -2,6 +2,48 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Routing channels: group layout needs group invalidation (v0.8.110)
+
+Ported Comic Chat's **routing-channel** idea (reserve disjoint intervals so competing elements
+never overlap — [docs/microsoft-comic-chat-algorithm.md](microsoft-comic-chat-algorithm.md)) to
+connectors: endpoints sharing a node side fan into evenly spaced ports, and elbow routes avoid
+running along each other. Four lessons, three of them learned the hard way:
+
+**1. A group-scoped layout function needs group-scoped invalidation.** A port depends on *how many
+other endpoints share that side and how they sort*. The existing refresh only touched connectors
+bound to the **moved** element, which was correct for the pair-local sibling-spread it replaced —
+so peers kept ports computed for a stale group size and two connectors could land on the **same
+point**, the exact artefact the feature removes. Whenever layout is a function of a set, every
+member must be recomputed when the set changes.
+
+**2. Derive state from what's live, not from what was stored.** v1 decided which side an endpoint
+sat on from the persisted `anchorFractionX/Y`, which is written once at connect time. After moving
+a shape it was stale, and it *overrode* the existing dynamic re-facing — endpoints stayed on the
+far side. Deriving the side from **which neighbour the endpoint faces** (centre→opposite vector) is
+inherently move-aware. Caught only by a user screenshot; no unit test would have.
+
+**3. Order the pass instead of widening it.** Routes drifted after unrelated edits because the
+refresh effect visited nodes in arbitrary order, so a connector could route against a peer's
+previous-frame geometry. Expanding the refresh to whole port groups inside the reactive effect
+*seemed* right and caused a **re-entrant refresh storm**. The actual fix was smaller: de-duplicate
+and process in **ascending id order**. Since avoidance only consults lower ids, each pass becomes a
+fixpoint of the current shape positions — history-independence for free. Group expansion belongs at
+interaction boundaries (drag end, connector create), not in the reactive effect.
+
+**4. Filter obstacles at the right granularity.** Clipping connector obstacles per **segment** to
+the route's own start→end box disabled avoidance entirely (a 475px overlap in-app): a detour *by
+definition* leaves that box, so segment-level clipping drops exactly the segments that matter.
+Filter per connector, never per segment. Also bound the obstacle count — each segment injects grid
+lines, and an unbounded set inflates the A* grid until it exhausts its 800-iteration budget and
+silently falls back to a naive elbow, i.e. **worse than no feature at all**.
+
+**Process note:** unit tests (112, all green) missed every one of these. They were found by an
+adversarial code review plus a Playwright harness that drove the real app and asserted
+`stable-at-rest`, `identical-after-move-and-return`, and pairwise collinear overlap. For geometry
+features, assert *invariants against the running app* — and beware a harness that silently no-ops
+(my first version called a non-existent `getElements()` and compared empty arrays, reporting three
+false greens). Related: [[reference-study-comic-chat]].
+
 ## Reference study: how Microsoft Comic Chat laid out comics with no NLP/LLM
 
 Deep-dive on the SIGGRAPH '96 *Comic Chat* algorithms (paper + Microsoft's now-open-sourced C++)
