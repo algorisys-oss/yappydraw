@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A filter written for one case silently drops the next one (v0.8.114)
+
+Narration captions rendered as nothing at all: `planComicPanel` narrowed utterances with
+`filter(u => speakers.includes(u.speaker))` — written when every line had a speaker. A caption has
+none, so each one was dropped without a warning; balloons appeared, captions didn't. The layout
+tests passed because they call `layoutPanel` directly and never go through that filter. The tell is
+a predicate that encodes an assumption ("everything has a speaker") which a later feature quietly
+breaks. Worth grepping for filters near any new data shape — and worth running the real thing,
+which is how all three of this session's silent-drop bugs surfaced.
+Related: [[comic-studio-overrule-the-inference]].
+
 ## Keep the public API type in step with the options object (v0.8.113)
 
 Added thought/whisper balloons, and caught a gap while shipping: `emotions` had been added to
