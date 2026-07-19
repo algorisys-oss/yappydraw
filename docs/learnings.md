@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Put the knob where the content is, and match cues all-or-nothing (v0.8.115)
+
+Per-panel emotions could have been an index-keyed API (`emotions[panelIndex][speaker]`), but panel
+indices are derived from the script — edit a line and every index shifts. Putting the cue inline
+("Ann (angry): ...") means it travels with the line it describes and needs no separate mapping;
+because each panel is planned from its own utterances, per-line is per-panel for free. Generalising
+the existing `(thinks)` bracket to comma-separated tokens let the two compose without new syntax.
+
+The subtle part is the failure mode: the bracket is matched **all-or-nothing**. Recognising
+`angry` in `(angry, CEO)` and ignoring `CEO` would silently discard half of what the user wrote —
+worse than not matching at all, because it looks like it worked. When parsing optional user syntax,
+prefer "understand everything or nothing" over partial credit. Related: [[comic-studio-overrule-the-inference]].
+
 ## A filter written for one case silently drops the next one (v0.8.114)
 
 Narration captions rendered as nothing at all: `planComicPanel` narrowed utterances with
