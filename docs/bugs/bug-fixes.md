@@ -4104,3 +4104,21 @@ diagram, design and presentation cards; `search.ts` now imports it instead of ow
 copy. Grid rows are pinned with `grid-auto-rows: min-content` so no card variant can
 collapse again. DSL and user-template cards are unchanged (source text and a real
 captured PNG respectively).
+
+## v0.8.124 — My Templates saved from a drawing never got a thumbnail
+
+**Symptom.** Templates saved via "Save Current as Template" showed the generic
+placeholder icon in the browser rather than a preview — permanently, for the most
+common case.
+
+**Cause.** `saveCurrentAsTemplate` captures its thumbnail with `exportPageToPng`, which
+needs a page, so the capture was gated behind `isPagedDocType(store.docType)` with no
+`else`. The DEFAULT doc type isn't paged, so a template saved from an ordinary drawing
+stored `thumbnail: undefined` and the card fell through to the placeholder.
+
+**Fix.** Fall back to the simplified-marks preview (`templatePreviewDataUrl`, an SVG
+data URL) when the real render isn't available, so every doc type gets a thumbnail.
+`templatePreviewSvg` gained an optional pixel size for this — a percentage-sized SVG has
+no intrinsic dimensions and won't scale as an `<img src>`. The browser also draws the
+same preview from `doc.elements` at display time, so templates already saved without a
+thumbnail get one too rather than needing a re-save.
