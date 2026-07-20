@@ -4033,3 +4033,20 @@ authored expression, so "lol" still arrives grinning.
 
 Covered by 3 Playwright tests in `tests/stick-face.spec.ts` and 3 unit tests in
 `pose-rules.test.ts`.
+
+## v0.8.122 — Crossed-arm sleeves merged into a bow over the chest
+
+**Symptom.** A figure with folded arms (the `service-security` pose) wearing any sleeved
+top rendered as a large filled bow across the whole torso instead of a jacket. The
+jacket body was invisible underneath it.
+
+**Cause.** Crossed arms are authored as two diagonals running shoulder-to-opposite-side
+across the chest. `topPrims` emitted the torso body first and the sleeves after, so two
+wide filled sleeve outlines were painted *over* the jacket body and over each other,
+covering the chest entirely.
+
+**Fix.** Emit sleeves BEFORE the torso body, so the body draws over them. Only the parts
+of the sleeves outside the jacket then show — which is how folded arms actually read.
+This is a general ordering fix rather than a per-pose exception, and it also removes the
+seam line sleeves previously drew across the shoulder on ordinary poses. Guarded by a
+z-order assertion in `garments.test.ts`.
