@@ -3973,3 +3973,28 @@ Skipped while a game runs (the game runtime owns the keys) or while typing. REME
 is a prebuilt bundle — `node scripts/embed-player.js` after any player-app change, or exports keep
 shipping the old behaviour. Verified via `tests/html-player-check.spec.ts` (both doc types,
 file:// load, pixel + navigation asserts).
+
+## v0.8.117 — "Walk this path" did nothing on a plain line
+
+**Symptom.** Draw a Line, select it plus an animated figure, click **Walk this path** —
+the button reported success (`attachFigureToPath` returned `true`, the panel switched to
+"Stop following path") but the figure never moved. It kept animating in place at its own
+`x`/`y`. Exactly the workflow the panel's own hint recommends.
+
+**Cause.** `localPolyline` in `anim/path-follow.ts` built the route from `pathSubpaths`,
+`pathAnchors` or `points`. A plain `line`/`arrow` element has **none of those** — it is
+defined entirely by `x`/`y`/`width`/`height`. So the polyline came back empty,
+`elementPathSample` returned `null`, and the renderer's path branch was skipped silently.
+`isPathLike` meanwhile accepts `type === 'line'` outright, so the UI happily offered the
+action. Curve/pencil routes (which do carry anchors) worked, which is why the demo
+template test never caught it.
+
+**Fix.** Fall back to the element's own box for `line`/`arrow`/`bezier`/`elbow` with no
+sampled geometry: the route is corner-to-corner `(0,0) → (width, height)`, with any
+`controlPoints` (absolute) folded in as intermediate points. Covered by
+`tests/stick-animation-speed.spec.ts` — "a figure attached to a plain line actually
+travels it".
+
+**Related.** The path branch also ignored `stickRig.speed` entirely, so the new Speed
+control would have appeared dead for a path-walker. It now scales traversal, with
+`path.dur` defined as "seconds for one lap **at 1×**".
