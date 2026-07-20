@@ -4050,3 +4050,57 @@ of the sleeves outside the jacket then show — which is how folded arms actuall
 This is a general ordering fix rather than a per-pose exception, and it also removes the
 seam line sleeves previously drew across the shoulder on ordinary poses. Guarded by a
 z-order assertion in `garments.test.ts`.
+
+## v0.8.123 — Fills escaped rounded corners on squares and diamonds
+
+**Symptom.** Increasing "corner roundness" on a rectangle/square or diamond left the
+outline correctly rounded, but gradient, pattern, image, mesh, dots and hachure fills
+kept painting the sharp corners — the fill visibly spilled past the stroke.
+
+**Cause.** Two independent geometry sources. The stroke comes from the shape renderers,
+which compute the radius from `borderRadius`/`roundness`. Complex fills are clipped to
+`getShapeGeometry()` in `utils/shape-geometry.ts`, which knew nothing about either:
+- `rectangle` returned a hard-coded `r: el.roundness ? 10 : 0`, ignoring `borderRadius`
+  entirely — so a `borderRadius` of 40 on a 200×200 rect meant an outline radius of 80
+  against a clip radius of 0.
+- `diamond` returned a 4-point sharp polygon with no rounded variant at all; a `points`
+  geometry can't express curves.
+- The WASM fast path made diamond structurally unfixable there: the bridge maps on
+  element `type` only and never sees the radius.
+
+**Fix.** A shared `cornerRadius(el, fallback)` in `shape-geometry.ts` mirroring the
+renderers' `getRadius()`, used by the rect case; the diamond case now emits a
+`type: 'path'` built from the same vertex math as `DiamondRenderer.getRoundedDiamondPath`
+when the radius is non-zero, and rounded diamonds skip the WASM fast path so they reach
+it. All the fill call sites in `render-pipeline.ts` already handled `path` geometry via
+`clipPath`/`fillPath`, so no renderer changes were needed.
+
+## v0.8.123 — Template browser showed colour swatches, not previews; Designs cards collapsed
+
+**Symptom.** The "Choose a Template" browser never showed what a template contained.
+Diagram cards showed a generic 3-pane icon, design cards a single flat colour/gradient
+rectangle, presentation cards a strip of fake grey "text lines". On the Designs tab the
+cards were also collapsed to ~11px slivers with the name and description clipped away.
+
+**Cause (previews).** No built-in template sets `metadata.thumbnail`, and the only
+store-independent renderer in the repo — `templatePreviewSvg` — was private to
+`library/elements/search.ts`, used just by the Elements panel. The browser had three
+separate hand-rolled fakes instead. Rendering properly isn't an option: `exportPageToPng`
+and friends draw `store.elements` for a live page, so they can't render template JSON
+without loading it first.
+
+**Cause (collapsed cards).** `.template-grid` is `flex: 1`, which gives it a definite
+height, and `.template-card` sets `overflow: hidden`, which drops each card's automatic
+minimum size to 0. Once a category had more rows than fit, the auto rows shrank to fill
+the box instead of overflowing into the scroll area. The dsl and presentation card
+variants had each independently dodged this with `overflow: visible`/`height: auto`; the
+design variant never did, and Designs is the only tab with enough rows to trigger it.
+
+**Fix.** Extracted and extended the renderer into `templates/template-preview.ts`, now
+handling all three data shapes (design `pages`, presentation `slides`, diagram
+`data.elements` — bbox-framed, since diagrams have no page), plus lines/arrows,
+diamonds, triangles, outline-only nodes and in-node label bars. The browser uses it for
+diagram, design and presentation cards; `search.ts` now imports it instead of owning a
+copy. Grid rows are pinned with `grid-auto-rows: min-content` so no card variant can
+collapse again. DSL and user-template cards are unchanged (source text and a real
+captured PNG respectively).
