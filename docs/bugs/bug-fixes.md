@@ -3998,3 +3998,38 @@ travels it".
 **Related.** The path branch also ignored `stickRig.speed` entirely, so the new Speed
 control would have appeared dead for a path-walker. It now scales traversal, with
 `path.dur` defined as "seconds for one lap **at 1×**".
+
+## v0.8.118 — Comic figures had faces but couldn't be restyled, and cues ignored the face
+
+Three related defects, all from one cause: `buildFigureElements` in
+`library/comic/index.ts` was a hand-copied clone of `insertStickFigure`'s body, made
+deliberately (a generator must land as ONE undo step, so it can't call `pushToHistory`
+per figure). When faces shipped in v0.8.116 the original gained two steps the copy never
+got.
+
+1. **Comic figures couldn't be restyled without losing their hair.** The copy never
+   called `linkFaceParts`, so heads carried no `sfFace` and marks no `sfHeadId`
+   (`getStickFace()` returned `null`). `restyleStickFace` then fell back to
+   `{face:'none', hair:'none'}` — so selecting a comic figure and changing only its
+   expression silently deleted its hair.
+2. **The Face & hair preference was ignored.** The copy never called `applyFaceHair`, so
+   comic figures always used the pose default no matter what the panel was set to.
+3. **Monochrome comics kept coloured hair.** The copy stripped `accent` fills only, not
+   the `hair` role the library path also strips.
+
+**Fix.** Extracted the shared work into `prepareStickFigureElements(assetId, opts)` —
+face/hair applied, roles tagged, stroke normalised, monochrome honoured, marks linked,
+elements returned UNGROUPED and with no store writes. `insertStickFigure` and the comic
+generator now both compose it, so neither can drift again. What stayed in the comic path
+is only what is genuinely comic-specific: mirroring, the document render style, and the
+panel group.
+
+**Also fixed: an emotion cue set the pose but not the expression.** `Ann (angry):`
+selects the `office-stressed` pose, which was authored with a *scared* face — so an angry
+line rendered a scared character. `EMOTIONS` now carries a `face` alongside its `pose`
+and `faceForEmotion()` feeds it through `planComicPanel` with the same precedence
+(inline cue → panel picker → text rules). Poses chosen by the text rules keep their
+authored expression, so "lol" still arrives grinning.
+
+Covered by 3 Playwright tests in `tests/stick-face.spec.ts` and 3 unit tests in
+`pose-rules.test.ts`.
