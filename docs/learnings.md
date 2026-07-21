@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Check the unit before trusting the measurement (v0.8.141)
+
+Testing rotated crop, I set `angle: 45` meaning degrees. This codebase stores angles in RADIANS —
+`api.ts` says so explicitly — so the element was rotated ~2578 degrees while my expected value was
+computed for 45. The drift came out at 76.5px and I nearly reported it on that basis. Re-running
+with `Math.PI / 4` produced *the same* 76.5px, so the bug was real; but the agreement was a
+coincidence of the arithmetic, not confirmation.
+
+Two things worth keeping. A measurement whose expectation is derived from a convention you
+assumed is only as good as the assumption — grep for the unit before computing, especially for
+angles, where degrees-vs-radians is silent and both are "valid". And when a wrong setup and a
+right setup produce the same number, that is luck; treat matching results from different inputs as
+a reason to look harder, not as corroboration.
+
 ## A fix that changes an invariant breaks the code that assumed it (v0.8.139)
 
 0.8.136 made crop shrink the element's frame to the cropped region — correct, and it broke

@@ -1,5 +1,30 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Crop ignored rotation (v0.8.141)
+
+### 205. Cropping a rotated image moved it
+
+**Symptom:** crop a rotated image and it jumps. 76.5px off for a 400x200 image
+at 45 degrees; worse the further it is rotated.
+
+**Cause:** a crop rect is expressed in the element's own UNROTATED frame, but
+both places that reposition the element from it — the apply path in
+`exitCropMode` and the temporary expansion in `enterCropMode` (added in
+0.8.139) — added the offset straight to `x`/`y`. Correct only at 0 degrees.
+
+**Fix:** a `rotateOffset` helper turns the local offset by `el.angle` before it
+is applied, in both places. Drift at 45 degrees: 76.5px -> 0.0px.
+
+**Confirmed working while testing:** undo/redo for crop. Undo restores the
+uncropped frame and position, redo re-applies exactly, and entering/cancelling
+crop mode leaves no phantom undo step (the temporary expansion is applied with
+history disabled). All now asserted.
+
+**Measurement note:** the first run set `angle: 45` assuming degrees; `angle` is
+in RADIANS. The corrected run gave the same drift, so the finding stood — but
+the expectation had been computed for the wrong rotation, and that is the kind
+of coincidence that can validate a wrong conclusion.
+
 ## 2026-07-21 — Crop tool stayed armed after applying (v0.8.140)
 
 ### 204. Clicking a cropped image looked like it undid the crop
