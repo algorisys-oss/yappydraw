@@ -1,5 +1,55 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Smart-shape recognition made reliable (v0.8.127)
+
+### 182. Smart shapes only recognised a stroke some of the time
+
+**Symptom:** hold-to-correct worked on one attempt and silently did nothing on
+the next, drawing the same shape. Worst with a mouse, where strokes are jerkier.
+
+**Cause:** `recognizeStrokeShape` read the corner count straight off the RDP
+simplification and rejected anything with more than 4 corners. RDP leaves
+redundant points on straight edges, so even a near-perfect rectangle reported 5
+corners and was rejected; with mouse tremor it reported 10. Fit quality was never
+the problem — the rectangle scored `polyErr` 2.44 against `ellipseErr` 7.99 and
+would have won easily. The count was just unstable, so whether a gesture worked
+came down to where the noise happened to land.
+
+**Fix:** the count is no longer trusted. RDP over-supplies corners, then corners
+are removed one at a time — each step dropping whichever costs the least fit
+accuracy — recording the best polygon at every size. That yields a 3- and
+4-corner candidate for any stroke, judged on fit against an absolute error gate.
+Supporting changes: triangle-vs-rectangle now decided by whether the stroke
+actually turns at the fourth corner (>45°) rather than by an error ratio too
+tight to split; `meanEdgeDist` uses segment distance instead of
+perpendicular-to-infinite-line, which was flattering bad candidates; the line
+test uses mean deviation with max as a backstop plus a path-length check; and
+open strokes bail out before polygon fitting.
+
+**Also fixed:** a wide arc could be fitted to a triangle whose third edge was a
+chord the user never drew. Open strokes are now only ever recognised as a line.
+
+**Perf:** greedy reduction is O(corners³·points), and a slow deliberate stroke
+carrying ~2000 samples cost 22ms — fired from the dwell timer with the pen still
+down, where a hitch is felt. Fit scoring now runs on a 240-point even subsample
+(every metric is a mean, so the answer is unchanged): 5.4ms.
+
+**Tests:** `frontend/src/utils/shape-recognition.test.ts` — 22 tests including
+rate assertions over 100 seeded attempts per shape, because the property that
+regressed was reliability across attempts, not any single case.
+
+### 183. Corrected shape stayed selected on top of the drawing
+
+**Symptom:** after a snap the new shape kept its selection handles, which sat
+over the sketch the user was still working on.
+
+**Cause:** 0.8.126 kept `setStore('selection', [id])` when it dropped the switch
+to the Select tool, so the quick toolbar would still target the new shape.
+
+**Fix:** clear the selection instead. With the pen tool active the handles aren't
+interactive anyway (handle-drag and marquee are gated on the Select tool), so
+they were purely visual noise. `V` + click selects the shape when wanted.
+
 ## 2026-07-21 — Smart shapes keep your pen (v0.8.126)
 
 ### 181. Smart-shape snap kicked you out of the pen tool

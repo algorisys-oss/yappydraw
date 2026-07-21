@@ -2,6 +2,33 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## "It works sometimes" names the metric your tests should assert (v0.8.127)
+
+Smart shapes were reported as unreliable, not broken — and that phrasing is the whole
+diagnosis. A spot-check test proves a shape *can* be recognised, which was never in
+doubt; what regressed was the rate across attempts. So the tests generate 100 seeded
+attempts per shape with a deterministic LCG and assert a floor on the recognition rate.
+A single happy-path test would have passed against the broken code on a lucky seed.
+
+The bug underneath had the same shape. The classifier measured fit well (a rectangle
+scored 2.44 against the ellipse's 7.99 — a landslide) but rejected it anyway, because it
+read the corner count off RDP and bailed above 4. RDP leaves redundant points on straight
+edges, so a *perfect* rectangle reported 5 corners. The lesson: when a pipeline has a
+robust scoring stage and a brittle discretising stage, the brittle one decides the
+outcome, and its failures look like noise rather than a bug. Don't trust a count you
+didn't measure a confidence for — here, over-supply corners and reduce greedily until
+the count falls out of the fit metric you already trust.
+
+Two smaller ones worth keeping. Discriminating a triangle from a rectangle by comparing
+fit errors can't work: a quad fits a wobbly triangle nearly as well because it spends its
+spare corner shaving jitter (ratio 0.99–1.34 for genuine triangles — no threshold splits
+that). The geometric question "does the stroke actually turn at that corner?" separates
+them cleanly. And an accuracy fix can be a performance regression: greedy reduction is
+O(corners³·points), so a 2000-sample stroke cost 22ms from the dwell timer with the pen
+still down. Every metric was a mean, so a 240-point subsample gave the same answers at
+5.4ms — check the cost of a fit that runs mid-gesture. Related:
+[[before-deleting-a-line-ask-what-else-it-was-holding-up]].
+
 ## Before deleting a line, ask what else it was holding up (v0.8.126)
 
 Removing `setSelectedTool('selection')` from the smart-shape snap was the whole
