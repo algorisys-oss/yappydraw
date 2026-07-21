@@ -1,5 +1,22 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Crop tool stayed armed after applying (v0.8.140)
+
+### 204. Clicking a cropped image looked like it undid the crop
+
+**Symptom:** crop an image, then click it again — the full original picture
+reappears with the crop dialog. Continuing and applying crops it again, so
+nothing is lost, but it reads as the crop being thrown away.
+
+**Cause:** applying left the Crop tool selected, so the click re-entered crop
+mode. Since 0.8.139 crop mode deliberately expands the element to show the
+whole image while editing (so a crop can be widened), that re-entry is
+indistinguishable from an undo.
+
+**Fix:** finishing a crop — Apply or Cancel — switches to the Select tool and
+selects the image. A modal edit on one object shouldn't leave its tool armed;
+same reasoning as the image-insert fix (#197).
+
 ## 2026-07-21 — Re-cropping and touch-reachable crop controls (v0.8.139)
 
 ### 201. A crop could never be widened or removed
