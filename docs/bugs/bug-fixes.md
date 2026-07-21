@@ -1,5 +1,60 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Crop distortion, dead theme token, invisible swatches (v0.8.136)
+
+### 194. Cropping an image changed its aspect ratio and cropped the wrong area
+
+**Cause (two, compounding):**
+1. Unit mismatch. `enterCropMode` converted a stored crop from SOURCE PIXELS to
+   ELEMENT-LOCAL coordinates, but `exitCropMode` wrote the element-local rect
+   straight into `el.crop`, which `image-renderer` reads as source pixels. On a
+   1500px photo shown 500px wide, the committed crop covered a third of the
+   selected region.
+2. The frame was never resized, so the new source rect was stretched back over
+   the old `width`/`height` — a wide strip cropped from a tall photo distorted.
+
+**Fix:** map the crop back to source pixels RELATIVE TO THE REGION CURRENTLY
+DISPLAYED (so repeated crops compose), and shrink the frame to the cropped
+region. `enterCropMode` now always starts at the full frame, because the frame
+already shows exactly the current crop — the old conversion there was only
+correct for an uncropped image.
+
+**Test:** `tests/image-and-swatches.spec.ts` — a 2:1 image cropped to a 1:1
+region must yield a 1:1 frame with the crop in source pixels.
+
+### 195. Layers panel title unreadable in dark mode (1.30:1)
+
+**Cause:** `color: var(--text-color, #0f172a)` in `dock.css`. **`--text-color`
+is defined nowhere in the codebase** — every use silently took its fallback, so
+the title was pinned to a near-black literal in all themes. Six files referenced
+the dead token.
+
+**Fix:** all uses point at `--text-primary`. Also on the selected layer row: the
+drag handle (1.31-1.45:1 grey on the accent fill) now inherits the row colour,
+and the layer name's hardcoded `white` (2.54:1 on the dark theme's light accent)
+became `inherit`.
+
+**Note:** the whole-app sweep added in 0.8.134 missed this because it visits
+nine named surfaces and the Layers panel isn't one. The sweep proves the
+surfaces it opens, not the app.
+
+### 196. Saving a colour from the OKLCH picker looked like nothing happened
+
+**Cause:** `createSwatch` stored it correctly and toasted "Swatch added", but
+swatches only render in the Swatches panel. The palette the button lives in
+never changed, so from the user's view the action failed.
+
+**Fix:** saved swatches render under a SAVED row in the palette itself, saving
+returns to that view, and each chip has an x to remove it.
+
+### 197. Image tool stayed armed after inserting an image
+
+**Symptom:** the click after placing an image reopened the file picker instead
+of selecting or moving it.
+
+**Fix:** both insert paths (upload and empty placeholder) select the new element
+and switch to the Select tool.
+
 ## 2026-07-21 — Focus theme was a duplicate of Dark (v0.8.135)
 
 ### 193. Focus theme was indistinguishable from Dark

@@ -2,6 +2,36 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A CSS variable that doesn't exist fails silently, forever (v0.8.136)
+
+The Layers panel title sat at 1.30:1 in dark mode because of
+`color: var(--text-color, #0f172a)`. There is no `--text-color` in this codebase — the token was
+never defined — so every use quietly took its fallback and pinned a near-black literal in all
+three themes. Six files referenced it. In light mode the fallback happened to look right, which
+is exactly why it survived.
+
+`var()` has no failure mode: a typo'd token is indistinguishable from a deliberate default. Worth
+grepping for `var(--x` names against the set actually defined, the same way I checked the help
+docs' API names against `api.ts` — both are "references that fail silently when wrong".
+
+The other half of this one: my 0.8.134 sweep reported the whole app clean, but it visits nine
+named surfaces and the Layers panel isn't among them. **An audit proves the surfaces it opens,
+not the app.** The clean result was true and much narrower than it sounded.
+
+## Two coordinate systems, one field name, no conversion (v0.8.136)
+
+Crop was authored in element-local coordinates and read back as source pixels. `enterCropMode`
+did the conversion one way; `exitCropMode` wrote the raw rect. The field is called `crop` in both
+places, so nothing looked wrong — the bug only shows when the element's displayed size differs
+from the image's natural size, which is most of the time, and it presents as "the crop is off"
+rather than "the units are wrong".
+
+When one value has two coordinate spaces, put the space in the name or convert at a single
+boundary. And the second fault was hiding behind the first: even with correct units, the frame
+was never resized, so the crop was stretched back over the old aspect ratio. Two bugs with one
+symptom — fixing either alone would have looked like a partial fix and invited the conclusion
+that the remaining error was something else.
+
 ## Two things looking the same is a claim to measure, not to eyeball (v0.8.135)
 
 "Focus appears the same as dark?" turned out to be exactly right — 152 of 921,600 pixels, a
