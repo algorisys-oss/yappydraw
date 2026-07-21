@@ -1,5 +1,28 @@
 # Bug Fixes Log
 
+## 2026-07-21 — The crop fix reached the wrong path (v0.8.137)
+
+### 198. 0.8.136's crop fix never ran in the editor
+
+**Symptom:** cropping still stretched the image after 0.8.136 shipped "fixed".
+
+**Cause:** the fix went into `exitCropMode(apply)`. That is what the new
+`Yappy.exitCropMode()` API calls, and what the test drove. The UI never calls
+it with `apply = true`: both apply paths in `canvas.tsx` — the Enter key and
+clicking outside the crop rect — converted the rect inline with
+`finalizeCropRect` and then called `exitCropMode(false)`. Neither resized the
+frame, which was the whole bug.
+
+**Fix:** both UI paths now call `exitCropMode(true)`; `finalizeCropRect` is no
+longer used by the canvas. `exitCropMode` absorbed its "crop covering the whole
+frame means no crop" rule so that behaviour survives.
+
+**Process note:** the 0.8.136 test passed and proved nothing about the editor.
+An API-level test for a feature whose only real entry point is the UI is not
+verification. The replacement drives the pointer and the keyboard, and was
+confirmed to fail against the old code (frame stayed 2:1 while showing a 1:1
+region) before being kept.
+
 ## 2026-07-21 — Crop distortion, dead theme token, invisible swatches (v0.8.136)
 
 ### 194. Cropping an image changed its aspect ratio and cropped the wrong area

@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Test the path the user takes, not the one you just built (v0.8.137)
+
+I fixed crop distortion in `exitCropMode`, added a `Yappy.exitCropMode()` API so it could be
+tested, tested it, watched it pass, and shipped. The editor never calls that function with
+`apply = true` — both UI apply paths (Enter, click-outside) did the conversion inline and called
+`exitCropMode(false)`. The bug was untouched and the release note claimed it was verified.
+
+The failure has a specific shape worth naming: **I added an API in order to test, then tested the
+API.** That's circular — the new surface was the only caller of the fixed code. Whenever testing
+requires new plumbing, ask what the *existing* callers do; if they don't go through the code under
+test, the test proves nothing about the product.
+
+The deeper cause is one this session keeps repeating: an operation implemented more than once.
+Two presentation toolbars, two save paths, two theme cycles, and now three crop-apply paths. The
+fix is always the same — collapse to one path — and the tell is always the same: a change that
+demonstrably works but doesn't reach the user.
+
 ## A CSS variable that doesn't exist fails silently, forever (v0.8.136)
 
 The Layers panel title sat at 1.30:1 in dark mode because of
