@@ -1,5 +1,34 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Focus theme was a duplicate of Dark (v0.8.135)
+
+### 193. Focus theme was indistinguishable from Dark
+
+**Symptom:** user asked "is focus necessary, appears same as dark?"
+
+**Measured:** identical apart from the theme-toggle icon — 152 of 921,600
+pixels (0.017%) on infinite canvas and design docs, 167 on slides, all inside a
+16x14 region in the top-right corner. All 19 CSS variables byte-identical, all
+22 `[data-theme="focus"]` selectors shared with dark, every runtime check
+written `theme === 'dark' || theme === 'focus'`.
+
+**Cause:** `index.css` describes Focus as "dark UI chrome AND dark canvas for
+distraction-free drawing", and a comment in `app-store.ts` claimed `setTheme`
+adjusts `canvasBackgroundColor` for it. `setTheme` has never done that, and the
+page surface is rendered WYSIWYG white in every theme, so the canvas half of
+Focus did not exist.
+
+**Fix:** `renderSlideBackground` takes an opt-in `focusDim` that dark-adjusts
+the page surface (solid, gradient stops, and hatch fills — hatching too, or it
+would be black-on-dark and vanish). Only the live editing canvas passes it, so
+exports, thumbnails, recordings, time-lapse and presentation mode stay WYSIWYG.
+Focus is also removed from the theme cycle on infinite-canvas documents, where
+it has nothing to distinguish it. Stale comment deleted.
+
+**Measurement gotcha:** an early comparison showed 23,000-31,000 differing
+pixels on paged docs, implying a real difference. That was a toast present in
+one screenshot and faded in the next. Suppress transient UI before diffing.
+
 ## 2026-07-21 — Whole-app contrast audit (v0.8.134)
 
 ### 192. Faint text across the UI failed WCAG AA in every theme

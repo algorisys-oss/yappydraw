@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Two things looking the same is a claim to measure, not to eyeball (v0.8.135)
+
+"Focus appears the same as dark?" turned out to be exactly right — 152 of 921,600 pixels, a
+16x14 region that was the theme button's own icon. But my first attempt to check it produced
+23,000-31,000 differing pixels on paged documents, which would have said the opposite. That
+difference was a TOAST: present in one screenshot, faded by the next. A transient overlay
+dominated a whole-screen diff and nearly reversed the conclusion.
+
+When diffing UI states, suppress anything time-dependent before capturing — toasts, spinners,
+caret blink, hover states — or the measurement reports timing rather than the thing you asked
+about. And the direction of the error matters: a diff that is too LARGE is the dangerous one,
+because it confirms "there is a difference" and stops the investigation.
+
+The underlying bug was ordinary: a theme documented as "dark UI chrome AND dark canvas" had lost
+the canvas half, and a comment claiming `setTheme` handled it had gone stale years before. The
+tell was there in prose the whole time — the code and its own description disagreed, and nobody
+had measured which was true.
+
 ## An empty result and a clean result look identical (v0.8.134)
 
 The whole-app contrast sweep reported 0 failures in all three themes. It was measuring a blank
