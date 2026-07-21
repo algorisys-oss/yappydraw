@@ -2,6 +2,45 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A busy-flag not cleared on the throwing path is a permanent outage (v0.8.130)
+
+The live GIF capture ran in a `requestAnimationFrame` loop with no try/catch. A throw
+killed it silently — but the damage was the *flag*: `gifCapturing()` stayed true, the
+buttons are `disabled` while it is, so one transient failure turned into "the feature does
+nothing, forever, no matter what I click." The user reported it as "nothing happens on any
+option", which is precisely what a stuck busy-flag looks like from outside and nothing like
+what the underlying error was.
+
+Two rules worth keeping. Any flag that gates a control must be cleared on **every** exit
+path, the throwing one included — a `finally`, or an explicit handler that owns the reset.
+And an async loop driven by rAF or timers swallows exceptions by default: nothing awaits it,
+so there's no rejection to surface and no stack in the console unless you put one there.
+Silent-by-construction code needs its error path written deliberately.
+
+The diagnostic upgrade mattered as much as the fix: a `SecurityError` from `getImageData`
+on a canvas tainted by a cross-origin image now says so by name. "GIF capture failed" would
+have sent the user hunting through animation settings instead of at the image they pasted.
+
+## Argue from the artifact, then check the workflow that produces it (v0.8.130)
+
+I pushed hard for fixed-duration GIF capture over start/stop, on two grounds: a chosen
+duration matches an animation's cycle for a clean loop seam, and length costs bytes. The
+user asked one question — animations here fire on clicks and conditions, so how would you
+know the duration? — and both arguments collapsed.
+
+The seam argument actually **reversed**: for triggered animation a human can stop the
+instant motion returns to its start pose, which a blind timer cannot. And I had asserted an
+open-ended capture would "accumulate raw frames until the tab dies" — untrue of the
+implementation I then built, which encodes and appends each frame and never retains raw
+ones, so memory is bounded by output size (~40KB/s). I had reasoned about the *artifact*
+(GIFs loop, GIFs are big) and never checked those claims against the *workflow* or the
+code I'd written.
+
+Worth remembering: a confident architectural argument built on properties of the output
+format is exactly the kind that survives unchallenged, because it sounds like domain
+knowledge. Ask what the user has to *do* to produce the thing, and verify any resource claim
+against the implementation rather than the mental model of it.
+
 ## This codebase forks its toolbars by doc type — check for the twin (v0.8.129)
 
 Second time in two releases. In v0.8.128 the compact "brainstorm" toolbar turned out to be

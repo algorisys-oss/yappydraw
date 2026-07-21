@@ -1,5 +1,34 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Live GIF capture (v0.8.130)
+
+### 189. A failed GIF capture killed the feature until reload
+
+**Symptom:** clicking the GIF button did nothing — and kept doing nothing, for
+any duration, on every subsequent attempt.
+
+**Cause:** the capture's `requestAnimationFrame` loop had no error handling. Any
+throw inside it (a tainted canvas from a cross-origin image being the likely
+one — `getImageData` raises `SecurityError`) killed the loop silently: no toast,
+no file, no console trace surfaced to the user. Worse, the capturing flag was
+left set, and the buttons are disabled while it's true — so a single failure
+made every later click a no-op with no way back short of a reload.
+
+**Fix:** the frame loop and the finish step are wrapped; failures always clear
+the flag, log to console, and toast the reason. `SecurityError` gets a specific
+message naming the cross-origin image, because "GIF failed" sends people looking
+in the wrong place. A capture that produced zero frames reports that rather than
+writing an empty file.
+
+**Also:** the live canvas is now looked up via the registered getter *or*
+`document.querySelector('canvas')` as a fallback. A hot module reload can leave
+the registration on a stale copy of the module while the toolbar imports the
+new one — another silent-nothing path, now a toast telling the user to reload.
+
+**Lesson:** state that gates a control (`disabled={busy}`) must be cleared on
+every exit path including the throwing one, or one transient failure becomes a
+permanent one. See `docs/learnings.md`.
+
 ## 2026-07-21 — Record from the presentation toolbar; export shortcut fix (v0.8.129)
 
 ### 187. Ctrl+Shift+E did nothing while presenting, then opened on Esc
