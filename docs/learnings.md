@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Before deleting a line, ask what else it was holding up (v0.8.126)
+
+Removing `setSelectedTool('selection')` from the smart-shape snap was the whole
+user-visible fix — one line. But that line was load-bearing twice over: the
+heal-on-move path re-opens a pen stroke when a stylus is in contact, gated on
+`isPenDrawingTool()`, and it was the tool switch flipping that predicate to false that
+kept a still-touching Surface/Wacom pen from drawing a stray mark right after the snap.
+The explicit guard for this, `smartShapeSuppress`, only covered the iPad TouchEvent path,
+because on the pointer path the tool switch made it redundant. Delete the implicit guard
+and the bug returns on exactly the hardware that's hardest to test.
+
+The tell was there in the code: `if (touchDrivingPenStroke) smartShapeSuppress = true;`
+A guard that fires for only one of two equivalent input paths is usually a guard whose
+other half is being done implicitly somewhere else. Chase the asymmetry before you touch
+the thing it depends on. Related: [[dont-open-panels-the-user-didnt-ask-for]].
+
 ## A creation default that disagrees with the render fallback is a latent bug (v0.8.125)
 
 Shape labels rendered left-aligned even though every renderer wrote `el.textAlign || 'center'` —

@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Smart shapes keep your pen (v0.8.126)
+
+### 181. Smart-shape snap kicked you out of the pen tool
+
+**Symptom:** hold-to-correct worked, but the moment the stroke snapped the active
+tool flipped to Select. Sketching a diagram meant re-picking the fineliner/brush
+after every corrected shape.
+
+**Cause:** `fireShapeHold` in `components/canvas.tsx` called
+`setSelectedTool('selection')` to "present the corrected shape for editing".
+
+**Fix:** dropped the tool switch — the pen tool stays active and the shape is
+still left selected, so the quick toolbar and Properties panel target it.
+
+**Watch out:** the tool switch was doing double duty. The heal-on-move path
+re-opens a stroke when a pointer-driven stylus is in contact but `isDrawing` is
+false, gated on `isPenDrawingTool()` — going false was what stopped a
+still-touching Surface/Wacom pen from laying down a stray mark right after the
+snap. `smartShapeSuppress` only covered the iPad TouchEvent path. It is now set
+unconditionally after a snap, and its reset moved out of the pen-only branch of
+`handlePointerDown` so a mouse-driven snap can clear it too.
+
 ## 2026-07-19 — Connector routing channels (v0.8.110)
 
 ### 174. Connector endpoints piled onto a single anchor
