@@ -36,7 +36,7 @@ This guide starts from zero: what a pixel is, what a canvas is, how colors work,
 17. [Pan and Zoom](#17-pan-and-zoom)
 
 **Part IV: Advanced Topics**
-18. [Smart Spacing Guides](smart-spacing.md)
+18. [Smart Spacing Guides](#18-smart-spacing-guides)
 19. [Advanced Topics](#19-advanced-topics)
 
 **Appendix**
@@ -87,6 +87,39 @@ To handle this:
 canvasWidth  = displayWidth  * devicePixelRatio
 canvasHeight = displayHeight * devicePixelRatio
 ```
+
+That line is only the first of **three** steps, and doing it alone makes things
+worse rather than better: the bitmap gets bigger, but every coordinate you draw is
+now in physical pixels, so at DPR 2 your whole drawing appears at half size in the
+top-left corner. The full recipe:
+
+```javascript
+Pseudocode:
+dpr = devicePixelRatio        // 1 on a standard screen, 2-3 on high-DPI
+
+// 1. The BITMAP — how many real pixels the canvas stores.
+canvas.width  = displayWidth  * dpr
+canvas.height = displayHeight * dpr
+
+// 2. The CSS SIZE — how big the canvas appears on the page.
+//    Without this the element grows to its bitmap size and overflows the layout.
+canvas.style.width  = displayWidth  + "px"
+canvas.style.height = displayHeight + "px"
+
+// 3. The TRANSFORM — so your drawing code keeps using logical (CSS) pixels.
+//    Now ctx.fillRect(0, 0, 100, 100) covers 100 CSS px, painted with 200
+//    real pixels on a DPR-2 screen: same size, twice the detail.
+ctx.scale(dpr, dpr)
+```
+
+Two follow-on gotchas, both of which bite later in this guide:
+
+- **Setting `canvas.width` resets the entire context** — the transform from step 3
+  included, along with `fillStyle`, `lineWidth`, and everything else in §5. So
+  re-apply `ctx.scale(dpr, dpr)` after *every* resize, not just at startup.
+- **Mouse events already report CSS pixels**, so the coordinate conversion in §8
+  needs no `dpr` term at all. If you find yourself multiplying mouse positions by
+  the device pixel ratio to make hit testing line up, step 3 is missing.
 
 ---
 
@@ -666,6 +699,61 @@ top    = y
 bottom = y + height
 ```
 
+### ⚠️ Normalizing: when width or height goes negative
+
+Every formula above — the centre, the edges, and everything later in this guide
+that builds on them (resize handles, anchor points, hit testing, connector
+intersection) — quietly assumes **width and height are positive**. That assumption
+breaks the first time a user drags *up and to the left* to create a shape:
+
+```
+Drag from A down-right to B:        Drag from A up-left to B:
+                                             ●B
+   ●A────────┐                        ┌──────┘
+   │         │                        │
+   └─────────● B                      ●A
+
+   width  = B.x - A.x = +120          width  = B.x - A.x = -120
+   height = B.y - A.y = +80           height = B.y - A.y = -80
+                                      ↑ NEGATIVE
+```
+
+With `width = -120`, `right = x + width` is to the **left** of `left`, so
+`if (px >= left && px <= right)` is never true — the shape becomes unclickable —
+and `x + width/2` still lands on the true centre, which is why the bug hides for
+a while: rendering and rotation look fine while selection silently fails.
+
+There are two valid strategies. Pick one and apply it everywhere:
+
+**1. Normalize (recommended).** Rewrite the box so the origin is the top-left and
+both dimensions are positive. The rest of your code then never sees a negative box:
+
+```javascript
+Pseudocode:
+function normalizeBox(box):
+  return {
+    x:      min(box.x, box.x + box.width),
+    y:      min(box.y, box.y + box.height),
+    width:  abs(box.width),
+    height: abs(box.height)
+  }
+```
+
+**2. Allow signed dimensions**, and derive edges defensively everywhere:
+
+```javascript
+left = min(x, x + width);   right  = max(x, x + width)
+top  = min(y, y + height);  bottom = max(y, y + height)
+```
+
+Strategy 2 is more code and one forgotten call-site away from the same bug, so
+**this guide assumes normalized boxes from here on.** The practical rule: allow the
+signed box only while a drag is *in flight* (so the shape follows the cursor in
+every direction), then normalize once on mouse-up before the element is committed
+to your state — see [Putting It All Together](#putting-it-all-together). Resize
+handles need the same treatment: dragging the SE handle past the NW corner flips
+the box, and users expect that to work rather than clamp at zero.
+
 ---
 
 ## 10. Trigonometry for Graphics
@@ -696,18 +784,36 @@ At any angle θ, the tip of the hand is at position:
 - **x = cos(θ)** — how far right/left the tip is
 - **y = sin(θ)** — how far up/down the tip is
 
-```
-Some key values:
+### ⚠️ Math space vs canvas space: read this before any rotation
 
-Angle │  cos(θ)  │  sin(θ)  │ Position of tip
-──────┼──────────┼──────────┼─────────────────
-  0°  │    1     │    0     │ Right
- 90°  │    0     │    1     │ Top*
-180°  │   -1     │    0     │ Left
-270°  │    0     │   -1     │ Bottom*
+The picture above is the **math** unit circle: Y points **up**, and increasing θ
+turns **counter-clockwise**. Canvas is not that space — as §8 said, canvas Y points
+**down**. Nothing about the formulas changes, but what you *see* does:
 
-* Remember: in canvas, Y is flipped, so sin(90°) actually points down
+> **The same formula, `x = cos θ`, `y = sin θ`, sweeps counter-clockwise in math
+> space and CLOCKWISE on a canvas.** Y-down mirrors the circle vertically, and a
+> mirrored counter-clockwise rotation is a clockwise one.
+
+So on a canvas, with 0° still pointing right:
+
 ```
+Angle │  cos(θ)  │  sin(θ)  │ Math space (Y up) │ On canvas (Y down)
+──────┼──────────┼──────────┼───────────────────┼────────────────────
+  0°  │    1     │    0     │ Right             │ Right
+ 90°  │    0     │    1     │ Top               │ BOTTOM
+180°  │   -1     │    0     │ Left              │ Left
+270°  │    0     │   -1     │ Bottom            │ TOP
+
+Only the 90°/270° rows differ — those are the ones with a non-zero sin.
+```
+
+**This guide uses canvas space from here on**, because that is what you will
+actually be coding against: positive angles turn clockwise on screen, and
+`atan2(dy, dx)` returns the clockwise-on-screen angle for the same reason. If you
+would rather your angles read counter-clockwise on screen (some editors expose
+rotation that way in their UI), negate θ at the single point where you convert
+your stored angle into `sin`/`cos` — don't flip signs case-by-case inside each
+formula, or the two conventions will drift apart across your codebase.
 
 **That's it.** `cos` gives you the X component and `sin` gives you the Y component of a direction. Every use of sin/cos in this entire guide is just this idea applied differently.
 
@@ -737,6 +843,10 @@ degrees = radians * (180 / π)
 // Point at angle θ on a circle of radius r, centered at (cx, cy):
 pointX = cx + r * cos(θ)
 pointY = cy + r * sin(θ)
+
+// Canvas space: θ = 0 is the RIGHT of the circle and θ grows clockwise,
+// so θ = π/2 lands at the BOTTOM, not the top. To lay out 8 anchor points
+// starting at the top and going clockwise, start at -π/2.
 ```
 
 **Use 2: Finding the angle between two points**
@@ -744,6 +854,10 @@ pointY = cy + r * sin(θ)
 // Angle from point A to point B:
 angle = atan2(B.y - A.y, B.x - A.x)
 // atan2 handles all quadrants correctly (unlike atan)
+
+// Note the argument order: Y FIRST, then X. On a canvas the result is the
+// clockwise-on-screen angle, which is exactly what `cos`/`sin` above expect —
+// the two are inverses, so feeding one into the other round-trips correctly.
 ```
 
 **Use 3: Finding the distance between two points**
@@ -795,13 +909,21 @@ finalY = rotatedY + cy
 
 **Why cos and sin?** Remember the unit circle: cos gives the X component and sin gives the Y component of a rotated direction. The formula above is combining the X and Y contributions of the original point's position after rotation.
 
-**Visual Example** (45° rotation):
+**Which way does it turn?** This is the standard rotation matrix, so it inherits
+the convention from §10: because canvas Y points down, **a positive θ rotates the
+point clockwise on screen.** That matches `ctx.rotate(θ)`, which also turns
+clockwise — so a shape you rotate with this formula and a shape you rotate with
+the canvas transform agree, which is what you want. If your app's UI says
+"rotate 30° counter-clockwise", convert once at the boundary (store `-30°`),
+not inside the formula.
+
+**Visual Example** (45° rotation, canvas space — clockwise):
 ```
-Before:               After:
-    ●                    ╱●
-    │                  ╱
-    │                ╱
-    ○ ← center      ○
+Before:               After (θ = +45°):
+    ●                    ○
+    │                     ╲
+    │                       ╲
+    ○ ← center                ●
 ```
 
 ### Rotating Shapes
@@ -846,7 +968,8 @@ Resize Handles:
 
 ### Handle Positions
 
-Calculate handle positions from bounding box:
+Calculate handle positions from a **normalized** bounding box (§9 — with a negative
+width, `NE` and `NW` swap sides and the handles land inside-out):
 
 ```javascript
 Pseudocode:
@@ -882,6 +1005,26 @@ if (newHeight < minHeight):
 width = newWidth
 height = newHeight
 ```
+
+**Careful with that clamp.** `if (newWidth < minWidth) newWidth = minWidth` also
+catches every *negative* width, so dragging the SE handle left past the NW corner
+pins the shape at `minWidth` instead of flipping it — the shape refuses to invert,
+which feels stuck. Most editors allow the flip. Clamp the **magnitude** and keep
+the sign, then normalize when the drag ends:
+
+```javascript
+Pseudocode:
+// During the drag: allow flipping, clamp only how small it can get.
+if (abs(newWidth) < minWidth):
+  newWidth = minWidth * sign(newWidth)   // sign(x) is -1, 0 or +1
+
+// On mouse-up: fold the sign back into x/y (see §9).
+element = normalizeBox(element)
+```
+
+If your shape has content with an orientation — text, an image, a gradient — a
+flip is a genuine mirror, so decide deliberately whether normalizing should also
+set a `flippedX` / `flippedY` flag or leave the content unmirrored.
 
 ### Constrained Resize (Shift Key)
 
@@ -922,6 +1065,10 @@ y = mouseY
 width = newWidth
 height = newHeight
 ```
+
+Note that this one goes negative too — drag the NW handle past the anchor and
+`newWidth` flips sign — so it needs the same magnitude-clamp and end-of-drag
+normalization as the SE case above.
 
 ---
 
@@ -1289,6 +1436,42 @@ function pointInRotatedRectangle(point, rect, angle):
 
 **Why This Works**: Instead of rotating the rectangle (which is complicated — it's no longer axis-aligned), we rotate the *click point* in the opposite direction. In this new "unrotated" frame, the rectangle is upright again, and we can use the simple rectangle test.
 
+### Tolerance: Why Exact Tests Feel Broken on Thin Shapes
+
+Every test above answers "is this point *mathematically* inside?" For a filled
+rectangle that is the right question. For a **line, an arrow, a connector, or an
+unfilled outline**, it is the wrong one — those shapes have essentially zero area,
+so a mathematically exact test means the user must hit an infinitely thin ribbon.
+It feels like the shape cannot be clicked at all.
+
+The fix is a **tolerance**: treat "within N pixels of the shape" as a hit.
+
+```javascript
+Pseudocode:
+function hitsLine(point, lineStart, lineEnd, strokeWidth, zoom):
+  d = distanceFromPointToSegment(point, lineStart, lineEnd)
+
+  // Half the stroke covers the visible ink; the rest is grace.
+  tolerance = max(strokeWidth / 2, MIN_GRAB_PX / zoom)
+
+  return d <= tolerance
+```
+
+Three details that decide whether this feels right:
+
+- **Tolerance is in *screen* pixels, so divide by zoom.** A fixed 5 world-units of
+  grace is 50 screen px when zoomed to 10x (you select things nowhere near the
+  cursor) and half a screen pixel at 0.1x (nothing is clickable). `MIN_GRAB_PX / zoom`
+  converts a constant screen-space feel into the world units your test uses. The
+  same reasoning applies to resize handles — they should stay the same on-screen
+  size at every zoom level, which means dividing their world-space size by zoom.
+- **Touch needs more grace than a mouse** — a fingertip covers roughly 8-10 mm.
+  Around 4-5 px suits a mouse; 10-12 px suits touch. Branch on the pointer type.
+- **Unfilled shapes are a ring, not a disc.** For a rectangle with no fill, a click
+  in the middle should NOT select it (it should pass through to whatever is
+  behind). Test proximity to the *outline* — inside the outer bounds but outside
+  the inner bounds inset by the tolerance — rather than containment.
+
 ---
 
 ## 16. Connector Binding
@@ -1359,6 +1542,37 @@ function intersectRectangle(rect, targetPoint):
   return (centerX + t*dx, centerY + t*dy)
 ```
 
+**Three cases this code does not handle — check them before shipping it:**
+
+1. **The target is exactly the centre.** Then `dx` and `dy` are both 0, every
+   branch is skipped, `t_values` is empty, and `min([])` throws (or returns
+   `Infinity`, which is worse — it fails silently and your connector flies off to
+   nowhere). This is not hypothetical: it happens the instant a user drags a
+   connector endpoint over the middle of a shape. Guard first, and pick any
+   arbitrary direction so the connector still has somewhere to attach:
+
+   ```javascript
+   if dx == 0 and dy == 0:
+     return (rect.x + rect.width, centerY)   // arbitrary: the right edge
+   ```
+
+2. **The target is *inside* the shape.** The math still works — the ray is
+   infinite, so it finds the edge it would eventually exit through — but the
+   returned point is *beyond* the target, so the connector appears to point away
+   from where the user put it. Detect it (`t < 1` means the edge is between the
+   centre and the target; `t > 1` means the target is inside) and decide
+   deliberately: most editors either hide the connector or clamp it to the target.
+
+3. **Zero-size shapes.** A `width` or `height` of 0 makes the two opposing edges
+   coincide; combined with a target on that same axis you get `t = 0`, i.e. the
+   centre back again. Treat degenerate shapes as a point and skip the
+   intersection entirely.
+
+Also note this assumes a **normalized, unrotated** rect (§9). For a rotated shape,
+use the standard trick from §15: rotate the target point into the shape's local
+frame by `-angle`, intersect there, then rotate the result back — far simpler than
+intersecting against four rotated edges.
+
 **Visual**:
 ```
 Target point outside:
@@ -1405,23 +1619,34 @@ function intersectWithGap(shape, targetPoint, gap):
   intersectionPoint = intersectShape(shape, targetPoint)
 
   // Move back along the line by 'gap' pixels
+  // This vector points FROM the target TOWARD the intersection — i.e. it
+  // points at the shape, which is the direction we want to back away from.
   dx = intersectionPoint.x - targetPoint.x
   dy = intersectionPoint.y - targetPoint.y
   distance = sqrt(dx*dx + dy*dy)
 
   if distance > gap:
-    // Unit vector pointing to target
+    // Unit vector, same direction: target → intersection
     ux = dx / distance
     uy = dy / distance
 
-    // Move back by gap
+    // SUBTRACT it to step back off the shape, toward the target
     gappedX = intersectionPoint.x - ux * gap
     gappedY = intersectionPoint.y - uy * gap
 
     return (gappedX, gappedY)
 
+  // Target is closer than the gap — backing off would overshoot past it
+  // and the connector would visibly point the wrong way. Leave it flush.
   return intersectionPoint
 ```
+
+**Sign check, because this is the easiest line in the whole guide to get
+backwards:** `(ux, uy)` points *away* from the target, so subtracting moves you
+*toward* it — off the shape's edge and into open space. If your gaps come out
+doubled instead of applied (the endpoint sinks *into* the shape rather than
+pulling away from it), you have added where you should have subtracted, or built
+the vector in the other order.
 
 **Visual**:
 ```
@@ -1507,7 +1732,221 @@ The cursor stays over the same world point!
 
 ---
 
+## 18. Smart Spacing Guides
+
+§14 covered snapping a moving element so its *edges* line up with another element.
+**Smart spacing** (also called distribute-snapping) is the next step up: it snaps
+so the **gaps** are equal, which is what you actually want when laying out a row
+of cards or a column of list items.
+
+```
+Edge snapping (§14) aligns edges:   Smart spacing equalizes gaps:
+
+┌───┐ ┌───┐   ┌────┐                ┌───┐  ┌───┐  ┌────┐
+│ A │ │ B │   │ C  │                │ A │  │ B │  │ C  │
+└───┘ └───┘   └────┘                └───┘  └───┘  └────┘
+      tops aligned, but                ↑ 24 ↑  ↑ 24 ↑
+      the gaps differ                  equal gaps — the guide appears
+                                       when B lands on the midpoint
+```
+
+The algorithm sorts the three elements involved along one axis, computes
+`gap1 = mid.left - left.right` and `gap2 = right.left - mid.right`, and offers a
+correction that makes them equal. Which correction depends on whether the element
+being dragged is the left, middle, or right member of the trio — the middle case
+is simply "snap to the midpoint between its neighbours".
+
+The full derivation — all three cases, both axes, the equal-size detection, and
+how the measurement badges are drawn — lives in its own guide, since it is long
+enough to stand alone:
+
+📄 **[Smart Spacing Guides: Algorithms & Implementation](../smart-spacing.md)**
+
+---
+
 ## 19. Advanced Topics
+
+### Resizing a Rotated Shape
+
+Dragging a handle on an *unrotated* shape (§12) is straightforward. On a rotated
+shape the naive version goes wrong in a way that looks like a bug in your math but
+is really a coordinate-space mistake: the mouse moves in world space while the
+handle moves along the shape's own rotated axes, so dragging the E handle on a 45°
+rectangle makes it grow diagonally and drift.
+
+The fix is the §15 trick again — **do the work in the shape's local frame**:
+
+```javascript
+Pseudocode:
+function resizeRotated(element, handle, mouseWorld):
+  center = centerOf(element)
+
+  // 1. Into local space: undo the rotation for both the mouse and the
+  //    fixed anchor (the corner opposite the handle being dragged).
+  localMouse  = rotatePoint(mouseWorld, center, -element.angle)
+  localAnchor = rotatePoint(anchorFor(handle, element), center, -element.angle)
+
+  // 2. Plain axis-aligned resize — the §12 code, unchanged.
+  newBox = boxFromCorners(localAnchor, localMouse)
+
+  // 3. The catch: the shape rotates about its CENTRE, and resizing moved
+  //    the centre. Rotating the new box about the OLD centre would make the
+  //    anchor corner slide. Re-place the box so the anchor stays put.
+  newCenterLocal = centerOf(newBox)
+  newCenterWorld = rotatePoint(newCenterLocal, center, element.angle)
+
+  element.x = newCenterWorld.x - newBox.width / 2
+  element.y = newCenterWorld.y - newBox.height / 2
+  element.width  = newBox.width
+  element.height = newBox.height
+```
+
+Step 3 is the one everyone misses. Symptom: the shape resizes correctly but the
+"fixed" corner creeps away from under the anchor as you drag, more the further
+the shape is from 0°.
+
+### Text: Measurement and Wrapping
+
+Text is the one element whose size you cannot compute from its properties — it
+depends on the font, which the *renderer* owns. Canvas exposes exactly one
+measuring tool:
+
+```javascript
+Pseudocode:
+ctx.font = `${fontSize}px ${fontFamily}`   // MUST be set before measuring
+width = ctx.measureText("Hello").width
+```
+
+**Word wrapping** is then a greedy fill: add words until the line would exceed the
+box, then break.
+
+```javascript
+Pseudocode:
+function wrapText(ctx, text, maxWidth):
+  lines = []
+  for each paragraph in text.split("\n"):     // honour explicit newlines first
+    currentLine = ""
+    for each word in paragraph.split(" "):
+      candidate = currentLine == "" ? word : currentLine + " " + word
+      if ctx.measureText(candidate).width <= maxWidth:
+        currentLine = candidate
+      else:
+        if currentLine != "": lines.append(currentLine)
+        currentLine = word          // a single over-long word overflows;
+                                    // break it character-wise if that matters
+    lines.append(currentLine)
+  return lines
+```
+
+Four traps worth knowing up front:
+
+- **`ctx.font` must be set before `measureText`**, every time — a `save`/`restore`
+  or a canvas resize (§1) silently reverts it, and you will measure in the default
+  10px sans-serif while rendering at 24px. Text then overflows its box by ~2.4x.
+- **Line height is not font size.** Canvas gives you no leading; pick a multiplier
+  (1.2-1.5 is typical) and advance the baseline by `fontSize * lineHeight`.
+- **Web fonts load asynchronously.** Text measured before the font arrives is
+  measured in the fallback, so the wrap is wrong until something forces a re-wrap.
+  Await `document.fonts.ready`, then invalidate cached layouts.
+- **Cache the wrap.** `measureText` is not free, and a naive implementation calls
+  it once per word per frame. Re-wrap when the text, width, or font changes — not
+  every render.
+
+### Freehand Strokes
+
+A freehand (pencil) stroke is just a list of points captured on pointer-move. Two
+problems appear immediately:
+
+**1. Too many points.** Pointer events fire faster than you need — a short stroke
+can be hundreds of points, which bloats your saved file and slows hit testing.
+Simplify with **Ramer-Douglas-Peucker**: keep the endpoints, find the point
+farthest from the line between them, and recurse only if that distance exceeds a
+tolerance ε. It preserves corners and discards the redundant middles.
+
+**2. It looks jagged.** Raw points connected by straight lines show every tremor.
+Draw through the midpoints with quadratic curves, which is one line of change and
+looks dramatically better:
+
+```javascript
+Pseudocode:
+ctx.moveTo(points[0].x, points[0].y)
+for i from 1 to points.length - 2:
+  midX = (points[i].x + points[i+1].x) / 2
+  midY = (points[i].y + points[i+1].y) / 2
+  // Curve toward the midpoint, using the point itself as the control:
+  ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY)
+```
+
+Store the points **relative to the element's x/y**, not in absolute world
+coordinates — otherwise moving the stroke means rewriting every point, and its
+bounding box (the min/max over all points) drifts out of sync with the element.
+
+For pressure-sensitive strokes, sample `event.pressure` alongside each point and
+vary the width — but note that a variable-width stroke can no longer be a single
+`stroke()` call; it has to become a filled outline (see the trousers discussion in
+`docs/learnings.md` for the same idea applied to figures).
+
+### Images: Async Loading and Redraws
+
+`ctx.drawImage` needs a *decoded* image. This is the single most common "why is my
+canvas blank" bug:
+
+```javascript
+// BROKEN — draws nothing, silently.
+img = new Image()
+img.src = url
+ctx.drawImage(img, x, y)     // the bytes have not arrived yet
+
+// CORRECT — draw when it is ready, and trigger a redraw.
+img = new Image()
+img.onload = () => { cache[url] = img; requestRedraw() }
+img.onerror = () => { cache[url] = BROKEN_PLACEHOLDER; requestRedraw() }
+img.src = url
+```
+
+The `requestRedraw()` matters as much as the `onload`. In an
+event-driven renderer (§3, "When to Redraw") nothing is redrawing on a timer, so
+an image that loads after the last paint never appears until the user happens to
+move something.
+
+Cache by URL and always handle `onerror` — a broken image with no error branch
+leaves a permanently blank element that looks identical to a still-loading one.
+For images pulled from other origins, note that drawing them **taints the canvas**
+and `toDataURL`/`getImageData` will throw, breaking your export; set
+`img.crossOrigin = "anonymous"` before `src` if the server allows it.
+
+### Viewport Culling
+
+Once a document holds thousands of elements, most of them are off-screen, and
+drawing them is pure waste — the canvas clips them, but you still paid for the
+geometry, the state changes, and the fills.
+
+```javascript
+Pseudocode:
+function visibleWorldBounds(canvas, pan, scale):
+  return {
+    left:   (0 - pan.x) / scale,
+    top:    (0 - pan.y) / scale,
+    right:  (canvas.width  - pan.x) / scale,
+    bottom: (canvas.height - pan.y) / scale
+  }
+
+for each element in elements:
+  if intersects(element.bounds, view):    // cheap AABB overlap test
+    drawElement(element)
+```
+
+Two corrections that keep it from cutting things off at the edges:
+
+- **Pad the view** by the largest stroke width, shadow blur, or glow in the
+  document. An element whose box is just off-screen can still have ink on-screen,
+  and without padding you get shapes popping in at the border while panning.
+- **Use the element's *rotated* bounds.** A rotated rectangle's axis-aligned box is
+  larger than its unrotated one, and testing the wrong box culls shapes that are
+  still partly visible.
+
+Culling is an optimization, so measure before adding it — for a few hundred
+elements the overlap test can cost more than it saves.
 
 ### Bezier Curves
 
@@ -1746,7 +2185,9 @@ function onMouseMove(screenX, screenY):
   worldY = (screenY - pan.y) / scale
 
   if isDrawing and currentElement:
-    // Update size
+    // Update size. NOTE: these go NEGATIVE when dragging up or left —
+    // that is fine *during* the drag (the shape follows the cursor into all
+    // four quadrants); it is normalized on mouse-up. See §9.
     currentElement.width = worldX - currentElement.x
     currentElement.height = worldY - currentElement.y
 
@@ -1761,7 +2202,19 @@ function onMouseMove(screenX, screenY):
 function onMouseUp():
   if isDrawing:
     isDrawing = false
-    addToHistory(elements)
+
+    // Fold any negative width/height back into x/y, so every consumer
+    // downstream (hit testing, handles, anchors, connectors) sees a
+    // top-left origin with positive dimensions. See §9.
+    normalizeBoxInPlace(currentElement)
+
+    // Discard degenerate shapes — a plain click with no drag would
+    // otherwise leave an invisible 0x0 element that can never be selected.
+    if currentElement.width < 1 and currentElement.height < 1:
+      elements.remove(currentElement)
+    else:
+      addToHistory(elements)
+
     currentElement = null
 ```
 
