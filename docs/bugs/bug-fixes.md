@@ -1,5 +1,55 @@
 # Bug Fixes Log
 
+## 2026-07-21 — My Drawings kept only the latest; startup tool settings (v0.8.128)
+
+### 184. "My Drawings" only ever held the most recent drawing
+
+**Symptom:** save a drawing, File → New, draw and save again — the first drawing
+was gone. The library never held more than the latest one.
+
+**Cause:** `saveCurrentToGallery` writes to `activeDrawingId` when one is set,
+which is right for re-saving the drawing you have open. `handleNew` never
+cleared it, so the save after a New overwrote **and renamed** the previous
+entry instead of creating a new one.
+
+**Fix:** made it an invariant rather than a patch at one call site — loading or
+resetting a document detaches from the library entry (`loadDocument` clears
+`activeDrawingId`), and only `openDrawing` re-attaches, which it already did
+right after loading. That covers File → New, open-from-disk, paste-JSON, cloud
+load and template restore; all five previously left the pointer dangling.
+
+**Structural note:** the active id moved to its own leaf module
+(`storage/active-drawing.ts`) so `app-store` can clear it — `drawings-store`
+imports `app-store`, so the dependency could only run the other way.
+`drawings-store` re-exports both names, so no caller changed.
+
+### 185. Save, then New, still asked "save or discard?"
+
+**Symptom:** saving to My Drawings and immediately choosing File → New raised
+the unsaved-changes dialog for work that had just been saved.
+
+**Cause:** `clearAutoSave()` is what resets `isDirty`, and `performSave` only
+called it on the *workspace* path. My Drawings saves never cleared the flag.
+
+**Fix:** `saveCurrentToGallery` calls `clearAutoSave()` after a successful
+write. That also drops the crash-recovery slot, which can only be staler than
+what was just saved — same as a workspace save.
+
+### 186. Brainstorm toolbar's pen button was pinned to Fineliner
+
+**Symptom:** with the Ink Brush active, no toolbar button was highlighted; and
+clicking the pen button silently switched the pen back to the Fineliner.
+
+**Cause:** the compact brainstorm toolbar (`toolbar.tsx`, the layout the app
+opens in) is a separate component from the full toolbar's `PenToolGroup`, and
+its pen entry was hard-coded to `type: 'fineliner'`. The active check is
+`store.selectedTool === tool.type`, so any other pen left it dark.
+
+**Fix:** the entry is marked `penGroup` and resolves its type, icon and click
+target from `store.selectedPenType`, matching what the full toolbar's pen group
+already did. Pre-existing, but the new Ink-Brush-by-default setting made it
+obvious.
+
 ## 2026-07-21 — Smart-shape recognition made reliable (v0.8.127)
 
 ### 182. Smart shapes only recognised a stroke some of the time

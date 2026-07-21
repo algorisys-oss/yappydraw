@@ -2,6 +2,50 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A dangling pointer to "the thing I'm editing" needs one owner, not N resets (v0.8.128)
+
+`activeDrawingId` says which My Drawings entry the live document belongs to. Saving
+honours it — correct when re-saving the open drawing, catastrophic after File → New,
+which never cleared it: the next save overwrote and renamed the previous entry, so the
+library only ever held the most recent drawing. The tempting fix is `setActiveDrawingId(null)`
+in `handleNew`. But five call sites replace the live document (New, disk, JSON, cloud,
+template restore) and all five had the same hole.
+
+The fix that holds is an invariant with one enforcement point: **loading a document
+detaches; only `openDrawing` re-attaches.** Clearing it inside `loadDocument` covers every
+present and future path for free, and `openDrawing` already set the id immediately after
+loading, so it needed no change. When a pointer must be invalidated by an event, put the
+invalidation where the event is, not where each caller is.
+
+Enforcing it meant `app-store` needed to write a value owned by `drawings-store`, which
+imports `app-store`. Rather than a dynamic import or an event bus, the value moved to a
+leaf module (`storage/active-drawing.ts`) that imports nothing but solid-js, re-exported
+for compatibility. A cycle is usually a sign that a piece of shared state is filed under
+one of its users instead of underneath both.
+
+The neighbouring bug had the same shape: `clearAutoSave()` (which resets `isDirty`) was
+called on the workspace save path only, so a My Drawings save left the document "unsaved"
+and File → New prompted about work just saved. Two save paths, one of them remembering to
+mark the document clean. Related: [[before-deleting-a-line-ask-what-else-it-was-holding-up]].
+
+## The default you change is a probe into everything that hard-coded it (v0.8.128)
+
+Making Ink Brush the startup tool surfaced a bug nobody had hit: the compact "brainstorm"
+toolbar the app opens in is a *different component* from the full toolbar's pen group, and
+its pen button was pinned to `type: 'fineliner'`. Its active check was
+`selectedTool === tool.type`, so with any other pen in hand nothing highlighted — and
+clicking it silently demoted the user's chosen pen. That had been true forever; a default
+of Fineliner just meant the common case accidentally matched.
+
+Two things worth carrying forward. First, changing a default is a cheap way to find every
+place that quietly assumed it — the change is one line, but the fallout maps the assumption.
+Second, the same control existing twice in two layouts is the actual defect; the pinned
+type was a symptom of the compact toolbar re-implementing rather than reusing the pen group.
+
+The verification lesson: the DOM told me `selectedTool === 'inkbrush'` while the screenshot
+showed nothing lit. Both were true, and only looking at the rendered toolbar caught it —
+asserting on state alone would have passed a visibly broken UI.
+
 ## "It works sometimes" names the metric your tests should assert (v0.8.127)
 
 Smart shapes were reported as unreliable, not broken — and that phrasing is the whole
