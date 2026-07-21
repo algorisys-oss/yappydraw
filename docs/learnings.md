@@ -2,6 +2,33 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Never truncate a file to write what you're still reading from it (v0.8.132)
+
+`open(p,'w').write(open(p).read().replace(a, b))` silently emptied `package.json`. Python
+evaluates the call target before the argument, so the file is truncated by `open(p,'w')` and
+the subsequent `open(p).read()` returns `''`. It writes nothing over nothing and exits 0 — the
+only symptom was a later `grep` finding no `"version"`.
+
+Two habits that would have caught it: read into a variable first (`s = open(p).read()`; then
+open for write), which is what the neighbouring edit in the very same script did correctly; and
+treat "a command that should have printed something printed nothing" as a finding rather than
+noise. Recovery was free only because the file was tracked and unmodified — the same one-liner
+against an uncommitted file destroys it outright. Prefer the editing tools over shell rewrites
+for tracked files, and never batch a risky in-place rewrite with unrelated edits.
+
+## A transient overlay must not intercept clicks (v0.8.132)
+
+The toast sits `position: fixed`, bottom-centre, z-index 10010, 300px wide — directly over the
+presentation toolbars at bottom-centre, z-index 10000. 59px of overlap, so a press aimed at a
+tool button hit the toast instead and did nothing. Then the toast faded, removing the evidence.
+
+The general rule: anything that appears unbidden, covers other UI, and leaves on a timer should
+be `pointer-events: none`, with only its own controls opting back in. Position fixes alone
+aren't enough — they solve today's collision while leaving the next one to eat clicks. It's
+worth noting the tests found this before a user did, in a sense: several specs needed toasts
+deleted before they could click, and I treated that as test friction rather than the product
+telling me something. Related: [[verify-a-regression-test-by-reintroducing-the-bug]].
+
 ## Verify a regression test by reintroducing the bug (v0.8.131)
 
 Eight new capture tests passed on the first run. Seven deserved to; one didn't. Temporarily

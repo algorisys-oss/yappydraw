@@ -1,5 +1,32 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Toasts covering the presentation toolbar (v0.8.132)
+
+### 190. Toasts covered the presentation toolbar and ate its clicks
+
+**Symptom:** while presenting, a pop-up message hid the toolbar buttons behind
+it, and pressing a covered button did nothing. The toast then faded, leaving no
+sign of why the click was lost.
+
+**Cause:** both are `position: fixed` at the bottom centre — `.toast` at
+`bottom: 24px`, the presentation toolbars at `bottom: 40px`, same
+`left: 50% / translateX(-50%)` — and the toast has the higher z-index (10010 vs
+10000). Measured overlap: **59px**, with the toast's 300px minimum width sitting
+over the middle of the bar.
+
+**Fix:** two independent changes, because each addresses a different half.
+`.toast` is now `pointer-events: none` (with `.toast-close` opting back in), so
+it can never intercept a press; and `bottom` reads
+`var(--toast-bottom, 24px)`, which `PresentationCaptureButtons` sets to `110px`
+while mounted. That component renders inside both presentation toolbars and
+unmounts with their auto-hide, so the offset follows visibility and cannot
+diverge between the two toolbars.
+
+**Test:** `tests/recording-capture.spec.ts` — asserts computed `pointer-events`,
+that the toast clears the toolbar geometrically, and that a toolbar button still
+responds to a plain click while a toast is up. Both assertions were checked to
+fail against their own half of the bug.
+
 ## 2026-07-21 — Live GIF capture (v0.8.130)
 
 ### 189. A failed GIF capture killed the feature until reload
