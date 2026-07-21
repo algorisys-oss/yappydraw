@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Verify a regression test by reintroducing the bug (v0.8.131)
+
+Eight new capture tests passed on the first run. Seven deserved to; one didn't. Temporarily
+putting each bug back showed the #188 test — "both presentation toolbars carry the capture
+buttons" — passing happily with the buttons stripped out of the infinite-canvas toolbar.
+
+The cause was environmental, not logical: the test set up a slides document, then reloaded to
+check the infinite canvas, and **the reload restored the last auto-saved document**. So the
+second half re-inspected the paged toolbar and found the buttons exactly where it left them.
+The assertion was right, the setup silently lied, and nothing in a green run would ever have
+said so.
+
+Two things to carry: a test that reaches its subject through app state you didn't set
+explicitly isn't testing what its name claims — pin the state, then assert you're looking at
+the right thing (here, the slide counter identifies which toolbar rendered) before asserting
+about it. And the only cheap proof a regression test works is watching it fail against the
+defect; "it passes" is not evidence when the bug is absent. Related:
+[[this-codebase-forks-its-toolbars-by-doc-type-check-for-the-twin]].
+
 ## A busy-flag not cleared on the throwing path is a permanent outage (v0.8.130)
 
 The live GIF capture ran in a `requestAnimationFrame` loop with no try/catch. A throw
