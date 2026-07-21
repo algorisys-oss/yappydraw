@@ -1,5 +1,43 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Whole-app contrast audit (v0.8.134)
+
+### 192. Faint text across the UI failed WCAG AA in every theme
+
+**Symptom:** none reported directly — found by auditing after #191, on the
+suspicion that the button was a sample rather than the population. It was.
+
+**Method:** a browser-side sweep of every element owning visible text, in three
+themes across nine surfaces, compositing each foreground against its true
+backdrop (translucent layers and inherited opacity included). 635 failing
+instances, 11 distinct selectors.
+
+**Cause:** nine of eleven were `opacity`. Fading text composites it toward the
+backdrop, so a colour already chosen to be muted (`--text-secondary`) loses the
+contrast it was designed for. `--text-secondary` at full strength measures
+4.83 (light) / 6.57 (dark) — better than itself faded, in every case. So the fix
+was usually to DELETE the opacity, not to pick a new colour.
+
+The other two were colours no single value could fix across themes:
+- the global link `#646cff` measured 4.07-4.09:1 in every theme (just under AA)
+- the "Draw" wordmark `#4f6df5` was 3.84:1 on the dark panel
+
+New per-theme tokens: `--link-color`, `--link-color-hover`, `--logo-accent`,
+`--danger-text` (`--danger-color` is fine as a fill or icon, but only 3.8:1 as a
+label on white).
+
+**Also:** two command-palette chips became outlined rather than filled — a wash
+over the row's accent lightened them enough to put their own labels below AA,
+and no non-zero alpha cleared it in light mode.
+
+**Scope discipline:** every changed line is a colour, an opacity, or a comment.
+The one `.tsx` change removes an `opacity` key from an inline style object and
+leaves the rest untouched.
+
+**Test:** `tests/contrast.spec.ts` now sweeps the whole app per theme. It also
+asserts the page rendered (>200 elements) before auditing — an early run
+reported a clean pass that was really Vite's cold start serving a blank page.
+
 ## 2026-07-21 — Button contrast fails WCAG AA (v0.8.133)
 
 ### 191. Filled primary buttons failed AA contrast in every state

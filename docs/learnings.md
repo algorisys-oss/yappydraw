@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## An empty result and a clean result look identical (v0.8.134)
+
+The whole-app contrast sweep reported 0 failures in all three themes. It was measuring a blank
+page: Vite's cold start had not finished, `goto` alone was taking 24s, and an audit that finds
+nothing because nothing rendered is byte-identical to one that finds nothing because everything
+passes. I only caught it because a screenshot taken moments later came back white.
+
+Any check whose success condition is "found no problems" needs a positive control — assert the
+thing you searched was actually there. The sweep now requires >200 DOM elements before it will
+report. The same trap sits under grep-based verification ("no matches, therefore clean") and
+under test filters that silently match zero tests.
+
+A second, cheaper lesson from the same run: before believing 6 unfamiliar test failures were
+mine, I stashed the work and re-ran them on the committed baseline. Identical failures. That
+30-second check is the difference between "I broke five specs" and "these were already broken",
+and it should be reflexive whenever unfamiliar tests fail.
+
 ## `opacity` is not a hover state — it fades toward the backdrop (v0.8.133)
 
 `opacity: 0.9` on a filled button composites the *whole* element toward whatever is behind it.
