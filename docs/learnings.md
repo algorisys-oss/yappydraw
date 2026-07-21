@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A creation default that disagrees with the render fallback is a latent bug (v0.8.125)
+
+Shape labels rendered left-aligned even though every renderer wrote `el.textAlign || 'center'` —
+because creation spread `defaultElementStyles.textAlign: 'left'` onto the element, so the fallback
+never fired. Two places encoded "the default", they disagreed, and the one that ran first won.
+Fixing it was one word, but finding it meant noticing that the `?? 'left'` in `api.ts` and the
+`|| 'center'` in `render-pipeline.ts` were describing the same decision. When a property has a
+default in both the constructor and the consumer, they must agree — otherwise the consumer's
+fallback is dead code that reads like live intent.
+
+The migration question answered itself: `textAlign` isn't in `SETTINGS_KEYS`, the allowlist of keys
+persisted to `localStorage`, so no stored blob could carry the old value. Checking what's actually
+persisted before writing a migration is cheaper than writing the migration. Related:
+[[dont-open-panels-the-user-didnt-ask-for]].
+
+## Don't open panels the user didn't ask for (v0.8.125)
+
+`setSelectedTool` force-opened the Properties panel for any non-selection tool. Reasonable in
+isolation — you picked a tool, here are its defaults — but during a brainstorming session, where
+tool switches happen constantly and the canvas is the whole point, it read as the panel fighting
+for space. The right model is: a panel opens on an explicit request (button, shortcut, right-click
+on a tool group) and then *stays* — persistence, not prediction. Note the auto-open was the only
+implicit trigger; all eighteen tool-group call sites were already behind `handleRightClick`, so the
+fix was deleting the one that guessed. Related: [[a-creation-default-that-disagrees-with-the-render-fallback-is-a-latent-bug]].
+
 ## Put the knob where the content is, and match cues all-or-nothing (v0.8.115)
 
 Per-panel emotions could have been an index-keyed API (`emotions[panelIndex][speaker]`), but panel
