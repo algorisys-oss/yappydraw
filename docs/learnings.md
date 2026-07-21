@@ -2,6 +2,40 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## This codebase forks its toolbars by doc type — check for the twin (v0.8.129)
+
+Second time in two releases. In v0.8.128 the compact "brainstorm" toolbar turned out to be
+a separate component from the full toolbar's pen group. Here, the presentation HUD is
+`presentation-controls.tsx` for paged docs (slide arrows + counter) and
+`canvas-toolbar.tsx` for the infinite canvas (tools only) — same visual language, same
+bottom-centre pill, no shared code. I added the record button to one, verified it on a
+slides document, and shipped a half-fix that the user caught immediately by showing a
+screenshot of the toolbar I hadn't touched.
+
+The generalisable rule: before adding a control to a toolbar/HUD/panel here, grep for
+components sharing its icon imports (`grep -l Zap | xargs grep -l Highlighter` found all
+three in seconds). And when a feature is doc-type-sensitive, verify on the OTHER doc type —
+the one you didn't develop against. My verification was real but ran on the wrong document,
+which is worse than no verification because it produced false confidence.
+
+Worth noting which half needed it more: the infinite canvas has no page bounds, so the
+offline page export cannot run there at all, making live recording the only route to a
+video. The variant I skipped was the one where the feature was load-bearing.
+
+## Setting state on a component a `<Show>` has unmounted is a delayed ambush (v0.8.129)
+
+Ctrl+Shift+E during a presentation "did nothing" — then the Export dialog appeared when the
+user pressed Esc. `<ExportDialog>` lives inside `<Menu>`, gated on
+`appMode !== 'presentation'`, so the shortcut set `showExportDialog = true` against nothing.
+Leaving the presentation remounted `<Menu>` and the stale flag rendered.
+
+Two lessons. First, a boolean "is this dialog open" flag outlives the component that reads
+it, so unmount is not close — anything that gates rendering on mode needs the corresponding
+state cleared on mode entry. Second, a shortcut that quietly no-ops is worse than one that
+refuses out loud: the silence taught the user the key was broken, while the real behaviour
+was "armed, fires later". Declining with an explanation converts an invisible state change
+into an answer. Related: [[the-default-you-change-is-a-probe-into-everything-that-hard-coded-it]].
+
 ## A dangling pointer to "the thing I'm editing" needs one owner, not N resets (v0.8.128)
 
 `activeDrawingId` says which My Drawings entry the live document belongs to. Saving

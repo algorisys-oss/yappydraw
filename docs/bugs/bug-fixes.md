@@ -1,5 +1,42 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Record from the presentation toolbar; export shortcut fix (v0.8.129)
+
+### 187. Ctrl+Shift+E did nothing while presenting, then opened on Esc
+
+**Symptom:** pressing Ctrl+Shift+E during a presentation appeared to do nothing.
+Pressing Esc to leave the presentation then popped up the Export dialog, long
+after the user had moved on.
+
+**Cause:** `<ExportDialog>` is rendered inside `<Menu>`, which sits behind
+`<Show when={store.appMode !== 'presentation'}>`. The shortcut set
+`showExportDialog = true` against a component that wasn't mounted, so nothing
+rendered; leaving presentation mode remounted `<Menu>` and the still-true flag
+drew the dialog.
+
+**Fix:** the shortcut now declines during a presentation and says what to do
+instead ("Exit the presentation (Esc) to export — or use the Record button…"),
+and entering presentation mode clears `showExportDialog` so a dialog left open
+beforehand can't reappear on exit either.
+
+**Note:** the general shape — setting UI state that a `<Show>` has unmounted —
+applies to anything else hosted inside `<Menu>`. Only the export path is fixed
+here because it's the only one with a global shortcut.
+
+### 188. Record button reached only half the presentation toolbars
+
+**Symptom:** the new record button appeared while presenting a deck, but not on
+an infinite-canvas document.
+
+**Cause:** there are TWO presentation toolbars — `presentation-controls.tsx`
+(paged docs; slide arrows + counter) and `canvas-toolbar.tsx` (infinite canvas;
+tools only). The button was added to the first only, and it was verified on a
+slides document, so the gap survived review.
+
+**Fix:** added to both. This matters most on the infinite canvas: with no page
+bounds the offline page export cannot run at all, so live recording is the only
+way to get a video out of that document type.
+
 ## 2026-07-21 — My Drawings kept only the latest; startup tool settings (v0.8.128)
 
 ### 184. "My Drawings" only ever held the most recent drawing
