@@ -1,5 +1,44 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Floating panels white in dark mode; 24 undefined tokens (v0.8.138)
+
+### 199. Floating dock panels rendered white in dark and focus mode
+
+**Symptom:** open Swatches (or History, Symbols, Stick Figures, Brand Kit,
+Elements, Recolor) in dark mode and the panel is a white box with pale grey
+text on it.
+
+**Cause:** `.dock-floating` uses `background: var(--bg-primary, #fff)`, and
+`--bg-primary` is **defined nowhere**, so the declaration always took the `#fff`
+fallback. Panels inside are transparent, so the whole stack sat on white while
+the text used the dark theme's light colours.
+
+Auditing every `var(--x)` against the tokens actually defined found **24
+referenced-but-undefined names** across ~60 files: `--accent-color` (29 files),
+`--bg-hover` (17), `--shadow-lg` (11), `--bg-primary` (6), `--primary-hover`,
+`--bg-surface`, `--bg-subtle`, `--bg-tertiary`, `--text-muted`, `--panel-bg`,
+`--toolbar-bg`, and more.
+
+**Fix:** all 24 defined per theme in `index.css`. Light values are *exactly*
+the previous fallbacks, so light mode is unchanged by construction; the dark and
+focus blocks give them real themed values.
+
+**Side effect, intended:** `.toolbar-btn.active` specifies
+`background-color: var(--primary-light)`. Undefined, that declaration was
+invalid and the active tool button had no tint; it now has one.
+
+### 200. Contrast failures in panels the sweep had never opened
+
+The 0.8.134 sweep visited nine surfaces. Widening it to 27 found: stick-figure
+mode/variant/animation chips (white on the indigo accent — 4.47 light, 2.98
+dark), History row counts, the States panel's Capture button (3.68) and empty
+state, the hotkey badge on the newly-tinted active toolbar button (3.96), and
+the layer drag handle (4.2). All fixed.
+
+**Method note:** the audit now skips disabled controls. WCAG 1.4.3 exempts
+inactive components, and dimming is how "disabled" is conveyed — flagging them
+would push the UI toward making disabled look enabled.
+
 ## 2026-07-21 — The crop fix reached the wrong path (v0.8.137)
 
 ### 198. 0.8.136's crop fix never ran in the editor

@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Audit the token vocabulary, not just the token values (v0.8.138)
+
+After fixing `--text-color` (undefined, 6 files) in 0.8.136 I treated it as a one-off. It wasn't:
+**24 CSS custom properties were referenced and never defined**, `--accent-color` in 29 files
+alone. One of them, `--bg-primary`, is why every floating panel rendered WHITE in dark mode —
+`var(--bg-primary, #fff)` had been quietly returning `#fff` since it was written.
+
+The check is four lines: collect every `--x:` definition, collect every `var(--x`, diff. I should
+have run it the moment I found the first instance. When a bug's mechanism is "a name that resolves
+to nothing", the right follow-up is never "fix that name" — it is "enumerate every name and see
+which others don't resolve". Same shape as the help-doc API sweep, and I had already written that
+one this session.
+
+Two smaller lessons from the same fix. Defining a missing token **changes rendering wherever it
+was used** — `.toolbar-btn.active` gained the tint it always specified — so pick light values that
+match the old fallbacks exactly and the light theme is unchanged *by construction* rather than by
+inspection. And an audit's surface list is its coverage: mine visited 9 surfaces and reported the
+app clean while panels elsewhere were literally white. It now visits 27 and **asserts how many it
+visited**, so a renamed control degrades into a failure instead of a quiet pass.
+
 ## Test the path the user takes, not the one you just built (v0.8.137)
 
 I fixed crop distortion in `exitCropMode`, added a `Yappy.exitCropMode()` API so it could be
