@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A fix that changes an invariant breaks the code that assumed it (v0.8.139)
+
+0.8.136 made crop shrink the element's frame to the cropped region — correct, and it broke
+re-cropping. `renderCropOverlay` draws the full image into the frame, an assumption that held
+only while the frame stayed full-size. So the second crop of an image squeezed the whole picture
+into the small frame and the crop could only ever cut further in. The first crop looked perfect,
+which is why it shipped twice.
+
+When a fix changes what a value MEANS — here "the frame is the whole image" became "the frame is
+the kept region" — grep for the other readers of that value before shipping. The bug is never in
+the code you changed.
+
+Also worth its own line: `el` is a live store proxy, not a snapshot. `enterCropMode` called
+`updateElement(id, { crop: null })` and then read `el.crop.x` — null by then, throwing. Reactive
+proxies make "read after write" a different operation from what the code looks like; snapshot the
+values you need before mutating.
+
+And the accessibility angle I only reached because the user asked how crop works on a tablet:
+apply was Enter-or-click-outside and cancel was Escape ONLY. Keyboard-only escape hatches are
+invisible in a feature audit — everything works when you test with a keyboard. Ask "what does this
+look like with only a finger?" for any mode that has to be exited.
+
 ## Audit the token vocabulary, not just the token values (v0.8.138)
 
 After fixing `--text-color` (undefined, 6 files) in 0.8.136 I treated it as a one-off. It wasn't:

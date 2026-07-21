@@ -1,5 +1,33 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Re-cropping and touch-reachable crop controls (v0.8.139)
+
+### 201. A crop could never be widened or removed
+
+**Cause:** `renderCropOverlay` draws the full image into the element's frame.
+After 0.8.136 shrank that frame to the cropped region, re-entering crop mode
+squeezed the whole picture into the small frame, and the crop rect — clamped to
+the frame — could only shrink further. **A regression introduced by the crop fix
+itself**, and only visible on the second crop of the same image.
+
+**Fix:** crop mode temporarily expands the element to show the whole image
+(positioned so the visible region doesn't move) and clears `crop` for the
+duration of the edit; the rect starts on the region currently kept. Dragging
+outward reveals more; dragging to the edges removes the crop. `cropRestore`
+holds the original geometry so Cancel puts it back exactly.
+
+### 202. Crop had no on-screen controls — unusable on a tablet
+
+Apply was Enter or a click outside the crop rect; cancel was Escape only. On a
+tablet applying was an undiscoverable tap and **cancelling was impossible**.
+Added a crop bar with Cancel / Apply; the shortcuts still work.
+
+### 203. enterCropMode threw on an already-cropped image
+
+`el` is a live SolidJS store proxy. `enterCropMode` called `updateElement(...,
+{ crop: null })` and then read `el.crop.x`, which by then was null — throwing
+and leaving crop mode half-entered. Values are snapshotted before the update.
+
 ## 2026-07-21 — Floating panels white in dark mode; 24 undefined tokens (v0.8.138)
 
 ### 199. Floating dock panels rendered white in dark and focus mode
