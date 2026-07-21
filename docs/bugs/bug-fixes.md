@@ -1,5 +1,41 @@
 # Bug Fixes Log
 
+## 2026-07-21 — Button contrast fails WCAG AA (v0.8.133)
+
+### 191. Filled primary buttons failed AA contrast in every state
+
+**Symptom:** reported as a contrast issue when hovering Settings → Done.
+
+**Measured:** the hover was the smaller half — the button failed AA at rest too,
+in both themes. Light 3.68 → 3.21 on hover; dark 2.54 → 2.44. At 0.85rem regular
+weight there is no large-text exemption.
+
+**Cause (two):**
+1. `--primary-color` is tuned for borders, icons and active states, where a
+   lighter blue reads better. As a button fill under white text it is 3.7:1.
+2. Hover used `opacity: 0.9`. Opacity fades the WHOLE element toward the panel
+   behind it, so the fill lightened while the white label stayed white — hover
+   *lowered* contrast, the opposite of what a hover affordance should do.
+
+**Fix:** new `--btn-primary-bg` / `--btn-primary-bg-hover` / `--btn-primary-fg`
+tokens, kept separate from `--primary-color` so the two roles can diverge. Light
+uses a deeper blue + white text; dark inverts to a light accent + dark text
+(white on light blue is 2.5:1). Hover swaps the fill instead of fading it, and in
+dark mode hovers *lighter* — darkening would drop the surface below 3:1 against
+the `#1e1e1e` panel. Results: light 5.17 → 6.70, dark 7.36 → 10.38, all four
+states passing text (4.5:1) and non-text (3:1).
+
+**Scope:** the reported button was one of **19** rules across 13 files with the
+same `--primary-color` fill + white text combination. All converted.
+
+**Also:** the command palette's category label faded to `opacity: 0.8` on the
+highlighted row (3.89:1 light) — a partial concession to the same problem. The
+11px uppercase treatment already carries the hierarchy, so the fade is gone.
+
+**Test:** `tests/contrast.spec.ts` measures computed colours per theme and state,
+asserting 4.5:1 text, 3:1 surface and `opacity: 1`. Verified to fail against the
+original CSS.
+
 ## 2026-07-21 — Toasts covering the presentation toolbar (v0.8.132)
 
 ### 190. Toasts covered the presentation toolbar and ate its clicks

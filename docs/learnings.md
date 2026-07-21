@@ -2,6 +2,29 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## `opacity` is not a hover state — it fades toward the backdrop (v0.8.133)
+
+`opacity: 0.9` on a filled button composites the *whole* element toward whatever is behind it.
+On a white panel the blue fill lightened while the white label stayed white, so hovering
+LOWERED contrast from 3.68 to 3.21. Every instinct says a hover tweak is cosmetic; this one
+made an already-failing button worse, and looked completely fine to the eye.
+
+The rule: a hover state should change a *colour*, not a *transparency*. Fading works only when
+the element and its backdrop are far apart in luminance, which is exactly what you can't
+guarantee across themes. Same failure mode as [[a-transient-overlay-must-not-intercept-clicks]]
+— opacity silently couples an element's appearance to whatever happens to sit under it.
+
+Second lesson, bigger: the report was "hover contrast on the Done button." Measuring found the
+button failed at REST too, in both themes, and that 18 other buttons shared the identical
+`--primary-color` fill + white text. One visible symptom, a systemic cause. When a user reports
+a contrast problem, measure every state and grep for the pattern before fixing the instance —
+the reported case is a sample, not the population.
+
+The root cause was a token doing two jobs: `--primary-color` is right for borders, icons and
+active states (where lighter reads better) and wrong as a fill under white text (3.7:1). Splitting
+it into `--btn-primary-*` cost three lines per theme and made both roles correct. A single token
+serving two contrast contexts cannot satisfy both.
+
 ## Never truncate a file to write what you're still reading from it (v0.8.132)
 
 `open(p,'w').write(open(p).read().replace(a, b))` silently emptied `package.json`. Python
