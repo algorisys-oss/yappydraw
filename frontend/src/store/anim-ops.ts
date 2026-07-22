@@ -14,7 +14,9 @@ import type { EasingName } from '../utils/animation/animation-types';
 import {
     opInsertFrame, opInsertKeyframe, opInsertBlankKeyframe, opClearKeyframe,
     opRemoveFrames, opMoveKeyframe, opUpdateKeyframe, opReconcile,
+    opAddAudio, opRemoveAudio, opMoveAudio,
 } from '../utils/animation/frame-timeline-ops';
+import type { AnimAudioClip } from '../types/anim-types';
 import { evaluateTimelineAt } from '../utils/animation/frame-timeline-evaluator';
 
 const timeline = (): AnimTimeline | null => store.animTimeline;
@@ -149,6 +151,27 @@ export const setFrameGuide = (layerId: string, frame: number, guideId: string | 
 
 export const setFrameLabel = (layerId: string, frame: number, label: string) =>
     apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { label: label || undefined }));
+
+// ---------------------------------------------------------------------------
+// Audio row
+// ---------------------------------------------------------------------------
+
+/** Add a sound at `frame` (default: the playhead). Returns the clip id. */
+export const addAudioClip = (clip: Omit<AnimAudioClip, 'id' | 'frame'> & { frame?: number }): string | null => {
+    const tl = timeline();
+    if (!tl) return null;
+    // NOT generateId(): that derives uniqueness from scanning store.elements,
+    // and audio clips aren't elements — two adds would collide on the same id.
+    const full: AnimAudioClip = { id: `audio-${crypto.randomUUID()}`, frame: clip.frame ?? store.animCurrentFrame, ...clip };
+    apply(opAddAudio(tl, full));
+    return full.id;
+};
+
+export const removeAudioClip = (id: string) =>
+    apply(timeline() && opRemoveAudio(timeline()!, id));
+
+export const moveAudioClip = (id: string, frame: number) =>
+    apply(timeline() && opMoveAudio(timeline()!, id, frame));
 
 // ---------------------------------------------------------------------------
 // Timeline settings

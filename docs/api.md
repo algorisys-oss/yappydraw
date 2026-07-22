@@ -149,4 +149,5 @@ Yappy.anim.play();
 - `setFps(n)` · `setFrameCount(n)` · `setOnion(enabled, before?, after?)` · `toggleTimeline(visible?)`
 - Pose keyframes: pin a stick figure's pose per cel via `updateElement(id, { stickRig: { ...cur, playing: false, previewPhase, clip, facing } })` — tweens glide the phase (same clip) or blend skeletons (different clips)
 - Movie clips: `Yappy.createSymbol(name?, ids?, 'movieclip')` (F8); instances take `loopMode: 'loop'|'once'|'single'` and `firstFrame` via `updateElement`; double-click an instance (or `Yappy.enterSymbolEdit(id)`) to edit its nested timeline.
+- Audio row: `addSound(sfxName, frame?)` (coin/jump/hit/powerup/explosion/blip/win/lose/click) · `sounds()` · `moveSound(id, frame)` · `removeSound(id)` — plays on timeline playback and is muxed into MP4/WebM exports
 - `loadExample('bouncing-ball' | 'rocket-launch' | 'yappy-intro')` — load a built-in animation template (also in Menu → Templates → Animations)

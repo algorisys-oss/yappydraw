@@ -240,6 +240,28 @@ const AnimateDoc: Component = () => {
             </section>
 
             <section class="doc-section">
+                <h2>Sound — the audio row</h2>
+                <p>
+                    Between the ruler and the layers sits the <strong>♪ Audio</strong> row. Right-click it
+                    (or click the <strong>+</strong> next to "♪ Audio" in the layer column) to
+                    <strong> Add Sound</strong> — nine built-in synth effects (coin, jump, hit, powerup,
+                    explosion, blip, win, lose, click; they preview as you pick) — or
+                    <strong> Import Audio File…</strong> for your own music/voice (up to 4&nbsp;MB; it's
+                    stored inside the document, so the animation stays self-contained).
+                </p>
+                <ul>
+                    <li>Each sound starts at its frame — <strong>drag the amber block</strong> to move it;
+                        right-click a block to remove it.</li>
+                    <li>Sounds play during <strong>playback</strong> (Enter) at the right frames, and loop
+                        with the loop toggle. Scrubbing stays silent.</li>
+                    <li><strong>MP4/WebM exports include the audio</strong>, mixed at the exact frame
+                        offsets. GIFs are silent by nature.</li>
+                    <li>API: <code>Yappy.anim.addSound('coin', frame)</code>, <code>sounds()</code>,
+                        <code>moveSound(id, frame)</code>, <code>removeSound(id)</code>.</li>
+                </ul>
+            </section>
+
+            <section class="doc-section">
                 <h2>Export</h2>
                 <p>
                     <strong>Export</strong> (timeline header, or Ctrl+Shift+E) defaults to a GIF of exactly

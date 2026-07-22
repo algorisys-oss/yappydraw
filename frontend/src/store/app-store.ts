@@ -666,6 +666,7 @@ const redoStack: HistorySnapshot[] = [];
 const cloneAnimTimeline = (tl: AnimTimeline): AnimTimeline => ({
     ...tl,
     layers: tl.layers.map(l => ({ ...l, keyframes: l.keyframes.map(k => ({ ...k, elementIds: [...k.elementIds] })) })),
+    ...(tl.audio && { audio: tl.audio.map(a => ({ ...a })) }),
 });
 
 const captureSnapshot = (): HistorySnapshot => ({

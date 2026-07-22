@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Audio row (P5) [2026-07-22]
+- **Sound on the timeline** — `AnimTimeline.audio: AnimAudioClip[]`: an ♪ Audio row between ruler and layers. Add the nine built-in synth SFX or import an audio file (≤4 MB, stored as dataURL in the document, decoded duration drives the block width). Drag blocks to move; right-click to add/remove; persists/undoes with the timeline.
+- **Playback**: `anim-playback` schedules the row on Play (SFX via setTimeout→synth, files via WebAudio buffer sources), cancels on pause/stop, reschedules on loop wrap. Scrubbing stays silent.
+- **Export muxing**: `buildExportAudioStream` renders every clip at its frame offset into a `MediaStreamDestination`; `VideoRecorder.start` gains an optional audio stream (mimeTypes widen to `vp9,opus` / `avc1+mp4a` when audio present). GIFs remain silent.
+- Refactor: sound-engine's `tone/sweep/noise` take an optional routing target (ctx/out/when), and `sfxInto` renders any SFX recipe into an arbitrary graph — game behavior unchanged (defaults preserved).
+- Fix (found by e2e): audio clip ids now use `crypto.randomUUID` — `generateId` derives uniqueness from scanning elements, so two non-element clips collided on one id.
+- Tests: 3 pure ops unit tests (sorted add, remove, clamped move) + an e2e (add/move/remove, doc round-trip, playback smoke). API: `Yappy.anim.addSound/sounds/moveSound/removeSound`.
+
 ### Added — Pose keyframes for stick figures (P4, bones/IK) [2026-07-22]
 - **Pose tweens** — a stick-figure element's pose (motion clip + cycle phase + facing) is captured per cel and interpolated across tween spans by the pure evaluator: same clip → the phase glides through the cycle (limbs + foot IK animate); different clips → cross-clip skeleton blend via a transient `stickRig.blendTo` override resolved by `lerpRigPose` (moved from the renderer into pure `anim/rig.ts` and exported). Overrides always pin `playing: false`, so scrub/playback/export agree frame-exactly.
 - **Pose UI** — with a figure selected, the timeline header shows clip picker + cycle-phase slider + flip; setting a pose pins the figure on that cel.

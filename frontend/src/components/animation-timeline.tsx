@@ -18,7 +18,9 @@ import {
     gotoFrame, stepFrame, setAnimFps, setAnimFrameCount, ensureAnimRows,
     insertFrame, insertKeyframe, insertBlankKeyframe, clearKeyframe, removeFrames,
     moveKeyframe, setTween, setFrameLabel, setFrameEase, setFrameGuide,
+    addAudioClip, removeAudioClip, moveAudioClip,
 } from '../store/anim-ops';
+import { SFX, playSfx } from '../game/sound-engine';
 import { pushToHistory } from '../store/app-store';
 import type { EasingName } from '../utils/animation/animation-types';
 import type { BezierEase } from '../types/motion-types';
@@ -34,12 +36,21 @@ import './animation-timeline.css';
 const CELL_W = 12;
 const ROW_H = 26;
 const RULER_H = 22;
+const AUDIO_H = 20; // the audio row, between the ruler and the layer rows
+
+/** Rough synth-SFX durations (seconds) — drives the audio block width. */
+const SFX_DUR: Record<string, number> = {
+    coin: 0.2, jump: 0.15, hit: 0.15, powerup: 0.35, explosion: 0.45,
+    blip: 0.06, win: 0.6, lose: 0.75, click: 0.05,
+};
 
 const AnimationTimeline: Component = () => {
     let gridWrap: HTMLDivElement | undefined;
     let gridCanvas: HTMLCanvasElement | undefined;
     let panelRef: HTMLDivElement | undefined;
     const [ctxMenu, setCtxMenu] = createSignal<{ x: number; y: number; layerId: string; frame: number } | null>(null);
+    const [audioMenu, setAudioMenu] = createSignal<{ x: number; y: number; frame: number; clipId: string | null } | null>(null);
+    const [dragAudio, setDragAudio] = createSignal<{ id: string; to: number } | null>(null);
     const [dragKf, setDragKf] = createSignal<{ layerId: string; from: number; to: number } | null>(null);
     const [renamingId, setRenamingId] = createSignal<string | null>(null);
     /** User-resizable body height (drag the panel's top edge; persisted). */
@@ -101,7 +112,7 @@ const AnimationTimeline: Component = () => {
         const layers = displayLayers();
         const c = colors();
         const w = t.frameCount * CELL_W + 2;
-        const h = RULER_H + layers.length * ROW_H;
+        const h = RULER_H + AUDIO_H + layers.length * ROW_H;
         const dpr = window.devicePixelRatio || 1;
         if (gridCanvas.width !== w * dpr || gridCanvas.height !== h * dpr) {
             gridCanvas.width = w * dpr;
@@ -117,9 +128,36 @@ const AnimationTimeline: Component = () => {
         const drag = dragKf();
         const sel = store.animFrameSelection;
 
+        // Audio row (between ruler and layer rows): amber sound blocks
+        {
+            const ay = RULER_H;
+            ctx.fillStyle = c.off;
+            ctx.fillRect(0, ay, w, AUDIO_H);
+            const dragA = dragAudio();
+            for (const clip of (t.audio ?? [])) {
+                const f = dragA?.id === clip.id ? dragA.to : clip.frame;
+                const durSec = clip.durationSec ?? (clip.sfx ? (SFX_DUR[clip.sfx] ?? 0.2) : 0.5);
+                const bw = Math.max(CELL_W * 1.5, durSec * t.fps * CELL_W);
+                const bx = f * CELL_W;
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+                ctx.fillRect(bx, ay + 2, bw, AUDIO_H - 4);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.strokeRect(bx + 0.5, ay + 2.5, bw - 1, AUDIO_H - 5);
+                ctx.fillStyle = c.rulerText;
+                ctx.font = '9px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(bx, ay, bw, AUDIO_H);
+                ctx.clip();
+                ctx.fillText(`♪ ${clip.name}`, bx + 3, ay + 13);
+                ctx.restore();
+            }
+        }
+
         // Row backgrounds + spans + keyframes
         layers.forEach((layer, li) => {
-            const y = RULER_H + li * ROW_H;
+            const y = RULER_H + AUDIO_H + li * ROW_H;
             const row = rowFor(layer.id);
             if (!layer.visible) { ctx.fillStyle = c.off; ctx.fillRect(0, y, w, ROW_H); }
             if (!row) return;
@@ -223,6 +261,7 @@ const AnimationTimeline: Component = () => {
         store.animCurrentFrame;
         store.animFrameSelection;
         dragKf();
+        dragAudio();
         store.layers.forEach(l => { l.visible; l.order; });
         store.layers.length;
         store.resolvedTheme;
@@ -240,16 +279,30 @@ const AnimationTimeline: Component = () => {
     });
 
     // ---------------------------------------------------------- interactions
-    const hit = (e: PointerEvent | MouseEvent): { frame: number; layerId: string | null; onRuler: boolean } => {
+    const hit = (e: PointerEvent | MouseEvent): { frame: number; layerId: string | null; onRuler: boolean; onAudio: boolean } => {
         const rect = gridCanvas!.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         const t = tl()!;
         const frame = Math.min(Math.max(0, Math.floor(x / CELL_W)), t.frameCount - 1);
-        if (y < RULER_H) return { frame, layerId: null, onRuler: true };
-        const li = Math.floor((y - RULER_H) / ROW_H);
+        if (y < RULER_H) return { frame, layerId: null, onRuler: true, onAudio: false };
+        if (y < RULER_H + AUDIO_H) return { frame, layerId: null, onRuler: false, onAudio: true };
+        const li = Math.floor((y - RULER_H - AUDIO_H) / ROW_H);
         const layer = displayLayers()[li];
-        return { frame, layerId: layer?.id ?? null, onRuler: false };
+        return { frame, layerId: layer?.id ?? null, onRuler: false, onAudio: false };
+    };
+
+    /** The audio clip whose block covers `frame` (topmost = latest-starting). */
+    const audioClipAt = (frame: number) => {
+        const t = tl();
+        if (!t?.audio) return null;
+        for (let i = t.audio.length - 1; i >= 0; i--) {
+            const clip = t.audio[i];
+            const durSec = clip.durationSec ?? (clip.sfx ? (SFX_DUR[clip.sfx] ?? 0.2) : 0.5);
+            const span = Math.max(1.5, durSec * t.fps);
+            if (frame >= clip.frame && frame <= clip.frame + span) return clip;
+        }
+        return null;
     };
 
     const onGridPointerDown = (e: PointerEvent) => {
@@ -259,6 +312,26 @@ const AnimationTimeline: Component = () => {
         const h0 = hit(e);
         e.preventDefault();
         gridCanvas.setPointerCapture(e.pointerId);
+
+        // Audio row: drag a sound block to move its start frame.
+        if (h0.onAudio) {
+            const clip = audioClipAt(h0.frame);
+            if (!clip) return;
+            const move = (ev: PointerEvent) => {
+                const f = hit(ev).frame;
+                setDragAudio(f !== clip.frame ? { id: clip.id, to: f } : null);
+            };
+            const up = () => {
+                gridCanvas!.removeEventListener('pointermove', move);
+                gridCanvas!.removeEventListener('pointerup', up);
+                const d = dragAudio();
+                setDragAudio(null);
+                if (d) moveAudioClip(d.id, d.to);
+            };
+            gridCanvas.addEventListener('pointermove', move);
+            gridCanvas.addEventListener('pointerup', up);
+            return;
+        }
 
         if (h0.onRuler) {
             pauseAnimation();
@@ -313,6 +386,10 @@ const AnimationTimeline: Component = () => {
     const onGridContextMenu = (e: MouseEvent) => {
         e.preventDefault();
         const h0 = hit(e);
+        if (h0.onAudio) {
+            setAudioMenu({ x: e.clientX, y: e.clientY, frame: h0.frame, clipId: audioClipAt(h0.frame)?.id ?? null });
+            return;
+        }
         if (!h0.layerId) return;
         setActiveLayer(h0.layerId);
         gotoFrame(h0.frame);
@@ -386,6 +463,53 @@ const AnimationTimeline: Component = () => {
         panelRO?.disconnect();
         document.documentElement.style.removeProperty('--anim-timeline-h');
     });
+
+    // ------------------------------------------------------------ audio row
+    let audioFileInput: HTMLInputElement | undefined;
+
+    /** Import an audio file → data URL + decoded duration → clip at `frame`. */
+    const importAudioAt = (frame: number) => {
+        if (!audioFileInput) return;
+        audioFileInput.onchange = async () => {
+            const file = audioFileInput!.files?.[0];
+            audioFileInput!.value = '';
+            if (!file) return;
+            if (file.size > 4 * 1024 * 1024) { showToast('Audio file too large (4 MB max — it is stored inside the document)', 'error'); return; }
+            const dataURL = await new Promise<string>((res, rej) => {
+                const r = new FileReader();
+                r.onload = () => res(String(r.result));
+                r.onerror = rej;
+                r.readAsDataURL(file);
+            });
+            let durationSec: number | undefined;
+            try {
+                const AC = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext;
+                const actx = new AC();
+                const buf = await actx.decodeAudioData(await (await fetch(dataURL)).arrayBuffer());
+                durationSec = buf.duration;
+                void actx.close();
+            } catch { /* unknown duration — block gets the default width */ }
+            addAudioClip({ name: file.name.replace(/\.[a-z0-9]+$/i, ''), dataURL, durationSec, frame });
+        };
+        audioFileInput.click();
+    };
+
+    const audioMenuItems = (): MenuItem[] => {
+        const m = audioMenu();
+        if (!m) return [];
+        return [
+            ...(m.clipId ? [
+                { label: 'Remove Sound', onClick: () => removeAudioClip(m.clipId!) },
+                { separator: true } as MenuItem,
+            ] : []),
+            {
+                label: 'Add Sound', submenu: SFX.map(s => ({
+                    label: s, onClick: () => { playSfx(s); addAudioClip({ name: s, sfx: s, durationSec: SFX_DUR[s], frame: m.frame }); },
+                })),
+            },
+            { label: 'Import Audio File…', onClick: () => importAudioAt(m.frame) },
+        ];
+    };
 
     // ------------------------------------------------- frame properties bar
     /** The keyframe governing the selected frame (its span contains it). */
@@ -631,6 +755,14 @@ const AnimationTimeline: Component = () => {
                             <span>Layers</span>
                             <button class="atl-icon" title="New layer" onClick={() => addLayer()}><Plus size={13} /></button>
                         </div>
+                        {/* Aligns with the grid's audio row; the + opens the sound menu at the playhead. */}
+                        <div class="atl-audio-head">
+                            <span>♪ Audio</span>
+                            <button class="atl-icon" title="Add a sound at the playhead (or right-click the audio row)"
+                                onClick={(e) => setAudioMenu({ x: e.clientX, y: e.clientY, frame: store.animCurrentFrame, clipId: null })}>
+                                <Plus size={12} />
+                            </button>
+                        </div>
                         <For each={displayLayers()}>
                             {(layer) => (
                                 <div class="atl-layer-row" classList={{ active: store.activeLayerId === layer.id }}
@@ -663,8 +795,12 @@ const AnimationTimeline: Component = () => {
                     </div>
                 </div>
             </div>
+            <input type="file" accept="audio/*" style={{ display: 'none' }} ref={audioFileInput} />
             <Show when={ctxMenu()}>
                 <ContextMenu x={ctxMenu()!.x} y={ctxMenu()!.y} items={menuItems()} onClose={() => setCtxMenu(null)} />
+            </Show>
+            <Show when={audioMenu()}>
+                <ContextMenu x={audioMenu()!.x} y={audioMenu()!.y} items={audioMenuItems()} onClose={() => setAudioMenu(null)} />
             </Show>
         </Show>
     );

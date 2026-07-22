@@ -2882,6 +2882,12 @@ export const YappyAPI = {
             const ev = evaluateTimelineAt(frame ?? store.animCurrentFrame, tl, store.elements);
             return { visible: [...ev.visible], overrides: ev.overrides };
         },
+        /** Add a built-in synth sound ('coin'|'jump'|'hit'|'powerup'|'explosion'|'blip'|'win'|'lose'|'click') on the audio row. Returns the clip id. */
+        addSound(sfx: string, frame?: number): string | null { return animOps.addAudioClip({ name: sfx, sfx, frame }); },
+        removeSound(id: string) { animOps.removeAudioClip(id); },
+        moveSound(id: string, frame: number) { animOps.moveAudioClip(id, frame); },
+        /** The audio row's clips. */
+        sounds() { return store.animTimeline?.audio ?? []; },
         /** Load a built-in animation template ('bouncing-ball' | 'rocket-launch' | 'yappy-intro'). */
         async loadExample(name: 'bouncing-ball' | 'rocket-launch' | 'yappy-intro') {
             const m = await import('./templates/data/animations');
