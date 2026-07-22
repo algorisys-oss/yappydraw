@@ -123,3 +123,29 @@ Yappy.state
 // Returns: { elements: [...], viewState: {...}, ... }
 ```
 This is a read-only proxy of the SolidJS store.
+
+## Animation Studio (`Yappy.anim`)
+
+Frame-timeline scripting for `animation` documents (Menu → New → New Animation…). Frames are 0-based; `layerId`/`frame` default to the active layer and the playhead.
+
+```javascript
+Yappy.anim.newDocument({ width: 1280, height: 720, fps: 24, frames: 48 });
+
+const id = Yappy.createRectangle(100, 100, 80, 80, { backgroundColor: '#f00' });
+Yappy.anim.gotoFrame(24);
+const [copy] = Yappy.anim.insertKeyframe();     // F6 — duplicates the previous cel (shared contentId)
+Yappy.updateElement(copy, { x: 500 });
+Yappy.anim.setTween('motion', undefined, 0);    // tween the span leaving frame 0
+Yappy.anim.setFrameEasing('easeInOutQuad', undefined, 0);
+Yappy.anim.play();
+```
+
+- `newDocument({ width?, height?, fps?, frames? })` — fresh animation doc (Stage + timeline)
+- `timeline()` / `currentFrame()` / `isPlaying()` / `visibleIds()` / `evaluate(frame?)`
+- `gotoFrame(f)` · `stepFrame(±n)` · `play()` · `pause()` · `stop()`
+- `insertFrame(layerId?, frame?)` (F5) · `insertKeyframe(...)` (F6, returns new element ids) · `insertBlankKeyframe(...)` (F7)
+- `clearKeyframe(...)` (Shift+F6) · `removeFrames(...)` (Shift+F5) · `moveKeyframe(layerId, from, to)`
+- `setTween('motion'|'none', layerId?, frame?)` · `setFrameEasing(name, ...)` · `setFrameLabel(text, ...)`
+- `setFps(n)` · `setFrameCount(n)` · `setOnion(enabled, before?, after?)` · `toggleTimeline(visible?)`
+- Movie clips: `Yappy.createSymbol(name?, ids?, 'movieclip')` (F8); instances take `loopMode: 'loop'|'once'|'single'` and `firstFrame` via `updateElement`; double-click an instance (or `Yappy.enterSymbolEdit(id)`) to edit its nested timeline.
+- `loadExample('bouncing-ball' | 'rocket-launch' | 'yappy-intro')` — load a built-in animation template (also in Menu → Templates → Animations)

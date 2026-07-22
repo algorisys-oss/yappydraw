@@ -1,5 +1,23 @@
 # Bug Fixes Log
 
+## 2026-07-22 — Legacy migration stripped symbol instances (v0.8.143)
+
+### 206. normalizeElement dropped symbolId (and other whitelisted-out fields)
+
+**Symptom:** loading a legacy (v1/v2) document containing symbol instances
+rendered grey placeholder boxes — the instances had lost the link to their
+symbol definition.
+
+**Cause:** `normalizeElement` passes optional fields through an explicit
+whitelist, and `symbolId` was never added to it (nor the new `loopMode` /
+`firstFrame` / `contentId`). The v4 load path doesn't normalize, so only
+legacy-migration hit it — found while building the animation templates, whose
+test suite routes elements through the normalizer.
+
+**Fix:** added the four fields to the whitelist (`utils/migration.ts`). Also
+decoupled the module from the store (`generateId` → `crypto.randomUUID` for
+the one migrated-slide id) so pure consumers and unit tests can use it.
+
 ## 2026-07-21 — Crop ignored rotation (v0.8.141)
 
 ### 205. Cropping a rotated image moved it

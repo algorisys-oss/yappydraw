@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Solid's setStore MERGES objects — a "stashed" store proxy is not a snapshot (Animation Studio)
+
+The movie-clip edit-in-place session stashes the document's frame timeline, swaps in the clip's
+own, and restores the stash on exit. The restore silently did nothing: the stash held
+`store.animTimeline` — the live proxy — and `setStore('animTimeline', lifted)` doesn't replace
+the underlying object, it **shallow-merges keys into the existing raw node**. So the "stashed"
+timeline tracked every subsequent edit, and restoring it was a self-merge no-op. Symptom: a
+keyframe added inside the clip session also appeared (blank) on the document timeline after exit.
+
+Rules worth keeping: (1) anything you intend as a snapshot of store state must be a **clone**,
+never a proxy reference — `captureSnapshot` already knew this, the new code path didn't; (2) when
+a value survives an operation that should have replaced it, suspect merge-not-replace semantics
+before suspecting your logic. The step-by-step instrumented dump (state after every op) found in
+minutes what re-reading the code did not.
+
+## Two subsystems sharing one flat element list need ONE reconciler, not N hooks (Animation Studio)
+
+The cel model (keyframes own element ids) has to stay consistent with `store.elements`, but
+elements are created by dozens of code paths (draw tools, paste, duplicate, AI, API, symbol ops).
+Hooking each creation path would have been a whack-a-mole. One reconciler effect — "any element
+referenced by no keyframe joins the active cel; refs to deleted elements are pruned" — runs after
+every mutation and covers all paths, including future ones, with no per-path code. The general
+lesson: when an invariant spans two stores, enforce it in one idempotent reconciler driven by a
+coarse dirty signal rather than patching every producer.
+
 ## Check the unit before trusting the measurement (v0.8.141)
 
 Testing rotated crop, I set `angle: 45` meaning degrees. This codebase stores angles in RADIANS —
