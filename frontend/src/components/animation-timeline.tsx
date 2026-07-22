@@ -17,7 +17,7 @@ import { store, setStore, setActiveLayer, updateLayer, addLayer, deleteLayer, se
 import {
     gotoFrame, stepFrame, setAnimFps, setAnimFrameCount, ensureAnimRows,
     insertFrame, insertKeyframe, insertBlankKeyframe, clearKeyframe, removeFrames,
-    moveKeyframe, setTween, setFrameLabel, setFrameEase, setFrameGuide,
+    moveKeyframe, setTween, setFrameLabel, setFrameEase, setFrameGuide, setFrameAction,
     addAudioClip, removeAudioClip, moveAudioClip,
     addAnimScene, setActiveAnimScene, deleteAnimScene,
 } from '../store/anim-ops';
@@ -204,6 +204,13 @@ const AnimationTimeline: Component = () => {
                 ctx.arc(cx, cy, 3.4, 0, Math.PI * 2);
                 if (kf.elementIds.length > 0) { ctx.fillStyle = c.dot; ctx.fill(); }
                 else { ctx.strokeStyle = c.hollow; ctx.lineWidth = 1.4; ctx.stroke(); }
+                // Frame action glyph (Animate's little "a" above the dot)
+                if (kf.action) {
+                    ctx.fillStyle = c.label;
+                    ctx.font = 'bold 9px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('a', x + CELL_W / 2, y + 8);
+                }
                 // Label flag
                 if (kf.label) {
                     ctx.fillStyle = c.label;
@@ -434,6 +441,22 @@ const AnimationTimeline: Component = () => {
                     const label = prompt('Frame label', cur);
                     if (label !== null) setFrameLabel(m.layerId, m.frame, label.trim());
                 }
+            },
+            {
+                label: 'Frame Action', disabled: !isKf, submenu: [
+                    { label: 'None', checked: !activeKf?.action, onClick: () => setFrameAction(m.layerId, m.frame, null) },
+                    { label: 'Stop', checked: activeKf?.action?.kind === 'stop', onClick: () => setFrameAction(m.layerId, m.frame, { kind: 'stop' }) },
+                    { label: 'Loop to Frame 1', checked: activeKf?.action?.kind === 'goto' && activeKf.action.frame === 0, onClick: () => setFrameAction(m.layerId, m.frame, { kind: 'goto', frame: 0 }) },
+                    {
+                        label: 'Go to Frame…', onClick: () => {
+                            const v = prompt('Go to frame (1-based):', '1');
+                            if (v === null) return;
+                            const f = Math.max(1, Number(v) || 1) - 1;
+                            setFrameAction(m.layerId, m.frame, { kind: 'goto', frame: f });
+                        }
+                    },
+                    { label: 'Next Scene', checked: activeKf?.action?.kind === 'nextScene', onClick: () => setFrameAction(m.layerId, m.frame, { kind: 'nextScene' }) },
+                ]
             },
             { separator: true },
             { label: 'Clear Keyframe', shortcut: 'Shift+F6', disabled: !isKf, onClick: () => clearKeyframe(m.layerId, m.frame) },

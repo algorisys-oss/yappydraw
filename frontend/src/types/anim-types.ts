@@ -14,6 +14,14 @@ import type { EasingName } from '../utils/animation/animation-types';
 /** Kind of tween on the span LEAVING a keyframe. 'shape' is reserved (Phase 2). */
 export type TweenKind = 'none' | 'motion' | 'shape';
 
+/** A frame action fires when PLAYBACK reaches its keyframe (scrubbing never
+ *  fires actions): stop the playhead, jump to a frame (optionally parking
+ *  there), or advance to the next scene. Runs in the editor and the HTML player. */
+export type FrameAction =
+    | { kind: 'stop' }
+    | { kind: 'goto'; frame: number; play?: boolean }
+    | { kind: 'nextScene' };
+
 /** One keyframe cell on a layer's frame row. */
 export interface AnimKeyframe {
     frame: number;              // 0-based frame index; sorted ascending per layer
@@ -27,6 +35,8 @@ export interface AnimKeyframe {
     guideId?: string;
     /** Rotate tweened elements to face along the guide path's direction. */
     guideOrient?: boolean;
+    /** Playback control that fires when the playhead REACHES this keyframe. */
+    action?: FrameAction;
 }
 
 /** Frame data for one timeline row — paired 1:1 with an existing Layer by id. */

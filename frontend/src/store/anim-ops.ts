@@ -154,6 +154,10 @@ export const setFrameGuide = (layerId: string, frame: number, guideId: string | 
 export const setFrameLabel = (layerId: string, frame: number, label: string) =>
     apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { label: label || undefined }));
 
+/** Playback control fired when the playhead reaches this keyframe (null clears). */
+export const setFrameAction = (layerId: string, frame: number, action: import('../types/anim-types').FrameAction | null) =>
+    apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { action: action ?? undefined }));
+
 // ---------------------------------------------------------------------------
 // Audio row
 // ---------------------------------------------------------------------------
