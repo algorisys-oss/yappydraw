@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.145] - 2026-07-22 — Animation Studio finale: frame actions, HTML player, camera
+
 ### Added — Camera layer (P8) [2026-07-22]
 - **Keyframed camera** — `AnimTimeline.camera: AnimCameraKey[]` (stage-local center + zoom, eased per key): the 📷 button captures the current editor view as a key at the playhead; playback and video export glide the stage content between shots (paused editing keeps the free view). Pure `evaluateCameraAt` + unit tests; applied as an outer world transform in canvas playback, the frame-exact export renderer, and (via the shared canvas) the HTML player. API: `Yappy.anim.setCameraKey/setCameraKeyFromView/clearCameraKey/camera`.
 - e2e: keys tween, zoomed playback paints measurably more of the subject than the free view, keys round-trip.
