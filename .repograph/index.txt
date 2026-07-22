@@ -78,7 +78,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 3873 | Theme:3 HarmonyType:60 DimensionMeasure:70 ElementOptions:140 normalizeElementType:353 ElementType:562 as:562 Window:3862
+frontend/src/api.ts | typescript | 3878 | Theme:3 HarmonyType:60 DimensionMeasure:70 ElementOptions:140 normalizeElementType:353 ElementType:562 as:562 Window:3867
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1472 | Component:1 App:95 moves:120 onPenMove:121 hidePen:125 handleKeyUp:164 handleKeyDown:174 as:744 handleFullscreenChange:859 handleBeforeUnload:865 handlePaste:869 handleGlobalDragEnter:971 handleGlobalDragOver:986 showDropFallbackPrompt:1005 cleanup:1035 outsideClick:1063 isImageFile:1075 first:1076 must:1089 extractDropData:1091 processExtractedDrop:1146 handleGlobalDrop:1263 handleDocumentDrop:1309
 frontend/src/assets/solid.svg | - | 1 |
@@ -95,7 +95,7 @@ frontend/src/components/animation-mode-bar.css | - | 77 |
 frontend/src/components/animation-mode-bar.tsx | typescript | 64 | Component:8 AnimationModeBar:23 tl:24
 frontend/src/components/animation-panel.tsx | typescript | 1507 | Component:1 StaggerConfig:5 getPresetsForType:68 getKeyframeDefaults:140 per:184 AnimationPanel:193 listTargetIds:211 toggleExpanded:227 addAnimToSelection:241 addPreset:254 addPathAnimation:266 addMorphAnimation:277 addRotateAnimation:287 addAutoSpinAnimation:298 addKeyframeAnimation:309 removeAnimation:322 updateAnimProperty:330 handleReorder:339 handlePlay:347 handleStop:354 handlePlayStagger:359 per:365 done:380 handleApplyStagger:398 handleClearStagger:426 kfAnim:1292 keyframes:1293 updateKeyframe:1295 addKeyframe:1301 removeKeyframe:1312 isColorProp:1319 propStep:1321 propHint:1329
 frontend/src/components/animation-timeline.css | - | 245 |
-frontend/src/components/animation-timeline.tsx | typescript | 809 | frame:2 Component:14 MenuItem:31 AnimationTimeline:47 onResizeDown:60 move:65 up:69 tl:79 open:80 displayLayers:83 rowFor:84 colors:94 drawGrid:109 audioClipAt:296 onGridPointerDown:308 move:320 up:324 move:339 up:340 move:365 up:370 onGridContextMenu:386 createTween:401 menuItems:412 setPanelHeightVar:449 importAudioAt:471 audioMenuItems:497 selectedKf:516 vx:542 vy:543 clampN:544 curEase:545 dragEaseHandle:546 move:553 up:560 guideCandidate:567 selectedFigure:575 selectedClipInst:586
+frontend/src/components/animation-timeline.tsx | typescript | 821 | frame:2 Component:14 MenuItem:32 AnimationTimeline:48 onResizeDown:61 move:66 up:70 tl:80 open:81 displayLayers:84 rowFor:85 colors:95 drawGrid:110 audioClipAt:297 onGridPointerDown:309 move:321 up:325 move:340 up:341 move:366 up:371 onGridContextMenu:387 createTween:402 menuItems:413 setPanelHeightVar:450 importAudioAt:472 audioMenuItems:498 selectedKf:517 vx:543 vy:544 clampN:545 curEase:546 dragEaseHandle:547 move:554 up:561 guideCandidate:568 selectedFigure:576 selectedClipInst:587
 frontend/src/components/architecture-tool-group.css | - | 50 |
 frontend/src/components/architecture-tool-group.tsx | typescript | 235 | Component:1 Tool:20 Section:21 ArchitectureToolGroup:120 handler:130 isActive:140 activeTool:141 activate:150 handleToolClick:157 handleRightClick:171 toggleMenu:177 getDropdownPosition:182
 frontend/src/components/artboard-overlay.css | - | 97 |
@@ -392,7 +392,7 @@ frontend/src/game/game-templates.ts | typescript | 287 | GameTemplate:3
 frontend/src/game/graph-layout.ts | typescript | 160 | GraphNode:14 GraphWire:22 FlowTarget:25 FlowWire:33 buildGraphNodes:45 deriveWires:68 flowTargetsOf:90 deriveFlowTargets:110 deriveFlowWires:124 wirePath:142 messageColor:156
 frontend/src/game/sound-engine.ts | typescript | 137 | ac:14 Route:33 tone:41 sweep:57 noise:74 Sfx:91 playSfx:93 sfxInto:97 startMusic:116 stopMusic:128 setMuted:132
 frontend/src/gifenc.d.ts | typescript | 25 | quantize:3 GIFEncoder:24
-frontend/src/help-docs/features/animate-doc.tsx | typescript | 305 | frame:2 AnimateDoc:9 in:15
+frontend/src/help-docs/features/animate-doc.tsx | typescript | 318 | frame:2 AnimateDoc:9 in:15
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1378 | AnimationDoc:8 to:861
 frontend/src/help-docs/features/arcade-doc.tsx | typescript | 304 | ArcadeDoc:8 a:124
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 148 | ArtboardsDoc:9
@@ -500,7 +500,7 @@ frontend/src/shapes/renderers/video-renderer.ts | typescript | 90 | VideoRendere
 frontend/src/shapes/renderers/wireframe-renderer.ts | typescript | 125 | WireframeRenderer:7{renderArchitectural:8 renderSketch:78 getRoundedRectPath:111 definePath:117}
 frontend/src/shapes/shape-registry.ts | typescript | 16 | ShapeRegistry:4
 frontend/src/storage/active-drawing.ts | typescript | 33 | readActive:20 setActiveDrawingId:27
-frontend/src/storage/auto-save.ts | typescript | 265 | initAutoSave:42 forceAutoSave:84 clearAutoSave:95 loadAutoSave:108 AutoSaveMeta:151 scheduleAutoSave:163 buildCurrentDocument:169 performAutoSave:201 handleStorageEvent:256
+frontend/src/storage/auto-save.ts | typescript | 268 | initAutoSave:42 forceAutoSave:84 clearAutoSave:95 loadAutoSave:108 AutoSaveMeta:151 scheduleAutoSave:163 buildCurrentDocument:169 performAutoSave:204 handleStorageEvent:259
 frontend/src/storage/cloud/compression.ts | typescript | 27 | compressDocument:14 decompressToDocument:23
 frontend/src/storage/cloud/index.ts | typescript | 60 | initCloudStorage:22
 frontend/src/storage/cloud/provider-registry.ts | typescript | 42 | ProviderRegistry:11
@@ -517,9 +517,9 @@ frontend/src/storage/persistent-storage.ts | typescript | 74 | PersistResult:16 
 frontend/src/storage/storage-interface.ts | typescript | 45 | DrawingData:9 DocumentData:31 StorageInterface:40{saveDrawing:41 loadDrawing:42 listDrawings:43 deleteDrawing:44}
 frontend/src/storage/timelapse-store.ts | typescript | 131 | TimelapseFrame:24 TimelapseManifest:33 openDb:44 tx:70 putFrame:86 getFrame:90 deleteFrame:94 saveManifest:100 getManifest:104 listRecordings:108 deleteRecording:114 pruneToDocIds:126
 frontend/src/storage/version-history.ts | typescript | 117 | VersionMeta:20 readIndex:37 writeIndex:41 saveSnapshot:45 maybeSnapshotVersion:68 snapshotVersionNow:85 listVersions:96 restoreVersion:101 deleteVersion:113
-frontend/src/store/anim-ops.ts | typescript | 248 | timeline:22 structuralEval:33 animVisibleIds:45 animPlacementFrames:48 gotoFrame:54 stepFrame:68 apply:75 insertFrame:82 insertKeyframe:86 insertBlankKeyframe:103 applyRemove:107 clearKeyframe:121 removeFrames:125 moveKeyframe:129 setTween:133 setFrameEase:138 setFrameGuide:146 setFrameLabel:152 addAudioClip:160 removeAudioClip:170 moveAudioClip:173 setAnimFps:180 setAnimFrameCount:190 ensureAnimRows:214 reconcileTimelineElements:225
+frontend/src/store/anim-ops.ts | typescript | 342 | timeline:24 structuralEval:35 animVisibleIds:47 animPlacementFrames:50 gotoFrame:56 stepFrame:70 apply:77 insertFrame:84 insertKeyframe:88 insertBlankKeyframe:105 applyRemove:109 clearKeyframe:123 removeFrames:127 moveKeyframe:131 setTween:135 setFrameEase:140 setFrameGuide:148 setFrameLabel:154 addAudioClip:162 removeAudioClip:172 moveAudioClip:175 setAnimFps:182 setAnimFrameCount:192 addAnimScene:209 setActiveAnimScene:230 deleteAnimScene:253 stashedSceneElementIds:279 ensureAnimRows:304 reconcileTimelineElements:315
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 8372 | LayoutDirection:19 OutlineNode:19 BooleanOp:20 Poly:20 ShapeFace:20 DistortKind:21 WarpPreset:43 Theme:53 ResolvedTheme:54 DefaultToolChoice:87 PointerStyle:98 AppState:108 HistorySnapshot:624 BP:1763 AlignmentType:4707 DistributionType:4707 CharPatch:5285 CharPatchArg:5288 SelBBox:6242 LastTransform:6507 RegionPathfinderOp:6866 SelectSimilarMatch:6999 buildPathFromPoly:7727 polysOriginMin:7762 syncCompoundOperands:7769 buildCompoundPath:7780 WorldSub:8006 rdpAnchors:8009 normalizeWorldSubs:8037 makePathFromWorldSubs:8052 elementToWorldSubs:8073 startInkCleanupIfNeeded:8311
+frontend/src/store/app-store.ts | typescript | 8389 | LayoutDirection:19 OutlineNode:19 BooleanOp:20 Poly:20 ShapeFace:20 DistortKind:21 WarpPreset:43 Theme:53 ResolvedTheme:54 DefaultToolChoice:87 PointerStyle:98 AppState:108 HistorySnapshot:629 BP:1774 AlignmentType:4724 DistributionType:4724 CharPatch:5302 CharPatchArg:5305 SelBBox:6259 LastTransform:6524 RegionPathfinderOp:6883 SelectSimilarMatch:7016 buildPathFromPoly:7744 polysOriginMin:7779 syncCompoundOperands:7786 buildCompoundPath:7797 WorldSub:8023 rdpAnchors:8026 normalizeWorldSubs:8054 makePathFromWorldSubs:8069 elementToWorldSubs:8090 startInkCleanupIfNeeded:8328
 frontend/src/store/dock-layout.ts | typescript | 155 | DockZone:9 PanelDockState:11 DockLayout:20 load:29 persist:40 panelState:44 isPanelOpen:47 togglePanel:60 hidePanel:71 setPanelOpen:81 dockPanel:88 dockPanelAt:98
 frontend/src/templates/data/animations.test.ts | typescript | 108 | validate:10
 frontend/src/templates/data/animations.ts | typescript | 269 | any:26 as:26 buildBouncingBallDoc:62 buildRocketLaunchDoc:109 buildYappyIntroDoc:177
@@ -558,7 +558,7 @@ frontend/src/types/anim-types.test.ts | typescript | 51 |
 frontend/src/types/anim-types.ts | typescript | 84 | TweenKind:15 AnimKeyframe:18 AnimLayer:33 AnimAudioClip:43 AnimTimeline:54 OnionSettings:62
 frontend/src/types/brand-types.ts | typescript | 41 | BrandColors:5 BrandFonts:13 BrandKit:20
 frontend/src/types/motion-types.ts | typescript | 161 | AnimationTrigger:3 AnimationAction:11 BaseAnimation:22 PresetAnimation:35 PropertyAnimation:42 PathAnimation:51 RotateAnimation:60 AutoSpinAnimation:68 MorphAnimation:76 AnimationKeyframe:83 KeyframeAnimation:89 ElementAnimation:95 DrawingElementState:99 DisplayState:112 BezierEase:132 TimedKeyframe:140 PropertyTrack:149 Composition:156
-frontend/src/types/slide-types.ts | typescript | 220 | SlideTransitionType:8 SlideTransitionEasing:21 SlideTransition:35 Slide:53 DocType:80 SlideDocumentMetadata:98 GlobalSettings:108 SlideDocument:137
+frontend/src/types/slide-types.ts | typescript | 223 | SlideTransitionType:8 SlideTransitionEasing:21 SlideTransition:35 Slide:53 DocType:80 SlideDocumentMetadata:98 GlobalSettings:108 SlideDocument:137
 frontend/src/types/template-types.ts | typescript | 147 | TemplateCategory:7 TemplateMetadata:20 DrawingData:36 Template:48 CategoryInfo:58 SlidePalette:70 PresentationSlideTemplate:87 PresentationTemplate:101 DesignPageTemplate:115 DesignTemplate:128 UserTemplate:141
 frontend/src/utils/alignment.ts | typescript | 165 | AlignmentType:3 DistributionType:4
 frontend/src/utils/anchor-points.ts | typescript | 232 | Point:4 AnchorPoint:9 getAnchorPoints:17 findClosestAnchor:199 isNearAnchor:226
@@ -604,7 +604,7 @@ frontend/src/utils/dimension-geometry.test.ts | typescript | 93 | DimensionAnnot
 frontend/src/utils/dimension-geometry.ts | typescript | 111 | MeasurementUnit:16 DimensionMeasure:18 DimensionAnnotation:20 DimBox:30 Pt:32 DimensionGeometry:34 dimensionGeometry:55 dimensionLabel:107
 frontend/src/utils/dimension-renderer.ts | typescript | 115 | DimBox:9 DimensionAnnotation:9 Pt:9 effectiveBox:15 arrowhead:26 renderDimensions:37
 frontend/src/utils/dimension-svg.ts | typescript | 84 | DimensionAnnotation:10 Pt:10 arrowhead:28 appendDimensionSvg:36
-frontend/src/utils/document-io.ts | typescript | 59 | buildSlideDocument:12 normalizeDocument:38 gzipString:43 gunzipBytes:49 decodeDocumentBytes:55
+frontend/src/utils/document-io.ts | typescript | 63 | buildSlideDocument:12 normalizeDocument:42 gzipString:47 gunzipBytes:53 decodeDocumentBytes:59
 frontend/src/utils/draggable-panel.ts | typescript | 46 | makeDraggable:11 draggablePanel:41
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
 frontend/src/utils/element-transforms.ts | typescript | 369 | changeElementType:4 isConnectorType:11 getTransformOptions:99 getShapeIcon:154 getShapeTooltip:350 getCurveTypeOptions:354 getCurveTypeIcon:358 getCurveTypeTooltip:367
@@ -772,7 +772,7 @@ tests/align-distribute.spec.ts | typescript | 63 | S:10 getX:11
 tests/alignment.spec.ts | typescript | 81 |
 tests/angle-constrain.spec.ts | typescript | 65 |
 tests/animation-templates.spec.ts | typescript | 136 | boot:9 stagePixels:16 at:88
-tests/animation-timeline.spec.ts | typescript | 432 | frame:4 boot:10 sample:150 px:250 snap:370 paint:418
+tests/animation-timeline.spec.ts | typescript | 492 | frame:4 boot:10 sample:150 px:250 snap:370 paint:478
 tests/api.spec.ts | typescript | 155 |
 tests/appearance-stack.spec.ts | typescript | 102 | count:83
 tests/arcade-visual.spec.ts | typescript | 59 | Window:7

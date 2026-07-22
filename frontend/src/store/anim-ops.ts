@@ -6,7 +6,9 @@
  */
 
 import { batch } from 'solid-js';
-import { store, setStore, pushToHistory, bumpDirtyRevision, getClipEditStash } from './app-store';
+import { store, setStore, pushToHistory, bumpDirtyRevision, getClipEditStash, addSlide, setActiveSlide, deleteSlide, cloneAnimTimeline } from './app-store';
+import { reconcile } from 'solid-js/store';
+import { createDefaultAnimTimeline } from '../types/anim-types';
 import { generateId } from '../utils/id-generator';
 import type { AnimTimeline, TweenKind } from '../types/anim-types';
 import type { BezierEase } from '../types/motion-types';
@@ -199,6 +201,94 @@ export const setAnimFrameCount = (frameCount: number) => {
 };
 
 // ---------------------------------------------------------------------------
+// Scenes — each slide is a scene with its own timeline; the active scene's
+// timeline lives in store.animTimeline, the rest in the store.animScenes stash.
+// ---------------------------------------------------------------------------
+
+/** Add a new blank scene after the last one and switch to it. */
+export const addAnimScene = () => {
+    if (!timeline()) return;
+    // Adopt any just-drawn elements into the CURRENT scene before it's stashed —
+    // otherwise the reconciler would later assign them to the new scene's cel.
+    reconcileTimelineElements();
+    const tl = timeline()!;
+    const prevSlideId = store.slides[store.activeSlideIndex]?.id;
+    addSlide(); // pushes ONE history entry (snapshot taken before any of this op's changes)
+    const idx = store.slides.length - 1;
+    batch(() => {
+        setStore('slides', idx, 'name', `Scene ${idx + 1}`);
+        // Stash a CLONE — a live proxy would alias later merges into the active node.
+        if (prevSlideId) setStore('animScenes', reconcile({ ...store.animScenes, [prevSlideId]: cloneAnimTimeline(tl) }));
+        setStore('animTimeline', createDefaultAnimTimeline(store.layers.map(l => l.id), tl.fps, tl.frameCount));
+        setStore('animCurrentFrame', 0);
+        setStore('animPlaying', false);
+        setStore('animFrameSelection', null);
+    });
+};
+
+/** Switch to the scene at slide `index` (stash current, load target). */
+export const setActiveAnimScene = (index: number) => {
+    if (!timeline()) return;
+    reconcileTimelineElements(); // flush pending adoption into the outgoing scene
+    const tl = timeline()!;
+    const cur = store.slides[store.activeSlideIndex];
+    const target = store.slides[index];
+    if (!target || target.id === cur?.id) return;
+    batch(() => {
+        const scenes = { ...store.animScenes };
+        if (cur) scenes[cur.id] = cloneAnimTimeline(tl);
+        // Clone the incoming scene too — its stash entry must not alias the active node.
+        const next = scenes[target.id] ? cloneAnimTimeline(scenes[target.id]) : createDefaultAnimTimeline(store.layers.map(l => l.id), tl.fps, tl.frameCount);
+        delete scenes[target.id];
+        setStore('animScenes', reconcile(scenes));
+        setStore('animTimeline', next);
+        setStore('animCurrentFrame', 0);
+        setStore('animPlaying', false);
+        setStore('animFrameSelection', null);
+    });
+    void setActiveSlide(index);
+};
+
+/** Delete the scene at slide `index` (its stage elements go with it). */
+export const deleteAnimScene = (index: number) => {
+    const slide = store.slides[index];
+    if (!slide || store.slides.length <= 1) return;
+    const deletingActive = index === store.activeSlideIndex;
+    // deleteSlide pushes history and removes the slide + its stage's elements;
+    // then drop the scene's timeline (or promote the next one when active died).
+    deleteSlide(index);
+    batch(() => {
+        const scenes = { ...store.animScenes };
+        delete scenes[slide.id];
+        if (deletingActive) {
+            const nowActive = store.slides[store.activeSlideIndex];
+            const stashed = nowActive ? scenes[nowActive.id] : undefined;
+            const next = stashed ? cloneAnimTimeline(stashed) : createDefaultAnimTimeline(store.layers.map(l => l.id));
+            if (nowActive) delete scenes[nowActive.id];
+            setStore('animTimeline', next);
+            setStore('animCurrentFrame', 0);
+        }
+        setStore('animScenes', reconcile(scenes));
+    });
+};
+
+// Ids referenced by INACTIVE scenes must never be treated as orphans by the
+// reconciler (they belong to other scenes' cels). Computed fresh per call:
+// `reconcile()` keeps the store proxy's identity, so identity-keyed caching
+// would silently go stale after scene switches.
+const stashedSceneElementIds = (): Set<string> | undefined => {
+    const map = store.animScenes;
+    const keys = Object.keys(map);
+    if (keys.length === 0) return undefined;
+    const ids = new Set<string>();
+    for (const k of keys)
+        for (const l of map[k].layers)
+            for (const kf of l.keyframes)
+                for (const id of kf.elementIds) ids.add(id);
+    return ids;
+};
+
+// ---------------------------------------------------------------------------
 // Element bookkeeping
 // ---------------------------------------------------------------------------
 
@@ -229,7 +319,11 @@ export const reconcileTimelineElements = () => {
     // session-born elements may join it — pre-session document elements are
     // merely hidden, not part of the clip.
     const stash = getClipEditStash();
-    const next = opReconcile(tl, store.elements, store.animCurrentFrame, stash?.preIds);
+    // Also never adopt elements that belong to OTHER scenes' cels.
+    const sceneIds = stashedSceneElementIds();
+    const exclude = stash?.preIds && sceneIds ? new Set([...stash.preIds, ...sceneIds])
+        : stash?.preIds ?? sceneIds;
+    const next = opReconcile(tl, store.elements, store.animCurrentFrame, exclude);
     if (!next) return;
     // Session-born elements also join the edit group so exit-save collects them.
     const session = store.symbolEdit;

@@ -240,6 +240,19 @@ const AnimateDoc: Component = () => {
             </section>
 
             <section class="doc-section">
+                <h2>Scenes — multiple stages in one document</h2>
+                <p>
+                    The <strong>scene picker</strong> at the far left of the timeline header splits a film
+                    into acts: each scene is its own stage with its <em>own</em> timeline, layers'
+                    frames, tweens and sounds. <strong>+</strong> adds a scene (blank stage, same
+                    fps/length), the dropdown switches (the camera glides to that stage), and the trash
+                    deletes a scene together with its contents. Only the active scene's artwork is
+                    visible and editable; everything round-trips through save/load. API:
+                    <code> Yappy.anim.addScene() / setScene(i) / deleteScene(i) / sceneCount()</code>.
+                </p>
+            </section>
+
+            <section class="doc-section">
                 <h2>Sound — the audio row</h2>
                 <p>
                     Between the ruler and the layers sits the <strong>♪ Audio</strong> row. Right-click it

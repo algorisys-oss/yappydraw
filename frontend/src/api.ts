@@ -2888,6 +2888,11 @@ export const YappyAPI = {
         moveSound(id: string, frame: number) { animOps.moveAudioClip(id, frame); },
         /** The audio row's clips. */
         sounds() { return store.animTimeline?.audio ?? []; },
+        /** Scenes (each slide is a scene with its own timeline). */
+        addScene() { animOps.addAnimScene(); },
+        setScene(index: number) { animOps.setActiveAnimScene(index); },
+        deleteScene(index: number) { animOps.deleteAnimScene(index); },
+        sceneCount(): number { return store.slides.length; },
         /** Load a built-in animation template ('bouncing-ball' | 'rocket-launch' | 'yappy-intro'). */
         async loadExample(name: 'bouncing-ball' | 'rocket-launch' | 'yappy-intro') {
             const m = await import('./templates/data/animations');

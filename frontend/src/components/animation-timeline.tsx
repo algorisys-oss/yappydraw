@@ -19,6 +19,7 @@ import {
     insertFrame, insertKeyframe, insertBlankKeyframe, clearKeyframe, removeFrames,
     moveKeyframe, setTween, setFrameLabel, setFrameEase, setFrameGuide,
     addAudioClip, removeAudioClip, moveAudioClip,
+    addAnimScene, setActiveAnimScene, deleteAnimScene,
 } from '../store/anim-ops';
 import { SFX, playSfx } from '../game/sound-engine';
 import { pushToHistory } from '../store/app-store';
@@ -629,6 +630,17 @@ const AnimationTimeline: Component = () => {
                     </div>
                 </Show>
                 <div class="atl-header">
+                    {/* Scenes: each slide is a scene with its own timeline */}
+                    <select class="atl-select" title="Scene (each has its own stage + timeline)"
+                        value={store.activeSlideIndex}
+                        onChange={(e) => setActiveAnimScene(Number(e.currentTarget.value))}>
+                        <For each={store.slides}>{(s, i) => <option value={i()}>{s.name}</option>}</For>
+                    </select>
+                    <button class="atl-icon" title="New scene" onClick={addAnimScene}><Plus size={13} /></button>
+                    <Show when={store.slides.length > 1}>
+                        <button class="atl-icon atl-danger" title="Delete this scene (and its contents)"
+                            onClick={() => deleteAnimScene(store.activeSlideIndex)}><Trash2 size={12} /></button>
+                    </Show>
                     <button class="atl-btn" title="Stop (rewind to frame 1)" onClick={stopAnimation}><Square size={12} /></button>
                     <button class="atl-btn atl-play" title={store.animPlaying ? 'Pause (Enter)' : 'Play (Enter)'}
                         onClick={() => (store.animPlaying ? pauseAnimation() : playAnimation())}>

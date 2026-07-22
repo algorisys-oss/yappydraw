@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Scenes (P6) [2026-07-22]
+- **Multiple scenes per animation** — each slide is a scene with its own stage + timeline. Scene picker (+/switch/delete) in the timeline header; only the active scene's artwork is visible/editable; add copies fps/length; delete removes the stage's contents. Persisted as `SlideDocument.animScenes` (all scenes keyed by slide id; active also in `animTimeline` for back-compat), in undo snapshots and autosave. API: `Yappy.anim.addScene/setScene/deleteScene/sceneCount`.
+- Two Solid-store bugs found by the e2e (same family as the clip-edit stash): scene stashes must hold **clones** (a stashed proxy aliases later merges into the active node) and `animScenes` writes need **`reconcile()`** (plain setStore merge never deletes record keys). Also: identity-keyed caches don't work on reconciled proxies (identity never changes) — the reconciler's cross-scene exclusion set is computed fresh; scene ops flush pending element adoption before stashing so a just-drawn shape can't migrate into the new scene.
+
 ### Added — Audio row (P5) [2026-07-22]
 - **Sound on the timeline** — `AnimTimeline.audio: AnimAudioClip[]`: an ♪ Audio row between ruler and layers. Add the nine built-in synth SFX or import an audio file (≤4 MB, stored as dataURL in the document, decoded duration drives the block width). Drag blocks to move; right-click to add/remove; persists/undoes with the timeline.
 - **Playback**: `anim-playback` schedules the row on Play (SFX via setTimeout→synth, files via WebAudio buffer sources), cancels on pause/stop, reschedules on loop wrap. Scrubbing stays silent.
