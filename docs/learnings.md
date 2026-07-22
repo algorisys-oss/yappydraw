@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The setStore-merge family struck twice more: Records don't delete, reconcile keeps identity (v0.8.144 scenes)
+
+The scenes feature hit the same Solid-store trap in two new costumes on one day. (1) A
+Record-valued store field written with plain `setStore('animScenes', scenes)` MERGES keys —
+a key deleted from `scenes` survives in the store; deletions require `reconcile()`. (2)
+`reconcile()` diffs IN PLACE, so the store proxy's identity never changes — an
+identity-keyed cache (`cache.map !== store.animScenes`) never invalidates and silently
+serves stale data. And again: a stash holding the live proxy aliased every scene to one
+raw node the moment the active timeline was merged over.
+
+The rule that covers all of it: **treat Solid store nodes as append-only views. Snapshots
+are clones, deletions go through reconcile, and cache keys must be content-derived, not
+reference-derived.** Every one of these was caught by an e2e asserting round-trip equality
+— data-shape tests (save → load → compare) find aliasing bugs that unit tests structurally
+cannot, because the alias IS the same object passing its own equality check.
+
 ## Solid's setStore MERGES objects — a "stashed" store proxy is not a snapshot (Animation Studio)
 
 The movie-clip edit-in-place session stashes the document's frame timeline, swaps in the clip's
