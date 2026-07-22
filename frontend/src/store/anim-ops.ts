@@ -131,8 +131,21 @@ export const moveKeyframe = (layerId: string, fromFrame: number, toFrame: number
 export const setTween = (layerId: string, frame: number, kind: TweenKind) =>
     apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { tween: kind === 'none' ? undefined : kind }));
 
-export const setFrameEase = (layerId: string, frame: number, ease?: BezierEase, easing?: EasingName) =>
-    apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { ease, easing }));
+/** `recordHistory: false` supports drag gestures — the caller pushes ONE
+ *  history entry at gesture start and streams updates through here. */
+export const setFrameEase = (layerId: string, frame: number, ease?: BezierEase, easing?: EasingName, recordHistory = true) => {
+    const next = timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { ease, easing });
+    if (!next) return;
+    if (recordHistory) pushToHistory();
+    setStore('animTimeline', next);
+};
+
+/** Attach/clear a motion-guide path on the span leaving `frame`'s keyframe. */
+export const setFrameGuide = (layerId: string, frame: number, guideId: string | null, orient?: boolean) =>
+    apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, {
+        guideId: guideId ?? undefined,
+        guideOrient: guideId ? (orient ?? false) : undefined,
+    }));
 
 export const setFrameLabel = (layerId: string, frame: number, label: string) =>
     apply(timeline() && opUpdateKeyframe(timeline()!, layerId, frame, { label: label || undefined }));

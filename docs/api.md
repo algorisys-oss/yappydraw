@@ -145,7 +145,7 @@ Yappy.anim.play();
 - `gotoFrame(f)` · `stepFrame(±n)` · `play()` · `pause()` · `stop()`
 - `insertFrame(layerId?, frame?)` (F5) · `insertKeyframe(...)` (F6, returns new element ids) · `insertBlankKeyframe(...)` (F7)
 - `clearKeyframe(...)` (Shift+F6) · `removeFrames(...)` (Shift+F5) · `moveKeyframe(layerId, from, to)`
-- `setTween('motion'|'shape'|'none', layerId?, frame?)` — 'shape' also morphs the outline between the two cels · `setFrameEasing(name, ...)` · `setFrameLabel(text, ...)`
+- `setTween('motion'|'shape'|'none', layerId?, frame?)` — 'shape' also morphs the outline between the two cels · `setFrameEasing(name, ...)` · `setFrameEaseCurve({ox,oy,ix,iy}, ...)` (custom bezier, overrides the named easing) · `setFrameGuide(pathId|null, orient?, ...)` (tween follows a line/path; orient rotates along it) · `setFrameLabel(text, ...)`
 - `setFps(n)` · `setFrameCount(n)` · `setOnion(enabled, before?, after?)` · `toggleTimeline(visible?)`
 - Movie clips: `Yappy.createSymbol(name?, ids?, 'movieclip')` (F8); instances take `loopMode: 'loop'|'once'|'single'` and `firstFrame` via `updateElement`; double-click an instance (or `Yappy.enterSymbolEdit(id)`) to edit its nested timeline.
 - `loadExample('bouncing-ball' | 'rocket-launch' | 'yappy-intro')` — load a built-in animation template (also in Menu → Templates → Animations)

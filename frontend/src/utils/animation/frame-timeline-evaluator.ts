@@ -46,6 +46,78 @@ const NO_MORPH_TYPES = new Set(['draw', 'ink', 'line', 'arrow', 'bezier', 'elbow
 
 const MORPH_SAMPLES = 64;
 
+// ---------------------------------------------------------------------------
+// Motion guides — follow a line/path element's curve across the span
+// ---------------------------------------------------------------------------
+
+type Pt = { x: number; y: number };
+
+/** Points arrive packed ([x0,y0,x1,y1,…]) or as objects; normalize to objects. */
+const toPointObjects = (pts: any): Pt[] => {
+    if (!Array.isArray(pts) || pts.length === 0) return [];
+    if (typeof pts[0] === 'number') {
+        const out: Pt[] = [];
+        for (let i = 0; i + 1 < pts.length; i += 2) out.push({ x: pts[i], y: pts[i + 1] });
+        return out;
+    }
+    return pts as Pt[];
+};
+
+/** Types whose own `points` are relative to the element's top-left corner
+ *  (geometry-derived outlines are center-relative instead). */
+const TOPLEFT_POINT_TYPES = new Set(['line', 'arrow', 'polyline', 'draw', 'ink', 'bezier', 'organicBranch']);
+
+/** A guide element's curve as ABSOLUTE canvas points (open polyline). */
+export const guidePolyline = (guide: DrawingElement): Pt[] => {
+    if (TOPLEFT_POINT_TYPES.has(guide.type)) {
+        // Their points are top-left-relative; a plain line may have NO points
+        // at all (endpoints implied by the frame: (x,y) → (x+w, y+h)).
+        const raw = (guide as any).points
+            ? toPointObjects((guide as any).points)
+            : [{ x: 0, y: 0 }, { x: guide.width, y: guide.height }];
+        return raw.map(p => ({ x: p.x + guide.x, y: p.y + guide.y }));
+    }
+    const rel = MorphUtils.getPointsFromElement(guide);
+    const cx = guide.x + guide.width / 2, cy = guide.y + guide.height / 2;
+    return rel.map(p => ({ x: p.x + cx, y: p.y + cy }));
+};
+
+/** Point + tangent angle at fraction `t` (0..1 by arc length) along an OPEN polyline. */
+export const samplePolyline = (pts: Pt[], t: number): { x: number; y: number; angle: number } => {
+    if (pts.length === 0) return { x: 0, y: 0, angle: 0 };
+    if (pts.length === 1) return { ...pts[0], angle: 0 };
+    const lens: number[] = [];
+    let total = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+        lens.push(l);
+        total += l;
+    }
+    if (total === 0) return { ...pts[0], angle: 0 };
+    let target = Math.min(Math.max(0, t), 1) * total;
+    for (let i = 0; i < lens.length; i++) {
+        if (target <= lens[i] || i === lens.length - 1) {
+            const f = lens[i] === 0 ? 0 : target / lens[i];
+            const a = pts[i], b = pts[i + 1];
+            return {
+                x: a.x + (b.x - a.x) * f,
+                y: a.y + (b.y - a.y) * f,
+                angle: Math.atan2(b.y - a.y, b.x - a.x),
+            };
+        }
+        target -= lens[i];
+    }
+    return { ...pts[pts.length - 1], angle: 0 };
+};
+
+/** Guide polylines cache — same identity-keyed strategy as the morph cache. */
+const guideCache = new WeakMap<DrawingElement, Pt[]>();
+const guidePoints = (guide: DrawingElement): Pt[] => {
+    let pts = guideCache.get(guide);
+    if (!pts) { pts = guidePolyline(guide); guideCache.set(guide, pts); }
+    return pts;
+};
+
 /** Morph endpoints are pure functions of the two element objects, which the
  *  store replaces wholesale on any edit — so a WeakMap keyed on the FROM
  *  element caches the resampled/aligned outlines across frames. */
@@ -119,6 +191,20 @@ function tweenOverrides(
             if (typeof av === 'string' && typeof bv === 'string' && av !== bv
                 && av.startsWith('#') && bv.startsWith('#')) {
                 ov[prop] = lerpColor(av, bv, p);
+            }
+        }
+        // Motion guide: the element's CENTER rides the guide curve from start to
+        // end across the span (replacing the straight-line x/y lerp); optional
+        // orient turns it to face along the path.
+        if (a.guideId) {
+            const guide = byId.get(a.guideId);
+            if (guide) {
+                const pt = samplePolyline(guidePoints(guide), p);
+                const w = (ov.width ?? from.width) as number;
+                const h = (ov.height ?? from.height) as number;
+                ov.x = pt.x - w / 2;
+                ov.y = pt.y - h / 2;
+                if (a.guideOrient) ov.angle = pt.angle;
             }
         }
         if (Object.keys(ov).length > 0) out[id] = ov;

@@ -2864,6 +2864,10 @@ export const YappyAPI = {
         /** Tween the span leaving `frame`'s keyframe: 'motion' (pose), 'shape' (pose + outline morph), 'none' removes. */
         setTween(kind: 'none' | 'motion' | 'shape', layerId?: string, frame?: number) { animOps.setTween(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, kind); },
         setFrameEasing(easing: EasingName, layerId?: string, frame?: number) { animOps.setFrameEase(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, undefined, easing); },
+        /** Custom bezier ease for the span (overrides the named easing). */
+        setFrameEaseCurve(ease: import('./types/motion-types').BezierEase, layerId?: string, frame?: number) { animOps.setFrameEase(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, ease); },
+        /** Make the span's tween follow a line/path element's curve (null clears; orient rotates along it). */
+        setFrameGuide(guideId: string | null, orient?: boolean, layerId?: string, frame?: number) { animOps.setFrameGuide(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, guideId, orient); },
         setFrameLabel(label: string, layerId?: string, frame?: number) { animOps.setFrameLabel(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, label); },
         setOnion(enabled: boolean, before?: number, after?: number) {
             setStore('animOnion', o => ({ enabled, before: before ?? o.before, after: after ?? o.after }));

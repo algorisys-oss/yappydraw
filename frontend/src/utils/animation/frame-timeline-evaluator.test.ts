@@ -4,6 +4,7 @@ import {
     activeKeyframeIndex,
     clipLocalFrame,
     evaluateSymbolTimelineAt,
+    samplePolyline,
 } from "./frame-timeline-evaluator";
 import type { AnimTimeline, AnimLayer } from "../../types/anim-types";
 
@@ -191,6 +192,54 @@ describe("evaluateTimelineAt — shape tweens", () => {
         const mid = evaluateTimelineAt(5, t, [a, b]).overrides["d1"];
         expect(mid.points).toBeUndefined();
         expect(mid.x).toBeCloseTo(50, 0);
+    });
+});
+
+describe("motion guides", () => {
+    // A straight horizontal guide line from (100,300) to (500,300):
+    const guide = el("g1", { type: 'line', x: 100, y: 300, width: 400, height: 0, points: [{ x: 0, y: 0 }, { x: 400, y: 0 }] });
+    const from = el("m1", { x: 0, y: 0, width: 40, height: 40, contentId: "gm" });
+    const to = el("m2", { x: 900, y: 900, width: 40, height: 40, contentId: "gm" });
+    const timeline = (orient = false) => tl([layer("L", [
+        { frame: 0, elementIds: ["m1"], tween: 'motion', easing: 'linear', guideId: "g1", guideOrient: orient },
+        { frame: 10, elementIds: ["m2"] },
+    ], 10)]);
+
+    it("centers the element on the guide path instead of lerping straight", () => {
+        const mid = evaluateTimelineAt(5, timeline(), [guide, from, to]).overrides["m1"];
+        expect(mid.x!).toBeCloseTo(300 - 20, 0); // path midpoint (300,300), centered
+        expect(mid.y!).toBeCloseTo(300 - 20, 0);
+        const nearEnd = evaluateTimelineAt(9, timeline(), [guide, from, to]).overrides["m1"];
+        expect(nearEnd.x!).toBeCloseTo(100 + 0.9 * 400 - 20, 0);
+    });
+
+    it("orient rotates along the path tangent", () => {
+        const mid = evaluateTimelineAt(5, timeline(true), [guide, from, to]).overrides["m1"];
+        expect(mid.angle!).toBeCloseTo(0, 3); // horizontal line → 0 rad
+        const noOrient = evaluateTimelineAt(5, timeline(false), [guide, from, to]).overrides["m1"];
+        expect(noOrient.angle).toBeUndefined();
+    });
+
+    it("missing guide element falls back to the plain lerp", () => {
+        const mid = evaluateTimelineAt(5, timeline(), [from, to]).overrides["m1"];
+        expect(mid.x!).toBeCloseTo(450, 0); // straight lerp 0→900
+    });
+});
+
+describe("samplePolyline", () => {
+    const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+    it("walks by arc length with tangents", () => {
+        expect(samplePolyline(pts, 0)).toEqual({ x: 0, y: 0, angle: 0 });
+        expect(samplePolyline(pts, 0.5).x).toBeCloseTo(100, 5);
+        expect(samplePolyline(pts, 0.5).y).toBeCloseTo(0, 5);
+        const end = samplePolyline(pts, 1);
+        expect(end.x).toBeCloseTo(100, 5);
+        expect(end.y).toBeCloseTo(100, 5);
+        expect(samplePolyline(pts, 0.75).angle).toBeCloseTo(Math.PI / 2, 5);
+    });
+    it("handles degenerate inputs", () => {
+        expect(samplePolyline([], 0.5)).toEqual({ x: 0, y: 0, angle: 0 });
+        expect(samplePolyline([{ x: 5, y: 6 }], 0.5)).toEqual({ x: 5, y: 6, angle: 0 });
     });
 });
 

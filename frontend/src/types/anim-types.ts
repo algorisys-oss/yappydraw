@@ -22,6 +22,11 @@ export interface AnimKeyframe {
     ease?: BezierEase;          // per-span bezier (same convention as TimedKeyframe.ease)
     easing?: EasingName;        // fallback named easing when `ease` is absent
     label?: string;             // frame label (shown as a flag in the grid)
+    /** Motion guide: id of a line/path element whose curve the tweened elements
+     *  follow (centers ride the path from its start to its end across the span). */
+    guideId?: string;
+    /** Rotate tweened elements to face along the guide path's direction. */
+    guideOrient?: boolean;
 }
 
 /** Frame data for one timeline row — paired 1:1 with an existing Layer by id. */

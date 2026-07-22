@@ -17,9 +17,11 @@ import { store, setStore, setActiveLayer, updateLayer, addLayer, deleteLayer, se
 import {
     gotoFrame, stepFrame, setAnimFps, setAnimFrameCount, ensureAnimRows,
     insertFrame, insertKeyframe, insertBlankKeyframe, clearKeyframe, removeFrames,
-    moveKeyframe, setTween, setFrameLabel, setFrameEase,
+    moveKeyframe, setTween, setFrameLabel, setFrameEase, setFrameGuide,
 } from '../store/anim-ops';
+import { pushToHistory } from '../store/app-store';
 import type { EasingName } from '../utils/animation/animation-types';
+import type { BezierEase } from '../types/motion-types';
 import { playAnimation, pauseAnimation, stopAnimation } from '../utils/animation/anim-playback';
 import { activeKeyframeIndex } from '../utils/animation/frame-timeline-evaluator';
 import type { AnimLayer } from '../types/anim-types';
@@ -399,6 +401,50 @@ const AnimationTimeline: Component = () => {
     const EASINGS: EasingName[] = ['linear', 'easeInQuad', 'easeOutQuad', 'easeInOutQuad',
         'easeInCubic', 'easeOutCubic', 'easeInOutCubic', 'easeInExpo', 'easeOutExpo', 'easeInOutExpo', 'easeOutBounce'];
 
+    // ------------------------------------------------ ease curve editor
+    const LINEAR_EASE: BezierEase = { ox: 0, oy: 0, ix: 1, iy: 1 };
+    const EASE_PRESETS: { key: string; label: string; ease: BezierEase }[] = [
+        { key: 'linear', label: 'Linear', ease: { ox: 0, oy: 0, ix: 1, iy: 1 } },
+        { key: 'in', label: 'In', ease: { ox: 0.42, oy: 0, ix: 1, iy: 1 } },
+        { key: 'out', label: 'Out', ease: { ox: 0, oy: 0, ix: 0.58, iy: 1 } },
+        { key: 'inout', label: 'In-Out', ease: { ox: 0.42, oy: 0, ix: 0.58, iy: 1 } },
+        { key: 'overshoot', label: 'Overshoot', ease: { ox: 0.34, oy: 1.3, ix: 0.64, iy: 1 } },
+        { key: 'anticipate', label: 'Anticipate', ease: { ox: 0.36, oy: -0.3, ix: 0.66, iy: 1 } },
+    ];
+    const [showEase, setShowEase] = createSignal(false);
+    let easeSvg: SVGSVGElement | undefined;
+    const GPAD = 0.12;
+    const vx = (n: number) => GPAD * 100 + n * (100 - 2 * GPAD * 100);
+    const vy = (n: number) => GPAD * 100 + (1 - n) * (100 - 2 * GPAD * 100);
+    const clampN = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    const curEase = (): BezierEase => selectedKf()?.kf.ease ?? LINEAR_EASE;
+    const dragEaseHandle = (e: PointerEvent, which: 'o' | 'i') => {
+        e.stopPropagation();
+        e.preventDefault();
+        const s = selectedKf();
+        if (!easeSvg || !s) return;
+        const rect = easeSvg.getBoundingClientRect();
+        pushToHistory(); // one entry per drag gesture; streamed updates below skip history
+        const move = (ev: PointerEvent) => {
+            const nx = clampN(((ev.clientX - rect.left) / rect.width - GPAD) / (1 - 2 * GPAD), 0, 1);
+            const ny = clampN(1 - ((ev.clientY - rect.top) / rect.height - GPAD) / (1 - 2 * GPAD), -0.5, 1.5);
+            const cur = curEase();
+            const ease: BezierEase = which === 'o' ? { ...cur, ox: nx, oy: ny } : { ...cur, ix: nx, iy: ny };
+            setFrameEase(s.layerId, s.kf.frame, ease, undefined, false);
+        };
+        const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+    };
+
+    // ------------------------------------------------ motion guide picker
+    /** The single selected element, when it can serve as a guide path. */
+    const guideCandidate = () => {
+        if (store.selection.length !== 1) return null;
+        const el = store.elements.find(e => e.id === store.selection[0]);
+        return el && ['line', 'arrow', 'polyline', 'draw', 'ink', 'bezier', 'path', 'curve'].includes(el.type) ? el : null;
+    };
+
     /** The selected element, when it's a single movie-clip instance. */
     const selectedClipInst = () => {
         if (store.selection.length !== 1) return null;
@@ -413,6 +459,38 @@ const AnimationTimeline: Component = () => {
         <Show when={open()}>
             <div class="atl-panel" ref={panelRef} style={{ '--atl-body-max': `${bodyMax()}px` }}>
                 <div class="atl-resize" classList={{ dragging: resizing() }} title="Drag to resize the timeline" onPointerDown={onResizeDown} />
+                {/* Ease-curve editor popover (per-span bezier; overrides the named easing) */}
+                <Show when={showEase() && selectedKf() && (selectedKf()!.kf.tween === 'motion' || selectedKf()!.kf.tween === 'shape')}>
+                    <div class="atl-ease" onPointerDown={(e) => e.stopPropagation()}>
+                        <div class="atl-ease-head">Ease curve — span from keyframe {selectedKf()!.kf.frame + 1}
+                            <button class="atl-icon" title="Close" onClick={() => setShowEase(false)}><X size={12} /></button>
+                        </div>
+                        <div class="atl-ease-presets">
+                            <For each={EASE_PRESETS}>
+                                {(p) => (
+                                    <button class="atl-btn" title={p.label}
+                                        onClick={() => setFrameEase(selectedKf()!.layerId, selectedKf()!.kf.frame, { ...p.ease })}>
+                                        {p.label}
+                                    </button>
+                                )}
+                            </For>
+                            <button class="atl-btn" title="Remove the custom curve (fall back to the named easing)"
+                                onClick={() => setFrameEase(selectedKf()!.layerId, selectedKf()!.kf.frame, undefined, selectedKf()!.kf.easing)}>Clear</button>
+                        </div>
+                        <svg class="atl-ease-graph" ref={easeSvg} viewBox="0 0 100 100" width="160" height="160">
+                            <rect class="atl-ease-box" x={vx(0)} y={vy(1)} width={vx(1) - vx(0)} height={vy(0) - vy(1)} />
+                            <line class="atl-ease-ref" x1={vx(0)} y1={vy(0)} x2={vx(1)} y2={vy(1)} />
+                            <line class="atl-ease-stem" x1={vx(0)} y1={vy(0)} x2={vx(curEase().ox)} y2={vy(curEase().oy)} />
+                            <line class="atl-ease-stem" x1={vx(1)} y1={vy(1)} x2={vx(curEase().ix)} y2={vy(curEase().iy)} />
+                            <path class="atl-ease-curve"
+                                d={`M ${vx(0)} ${vy(0)} C ${vx(curEase().ox)} ${vy(curEase().oy)}, ${vx(curEase().ix)} ${vy(curEase().iy)}, ${vx(1)} ${vy(1)}`} />
+                            <circle class="atl-ease-handle" cx={vx(curEase().ox)} cy={vy(curEase().oy)} r="4.5"
+                                onPointerDown={(e) => dragEaseHandle(e, 'o')} />
+                            <circle class="atl-ease-handle" cx={vx(curEase().ix)} cy={vy(curEase().iy)} r="4.5"
+                                onPointerDown={(e) => dragEaseHandle(e, 'i')} />
+                        </svg>
+                    </div>
+                </Show>
                 <div class="atl-header">
                     <button class="atl-btn" title="Stop (rewind to frame 1)" onClick={stopAnimation}><Square size={12} /></button>
                     <button class="atl-btn atl-play" title={store.animPlaying ? 'Pause (Enter)' : 'Play (Enter)'}
@@ -482,10 +560,27 @@ const AnimationTimeline: Component = () => {
                                     <option value="shape">shape tween</option>
                                 </select>
                                 <Show when={s().kf.tween === 'motion' || s().kf.tween === 'shape'}>
-                                    <select class="atl-select" title="Tween easing" value={s().kf.easing ?? 'linear'}
+                                    <select class="atl-select" title="Tween easing (a custom curve overrides this)" value={s().kf.easing ?? 'linear'}
                                         onChange={(e) => setFrameEase(s().layerId, s().kf.frame, undefined, e.currentTarget.value as EasingName)}>
                                         <For each={EASINGS}>{(name) => <option value={name}>{name}</option>}</For>
                                     </select>
+                                    <button class="atl-btn" classList={{ active: !!s().kf.ease || showEase() }}
+                                        title="Custom ease curve (drag the bezier handles)"
+                                        onClick={() => setShowEase(v => !v)}>curve</button>
+                                    <Show when={s().kf.guideId} fallback={
+                                        <Show when={guideCandidate()}>
+                                            <button class="atl-btn" title="Make the tween follow the selected line/path (its start → end)"
+                                                onClick={() => setFrameGuide(s().layerId, s().kf.frame, guideCandidate()!.id)}>guide: use selection</button>
+                                        </Show>
+                                    }>
+                                        <label class="atl-num" title="Rotate along the guide path's direction">
+                                            <input type="checkbox" checked={!!s().kf.guideOrient}
+                                                onChange={(e) => setFrameGuide(s().layerId, s().kf.frame, s().kf.guideId!, e.currentTarget.checked)} />
+                                            orient
+                                        </label>
+                                        <button class="atl-btn" title="Stop following the guide path"
+                                            onClick={() => setFrameGuide(s().layerId, s().kf.frame, null)}>guide ✕</button>
+                                    </Show>
                                 </Show>
                                 <Show when={s().exact}>
                                     <input class="atl-label-input" placeholder="label" value={s().kf.label ?? ''}

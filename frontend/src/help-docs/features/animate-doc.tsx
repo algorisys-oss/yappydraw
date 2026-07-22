@@ -169,6 +169,26 @@ const AnimateDoc: Component = () => {
                     keyframes. F6 copies carry a shared identity (<code>contentId</code>), which is how the
                     tween knows which object continues into the next keyframe; unmatched objects simply hold.
                 </p>
+                <h3>Ease curves (custom bezier)</h3>
+                <p>
+                    Beyond the named easings, the <strong>curve</strong> button (timeline header, when a
+                    tweened frame is selected) opens a bezier editor: presets (In, Out, In-Out,
+                    <em> Overshoot</em>, <em>Anticipate</em>) plus two draggable handles for any curve you
+                    like — drag a handle above 1 for overshoot, below 0 for wind-up. A custom curve
+                    overrides the named easing; <strong>Clear</strong> falls back to it. Scriptable:
+                    <code> Yappy.anim.setFrameEaseCurve(&#123; ox, oy, ix, iy &#125;)</code>.
+                </p>
+                <h3>Motion guides (follow a path)</h3>
+                <p>
+                    Make a tween ride a curve instead of a straight line: draw a <strong>line, polyline,
+                    pen path or freehand stroke</strong> as the route, select it, then select the tweened
+                    keyframe and click <strong>guide: use selection</strong> in the header. Across the span
+                    the object's <em>center</em> travels the path from its start to its end (easing applies
+                    along the path); tick <strong>orient</strong> to rotate it into the direction of travel —
+                    a plane banking through a loop. <strong>guide ✕</strong> detaches. Tip: park the guide
+                    path on its own hidden layer — hidden layers don't render or export, but guides still
+                    steer. API: <code>Yappy.anim.setFrameGuide(pathId, orient)</code>.
+                </p>
                 <h3>Shape tweens (morphing)</h3>
                 <p>
                     A <strong>shape tween</strong> does everything a motion tween does <em>and morphs the

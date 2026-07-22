@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Ease curve editor + motion guides (P3) [2026-07-22]
+- **Ease curve editor** — the timeline header's `curve` button opens a bezier popover for the selected tween span: presets (In/Out/In-Out/Overshoot/Anticipate) + two draggable handles (y beyond [0,1] for overshoot/wind-up), mirroring the keyframe-panel's editor. A custom curve overrides the named easing; drags stream through `setFrameEase(..., recordHistory=false)` with one history entry per gesture. API: `Yappy.anim.setFrameEaseCurve`.
+- **Motion guides** — `AnimKeyframe.guideId`/`guideOrient`: a tween's elements ride a line/polyline/pen/freehand path (center follows arc-length from start to end, easing applies along the path; `orient` rotates into the direction of travel). Pure `guidePolyline` + `samplePolyline` in the evaluator (WeakMap-cached), correctly handling top-left-relative point types AND point-less plain lines (endpoints implied by the frame). UI: `guide: use selection` / `orient` / `guide ✕` in the frame properties; hidden-layer guides steer without rendering. API: `Yappy.anim.setFrameGuide`.
+- Tests: 5 evaluator unit tests (path centering, orient tangent, missing-guide fallback, polyline sampling/degenerates) + a Playwright e2e (guide midpoint + custom-curve lag).
+
 ### Added — Shape tweens (P2) [2026-07-22]
 - **`tween: 'shape'`** — a shape tween does everything a motion tween does AND morphs the outline between the two cels: endpoints are converted to outlines (`MorphUtils.getPointsFromElement`), resampled to 64 points, twist-aligned, and interpolated per frame in the pure evaluator; the intermediate renders through `ShapeRenderer.renderCustomPoints` (fill + stroke, both render styles). Point-native types (draw/line/arrow/text/clip instances) gracefully degrade to plain motion tweens. Endpoint outlines are cached per element pair (WeakMap; store edits invalidate by reference).
 - UI: right-click → **Create Shape Tween**, green span arrows (indigo = motion), and the frame-properties control is now a none/motion/shape select. API: `Yappy.anim.setTween('shape', …)`.
