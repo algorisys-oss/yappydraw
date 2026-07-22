@@ -28,6 +28,7 @@ import type { AnimLayer } from '../types/anim-types';
 import type { Layer } from '../types';
 import ContextMenu, { type MenuItem } from './context-menu';
 import { showToast } from './toast';
+import { CLIP_LIST } from '../library/stick-figures/anim/clips';
 import './animation-timeline.css';
 
 const CELL_W = 12;
@@ -445,6 +446,18 @@ const AnimationTimeline: Component = () => {
         return el && ['line', 'arrow', 'polyline', 'draw', 'ink', 'bezier', 'path', 'curve'].includes(el.type) ? el : null;
     };
 
+    // ------------------------------------------------ stick-figure pose (bones/IK)
+    /** The single selected element, when it's a poseable stick figure. */
+    const selectedFigure = () => {
+        if (store.selection.length !== 1) return null;
+        const el = store.elements.find(e => e.id === store.selection[0]);
+        return el?.type === 'stickRig' ? el : null;
+    };
+    /** Pin the figure's pose on this cel: clip + phase, playback frozen. */
+    const setFigurePose = (el: import('../types').DrawingElement, patch: { clip?: string; previewPhase?: number; facing?: 1 | -1 }) => {
+        updateElement(el.id, { stickRig: { ...(el.stickRig ?? { clip: 'idle' }), playing: false, ...patch } } as any);
+    };
+
     /** The selected element, when it's a single movie-clip instance. */
     const selectedClipInst = () => {
         if (store.selection.length !== 1) return null;
@@ -525,6 +538,26 @@ const AnimationTimeline: Component = () => {
                         </label>
                     </Show>
                     <div class="atl-spacer" />
+                    {/* Stick-figure pose (bones/IK): pin clip + cycle phase on this cel;
+                        tweens glide the phase or blend across clips. */}
+                    <Show when={selectedFigure()}>
+                        {(fig) => (
+                            <span class="atl-frameprops">
+                                <span class="atl-fp-title">Pose</span>
+                                <select class="atl-select" title="Motion clip for this keyframe's pose"
+                                    value={fig().stickRig?.clip ?? 'idle'}
+                                    onChange={(e) => setFigurePose(fig(), { clip: e.currentTarget.value })}>
+                                    <For each={CLIP_LIST}>{(c) => <option value={c.id}>{c.name}</option>}</For>
+                                </select>
+                                <input type="range" min="0" max="0.99" step="0.01" class="atl-pose-phase"
+                                    title="Cycle phase — the exact moment of the clip this cel holds"
+                                    value={fig().stickRig?.previewPhase ?? 0}
+                                    onInput={(e) => setFigurePose(fig(), { previewPhase: Number(e.currentTarget.value) })} />
+                                <button class="atl-btn" title="Flip the figure's facing"
+                                    onClick={() => setFigurePose(fig(), { facing: (fig().stickRig?.facing ?? 1) === 1 ? -1 : 1 })}>flip</button>
+                            </span>
+                        )}
+                    </Show>
                     {/* Movie-clip instance properties (single clip instance selected) */}
                     <Show when={selectedClipInst()}>
                         {(inst) => (

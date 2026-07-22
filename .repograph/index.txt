@@ -94,8 +94,8 @@ frontend/src/components/ai-slides-dialog.tsx | typescript | 278 | Component:5 Ge
 frontend/src/components/animation-mode-bar.css | - | 77 |
 frontend/src/components/animation-mode-bar.tsx | typescript | 64 | Component:8 AnimationModeBar:23 tl:24
 frontend/src/components/animation-panel.tsx | typescript | 1507 | Component:1 StaggerConfig:5 getPresetsForType:68 getKeyframeDefaults:140 per:184 AnimationPanel:193 listTargetIds:211 toggleExpanded:227 addAnimToSelection:241 addPreset:254 addPathAnimation:266 addMorphAnimation:277 addRotateAnimation:287 addAutoSpinAnimation:298 addKeyframeAnimation:309 removeAnimation:322 updateAnimProperty:330 handleReorder:339 handlePlay:347 handleStop:354 handlePlayStagger:359 per:365 done:380 handleApplyStagger:398 handleClearStagger:426 kfAnim:1292 keyframes:1293 updateKeyframe:1295 addKeyframe:1301 removeKeyframe:1312 isColorProp:1319 propStep:1321 propHint:1329
-frontend/src/components/animation-timeline.css | - | 231 |
-frontend/src/components/animation-timeline.tsx | typescript | 640 | frame:2 Component:14 MenuItem:29 AnimationTimeline:37 onResizeDown:48 move:53 up:57 tl:67 open:68 displayLayers:71 rowFor:72 colors:82 drawGrid:97 onGridPointerDown:254 move:265 up:266 move:291 up:296 onGridContextMenu:312 createTween:323 menuItems:334 setPanelHeightVar:371 selectedKf:391 vx:417 vy:418 clampN:419 curEase:420 dragEaseHandle:421 move:428 up:435 guideCandidate:442 selectedClipInst:449
+frontend/src/components/animation-timeline.css | - | 233 |
+frontend/src/components/animation-timeline.tsx | typescript | 673 | frame:2 Component:14 MenuItem:29 AnimationTimeline:38 onResizeDown:49 move:54 up:58 tl:68 open:69 displayLayers:72 rowFor:73 colors:83 drawGrid:98 onGridPointerDown:255 move:266 up:267 move:292 up:297 onGridContextMenu:313 createTween:324 menuItems:335 setPanelHeightVar:372 selectedKf:392 vx:418 vy:419 clampN:420 curEase:421 dragEaseHandle:422 move:429 up:436 guideCandidate:443 selectedFigure:451 selectedClipInst:462
 frontend/src/components/architecture-tool-group.css | - | 50 |
 frontend/src/components/architecture-tool-group.tsx | typescript | 235 | Component:1 Tool:20 Section:21 ArchitectureToolGroup:120 handler:130 isActive:140 activeTool:141 activate:150 handleToolClick:157 handleRightClick:171 toggleMenu:177 getDropdownPosition:182
 frontend/src/components/artboard-overlay.css | - | 97 |
@@ -392,7 +392,7 @@ frontend/src/game/game-templates.ts | typescript | 287 | GameTemplate:3
 frontend/src/game/graph-layout.ts | typescript | 160 | GraphNode:14 GraphWire:22 FlowTarget:25 FlowWire:33 buildGraphNodes:45 deriveWires:68 flowTargetsOf:90 deriveFlowTargets:110 deriveFlowWires:124 wirePath:142 messageColor:156
 frontend/src/game/sound-engine.ts | typescript | 120 | ac:14 tone:31 sweep:46 noise:62 Sfx:78 playSfx:80 startMusic:99 stopMusic:111 setMuted:115
 frontend/src/gifenc.d.ts | typescript | 25 | quantize:3 GIFEncoder:24
-frontend/src/help-docs/features/animate-doc.tsx | typescript | 262 | frame:2 AnimateDoc:9 in:15
+frontend/src/help-docs/features/animate-doc.tsx | typescript | 283 | frame:2 AnimateDoc:9 in:15
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1378 | AnimationDoc:8 to:861
 frontend/src/help-docs/features/arcade-doc.tsx | typescript | 304 | ArcadeDoc:8 a:124
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 148 | ArtboardsDoc:9
@@ -440,7 +440,7 @@ frontend/src/library/elements/illustrations/registry.ts | typescript | 27 | Illu
 frontend/src/library/elements/search.ts | typescript | 272 | StockPhoto:17 AssetKind:26 AssetHit:28 insertOrigin:57 renderLucideSvg:69 ShapeDef:82 insertShapeEl:95 insertIconEl:102 insertIllustrationEl:108 iconHits:119 illustrationHits:159 shapeHits:171 applyTemplateHit:185 templateHits:206 collectOfflineHits:230 searchPhotoHits:235 SearchElementsOptions:244 searchElements:258
 frontend/src/library/stick-figures/anim/clips.ts | typescript | 466 | ClipPose:6 MotionClip:6 RigPose:6 footAt:22 runFootAt:154 poseAt:461
 frontend/src/library/stick-figures/anim/path-follow.ts | typescript | 104 | PathSample:8 isPathLike:18 sampleAnchors:27 localPolyline:47 elementPathSample:77 PathPoint:91 sampleAt:94
-frontend/src/library/stick-figures/anim/rig.ts | typescript | 272 | FaceOpts:13 FaceStyle:13 HairStyle:13 GarmentOpts:14 NeckStyle:14 ShoeStyle:14 TopStyle:14 TrouserStyle:14 JointId:16 Bone:21 Vec:30 StickRig:62 StickRigData:75 ClipPose:109 MotionClip:118 solveTwoBone:131 RigPose:142 evaluateRig:153 headAttach:204 legPolylines:217 upperPolylines:230 rigPoseToSvg:247
+frontend/src/library/stick-figures/anim/rig.ts | typescript | 283 | FaceOpts:13 FaceStyle:13 HairStyle:13 GarmentOpts:14 NeckStyle:14 ShoeStyle:14 TopStyle:14 TrouserStyle:14 JointId:16 Bone:21 Vec:30 StickRig:62 StickRigData:75 ClipPose:109 MotionClip:118 solveTwoBone:131 RigPose:142 lerpRigPose:150 evaluateRig:164 headAttach:215 legPolylines:228 upperPolylines:241 rigPoseToSvg:258
 frontend/src/library/stick-figures/assets.ts | typescript | 47 | Variant:11 buildVariantAssets:22
 frontend/src/library/stick-figures/builder.ts | typescript | 208 | FaceOpts:20 FaceStyle:20 HairStyle:20 GarmentOpts:24 TrouserStyle:24 Variant:30 doc:52 subToPoints:63 curveLimb:70 Pose:131 figureInner:155 buildFigure:165
 frontend/src/library/stick-figures/face.ts | typescript | 504 | Prim:20 FaceStyle:24 HairStyle:28 FaceOpts:82 EyeKind:112 BrowKind:113 MouthKind:114 eyePrims:131 browPrims:157 mouthPrims:183 faceGeometry:214 capPath:247 hairGeometry:269 fringePrims:468 faceHairSvg:488 faceStateAttrs:501
@@ -485,7 +485,7 @@ frontend/src/shapes/renderers/rectangle-renderer.ts | typescript | 89 | Rectangl
 frontend/src/shapes/renderers/sketchnote-renderer.ts | typescript | 797 | SketchnoteRenderer:7{renderArchitectural:8 renderSketch:290}
 frontend/src/shapes/renderers/specialty-shape-renderer.ts | typescript | 355 | SpecialtyShapeRenderer:9{createShadedGradient:14 hasGradientFill:66 renderArchitectural:72 renderSketch:211 renderSketchGeometry:281 definePath:327 traceDrawStroke:343}
 frontend/src/shapes/renderers/status-renderer.ts | typescript | 285 | StatusRenderer:7{renderArchitectural:8 renderSketch:144 roundRect:204 drawSymbol:218 getTagPath:229 getPinPath:243 getStampPath:256 definePath:279}
-frontend/src/shapes/renderers/stick-rig-renderer.ts | typescript | 279 | JointId:15 RigPose:15 FacePrim:19 BoxPose:22 lerpRigPose:33 StickRigRenderer:55{computePose:57}
+frontend/src/shapes/renderers/stick-rig-renderer.ts | typescript | 273 | JointId:15 RigPose:15 FacePrim:19 BoxPose:22 StickRigRenderer:44{computePose:46}
 frontend/src/shapes/renderers/sticky-note-renderer.ts | typescript | 83 | StickyNoteRenderer:6{renderArchitectural:7 renderSketch:35 getPoints:46 definePath:67}
 frontend/src/shapes/renderers/symbol-instance-renderer.ts | typescript | 82 | SymbolInstanceRenderer:24{renderArchitectural:25 renderSketch:26 draw:28 definePath:81}
 frontend/src/shapes/renderers/table-renderer.ts | typescript | 1649 | MergedCellRegion:12 TableRenderer:20{renderArchitectural:21 renderSketch:26 renderTable:32}
@@ -553,7 +553,7 @@ frontend/src/templates/data/presentations/tech-architecture.ts | typescript | 96
 frontend/src/templates/registry.ts | typescript | 241 | TemplateRegistry:13
 frontend/src/templates/template-preview.ts | typescript | 211 | Box:48 markFor:51 boundsOf:110 pageBackground:131 templatePreviewSvg:151 templatePreviewDataUrl:208
 frontend/src/templates/user-templates.ts | typescript | 124 | listUserTemplates:39 persist:43 saveCurrentAsTemplate:50 deleteUserTemplate:119
-frontend/src/types.ts | typescript | 893 | ElementType:2 SymbolDef:28 Artboard:31 GraphicStyle:35 Swatch:39 PatternSwatch:43 ToolType:45 PathAnchor:53 PathSubpath:71 AppMode:76 FillStyle:77 PatternType:81 PatternFill:89 MeshGradient:110 StrokeStyle:122 FontFamily:126 TextAlign:127 VerticalAlign:128 ArrowHead:129 RichTextSpan:131 GradientStop:146 GradientType:151 BlendMode:153 Point:175 EntranceAnimation:182 ExitAnimation:218 PaintFill:244 PaintStroke:246 TransformEffect:256 Extrude3D:276 Turntable:294 DrawingElement:314 TableCellSelection:810 TableCellFormatType:818 TableCellFormat:820 TableBorderStyle:833 TableCellBorder:835 TableCellBorders:840 Layer:847 GridSettings:862 Guide:876 ViewState:882
+frontend/src/types.ts | typescript | 896 | ElementType:2 SymbolDef:28 Artboard:31 GraphicStyle:35 Swatch:39 PatternSwatch:43 ToolType:45 PathAnchor:53 PathSubpath:71 AppMode:76 FillStyle:77 PatternType:81 PatternFill:89 MeshGradient:110 StrokeStyle:122 FontFamily:126 TextAlign:127 VerticalAlign:128 ArrowHead:129 RichTextSpan:131 GradientStop:146 GradientType:151 BlendMode:153 Point:175 EntranceAnimation:182 ExitAnimation:218 PaintFill:244 PaintStroke:246 TransformEffect:256 Extrude3D:276 Turntable:294 DrawingElement:314 TableCellSelection:813 TableCellFormatType:821 TableCellFormat:823 TableBorderStyle:836 TableCellBorder:838 TableCellBorders:843 Layer:850 GridSettings:865 Guide:879 ViewState:885
 frontend/src/types/anim-types.test.ts | typescript | 51 |
 frontend/src/types/anim-types.ts | typescript | 69 | TweenKind:15 AnimKeyframe:18 AnimLayer:33 AnimTimeline:40 OnionSettings:47
 frontend/src/types/brand-types.ts | typescript | 41 | BrandColors:5 BrandFonts:13 BrandKit:20
@@ -571,8 +571,8 @@ frontend/src/utils/animation/animation-types.ts | typescript | 300 | EasingFunct
 frontend/src/utils/animation/composition-evaluator.test.ts | typescript | 259 | mkEl:10
 frontend/src/utils/animation/composition-evaluator.ts | typescript | 352 | isColorProperty:35 cubicBezierYForX:45 easeProgress:86 evaluateTrack:98 evaluateCompositionAt:134 Mat:164 Pose:183 resolveParentedPoses:210 resolveNestedOverrides:272 applyCompositionOverrides:303 keyframeAnimationToTrack:337
 frontend/src/utils/animation/element-animator.ts | typescript | 5355 | saveTextSnapshot:29 restoreTextSnapshot:45 clearTextSnapshot:55 stopConflictingAnimations:62 stopAllElementAnimations:107 isElementAnimating:132 AnimatableProperty:138 AnimatableColorProperty:166 ElementAnimationTarget:170 ElementAnimationConfig:214 getElementProperty:228 animateElement:251 animateElements:370 StaggerConfig:392 calculateStaggerDelays:411 animateElementsStagger:510 animateFrom:557 animateFromTo:590 random:614 randomInt:621 randomPick:628 shuffle:635 charByChar:661 animateElementsFrom:780 interpolateKeyframes:826 animateElementKeyframes:878 stopElementAnimation:955 pauseElementAnimation:962 animateAlongPath:969 resumeElementAnimation:1058 fadeIn:1070 fadeOut:1083 scaleIn:1094 bounce:1135 pulse:1184 flash:1257 rubberBand:1273 shakeX:1324 shakeY:1366 headShake:1408 swing:1450 tada:1492 wobble:1547 jello:1605 heartBeat:1664 scaleOut:1723 slideInLeft:1748 slideInRight:1768 slideInUp:1788 slideInDown:1808 slideOutLeft:1828 slideOutRight:1842 slideOutUp:1853 slideOutDown:1867 backIn:1879 backInDown:1908 backInLeft:1912 backInRight:1916 backInUp:1920 backOut:1927 backOutDown:1944 backOutLeft:1948 backOutRight:1952 backOutUp:1956 bounceInEffect:1963 bounceIn:1991 bounceInDown:1995 bounceInLeft:1999 bounceInRight:2003 bounceInUp:2007 bounceOutEffect:2014 bounceOut:2031 bounceOutDown:2035 bounceOutLeft:2039 bounceOutRight:2043 bounceOutUp:2047 fadeInEffect:2055 fadeInDown:2079 fadeInDownBig:2083 fadeInLeft:2087 +124 more
-frontend/src/utils/animation/frame-timeline-evaluator.test.ts | typescript | 295 | el:11 layer:15 tl:18 timeline:203
-frontend/src/utils/animation/frame-timeline-evaluator.ts | typescript | 270 | FrameOverride:25 TimelineEval:27 Pt:53 activeKeyframeIndex:137 tweenOverrides:151 evaluateTimelineAt:218 clipLocalFrame:251 evaluateSymbolTimelineAt:267
+frontend/src/utils/animation/frame-timeline-evaluator.test.ts | typescript | 331 | el:11 layer:15 tl:18 timeline:203 mkTl:232
+frontend/src/utils/animation/frame-timeline-evaluator.ts | typescript | 282 | FrameOverride:25 TimelineEval:27 Pt:53 activeKeyframeIndex:137 tweenOverrides:151 evaluateTimelineAt:230 clipLocalFrame:263 evaluateSymbolTimelineAt:279
 frontend/src/utils/animation/frame-timeline-ops.test.ts | typescript | 246 | el:8 layer:12 tl:15 genId:18
 frontend/src/utils/animation/frame-timeline-ops.ts | typescript | 226 | InsertKeyframeResult:51 RemoveResult:119
 frontend/src/utils/animation/index.ts | typescript | 158 |
@@ -770,8 +770,8 @@ tests/algorisys-poster.spec.ts | typescript | 289 | to:6 sleep:49 setCur:68 ease
 tests/align-distribute.spec.ts | typescript | 63 | S:10 getX:11
 tests/alignment.spec.ts | typescript | 81 |
 tests/angle-constrain.spec.ts | typescript | 65 |
-tests/animation-templates.spec.ts | typescript | 134 | boot:9 stagePixels:14 at:86
-tests/animation-timeline.spec.ts | typescript | 349 | frame:4 boot:10 sample:147 px:247 paint:335
+tests/animation-templates.spec.ts | typescript | 136 | boot:9 stagePixels:16 at:88
+tests/animation-timeline.spec.ts | typescript | 401 | frame:4 boot:10 sample:150 px:250 snap:370 paint:387
 tests/api.spec.ts | typescript | 155 |
 tests/appearance-stack.spec.ts | typescript | 102 | count:83
 tests/arcade-visual.spec.ts | typescript | 59 | Window:7

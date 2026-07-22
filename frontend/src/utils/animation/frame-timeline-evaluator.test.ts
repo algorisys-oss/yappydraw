@@ -226,6 +226,42 @@ describe("motion guides", () => {
     });
 });
 
+describe("pose tweens (stick figures)", () => {
+    const figA = el("f1", { type: 'stickRig', contentId: "fig", stickRig: { clip: 'walk', playing: false, previewPhase: 0.2 } });
+    const figB = el("f2", { type: 'stickRig', contentId: "fig", stickRig: { clip: 'walk', playing: false, previewPhase: 0.8 } });
+    const mkTl = (b: any) => tl([layer("L", [
+        { frame: 0, elementIds: ["f1"], tween: 'motion', easing: 'linear' },
+        { frame: 10, elementIds: [b.id] },
+    ], 10)]);
+
+    it("same clip: the cycle phase glides between the cels, pinned", () => {
+        const mid = evaluateTimelineAt(5, mkTl(figB), [figA, figB]).overrides["f1"] as any;
+        expect(mid.stickRig).toBeDefined();
+        expect(mid.stickRig.previewPhase).toBeCloseTo(0.5, 5);
+        expect(mid.stickRig.playing).toBe(false);
+        expect(mid.stickRig.blendTo).toBeUndefined();
+    });
+
+    it("different clips: emits a cross-clip blend for the renderer", () => {
+        const figWave = el("f3", { type: 'stickRig', contentId: "fig", stickRig: { clip: 'wave', playing: false, previewPhase: 0.4 } });
+        const mid = evaluateTimelineAt(5, mkTl(figWave), [figA, figWave]).overrides["f1"] as any;
+        expect(mid.stickRig.blendTo).toEqual({ clip: 'wave', phase: 0.4, f: 0.5 });
+        expect(mid.stickRig.clip).toBe('walk');
+        expect(mid.stickRig.playing).toBe(false);
+    });
+
+    it("lerpRigPose blends resolved joint positions", async () => {
+        const { lerpRigPose } = await import("../../library/stick-figures/anim/rig");
+        const { poseAt } = await import("../../library/stick-figures/anim/clips");
+        const a = poseAt('idle', 0, 1);
+        const b = poseAt('wave', 0.5, 1);
+        const mid = lerpRigPose(a, b, 0.5);
+        const ja = a.joints.get('foreArmR')!, jb = b.joints.get('foreArmR')!, jm = mid.joints.get('foreArmR')!;
+        expect(jm.x).toBeCloseTo((ja.x + jb.x) / 2, 5);
+        expect(jm.y).toBeCloseTo((ja.y + jb.y) / 2, 5);
+    });
+});
+
 describe("samplePolyline", () => {
     const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
     it("walks by arc length with tangents", () => {

@@ -193,6 +193,18 @@ function tweenOverrides(
                 ov[prop] = lerpColor(av, bv, p);
             }
         }
+        // Pose tween (stick figures): interpolate the rig pose between the two
+        // cels. Same clip → the phase glides through the cycle (limbs + foot IK
+        // follow); different clips → cross-clip pose blend via `blendTo`, which
+        // the renderer resolves with lerpRigPose. Always pinned (`playing:false`)
+        // so scrub/playback/export agree frame-exactly.
+        if (from.type === 'stickRig' && from.stickRig && to.stickRig) {
+            const ra = from.stickRig, rb = to.stickRig;
+            const pa = ra.previewPhase ?? 0, pb = rb.previewPhase ?? 0;
+            (ov as any).stickRig = ra.clip === rb.clip
+                ? { ...ra, playing: false, previewPhase: lerp(pa, pb, p) }
+                : { ...ra, playing: false, previewPhase: pa, blendTo: { clip: rb.clip, phase: pb, f: p } };
+        }
         // Motion guide: the element's CENTER rides the guide curve from start to
         // end across the span (replacing the straight-line x/y lerp); optional
         // orient turns it to face along the path.

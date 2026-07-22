@@ -147,5 +147,6 @@ Yappy.anim.play();
 - `clearKeyframe(...)` (Shift+F6) · `removeFrames(...)` (Shift+F5) · `moveKeyframe(layerId, from, to)`
 - `setTween('motion'|'shape'|'none', layerId?, frame?)` — 'shape' also morphs the outline between the two cels · `setFrameEasing(name, ...)` · `setFrameEaseCurve({ox,oy,ix,iy}, ...)` (custom bezier, overrides the named easing) · `setFrameGuide(pathId|null, orient?, ...)` (tween follows a line/path; orient rotates along it) · `setFrameLabel(text, ...)`
 - `setFps(n)` · `setFrameCount(n)` · `setOnion(enabled, before?, after?)` · `toggleTimeline(visible?)`
+- Pose keyframes: pin a stick figure's pose per cel via `updateElement(id, { stickRig: { ...cur, playing: false, previewPhase, clip, facing } })` — tweens glide the phase (same clip) or blend skeletons (different clips)
 - Movie clips: `Yappy.createSymbol(name?, ids?, 'movieclip')` (F8); instances take `loopMode: 'loop'|'once'|'single'` and `firstFrame` via `updateElement`; double-click an instance (or `Yappy.enterSymbolEdit(id)`) to edit its nested timeline.
 - `loadExample('bouncing-ball' | 'rocket-launch' | 'yappy-intro')` — load a built-in animation template (also in Menu → Templates → Animations)

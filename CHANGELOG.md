@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Pose keyframes for stick figures (P4, bones/IK) [2026-07-22]
+- **Pose tweens** — a stick-figure element's pose (motion clip + cycle phase + facing) is captured per cel and interpolated across tween spans by the pure evaluator: same clip → the phase glides through the cycle (limbs + foot IK animate); different clips → cross-clip skeleton blend via a transient `stickRig.blendTo` override resolved by `lerpRigPose` (moved from the renderer into pure `anim/rig.ts` and exported). Overrides always pin `playing: false`, so scrub/playback/export agree frame-exactly.
+- **Pose UI** — with a figure selected, the timeline header shows clip picker + cycle-phase slider + flip; setting a pose pins the figure on that cel.
+- Tests: 3 unit (phase glide, cross-clip blendTo, lerpRigPose joint math) + a Playwright e2e (data + drawn-pose pixel difference between frames). Spec boots got 90s cold-dev-server headroom (fixes the recurring first-run flake).
+
 ### Added — Ease curve editor + motion guides (P3) [2026-07-22]
 - **Ease curve editor** — the timeline header's `curve` button opens a bezier popover for the selected tween span: presets (In/Out/In-Out/Overshoot/Anticipate) + two draggable handles (y beyond [0,1] for overshoot/wind-up), mirroring the keyframe-panel's editor. A custom curve overrides the named easing; drags stream through `setFrameEase(..., recordHistory=false)` with one history entry per gesture. API: `Yappy.anim.setFrameEaseCurve`.
 - **Motion guides** — `AnimKeyframe.guideId`/`guideOrient`: a tween's elements ride a line/polyline/pen/freehand path (center follows arc-length from start to end, easing applies along the path; `orient` rotates into the direction of travel). Pure `guidePolyline` + `samplePolyline` in the evaluator (WeakMap-cached), correctly handling top-left-relative point types AND point-less plain lines (endpoints implied by the frame). UI: `guide: use selection` / `orient` / `guide ✕` in the frame properties; hidden-layer guides steer without rendering. API: `Yappy.anim.setFrameGuide`.

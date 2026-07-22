@@ -101,6 +101,8 @@
     color: var(--text-primary);
     font-size: 11px;
 }
+.atl-pose-phase { width: 90px; accent-color: var(--accent-color, #6366f1); }
+
 .atl-label-input {
     width: 80px;
     padding: 3px 6px;

@@ -203,6 +203,27 @@ const AnimateDoc: Component = () => {
             </section>
 
             <section class="doc-section">
+                <h2>Pose keyframes — animate stick figures (bones &amp; IK)</h2>
+                <p>
+                    Drop an <strong>animated stick figure</strong> on the stage (Stick Figures panel) and
+                    it becomes poseable per keyframe: select it and the timeline header shows a
+                    <strong> Pose</strong> section — a motion-clip picker (walk, run, wave, jump…), a
+                    <strong> cycle-phase slider</strong> (the exact instant of the clip this cel holds) and a
+                    <strong> flip</strong> button.
+                </p>
+                <ul>
+                    <li><strong>Same clip on both keyframes</strong> → the tween glides the phase through
+                        the cycle: legs stride, feet plant via IK, arms swing — a walk unfolds exactly
+                        between your two cels, frame-exact on scrub, playback and export.</li>
+                    <li><strong>Different clips</strong> → the tween <em>blends the skeleton</em> from one
+                        pose to the other (idle melting into a wave), joint by joint.</li>
+                    <li>Setting a pose pins the figure (<em>playing: false</em>) so cels hold still poses;
+                        position/size tween as usual, so a figure can walk-cycle <em>while</em> a motion
+                        guide carries it along a path.</li>
+                </ul>
+            </section>
+
+            <section class="doc-section">
                 <h2>Movie clips (symbols with their own timeline)</h2>
                 <ul>
                     <li>Select objects → <strong>F8</strong> (or Symbols panel → <strong>Movie clip</strong>)
