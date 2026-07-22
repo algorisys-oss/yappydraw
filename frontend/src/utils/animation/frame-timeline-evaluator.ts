@@ -18,12 +18,17 @@ import type { AnimTimeline, AnimLayer, AnimKeyframe } from '../../types/anim-typ
 import type { DrawingElementState } from '../../types/motion-types';
 import { lerp, lerpColor } from './animation-types';
 import { easeProgress } from './composition-evaluator';
+import { MorphUtils } from '../math/morph-utils';
+
+/** Pose overrides, plus interpolated outline points during a SHAPE tween
+ *  (center-relative, consumed by ShapeRenderer.renderCustomPoints). */
+export type FrameOverride = Partial<DrawingElementState> & { points?: { x: number; y: number }[] };
 
 export interface TimelineEval {
     /** Element ids visible at this frame (union of every row's active keyframe). */
     visible: Set<string>;
-    /** elementId → tweened pose overrides (only for elements inside a motion span). */
-    overrides: Record<string, Partial<DrawingElementState>>;
+    /** elementId → tweened pose/geometry overrides (elements inside a tween span). */
+    overrides: Record<string, FrameOverride>;
     /** elementId → the frame its owning keyframe starts at (movieclip local clocks). */
     placement: Map<string, number>;
 }
@@ -33,6 +38,28 @@ const TWEEN_NUMERIC: (keyof DrawingElementState & keyof DrawingElement)[] =
     ['x', 'y', 'width', 'height', 'angle', 'opacity'];
 /** Color pose properties a motion tween interpolates. */
 const TWEEN_COLOR: ('backgroundColor' | 'strokeColor')[] = ['backgroundColor', 'strokeColor'];
+
+/** Types whose base renderer consumes `points` natively (top-left-relative) —
+ *  the center-relative morph override would misrender them, so shape tweens
+ *  degrade to plain motion tweens for these. */
+const NO_MORPH_TYPES = new Set(['draw', 'ink', 'line', 'arrow', 'bezier', 'elbow', 'polyline', 'organicBranch', 'symbolInstance', 'text', 'richtext']);
+
+const MORPH_SAMPLES = 64;
+
+/** Morph endpoints are pure functions of the two element objects, which the
+ *  store replaces wholesale on any edit — so a WeakMap keyed on the FROM
+ *  element caches the resampled/aligned outlines across frames. */
+const morphCache = new WeakMap<DrawingElement, { to: DrawingElement; start: { x: number; y: number }[]; end: { x: number; y: number }[] }>();
+
+const morphEndpoints = (from: DrawingElement, to: DrawingElement) => {
+    const hit = morphCache.get(from);
+    if (hit && hit.to === to) return hit;
+    const start = MorphUtils.resamplePolygon(MorphUtils.getPointsFromElement(from), MORPH_SAMPLES);
+    const end = MorphUtils.alignPolygons(start, MorphUtils.resamplePolygon(MorphUtils.getPointsFromElement(to), MORPH_SAMPLES));
+    const entry = { to, start, end };
+    morphCache.set(from, entry);
+    return entry;
+};
 
 /** Index of the active keyframe for `frame` (last kf with kf.frame <= frame), or -1. */
 export function activeKeyframeIndex(layer: AnimLayer, frame: number): number {
@@ -48,13 +75,13 @@ export function activeKeyframeIndex(layer: AnimLayer, frame: number): number {
     return lo;
 }
 
-/** Interpolate matched elements of a motion span at eased progress `p`. */
+/** Interpolate matched elements of a motion/shape span at eased progress `p`. */
 function tweenOverrides(
     a: AnimKeyframe,
     b: AnimKeyframe,
     p: number,
     byId: Map<string, DrawingElement>,
-    out: Record<string, Partial<DrawingElementState>>
+    out: Record<string, FrameOverride>
 ): void {
     // Match by contentId: the element in `b` continuing an element in `a`.
     const nextByContent = new Map<string, DrawingElement>();
@@ -67,7 +94,14 @@ function tweenOverrides(
         if (!from) continue;
         const to = from.contentId ? nextByContent.get(from.contentId) : undefined;
         if (!to) continue; // unmatched → hold
-        const ov: Partial<DrawingElementState> = {};
+        const ov: FrameOverride = {};
+        // Shape tween: additionally morph the OUTLINE between the two cels'
+        // geometry (resampled + twist-aligned, center-relative — rendered by
+        // ShapeRenderer.renderCustomPoints inside the lerped pose box).
+        if (a.tween === 'shape' && !NO_MORPH_TYPES.has(from.type) && !NO_MORPH_TYPES.has(to.type)) {
+            const { start, end } = morphEndpoints(from, to);
+            ov.points = MorphUtils.interpolatePoints(start, end, p);
+        }
         for (const prop of TWEEN_NUMERIC) {
             const av = from[prop] as number | undefined;
             const bv = to[prop] as number | undefined;
@@ -115,7 +149,7 @@ export function evaluateTimelineAt(
             placement.set(id, a.frame);
         }
         const b = layer.keyframes[ki + 1];
-        if (a.tween === 'motion' && b && frame > a.frame) {
+        if ((a.tween === 'motion' || a.tween === 'shape') && b && frame > a.frame) {
             if (!byId) byId = new Map(elements.map(e => [e.id, e]));
             const raw = (frame - a.frame) / (b.frame - a.frame);
             tweenOverrides(a, b, easeProgress(a, raw), byId, overrides);

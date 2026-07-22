@@ -2861,8 +2861,8 @@ export const YappyAPI = {
         /** Shift+F5 — delete one frame cell. */
         removeFrames(layerId?: string, frame?: number) { animOps.removeFrames(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame); },
         moveKeyframe(layerId: string, fromFrame: number, toFrame: number) { animOps.moveKeyframe(layerId, fromFrame, toFrame); },
-        /** Motion-tween the span leaving `frame`'s keyframe ('none' removes it). */
-        setTween(kind: 'none' | 'motion', layerId?: string, frame?: number) { animOps.setTween(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, kind); },
+        /** Tween the span leaving `frame`'s keyframe: 'motion' (pose), 'shape' (pose + outline morph), 'none' removes. */
+        setTween(kind: 'none' | 'motion' | 'shape', layerId?: string, frame?: number) { animOps.setTween(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, kind); },
         setFrameEasing(easing: EasingName, layerId?: string, frame?: number) { animOps.setFrameEase(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, undefined, easing); },
         setFrameLabel(label: string, layerId?: string, frame?: number) { animOps.setFrameLabel(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, label); },
         setOnion(enabled: boolean, before?: number, after?: number) {

@@ -169,6 +169,17 @@ const AnimateDoc: Component = () => {
                     keyframes. F6 copies carry a shared identity (<code>contentId</code>), which is how the
                     tween knows which object continues into the next keyframe; unmatched objects simply hold.
                 </p>
+                <h3>Shape tweens (morphing)</h3>
+                <p>
+                    A <strong>shape tween</strong> does everything a motion tween does <em>and morphs the
+                    outline</em> — a square flows into a circle, a star into a heart. Same recipe: F6 a later
+                    keyframe, change the copy's <em>shape</em> (e.g. select it and use Convert to Shape, or
+                    delete-and-draw a different shape then give it the same spot), then right-click the span →
+                    <strong> Create Shape Tween</strong> (green arrow in the grid; the header select also
+                    switches between motion/shape). The outline is resampled and twist-aligned so the morph
+                    doesn't spin. Notes: mid-morph frames render with clean outlines (both render styles);
+                    strokes/lines, text and clip instances fall back to plain motion tweening.
+                </p>
             </section>
 
             <section class="doc-section">

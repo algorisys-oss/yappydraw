@@ -149,6 +149,51 @@ describe("evaluateTimelineAt — motion tweens", () => {
     });
 });
 
+describe("evaluateTimelineAt — shape tweens", () => {
+    const rect = el("s1", { x: 100, y: 100, width: 100, height: 100, type: 'rectangle', contentId: "m" });
+    const circ = el("s2", { x: 100, y: 100, width: 100, height: 100, type: 'circle', contentId: "m" });
+    const elements = [rect, circ];
+    const timeline = tl([layer("L", [
+        { frame: 0, elementIds: ["s1"], tween: 'shape', easing: 'linear' },
+        { frame: 10, elementIds: ["s2"] },
+    ], 10)]);
+
+    it("emits interpolated outline points mid-span, distinct from both endpoints", () => {
+        const at2 = evaluateTimelineAt(2, timeline, elements).overrides["s1"];
+        const at8 = evaluateTimelineAt(8, timeline, elements).overrides["s1"];
+        expect(at2.points).toBeDefined();
+        expect(at2.points!.length).toBe(64);
+        expect(at8.points!.length).toBe(64);
+        // The outline actually morphs over the span
+        const d = at2.points!.reduce((s, p, i) => s + Math.hypot(p.x - at8.points![i].x, p.y - at8.points![i].y), 0);
+        expect(d).toBeGreaterThan(1);
+    });
+
+    it("still lerps pose alongside the morph", () => {
+        const moved = el("s3", { x: 300, y: 100, width: 100, height: 100, type: 'circle', contentId: "m2" });
+        const from = el("s0", { x: 100, y: 100, width: 100, height: 100, type: 'rectangle', contentId: "m2" });
+        const t = tl([layer("L", [
+            { frame: 0, elementIds: ["s0"], tween: 'shape', easing: 'linear' },
+            { frame: 10, elementIds: ["s3"] },
+        ], 10)]);
+        const mid = evaluateTimelineAt(5, t, [from, moved]).overrides["s0"];
+        expect(mid.x).toBeCloseTo(200, 0);
+        expect(mid.points).toBeDefined();
+    });
+
+    it("degrades to a plain motion tween for point-native types (draw, line…)", () => {
+        const a = el("d1", { type: 'draw', x: 0, contentId: "d" });
+        const b = el("d2", { type: 'draw', x: 100, contentId: "d" });
+        const t = tl([layer("L", [
+            { frame: 0, elementIds: ["d1"], tween: 'shape', easing: 'linear' },
+            { frame: 10, elementIds: ["d2"] },
+        ], 10)]);
+        const mid = evaluateTimelineAt(5, t, [a, b]).overrides["d1"];
+        expect(mid.points).toBeUndefined();
+        expect(mid.x).toBeCloseTo(50, 0);
+    });
+});
+
 describe("clipLocalFrame", () => {
     it("loop wraps around the clip length", () => {
         expect(clipLocalFrame(0, 0, 4, 'loop')).toBe(0);

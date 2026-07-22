@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.8.143] - 2026-07-22 — Animation Studio: Animate-class frame timeline
+### Added — Shape tweens (P2) [2026-07-22]
+- **`tween: 'shape'`** — a shape tween does everything a motion tween does AND morphs the outline between the two cels: endpoints are converted to outlines (`MorphUtils.getPointsFromElement`), resampled to 64 points, twist-aligned, and interpolated per frame in the pure evaluator; the intermediate renders through `ShapeRenderer.renderCustomPoints` (fill + stroke, both render styles). Point-native types (draw/line/arrow/text/clip instances) gracefully degrade to plain motion tweens. Endpoint outlines are cached per element pair (WeakMap; store edits invalidate by reference).
+- UI: right-click → **Create Shape Tween**, green span arrows (indigo = motion), and the frame-properties control is now a none/motion/shape select. API: `Yappy.anim.setTween('shape', …)`.
+- Removed per-frame `console.log`s from `renderCustomPoints` (now on a hot path).
+- Tests: 3 evaluator unit tests (morph output, pose+morph combo, degrade rule) + a Playwright e2e (square→circle morph renders pixels mid-span).
 
 ### Added — Animation Studio (Animate-class frame timeline) [2026-07-22]
 - **New `animation` document type** (Menu → New → New Animation…): fixed Stage + bottom frame-timeline panel. Frame-based model (`AnimTimeline`/`AnimLayer`/`AnimKeyframe` in `types/anim-types.ts`): keyframes own element ids (the "cel" model — drawing lands on the current frame's keyframe via a reconciler), spans hold, blank keyframes, frame labels.

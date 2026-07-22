@@ -95,7 +95,7 @@ frontend/src/components/animation-mode-bar.css | - | 77 |
 frontend/src/components/animation-mode-bar.tsx | typescript | 64 | Component:8 AnimationModeBar:23 tl:24
 frontend/src/components/animation-panel.tsx | typescript | 1507 | Component:1 StaggerConfig:5 getPresetsForType:68 getKeyframeDefaults:140 per:184 AnimationPanel:193 listTargetIds:211 toggleExpanded:227 addAnimToSelection:241 addPreset:254 addPathAnimation:266 addMorphAnimation:277 addRotateAnimation:287 addAutoSpinAnimation:298 addKeyframeAnimation:309 removeAnimation:322 updateAnimProperty:330 handleReorder:339 handlePlay:347 handleStop:354 handlePlayStagger:359 per:365 done:380 handleApplyStagger:398 handleClearStagger:426 kfAnim:1292 keyframes:1293 updateKeyframe:1295 addKeyframe:1301 removeKeyframe:1312 isColorProp:1319 propStep:1321 propHint:1329
 frontend/src/components/animation-timeline.css | - | 194 |
-frontend/src/components/animation-timeline.tsx | typescript | 538 | frame:2 Component:14 MenuItem:27 AnimationTimeline:35 onResizeDown:46 move:51 up:55 tl:65 open:66 displayLayers:69 rowFor:70 colors:80 drawGrid:95 onGridPointerDown:252 move:263 up:264 move:289 up:294 onGridContextMenu:310 createTween:321 menuItems:332 setPanelHeightVar:368 selectedKf:388 selectedClipInst:402
+frontend/src/components/animation-timeline.tsx | typescript | 545 | frame:2 Component:14 MenuItem:27 AnimationTimeline:35 onResizeDown:46 move:51 up:55 tl:65 open:66 displayLayers:69 rowFor:70 colors:80 drawGrid:95 onGridPointerDown:252 move:263 up:264 move:289 up:294 onGridContextMenu:310 createTween:321 menuItems:332 setPanelHeightVar:369 selectedKf:389 selectedClipInst:403
 frontend/src/components/architecture-tool-group.css | - | 50 |
 frontend/src/components/architecture-tool-group.tsx | typescript | 235 | Component:1 Tool:20 Section:21 ArchitectureToolGroup:120 handler:130 isActive:140 activeTool:141 activate:150 handleToolClick:157 handleRightClick:171 toggleMenu:177 getDropdownPosition:182
 frontend/src/components/artboard-overlay.css | - | 97 |
@@ -392,7 +392,7 @@ frontend/src/game/game-templates.ts | typescript | 287 | GameTemplate:3
 frontend/src/game/graph-layout.ts | typescript | 160 | GraphNode:14 GraphWire:22 FlowTarget:25 FlowWire:33 buildGraphNodes:45 deriveWires:68 flowTargetsOf:90 deriveFlowTargets:110 deriveFlowWires:124 wirePath:142 messageColor:156
 frontend/src/game/sound-engine.ts | typescript | 120 | ac:14 tone:31 sweep:46 noise:62 Sfx:78 playSfx:80 startMusic:99 stopMusic:111 setMuted:115
 frontend/src/gifenc.d.ts | typescript | 25 | quantize:3 GIFEncoder:24
-frontend/src/help-docs/features/animate-doc.tsx | typescript | 231 | frame:2 AnimateDoc:9 in:15
+frontend/src/help-docs/features/animate-doc.tsx | typescript | 242 | frame:2 AnimateDoc:9 in:15
 frontend/src/help-docs/features/animation-doc.tsx | typescript | 1378 | AnimationDoc:8 to:861
 frontend/src/help-docs/features/arcade-doc.tsx | typescript | 304 | ArcadeDoc:8 a:124
 frontend/src/help-docs/features/artboards-doc.tsx | typescript | 148 | ArtboardsDoc:9
@@ -461,7 +461,7 @@ frontend/src/rendering/SvgRenderer.ts | typescript | 307 | Mat:19 SvgGradient:33
 frontend/src/rendering/index.ts | typescript | 2 |
 frontend/src/shapes/base/erase-mask.ts | typescript | 203 | CoreRender:23 acquirePool:41 readLocalPoints:56 paddedWorldAABB:68 applyEraseStrokes:87 renderWithEraseMask:141
 frontend/src/shapes/base/render-pipeline.ts | typescript | 1046 | parseColorRgba:19 hslToRgb:37 RenderPipeline:52{adjustColor:64 shadeColor:89 applyTransformations:138 restoreTransformations:198 applyStrokeStyle:205 buildStrokeGradient:223 buildRenderOptions:252 applyComplexFills:296 applyImageFill:366 applyHatchFill:425 drawHatchLines:456 applyMeshFill:490 applyPatternFill:525 applyGradient:551}
-frontend/src/shapes/base/shape-renderer.ts | typescript | 292 | ShapeRenderer:6{render:11}
+frontend/src/shapes/base/shape-renderer.ts | typescript | 280 | ShapeRenderer:6{render:11}
 frontend/src/shapes/base/types.ts | typescript | 13 | RenderContext:5 RenderStyle:13
 frontend/src/shapes/register-shapes.ts | typescript | 151 | registerShapes:36
 frontend/src/shapes/renderers/bpmn-renderer.ts | typescript | 1343 | BpmnRenderer:8{renderArchitectural:9 renderSketch:225 definePath:336 applyNonInterruptingDash:344 getIconColor:351 renderEventIcon:356 renderGatewayMarker:520 renderTaskMarker:582 renderLoopMarker:705 renderSubProcessMarker:784 getPoolLabelWidth:812 getLaneLabelWidth:815 getPoolLabelHeight:818 getLaneLabelHeight:821 computeLaneSizes:828 renderPoolArchitectural:851 renderPoolHorizontalArch:885 renderPoolVerticalArch:991 renderPoolSketch:1093 renderPoolHorizontalSketch:1118 renderPoolVerticalSketch:1212 drawGear:1303 roundRect:1325 getRoundRectPath:1340}
@@ -571,8 +571,8 @@ frontend/src/utils/animation/animation-types.ts | typescript | 300 | EasingFunct
 frontend/src/utils/animation/composition-evaluator.test.ts | typescript | 259 | mkEl:10
 frontend/src/utils/animation/composition-evaluator.ts | typescript | 352 | isColorProperty:35 cubicBezierYForX:45 easeProgress:86 evaluateTrack:98 evaluateCompositionAt:134 Mat:164 Pose:183 resolveParentedPoses:210 resolveNestedOverrides:272 applyCompositionOverrides:303 keyframeAnimationToTrack:337
 frontend/src/utils/animation/element-animator.ts | typescript | 5355 | saveTextSnapshot:29 restoreTextSnapshot:45 clearTextSnapshot:55 stopConflictingAnimations:62 stopAllElementAnimations:107 isElementAnimating:132 AnimatableProperty:138 AnimatableColorProperty:166 ElementAnimationTarget:170 ElementAnimationConfig:214 getElementProperty:228 animateElement:251 animateElements:370 StaggerConfig:392 calculateStaggerDelays:411 animateElementsStagger:510 animateFrom:557 animateFromTo:590 random:614 randomInt:621 randomPick:628 shuffle:635 charByChar:661 animateElementsFrom:780 interpolateKeyframes:826 animateElementKeyframes:878 stopElementAnimation:955 pauseElementAnimation:962 animateAlongPath:969 resumeElementAnimation:1058 fadeIn:1070 fadeOut:1083 scaleIn:1094 bounce:1135 pulse:1184 flash:1257 rubberBand:1273 shakeX:1324 shakeY:1366 headShake:1408 swing:1450 tada:1492 wobble:1547 jello:1605 heartBeat:1664 scaleOut:1723 slideInLeft:1748 slideInRight:1768 slideInUp:1788 slideInDown:1808 slideOutLeft:1828 slideOutRight:1842 slideOutUp:1853 slideOutDown:1867 backIn:1879 backInDown:1908 backInLeft:1912 backInRight:1916 backInUp:1920 backOut:1927 backOutDown:1944 backOutLeft:1948 backOutRight:1952 backOutUp:1956 bounceInEffect:1963 bounceIn:1991 bounceInDown:1995 bounceInLeft:1999 bounceInRight:2003 bounceInUp:2007 bounceOutEffect:2014 bounceOut:2031 bounceOutDown:2035 bounceOutLeft:2039 bounceOutRight:2043 bounceOutUp:2047 fadeInEffect:2055 fadeInDown:2079 fadeInDownBig:2083 fadeInLeft:2087 +124 more
-frontend/src/utils/animation/frame-timeline-evaluator.test.ts | typescript | 201 | el:10 layer:14 tl:17
-frontend/src/utils/animation/frame-timeline-evaluator.ts | typescript | 150 | TimelineEval:22 activeKeyframeIndex:38 tweenOverrides:52 evaluateTimelineAt:98 clipLocalFrame:131 evaluateSymbolTimelineAt:147
+frontend/src/utils/animation/frame-timeline-evaluator.test.ts | typescript | 246 | el:10 layer:14 tl:17
+frontend/src/utils/animation/frame-timeline-evaluator.ts | typescript | 184 | FrameOverride:25 TimelineEval:27 activeKeyframeIndex:65 tweenOverrides:79 evaluateTimelineAt:132 clipLocalFrame:165 evaluateSymbolTimelineAt:181
 frontend/src/utils/animation/frame-timeline-ops.test.ts | typescript | 246 | el:8 layer:12 tl:15 genId:18
 frontend/src/utils/animation/frame-timeline-ops.ts | typescript | 226 | InsertKeyframeResult:51 RemoveResult:119
 frontend/src/utils/animation/index.ts | typescript | 158 |
@@ -771,7 +771,7 @@ tests/align-distribute.spec.ts | typescript | 63 | S:10 getX:11
 tests/alignment.spec.ts | typescript | 81 |
 tests/angle-constrain.spec.ts | typescript | 65 |
 tests/animation-templates.spec.ts | typescript | 134 | boot:9 stagePixels:14 at:86
-tests/animation-timeline.spec.ts | typescript | 285 | frame:4 boot:10 sample:147 px:247 paint:271
+tests/animation-timeline.spec.ts | typescript | 314 | frame:4 boot:10 sample:147 px:247 paint:300
 tests/api.spec.ts | typescript | 155 |
 tests/appearance-stack.spec.ts | typescript | 102 | count:83
 tests/arcade-visual.spec.ts | typescript | 59 | Window:7

@@ -82,12 +82,12 @@ const AnimationTimeline: Component = () => {
         return dark ? {
             bg: '#17171e', line: 'rgba(255,255,255,0.07)', line5: 'rgba(255,255,255,0.14)',
             rulerText: '#9ca3af', span: 'rgba(99,102,241,0.16)', spanEdge: 'rgba(99,102,241,0.4)',
-            dot: '#e5e7eb', hollow: '#9ca3af', tween: '#a5b4fc', playhead: '#ef4444',
+            dot: '#e5e7eb', hollow: '#9ca3af', tween: '#a5b4fc', tweenShape: '#4ade80', playhead: '#ef4444',
             sel: 'rgba(99,102,241,0.30)', label: '#fbbf24', off: 'rgba(255,255,255,0.03)',
         } : {
             bg: '#fafafa', line: 'rgba(0,0,0,0.07)', line5: 'rgba(0,0,0,0.16)',
             rulerText: '#6b7280', span: 'rgba(99,102,241,0.12)', spanEdge: 'rgba(99,102,241,0.35)',
-            dot: '#1f2937', hollow: '#6b7280', tween: '#6366f1', playhead: '#dc2626',
+            dot: '#1f2937', hollow: '#6b7280', tween: '#6366f1', tweenShape: '#16a34a', playhead: '#dc2626',
             sel: 'rgba(99,102,241,0.25)', label: '#d97706', off: 'rgba(0,0,0,0.03)',
         };
     };
@@ -140,10 +140,10 @@ const AnimationTimeline: Component = () => {
                     ctx.fillStyle = c.spanEdge;
                     ctx.fillRect((spanEnd + 1) * CELL_W - 2, y + 4, 2, ROW_H - 8);
                 }
-                // Tween arrow across the span
+                // Tween arrow across the span (indigo = motion, green = shape morph)
                 if (kf.tween && next) {
                     const y0 = y + ROW_H / 2;
-                    ctx.strokeStyle = c.tween;
+                    ctx.strokeStyle = kf.tween === 'shape' ? c.tweenShape : c.tween;
                     ctx.lineWidth = 1.5;
                     ctx.beginPath();
                     ctx.moveTo(kf.frame * CELL_W + CELL_W, y0);
@@ -343,8 +343,9 @@ const AnimationTimeline: Component = () => {
             { label: 'Insert Blank Keyframe', shortcut: 'F7', onClick: () => insertBlankKeyframe(m.layerId, m.frame) },
             { separator: true },
             hasTween
-                ? { label: 'Remove Motion Tween', onClick: () => activeKf && setTween(m.layerId, activeKf.frame, 'none') }
+                ? { label: `Remove ${activeKf!.tween === 'shape' ? 'Shape' : 'Motion'} Tween`, onClick: () => activeKf && setTween(m.layerId, activeKf.frame, 'none') }
                 : { label: 'Create Motion Tween', disabled: !activeKf, onClick: () => activeKf && createTween(m.layerId, activeKf.frame) },
+            ...(!hasTween ? [{ label: 'Create Shape Tween', disabled: !activeKf, onClick: () => activeKf && setTween(m.layerId, activeKf.frame, 'shape') }] : []),
             { separator: true },
             {
                 label: 'Insert Label…', disabled: !isKf, onClick: () => {
@@ -469,12 +470,18 @@ const AnimationTimeline: Component = () => {
                         {(s) => (
                             <span class="atl-frameprops">
                                 <span class="atl-fp-title">Keyframe {s().kf.frame + 1}</span>
-                                <label class="atl-num" title="Motion-tween the span leaving this keyframe">
-                                    <input type="checkbox" checked={s().kf.tween === 'motion'}
-                                        onChange={(e) => e.currentTarget.checked ? createTween(s().layerId, s().kf.frame) : setTween(s().layerId, s().kf.frame, 'none')} />
-                                    Tween
-                                </label>
-                                <Show when={s().kf.tween === 'motion'}>
+                                <select class="atl-select" title="Tween the span leaving this keyframe (shape = morph the outline too)"
+                                    value={s().kf.tween ?? 'none'}
+                                    onChange={(e) => {
+                                        const v = e.currentTarget.value as 'none' | 'motion' | 'shape';
+                                        if (v === 'motion') createTween(s().layerId, s().kf.frame);
+                                        else setTween(s().layerId, s().kf.frame, v);
+                                    }}>
+                                    <option value="none">no tween</option>
+                                    <option value="motion">motion tween</option>
+                                    <option value="shape">shape tween</option>
+                                </select>
+                                <Show when={s().kf.tween === 'motion' || s().kf.tween === 'shape'}>
                                     <select class="atl-select" title="Tween easing" value={s().kf.easing ?? 'linear'}
                                         onChange={(e) => setFrameEase(s().layerId, s().kf.frame, undefined, e.currentTarget.value as EasingName)}>
                                         <For each={EASINGS}>{(name) => <option value={name}>{name}</option>}</For>
