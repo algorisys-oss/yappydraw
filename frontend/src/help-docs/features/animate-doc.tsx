@@ -275,6 +275,20 @@ const AnimateDoc: Component = () => {
             </section>
 
             <section class="doc-section">
+                <h2>Camera — keyframed zooms and pans</h2>
+                <p>
+                    The <strong>📷</strong> button captures the <em>current editor view</em> as a camera
+                    keyframe at the playhead: frame the shot by panning/zooming the canvas, scrub to a
+                    frame, click 📷, move to another frame, frame a new shot, 📷 again. During
+                    <strong> playback and export</strong> the stage content glides between those shots —
+                    the Ken Burns / camera-layer move. While paused you keep your free editing view
+                    (📷✕ removes the key at the playhead). Scriptable:
+                    <code> Yappy.anim.setCameraKey(&#123; frame, x, y, zoom &#125;)</code>
+                    (stage coords; zoom 1 = the full stage).
+                </p>
+            </section>
+
+            <section class="doc-section">
                 <h2>Frame actions &amp; the HTML player</h2>
                 <p>
                     Right-click a keyframe → <strong>Frame Action</strong> to control playback the way

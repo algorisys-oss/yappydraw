@@ -18,7 +18,7 @@ import {
     gotoFrame, stepFrame, setAnimFps, setAnimFrameCount, ensureAnimRows,
     insertFrame, insertKeyframe, insertBlankKeyframe, clearKeyframe, removeFrames,
     moveKeyframe, setTween, setFrameLabel, setFrameEase, setFrameGuide, setFrameAction,
-    addAudioClip, removeAudioClip, moveAudioClip,
+    addAudioClip, removeAudioClip, moveAudioClip, setCameraKeyFromView, clearCameraKey,
     addAnimScene, setActiveAnimScene, deleteAnimScene,
 } from '../store/anim-ops';
 import { SFX, playSfx } from '../game/sound-engine';
@@ -686,6 +686,11 @@ const AnimationTimeline: Component = () => {
                         onClick={() => setStore('animLoop', v => !v)}><Repeat size={12} /></button>
                     <button class="atl-btn" classList={{ active: store.animOnion.enabled }} title="Onion skin"
                         onClick={() => setStore('animOnion', 'enabled', v => !v)}>Onion</button>
+                    <button class="atl-btn" title="Camera: capture the current view as a camera keyframe at the playhead (plays back as a zoom/pan move)"
+                        onClick={() => { setCameraKeyFromView(); showToast('Camera keyframe set from the current view', 'success'); }}>📷</button>
+                    <Show when={tl()!.camera?.some(k => k.frame === store.animCurrentFrame)}>
+                        <button class="atl-btn" title="Remove the camera keyframe at the playhead" onClick={() => clearCameraKey()}>📷✕</button>
+                    </Show>
                     <Show when={store.animOnion.enabled}>
                         <label class="atl-num" title="Ghost frames before">
                             <input type="number" min="0" max="10" value={store.animOnion.before}

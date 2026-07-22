@@ -2892,6 +2892,11 @@ export const YappyAPI = {
         setFrameAction(action: import('./types/anim-types').FrameAction | null, layerId?: string, frame?: number) {
             animOps.setFrameAction(layerId ?? store.activeLayerId, frame ?? store.animCurrentFrame, action);
         },
+        /** Camera keyframes (stage-local center + zoom, 1 = full stage): plays back as a zoom/pan move. */
+        setCameraKey(key: { x: number; y: number; zoom: number; frame?: number; easing?: EasingName }) { animOps.setCameraKey(key); },
+        setCameraKeyFromView() { animOps.setCameraKeyFromView(); },
+        clearCameraKey(frame?: number) { animOps.clearCameraKey(frame); },
+        camera() { return store.animTimeline?.camera ?? []; },
         /** Scenes (each slide is a scene with its own timeline). */
         addScene() { animOps.addAnimScene(); },
         setScene(index: number) { animOps.setActiveAnimScene(index); },

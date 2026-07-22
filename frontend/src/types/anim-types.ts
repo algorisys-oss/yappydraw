@@ -60,12 +60,25 @@ export interface AnimAudioClip {
     gain?: number;              // 0..1 volume (default 1)
 }
 
+/** A camera keyframe: where the virtual camera looks on the STAGE (stage-local
+ *  center coords) and how far in it is zoomed (1 = the full stage). Tweens
+ *  between keys during playback/export — the Ken-Burns / camera-layer effect. */
+export interface AnimCameraKey {
+    frame: number;
+    x: number;                  // camera center, stage-local coords
+    y: number;
+    zoom: number;               // 1 = full stage; 2 = 2× closer
+    easing?: EasingName;        // easing of the move LEAVING this key
+    ease?: BezierEase;
+}
+
 /** The document's frame timeline (docType 'animation'; persisted in SlideDocument.animTimeline). */
 export interface AnimTimeline {
     fps: number;                // playback rate (frames per second)
     frameCount: number;         // timeline length in frames (ruler extent)
     layers: AnimLayer[];        // one row per Layer; render order comes from Layer.order
     audio?: AnimAudioClip[];    // the audio row's sounds (sorted by frame)
+    camera?: AnimCameraKey[];   // camera keyframes (sorted by frame)
 }
 
 /** Onion-skin ghost settings (transient UI state, not persisted). */
