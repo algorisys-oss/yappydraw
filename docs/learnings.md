@@ -2,6 +2,34 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A dependency's Node-only trick can break a browser build in a way `optimizeDeps` won't fix
+
+Adding MathJax for `Yappy.tex` failed with `require is not defined`, which reads like a
+plain CommonJS-interop problem. Adding the deep entry points to
+`optimizeDeps.include` — the usual fix, and one this repo already used for
+`lucide-solid` — changed nothing.
+
+The actual cause was in `mathjax-full/js/components/version.js`:
+
+```js
+exports.VERSION = (typeof PACKAGE_VERSION === 'undefined' ?
+    (function () { var load = eval('require'); … })() : PACKAGE_VERSION);
+```
+
+It reads its own version out of `package.json` at module load, through `eval('require')`.
+Bundlers cannot see through `eval`, so no amount of pre-bundling rewrites it — the call
+survives into the browser and throws.
+
+The fix is the branch the library already provides: define `PACKAGE_VERSION` at build
+time and the `eval` path is never taken. It must be set in **two** places —
+`define` for the Rollup production build and `optimizeDeps.esbuildOptions.define` for
+the dev-server pre-bundle — because those are separate pipelines and fixing only one
+gives a dev server that works and a build that doesn't (or vice versa).
+
+Generalisable: when a bundler error names a construct the library uses *dynamically*
+(`eval`, computed `require`, `new Function`), stop trying to configure the bundler and
+go read the offending module. The escape hatch is usually already there.
+
 ## The missing feature was vocabulary, not machinery
 
 Auditing the API against manim (`tests/manim-parity.spec.ts`) to see what a
@@ -62,6 +90,26 @@ valid ones. The general shape: a lookup with a sensible-looking fallback is a
 silent-failure generator whenever the key is author-supplied. Either validate at
 the authoring boundary or make the fallback loud — the hot path (`getEasing`
 itself, called per frame) is the wrong place for either.
+
+## Accept both string shapes, because users will write both
+
+`plot.graph(ax, 'Math.sin(x)')` compiles the string as an *expression body*. The first
+time a polar curve was written as `'t => (1 + Math.cos(t)) * Math.cos(t)'` — an arrow
+function, the equally natural spelling — every sample came back as a *function object*
+rather than a number, so the whole curve was silently dropped and `graph()` returned
+`null`.
+
+Rather than document the distinction and let people trip on it, `toFn` now calls
+through once more when the result is itself a function. Two lines, and both spellings
+work. The general point: when an API takes code-as-string, there is usually more than
+one obvious way to write it, and detecting which one you got is cheaper than teaching
+everyone the rule.
+
+Related, in the same family: `Yappy.tex` keys symbols by the character they *render as*
+after NFKD normalisation. MathJax emits Mathematical Alphanumeric Symbols — `𝑒` is
+U+1D452, not `e` — so a naive `texPart(id, 'e')` would match nothing. NFKD folds those
+back onto their base characters (`𝑒`→`e`, `𝜋`→`π`), which is what makes the lookup
+behave the way anyone would expect it to.
 
 ## Dense polylines beat fitted beziers for function graphs
 
