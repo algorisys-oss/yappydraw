@@ -1,5 +1,57 @@
 # Bug Fixes Log
 
+## 2026-07-28 — The app could hang on the loading screen (v0.8.147)
+
+### 210. The boot splash was only dismissed if the first render succeeded
+
+**Symptom:** intermittently, the editor never got past the mascot splash. No
+error visible, no way out but a manual reload; reloading usually "fixed" it,
+which is why it read as random.
+
+**Cause:** `index.tsx` ended with `render(() => <Router />, root!)` and then, on
+the *next* statement, faded the splash out. That statement was outside any
+guard, so ANY exception thrown during the initial synchronous render skipped it
+entirely — including the 900ms `setTimeout` fallback, which lived inside the
+same never-reached block.
+
+**Fix:** the dismissal moved into a `finally`, so it runs whether render returns
+or throws; a render failure additionally replaces `#root` with a short
+"failed to start / Reload" message rather than leaving a blank page.
+
+### 211. A corrupt localStorage value crashed the first render
+
+**Symptom:** the trigger for #210, and the reason it was intermittent — it only
+hit browser profiles whose stored value had gone bad.
+
+**Cause:** two component initializers used the tempting one-liner
+`JSON.parse(localStorage.getItem(key) || '[]')`. The `|| '[]'` guards a MISSING
+key, not a corrupt one, so a truncated write (quota pressure), a value from an
+older build, or anything pasted into devtools threw at component construction —
+inside the render tree, at boot. `property-panel.tsx` (`collapsed-prop-groups`)
+and `color-picker-pro.tsx` (`colorPickerRecents`). Note the safe pattern already
+existed in `custom-fonts.ts` and `dock-layout.ts`; these two just missed it.
+
+**Fix:** new `utils/safe-storage.ts` (`readJson` / `readJsonArray` / `writeJson`)
+which tolerates missing keys, corrupt values AND storage being unavailable
+(private mode, blocked cookies). Corrupt keys are removed on read so they cannot
+keep breaking every subsequent boot.
+
+### 212. A failed lazy-route chunk showed "Loading..." forever
+
+**Symptom:** the Help / Examples / embed routes occasionally stuck on the bare
+text "Loading...".
+
+**Cause:** those routes are `lazy()` behind `<Suspense>`, and Suspense has no
+concept of "this promise will never resolve". A chunk that fails to fetch —
+canonically a cached `index.html` referencing hashes that no longer exist after
+a deploy, with a service worker in play — leaves the fallback on screen forever.
+There was no `ErrorBoundary` anywhere in the app.
+
+**Fix:** an `ErrorBoundary` around the router offering **Reload** and **Try
+again**. Plus a last-resort failsafe inline in `index.html` (outside the module
+graph, so it survives a module-level throw or a missing entry chunk): after 15s
+without a mount, the splash swaps its dots for a message and a Reload button.
+
 ## 2026-07-28 — Arc geometry, stale panel flags, drifted specs
 
 ### 207. `PathUtils.parsePath` silently dropped every SVG arc (`A`) command

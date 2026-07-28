@@ -2,6 +2,88 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## What goes in a list INDEX has to be bounded
+
+The asset library copied `drawings-store`'s index/body split — metadata in one key so
+listing never loads bodies — but then put an unbounded thumbnail in the metadata. The
+capture helper renders at the artwork's natural size, supersampled 2×, so one big
+selection would write a multi-megabyte PNG into the very structure that exists to stay
+small. `doc-thumbnails` already capped its previews; copying the *architecture* without
+copying that detail quietly defeated the architecture.
+
+Rule: **if a field rides along in a listing, it needs a hard size cap at the write site**,
+not a hope that inputs stay small. The test that pins it asserts on the decoded
+thumbnail's pixel dimensions and the data-URL length, because "it looked fine" only holds
+until someone saves a poster.
+
+## A "detached snapshot" has to actually be detached
+
+Assets insert as plain elements with fresh ids — that was the design. But saving a
+selection that contained a *symbol instance* stored the instance verbatim, and a
+`symbolId` only resolves in the document that defines it. Inserted anywhere else it would
+render as a grey placeholder: precisely the failure mode of bug #206, arrived at from a
+different direction.
+
+The generalisation: **when a value crosses a boundary its references don't cross, resolve
+them at the boundary.** Same class as remapping ids on paste, or clearing `clipMaskId`
+when the mask partner isn't in the selection (which this code already did — the symbol
+case was simply missed). Worth enumerating *every* referencing field on a type before
+declaring a snapshot self-contained.
+
+Bonus from the fix: the expansion logic already existed inside `detachInstance`. Extracting
+it instead of writing a second copy means the scaling rules for points/anchors/subpaths
+can't drift between the two callers.
+
+## Seamless tiles need the tile size to be a multiple of the cell size
+
+The procedural grain tile picked its side from a target pixel size and its grain cell
+independently. Whenever the side wasn't an exact multiple of the cell, the partial cell at
+the right/bottom edge met a full cell at the start of the next repeat — a faint grid of
+seams, visible even at 14% opacity, which is exactly where texture is supposed to be
+invisible. Snapping `side = cells * cell` fixes it and, as a bonus, makes the fBm lattice
+period exact so the grunge octaves wrap too.
+
+Worth remembering for anything tiled: **seamlessness is an arithmetic property of the
+dimensions, not something the noise function can fix.**
+
+## Teardown of a loading state must live in `finally`, not on the next line
+
+The boot splash was removed on the statement *after* `render()`. That is correct exactly
+as long as render never throws — and the one thing a loading screen exists to cover is
+the case where startup goes wrong. One boot-time exception and the mascot bounced
+forever, which users reported as "sometimes loading gets stuck".
+
+The rule: **anything that dismisses a "we are busy" indicator belongs in `finally`.** If
+the indicator is torn down by the success path, then by construction it is permanent on
+the failure path. Same shape as the `setLoading(false)` in a `finally` that the drawings
+gallery already got right — the splash was just far enough from normal component code
+that nobody applied the pattern to it.
+
+Corollary: layer the recovery by *what can still run*. A `finally` in the entry module
+covers a throwing render; an `ErrorBoundary` covers a throw or a rejected lazy chunk
+below it; but neither runs if the entry module itself fails to load. That last case needs
+a timeout in the HTML, outside the module graph. Three layers because each one covers a
+strictly smaller failure than the one below it.
+
+## `JSON.parse(x || fallback)` guards the wrong failure
+
+`JSON.parse(localStorage.getItem(k) || '[]')` handles a MISSING key and nothing else. The
+value being *present but corrupt* — truncated by a quota-limited write, left by an older
+build, hand-edited in devtools — throws. Two component initializers had this, so a single
+bad preference took down the entire first render.
+
+Two things worth generalising. **(1) Persisted data is untrusted input**, even when your
+own code wrote it; the write may have been interrupted or made by a different version.
+**(2) A crash is never the right response to a broken UI preference** — read it
+defensively, fall back to the default, and *delete the bad key* so it stops re-breaking
+every boot. The repo already had the correct pattern in two places; the fix was mostly
+noticing the inconsistency and giving it a name (`utils/safe-storage`) so the next person
+reaches for it.
+
+And it explains the intermittency, which is the part that made it hard to report: nothing
+was random at all — it reproduced 100% on the profiles that had the corrupt value and 0%
+everywhere else.
+
 ## A parser that skips what it doesn't understand fails silently *upward* (arc support)
 
 `PathUtils.parsePath` had no `A` case. The consequence wasn't a visible glitch — it was

@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.147', date: '2026-07-28', items: [
+        'Fixed the occasional hang on the loading screen. If the editor ever failed to start you would just sit and watch the bicycle bounce forever — now anything that goes wrong at startup gives you a clear message and a Reload button instead.',
+        'The usual culprit turned out to be one bad saved preference: a single corrupted setting could stop the whole app from opening. Bad settings are now thrown away automatically rather than blocking startup, so it cannot happen twice.',
+        'Help and Examples pages that failed to load after an update used to say "Loading..." forever. They now offer Reload and Try again.',
+    ] },
     { version: '0.8.146', date: '2026-07-28', items: [
         'Big flat areas of colour no longer look dead: Vector Tools → Insert → Noise Texture (or Grunge) lays a fine grain over your whole picture, already set to the subtle multiply-at-low-opacity look artists use. Dial it up or down in Properties, or press Randomize for a different grain.',
         'Scribble a hill with the pencil, press Ctrl+L, and it becomes a clean editable curve that keeps the hand-drawn wobble. Simplify (and Smooth) now work straight off a freehand stroke or any shape — no "convert to path" step first, and one undo takes it all back.',

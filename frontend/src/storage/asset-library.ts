@@ -36,6 +36,47 @@ export interface AssetMeta {
     thumb?: string;
 }
 
+/** Longest edge of a stored thumbnail, in px. */
+const THUMB_MAX = 128;
+
+/**
+ * Shrink a captured data-URL to at most THUMB_MAX on its longest edge.
+ *
+ * The capture helper renders at the selection's natural size, supersampled 2× — for a
+ * big selection that is a multi-megabyte PNG. Thumbnails live in the INDEX, which is
+ * read in full every time the panel lists assets, so an unbounded thumb would make
+ * listing progressively slower and could blow past storage quota after a few saves.
+ * (`doc-thumbnails` bounds the drawings-gallery previews the same way.)
+ *
+ * Resolves to the original URL if anything goes wrong — a chunky thumbnail is a much
+ * smaller problem than a failed save.
+ */
+export function downscaleDataUrl(dataUrl: string, max = THUMB_MAX): Promise<string> {
+    return new Promise(resolve => {
+        try {
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+                    if (!w || !h) { resolve(dataUrl); return; }
+                    const scale = Math.min(1, max / Math.max(w, h));
+                    if (scale >= 1) { resolve(dataUrl); return; }   // already small enough
+                    const cv = document.createElement('canvas');
+                    cv.width = Math.max(1, Math.round(w * scale));
+                    cv.height = Math.max(1, Math.round(h * scale));
+                    const ctx = cv.getContext('2d');
+                    if (!ctx) { resolve(dataUrl); return; }
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+                    resolve(cv.toDataURL('image/png'));            // PNG keeps artwork transparency
+                } catch { resolve(dataUrl); }
+            };
+            img.onerror = () => resolve(dataUrl);
+            img.src = dataUrl;
+        } catch { resolve(dataUrl); }
+    });
+}
+
 function newId(): string {
     const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
         ? crypto.randomUUID()

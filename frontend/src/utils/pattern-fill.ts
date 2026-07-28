@@ -114,7 +114,16 @@ function makeTextureTile(p: PatternFill, ss: number): HTMLCanvasElement | null {
     // Big tiles: at overlay opacities the repeat is invisible for grain, and grunge
     // blotches need the room. Capped so a huge scale can't allocate a monster canvas.
     const base = p.type === 'grunge' ? 256 : 128;
-    const side = Math.round(clamp(base * scale, 32, 512) * ss);
+    // Grain cell in device px — `strokeWidth` doubles as grain size for these motifs.
+    const cell = Math.max(1, Math.round(clamp(p.strokeWidth ?? 2, 0.5, 32) * scale * ss));
+    // The tile side MUST be a whole number of cells. Otherwise the partial cell at the
+    // right/bottom edge doesn't line up with the full cell that starts the next repeat,
+    // and the tiling shows a faint grid of seams — visible even at overlay opacity.
+    // Snapping the side also makes the grunge lattice period exact, so its octaves wrap.
+    const rawSide = clamp(base * scale, 32, 512) * ss;
+    const cells = Math.max(1, Math.round(rawSide / cell));
+    const side = cells * cell;
+
     const cv = document.createElement('canvas');
     cv.width = side; cv.height = side;
     const ctx = cv.getContext('2d');
@@ -128,9 +137,6 @@ function makeTextureTile(p: PatternFill, ss: number): HTMLCanvasElement | null {
     const [r, g, b] = rgbOf(p.color || '#000000');
     const img = ctx.getImageData(0, 0, side, side);
     const px = img.data;
-    // Grain cell in device px — `strokeWidth` doubles as grain size for these motifs.
-    const cell = Math.max(1, Math.round(clamp(p.strokeWidth ?? 2, 0.5, 32) * scale * ss));
-    const cells = Math.max(1, Math.round(side / cell)); // lattice period for seamlessness
 
     for (let y = 0; y < side; y++) {
         for (let x = 0; x < side; x++) {

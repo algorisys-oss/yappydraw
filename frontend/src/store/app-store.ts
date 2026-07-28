@@ -36,7 +36,7 @@ import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
 import { captureElementsToDataURL } from "../utils/pattern-capture";
-import { saveAsset, type AssetMeta } from "../storage/asset-library";
+import { saveAsset, downscaleDataUrl, type AssetMeta } from "../storage/asset-library";
 import { isSolidColor, shiftHexHue, adjustHexLightness, adjustHexSaturation } from "../utils/color-adjust";
 import { getStyleSnapshot } from "../utils/object-context-actions";
 import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
@@ -3182,6 +3182,42 @@ export const createSymbol = (ids: string[], name?: string, kind?: 'graphic' | 'm
 };
 
 /**
+ * Expand one symbol instance into detached, positioned copies of the symbol's elements.
+ * Pure — returns new elements and touches nothing. Nested instances are expanded too,
+ * with a depth cap so a self-referential definition can't recurse forever.
+ *
+ * Shared by Detach Instance and by the asset library: an asset MUST be self-contained,
+ * because a stored `symbolId` refers to a definition that only exists in the document it
+ * was saved from — inserted anywhere else it would render as a grey placeholder.
+ */
+const expandInstance = (inst: DrawingElement, batch: Set<string>, depth = 0): DrawingElement[] => {
+    const sym = store.symbols.find(s => s.id === inst.symbolId);
+    if (!sym || depth > 8) return [];
+    const sx = sym.width ? inst.width / sym.width : 1;
+    const sy = sym.height ? inst.height / sym.height : 1;
+    const gid = generateId('grp' as any);
+    const out: DrawingElement[] = [];
+    for (const child of sym.elements) {
+        const id = generateId(child.type as any, batch); batch.add(id);
+        const copy: any = {
+            ...child, id,
+            x: inst.x + child.x * sx, y: inst.y + child.y * sy,
+            width: child.width * sx, height: child.height * sy,
+            groupIds: [gid],
+        };
+        if (child.points) copy.points = scalePoints(child.points, sx, sy);
+        if (child.pathAnchors) copy.pathAnchors = scalePathAnchors(child.pathAnchors as any, sx, sy);
+        if (child.pathSubpaths) copy.pathSubpaths = scalePathSubpaths(child.pathSubpaths as any, sx, sy);
+        if (copy.type === 'symbolInstance' && copy.symbolId) {
+            out.push(...expandInstance(copy as DrawingElement, batch, depth + 1));
+        } else {
+            out.push(copy);
+        }
+    }
+    return out;
+};
+
+/**
  * Save the selection to the cross-document Asset Library (see `storage/asset-library`).
  *
  * Unlike `createSymbol` this does NOT touch the canvas: the selection stays exactly as
@@ -3190,8 +3226,24 @@ export const createSymbol = (ids: string[], name?: string, kind?: 'graphic' | 'm
  * can cross documents safely.
  */
 export const saveSelectionToAssetLibrary = async (ids: string[], name?: string): Promise<AssetMeta | null> => {
-    const els = store.elements.filter(e => ids.includes(e.id));
-    if (els.length === 0) { showToast('Library: select objects first', 'info'); return null; }
+    const selected = store.elements.filter(e => ids.includes(e.id));
+    if (selected.length === 0) { showToast('Library: select objects first', 'info'); return null; }
+
+    // Flatten any symbol instances — see expandInstance. An instance stored as-is would
+    // point at a definition that doesn't exist in whatever document it's inserted into.
+    const batch = new Set<string>();
+    const els: DrawingElement[] = [];
+    for (const e of selected) {
+        if (e.type === 'symbolInstance' && e.symbolId) {
+            const expanded = expandInstance(e, batch);
+            // A missing definition leaves nothing to save — keep the instance out rather
+            // than storing a reference that can never resolve.
+            if (expanded.length) els.push(...expanded);
+        } else {
+            els.push(e);
+        }
+    }
+    if (els.length === 0) { showToast('Library: nothing to save', 'info'); return null; }
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const e of els) {
@@ -3210,9 +3262,13 @@ export const saveSelectionToAssetLibrary = async (ids: string[], name?: string):
         return { ...rest, x: e.x - minX, y: e.y - minY } as DrawingElement;
     });
 
+    // Bounded thumbnail: the raw capture is the selection's natural size at 2×, and
+    // thumbs live in the index that every listing reads in full.
     let thumb: string | undefined;
-    try { thumb = captureElementsToDataURL(els, minX, minY, w, h, store.theme !== 'light') ?? undefined; }
-    catch { /* preview is best-effort — never block the save */ }
+    try {
+        const full = captureElementsToDataURL(els, minX, minY, w, h, store.theme !== 'light');
+        if (full) thumb = await downscaleDataUrl(full);
+    } catch { /* preview is best-effort — never block the save */ }
 
     try {
         const meta = await saveAsset(name || `Asset ${new Date().toLocaleDateString()}`, norm, w, h, { thumb });
@@ -3269,19 +3325,11 @@ export const detachInstance = (ids: string[]) => {
     const remove = new Set<string>();
     const batch = new Set<string>();
     for (const inst of insts) {
-        const sym = store.symbols.find(s => s.id === inst.symbolId);
-        if (!sym) continue;
+        // Shared with the asset library so the scaling rules can't drift apart.
+        const expanded = expandInstance(inst, batch);
+        if (expanded.length === 0) continue;      // definition missing — leave it alone
         remove.add(inst.id);
-        const sx = sym.width ? inst.width / sym.width : 1, sy = sym.height ? inst.height / sym.height : 1;
-        const gid = generateId('grp' as any);
-        for (const child of sym.elements) {
-            const id = generateId(child.type as any, batch); batch.add(id);
-            const copy: any = { ...child, id, x: inst.x + child.x * sx, y: inst.y + child.y * sy, width: child.width * sx, height: child.height * sy, groupIds: [gid] };
-            if (child.points) copy.points = scalePoints(child.points, sx, sy);
-            if (child.pathAnchors) copy.pathAnchors = scalePathAnchors(child.pathAnchors as any, sx, sy);
-            if (child.pathSubpaths) copy.pathSubpaths = scalePathSubpaths(child.pathSubpaths as any, sx, sy);
-            additions.push(copy);
-        }
+        additions.push(...expanded);
     }
     setStore('elements', list => [...list.filter(e => !remove.has(e.id)), ...additions]);
     setStore('selection', additions.map(a => a.id));

@@ -42,6 +42,7 @@ import { AnimationPanel } from "./animation-panel";
 import StickFaceControls from "./stick-face-controls";
 import { selectionHasStickFigure, selectionHasAnimatedFigure } from "../library/stick-figures";
 import { resizeTableData, defaultColWidths, defaultRowHeights, defaultTableData } from "../utils/table-utils";
+import { readJsonArray } from "../utils/safe-storage";
 import {
     pixelRevealLTR, pixelDissolve, pixelWaveCenter, pixelScanLines,
     pixelGlitch, pixelBlockReveal, pixelSpiral, pixelCurtainV, pixelRandomScatter, pixelRain
@@ -2094,7 +2095,7 @@ const PropertyPanel: Component = () => {
 
     // Collapsible groups
     const [collapsedGroups, setCollapsedGroups] = createSignal<Set<string>>(
-        new Set(JSON.parse(localStorage.getItem('collapsed-prop-groups') || '[]'))
+        new Set(readJsonArray<string>('collapsed-prop-groups'))
     );
     const toggleGroup = (group: string) => {
         const next = new Set(collapsedGroups());
