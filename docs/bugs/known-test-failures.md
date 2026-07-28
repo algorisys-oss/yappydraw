@@ -49,3 +49,45 @@ updates). Suite is green.
 ## Infra
 `playwright.config.ts` self-hosts the suite. ~108 specs still hardcode a port vs
 ~83 honour `YAPPY_URL`; standardising on `YAPPY_URL` is the remaining cleanup.
+
+## ⚠️ OPEN — `animation-timeline.spec.ts` is flaky (~1 run in 3)
+
+**Status (2026-07-28, v0.8.153): unresolved, pre-existing, NOT caused by recent
+composition work.** Documented here so it isn't re-investigated from scratch each
+time it trips a full-suite run.
+
+**Symptom.** Running the file serially (`--workers=1`) fails roughly one run in
+three, and **the failing test differs every time**. Observed across eight runs:
+
+| Line | Test |
+| --- | --- |
+| `:137` | onion skin: ghost pixels appear when enabled |
+| `:172` | undo restores timeline structure; document round-trip |
+| `:385` | audio row: sounds add/move/remove, save/load round trip |
+| `:20`  | new animation doc: Stage page, default timeline, panel chrome |
+
+Each passes in isolation and the file often passes 15/15. A real regression breaks
+the *same* test; a wandering failure across unrelated features points at **state
+leaking between tests** (or a timing race in setup) rather than four separate bugs.
+
+**A/B evidence.** Suspicion fell on the `store.storyTime` / `store.compositionTracks`
+deps added to the canvas render effect in v0.8.153 (bug-fixes #218), since they make
+the canvas repaint more often. Four runs per arm, serial, otherwise-idle machine:
+
+| Arm | Runs | Failures | Failing test |
+| --- | --- | --- | --- |
+| With the deps (HEAD) | 4 | 2 | `:172`, `:137` |
+| Deps reverted | 4 | 1 | `:385` |
+
+**The flake reproduces with the change reverted**, so it is not caused by it. Note
+2/4 vs 1/4 is *not* a distinguishable rate at n=4 — the claim is only "exists
+independently", not "unaffected". Mechanically it should be unaffected: animation-mode
+documents leave `storyTime` at 0 and `compositionTracks` empty, so those two deps never
+fire in this file.
+
+**Where to start.** The suite shares one dev server and Playwright reuses browser
+context state; `animation-timeline` specs each build a document via
+`Yappy.anim.newDocument()`. Prime suspects are autosave restoring a previous test's
+document, and the frame-timeline playhead/ticker not being reset between tests. A
+`beforeEach` that hard-resets the document and stops playback would be the first thing
+to try.
