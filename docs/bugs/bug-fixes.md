@@ -1,5 +1,60 @@
 # Bug Fixes Log
 
+## 2026-07-28 — Beta badge contrast, and the audit that couldn't see it (v0.8.148)
+
+### 213. The Beta badge failed WCAG AA, and had done since it shipped
+
+**Symptom:** the BETA badge on the wordmark was hard to read. White 8px text on
+a gradient measuring 4.47 / 3.96 / 3.53:1 across its three stops — all under the
+4.5:1 AA requires at that size.
+
+**Cause:** the gradient used 500-level stops. The source comment asserted
+"4.6:1 against the lighter end", but the lighter end is the PINK stop at 3.53:1
+— the number appears to have been measured against the indigo end and then
+rounded up.
+
+**Fix:** one shade deeper (`#4f46e5 / #9333ea / #db2777` → 6.29 / 5.38 / 4.60:1),
+keeping the indigo→purple→pink identity. Comment corrected with all three
+measured ratios so the next person can check it.
+
+### 214. The contrast audit was blind to gradient backdrops
+
+**Symptom:** `contrast.spec.ts` reported `span.beta-badge` at "1:1
+fg=rgb(255,255,255) bg=rgb(255,255,255)" — white on white — repeated for every
+surface the sweep visited. Nonsense on its face, which is presumably why it was
+tolerated rather than chased.
+
+**Cause:** the backdrop walk read only `backgroundColor`. An element painted
+with `background: linear-gradient(...)` has a TRANSPARENT computed
+`backgroundColor`, so the walk skipped it entirely and compared the text against
+the nearest solid ancestor — the white header. The badge's real backdrop was
+never considered, so a genuine AA failure (#213) hid behind a bogus one.
+
+**Fix:** the probe extracts the gradient's colour stops and scores the text
+against the WORST stop — text must stay readable everywhere the gradient lands.
+Strictly stricter than before, and the whole-app sweep passes under the new rule,
+so nothing else was hiding behind the same blind spot.
+
+### 215. Three specs pointed at a hardcoded port, and set state that could not take
+
+**Symptom:** `contrast`, `ui-panels` and `hotkeys` failed in ways that had
+nothing to do with what they claimed to test.
+
+**Cause:** two independent mistakes. (a) All three called
+`page.goto('http://localhost:5173')` instead of the configured `baseURL`, so
+they audited whatever else was on that port. (b) `hotkeys` set up state by
+assigning into `window.Yappy.state` — a Solid store proxy, where outside writes
+are silently discarded, so every test ran from unprepared state.
+
+**Fix:** `goto('/')`, and setup through the real APIs. While in there, four more
+stale assertions from the dock refactor were corrected against verified live
+behaviour: Layers is `isPanelOpen('layers')` (Property panel's flag IS still
+live — they had to be checked separately), minimap is `minimapVisible`, canvas
+background is `canvasBackgroundColor`, and the theme cycle is three steps not
+four. Zen mode's test was rewritten to assert on rendered DOM: zen deliberately
+does not clear panel flags, it gates rendering, so leaving zen restores the
+layout — the old test asserted on flags that were never meant to flip.
+
 ## 2026-07-28 — The app could hang on the loading screen (v0.8.147)
 
 ### 210. The boot splash was only dismissed if the first render succeeded

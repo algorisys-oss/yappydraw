@@ -2,6 +2,43 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## An audit with a blind spot is worse than no audit
+
+The contrast sweep had been reporting the Beta badge as "white on white, 1:1" — a
+physically impossible reading, repeated across every surface. It was dismissed as a quirk
+of the probe. It was: the walk read only `backgroundColor`, and a gradient-painted element
+computes that as transparent, so the probe skipped the badge's real backdrop and compared
+against the white header behind it.
+
+But the badge *was* failing AA — 3.53:1 at its lightest stop against 8px white text. The
+bogus failure had been standing in front of a real one the whole time, and because the
+number was obviously wrong, nobody looked past it to ask whether the element was fine.
+
+Two lessons. **(1) A checker that cannot see a construct must say so, not silently produce
+a number.** Skipping with a warning would have been honest; guessing was not. **(2) When a
+tool reports something impossible, the bug is in the tool AND possibly in the thing it is
+pointed at** — fix the tool first, then re-read what it says, because the fix often
+changes the verdict rather than clearing it.
+
+Fixing it properly (score against the worst gradient stop) made the audit *stricter* and
+it still passed everywhere else — which is the evidence that nothing else was hiding in
+the same blind spot. A fix that only silences the message would have proven nothing.
+
+## Verify each stale assertion separately — "same refactor" is not "same fix"
+
+Seven specs were failing after the dockable-panel refactor and it was tempting to sweep
+them all into `isPanelOpen(...)`. Probing the live app first showed five different truths:
+the Layers flag is dead but the **Property panel flag is still live**, the minimap moved to
+`minimapVisible`, canvas background is `canvasBackgroundColor`, the theme cycle lost a
+step, and zen mode never touched the flags at all — it gates rendering, so its test needed
+to assert on the DOM instead.
+
+A blanket fix would have left four tests passing for the wrong reason, which is worse than
+failing. **When several tests break from one change, confirm the mechanism per test** — a
+shared cause does not imply a shared remedy. The cheap way is a throwaway probe spec that
+calls each API and dumps the resulting state; five minutes of that replaced all the
+guessing.
+
 ## What goes in a list INDEX has to be bounded
 
 The asset library copied `drawings-store`'s index/body split — metadata in one key so
