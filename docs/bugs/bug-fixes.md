@@ -31,6 +31,27 @@ every one was disproved by a negative control. What finally located it was askin
 the real document and reproducing from its JSON; the synthetic shapes never contained
 a coordinate small enough to trigger it.
 
+### 223. The boolean toolbar only recognised 19 of 70+ shape types
+
+**Symptom:** with two ordinary new shapes selected the toolbar simply didn't appear —
+while it appeared normally for other, visually similar selections.
+
+**Cause:** the gate was a hardcoded allowlist of type names
+(`rectangle`, `circle`, `path`, …) written from memory. The app has 70+ element types
+with area — `pentagon`, `septagon`, `rightTriangle`, `cylinder`, `speechBubble`,
+`solidBlock`, `callout` and so on — and anything absent from that list silently
+disabled the whole toolbar with nothing to explain the absence.
+
+**Fix:** gate on the geometry instead of the type name — an element qualifies if
+`elementToMultiPolygon` yields at least one ring, which is the exact precondition the
+boolean engine itself applies. It therefore cannot drift out of step with the engine,
+and zero-area marks (lines, arrows) are still excluded for the right reason. Selections
+above 60 elements skip the probe and go by count, so flattening cost stays bounded.
+Regression in `tests/boolean-ops-ux.spec.ts`, verified against a restored allowlist.
+
+**Lesson:** an allowlist written from memory is a silent-failure generator. Where a
+real precondition already exists in the code, test that.
+
 ### 221. The boolean toolbar could be positioned off-screen
 
 **Symptom:** with a perfectly ordinary two-shape selection the contextual toolbar
