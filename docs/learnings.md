@@ -2,6 +2,29 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## An audit that checks for names goes stale silently; one that checks behaviour can't
+
+`tests/manim-parity.spec.ts` was written to answer "what can't YappyDraw do yet?" and
+did it by probing for method names — `f('createTex') || f('createMath')`. Those names
+were guesses at what an implementation *might* be called. When LaTeX actually shipped
+as `Yappy.tex`, the probe kept returning false, so the report confidently listed LaTeX,
+vector fields and updaters as MISSING for a whole release after they existed.
+
+The failure mode is the dangerous kind: the audit still passed, still printed a
+well-formatted report, and was still the artifact we'd have reached for to decide what
+to build next. Nothing announced that it had stopped describing the codebase.
+
+Rewritten so every probe *exercises* the capability and classifies from the result —
+typeset an integral and count the glyph paths, plot `1/x` and check it splits at the
+pole, run `scene.play/wait` and assert it holds through the wait. A behavioural probe
+cannot drift out of date, because the only way to make it report PASS is to make the
+feature work. It also documents itself: the report now cites real numbers ("24
+normalised arrows", "splits into 2 subpaths") rather than a bare verdict.
+
+Rule of thumb for any "what's missing?" checklist: if a probe could still pass or fail
+identically after the feature ships under a different name, it is measuring your
+guesses, not the code.
+
 ## A dependency's Node-only trick can break a browser build in a way `optimizeDeps` won't fix
 
 Adding MathJax for `Yappy.tex` failed with `require is not defined`, which reads like a

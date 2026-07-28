@@ -869,7 +869,7 @@ tests/line-arrowhead-default.spec.ts | typescript | 53 | Window:9 boot:11
 tests/live-paint-select.spec.ts | typescript | 22 |
 tests/live-paint.spec.ts | typescript | 45 | lpFills:4
 tests/magic-wand-distort.spec.ts | typescript | 36 |
-tests/manim-parity.spec.ts | typescript | 144 | Verdict:16
+tests/manim-parity.spec.ts | typescript | 240 | Verdict:18
 tests/manim-scene-proto.spec.ts | typescript | 155 | prop:23 play:30 playAll:45 playLagged:54 wait:62 at:63 reset:64 valueAt:65
 tests/measure-neighbor.spec.ts | typescript | 62 |
 tests/measure-polish.spec.ts | typescript | 52 |
