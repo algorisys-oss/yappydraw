@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Ask for the user's file before inventing test data
+
+A user reported that shapes stopped responding to clicks and refused to combine after
+any path operation. Four plausible causes were proposed, implemented, and each one
+disproved by a negative control: the polygon flattener, hit-test sampling resolution,
+region-op output, stroke tolerance. All four were reverted. Every synthetic reproduction
+— unions, subtracts, excludes, multi-subpath donuts, 200-anchor blobs, chained ops —
+worked perfectly.
+
+The actual cause was `parsePath`'s tokeniser having no exponent support, so a coordinate
+of `7.105427357601002e-15` parsed as a number, then `e` as a *command*, then `-15`, and
+everything after it became NaN. One NaN explained both symptoms at once: hit-testing
+compared against NaN so no click landed, and the flattened polygon was invalid so
+Pathfinder reported "empty result".
+
+No shape I invented could ever have triggered it. That coordinate only appears when two
+values nearly cancel — which is exactly what boolean output produces and what
+hand-written test data never does. Asking for the exported document found it in minutes:
+load their JSON, print the flattened ring, see NaN, walk backwards.
+
+The signal to watch for is a report shaped like **"it only happens to things that have
+been through X"**. That phrasing means the input carries history you cannot guess at, and
+the cheapest next step is their file — not another hypothesis. Four reverted commits is
+what guessing costs.
+
 ## When every value is right and the screen is wrong, stop asserting values
 
 `texTransform` looked broken: the final frame showed the source equation instead of

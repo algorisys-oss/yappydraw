@@ -1,5 +1,62 @@
 # Bug Fixes Log
 
+## 2026-07-29 — Scientific notation in path data broke every shape you'd already edited
+
+### 220. Paths from boolean ops became unselectable and impossible to combine
+
+**Symptom:** after any Pathfinder operation, the resulting shapes could no longer be
+click-selected (only a marquee drag caught them), and every further operation on them
+reported "Pathfinder: empty result". Freshly drawn shapes were fine — it only ever
+affected shapes that had already been through a path operation.
+
+**Cause:** `PathUtils.parsePath` tokenised with
+`/[a-zA-Z]|[-+]?[0-9]*\.?[0-9]+/g` — no exponent support. Given a coordinate like
+`7.105427357601002e-15` it matched the number, then matched **`e` as a command**, then
+`-15` as another number, desynchronising every coordinate after it into `NaN`.
+
+Boolean results are precisely where such values arise: an anchor at
+`x = 118.45292097131303` in a frame offset by `-118.45292097131296` cancels to ~7e-15.
+One `NaN` then explained both symptoms at once — hit-testing compared against `NaN`
+(so no click ever landed) and the flattened polygon was invalid (so `polygon-clipping`
+returned nothing and Pathfinder reported an empty result).
+
+**Fix:** add the exponent group to the tokeniser. Scientific notation is also legal in
+SVG path data, so imported files were hitting the same trap. Regression in
+`tests/path-exponent-parse.spec.ts`, verified against a reverted build and against the
+user's exported document.
+
+**Diagnosis note:** four plausible causes were tried and measured first — the polygon
+flattener, hit-test sampling resolution, region-op output, and stroke tolerance — and
+every one was disproved by a negative control. What finally located it was asking for
+the real document and reproducing from its JSON; the synthetic shapes never contained
+a coordinate small enough to trigger it.
+
+### 221. The boolean toolbar could be positioned off-screen
+
+**Symptom:** with a perfectly ordinary two-shape selection the contextual toolbar
+sometimes didn't appear at all.
+
+**Cause:** the position clamped `left` to the window but only clamped `top` at its
+upper bound. With the selection near or past a viewport edge the strip rendered
+outside the window — `top: -507` at negative world coordinates, `top: 720` zoomed out.
+
+**Fix:** clamp into the viewport on both axes, and bail out rather than render when a
+malformed viewport makes the coordinates non-finite. Regression in
+`tests/boolean-ops-ux.spec.ts` ("stays on screen at any pan/zoom").
+
+### 222. A stray line emptied the whole operation
+
+**Symptom:** selecting two shapes plus a line and hitting Unite did nothing and
+reported an empty result.
+
+**Cause:** lines and arrows flatten to zero polygons, and the boolean engine bails when
+fewer than two inputs with area survive — so one unrelated line was enough to void the
+whole selection.
+
+**Fix:** the toolbar and shortcuts now pass only the combinable elements, so the shapes
+combine and the line is left untouched. The empty-result message also names what was
+skipped instead of saying only "empty result".
+
 ## 2026-07-28 — Scrubbing showed a stale canvas; two equations shared a group id
 
 ### 218. Seeking while paused never repainted the canvas
