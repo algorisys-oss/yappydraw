@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Fix a dependency chain at the level where it actually breaks
+
+Eight "high" advisories, one root: `brace-expansion`, reached through
+`vite-plugin-pwa → workbox-build → @trickfilm400/... → ejs → jake → filelist → minimatch`.
+Everything above it was flagged purely for depending on it.
+
+The two obvious moves both failed. `npm audit fix --force` proposed "upgrading"
+`vite-plugin-pwa` to 1.2.0 — a *downgrade* from the 1.3.0 already installed. And
+overriding `brace-expansion` to its only patched version (5.0.8) breaks the build,
+because 5.x's CommonJS entry exports an object where 2.x exported the function, and
+`filelist`'s bundled `minimatch@5` does `require('brace-expansion')` and calls the result.
+I only know that because I checked the export shape and ran it — `typeof require()` came
+back `'object'`, and calling it threw. An override that "resolves" an advisory by breaking
+a consumer is worse than the advisory.
+
+The fix was one level up the chain: **`ejs@6` dropped `jake`** (it has zero dependencies
+now), so pinning `ejs` deletes `jake → filelist → minimatch → brace-expansion` outright.
+Nothing forced onto an incompatible consumer, three packages fewer.
+
+Generalisable: when a transitive advisory has no compatible patch, **walk UP the chain
+looking for a link you can cut**, rather than forcing a version down onto packages written
+against a different API. And always verify the fix against the thing that consumes it —
+here, that the production build still ran and the service worker still generated its 202
+precache entries, not just that `npm audit` went quiet.
+
 ## An audit with a blind spot is worse than no audit
 
 The contrast sweep had been reporting the Beta badge as "white on white, 1:1" — a
