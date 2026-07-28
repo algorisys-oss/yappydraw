@@ -1,5 +1,44 @@
 # Bug Fixes Log
 
+## 2026-07-28 — Scrubbing showed a stale canvas; two equations shared a group id
+
+### 218. Seeking while paused never repainted the canvas
+
+**Symptom:** `seekScene(t)` moved the playhead and `evaluateComposition(t)` returned
+the right values, but the canvas kept showing whatever frame it last painted. An
+opacity keyframe appeared to do nothing at all; a position keyframe appeared to
+work *sometimes*, because unrelated interactions happened to trigger a repaint.
+
+**Cause:** the canvas render effect (`canvas.tsx`) has an explicit dependency list.
+It tracked `effectiveTime()` — the animation clock — but not `store.storyTime`.
+Playback ticks the clock, so playing looked fine; scrubbing while paused changes
+only `storyTime`, so nothing re-ran. Every data-level assertion passed, because the
+data was never wrong: the evaluator and the renderer simply disagreed about *when*
+to look.
+
+**Fix:** add `store.storyTime` and `store.compositionTracks` to the effect's deps.
+Regression in `tests/scene-playback.spec.ts` compares canvas *pixels* across two
+seeks — the only kind of check that could have caught this, since every value-based
+assertion was already green.
+
+Third bug in this family (see #215, #216): the composition spine is sound, and each
+failure has been in what *triggers* work from it.
+
+### 219. A second equation re-used the first equation's group id
+
+**Symptom:** with two `Yappy.tex` equations on one canvas, `texPart(groupId, 'x')`
+returned glyphs from **both**, and `texTransform` saw one merged equation instead of
+a source and a target (it reported 6 matches for two 3-glyph equations).
+
+**Cause:** `generateId` derives "max + 1" by scanning `.id` fields across the store.
+`texGroupId` is a *tag* on elements, not an element id, so the scan couldn't see it
+and handed every equation `texg-1`. The id generator already carries two patches for
+exactly this shape — `livePaintGroupId` and `groupIds` — with a comment noting that
+without them "a new group re-uses the same id and cross-wires two groups".
+
+**Fix:** scan `texGroupId` tags too. Regression in `tests/tex-and-fields.spec.ts`
+asserts two equations get distinct ids and that `texPart` stays within one of them.
+
 ## 2026-07-28 — API-authored scenes truncated at 4s; onboarding tour came back
 
 ### 215. Scene Timeline auto-duration ignored composition tracks

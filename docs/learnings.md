@@ -2,6 +2,37 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## When every value is right and the screen is wrong, stop asserting values
+
+`texTransform` looked broken: the final frame showed the source equation instead of
+the target. Every numeric check said otherwise — `evaluateComposition(1.6)` reported
+the source at opacity 0 and the target at 100, positions interpolated correctly, the
+track data was exact. Two rounds of reasoning about the evaluator found nothing,
+because nothing was there to find.
+
+The bug was that the canvas never repainted. Its render effect has an explicit
+dependency list which tracked the animation clock but not `store.storyTime`, so
+seeking while paused changed the model and left the pixels alone. The evaluator and
+the renderer were both correct and simply disagreed about *when* to run.
+
+Two things worth keeping:
+
+**A value assertion cannot catch a render-trigger bug.** Every test in the suite
+passed throughout, including ones written specifically for composition playback. The
+regression that catches it compares canvas *pixels* across two seeks — the only
+instrument that could.
+
+**"Works sometimes" is the signature.** Position overrides appeared to work while
+opacity never did, which sent the investigation toward opacity handling. The real
+difference was that some interactions incidentally triggered a repaint and others
+didn't. When a feature is intermittent along an axis that makes no mechanical sense,
+suspect *what schedules the work*, not the work itself.
+
+This is the third bug in the same family (`bug-fixes.md` #215, #216, #218): the
+composition spine has been right every time, and every failure has been in what
+triggers something from it. Worth checking the remaining triggers directly rather
+than waiting to trip over the fourth.
+
 ## An audit that checks for names goes stale silently; one that checks behaviour can't
 
 `tests/manim-parity.spec.ts` was written to answer "what can't YappyDraw do yet?" and
