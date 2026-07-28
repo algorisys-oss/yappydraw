@@ -2,6 +2,78 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A parser that skips what it doesn't understand fails silently *upward* (arc support)
+
+`PathUtils.parsePath` had no `A` case. The consequence wasn't a visible glitch — it was
+nine shapes quietly losing "Convert to Path", Simplify, Smooth, Offset and text-on-path,
+because an empty command list looks exactly like "this shape has no outline", which every
+caller correctly interprets as "don't offer the operation". Nobody filed it because the
+menu item simply wasn't there to be broken.
+
+Two rules. **(1) In a token-driven parser, an unhandled command must still consume its
+arguments** — otherwise its operands are re-interpreted as commands and the damage spreads
+past the one segment. **(2) Prefer lowering to an existing primitive over adding a new
+one**: flattening arcs into cubic `C` segments meant length, point-at-t, tangent, outline
+sampling and every downstream consumer worked immediately, with zero new code paths to keep
+in sync. A new `A` command type would have needed all of them updated, and would have
+missed at least one.
+
+The bug surfaced only because a new feature (Simplify auto-converting non-paths) was tested
+against a *cloud* rather than a rectangle. **Test the awkward member of a family, not the
+representative one** — the representative one is representative precisely because it works.
+
+## Dead state fields are worse than missing ones
+
+Three `showXPanel` booleans survived the dockable-panel refactor as initialized-but-never-
+written fields. They didn't crash anything; they answered `false` forever, which is a
+*plausible* answer. A spec asserting on one had been failing for however long, and reading
+the field was the obvious thing for any API consumer to do.
+
+When state moves house, the old field must either move with it or be deleted — leaving it
+behind creates something that type-checks, reads naturally, and lies. Where deleting is
+risky, at minimum annotate it at the initializer (this repo already did that for
+`showVectorToolsPanel`, which is how the pattern was recognisable) **and ship the
+replacement accessor at the same time**, so there is somewhere correct to point people.
+
+## "Auto-convert first" needs to be one history entry, not two
+
+Simplify now converts a pencil stroke to a path before simplifying it. The naive
+implementation calls `convertToPath()` then does the simplify — and each pushes its own
+undo step, so one user action costs two Ctrl+Z. The fix is an internal `{ silent: true }`
+that suppresses the inner op's history push, selection change and toast, leaving the outer
+op as the single owner of all three.
+
+Generalisable: **when composing an existing user-facing operation into a larger one, the
+inner op's side effects (history, selection, notifications) are the caller's to own.** An
+e2e that performs the compound action and asserts a *single* undo restores the original
+state is the cheap way to keep that honest — it caught the two-step version immediately.
+
+## Per-document vs cross-document is a data-model decision, not a storage one
+
+Symbols are document-scoped for a real reason: an instance is a live link to its master, so
+the two must travel in the same file. That makes symbols the wrong tool for "a shelf of
+trees I reuse across projects" — not because of where they're stored, but because the link
+is meaningless once it leaves the document.
+
+The asset library is therefore deliberately NOT symbols-with-different-storage: assets are
+detached snapshots that insert as ordinary elements with fresh ids and no back-reference.
+Once that was clear, the implementation fell out — reuse the existing paste path
+(`pasteYappyElements`) for id remapping and centring, and mirror `drawings-store`'s
+index/body split in IndexedDB so listing never loads bodies.
+
+One concrete trap: the new library cards initially reused `.sp-card`/`.sp-thumb`, the
+classes the symbols specs count. **A new UI section sharing an existing section's CSS
+classes silently changes what every selector counting those classes means.** Give the new
+section its own classes even when the styling is identical.
+
+## Deterministic procedural texture, or it shimmers
+
+Noise/grunge tiles are generated from a hash seeded by a stored `seed`, never
+`Math.random()` at render time. A tile regenerated per redraw would flicker during
+animation and — worse — differ between the canvas and the SVG export, so exports wouldn't
+match what was on screen. Seeding once at creation and persisting it makes the texture a
+property of the artwork rather than of the render.
+
 ## The setStore-merge family struck twice more: Records don't delete, reconcile keeps identity (v0.8.144 scenes)
 
 The scenes feature hit the same Solid-store trap in two new costumes on one day. (1) A

@@ -1,5 +1,63 @@
 # Bug Fixes Log
 
+## 2026-07-28 — Arc geometry, stale panel flags, drifted specs
+
+### 207. `PathUtils.parsePath` silently dropped every SVG arc (`A`) command
+
+**Symptom:** nine shapes — cloud, database, lightbulb, magnet, magnifyingGlass,
+pin, puzzlePiece, storageBlob, umlRequiredInterface — could not be converted to
+an editable path. "Convert to Path" simply wasn't offered for them, and
+Simplify / Smooth / Offset Path / text-on-path did nothing.
+
+**Cause:** `parsePath` handles `M`, `L`, `Q`, `C`, `Z` and has no `A` case. An
+arc's command letter fell through the switch WITHOUT consuming its seven
+arguments, so those numbers were then skipped one at a time by the outer loop.
+The arcs vanished, the command list came back empty, and `shapeToPath` returned
+null for the whole shape — which is exactly the "not convertible" signal, so
+every caller quietly opted out. Found while testing Simplify's new auto-convert
+against a cloud.
+
+**Fix:** added an `A` case that flattens the arc into ≤90° cubic segments via
+the SVG spec's endpoint→centre parameterization (F.6.5/F.6.6, including the
+radii-too-small correction), emitting ordinary `C` commands. No new command
+type, so length, point-at-t, tangent and outline sampling all work unchanged;
+a degenerate arc falls back to a straight line as the spec requires
+(`utils/math/path-utils.ts`).
+
+### 208. Panel-visibility booleans in AppState were dead and lying
+
+**Symptom:** `Y.state.showSymbolsPanel` (and `showRecolorPanel`,
+`showBehaviorsPanel`) stayed `false` no matter what — including right after
+`Y.toggleSymbolsPanel(true)`. A spec asserting on it had been failing silently.
+
+**Cause:** the dockable-panel refactor moved visibility into the persisted dock
+layout (`store/dock-layout`); the toggles now call `setPanelOpen(...)` and
+nothing writes the old fields any more. `showVectorToolsPanel` had already been
+annotated as dead; these three hadn't.
+
+**Fix:** annotated all three as dead flags at their initializers, and exposed
+the real answer as `Y.isPanelOpen(id)` (reads the dock layout). Also exposed
+`Y.toggleVectorToolsPanel()`, which existed in the store but not on the API.
+
+### 209. Three specs asserted against pre-dock-refactor behaviour
+
+**Symptom:** `symbols-panel`, `vector-tools-panel` (×2) and `symbol-edit` had
+been failing on `dev` before any of this work.
+
+**Cause:** three separate drifts. (a) `symbols-panel` queried the dead
+`showSymbolsPanel` flag and looked for a `.symbols-panel` wrapper that the dock
+no longer renders (it's `.dock-panel > .dock-panel-body > .symbols-panel-body`).
+(b) `vector-tools-panel` opened the palette by setting the dead
+`showVectorToolsPanel` localStorage key, so the panel never appeared and no
+`.vt-row` existed. (c) `symbol-edit` drove selection with raw canvas clicks, but
+the app now opens on the **inkbrush** — those clicks were drawing, not
+selecting, so nothing was ever hit-tested.
+
+**Fix:** updated the three specs to query `isPanelOpen`, target
+`.symbols-panel-body`, open the palette via `toggleVectorToolsPanel(true)`, and
+explicitly `setSelectedTool('selection')` before clicking the canvas. All were
+test drift — no product behaviour changed for (a) and (c).
+
 ## 2026-07-22 — Legacy migration stripped symbol instances (v0.8.143)
 
 ### 206. normalizeElement dropped symbolId (and other whitelisted-out fields)
