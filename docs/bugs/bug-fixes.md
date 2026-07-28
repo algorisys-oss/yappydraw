@@ -1,5 +1,58 @@
 # Bug Fixes Log
 
+## 2026-07-28 — API-authored scenes truncated at 4s; onboarding tour came back
+
+### 215. Scene Timeline auto-duration ignored composition tracks
+
+**Symptom:** a scene built entirely through the API (`addKeyframe`, absolute
+seconds) played only its first 4 seconds. The Scene Timeline read "2.0 / 4.0s"
+for a 6.5s composition; the playhead simply stopped at 4s. Found while building
+`examples/manim-gradient-descent.js` — 7 of its 12 descent steps and the final
+"converged" label were unreachable.
+
+**Cause:** `scene-timeline.tsx` derived duration as
+`Math.max(4, ...figureClipDurations)` — animated stick-figure clips only.
+Composition keyframes were never consulted, so a document with no stick figures
+(i.e. every API-authored scene) was pinned to the 4s floor. The comment read
+"Auto scene duration = longest track", which is what made it look correct: the
+composition keys *are* tracks, they just weren't in the list.
+
+**Fix:** fold the composition tracks' last keyframe time into the same max.
+Both clocks now feed the duration; the 4s minimum still applies to short scenes.
+Regression: `tests/scene-duration.spec.ts`.
+
+### 216. Scene Timeline rendered but never played without a stick figure
+
+**Symptom:** pressing Play on a scene built purely from composition keyframes drew
+everything correctly but the playhead never moved — stuck at "0.0 / …". Scrubbing
+with `seekScene(t)` worked fine, so the evaluator and renderer were never suspect.
+
+**Cause:** the timeline's play controller advances `storyTime` from the global
+animation clock, but `canvas.tsx` only kept that clock ticking for presentation
+mode, flow (marching-ants) animations, a playing `stickRig`, or a page-video
+export. An API-authored scene has none of those, so the ticker stayed parked and
+the controller's effect never re-ran. Same blind spot as #215: the Scene Timeline
+assumed stick-figure content exists.
+
+**Fix:** add `store.storyPlaying` to the ticker condition. Regression:
+`tests/scene-playback.spec.ts`, verified against a reverted build.
+
+### 217. Skipping the onboarding tour didn't always stick
+
+**Symptom:** the first-visit tour could reappear on a later load after the user
+had already dismissed it.
+
+**Cause:** `yappy:tour:seen` was written only in `endTour()` — i.e. only on Skip,
+Esc, or reaching the last step. Any other exit (reloading, closing the tab, or
+navigating away mid-tour) left the flag unwritten, so the next load auto-started
+it again.
+
+**Fix:** mark it seen when the tour *auto-opens*, not when it finishes — the
+auto-tour is a one-shot offer, so every exit path leaves it dismissed. Added an
+in-memory fallback for when localStorage is unavailable (private mode). Replay
+from Help (?) calls `startTour()` directly and is unaffected. Regression:
+`tests/onboarding-tour.spec.ts`, verified against a reverted build.
+
 ## 2026-07-28 — Beta badge contrast, and the audit that couldn't see it (v0.8.148)
 
 ### 213. The Beta badge failed WCAG AA, and had done since it shipped

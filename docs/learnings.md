@@ -2,6 +2,81 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The missing feature was vocabulary, not machinery
+
+Auditing the API against manim (`tests/manim-parity.spec.ts`) to see what a
+maths/ML explainer would need, the expectation was that the animation engine
+would fall short. It didn't. Absolute-time composition tracks, shape morphing,
+stagger, camera keys and video export were all already there and correct —
+`x(0)=100 → x(0.5)=225 → x(1)=350 → x(2)=600` with easing, first try.
+
+What was missing sat one level up. Two gaps, both cheap:
+
+- **No playhead.** The engine takes keyframes at absolute seconds, so authors did
+  the time arithmetic by hand. manim sequences by *statement order*. That turned
+  out to be ~120 lines holding a single `cursor` number (`scene-script.ts`) — no
+  engine change at all. It was prototyped entirely in userland first, inside a
+  spec, which is what proved no engine work was needed before any was committed.
+- **No coordinate mapper.** `createPath` could always draw a curve, but nothing
+  owned unit→pixel, so `sin(x)` cost ~25 lines and 19 elements. An `AxesSpec` is
+  just eight numbers; holding it as **plain data with no closures** is what lets
+  it cross the embed bridge and be saved in a document.
+
+The lesson for the next "can we do X?" question: audit empirically before
+designing. Reaching for a big architectural answer when the substrate is already
+sound produces the wrong roadmap. The two highest-leverage items here were both
+thin facades, and finding that out cost one afternoon of probing.
+
+## A feature gated on the wrong precondition fails silently, twice
+
+Two separate bugs, one root cause (`bug-fixes.md` #215, #216). The Scene Timeline
+grew up around animated stick-figure clips, so both its **duration**
+(`max(4, ...clipDurations)`) and its **clock** (`canvas.tsx`'s ticker condition)
+asked "are there figures?". An API-authored scene has none, so it was pinned to a
+4s ceiling and its playhead never advanced — it rendered perfectly and simply
+didn't move.
+
+Neither surfaced as an error. Worse, the duration bug's comment read *"Auto scene
+duration = longest track"*, which is exactly what you'd want it to say — the
+composition keys **are** tracks, they just weren't in the list being maxed. A
+correct-sounding comment over an incomplete list is harder to spot than no
+comment.
+
+What actually caught it: scripting a real scene end-to-end
+(`examples/manim-gradient-descent.js`) rather than unit-testing the pieces. And
+the playback bug survived even that, because every check *scrubbed* with
+`seekScene(t)` — which bypasses the clock entirely. A user screenshot found it.
+**If a feature has a "play" path and a "seek" path, testing seek proves nothing
+about play.**
+
+## `getEasing` falls back to linear, so a typo flattens your motion
+
+`getEasing(name)` returns `easings[name] ?? easings.linear`. There is no
+`easeInOut` — the plausible-looking name most people reach for first — so
+`{ easing: 'easeInOut' }` silently yields linear motion. This shipped in the
+first draft of the gradient-descent demo and went unnoticed, because linear
+easing on a 0.35s tween looks fine.
+
+`scene.play` now validates the name and warns once per bad value, listing the
+valid ones. The general shape: a lookup with a sensible-looking fallback is a
+silent-failure generator whenever the key is author-supplied. Either validate at
+the authoring boundary or make the fallback loud — the hot path (`getEasing`
+itself, called per frame) is the wrong place for either.
+
+## Dense polylines beat fitted beziers for function graphs
+
+`plot.graph` samples 240 points and emits corner anchors. Fitting beziers would
+be "nicer" but costs solve time, is harder to node-edit, and at 240 samples the
+polyline is visually indistinguishable from a smooth curve — including under
+rough.js, where the segments are short enough that sketch-mode jitter is
+imperceptible (which is why a plotted curve looks the same in both render
+styles, and should).
+
+The one thing worth doing carefully is **splitting on non-finite samples**. `1/x`
+plotted naively draws a near-vertical line from +∞ to −∞ straight through the
+pole. Emitting a separate subpath per finite run turns that into the gap it
+should be, and costs three lines.
+
 ## Fix a dependency chain at the level where it actually breaks
 
 Eight "high" advisories, one root: `brace-expansion`, reached through
