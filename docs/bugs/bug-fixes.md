@@ -1,5 +1,104 @@
 # Bug Fixes Log
 
+## 2026-07-29 — Live symmetry wasn't live for pen tools, and fill mode filled everything
+
+### 223. Mirrored pen strokes only appeared when the pointer was released
+
+**Symptom:** with symmetry on, shapes mirrored live as you dragged, but Pencil / Ink Brush
+/ Marker showed only the half you were drawing — the mirrored copies popped in on
+pointer-up.
+
+**Cause:** the copies were in the document from the first pointer move (the store was
+right), but never painted. `renderLayersAndElements` culls sub-pixel elements:
+
+```js
+if (el.id === currentDrawingId) return true;      // the stroke being drawn is exempt
+const screenWidth = Math.abs(el.width) * scale;
+const screenHeight = Math.abs(el.height) * scale;
+if (screenWidth < 1 && screenHeight < 1) return false;
+```
+
+An uncommitted freehand stroke carries its whole extent in `points`; `width`/`height`
+stay 0 until `normalizePencil` runs on pointer-up. The stroke being drawn survives via
+the `currentDrawingId` exemption — its mirrored copies had no such exemption, so they
+were culled every frame until release. Geometric shapes have real width/height during
+the drag, which is exactly why they looked fine.
+
+**Fix:** elements that carry their extent in `points` and have a ~0×0 box skip the
+sub-pixel cull. Verified by pixels rather than store contents: mirrored ink now grows
+52 → 137 → 256 → 350 across a drag and matches the source exactly on release. A/B'd by
+disabling the fix — mirrored ink drops to 0 mid-drag.
+
+### 224. Every freehand stroke rendered as a filled blob
+
+**Symptom:** after fill mode landed, Pencil and Ink Brush strokes came out as solid
+silhouettes whether or not fill mode was on.
+
+**Cause:** the renderer decided to fill based on `el.backgroundColor` being set. Freehand
+elements are created from `store.defaultElementStyles`, which already carries a
+background — so the condition was true for every stroke ever drawn.
+
+**Fix:** an explicit `fillSilhouette` flag on the element, set only by the fill-mode
+commit path. Intent is now recorded rather than inferred from a property that happened to
+be present.
+
+### 225. "Default" symmetry state was whatever you last drew with
+
+**Symptom:** loading a document saved before symmetry existed kept the *previous*
+document's axis instead of resetting.
+
+**Cause:** the reset read `initialState.symmetry`, but the store is seeded from
+`initialState` by reference — so every `setSymmetryMode` / `setSymmetryCenter` call had
+been mutating the "defaults" in place.
+
+**Fix:** `defaultSymmetryState()` returns a fresh object each call, used both to seed the
+store and to reset on load.
+
+## 2026-07-29 — drawIn popped from a clean line into a sketchy one at the last frame
+
+### 221. Sketch-style drawIn revealed geometry the finished shape never had
+
+**Symptom:** with `drawIn` on a shape in **sketch** render style, the outline traced on as
+a clean, single, precise line — then snapped to RoughJS's wobbly two-pass stroke the
+instant progress reached 100%. In a whiteboard-style animation with several shapes drawing
+at once this reads as the whole scene flickering as each element lands.
+
+**Cause:** `ShapeRenderer.renderDrawProgress` never touched RoughJS. It dash-traced the
+shape's *geometric* outline (`definePath` / `estimatePathLength`) with a plain canvas
+stroke, while the finished shape is drawn by RoughJS. The reveal and its own end state
+were two different pictures. Measured on a 260×180 rectangle, the last frame of the
+reveal had only 73% of the finished shape's ink — the missing 27% appeared in one frame.
+
+**Fix:** the reveal now traces the shape's *own* RoughJS strokes. `renderDrawProgress`
+re-runs the renderer's real `renderSketch()` against a capture proxy that generates
+Drawables without painting them, flattens their `path` opsets to polylines
+(`utils/animation/rough-stroke-trace.ts`), and dash-reveals those. Because it is literally
+the final geometry, there is nothing left to pop. Architectural style keeps the old
+outline trace, and any shape that produces no RoughJS geometry falls back to it.
+
+Two details the real geometry forced, neither of which synthetic test data would have
+surfaced:
+
+- RoughJS emits **only** `move` and `bcurveTo` — never `lineTo` — so flattening has to
+  sample cubics.
+- It traces each segment **twice**. A rectangle arrives as 8 subpaths (4 edges × 2 passes,
+  in perimeter order), so the passes must be paired and revealed in lockstep while edges
+  advance sequentially. Pairing is decided on bounding box, not endpoints: for closed
+  shapes the two passes deliberately start and end at different points around the loop —
+  at roughness 3 an ellipse's two passes finish ~90px apart while tracing the same oval.
+
+### 222. A `null` drawProgress made a shape vanish
+
+**Symptom:** setting `drawProgress` to `null` (rather than `undefined`) rendered nothing
+at all instead of rendering the finished shape.
+
+**Cause:** all four draw-progress guards tested `dp !== undefined`, so `null` passed
+through into the reveal branch and `(null ?? 0) / 100` evaluated to a progress of 0.
+
+**Fix:** the guards now test `dp != null`, covering both. Found while building the
+Playwright coverage for #221, where Playwright turns an `undefined` evaluate argument
+into `null`.
+
 ## 2026-07-29 — Scientific notation in path data broke every shape you'd already edited
 
 ### 220. Paths from boolean ops became unselectable and impossible to combine

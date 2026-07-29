@@ -2,6 +2,198 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A passing test that reads the store is not a test of what the user sees
+
+The mid-stroke symmetry test asserted `Yappy.state.elements.length === 6` and passed. The
+feature was still visibly broken for pen tools: the copies existed in the document and
+were culled by the renderer before they reached the canvas. State was right, pixels were
+wrong, and the test only ever looked at state.
+
+For anything whose whole point is visual, assert pixels. The replacement samples ink in
+the column on the far side of the axis and requires it to *grow* across the drag — which
+fails loudly on the old code (0 ink) and would have caught this the first time.
+
+The corollary bit too: "shapes work, pen tools don't" was the single most useful sentence
+in the whole exchange, and it came from the user, not the suite. A green suite made me
+stop looking.
+
+## Culls need an escape hatch for objects whose extent isn't in their bounding box
+
+The renderer skips elements smaller than a screen pixel — sensible, and it had a special
+case for the stroke currently being drawn, because an uncommitted freehand stroke keeps
+its extent in `points` while `width`/`height` stay 0 until commit.
+
+That special case was written as "the element being drawn is exempt" rather than "an
+element with no computed extent is exempt". The first phrasing describes the one instance
+that existed at the time; the second describes the actual property. The moment something
+else had the same property — a mirrored copy of that stroke — it got silently dropped.
+
+When you add an exemption to a filter, write the condition as the property, not as the
+instance you happened to be looking at.
+
+## Don't infer intent from a property that's already set for other reasons
+
+Fill mode decided to fill when `backgroundColor` was present. Freehand elements inherit a
+background from `defaultElementStyles`, so that was every stroke ever drawn — the toggle
+appeared to do nothing because the answer was already "yes".
+
+An explicit `fillSilhouette` flag costs one field and says what was meant. Reusing an
+existing property as a proxy for a new intent only works while nothing else sets it, and
+in a codebase with inherited default styles, something else always does.
+
+## Seeding a store from a shared defaults object makes "the defaults" mutable
+
+`store.symmetry` was seeded from `initialState.symmetry` by reference, so every
+`setSymmetryCenter` quietly rewrote the module-level defaults. Nothing noticed until a
+reset path read those "defaults" and got the last thing the user drew with.
+
+Defaults that anything resets to should be a factory returning a fresh object, never a
+shared literal. This one surfaced through a test for legacy-document loading — a case
+worth writing precisely because it exercises the reset path that normal use never does.
+
+## "Live" has to mean during the gesture, not on release
+
+Live symmetry was hooked at the commit path, which made every test pass and still felt
+wrong to use: you drew a whole stroke watching one lonely half, and the mirror appeared
+when you let go. Correctness at the endpoints isn't the feature — the feature is what you
+see mid-gesture.
+
+The fix was to make the copies real elements from the first move and re-derive them from
+the source on every pointer move, rather than render an overlay preview. Real elements
+mean what you see mid-stroke is literally what you get on release, with no swap at the
+end — the same "don't animate a stand-in" lesson as the drawIn reveal, arrived at from a
+different direction.
+
+Two things fell out of doing it that way:
+
+- **Freehand and the geometric tools take different pointer-move paths** (`penOnMove` vs
+  `drawOnMove`), so hooking the handlers missed freehand entirely — the tool that most
+  wants live symmetry. The dispatch point in `canvas.tsx` covers both in one call.
+- **A discarded stroke has to take its copies with it.** The commit path already rejected
+  stray clicks and ghost strokes; once copies exist from the first move, every one of
+  those early returns needs a cancel or the canvas fills with mirrored debris.
+
+Keep the source's seed for the copies, too — a fresh random seed per instance re-rolls the
+sketch wobble on every move, which reads as the mirror shimmering while you draw.
+
+## Test the property, not the implementation detail you happened to observe
+
+The mid-stroke test first asserted every copy had the same point count as the source. It
+failed at 18 vs 20: freehand throttles its point flush, so copies trail by a frame during
+the drag and are exact only after the final sync. The lag is invisible and correct.
+
+The assertion had encoded a stricter invariant than the feature actually has. The real
+properties are "copies exist and are growing mid-drag" and "copies are exact on release" —
+so assert loosely during, strictly after. A test that fails on correct behaviour costs
+more than one that doesn't exist.
+
+Same shape of error in the same session: asserting mid-stroke `width > 60` on a freehand
+element, which carries its geometry in `points` and has no width until commit.
+
+## Fixed settle timeouts are a flake generator
+
+Two pixel-sampling tests passed alone and failed in the combined run — a 250ms settle
+that's fine on an idle dev server and isn't when 26 tests share it. Replacing the guess
+with "sample until two consecutive reads agree" made the whole suite green in one pass.
+Cheaper than a retry policy, and it documents what you were actually waiting for.
+
+## Port an interface by reading the implementation, not by guessing at it
+
+The ask was "symmetry drawing like HappyPaint, keep the interface same". HappyPaint
+turned out to be a sibling project on the same machine, so the interface wasn't a
+judgement call at all — `engine/brush/symmetry.ts` and `state/guides-store.ts` gave the
+exact mode set, field names, clamps and function names to mirror. Ten minutes of reading
+replaced a design discussion and a round of rework.
+
+The one place the port *couldn't* be literal is worth naming: HappyPaint stores the
+symmetry centre as fractions of a fixed document; Yappy is an infinite canvas, so the
+centre is world coordinates. Everything else carries over unchanged. When you deviate
+from a reference on purpose, say so at the deviation — `utils/symmetry.ts` documents it
+in the header rather than leaving the next reader to wonder whether it was an oversight.
+
+## The primitives for a "new" feature were already in the codebase
+
+Live symmetry looked like new geometry work. It wasn't: `cloneSelection` already cloned
+elements with fresh ids and remapped groups, `reflectClone` already handled axis-aligned
+reflection including flip flags and negated rotation, and `placeRotated` already did rigid
+rotation about a point for radial repeat. Radial symmetry is `placeRotated` per spoke.
+
+Even the tilted mirror composed: a reflection across a line at angle φ is the
+horizontal-axis mirror followed by a rotation of 2φ about the centre, so
+`placeRotated(reflectClone(...), ...)` gets tilted axes for free — and gets local point
+reflection and flip-flag handling correct for free too, which a fresh matrix
+implementation would have had to rediscover one shape type at a time.
+
+Worth a grep for the verbs of a feature (reflect, rotate, clone) before writing its maths.
+
+## One commit choke point covered every drawing tool
+
+"Symmetry for every drawing tool" sounded like N integrations. `drawOnUp` in the draw
+handler is where freehand, shapes, lines and connectors all commit, *after* the discard
+and normalization branches — so one call there covers nearly everything, and inherits the
+stray-click and ghost-stroke rejection for free (a click that produces no shape can't
+produce mirrored copies of nothing). Only pen-path and polyline needed their own hook,
+because they finalize separately.
+
+Finding the choke point first turned a broad change into three lines.
+
+## Animate the thing you actually render, not a stand-in for it
+
+`drawIn` traced a shape's geometric outline with a clean canvas stroke while the finished
+sketch-style shape is drawn by RoughJS. Two different pictures: the reveal ended, then the
+shape changed. Nobody had called it a bug because each half was individually correct — the
+seam only exists in the transition between them.
+
+The fix was not to make the stand-in look more sketchy. It was to stop having a stand-in:
+re-run the renderer's own `renderSketch()` against a capture proxy that generates RoughJS
+Drawables without painting them, then reveal *those*. It works for every shape renderer
+with no per-shape code, and it cannot drift from the final frame, because it is the final
+frame. Whenever an animation and its end state are produced by different code paths, the
+pop is not a tuning problem — it's the design.
+
+## Real geometry told us two things no mock would have
+
+Synthetic opsets built to look like RoughJS output passed every unit test. Running the
+same code against the actual generator immediately contradicted two assumptions:
+
+1. RoughJS emits **only** `move` and `bcurveTo`. Never `lineTo`. Mocks written by hand
+   naturally use `lineTo`, so the bezier sampling path was untested by everything that
+   "passed".
+2. It traces each segment **twice**, so a rectangle is 8 subpaths, not 4. Revealing them
+   proportionally draws all four edges at once from their corners — nothing like a hand
+   drawing a box. Correct behaviour is sequential across edges, lockstep within a pair.
+
+And pairing those passes by matching endpoints — the obvious rule — is wrong for closed
+shapes: RoughJS deliberately over-closes one pass to get the sketchy overshoot, so at
+roughness 3 an ellipse's two passes end ~90px apart while tracing the same oval. Bounding
+box overlap plus similar length is the property that actually holds for both open edges
+and closed loops.
+
+The lesson isn't "mocks are bad". It's that a mock encodes what you already believe, so it
+can only ever confirm it. For anything generated by a third-party library, one test
+against the real generator is worth a dozen against your idea of it.
+
+## A cache key that is too specific and one that is too general fail differently
+
+`computeElementHash` folded the exact `drawProgress` value in, guaranteeing a miss on
+every frame of a reveal. Removing it entirely looked right and was worse: a mid-reveal
+render issues no RoughJS calls at all, so it cached an *empty* drawable list under the
+same key the finished shape would later look up. Too specific costs performance; too
+general is a correctness bug that only shows up in the sequence reveal-then-finish.
+
+Hashing it as a **flag** rather than a value — one key for all reveal frames, a different
+key for the finished shape — gets both. When a property changes continuously but only
+selects between a few rendering *modes*, hash the mode.
+
+## Verify a visual fix by breaking it again
+
+The "no pop" test passed. That says nothing on its own — it might pass on any code. Forcing
+the old code path back on and re-running turned the numbers into evidence: sketch rectangle
+0.73, ellipse 0.83, both below the 0.85 threshold, while the architectural cases stayed
+green because they were genuinely untouched. Roughly a minute of work, and it's the
+difference between "the tests pass" and "the tests would have caught this".
+
+
 ## Ask for the user's file before inventing test data
 
 A user reported that shapes stopped responding to clicks and refused to combine after
