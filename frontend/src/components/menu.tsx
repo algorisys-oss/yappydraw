@@ -14,7 +14,7 @@ import {
     Moon, Sun, Focus, Monitor, Download, Layout, Settings,
     Layers, Check, Play, Pause, Square, Camera, Video, Palette, Undo2, Redo2, MoreVertical, FileText,
     Sparkles, Key, Ruler, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes, PersonStanding, Gamepad2, Workflow, ChevronDown, Code, Network
-, Clapperboard
+, Clapperboard, SlidersHorizontal, HelpCircle
 } from "lucide-solid";
 import { toggleTimelapse, setTimelapsePlayerOpen } from "../utils/timelapse-manager";
 import { effectiveGameScript } from "../game/behaviors-to-script";
@@ -1242,6 +1242,40 @@ const Menu: Component = () => {
                             </div>
                     </Show>
 
+                    {/* Desktop: Settings, Properties and Help. These used to be a `position: fixed`
+                        circle-button cluster pinned to the bottom-left corner, floating over the
+                        drawing and — on a tall document or with the animation timeline open —
+                        sitting on top of the very canvas they were meant to sit beside. They are
+                        view controls, so they belong with the other view controls. */}
+                    <Show when={!isMobile()}>
+                            {/* The class hooks are load-bearing: the onboarding tour spotlights
+                                `.topbar-view-controls`, `.topbar-properties-btn` and `.help-btn`. */}
+                            <div class="menu-container topbar-view-controls">
+                                <button
+                                    class="menu-btn"
+                                    onClick={() => setShowSettings(true)}
+                                    title="Global Settings"
+                                >
+                                    <Settings size={16} />
+                                </button>
+                                <button
+                                    class="menu-btn topbar-properties-btn"
+                                    classList={{ active: isPanelOpen('properties') }}
+                                    onClick={() => togglePropertyPanel()}
+                                    title="Toggle Properties (Alt+Enter)"
+                                >
+                                    <SlidersHorizontal size={16} />
+                                </button>
+                                <button
+                                    class="menu-btn help-btn"
+                                    onClick={() => setShowHelp(true)}
+                                    title="Shortcuts & Help (?)"
+                                >
+                                    <HelpCircle size={16} />
+                                </button>
+                            </div>
+                    </Show>
+
                     {/* Desktop: standalone palette picker */}
                     <Show when={!isMobile()}>
                             <div class="menu-container" ref={palettePickerRef} style={{ position: 'relative' }}>
@@ -1335,6 +1369,19 @@ const Menu: Component = () => {
                                         <button class="menu-item" onClick={() => { sequenceAnimator.stopAll(); setIsUtilityMenuOpen(false); }} disabled={!isGlobalPlaying() && !isGlobalPaused()}>
                                             <Square size={16} color="#ef4444" />
                                             <span class="label">Stop</span>
+                                        </button>
+                                        <div class="menu-separator"></div>
+                                        <button class="menu-item" onClick={() => { setShowSettings(true); setIsUtilityMenuOpen(false); }}>
+                                            <Settings size={16} />
+                                            <span class="label">Settings</span>
+                                        </button>
+                                        <button class="menu-item" onClick={() => { togglePropertyPanel(); setIsUtilityMenuOpen(false); }}>
+                                            <SlidersHorizontal size={16} />
+                                            <span class="label">Properties</span>
+                                        </button>
+                                        <button class="menu-item" onClick={() => { setShowHelp(true); setIsUtilityMenuOpen(false); }}>
+                                            <HelpCircle size={16} />
+                                            <span class="label">Shortcuts &amp; Help</span>
                                         </button>
                                         <div class="menu-separator"></div>
                                         <button class="menu-item" onClick={() => { toggleTheme(); setIsUtilityMenuOpen(false); }}>

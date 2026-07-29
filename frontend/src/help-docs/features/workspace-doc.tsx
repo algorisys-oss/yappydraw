@@ -49,7 +49,7 @@ const WorkspaceDoc: Component = () => {
             <section class="doc-section">
                 <h2>Properties panel</h2>
                 <p>
-                    Press <strong>Alt+Enter</strong> (or the sliders button in the bottom-left cluster) to toggle the
+                    Press <strong>Alt+Enter</strong> (or the sliders button in the top bar) to toggle the
                     <strong> Properties</strong> panel, which docks to the right edge. It shows the controls for whatever
                     is selected — fill, stroke, size, text, effects, animation — or the defaults for the active drawing
                     tool when nothing is selected.
@@ -247,7 +247,8 @@ Yappy.setStrokeDash([], ids);         // clear (revert to the Stroke Style prese
             <section class="doc-section">
                 <h2>Settings — Pen &amp; Input</h2>
                 <p>
-                    Open <strong>Settings</strong> from the gear button in the bottom-left cluster or the menu.
+                    Open <strong>Settings</strong> from the gear button in the top bar (next to the Properties
+                    toggle and Help) or from the menu.
                     It is organised into categories — <strong>General</strong>, <strong>Pen &amp; Input</strong>,
                     <strong>Defaults</strong> (text and shape), <strong>Mindmap</strong>,
                     <strong>Time-lapse</strong> and <strong>Cloud Storage</strong> — pick one on the left to see just

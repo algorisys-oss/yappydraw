@@ -77,14 +77,13 @@ const DsOpsPanel = lazy(() => import('./components/ds-ops-panel'));
 import { WelcomeScreen } from './components/welcome-screen';
 import { OnboardingTour, maybeAutoStartTour } from './components/onboarding-tour';
 import Menu, {
-  handleNew, setShowHelp, setShowSettings,
+  handleNew, setShowHelp,
   isDialogOpen, isSaveOpen, isLoadExportOpen, showHelp,
   setIsLoadExportOpen, setLoadExportInitialTab,
   isAIPromptOpen, setIsAIPromptOpen, quickSaveToGallery
 } from './components/menu';
 import StatusBar from './components/status-bar';
 import { initAPI } from './api';
-import { SlidersHorizontal, Settings } from 'lucide-solid';
 import { registerShapes } from './shapes/register-shapes';
 import { addSlide } from './store/app-store';
 import { insertFrame, insertKeyframe, insertBlankKeyframe, clearKeyframe, removeFrames, stepFrame, gotoFrame } from './store/anim-ops';
@@ -1465,34 +1464,10 @@ const App: Component = () => {
           <WelcomeScreen />
         </Show>
 
-        {/* Floating utility cluster — bottom-left on desktop/tablet; on phones it
-            relocates to a top-right rail (see .floating-tools-cluster in index.css)
-            so the bottom-docked toolbar can't swallow its taps. */}
+        {/* Settings / Properties / Help moved into the shell top bar's view controls
+            (components/menu.tsx). They were a fixed cluster of circle buttons in the
+            bottom-left corner, floating over the drawing rather than beside it. */}
         <Show when={store.appMode !== 'presentation'}>
-          <div class="floating-tools-cluster">
-            <button
-              class="floating-settings-btn"
-              onClick={() => setShowSettings(true)}
-              title="Global Settings"
-            >
-              <Settings size={20} />
-            </button>
-            <button
-              class="floating-settings-btn"
-              classList={{ 'active': isPanelOpen('properties') }}
-              onClick={() => togglePropertyPanel()}
-              title="Toggle Properties (Alt+Enter)"
-            >
-              <SlidersHorizontal size={20} />
-            </button>
-            <button
-              class="floating-settings-btn help-btn"
-              onClick={() => setShowHelp(true)}
-              title="Shortcuts & Help (?)"
-            >
-              ?
-            </button>
-          </div>
           <SlideControlToolbar />
           <QuickToolbar />
         </Show>
