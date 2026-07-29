@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-07-30 — Bezier handles were visible but not grabbable in the Node tool
+
+### 230. Smooth nodes showed handles you couldn't touch
+
+**Symptom:** making a node smooth drew the expected leader line with a small square at
+its end, but the square could not be dragged — the curve could be created and then not
+adjusted.
+
+**Cause:** self-inflicted by v0.8.159. The Node tool overlay installs a capture-phase
+`pointerdown` on `window` (necessary to beat the canvas) and calls `stopPropagation()`
+for anything that isn't an anchor hit. The handles were still being drawn by the *existing*
+selection overlay, and `handlePathNodeDrag` already supports dragging them
+(`path-in-*` / `path-out-*`) — but the event never reached it.
+
+**Fix:** the Node tool owns handles now rather than letting the old path leak through.
+`selectedNodeHandles()` returns the handles of the *selected* anchors in world space
+(only the selected ones — every handle on a busy path is noise, and matching Inkscape);
+the overlay draws them and hit-tests them *above* anchors, since a handle often sits right
+next to its own anchor. `moveNodeHandle()` drags one, and on a `smooth` anchor mirrors the
+opposite handle — opposite in direction, unchanged in length, which is what makes the node
+smooth. Hold **Alt** while dragging to break the mirror and give a smooth node a cusp.
+
 ## 2026-07-30 — The Node tool stole Ctrl+A and Backspace from text inputs
 
 ### 229. Node tool hotkeys fired regardless of focus
