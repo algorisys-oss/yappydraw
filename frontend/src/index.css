@@ -647,3 +647,10 @@ button:focus-visible {
   z-index: 10050;
   pointer-events: none; /* the real controls sit above it and take their own events */
 }
+
+/* Z-INDEX CONTRACT for the top bar: the bar paints an OPAQUE background, so anything that
+   belongs *in* it must stack above 10050. Its contents (logo/menu pill, utility toolbar,
+   palette picker, theme toggle in menu.tsx; `.menu-container` in menu.css) therefore all sit
+   at 10060. They used to be at 10000 — below the bar — which left the palette and theme
+   buttons painted over and invisible once the header became a real docked region. If you add
+   another control to this band, give it 10060 too. */

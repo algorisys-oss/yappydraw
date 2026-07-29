@@ -25,8 +25,6 @@ import { layoutInsets } from '../store/dock-layout';
 export const TOOLBAR_DOCK_SIZE = 46;
 /** Status bar height — permanent bottom chrome. Matches .status-bar in status-bar.css. */
 export const STATUS_BAR_H = 28;
-/** Property panel width when open. Matches .property-panel-container. */
-export const PROPERTY_PANEL_W = 280;
 /** Shell top bar height — holds the logo/menu and (next) the contextual tool options. */
 export const TOP_BAR_H = 52; // sized to the header pill (~42px) plus breathing room
 
@@ -62,11 +60,10 @@ export function dockInsets(): Insets {
         out.right += panels.right;
     }
 
-    // Right: the property panel, when open and not collapsed. Also an overlay before —
-    // 280px of canvas sat behind it, so anything centred was centred behind the panel.
-    if (!narrow && store.showPropertyPanel && !store.isPropertyPanelMinimized) {
-        out.right += PROPERTY_PANEL_W;
-    }
+    // The property panel used to be special-cased here with its own fixed 280px right inset.
+    // It is now a registered dock panel like any other, so its width is already in
+    // layoutInsets() above — and, unlike the old hard-coded number, that follows the user
+    // when they resize the zone, dock it left, or float it.
 
     return out;
 }

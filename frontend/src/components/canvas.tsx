@@ -12,7 +12,7 @@ import rough from 'roughjs'; // Hand-drawn style
 import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, applyEyedropperFrom, cancelEyedropper, deleteElements, setPenConstrain, syncLiveSymmetry } from "../store/app-store";
 import { copyToClipboard } from "../utils/object-context-actions";
 import { normalizePoints } from "../utils/render-element";
-import { canvasViewport, publishDockVars } from "../utils/dock-layout";
+import { canvasViewport, publishDockVars, dockInsets } from "../utils/dock-layout";
 import { screenToWorld } from "../utils/viewport-transforms";
 import { isPalmTouch } from "../utils/input/palm-rejection";
 import { allFingerTouches, pickFingerTouches, twoFingerMetrics } from "../utils/input/touch-geometry";
@@ -2211,10 +2211,14 @@ const Canvas: Component = () => {
         createEffect(() => {
             // Any change to a docked region resizes the canvas.
             store.globalSettings.toolbarDock;
-            store.showPropertyPanel;
-            store.isPropertyPanelMinimized;
             store.zenMode;
             store.appMode;
+            // Panel docking (open/closed, which zone, zone width) now lives in the dock store,
+            // so track it by CALLING the inset computation rather than by naming store fields: it walks
+            // every panel's mode/zone and both widths, which is exactly the dependency set.
+            // Reading `dockLayout.panels` alone would not work — Solid stores track granularly,
+            // and the nested writes (`panels[id].mode`) never touch the `panels` key itself.
+            dockInsets();
             handleResize();
         });
 

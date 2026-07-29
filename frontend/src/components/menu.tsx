@@ -6,7 +6,6 @@ import {
     togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleComicPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleKeyframePanel, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
     toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript,
-    isPropertyPanelVisible
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
 import { isPanelOpen } from "../store/dock-layout"; // History/Swatches migrated to the dock (Phase D)
@@ -182,11 +181,12 @@ const Menu: Component = () => {
         setIsLoadExportOpen(true);
     };
     const [isPalettePickerOpen, setIsPalettePickerOpen] = createSignal(isPalettePinned());
-    // The Properties panel docks to the right edge (~280px). Shift the fixed top-right
-    // palette + theme controls left of it while it's open so they don't overlap its header.
-    // Keyed off actual visibility, not store.showPropertyPanel: the panel renders nothing
-    // without a target, and shifting then reads as the buttons sliding for no reason.
-    const propPanelOffset = () => (isPropertyPanelVisible() && !store.isPropertyPanelMinimized) ? 290 : 0;
+    // Shift the fixed top-right palette + theme controls clear of whatever is docked to the
+    // right edge. This used to be a hard-coded 290 keyed off the Properties panel; Properties
+    // is now an ordinary dock panel, so read the live right inset (`--dock-right`, published
+    // by utils/dock-layout) instead — it follows a resized zone, a different panel docked
+    // there, or nothing docked at all.
+    const rightOf = (base: number) => `calc(${base}px + var(--dock-right, 0px))`;
     let palettePickerRef: HTMLDivElement | undefined;
 
     createEffect(() => {
@@ -1057,7 +1057,7 @@ const Menu: Component = () => {
                                         <Layout size={16} />
                                         <span class="label">Properties Panel</span>
                                         <div class="menu-item-right">
-                                            <Show when={store.showPropertyPanel}><Check size={14} class="check-icon" /></Show>
+                                            <Show when={isPanelOpen('properties')}><Check size={14} class="check-icon" /></Show>
                                             <span class="shortcut">Alt+Enter</span>
                                         </div>
                                     </div>
@@ -1282,7 +1282,7 @@ const Menu: Component = () => {
                                 position: 'fixed',
                                 top: '12px',
                                 right: '108px',
-                                "z-index": 10000,
+                                "z-index": 10060,
                                 transform: `translate(${rightPos().x}px, ${rightPos().y}px)`
                             }}
                         >
@@ -1322,7 +1322,7 @@ const Menu: Component = () => {
                     <Show when={!isMobile()}>
                         <div
                             ref={palettePickerRef}
-                            style={{ position: 'fixed', top: '12px', right: `${60 + propPanelOffset()}px`, "z-index": 10000, transition: 'right 0.15s ease' }}
+                            style={{ position: 'fixed', top: '12px', right: rightOf(60), "z-index": 10060, transition: 'right 0.15s ease' }}
                         >
                             <div class="menu-container" style={{ position: 'relative' }}>
                                 <button
@@ -1355,7 +1355,7 @@ const Menu: Component = () => {
                                         style={{
                                             position: 'fixed',
                                             top: '54px',
-                                            right: `${12 + propPanelOffset()}px`,
+                                            right: rightOf(12),
                                             left: 'auto',
                                             bottom: 'auto',
                                             margin: 0,
@@ -1373,7 +1373,7 @@ const Menu: Component = () => {
 
                     {/* Desktop: standalone theme toggle, always visible at top-right */}
                     <Show when={!isMobile()}>
-                        <div style={{ position: 'fixed', top: '5px', right: `${12 + propPanelOffset()}px`, "z-index": 10000, transition: 'right 0.15s ease' }}>
+                        <div style={{ position: 'fixed', top: '5px', right: rightOf(12), "z-index": 10060, transition: 'right 0.15s ease' }}>
                             <div class="menu-container">
                                 <button
                                     class="menu-btn"
@@ -1396,7 +1396,7 @@ const Menu: Component = () => {
                                 position: 'fixed',
                                 top: '12px',
                                 right: '12px',
-                                "z-index": 10000
+                                "z-index": 10060
                             }}
                         >
                             <div class="menu-container" style={{ position: 'relative' }}>

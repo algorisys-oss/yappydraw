@@ -58,7 +58,6 @@ import { generateId } from './utils/id-generator';
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
 import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder } from './store/app-store';
-const PropertyPanel = lazy(() => import('./components/property-panel'));
 const CropBar = lazy(() => import('./components/crop-bar'));
 const DockContainer = lazy(() => import('./components/dock/dock-container'));
 const SceneTimeline = lazy(() => import('./components/scene-timeline'));
@@ -530,7 +529,7 @@ const App: Component = () => {
           toggleElementsPanel();
         } else if (key === '\\' || code === 'Backslash') {
           e.preventDefault();
-          const anyVisible = store.showPropertyPanel || isPanelOpen('layers');
+          const anyVisible = isPanelOpen('properties') || isPanelOpen('layers');
           togglePropertyPanel(!anyVisible);
           toggleLayerPanel(!anyVisible);
         } else if (key === '[' || code === 'BracketLeft') {
@@ -1390,8 +1389,9 @@ const App: Component = () => {
             <Toolbar />
           </Show>
           <Show when={!store.zenMode}>
+            {/* Properties renders inside DockContainer now (panel-registry: 'properties'),
+                so it no longer mounts here as a separate floating overlay. */}
             <DockContainer />
-            <PropertyPanel />
             {/* Frame timeline (Animation mode) replaces the seconds-based playheads —
                 mounting both would mean two competing time drivers. */}
             <Show when={store.docType !== 'animation'}>
@@ -1482,7 +1482,7 @@ const App: Component = () => {
             </button>
             <button
               class="floating-settings-btn"
-              classList={{ 'active': store.showPropertyPanel }}
+              classList={{ 'active': isPanelOpen('properties') }}
               onClick={() => togglePropertyPanel()}
               title="Toggle Properties (Alt+Enter)"
             >
