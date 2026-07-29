@@ -2,6 +2,60 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## One static import can pin a megabyte to the critical path
+
+Cold load was carrying ~1.8 MB gzip of code the first paint never touches. The single
+worst offender was one line: `components/menu.tsx` statically imported
+`exportSceneAsHtml`, whose module graph ends at a generated file holding the *entire
+player bundle as a 2.4 MB string literal*. `api.ts` already loaded the same module with
+`await import()` — but a dynamic import somewhere else buys nothing while one static
+import remains, because the bundler still has to put it in the eager graph.
+
+The diagnosis took minutes and needed no tooling: `du -sh` over `frontend/src` showed one
+2.4 MB file, and `grep` for its importers gave the whole chain. Reach for the treemap
+plugin when the weight is diffuse; when one file is half the source tree, `du` finds it
+first.
+
+## `manualChunks` overrides tree-shaking, and dynamic imports don't undo it
+
+Moving `jspdf`/`pptxgenjs` into `await import()` inside the two functions that use them
+changed nothing: the eager set still contained the 744 kB `vendor-export` chunk. A
+`manualChunks` entry *forces* its modules into a named chunk that stays reachable from
+the entry, regardless of how they're imported. Both halves were needed — dynamic imports
+AND deleting the entry.
+
+The same config had `lucide-solid` in `vendor-rendering`, which forces the **whole** icon
+package in and defeats tree-shaking of the ~40 icons actually used. Removing it took that
+chunk from 660 kB to 28 kB — the icons that are used moved into the main chunk, and ~630
+kB of unused ones were dropped entirely.
+
+`manualChunks` is a tool for grouping things that are *already* eager. Listing a
+dependency there is a statement that it belongs on the critical path.
+
+## A size budget is the only bundle test that keeps working
+
+Tests that assert "module X is lazy" rot: chunk names change, and content fingerprints
+match the wrong thing. The first version of this guard searched the eager chunks for
+`jspdf`, and failed — because Vite writes a *manifest of lazy chunk filenames* into the
+eager chunk, which legitimately contains the string `pptxgen.es-….js`.
+
+What survives is a gzip budget over whatever `dist/index.html` actually references, plus
+a filename-level check that specific chunks exist and are not in that eager set. A/B'd by
+reverting one change: cold load goes to 925 kB and the budget fails. That is the whole
+value — a number that moves when someone adds a static import, without needing to know
+which import they added.
+
+## The status bar was documenting a feature that didn't exist
+
+Shift while drawing a rectangle did nothing — but `getContextHints` had been rendering
+`Shift · Constrain` under every shape tool for as long as the hint existed. The angle
+constraint was implemented for `line`/`arrow`/`bezier` only, and for shape tools the flag
+was read and then dropped on the floor.
+
+Nobody had filed it because the UI *said* it worked. Hints, tooltips and help docs are
+claims; when one is easier to write than the behaviour it describes, it can outlive its
+implementation indefinitely.
+
 ## A passing test that reads the store is not a test of what the user sees
 
 The mid-stroke symmetry test asserted `Yappy.state.elements.length === 6` and passed. The

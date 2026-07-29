@@ -1,5 +1,47 @@
 # Bug Fixes Log
 
+## 2026-07-29 — Cold load was carrying 1.8 MB it never used, and Shift didn't constrain shapes
+
+### 226. Shift did nothing when drawing a shape
+
+**Symptom:** holding Shift while dragging a rectangle gave a free rectangle, not a
+square — and the same for circles, diamonds and every other shape tool. The status bar
+has been advertising `Shift · Constrain` for shape tools the whole time.
+
+**Cause:** `drawOnMove` only ever implemented an *angle* constraint, and only for
+`['line', 'arrow', 'bezier']`. There was no aspect constraint at all; for a shape tool
+the Shift flag was read and then unused.
+
+**Fix:** shape tools now constrain the drag to a square (so ellipses come out as perfect
+circles). Takes the larger drag axis so the shape follows where the cursor was reaching,
+and keeps each axis's sign so it still draws in all four directions. The 15° angle snap
+keeps precedence for the connector tools.
+
+### 227. ~1.8 MB gzip of never-used code on every cold load
+
+**Symptom:** YappyDraw took noticeably longer to become usable than HappyPaint.
+
+**Cause:** three separate things sat on the cold-load critical path:
+
+1. `components/menu.tsx` **statically** imported `exportSceneAsHtml`, and that chain ends
+   at `assets/player-assets.ts` — a generated file holding the entire player bundle as a
+   2.4 MB string literal. `api.ts` already loaded it dynamically; the menu didn't, and one
+   static import is enough.
+2. `utils/export.ts` imported `jspdf` and `pptxgenjs` at module level for the two
+   functions that use them, but seven modules import that file statically for plain
+   PNG/SVG export — so ~744 kB of export-only vendor code was pulled in for everyone.
+3. `manualChunks` named `lucide-solid`, which forces the **entire** icon package into a
+   chunk and defeats tree-shaking of the ~40 icons actually used.
+
+**Fix:** dynamic-import `export-game` at both call sites; move the jspdf/pptxgenjs
+imports inside `exportToPdf`/`exportToPptx`; drop `jspdf`, `pptxgenjs` and `lucide-solid`
+from `manualChunks`. Cold-load JS: **1,821 kB → 694 kB gzip (−62%)**, with
+`vendor-rendering` alone going 660 kB → 28 kB as the unused icons finally got dropped.
+
+Worth noting for next time: making the imports dynamic was *not* sufficient on its own —
+a `manualChunks` entry keeps forcing its modules into a chunk reachable from the entry.
+Both halves were needed.
+
 ## 2026-07-29 — Live symmetry wasn't live for pen tools, and fill mode filled everything
 
 ### 223. Mirrored pen strokes only appeared when the pointer was released
