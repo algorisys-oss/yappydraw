@@ -139,7 +139,7 @@ frontend/src/components/dock/align-panel.tsx | typescript | 47 | Component:6 Doc
 frontend/src/components/dock/arrange-panel.tsx | typescript | 32 | Component:6 DockArrangePanel:11 sel:12 has:13
 frontend/src/components/dock/comic-panel.tsx | typescript | 234 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:56 opts:64 generate:73 setEmotion:86 setVariant:94 first:137 active:167
 frontend/src/components/dock/dock-container.tsx | typescript | 183 | Component:12 DockZone:17 edgeAt:33 insertIndexAt:42 def:57 st:58 onTitleDown:60 move:70 up:83 ids:132 width:133 onResize:134 move:137 up:141 DockContainer:157 floating:158 st:164
-frontend/src/components/dock/dock.css | - | 149 |
+frontend/src/components/dock/dock.css | - | 152 |
 frontend/src/components/dock/effects-panel.tsx | typescript | 34 | Component:7 DockEffectsPanel:10 sel:11 has:12
 frontend/src/components/dock/panel-registry.ts | typescript | 56 | PanelDef:28 panelDef:54
 frontend/src/components/drawings-gallery-dialog.css | - | 140 |
@@ -309,7 +309,7 @@ frontend/src/components/type-on-path-overlay.tsx | typescript | 72 | text:13 Typ
 frontend/src/components/uml-tool-group.tsx | typescript | 145 | Component:1 UmlToolGroup:30 handler:37 getActiveUmlTool:47 handleToolClick:56 as:64 as:70 handleRightClick:78 toggleMenu:84 activeTool:91 isActive:92 getDropdownPosition:94
 frontend/src/components/unsaved-changes-dialog.css | - | 109 |
 frontend/src/components/unsaved-changes-dialog.tsx | typescript | 55 | Component:1 UnsavedChangesDialogProps:6 UnsavedChangesDialog:13 handleKeyDown:15
-frontend/src/components/vector-tools-panel.css | - | 70 |
+frontend/src/components/vector-tools-panel.css | - | 73 |
 frontend/src/components/vector-tools-panel.tsx | typescript | 143 | Component:1 tool:18 Tool:23 VectorToolsPanel:25 center:29 selTexts:38 modeRun:41
 frontend/src/components/version-history-dialog.css | - | 96 |
 frontend/src/components/version-history-dialog.tsx | typescript | 122 | Component:1 VersionMeta:4 VersionHistoryDialogProps:12 timeAgo:17 VersionHistoryDialog:25 refresh:30 handleSnapshot:37 handleRestore:49 handleDelete:56
@@ -616,9 +616,9 @@ frontend/src/utils/dimension-geometry.test.ts | typescript | 93 | DimensionAnnot
 frontend/src/utils/dimension-geometry.ts | typescript | 111 | MeasurementUnit:16 DimensionMeasure:18 DimensionAnnotation:20 DimBox:30 Pt:32 DimensionGeometry:34 dimensionGeometry:55 dimensionLabel:107
 frontend/src/utils/dimension-renderer.ts | typescript | 115 | DimBox:9 DimensionAnnotation:9 Pt:9 effectiveBox:15 arrowhead:26 renderDimensions:37
 frontend/src/utils/dimension-svg.ts | typescript | 84 | DimensionAnnotation:10 Pt:10 arrowhead:28 appendDimensionSvg:36
-frontend/src/utils/dock-layout.ts | typescript | 103 | Insets:28 Rect:29 dockInsets:32 canvasViewport:61 canvasCenterClient:78 publishDockVars:91
+frontend/src/utils/dock-layout.ts | typescript | 117 | Insets:33 Rect:34 dockInsets:37 canvasViewport:75 canvasCenterClient:92 publishDockVars:105
 frontend/src/utils/document-io.ts | typescript | 68 | buildSlideDocument:12 normalizeDocument:47 gzipString:52 gunzipBytes:58 decodeDocumentBytes:64
-frontend/src/utils/draggable-panel.ts | typescript | 46 | makeDraggable:11 draggablePanel:41
+frontend/src/utils/draggable-panel.ts | typescript | 54 | makeDraggable:13 draggablePanel:49
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
 frontend/src/utils/element-transforms.ts | typescript | 369 | changeElementType:4 isConnectorType:11 getTransformOptions:99 getShapeIcon:154 getShapeTooltip:350 getCurveTypeOptions:354 getCurveTypeIcon:358 getCurveTypeTooltip:367
 frontend/src/utils/envelope-warp.ts | typescript | 327 | Pt:20 WarpGrid:21 getWarpGrid:26 defaultWarpGrid:40 catmull:59 subdivideGrid:66 getEffectiveGrid:98 defaultWarpCorners:105 WarpPreset:112 warpPresetGrid:124 verticalSpan:148 silhouetteWarpGrid:169 bilinear:187 invBilinear:195 pointInQuad:217 meshWarpPoint:229 geoToSubpolylines:263 warpGeometry:312
@@ -970,7 +970,7 @@ tests/tier1-effects.spec.ts | typescript | 109 | darkMarks:72
 tests/timelapse-check.spec.ts | typescript | 39 |
 tests/timelapse-top-cut.spec.ts | typescript | 58 |
 tests/tool-options-bar.spec.ts | typescript | 165 | boot:11 section:25
-tests/toolbar-dock.spec.ts | typescript | 253 | boot:14 rects:29 centreWorld:75 q:128
+tests/toolbar-dock.spec.ts | typescript | 275 | boot:14 rects:29 centreWorld:75 q:128
 tests/toolbar-grid-align.spec.ts | typescript | 112 | setup:20 metrics:38
 tests/toolbar-persist.spec.ts | typescript | 16 |
 tests/toolbar-pos.spec.ts | typescript | 12 |

@@ -5,7 +5,11 @@
  * of it, so the real drawing area was "whatever the chrome happens not to be covering".
  * A docked toolbar instead *reserves* its edge, and the canvas occupies what is left.
  *
- * This is the single source of truth for that rectangle. Anything that used to reach for
+ * This is the single source of truth for that rectangle. It composes the dockable-panel
+ * widths from `store/dock-layout.ts` (which owns per-panel placement) with the fixed
+ * chrome — toolbar edge, top bar, status bar, property panel. Note the two files share a
+ * name: `store/dock-layout` is WHERE EACH PANEL LIVES, this one is HOW MUCH SPACE THE
+ * CHROME TAKES. Anything that used to reach for
  * `window.innerWidth/innerHeight` to mean "the drawing area" — canvas sizing, zoom-to-fit,
  * zoom-about-centre, "drop the guide where the user is looking" — should read it here, so
  * those all stay honest as more panels become dockable.
@@ -15,6 +19,7 @@
  */
 
 import { store } from '../store/app-store';
+import { layoutInsets } from '../store/dock-layout';
 
 /** Thickness of the docked main toolbar, in CSS px. Matches --dock-size in the CSS. */
 export const TOOLBAR_DOCK_SIZE = 46;
@@ -47,6 +52,15 @@ export function dockInsets(): Insets {
     // The main toolbar's edge, when docked.
     const dock = store.globalSettings.toolbarDock ?? 'left';
     if (dock !== 'float' && !narrow) out[dock] += TOOLBAR_DOCK_SIZE;
+
+    // Dockable panels (store/dock-layout.ts) already computed their own reserved widths
+    // in layoutInsets(), but nothing consumed them — Phase A groundwork that was never
+    // wired to the canvas. Fold them in here so there is ONE inset model rather than two.
+    if (!narrow) {
+        const panels = layoutInsets();
+        out.left += panels.left;
+        out.right += panels.right;
+    }
 
     // Right: the property panel, when open and not collapsed. Also an overlay before —
     // 280px of canvas sat behind it, so anything centred was centred behind the panel.
