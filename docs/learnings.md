@@ -2,6 +2,44 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## "It exists in the code" is not the same as "it ships"
+
+The Inkscape comparison produced a parity table full of ticks: drag a node, bend a
+segment, corner/smooth, insert, delete — all implemented, all working. Then the person
+who *built the app* asked "I am not sure how to try this?" about segment-drag-to-curve.
+
+Every one of those operations was bound to a bare modifier — Alt-click, Ctrl-click — on a
+selected path, with no mode, no visible anchors and no affordance saying a segment was a
+live target. The capability was complete and the feature did not exist.
+
+The fix wasn't geometry. `node-editing.ts` adds set operations; the overlay adds
+*visibility*. Not one line of curve maths was written. When a parity audit says "we have
+this", the follow-up question is "show me how a user finds it" — and if the answer is a
+keyboard modifier nobody documented, the tick is wrong.
+
+## Ship the mode and the multi-select together, or the mode looks broken
+
+Scoping these as two tasks was tempting: the Node tool is small (the Vector Tools panel
+already provides mode semantics, exclusive activation and an overlay convention) while
+multi-node selection is genuinely new state and real work.
+
+But a Node tool that shows twelve anchors and only ever lets you touch one reads as
+half-finished — worse than no mode at all, because now the limitation is *visible*. The
+sequencing question was never "which is smaller", it was "which subset is a coherent
+product". Neither is, alone.
+
+## Find the existing convention before inventing a surface
+
+Three separate instincts said "build a contextual toolbar for this". The codebase already
+had `vector-tools-panel.tsx`: grouped modal tools, exclusive activation via
+`exitAllToolModes()`, per-tool active state, and a `*-tool-overlay.tsx` component pattern
+with Esc-to-exit. Adding **Nodes** to its Path group inherited all of it.
+
+The check that mattered was reading what `toggleReshapeTool` and `toggleCurveTool`
+actually *do* — Curvature is a creation tool, Reshape is a soft deformation that
+deliberately hides individual nodes. Neither was a node tool, but both showed exactly how
+a node tool should be built here.
+
 ## Measure the layout before believing the obvious cause
 
 The wrapped toolbar's icons were ragged and the visible explanation was right there: some
