@@ -114,4 +114,15 @@ export function publishDockVars(): void {
     // rather than the whole bottom inset (which may include more chrome later).
     r.setProperty('--statusbar-h', `${STATUS_BAR_H}px`);
     r.setProperty('--topbar-h', `${TOP_BAR_H}px`);
+    // The TOOLBAR's own edge contribution, separate from the totals above. Panel dock
+    // zones need this rather than --dock-left/right: those already include the panel
+    // widths, so a zone offsetting by them would push itself off by its own size. Without
+    // it the zone starts at the window edge, lands under the tool column, and leaves a
+    // gap the width of the panel between itself and the canvas.
+    const dock = store.globalSettings.toolbarDock ?? 'left';
+    const narrow = window.innerWidth < 700;
+    const bar = (edge: string) => (!narrow && dock === edge ? TOOLBAR_DOCK_SIZE : 0);
+    r.setProperty('--toolbar-left', `${bar('left')}px`);
+    r.setProperty('--toolbar-right', `${bar('right')}px`);
+    r.setProperty('--toolbar-top', `${bar('top')}px`);
 }
