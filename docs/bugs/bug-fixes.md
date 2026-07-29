@@ -5185,3 +5185,37 @@ data URL) when the real render isn't available, so every doc type gets a thumbna
 no intrinsic dimensions and won't scale as an `<img src>`. The browser also draws the
 same preview from `doc.elements` at display time, so templates already saved without a
 thumbnail get one too rather than needing a re-save.
+
+## v0.8.162 — The colour-palette and theme buttons were invisible
+
+**Symptom.** The palette picker and the theme toggle at the top-right of the screen could
+not be seen or clicked. The logo/menu pill next to them was fine.
+
+**Cause.** Making the header a real docked region gave `.shell-topbar` an opaque
+background at `z-index: 10050`. The clusters that sit in that band were separate
+`position: fixed` overlays at `z-index: 10000`, i.e. *below* it, so the bar painted over
+them. The logo pill escaped only by accident — `.menu-container` happens to be 10060.
+
+**Fix.** The clusters are real flex children of the bar now rather than overlays that
+happen to land on it, which removes the class of bug entirely. Everything remaining in
+that band is 10060, and `index.css` states that contract next to `.shell-topbar` so the
+next control added there doesn't repeat it.
+
+## v0.8.162 — Three onboarding-tour steps had stopped highlighting anything
+
+**Symptom.** During the tour, the Properties, "Settings & Help" and final steps showed a
+centred card with no spotlight on any part of the UI.
+
+**Cause.** `onboarding-tour.tsx` resolves each step with
+`document.querySelector(step.target)` and, on a miss, deliberately degrades to a centred
+card. So a renamed or deleted element breaks a step **silently** — no throw, no warning,
+and nothing a typecheck or build can catch. `.property-panel-container` disappeared when
+Properties moved onto the dock; `.floating-tools-cluster` and `.help-btn` disappeared
+when the corner buttons moved into the top bar.
+
+**Fix.** Repointed all three at elements that exist (`.topbar-properties-btn`,
+`.topbar-view-controls`, `.help-btn` on the new Help button), and the Properties step now
+spotlights the *button* rather than the panel — a dock panel is only in the DOM while it
+is open, so targeting the panel would no-op depending on what the user did earlier in the
+tour. The classes are commented as load-bearing at the definition site, since they
+otherwise look like ordinary styling hooks.
