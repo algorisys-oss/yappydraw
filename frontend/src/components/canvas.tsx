@@ -2208,7 +2208,13 @@ const Canvas: Component = () => {
         handleResize();
         // Re-lay-out when the toolbar docks/undocks or changes edge: the reserved space
         // changes, so the canvas has to give it back or take it.
-        createEffect(() => { store.globalSettings.toolbarDock; handleResize(); });
+        createEffect(() => {
+            // Any change to a docked region resizes the canvas.
+            store.globalSettings.toolbarDock;
+            store.showPropertyPanel;
+            store.isPropertyPanelMinimized;
+            handleResize();
+        });
 
         // Expose table cell navigation interface for global keyboard handler (app.tsx)
         (window as any).__tableCellNav = {

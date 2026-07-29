@@ -1,8 +1,10 @@
 .status-bar {
     position: fixed;
     /* Sit BESIDE docked chrome rather than under it — a left dock used to clip the
-       document name off the start of the bar. --dock-* comes from utils/dock-layout. */
-    bottom: var(--dock-bottom, 0px);
+       document name off the start of the bar. --dock-* comes from utils/dock-layout.
+       NOT offset by --dock-bottom: this bar IS the bottom chrome and contributes that
+       inset, so honouring it here would push the bar up by its own height. */
+    bottom: 0;
     left: var(--dock-left, 0px);
     width: calc(100% - var(--dock-left, 0px) - var(--dock-right, 0px));
     height: 28px;

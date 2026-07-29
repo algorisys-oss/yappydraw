@@ -18,6 +18,10 @@ import { store } from '../store/app-store';
 
 /** Thickness of the docked main toolbar, in CSS px. Matches --dock-size in the CSS. */
 export const TOOLBAR_DOCK_SIZE = 46;
+/** Status bar height — permanent bottom chrome. Matches .status-bar in status-bar.css. */
+export const STATUS_BAR_H = 28;
+/** Property panel width when open. Matches .property-panel-container. */
+export const PROPERTY_PANEL_W = 280;
 
 export interface Insets { left: number; right: number; top: number; bottom: number }
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -25,10 +29,24 @@ export interface Rect { x: number; y: number; width: number; height: number }
 /** Space reserved by docked chrome on each edge. */
 export function dockInsets(): Insets {
     const out: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
-    const dock = store.globalSettings.toolbarDock ?? 'left';
     // Mobile keeps the old full-bleed overlay: there isn't room to give an edge away.
     const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
+
+    // Bottom: the status bar is permanent chrome. The canvas used to be sized to the
+    // whole window and simply drew underneath it — 28px of the drawing surface was
+    // always occluded.
+    out.bottom += STATUS_BAR_H;
+
+    // The main toolbar's edge, when docked.
+    const dock = store.globalSettings.toolbarDock ?? 'left';
     if (dock !== 'float' && !narrow) out[dock] += TOOLBAR_DOCK_SIZE;
+
+    // Right: the property panel, when open and not collapsed. Also an overlay before —
+    // 280px of canvas sat behind it, so anything centred was centred behind the panel.
+    if (!narrow && store.showPropertyPanel && !store.isPropertyPanelMinimized) {
+        out.right += PROPERTY_PANEL_W;
+    }
+
     return out;
 }
 
@@ -71,4 +89,7 @@ export function publishDockVars(): void {
     r.setProperty('--dock-right', `${i.right}px`);
     r.setProperty('--dock-top', `${i.top}px`);
     r.setProperty('--dock-bottom', `${i.bottom}px`);
+    // Published separately: side docks stop above the status bar, and need its height
+    // rather than the whole bottom inset (which may include more chrome later).
+    r.setProperty('--statusbar-h', `${STATUS_BAR_H}px`);
 }
