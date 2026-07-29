@@ -81,7 +81,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 4481 | Theme:3 HarmonyType:66 PlayOptions:71 PlaySpec:71 PlayTargets:71 TexPart:72 AxesOptions:79 AxesSpec:79 PlotFn:79 VectorFieldOptions:79 VectorFn:79 DimensionMeasure:86 ElementOptions:158 normalizeElementType:371 plotRuns:402 ElementType:613 as:613 Window:4470
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1514 | Component:1 App:98 moves:123 onPenMove:124 hidePen:128 handleKeyUp:167 handleKeyDown:177 as:774 handleFullscreenChange:895 handleBeforeUnload:901 handlePaste:905 handleGlobalDragEnter:1007 handleGlobalDragOver:1022 showDropFallbackPrompt:1041 cleanup:1071 outsideClick:1099 isImageFile:1111 first:1112 must:1125 extractDropData:1127 processExtractedDrop:1182 handleGlobalDrop:1299 handleDocumentDrop:1345
+frontend/src/app.tsx | typescript | 1515 | Component:1 App:99 moves:124 onPenMove:125 hidePen:129 handleKeyUp:168 handleKeyDown:178 as:775 handleFullscreenChange:896 handleBeforeUnload:902 handlePaste:906 handleGlobalDragEnter:1008 handleGlobalDragOver:1023 showDropFallbackPrompt:1042 cleanup:1072 outsideClick:1100 isImageFile:1112 first:1113 must:1126 extractDropData:1128 processExtractedDrop:1183 handleGlobalDrop:1300 handleDocumentDrop:1346
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -207,7 +207,7 @@ frontend/src/components/new-game-dialog.css | - | 55 |
 frontend/src/components/new-game-dialog.tsx | typescript | 100 | Component:11 Choice:23 slingshotScript:25 flappyScript:26 loadCodeGame:27 NewGameDialog:50 pick:53
 frontend/src/components/new-game-signal.ts | typescript | 4 |
 frontend/src/components/node-tool-overlay.css | - | 125 |
-frontend/src/components/node-tool-overlay.tsx | typescript | 295 | NodeRef:9 NodeToolOverlay:27 active:37 toWorld:38 toScreen:39 handleAt:55 nodeAt:65 onDown:75 onMove:126 onUp:162 onKey:169 count:218 p:225 sel:226 hot:227 a:241 p:242
+frontend/src/components/node-tool-overlay.tsx | typescript | 259 | NodeRef:7 NodeToolOverlay:25 active:35 toWorld:36 toScreen:37 handleAt:53 nodeAt:63 onDown:73 onMove:124 onUp:160 onKey:167 p:217 sel:218 hot:219 a:233 p:234
 frontend/src/components/onboarding-tour.css | - | 158 |
 frontend/src/components/onboarding-tour.tsx | typescript | 254 | Component:13 TourStep:19 startTour:79 markTourSeen:90 endTour:95 hasSeenTour:100 maybeAutoStartTour:114 OnboardingTour:129 step:133 total:134 isLast:135 isFirst:136 next:138 prev:139 skip:140 clampToViewport:142 updatePosition:147 onResize:179 onKey:180
 frontend/src/components/p3-color-picker.tsx | typescript | 351 | Component:1 setPalettePinned:15 ColorPalettePicker:20 activePalette:25 applyAsset:27 onSwatchPointerDown:82 onSwatchPointerMove:87 onSwatchPointerUp:99 handleDragStart:110
@@ -296,6 +296,8 @@ frontend/src/components/timelapse-player.css | - | 165 |
 frontend/src/components/timelapse-player.tsx | typescript | 173 | Component:1 TimelapsePlayer:18 reset:28 load:37 close:87 togglePlay:89 doExport:95
 frontend/src/components/toast.css | - | 120 |
 frontend/src/components/toast.tsx | typescript | 55 | ToastType:5 showToast:15 hideToast:31 Toast:36
+frontend/src/components/tool-options-bar.css | - | 54 |
+frontend/src/components/tool-options-bar.tsx | typescript | 100 | Component:1 ToolOptionsBar:34 nodeCount:35 convertible:36 isFreehand:38
 frontend/src/components/toolbar.css | - | 368 |
 frontend/src/components/toolbar.tsx | typescript | 619 | Component:1 VideoProvider:26 Toolbar:79 clampIntoView:86 wrapWidth:121 docked:124 onResizeDown:129 toggleBrainstormMode:140 onPointerDown:146 onPointerMove:159 onPointerUp:173 handleResize:192 handleToolClick:207 handleVideoInsert:217 handleRightClick:265 handleImageUpload:271 type:479 Icon:480
 frontend/src/components/touch-type-overlay.css | - | 58 |
@@ -526,7 +528,7 @@ frontend/src/storage/timelapse-store.ts | typescript | 131 | TimelapseFrame:24 T
 frontend/src/storage/version-history.ts | typescript | 117 | VersionMeta:20 readIndex:37 writeIndex:41 saveSnapshot:45 maybeSnapshotVersion:68 snapshotVersionNow:85 listVersions:96 restoreVersion:101 deleteVersion:113
 frontend/src/store/anim-ops.ts | typescript | 382 | timeline:24 structuralEval:35 animVisibleIds:47 animPlacementFrames:50 gotoFrame:56 stepFrame:70 apply:77 insertFrame:84 insertKeyframe:88 insertBlankKeyframe:105 applyRemove:109 clearKeyframe:123 removeFrames:127 moveKeyframe:131 setTween:135 setFrameEase:140 setFrameGuide:148 setFrameLabel:154 addAudioClip:166 removeAudioClip:176 moveAudioClip:179 setCameraKey:187 clearCameraKey:197 setCameraKeyFromView:203 setAnimFps:222 setAnimFrameCount:232 addAnimScene:249 setActiveAnimScene:270 deleteAnimScene:293 stashedSceneElementIds:319 ensureAnimRows:344 reconcileTimelineElements:355
 frontend/src/store/app-store.test.ts | typescript | 66 |
-frontend/src/store/app-store.ts | typescript | 8851 | LayoutDirection:19 OutlineNode:19 BooleanOp:20 Poly:20 ShapeFace:20 DistortKind:21 AssetMeta:39 WarpPreset:44 SymmetryMode:51 SymmetryOp:51 Theme:58 ResolvedTheme:59 DefaultToolChoice:92 PointerStyle:103 AppState:113 HistorySnapshot:656 BP:1807 AlignmentType:4932 DistributionType:4932 CharPatch:5520 CharPatchArg:5523 SelBBox:6485 LastTransform:6933 RegionPathfinderOp:7323 SelectSimilarMatch:7456 buildPathFromPoly:8189 polysOriginMin:8224 syncCompoundOperands:8231 buildCompoundPath:8242 WorldSub:8468 rdpAnchors:8471 normalizeWorldSubs:8499 makePathFromWorldSubs:8514 elementToWorldSubs:8535 startInkCleanupIfNeeded:8790
+frontend/src/store/app-store.ts | typescript | 8866 | LayoutDirection:19 OutlineNode:19 BooleanOp:20 Poly:20 ShapeFace:20 DistortKind:21 AssetMeta:39 WarpPreset:44 SymmetryMode:52 SymmetryOp:52 Theme:59 ResolvedTheme:60 DefaultToolChoice:93 PointerStyle:104 AppState:114 HistorySnapshot:657 BP:1808 AlignmentType:4933 DistributionType:4933 CharPatch:5521 CharPatchArg:5524 SelBBox:6486 LastTransform:6948 RegionPathfinderOp:7338 SelectSimilarMatch:7471 buildPathFromPoly:8204 polysOriginMin:8239 syncCompoundOperands:8246 buildCompoundPath:8257 WorldSub:8483 rdpAnchors:8486 normalizeWorldSubs:8514 makePathFromWorldSubs:8529 elementToWorldSubs:8550 startInkCleanupIfNeeded:8805
 frontend/src/store/dock-layout.ts | typescript | 155 | DockZone:9 PanelDockState:11 DockLayout:20 load:29 persist:40 panelState:44 isPanelOpen:47 togglePanel:60 hidePanel:71 setPanelOpen:81 dockPanel:88 dockPanelAt:98
 frontend/src/templates/data/animations.test.ts | typescript | 108 | validate:10
 frontend/src/templates/data/animations.ts | typescript | 269 | any:26 as:26 buildBouncingBallDoc:62 buildRocketLaunchDoc:109 buildYappyIntroDoc:177
@@ -894,7 +896,7 @@ tests/mindmap-inherit.spec.ts | typescript | 78 |
 tests/mono-logo.spec.ts | typescript | 256 | two:5 sleep:66 setCur:79 ease:80 moveToClient:81 moveTo:82 clickFx:83 findBtn:84 cue:94 ensureTool:103 estW:104 realW:107 centre:108 panel:111 line:112 the:126 mk:132 tline:218
 tests/mp4-record-check.spec.ts | typescript | 33 |
 tests/next-batch.spec.ts | typescript | 75 |
-tests/node-tool.spec.ts | typescript | 333 | boot:13 armRectPath:26 nodes:37 kinds:137
+tests/node-tool.spec.ts | typescript | 339 | boot:13 armRectPath:26 nodes:37 kinds:138
 tests/offline-check.spec.ts | typescript | 87 | Window:6
 tests/onboarding-tour.spec.ts | typescript | 37 |
 tests/outline-artboards-batch4.spec.ts | typescript | 81 | countFill:51
@@ -967,6 +969,7 @@ tests/text-outlines.spec.ts | typescript | 53 |
 tests/tier1-effects.spec.ts | typescript | 109 | darkMarks:72
 tests/timelapse-check.spec.ts | typescript | 39 |
 tests/timelapse-top-cut.spec.ts | typescript | 58 |
+tests/tool-options-bar.spec.ts | typescript | 165 | boot:11 section:25
 tests/toolbar-dock.spec.ts | typescript | 253 | boot:14 rects:29 centreWorld:75 q:128
 tests/toolbar-grid-align.spec.ts | typescript | 112 | setup:20 metrics:38
 tests/toolbar-persist.spec.ts | typescript | 16 |

@@ -46,6 +46,7 @@ import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
 import { generateId } from "../utils/id-generator"; // New Import
+import { canvasCenterClient } from "../utils/dock-layout";
 import {
     buildSymmetryOps, defaultSymmetryState, MIN_RADIAL_COUNT, MAX_RADIAL_COUNT,
     type SymmetryMode, type SymmetryOp,
@@ -6668,8 +6669,22 @@ export const mirrorCopy = (axis: 'horizontal' | 'vertical') => {
 let lastSymmetryMode: SymmetryMode = 'vertical';
 
 export const setSymmetryMode = (mode: SymmetryMode) => {
+    const wasOff = store.symmetry.mode === 'off';
     if (mode !== 'off') lastSymmetryMode = mode;
     setStore('symmetry', 'mode', mode);
+    // Turning symmetry ON drops the axis in the middle of what you can actually see.
+    // Without this the centre keeps whatever world coordinate it last had — (0,0) on a
+    // fresh document — so the axes render off-screen and symmetry looks broken. Alt+Y
+    // always did this; the toolbar and panel buttons did not.
+    if (wasOff && mode !== 'off') centerSymmetryOnView();
+};
+
+/** Put the symmetry centre at the middle of the visible drawing area. */
+export const centerSymmetryOnView = () => {
+    if (typeof window === 'undefined') return;
+    const s = store.viewState;
+    const c = canvasCenterClient();
+    setSymmetryCenter((c.x - (s.panX || 0)) / (s.scale || 1), (c.y - (s.panY || 0)) / (s.scale || 1));
 };
 
 /** Quick on/off: off ⇄ the last-used mode (defaults to vertical). */
