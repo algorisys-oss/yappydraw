@@ -1,5 +1,28 @@
 # Bug Fixes Log
 
+## 2026-07-29 — The wrapped toolbar's icons didn't line up
+
+### 228. Ragged columns in the wrapped/vertical toolbar
+
+**Symptom:** with the toolbar in its wrapped grid (vertical orientation, or dragged
+narrow), the icons didn't align into columns — the first row sat offset from every row
+below it, so a grid of otherwise identical 28px buttons read as untidy.
+
+**Cause:** not the tool *groups*, which was the obvious suspect — measuring showed every
+button is a uniform 28x28 whether or not it carries a submenu chevron. The culprit was
+the **drag grip**: a 40x12 box sitting inline in the flex-wrap flow. It consumed one
+cell of the first row, so the first two icons landed at x61/x93 while every row below
+them started at x17/x49/x81. Five distinct column edges for what should be a 3-column
+grid.
+
+**Fix:** in wrap mode the grip takes a full-width row of its own (`flex: 0 0 100%`),
+becoming a header strip above the grid. Cells are also pinned to a 28px box explicitly,
+so a future group wrapper can't stretch one. Gap/padding nudged 4px → 6px so the grid
+doesn't crowd the resize grip in the corner.
+
+Measured after: one distinct cell width, three evenly spaced columns (19/53/87, uniform
+34px pitch), no scroll/clipping. A/B'd by reverting — the column count goes back to 5.
+
 ## 2026-07-29 — Cold load was carrying 1.8 MB it never used, and Shift didn't constrain shapes
 
 ### 226. Shift did nothing when drawing a shape

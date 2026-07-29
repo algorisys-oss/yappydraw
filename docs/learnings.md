@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Measure the layout before believing the obvious cause
+
+The wrapped toolbar's icons were ragged and the visible explanation was right there: some
+tools are groups and carry a submenu chevron, so *obviously* those buttons are wider.
+Measuring said otherwise — every button, group or not, is exactly 28x28. The chevron
+already fits inside the box.
+
+The real cause was the drag grip, a 40x12 element sitting inline in the flex-wrap flow
+and eating one cell of the first row. Nothing about it looks like a grid item, which is
+why it wasn't the suspect.
+
+Dumping every child's `getBoundingClientRect()` took one script and turned "it looks
+uneven" into "five distinct left edges: 17, 49, 61, 81, 93" — which names the broken row
+and the exact offset. For layout bugs the measurement is usually faster than the theory,
+and it doubles as the assertion for the regression test.
+
 ## One static import can pin a megabyte to the critical path
 
 Cold load was carrying ~1.8 MB gzip of code the first paint never touches. The single
