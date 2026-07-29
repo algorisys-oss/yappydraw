@@ -20,6 +20,7 @@ import { ColorDropHud } from './components/color-drop-hud';
 import Canvas from './components/canvas';
 import { RulerOverlay } from './components/ruler-overlay';
 import { RepeatDialog } from './components/repeat-dialog';
+import { canvasCenterClient } from './utils/dock-layout';
 import { SymmetryOverlay } from './components/symmetry-overlay';
 import { NodeToolOverlay } from './components/node-tool-overlay';
 import { MeshOverlay } from './components/mesh-overlay';
@@ -489,8 +490,11 @@ const App: Component = () => {
             toggleSymmetryEditing();
           } else {
             const s = store.viewState;
-            const cx = (window.innerWidth / 2 - s.panX) / s.scale;
-            const cy = (window.innerHeight / 2 - s.panY) / s.scale;
+            // Centre of the DRAWING AREA, not the window — with a docked toolbar the
+            // two differ, and the axis would land off to one side.
+            const c = canvasCenterClient();
+            const cx = (c.x - s.panX) / s.scale;
+            const cy = (c.y - s.panY) / s.scale;
             if (store.symmetry.mode === 'off') setSymmetryCenter(cx, cy);
             toggleSymmetry();
           }

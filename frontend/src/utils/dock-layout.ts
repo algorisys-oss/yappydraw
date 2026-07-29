@@ -1,0 +1,56 @@
+/**
+ * dock-layout — where the canvas actually lives.
+ *
+ * Historically the canvas was sized to the whole window and every panel floated on top
+ * of it, so the real drawing area was "whatever the chrome happens not to be covering".
+ * A docked toolbar instead *reserves* its edge, and the canvas occupies what is left.
+ *
+ * This is the single source of truth for that rectangle. Anything that used to reach for
+ * `window.innerWidth/innerHeight` to mean "the drawing area" — canvas sizing, zoom-to-fit,
+ * zoom-about-centre, "drop the guide where the user is looking" — should read it here, so
+ * those all stay honest as more panels become dockable.
+ *
+ * Pointer→world conversion needs no changes: `getWorldCoordinates` already subtracts the
+ * canvas's own bounding rect, and the view transforms are defined in canvas-local pixels.
+ */
+
+import { store } from '../store/app-store';
+
+/** Thickness of the docked main toolbar, in CSS px. Matches --dock-size in the CSS. */
+export const TOOLBAR_DOCK_SIZE = 46;
+
+export interface Insets { left: number; right: number; top: number; bottom: number }
+export interface Rect { x: number; y: number; width: number; height: number }
+
+/** Space reserved by docked chrome on each edge. */
+export function dockInsets(): Insets {
+    const out: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+    const dock = store.globalSettings.toolbarDock ?? 'left';
+    // Mobile keeps the old full-bleed overlay: there isn't room to give an edge away.
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
+    if (dock !== 'float' && !narrow) out[dock] += TOOLBAR_DOCK_SIZE;
+    return out;
+}
+
+/** The canvas rectangle: the window minus everything docked. */
+export function canvasViewport(): Rect {
+    const i = dockInsets();
+    const w = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 0;
+    return {
+        x: i.left,
+        y: i.top,
+        width: Math.max(1, w - i.left - i.right),
+        height: Math.max(1, h - i.top - i.bottom),
+    };
+}
+
+/**
+ * Centre of the drawing area in *client* coordinates — what "the middle of the screen"
+ * should mean for zoom-about-centre and for dropping a guide where the user is looking.
+ * With a left dock this is not the window centre.
+ */
+export function canvasCenterClient(): { x: number; y: number } {
+    const r = canvasViewport();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+}

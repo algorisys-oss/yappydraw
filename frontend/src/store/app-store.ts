@@ -487,6 +487,10 @@ const initialState: AppState = {
         // choices in localStorage are still respected.
         mindmapAutoLayout: (localStorage.getItem('mindmapAutoLayout') ?? '0') !== '0',
         mindmapLayoutDirection: (localStorage.getItem('mindmapLayoutDirection') as GlobalSettings['mindmapLayoutDirection']) || 'horizontal-right',
+        // Docked LEFT by default (Illustrator/Inkscape): the toolbar reserves its own
+        // column so it never covers the drawing surface. 'float' restores the old
+        // overlay behaviour.
+        toolbarDock: (localStorage.getItem('toolbarDock') as any) || 'left',
         toolbarVertical: (localStorage.getItem('toolbarVertical') ?? '0') !== '0',
         toolbarWrap: parseInt(localStorage.getItem('toolbarWrap') ?? '0', 10) || 0,
         timelapseAutoRecord: (localStorage.getItem('timelapseAutoRecord') ?? '0') !== '0',
@@ -1528,6 +1532,9 @@ export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
     }
     if (updates.pointerStyle !== undefined) {
         try { localStorage.setItem('pointerStyle', updates.pointerStyle); } catch { /* ignore */ }
+    }
+    if (updates.toolbarDock !== undefined) {
+        try { localStorage.setItem('toolbarDock', updates.toolbarDock); } catch { /* ignore */ }
     }
     if (updates.fillShapeMode !== undefined) {
         try { localStorage.setItem('fillShapeMode', updates.fillShapeMode ? '1' : '0'); } catch { /* ignore */ }
