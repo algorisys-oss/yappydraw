@@ -1,8 +1,10 @@
 .status-bar {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100%;
+    /* Sit BESIDE docked chrome rather than under it — a left dock used to clip the
+       document name off the start of the bar. --dock-* comes from utils/dock-layout. */
+    bottom: var(--dock-bottom, 0px);
+    left: var(--dock-left, 0px);
+    width: calc(100% - var(--dock-left, 0px) - var(--dock-right, 0px));
     height: 28px;
     background: var(--bg-panel, white);
     border-top: 1px solid var(--border-color, #e5e7eb);

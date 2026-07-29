@@ -54,3 +54,21 @@ export function canvasCenterClient(): { x: number; y: number } {
     const r = canvasViewport();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 }
+
+/**
+ * Mirror the insets onto :root as `--dock-left/right/top/bottom`.
+ *
+ * Chrome that is `position: fixed` to the window (the menu, the status bar, the corner
+ * action buttons) can then stay declarative — it offsets itself in CSS instead of every
+ * component growing its own dependency on the dock state. Called whenever the layout
+ * changes; harmless to call repeatedly.
+ */
+export function publishDockVars(): void {
+    if (typeof document === 'undefined') return;
+    const i = dockInsets();
+    const r = document.documentElement.style;
+    r.setProperty('--dock-left', `${i.left}px`);
+    r.setProperty('--dock-right', `${i.right}px`);
+    r.setProperty('--dock-top', `${i.top}px`);
+    r.setProperty('--dock-bottom', `${i.bottom}px`);
+}

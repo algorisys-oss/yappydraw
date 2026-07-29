@@ -495,8 +495,9 @@ button:focus-visible {
    cluster above that bottom-docked panel instead of floating on top of it. */
 .floating-tools-cluster {
   position: fixed;
-  bottom: calc(34px + var(--anim-timeline-h, 0px));
-  left: 12px;
+  /* Clear docked chrome — a left dock used to sit on top of these buttons. */
+  bottom: calc(34px + var(--anim-timeline-h, 0px) + var(--dock-bottom, 0px));
+  left: calc(12px + var(--dock-left, 0px));
   display: flex;
   gap: 8px;
   z-index: 1000;

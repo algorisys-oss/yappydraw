@@ -327,7 +327,9 @@
 .toolbar-container.docked.dock-left,
 .toolbar-container.docked.dock-right {
     top: 0;
-    bottom: 0;
+    /* Stop above the status bar (28px, see status-bar.css) — a full-height column ran
+       underneath it and had its last tools clipped. */
+    bottom: 28px;
     width: var(--dock-size);
     flex-flow: column nowrap;
     align-items: center;

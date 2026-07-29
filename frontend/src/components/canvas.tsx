@@ -12,7 +12,7 @@ import rough from 'roughjs'; // Hand-drawn style
 import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, applyEyedropperFrom, cancelEyedropper, deleteElements, setPenConstrain, syncLiveSymmetry } from "../store/app-store";
 import { copyToClipboard } from "../utils/object-context-actions";
 import { normalizePoints } from "../utils/render-element";
-import { canvasViewport } from "../utils/dock-layout";
+import { canvasViewport, publishDockVars } from "../utils/dock-layout";
 import { screenToWorld } from "../utils/viewport-transforms";
 import { isPalmTouch } from "../utils/input/palm-rejection";
 import { allFingerTouches, pickFingerTouches, twoFingerMetrics } from "../utils/input/touch-geometry";
@@ -275,6 +275,7 @@ const Canvas: Component = () => {
             // The canvas is the window MINUS docked chrome — a docked toolbar reserves
             // its edge rather than covering the drawing surface. Pointer->world needs no
             // change: getWorldCoordinates already subtracts the canvas bounding rect.
+            publishDockVars(); // keep the CSS vars in step with the canvas
             const vp = canvasViewport();
             // MARGIN, not left/top: the canvas is `position: static` inside
             // .canvas-drop-zone, so offsets are ignored but margins shift it.

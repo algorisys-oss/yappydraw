@@ -806,8 +806,10 @@ const Menu: Component = () => {
                     <div
                         style={{
                             position: 'fixed',
-                            top: '12px',
-                            left: '12px',
+                            // Clear docked chrome: with the toolbar docked left the header
+                            // used to sit on top of the tool column and clip it.
+                            top: 'calc(12px + var(--dock-top, 0px))',
+                            left: 'calc(12px + var(--dock-left, 0px))',
                             "z-index": 10060,
                             transform: `translate(${leftPos().x}px, ${leftPos().y}px)`
                         }}
