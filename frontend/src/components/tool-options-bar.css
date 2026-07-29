@@ -1,22 +1,16 @@
-/* Contextual tool options, centred in the shell's top bar. Empty for tools with no
+/* Contextual tool options — the centre slot of the shell top bar. Empty for tools with no
    options, so the bar never fills with placeholders. */
 .tool-options-bar {
-    position: absolute;
-    /* Anchored BETWEEN the two clusters rather than centred: centring in the full bar
-       width put a long options row underneath the logo pill, because the pill is not
-       part of this flow (it is separately fixed-positioned). Explicit gutters are the
-       only thing that reliably clears it. */
-    left: 296px;   /* logo pill (~283px inside the bar) + gap */
-    right: 130px;  /* view controls + gap */
-    top: 50%;
-    transform: translateY(-50%);
+    /* Was absolutely positioned with hard-coded 296px/130px gutters, because the logo pill
+       and the view controls were separately fixed-positioned and therefore not in this
+       flow — the gutters were a manual re-creation of a layout the bar can just do. They
+       are real siblings now, so plain flex handles it and the gutters are gone. */
     display: flex;
     align-items: center;
     gap: 6px;
     font-size: 12px;
     white-space: nowrap;
     color: var(--text-primary);
-    pointer-events: auto;
     overflow-x: auto;
     scrollbar-width: none;
 }

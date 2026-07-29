@@ -20,6 +20,7 @@ import { toggleTimelapse, setTimelapsePlayerOpen } from "../utils/timelapse-mana
 import { effectiveGameScript } from "../game/behaviors-to-script";
 import { ColorPalettePicker, isPalettePinned } from "./p3-color-picker";
 import { draggablePanel } from "../utils/draggable-panel";
+import { ToolOptionsBar } from "./tool-options-bar";
 import { sequenceAnimator } from "../utils/animation/sequence-animator";
 import { isGlobalPlaying, isGlobalPaused, animationEngine } from "../utils/animation/animation-engine";
 import { clickOutside } from "../utils/click-outside";
@@ -181,12 +182,6 @@ const Menu: Component = () => {
         setIsLoadExportOpen(true);
     };
     const [isPalettePickerOpen, setIsPalettePickerOpen] = createSignal(isPalettePinned());
-    // Shift the fixed top-right palette + theme controls clear of whatever is docked to the
-    // right edge. This used to be a hard-coded 290 keyed off the Properties panel; Properties
-    // is now an ordinary dock panel, so read the live right inset (`--dock-right`, published
-    // by utils/dock-layout) instead — it follows a resized zone, a different panel docked
-    // there, or nothing docked at all.
-    const rightOf = (base: number) => `calc(${base}px + var(--dock-right, 0px))`;
     let palettePickerRef: HTMLDivElement | undefined;
 
     createEffect(() => {
@@ -573,73 +568,16 @@ const Menu: Component = () => {
         }
     };
 
-    const [leftPos, setLeftPos] = createSignal({ x: 0, y: 0 });
-    const [leftDragging, setLeftDragging] = createSignal(false);
-    const [leftDragStart, setLeftDragStart] = createSignal({ x: 0, y: 0 });
-
-    const [rightPos, setRightPos] = createSignal({ x: 0, y: 0 });
-    const [rightDragging, setRightDragging] = createSignal(false);
-    const [rightDragStart, setRightDragStart] = createSignal({ x: 0, y: 0 });
-
-    const onLeftMouseDown = (e: MouseEvent) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('.menu-container') || target.classList.contains('app-title') || target.classList.contains('drag-handle')) {
-            // Don't drag if clicking buttons inside
-            if (target.tagName === 'BUTTON' || target.closest('button')) return;
-
-            setLeftDragging(true);
-            setLeftDragStart({
-                x: e.clientX - leftPos().x,
-                y: e.clientY - leftPos().y
-            });
-            e.preventDefault();
-        }
-    };
-
-    const onRightMouseDown = (e: MouseEvent) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('.menu-container') || target.classList.contains('drag-handle')) {
-            if (target.tagName === 'BUTTON' || target.closest('button')) return;
-
-            setRightDragging(true);
-            setRightDragStart({
-                x: e.clientX - rightPos().x,
-                y: e.clientY - rightPos().y
-            });
-            e.preventDefault();
-        }
-    };
-
-    const onMouseMove = (e: MouseEvent) => {
-        if (leftDragging()) {
-            setLeftPos({
-                x: e.clientX - leftDragStart().x,
-                y: e.clientY - leftDragStart().y
-            });
-        }
-        if (rightDragging()) {
-            setRightPos({
-                x: e.clientX - rightDragStart().x,
-                y: e.clientY - rightDragStart().y
-            });
-        }
-    };
-
-    const onMouseUp = () => {
-        setLeftDragging(false);
-        setRightDragging(false);
-    };
+    /* The header clusters used to be draggable pills floating over the canvas, each carrying
+       its own x/y offset, drag handle and window-level mousemove/mouseup listeners. The top bar
+       is a real docked region now, so they are laid out BY the bar (flex slots) and there is
+       nothing left to drag — the whole leftPos/rightPos drag rig is gone. */
 
     onMount(() => {
-        window.addEventListener('mousemove', onMouseMove);
-        window.addEventListener('mouseup', onMouseUp);
-
         const handleResize = () => setIsMobile(window.innerWidth <= 768);
         window.addEventListener('resize', handleResize);
 
         onCleanup(() => {
-            window.removeEventListener('mousemove', onMouseMove);
-            window.removeEventListener('mouseup', onMouseUp);
             window.removeEventListener('resize', handleResize);
         });
 
@@ -801,29 +739,20 @@ const Menu: Component = () => {
                 />
             </Suspense>
 
+            {/* ── The shell top bar ────────────────────────────────────────────────────
+                A real header region, not a strip of pills floating over the drawing: the bar
+                is the element, and the logo/menu, the contextual tool options and the
+                view controls are its three flex slots. Each cluster used to be its own
+                `position: fixed` overlay with a hand-tuned `top`/`right` (and a drag offset
+                on top of that), which is why they needed --dock-right arithmetic to dodge the
+                Properties panel and why they fell UNDER the bar's own background.
+
+                Menu's dialogs deliberately stay OUTSIDE this element — nesting them would trap
+                every one of them in the bar's stacking context. */}
             <Show when={!store.zenMode}>
-                <>
-                    <div
-                        style={{
-                            position: 'fixed',
-                            // Clear docked chrome: with the toolbar docked left the header
-                            // used to sit on top of the tool column and clip it.
-                            // Centred inside the shell top bar rather than floating
-                            // below it — the bar is the region, this is its content.
-                            top: '5px',
-                            left: '8px',
-                            "z-index": 10060,
-                            transform: `translate(${leftPos().x}px, ${leftPos().y}px)`
-                        }}
-                    >
-                        <div
-                            class="menu-container"
-                            style={{ position: 'relative' }}
-                            onMouseDown={onLeftMouseDown}
-                        >
-                            <div class="drag-handle sm">
-                                <div class="drag-dots"></div>
-                            </div>
+                <div class="shell-topbar">
+                    <div class="topbar-slot topbar-left">
+                        <div class="menu-container" style={{ position: 'relative' }}>
                             <div class="text-logo" title="YappyDraw — beta">
                                 <span class="text-logo-yappy">Yappy</span><span class="text-logo-draw">Draw</span>
                                 <span class="beta-badge" title="YappyDraw is in beta — expect rapid changes">Beta</span>
@@ -1275,21 +1204,17 @@ const Menu: Component = () => {
                         </div>
                     </div>
 
+                    {/* Centre slot: contextual options for the active tool. It is the only
+                        elastic slot, so it absorbs the leftover width and scrolls internally
+                        rather than pushing the view controls off the right edge. */}
+                    <div class="topbar-slot topbar-center">
+                        <ToolOptionsBar />
+                    </div>
+
+                    <div class="topbar-slot topbar-right">
                     {/* Desktop: full utility toolbar */}
                     <Show when={store.showUtilityToolbar && !isMobile()}>
-                        <div
-                            style={{
-                                position: 'fixed',
-                                top: '12px',
-                                right: '108px',
-                                "z-index": 10060,
-                                transform: `translate(${rightPos().x}px, ${rightPos().y}px)`
-                            }}
-                        >
-                            <div class="menu-container" onMouseDown={onRightMouseDown}>
-                                <div class="drag-handle sm">
-                                    <div class="drag-dots"></div>
-                                </div>
+                            <div class="menu-container">
                                 <button
                                     class="menu-btn"
                                     onClick={() => sequenceAnimator.playAll('programmatic')}
@@ -1315,16 +1240,11 @@ const Menu: Component = () => {
                                     <Square size={16} color="#ef4444" fill="#ef4444" />
                                 </button>
                             </div>
-                        </div>
                     </Show>
 
-                    {/* Desktop: standalone palette picker, always visible at top-right */}
+                    {/* Desktop: standalone palette picker */}
                     <Show when={!isMobile()}>
-                        <div
-                            ref={palettePickerRef}
-                            style={{ position: 'fixed', top: '12px', right: rightOf(60), "z-index": 10060, transition: 'right 0.15s ease' }}
-                        >
-                            <div class="menu-container" style={{ position: 'relative' }}>
+                            <div class="menu-container" ref={palettePickerRef} style={{ position: 'relative' }}>
                                 <button
                                     class={`menu-btn ${isPalettePickerOpen() ? 'active' : ''}`}
                                     onClick={() => setIsPalettePickerOpen(!isPalettePickerOpen())}
@@ -1353,9 +1273,15 @@ const Menu: Component = () => {
                                         class="menu-dropdown"
                                         ref={draggablePanel('.palette-drag-handle')}
                                         style={{
+                                            /* Stays `position: fixed` because draggablePanel
+                                               repositions it in viewport coordinates. Plain
+                                               `right: 12px` is correct again now that the bar
+                                               spans the full width and ends at the window edge
+                                               — the old --dock-right arithmetic existed only to
+                                               dodge the then-overlapping Properties panel. */
                                             position: 'fixed',
-                                            top: '54px',
-                                            right: rightOf(12),
+                                            top: 'calc(var(--topbar-h, 52px) + 2px)',
+                                            right: '12px',
                                             left: 'auto',
                                             bottom: 'auto',
                                             margin: 0,
@@ -1368,12 +1294,10 @@ const Menu: Component = () => {
                                     </div>
                                 </Show>
                             </div>
-                        </div>
                     </Show>
 
-                    {/* Desktop: standalone theme toggle, always visible at top-right */}
+                    {/* Desktop: standalone theme toggle */}
                     <Show when={!isMobile()}>
-                        <div style={{ position: 'fixed', top: '5px', right: rightOf(12), "z-index": 10060, transition: 'right 0.15s ease' }}>
                             <div class="menu-container">
                                 <button
                                     class="menu-btn"
@@ -1386,19 +1310,10 @@ const Menu: Component = () => {
                                                 : <Sun size={16} />}
                                 </button>
                             </div>
-                        </div>
                     </Show>
 
-                    {/* Mobile: collapsed utility menu button at top-right */}
+                    {/* Mobile: collapsed utility menu button */}
                     <Show when={isMobile()}>
-                        <div
-                            style={{
-                                position: 'fixed',
-                                top: '12px',
-                                right: '12px',
-                                "z-index": 10060
-                            }}
-                        >
                             <div class="menu-container" style={{ position: 'relative' }}>
                                 <button
                                     class={`menu-btn ${isUtilityMenuOpen() ? 'active' : ''}`}
@@ -1432,9 +1347,14 @@ const Menu: Component = () => {
                                     </div>
                                 </Show>
                             </div>
-                        </div>
+                    </Show>
+                    </div>
+                </div>
 
-                        {/* Mobile: floating undo/redo above bottom toolbar */}
+                {/* Mobile: floating undo/redo above the bottom toolbar. Anchored to the BOTTOM
+                    of the screen, so it is the one cluster that is not part of the top bar and
+                    stays a fixed overlay. */}
+                <Show when={isMobile()}>
                         <div
                             style={{
                                 position: 'fixed',
@@ -1478,8 +1398,7 @@ const Menu: Component = () => {
                                 <Redo2 size={18} />
                             </button>
                         </div>
-                    </Show>
-                </>
+                </Show>
             </Show>
         </>
     );

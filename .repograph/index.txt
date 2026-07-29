@@ -81,7 +81,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 4481 | Theme:3 HarmonyType:66 PlayOptions:71 PlaySpec:71 PlayTargets:71 TexPart:72 AxesOptions:79 AxesSpec:79 PlotFn:79 VectorFieldOptions:79 VectorFn:79 DimensionMeasure:86 ElementOptions:158 normalizeElementType:371 plotRuns:402 ElementType:613 as:613 Window:4470
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1515 | Component:1 App:98 moves:123 onPenMove:124 hidePen:128 handleKeyUp:167 handleKeyDown:177 as:774 handleFullscreenChange:895 handleBeforeUnload:901 handlePaste:905 handleGlobalDragEnter:1007 handleGlobalDragOver:1022 showDropFallbackPrompt:1041 cleanup:1071 outsideClick:1099 isImageFile:1111 first:1112 must:1125 extractDropData:1127 processExtractedDrop:1182 handleGlobalDrop:1299 handleDocumentDrop:1345
+frontend/src/app.tsx | typescript | 1512 | Component:1 App:97 moves:122 onPenMove:123 hidePen:127 handleKeyUp:166 handleKeyDown:176 as:773 handleFullscreenChange:894 handleBeforeUnload:900 handlePaste:904 handleGlobalDragEnter:1006 handleGlobalDragOver:1021 showDropFallbackPrompt:1040 cleanup:1070 outsideClick:1098 isImageFile:1110 first:1111 must:1124 extractDropData:1126 processExtractedDrop:1181 handleGlobalDrop:1298 handleDocumentDrop:1344
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -192,8 +192,8 @@ frontend/src/components/math-number-input.css | - | 55 |
 frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 display:32 round:36 clamp:37 commit:43 liveCommit:54 bump:63 step:71
 frontend/src/components/measure-overlay.css | - | 83 |
 frontend/src/components/measure-overlay.tsx | typescript | 128 | MeasureOverlay:16 toWorld:21 onDown:23 onMove:30 onUp:40 onKey:45 seg:54 metrics:69 unit:77 distLabel:79
-frontend/src/components/menu.css | - | 340 |
-frontend/src/components/menu.tsx | typescript | 1488 | Component:1 SaveIntent:84 handleSaveRequest:86 isUnnamedDrawing:104 quickSaveToGallery:109 proceed:127 Menu:142 handleUnsavedCancel:164 handleUnsavedDiscard:169 handleUnsavedSave:176 rightOf:189 onPaletteEscape:199 performSave:210 is:286 handleLoad:322 handleResetView:342 loadTemplateAction:347 handleTemplateSelect:387 handleOpenJson:396 handleLoadJsonText:447 handleExportHtml:463 handleExportExcalidraw:479 handleExportRocket:500 handleDeployToRocket:533 onLeftMouseDown:584 onRightMouseDown:599 onMouseMove:613 onMouseUp:628 handleResize:637
+frontend/src/components/menu.css | - | 365 |
+frontend/src/components/menu.tsx | typescript | 1407 | Component:1 SaveIntent:85 handleSaveRequest:87 isUnnamedDrawing:105 quickSaveToGallery:110 proceed:128 Menu:143 handleUnsavedCancel:165 handleUnsavedDiscard:170 handleUnsavedSave:177 onPaletteEscape:194 performSave:205 is:281 handleLoad:317 handleResetView:337 loadTemplateAction:342 handleTemplateSelect:382 handleOpenJson:391 handleLoadJsonText:442 handleExportHtml:458 handleExportExcalidraw:474 handleExportRocket:495 handleDeployToRocket:528 handleResize:577
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 134 | Component:1 MindmapToolGroup:16 handler:23 getActiveMindmapTool:34 handleToolClick:48 as:56 as:61 handleRightClick:68 toggleMenu:73 as:75 activeTool:80 isActive:81 getDropdownPosition:83
@@ -296,7 +296,7 @@ frontend/src/components/timelapse-player.css | - | 165 |
 frontend/src/components/timelapse-player.tsx | typescript | 173 | Component:1 TimelapsePlayer:18 reset:28 load:37 close:87 togglePlay:89 doExport:95
 frontend/src/components/toast.css | - | 120 |
 frontend/src/components/toast.tsx | typescript | 55 | ToastType:5 showToast:15 hideToast:31 Toast:36
-frontend/src/components/tool-options-bar.css | - | 54 |
+frontend/src/components/tool-options-bar.css | - | 48 |
 frontend/src/components/tool-options-bar.tsx | typescript | 100 | Component:1 ToolOptionsBar:34 nodeCount:35 convertible:36 isFreehand:38
 frontend/src/components/toolbar.css | - | 368 |
 frontend/src/components/toolbar.tsx | typescript | 618 | Component:1 VideoProvider:26 Toolbar:79 clampIntoView:86 wrapWidth:121 docked:124 onResizeDown:129 toggleBrainstormMode:140 onPointerDown:146 onPointerMove:159 onPointerUp:173 handleResize:192 handleToolClick:207 handleVideoInsert:217 handleRightClick:265 handleImageUpload:270 type:478 Icon:479
@@ -432,7 +432,7 @@ frontend/src/help-docs/shapes/table-doc.tsx | typescript | 748 | TableDoc:7 with
 frontend/src/help-docs/shapes/uml-doc.tsx | typescript | 455 | UmlDoc:8 diagrams:14 with:34 or:49 box:95
 frontend/src/help-docs/shapes/vector-paths-doc.tsx | typescript | 327 | VectorPathsDoc:9
 frontend/src/help-docs/shapes/wireframing-doc.tsx | typescript | 297 | WireframingDoc:8
-frontend/src/index.css | - | 656 |
+frontend/src/index.css | - | 675 |
 frontend/src/index.tsx | typescript | 173 | Router:21 handleHashChange:25 isEmbedRoute:80 isHelpRoute:81 isExamplesRoute:82 LoadingFallback:84 RouteError:95 dismissSplash:145
 frontend/src/library/comic/cast-style.test.ts | typescript | 71 |
 frontend/src/library/comic/cast-style.ts | typescript | 96 | CastStyle:23 CastHairOptions:57 assignCastHair:70 scriptCast:90

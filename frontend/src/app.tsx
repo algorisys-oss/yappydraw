@@ -23,7 +23,6 @@ import { RepeatDialog } from './components/repeat-dialog';
 import { canvasCenterClient } from './utils/dock-layout';
 import { SymmetryOverlay } from './components/symmetry-overlay';
 import { NodeToolOverlay } from './components/node-tool-overlay';
-import { ToolOptionsBar } from './components/tool-options-bar';
 import { MeshOverlay } from './components/mesh-overlay';
 import { ArtboardOverlay } from './components/artboard-overlay';
 import { MeasureOverlay } from './components/measure-overlay';
@@ -1422,10 +1421,8 @@ const App: Component = () => {
         </Show>
         <CropBar />
         <RepeatDialog />
-        {/* Shell header region. Chrome-free modes opt out, matching dockInsets(). */}
-        <Show when={!store.zenMode && store.appMode !== 'presentation'}>
-          <div class="shell-topbar"><ToolOptionsBar /></div>
-        </Show>
+        {/* The shell header region is rendered by <Menu /> now — it owns the bar's three
+            slots (logo/menu, tool options, view controls) as real layout children. */}
         <SymmetryOverlay />
         <NodeToolOverlay />
         <MeshOverlay />

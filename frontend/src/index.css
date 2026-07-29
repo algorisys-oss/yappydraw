@@ -645,8 +645,27 @@ button:focus-visible {
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-color);
   z-index: 10050;
-  pointer-events: none; /* the real controls sit above it and take their own events */
+  /* A real header: it LAYS OUT its contents rather than having them floated on top of it
+     at hand-tuned offsets, and it swallows its own clicks instead of passing them to the
+     canvas underneath (the canvas viewport already excludes this band via --dock-top). */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
 }
+
+.topbar-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0; /* so the centre slot can shrink and scroll instead of overflowing the bar */
+}
+
+/* The two end slots are sized by their contents; only the centre one is elastic, so a long
+   options row scrolls internally rather than pushing the view controls off the right edge. */
+.topbar-left, .topbar-right { flex: 0 0 auto; }
+.topbar-center { flex: 1 1 auto; overflow: hidden; }
+.topbar-right { margin-left: auto; }
 
 /* Z-INDEX CONTRACT for the top bar: the bar paints an OPAQUE background, so anything that
    belongs *in* it must stack above 10050. Its contents (logo/menu pill, utility toolbar,
