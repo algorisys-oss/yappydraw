@@ -811,7 +811,7 @@ const Menu: Component = () => {
                             // Centred inside the shell top bar rather than floating
                             // below it — the bar is the region, this is its content.
                             top: '5px',
-                            left: 'calc(8px + var(--dock-left, 0px))',
+                            left: '8px',
                             "z-index": 10060,
                             transform: `translate(${leftPos().x}px, ${leftPos().y}px)`
                         }}

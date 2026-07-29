@@ -2,7 +2,9 @@
     width: 280px;
     background: var(--bg-panel);
     border-left: 1px solid var(--border-color);
-    height: calc(100vh - 28px);
+    /* Between the shell's top bar and status bar — it is a side region of the frame,
+       not an overlay from the window edge. */
+    height: calc(100vh - var(--topbar-h, 52px) - var(--statusbar-h, 28px));
     display: flex;
     flex-direction: column;
     box-shadow: -2px 0 8px rgba(0, 0, 0, 0.05);
@@ -10,7 +12,7 @@
     pointer-events: auto;
     position: absolute;
     right: 0;
-    top: 0;
+    top: var(--topbar-h, 52px);
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, width 0.3s ease;
     overflow: hidden;
     /* Prevent container from overflowing */

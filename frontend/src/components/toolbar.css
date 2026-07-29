@@ -326,9 +326,9 @@
 /* Vertical edges: a single column, scrolling if the tool set outgrows the window. */
 .toolbar-container.docked.dock-left,
 .toolbar-container.docked.dock-right {
-    top: 0;
-    /* Stop above the status bar — a full-height column ran underneath it and had its
-       last tools clipped. */
+    /* Between the two full-width bars: the side docks are the shell's left/right frame,
+       the top bar and status bar are its top/bottom. */
+    top: var(--topbar-h, 52px);
     bottom: var(--statusbar-h, 28px);
     width: var(--dock-size);
     flex-flow: column nowrap;
@@ -357,7 +357,7 @@
     padding: 0 6px;
 }
 
-.toolbar-container.docked.dock-top { top: 0; border-bottom: 1px solid var(--border-color); }
+.toolbar-container.docked.dock-top { top: var(--topbar-h, 52px); border-bottom: 1px solid var(--border-color); }
 .toolbar-container.docked.dock-bottom { bottom: 0; border-top: 1px solid var(--border-color); }
 
 /* Slim scrollbar so a long tool column doesn't eat into the 46px. */

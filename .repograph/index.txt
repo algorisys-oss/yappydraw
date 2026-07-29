@@ -181,7 +181,7 @@ frontend/src/components/infra-tool-group.tsx | typescript | 137 | Component:1 In
 frontend/src/components/keyframe-panel.css | - | 127 |
 frontend/src/components/keyframe-panel.tsx | typescript | 562 | Component:1 PropKind:9 PropDef:10 getPath:79 animatablePropsFor:86 snapT:108 clamp:121 matchPreset:123 near:128 formatValue:136 KeyframePanel:146 dur:151 frac:152 keysFor:155 valueAt:162 upsertKey:175 moveKey:192 deleteKey:205 addKeyHere:226 elLabel:237 wouldCycle:245 setParent:257 addNull:263 isSel:273 patchSelKey:290 applyPreset:302 laneRectOf:311 timeFromLane:315 startDragKey:319 move:330 up:340 seekFromLane:349 vx:360 vy:361 startHandleDrag:362 move:368 up:379 seekFromRuler:386 onRulerDown:392 move:395 up:396 play:421 restart:422 onKeyDown:425
 frontend/src/components/layer-context-menu.tsx | typescript | 99 | Component:1 MenuItem:3 Props:5 LayerContextMenu:13 layer:14
-frontend/src/components/layer-panel.css | - | 643 |
+frontend/src/components/layer-panel.css | - | 645 |
 frontend/src/components/layer-panel.tsx | typescript | 540 | Component:1 LayerPanel:7 toggleSelected:29 clearSelection:34 onSwipeMove:36 onSwipeUp:56 endSwipeTracking:68 startSwipe:76 swipeOffset:89 groupSelectedLayers:96 deleteSelectedLayers:105 handleLayerClick:114 handleToggleVisibility:118 handleToggleLock:126 handleDeleteLayer:135 handleDuplicateLayer:142 startEditing:147 saveRename:153 cancelEditing:162 handleRenameKeyDown:167 handlePointerDown:177 handlePointerUp:183 handleDragStart:190 handleDragEnd:199 handleDragOver:206 handleDragLeave:212 handleDrop:216 displayLayers:263 visit:272 depth:407
 frontend/src/components/live-paint-overlay.css | - | 27 |
 frontend/src/components/live-paint-overlay.tsx | typescript | 66 | LivePaintOverlay:14 active:25 toWorld:26 onDown:28 onMove:35 onKey:51
@@ -226,7 +226,7 @@ frontend/src/components/player-app.css | - | 72 |
 frontend/src/components/player-app.tsx | typescript | 169 | Window:19 PlayerApp:24 onKey:109
 frontend/src/components/presentation-capture.tsx | typescript | 113 | Component:12 elapsed:33 size:37 btn:42 toggleGif:57
 frontend/src/components/presentation-controls.tsx | typescript | 240 | Component:1 PresentationControls:8 resetHideTimeout:12 handleNext:43 handlePrev:48
-frontend/src/components/property-panel.css | - | 832 |
+frontend/src/components/property-panel.css | - | 834 |
 frontend/src/components/property-panel.tsx | typescript | 2662 | Component:1 PropertyConfig:37 isMixed:62 templates:85 handleClickOutside:87 handlePresent:142 StickFaceActions:232 calls:246 SlideActions:322 handlePreviewTransition:323 AlignmentControls:339 gapVal:341 el:384 r2:385 apply:386 applyAngle:390 num:394 any:433 el:443 hasStroke:444 preview:445 set:446 hasOptions:478 activePaletteId:483 activePalette:484 paletteSwatches:486 swatches:488 ap:588 fills:589 strokes:590 commit:591 editFill:597 editStroke:598 move:599 patValue:614 onPatChange:615 sg:662 stops:663 setSG:664 editStop:665 mesh:693 ids:694 row:713 col:714 pat:749 ids:750 transparentBg:754 isCustom:755 isTexture:758 el:856 id:857 set:858 snap:859 feather:860 glowOn:861 glowBlur:862 glowColor:863 warp:900 ids:901 bend:903 preset:904 reapply:905 ex:935 ids:936 Row:940 TurntableEditor:977 els:978 capable:979 ids:980 isGroup:981 rep:982 tt:983 Row:987 fx:1051 ids:1052 num:1057 scalePct:1058 Row:1060 updateStops:1130 handleBarMouseDown:1135 +33 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
@@ -265,7 +265,7 @@ frontend/src/components/slide-transition-picker.css | - | 130 |
 frontend/src/components/slide-transition-picker.tsx | typescript | 123 | SlideTransitionPickerProps:9 SlideTransitionPicker:15 slide:16 transition:17 handleKeyDown:20 handleTypeChange:35 handleDurationChange:40 handleEasingChange:47 handlePreview:52
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
-frontend/src/components/status-bar.css | - | 242 |
+frontend/src/components/status-bar.css | - | 241 |
 frontend/src/components/status-bar.tsx | typescript | 368 | Component:1 Hint:13 isMindmapNode:24 getContextHints:31 StatusBar:111 handleZoomIn:114 handleZoomOut:119 zoomToCenter:124 resetZoom:136 rotationDeg:141 toolLabel:143
 frontend/src/components/status-tool-group.tsx | typescript | 162 | Component:1 StatusToolGroup:47 handler:54 getActiveTool:64 handleToolClick:73 as:81 as:87 handleRightClick:95 toggleMenu:101 activeTool:108 isActive:109 getDropdownPosition:111
 frontend/src/components/stick-face-controls.css | - | 62 |
@@ -432,7 +432,7 @@ frontend/src/help-docs/shapes/table-doc.tsx | typescript | 748 | TableDoc:7 with
 frontend/src/help-docs/shapes/uml-doc.tsx | typescript | 455 | UmlDoc:8 diagrams:14 with:34 or:49 box:95
 frontend/src/help-docs/shapes/vector-paths-doc.tsx | typescript | 327 | VectorPathsDoc:9
 frontend/src/help-docs/shapes/wireframing-doc.tsx | typescript | 297 | WireframingDoc:8
-frontend/src/index.css | - | 647 |
+frontend/src/index.css | - | 649 |
 frontend/src/index.tsx | typescript | 173 | Router:21 handleHashChange:25 isEmbedRoute:80 isHelpRoute:81 isExamplesRoute:82 LoadingFallback:84 RouteError:95 dismissSplash:145
 frontend/src/library/comic/cast-style.test.ts | typescript | 71 |
 frontend/src/library/comic/cast-style.ts | typescript | 96 | CastStyle:23 CastHairOptions:57 assignCastHair:70 scriptCast:90
@@ -970,7 +970,7 @@ tests/tier1-effects.spec.ts | typescript | 109 | darkMarks:72
 tests/timelapse-check.spec.ts | typescript | 39 |
 tests/timelapse-top-cut.spec.ts | typescript | 58 |
 tests/tool-options-bar.spec.ts | typescript | 165 | boot:11 section:25
-tests/toolbar-dock.spec.ts | typescript | 275 | boot:14 rects:29 centreWorld:75 q:128
+tests/toolbar-dock.spec.ts | typescript | 279 | boot:14 rects:29 centreWorld:76 q:131
 tests/toolbar-grid-align.spec.ts | typescript | 112 | setup:20 metrics:38
 tests/toolbar-persist.spec.ts | typescript | 16 |
 tests/toolbar-pos.spec.ts | typescript | 12 |

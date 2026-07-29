@@ -636,9 +636,11 @@ button:focus-visible {
    --topbar-h. */
 .shell-topbar {
   position: fixed;
+  /* Full width: the top bar is the OUTER frame of the shell, above the side docks —
+     not a strip between them. Same for the status bar; the docks live between the two. */
   top: 0;
-  left: var(--dock-left, 0px);
-  right: var(--dock-right, 0px);
+  left: 0;
+  right: 0;
   height: var(--topbar-h, 52px);
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-color);
