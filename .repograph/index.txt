@@ -810,7 +810,7 @@ tests/boolean-ops-ux.spec.ts | typescript | 275 | object:13 twoOverlappingRects:
 tests/boot-resilience.spec.ts | typescript | 123 | splashVisible:13
 tests/bpmn.spec.ts | typescript | 327 | markers:152
 tests/brand-kit.spec.ts | typescript | 97 | Window:6
-tests/builtin-panel-drag.spec.ts | typescript | 31 | drag:13
+tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
 tests/bundle-lazy-load.spec.ts | typescript | 151 | boot:20
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
 tests/canva-next.spec.ts | typescript | 273 | Window:6
@@ -820,7 +820,7 @@ tests/color-batch.spec.ts | typescript | 62 | hexToRgb:6 lum:22
 tests/composition-evaluator.spec.ts | typescript | 47 | composition:4
 tests/compound-edit.spec.ts | typescript | 66 | widthOf:18
 tests/compound-shapes.spec.ts | typescript | 85 | state:31
-tests/comprehensive-features.spec.ts | typescript | 238 |
+tests/comprehensive-features.spec.ts | typescript | 239 |
 tests/contrast.spec.ts | typescript | 308 | Page:1 relLuminance:16 contrast:20 sample:27 Surface:198
 tests/curvature.spec.ts | typescript | 35 |
 tests/data-structures.spec.ts | typescript | 188 |
@@ -862,7 +862,7 @@ tests/graph-tool.spec.ts | typescript | 18 |
 tests/graphic-styles.spec.ts | typescript | 45 | S:10
 tests/help-docs.spec.ts | typescript | 23 |
 tests/history-panel.spec.ts | typescript | 37 |
-tests/hotkeys.spec.ts | typescript | 226 |
+tests/hotkeys.spec.ts | typescript | 227 |
 tests/html-player-check.spec.ts | typescript | 113 | Page:1 Window:7 inkedPixels:11 exportDoc:26
 tests/idb-storage.spec.ts | typescript | 97 | Window:6
 tests/image-and-swatches.spec.ts | typescript | 323 | snap:107 snap:156 geom:252
@@ -970,13 +970,13 @@ tests/tier1-effects.spec.ts | typescript | 109 | darkMarks:72
 tests/timelapse-check.spec.ts | typescript | 39 |
 tests/timelapse-top-cut.spec.ts | typescript | 58 |
 tests/tool-options-bar.spec.ts | typescript | 165 | boot:11 section:25
-tests/toolbar-dock.spec.ts | typescript | 279 | boot:14 rects:29 centreWorld:76 q:131
+tests/toolbar-dock.spec.ts | typescript | 297 | boot:14 rects:29 centreWorld:76 q:131
 tests/toolbar-grid-align.spec.ts | typescript | 112 | setup:20 metrics:38
 tests/toolbar-persist.spec.ts | typescript | 16 |
 tests/toolbar-pos.spec.ts | typescript | 12 |
 tests/touch-type.spec.ts | typescript | 16 |
 tests/types/motion-types.spec.ts | typescript | 90 |
-tests/ui-panels.spec.ts | typescript | 247 |
+tests/ui-panels.spec.ts | typescript | 249 |
 tests/uml-tools.spec.ts | typescript | 169 |
 tests/upa-texture-simplify-library.spec.ts | typescript | 285 | of:115
 tests/vector-tools-panel.spec.ts | typescript | 76 | count:45
