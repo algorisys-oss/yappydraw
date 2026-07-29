@@ -627,3 +627,21 @@ button:focus-visible {
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ── Shell top bar ──────────────────────────────────────────────────────────
+   The header region of the application shell. Spans between the side docks and
+   reserves --dock-top, so the canvas starts beneath it instead of having a floating
+   pill laid over the drawing. Its contents (logo/menu on the left, view controls on
+   the right, contextual tool options in the middle) position themselves against
+   --topbar-h. */
+.shell-topbar {
+  position: fixed;
+  top: 0;
+  left: var(--dock-left, 0px);
+  right: var(--dock-right, 0px);
+  height: var(--topbar-h, 52px);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-color);
+  z-index: 10050;
+  pointer-events: none; /* the real controls sit above it and take their own events */
+}

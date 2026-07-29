@@ -22,6 +22,8 @@ export const TOOLBAR_DOCK_SIZE = 46;
 export const STATUS_BAR_H = 28;
 /** Property panel width when open. Matches .property-panel-container. */
 export const PROPERTY_PANEL_W = 280;
+/** Shell top bar height — holds the logo/menu and (next) the contextual tool options. */
+export const TOP_BAR_H = 52; // sized to the header pill (~42px) plus breathing room
 
 export interface Insets { left: number; right: number; top: number; bottom: number }
 export interface Rect { x: number; y: number; width: number; height: number }
@@ -31,6 +33,11 @@ export function dockInsets(): Insets {
     const out: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
     // Mobile keeps the old full-bleed overlay: there isn't room to give an edge away.
     const narrow = typeof window !== 'undefined' && window.innerWidth < 700;
+
+    // Top: the shell header bar. Hidden in Zen and Presentation, which are deliberately
+    // chrome-free, so it reserves nothing there.
+    const chromeless = store.zenMode || store.appMode === 'presentation';
+    if (!narrow && !chromeless) out.top += TOP_BAR_H;
 
     // Bottom: the status bar is permanent chrome. The canvas used to be sized to the
     // whole window and simply drew underneath it — 28px of the drawing surface was
@@ -92,4 +99,5 @@ export function publishDockVars(): void {
     // Published separately: side docks stop above the status bar, and need its height
     // rather than the whole bottom inset (which may include more chrome later).
     r.setProperty('--statusbar-h', `${STATUS_BAR_H}px`);
+    r.setProperty('--topbar-h', `${TOP_BAR_H}px`);
 }

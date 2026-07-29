@@ -2213,6 +2213,8 @@ const Canvas: Component = () => {
             store.globalSettings.toolbarDock;
             store.showPropertyPanel;
             store.isPropertyPanelMinimized;
+            store.zenMode;
+            store.appMode;
             handleResize();
         });
 

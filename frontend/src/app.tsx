@@ -1421,6 +1421,10 @@ const App: Component = () => {
         </Show>
         <CropBar />
         <RepeatDialog />
+        {/* Shell header region. Chrome-free modes opt out, matching dockInsets(). */}
+        <Show when={!store.zenMode && store.appMode !== 'presentation'}>
+          <div class="shell-topbar" />
+        </Show>
         <SymmetryOverlay />
         <NodeToolOverlay />
         <MeshOverlay />

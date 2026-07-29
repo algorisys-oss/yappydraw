@@ -808,8 +808,10 @@ const Menu: Component = () => {
                             position: 'fixed',
                             // Clear docked chrome: with the toolbar docked left the header
                             // used to sit on top of the tool column and clip it.
-                            top: 'calc(12px + var(--dock-top, 0px))',
-                            left: 'calc(12px + var(--dock-left, 0px))',
+                            // Centred inside the shell top bar rather than floating
+                            // below it — the bar is the region, this is its content.
+                            top: '5px',
+                            left: 'calc(8px + var(--dock-left, 0px))',
                             "z-index": 10060,
                             transform: `translate(${leftPos().x}px, ${leftPos().y}px)`
                         }}
@@ -1371,7 +1373,7 @@ const Menu: Component = () => {
 
                     {/* Desktop: standalone theme toggle, always visible at top-right */}
                     <Show when={!isMobile()}>
-                        <div style={{ position: 'fixed', top: '12px', right: `${12 + propPanelOffset()}px`, "z-index": 10000, transition: 'right 0.15s ease' }}>
+                        <div style={{ position: 'fixed', top: '5px', right: `${12 + propPanelOffset()}px`, "z-index": 10000, transition: 'right 0.15s ease' }}>
                             <div class="menu-container">
                                 <button
                                     class="menu-btn"
