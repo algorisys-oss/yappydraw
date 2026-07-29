@@ -1,5 +1,24 @@
 # Bug Fixes Log
 
+## 2026-07-30 — The Node tool stole Ctrl+A and Backspace from text inputs
+
+### 229. Node tool hotkeys fired regardless of focus
+
+**Symptom:** with the Node tool active, `Ctrl+A` and `Delete`/`Backspace` were captured
+even while typing in a text field, a layer-rename box or a dialog — so `Ctrl+A` in an
+input selected path nodes instead of the text.
+
+**Cause:** the overlay's key handler is a **capture-phase** `window` listener (it has to
+be, to beat the canvas), but unlike the app's global hotkey handler it had no
+input-focus exemption. `app.tsx` already guards on
+`INPUT / TEXTAREA / SELECT / isContentEditable / .fp-trigger, .fp-popup, .gf-modal,
+[role="dialog"]`; the overlay simply didn't reuse it.
+
+**Fix:** the same exemption, applied first. Also made `Ctrl+A` fall through when there is
+no path selected — with no nodes to take it now reaches the app's normal select-all
+instead of being swallowed. (`Ctrl+A` = "all nodes of the selected path" while in the
+mode is deliberate: it is what Inkscape's node tool does.)
+
 ## 2026-07-29 — The wrapped toolbar's icons didn't line up
 
 ### 228. Ragged columns in the wrapped/vertical toolbar
