@@ -5219,3 +5219,56 @@ spotlights the *button* rather than the panel — a dock panel is only in the DO
 is open, so targeting the panel would no-op depending on what the user did earlier in the
 tour. The classes are commented as load-bearing at the definition site, since they
 otherwise look like ordinary styling hooks.
+
+## v0.8.163 (tests) — Twenty specs were testing a different server than the one under test
+
+**Symptom.** `productivity-features` layer-context-menu tests failed with a right-click that
+resolved its target and then timed out; `comprehensive-features` could not find the Font
+control. Both reproduced identically against older commits, so they looked like long-standing
+breakage unrelated to any current work.
+
+**Cause.** Twenty specs called `page.goto('http://localhost:5173')` **literally**, ignoring
+`YAPPY_URL`. Anything already listening on 5173 — a stale dev server, another project — is what
+they actually tested. Worse, `playwright.config.ts` pre-seeds the `yappy:tour:seen` flag via
+`storageState`, and that seeding is scoped to the `YAPPY_URL` **origin**; navigating to a
+different origin therefore skipped it, so the first-visit onboarding tour ran and its overlay
+intercepted every click. Two independent failures from one hardcoded string.
+
+**Fix.** All twenty now `page.goto(URL)` with the usual
+`const URL = process.env.YAPPY_URL || 'http://localhost:5173'`, so they honour the env var and
+share the config's origin (and therefore its tour seeding). Behaviour is identical when
+`YAPPY_URL` is unset.
+
+**Worth knowing.** Pointing them at the right server revealed six genuinely failing tests that
+had been passing against the stale app — false green, the worst kind. One was a stale API name
+(`alignSelectedElements('centerHorizontal')`; `AlignmentType` only has
+`left|center|right|top|middle|bottom`, so `calculateAlignment` returned no updates and the test
+compared two unchanged coordinates). The other five are tracked below.
+
+## v0.8.163 (tests) — The Font control test could never have matched
+
+**Symptom.** `comprehensive-features` → "should change font family for text" timed out waiting
+for `.control-row:has-text("Font") select`.
+
+**Cause.** Two things, either sufficient. The test never opened the Properties panel — it only
+selected a text element, and the panel does not open on selection by design. And the Font
+control stopped being a `<select>` when the searchable font picker
+(`components/font-picker.tsx`, `.fp-trigger` / `.fp-popup` / `.fp-item`) shipped, so the
+selector could not match even with the panel open.
+
+**Fix.** Open the panel, then drive the real picker. Pick by label rather than by position:
+filtering on "mono" matches JetBrains Mono (value `code`) before Source Code Pro (value
+`monospace`), which is how the first attempt at this fix went green on the wrong font.
+
+## OPEN — snapping/spacing drag specs assume screen coordinates are world coordinates
+
+**Symptom.** Four tests in `snapping.spec.ts` and one in `spacing-guides.spec.ts` fail. They
+were previously "passing" only because they ran against a stale server (see above).
+
+**Diagnosis so far.** Two confirmed test-side defects: (1) they drag with
+`page.mouse.move(350, 350)` treating screen space as world space, but the docked shell puts the
+canvas origin at (46, 52), so every drag lands ~46/52px off; (2) they never activate the
+Selection tool, and the default tool is Ink Brush, so the drag *draws a stroke* instead of
+moving the element. Correcting both makes the element move (300 → 204) but it still does **not**
+snap to the expected 200 despite being within the 5px threshold — so there may be a third,
+genuine problem in object snapping. Not yet root-caused.

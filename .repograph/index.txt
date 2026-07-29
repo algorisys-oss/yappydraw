@@ -808,22 +808,22 @@ tests/blueprint-games.spec.ts | typescript | 305 | Window:4 boot:6
 tests/blueprint-graph.spec.ts | typescript | 449 | Window:7
 tests/boolean-ops-ux.spec.ts | typescript | 275 | object:13 twoOverlappingRects:14 names:247
 tests/boot-resilience.spec.ts | typescript | 123 | splashVisible:13
-tests/bpmn.spec.ts | typescript | 327 | markers:152
+tests/bpmn.spec.ts | typescript | 328 | markers:153
 tests/brand-kit.spec.ts | typescript | 97 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
 tests/bundle-lazy-load.spec.ts | typescript | 151 | boot:20
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
 tests/canva-next.spec.ts | typescript | 273 | Window:6
 tests/clipping-mask.spec.ts | typescript | 70 |
-tests/code-block.spec.ts | typescript | 163 | hello:35 App:128
+tests/code-block.spec.ts | typescript | 164 | hello:36 App:129
 tests/color-batch.spec.ts | typescript | 62 | hexToRgb:6 lum:22
 tests/composition-evaluator.spec.ts | typescript | 47 | composition:4
 tests/compound-edit.spec.ts | typescript | 66 | widthOf:18
 tests/compound-shapes.spec.ts | typescript | 85 | state:31
-tests/comprehensive-features.spec.ts | typescript | 239 |
+tests/comprehensive-features.spec.ts | typescript | 251 |
 tests/contrast.spec.ts | typescript | 308 | Page:1 relLuminance:16 contrast:20 sample:27 Surface:198
 tests/curvature.spec.ts | typescript | 35 |
-tests/data-structures.spec.ts | typescript | 188 |
+tests/data-structures.spec.ts | typescript | 189 |
 tests/default-style.spec.ts | typescript | 17 |
 tests/design-extras.spec.ts | typescript | 123 | Window:6
 tests/design-gap-round3.spec.ts | typescript | 93 | Window:6
@@ -833,8 +833,8 @@ tests/dimension-annotations.spec.ts | typescript | 48 |
 tests/docType-redraw.spec.ts | typescript | 36 | countMagenta:9
 tests/draw-in-sketch-trace.spec.ts | typescript | 151 | boot:17 sampleInk:24 inkPixels:47 setup:57 afterRepaint:77 setProgress:81 clearProgress:92 of:101
 tests/drawings-gallery.spec.ts | typescript | 128 | Window:9 boot:11
-tests/dsl.spec.ts | typescript | 904 |
-tests/element-management.spec.ts | typescript | 419 |
+tests/dsl.spec.ts | typescript | 905 |
+tests/element-management.spec.ts | typescript | 420 |
 tests/element-search-illustrations.spec.ts | typescript | 109 | Window:6
 tests/excalidraw-io.spec.ts | typescript | 112 | Window:4
 tests/export-dimensions.spec.ts | typescript | 35 |
@@ -842,7 +842,7 @@ tests/export_shortcut.spec.ts | typescript | 33 |
 tests/eyedropper.spec.ts | typescript | 37 |
 tests/flappy.spec.ts | typescript | 36 | Window:3
 tests/flare.spec.ts | typescript | 15 |
-tests/flowchart.spec.ts | typescript | 66 |
+tests/flowchart.spec.ts | typescript | 67 |
 tests/font-picker-check.spec.ts | typescript | 132 | Window:6
 tests/free-transform-numeric.spec.ts | typescript | 62 |
 tests/free-transform-pivot.spec.ts | typescript | 72 |
@@ -853,7 +853,7 @@ tests/game-export.spec.ts | typescript | 70 | Window:3
 tests/game-graph.spec.ts | typescript | 181 | Window:7
 tests/game-gravity.spec.ts | typescript | 44 | Window:4
 tests/game-mode-bar.spec.ts | typescript | 34 | Window:4
-tests/generate-samples.spec.ts | typescript | 122 | saveState:13
+tests/generate-samples.spec.ts | typescript | 123 | saveState:14
 tests/generative-shapes.spec.ts | typescript | 31 |
 tests/gif-export-check.spec.ts | typescript | 22 |
 tests/global.d.ts | typescript | 241 | Window:2
@@ -865,7 +865,7 @@ tests/history-panel.spec.ts | typescript | 37 |
 tests/hotkeys.spec.ts | typescript | 227 |
 tests/html-player-check.spec.ts | typescript | 113 | Page:1 Window:7 inkedPixels:11 exportDoc:26
 tests/idb-storage.spec.ts | typescript | 97 | Window:6
-tests/image-and-swatches.spec.ts | typescript | 323 | snap:107 snap:156 geom:252
+tests/image-and-swatches.spec.ts | typescript | 324 | snap:108 snap:157 geom:253
 tests/image-trace.spec.ts | typescript | 89 |
 tests/input-tablet-batch2.spec.ts | typescript | 81 | touch:70
 tests/isometric-cube.spec.ts | typescript | 34 |
@@ -878,7 +878,7 @@ tests/keyframe-parenting.spec.ts | typescript | 76 | childPose:29
 tests/knife-exit.spec.ts | typescript | 36 | active:3
 tests/knife-scissors.spec.ts | typescript | 36 |
 tests/layer-background.spec.ts | typescript | 40 |
-tests/layers.spec.ts | typescript | 260 |
+tests/layers.spec.ts | typescript | 261 |
 tests/line-arrowhead-default.spec.ts | typescript | 53 | Window:9 boot:11
 tests/live-paint-select.spec.ts | typescript | 22 |
 tests/live-paint.spec.ts | typescript | 45 | lpFills:4
@@ -906,12 +906,12 @@ tests/paste-guard.spec.ts | typescript | 36 | Window:4
 tests/path-eraser.spec.ts | typescript | 18 |
 tests/path-exponent-parse.spec.ts | typescript | 66 |
 tests/path-intersection-snap.spec.ts | typescript | 51 |
-tests/pen-features.spec.ts | typescript | 146 |
+tests/pen-features.spec.ts | typescript | 147 |
 tests/persistence-and-gradient.spec.ts | typescript | 71 |
 tests/perspective-grid.spec.ts | typescript | 24 |
 tests/platformer-repro.spec.ts | typescript | 54 | Window:4
 tests/point-snapping.spec.ts | typescript | 54 |
-tests/productivity-features.spec.ts | typescript | 115 |
+tests/productivity-features.spec.ts | typescript | 116 |
 tests/propeak-1.spec.ts | typescript | 281 | sleep:51 setCur:68 ease:70 moveToClient:71 moveTo:75 clickFx:76 findBtn:85 cue:92 ensureTool:105 place:112 think:115 estW:119 tctr:120 line:124 typeAt:126 swoosh:133 at:134 refURL:155
 tests/propeak-2.spec.ts | typescript | 233 | two:6 sleep:49 setCur:66 ease:68 moveToClient:69 moveTo:73 clickFx:74 findBtn:83 cue:93 ensureTool:105 place:112 think:115 estW:116 tctr:117 centre:121 pR:137
 tests/propeak-variations.spec.ts | typescript | 196 | sleep:46 setCur:52 ease:53 moveToClient:54 moveTo:55 clickFx:56 cue:61 estW:72 text:73 pathC:74
@@ -921,11 +921,11 @@ tests/quick-wins-batch1.spec.ts | typescript | 83 |
 tests/quick-wins-video2.spec.ts | typescript | 111 | countRed:93
 tests/recolor-live.spec.ts | typescript | 18 |
 tests/recolor.spec.ts | typescript | 36 | S:10
-tests/recording-capture.spec.ts | typescript | 265 | Page:1 GifInfo:23 parseGif:25 expectValidLoopingGif:37 boot:47 drawSomething:58 present:64 dismissToasts:72
+tests/recording-capture.spec.ts | typescript | 266 | Page:1 GifInfo:24 parseGif:26 expectValidLoopingGif:38 boot:48 drawSomething:59 present:65 dismissToasts:73
 tests/repeat-symmetry.spec.ts | typescript | 75 |
 tests/reshape.spec.ts | typescript | 36 |
 tests/review-fixes.spec.ts | typescript | 79 | st:3
-tests/rocket-workflow-export.spec.ts | typescript | 227 |
+tests/rocket-workflow-export.spec.ts | typescript | 228 |
 tests/scene-and-plot-api.spec.ts | typescript | 222 | graphs:6 el:124
 tests/scene-duration.spec.ts | typescript | 40 |
 tests/scene-playback.spec.ts | typescript | 91 | shot:75
@@ -934,12 +934,12 @@ tests/sequence-diagram.spec.ts | typescript | 75 |
 tests/shape-builder.spec.ts | typescript | 72 |
 tests/shift-aspect-constrain.spec.ts | typescript | 77 | boot:11 dragWith:23
 tests/slice.spec.ts | typescript | 14 |
-tests/slides.spec.ts | typescript | 243 | to:13
+tests/slides.spec.ts | typescript | 244 | to:14
 tests/slingshot-repro.spec.ts | typescript | 85 | Window:5 shoot:44
 tests/smooth-path.spec.ts | typescript | 35 | dev:27
-tests/snapping.spec.ts | typescript | 125 |
+tests/snapping.spec.ts | typescript | 126 |
 tests/solid-block.spec.ts | typescript | 38 |
-tests/spacing-guides.spec.ts | typescript | 81 |
+tests/spacing-guides.spec.ts | typescript | 82 |
 tests/stick-anim-demo-check.spec.ts | typescript | 46 | Window:6
 tests/stick-animation-speed.spec.ts | typescript | 143 | Window:10
 tests/stick-face.spec.ts | typescript | 392 | Window:13
@@ -960,8 +960,8 @@ tests/symbols.spec.ts | typescript | 54 | count:15
 tests/symmetry-footer-fill.spec.ts | typescript | 114 |
 tests/symmetry-guide.spec.ts | typescript | 163 |
 tests/symmetry-live-draw.spec.ts | typescript | 209 | boot:12 drag:27 elements:36 arm:42 inkIn:107
-tests/table-advanced.spec.ts | typescript | 239 |
-tests/table.spec.ts | typescript | 310 |
+tests/table-advanced.spec.ts | typescript | 240 |
+tests/table.spec.ts | typescript | 311 |
 tests/tex-and-fields.spec.ts | typescript | 298 | at:86 at:227
 tests/text-autosize.spec.ts | typescript | 79 | of:15
 tests/text-effects.spec.ts | typescript | 74 | Window:6
@@ -977,9 +977,9 @@ tests/toolbar-pos.spec.ts | typescript | 12 |
 tests/touch-type.spec.ts | typescript | 16 |
 tests/types/motion-types.spec.ts | typescript | 90 |
 tests/ui-panels.spec.ts | typescript | 249 |
-tests/uml-tools.spec.ts | typescript | 169 |
+tests/uml-tools.spec.ts | typescript | 170 |
 tests/upa-texture-simplify-library.spec.ts | typescript | 285 | of:115
 tests/vector-tools-panel.spec.ts | typescript | 76 | count:45
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-tool.spec.ts | typescript | 26 |
-tests/z-order-alignment.spec.ts | typescript | 230 |
+tests/z-order-alignment.spec.ts | typescript | 235 |
