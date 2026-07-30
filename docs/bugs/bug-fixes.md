@@ -5272,3 +5272,174 @@ Selection tool, and the default tool is Ink Brush, so the drag *draws a stroke* 
 moving the element. Correcting both makes the element move (300 → 204) but it still does **not**
 snap to the expected 200 despite being within the 5px threshold — so there may be a third,
 genuine problem in object snapping. Not yet root-caused.
+
+## FIXED — boot-resilience corrupt-preference spec went stale with the dock migration
+
+**Symptom.** `boot-resilience.spec.ts` → "a corrupt preference key is discarded rather than
+re-read every boot" failed on `feat/recursive-symbols`. Confirmed pre-existing by A/B (fails
+identically with the branch's `index.html` change stashed).
+
+**Cause.** Test-side only — the discard mechanism (`utils/safe-storage.ts` `readJson`, which
+`removeItem`s a value that won't parse) still works. The spec created and selected a rectangle
+and assumed that mounts the Properties panel, which was true before 0.8.162; Properties is now a
+dock panel and selection does **not** open it, so `PropertyPanel`'s body — where
+`readJsonArray('collapsed-prop-groups')` runs — never executed and the corrupt key was never
+read, let alone dropped.
+
+**Fix.** Call `Y.togglePropertyPanel(true)` in the spec, and replace the 800ms fixed wait with
+`waitForSelector('.property-panel')` — the reader runs in the component body, so "mounted" is
+precisely the condition the assertion depends on. Verified in-browser that the warning
+(`[safe-storage] discarding corrupt value for "collapsed-prop-groups"`) fires and the key ends up
+`null`.
+
+**Watch out for.** These boot-sensitive specs fail as `waitForFunction(() => window.Yappy)`
+timeouts for reasons that have nothing to do with the code under test:
+- the **first load after editing `frontend/index.html`** (vite re-optimizes deps, blowing the 30s
+  budget) — passes on a warm server;
+- a **long-lived dev server**, especially with multiple workers. During one session
+  `toolbar-dock` "docking top/bottom" and 5 `toolbar-grid-align` specs failed together, passed
+  individually, then all 22 passed on a freshly restarted server with `--workers=1`.
+
+So before investigating a boot timeout: restart vite, run the file alone, and only then suspect
+the change. A/B-ing against a stash is also unreliable here unless both runs are equally warm —
+a stashed run that passes may just be the warmer one.
+
+## FIXED — the toolbar's orientation button did nothing
+
+**Symptom.** The circular-arrow button at the top of the tool column flipped
+`globalSettings.toolbarVertical` and produced no visible change.
+
+**Cause.** `toolbarVertical` is only read while the bar is FLOATING — the `vertical` class and
+the drag `transform` are both gated on `docked() === 'float'`. Since v0.8.162 `toolbarDock`
+defaults to `'left'`, and *nothing in the UI or the public API could change it* (no Settings
+entry, no command, no `updateGlobalSettings` on `window.Yappy`). So the click wrote a
+localStorage key and stopped there. The tooltip also read "Vertical toolbar" while the toolbar
+was already vertical. Verified in-browser: class and bounding box byte-identical before/after
+the click (`toolbar-container docked dock-left`, `0,52 47×720`).
+
+**Fix.** The button now cycles the dock edge — left → top → right → bottom → floating — which is
+also the only UI that reaches `toolbarDock`. Its icon mirrors the current edge (`PanelLeft` /
+`PanelTop` / `PanelRight` / `PanelBottom` / `Move`) so it reads as state, and the tooltip names
+the next position. All four edges were already supported by `toolbar.css` and by
+`dockInsets()`; verified each one reserves its edge and the button stays clickable where it lands.
+
+**Also fixed on the way.** Making `float` reachable exposed that the floating bar anchors at
+`top: 12px`, which predates `.shell-topbar` (52px tall, z-index 10050 vs the bar's 10002) — so it
+was painted over by the header and the header's buttons ate its clicks. Now
+`top: calc(12px + var(--dock-top, 0px))`, scoped to `:not(.docked)`; `--dock-top` rather than
+`--topbar-h` because it is 0 in Zen/Presentation where there is no header to clear.
+
+## FIXED — symmetry/fill buttons became invisible on hover
+
+**Symptom.** Hovering an active symmetry mode button (or Fill) in the tool options bar made its
+glyph disappear.
+
+**Cause.** CSS specificity. `.tool-options-bar button:hover:not(:disabled)` is (0,3,1) and
+outranks `.tool-options-bar button.is-on` at (0,2,1), so hover replaced the solid indigo fill
+with the 10% hover tint — while `.is-on`'s `color: #fff` survived, because the hover rule set no
+colour. Measured: white on `#eff0fe` = **1.13:1**. Three other states were also under AA:
+inactive+hover 3.95, and both resting states 4.47 (a hair under 4.5).
+
+**Fix.** An explicit `.is-on:hover` rule that keeps a solid (deeper) fill, a darkened label on
+the inactive hover tint, indigo-600 instead of indigo-500 for the base, and dark-theme mirrors
+of all of it. All 12 state×theme combinations now measure ≥ 4.5:1. Guarded by
+`tests/tool-options-bar-contrast.spec.ts`, which composites translucent backgrounds down the
+ancestor chain (reading `backgroundColor` alone reports a transparent colour and proves nothing)
+and reports every offending state at once.
+
+**Watch out for.** The dark-theme rule ties `button.is-on` on specificity and wins on source
+order, so it needs `:not(.is-on)` — without it the same bug reappears from the other side
+(indigo-300 label on the indigo fill, 2.24:1). Fixing one state here really does break another.
+
+## FIXED — fill mode only appeared after you let go of the stroke
+
+**Symptom.** With Fill mode on (especially noticeable with symmetry on), a freehand stroke drew
+as a line and snapped to a filled silhouette on release — and every mirrored copy snapped at the
+same instant, so the mark being composed was never the mark you got.
+
+**Cause.** `fillSilhouette` was stamped on in `endDrawing`, after the gesture finished.
+
+**Fix.** It is set when the stroke element is created in `startDrawing`. The live symmetry copies
+inherit it for free, since `symmetryInstance` spreads the source element on every sync — which
+finally makes good on `syncLiveSymmetry`'s promise that "what you see mid-stroke is exactly what
+you get on release". The `endDrawing` block stays as a fallback for freehand elements created by
+other paths and to re-derive the fill if the stroke colour changed mid-gesture.
+
+## FIXED — the symmetry axis guide was drawn 46px/52px off the line strokes mirrored about
+
+**Symptom.** "Symmetry is not happening as per the axis sometimes." Strokes mirrored about a
+vertical line noticeably to the right of the dashed purple guide, and the error looked
+inconsistent across marks (it isn't — it is a constant screen offset, which reads as variable
+when you compare shapes at different distances from the axis).
+
+**Cause.** `utils/viewport-transforms` returns **canvas-local** screen px — `clientX` minus the
+canvas bounding-rect origin, as its header states. `symmetry-overlay.tsx` painted those
+coordinates onto a `position: fixed; inset: 0` **window** layer using its own inlined copy of the
+transform. Those two frames were identical until the shell docked the toolbar and the top bar;
+since v0.8.162 the canvas starts at `(--dock-left, --dock-top)` = (46, 52) by default. So the
+guide was drawn 46px left and 52px above the real axis. **The reflection was correct throughout**
+— `reflectClone` works in world space against `store.symmetry.cx/cy`; only the guide lied.
+
+Measured before the fix, at world (400,300), scale 1, pan 0: canvas rect origin (46,52), guide
+expected at window x=446, drawn at x=400 → `dx=-46`. Identical `-46/-52` at every zoom and pan,
+confirming a frame offset rather than a scale error.
+
+**Second half of the same bug.** The centre-drag handler fed raw `e.clientX/clientY` into a
+canvas-local inverse, so dragging the axis dropped it 46/52px away from the pointer. And the
+handle itself was 2px off its own axis: `left: cx - 9` with `width: 18px` plus a 2px border and
+no `box-sizing`, giving a 22px box whose centre is `cx + 2`.
+
+**Fix.** The overlay now offsets by the live canvas rect and goes through the shared
+`worldToScreen`/`screenToWorld` with the same viewport transform the canvas renders with — so it
+is rotation-correct too, which the inlined math never was. Guide-vs-reflection error is now
+0.00px across vertical/horizontal/quad/radial at 0.6×–1.75× and panned. Handle gets
+`box-sizing: border-box`.
+
+**Trap worth knowing.** The first version of the fix used `createMemo` for the canvas rect. The
+overlay mounts before the canvas is laid out, so the memo cached the `{0,0}` fallback and — since
+neither the symmetry state nor the viewport is one of its dependencies — never recomputed,
+reproducing the original `-46/-52` *exactly*. An unchanged error after a fix is evidence the fix
+isn't running, not that the diagnosis was wrong. It is now a plain function that reads
+`layoutTick()`/`dockInsets()` for subscription and the rect live.
+
+**Same bug was present in two more overlays** — both now fixed, see the next entry.
+
+## FIXED — artboard frames and rulers/guides were offset from the canvas too
+
+**Symptom.** Same family as the symmetry axis: artboard name chips, frames and resize handles,
+plus ruler ticks, labels and guide lines, all drew 46px left and 52px above the geometry they
+annotate. Measured before the fix: an artboard at world (500,300) drew its chip at window x=500
+where the canvas mapping puts it at 546; `artboard chip off by -52px` vertically.
+
+**Cause.** Identical to the symmetry overlay — `position: fixed; inset: 0` layers painting
+CANVAS-LOCAL coordinates produced by their own inlined `world * scale + pan`. Three overlays had
+each grown a private copy of that maths (artboard-overlay's comment even said "matching
+SymmetryOverlay"), so one shell change broke all three at once. `ruler-overlay.tsx` had the stale
+assumption written down in a comment: *"The drawing canvas fills the viewport (origin 0,0), so
+screen px ≈ clientX/Y"* — true when written, false since v0.8.162.
+
+**Fix.** New `utils/overlay-transform.ts` owns world↔window for fixed overlays: `canvasOrigin()`,
+`canvasSize()`, `worldToWindow`/`windowToWorld` (rotation-aware) and axis-aligned variants for
+overlays that deliberately ignore view rotation. All three overlays now use it, so there is one
+implementation to keep right. Rulers additionally moved from window (0,0) to the canvas origin and
+now span the canvas rather than the window — a ruler whose zero is under the toolbar is not
+measuring the canvas. Verified 0px error for all four (symmetry axes, artboard chip, ruler strip,
+guide line) in BOTH left- and right-docked layouts, which have different canvas origins ((46,52)
+vs (0,52)) so a fix that hardcoded 46/52 fails the spec.
+
+**Also fixed: the vertical ruler was shaped wrong (pre-existing).** `drawRuler` set
+`style.width = lengthCss; style.height = RULER_SIZE` for *both* strips, so the left ruler was laid
+out as a long horizontal bar — it painted its 22×N content into an N×22 bitmap and everything past
+the first 22px was clipped. Measured: the "vertical" strip's rect was 720×22 at (0,0). The box is
+now oriented along with the drawing.
+
+**Trap, round two.** The shared helper reads the canvas rect live (no `createMemo` — see the
+previous entry), but that was still not enough: overlays mount *before* the canvas exists, so the
+first read returns the {0,0} fallback, and anything that positions itself in that pass (the ruler
+strips and corner box) stays pinned to the window origin forever, because neither the resize tick
+nor `dockInsets()` changes when the canvas merely *appears*. The symmetry axis hid this by
+accident — its position accessors re-run whenever the symmetry state changes. The helper now
+attaches a `ResizeObserver` to the canvas as soon as it can see one and bumps its tick on the next
+frame (deferred, never synchronously — these readers run during render, and updating a signal they
+depend on inside that render is a loop). Verified no loop: 61 rAF ticks/s and 0 ruler style
+mutations per second after settling.
