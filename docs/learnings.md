@@ -2,6 +2,72 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A media query is not a specificity boost, and the mobile layout is where you find out
+
+Four separate mobile bugs shipped at once, and three were the same mistake: a rule inside
+`@media (max-width: 600px)` that was simply outranked. `@media` changes *when* a rule is
+considered, never *how strongly* it competes. So
+
+```css
+.toolbar-container:not(.docked) { top: calc(12px + var(--dock-top)); }   /* 0-2-0 */
+@media (max-width: 600px) { .toolbar-container { top: auto; } }          /* 0-1-0 — loses */
+```
+
+leaves the phone bar with `top` *and* `bottom` pinned, and an auto-height element pinned at
+both edges stretches to fill the gap. A one-row toolbar became a full-screen opaque panel.
+The same block's `.toolbar-btn { width: 40px }` lost to the base `.toolbar-btn` on *source
+order* instead — equal specificity, declared earlier in the file. One block, two different
+losing mechanisms.
+
+Two habits fall out of this. When you add a rule that narrows an existing selector
+(`.x` → `.x:not(.y)`), grep for every other place that sets the same property on `.x` and
+raise those to match — you have just silently demoted all of them. And when a media-query
+override "doesn't take", check the rank before checking anything else; it is far more often
+specificity than a wrong breakpoint.
+
+## Symptoms invert when the thing that broke is invisible
+
+The failing element was `background: var(--bg-panel)` — white — stretched over a white
+canvas. The report was "the toolbar is broken on mobile", but the *screen* showed icons
+floating in the middle of an empty page and a canvas that ignored every tap. Nothing looked
+like a toolbar problem; it looked like the app had failed to boot.
+
+What made it findable in one pass was reading geometry rather than pixels: a headless probe
+that dumped `getBoundingClientRect()` plus the computed `top`/`bottom`/`width` and the
+`--dock-*` vars at three viewport widths. `{x:0, y:12, w:414, h:796}` on a 390×844 phone
+names both bugs immediately — 796 tall says "pinned at both edges", 414 on a 390 viewport
+says "content-box padding overflow". A screenshot of a white rectangle on white says
+nothing. For layout bugs, dump the box model first and look at the render second.
+
+## One concept, one constant — or the gap between two numbers becomes a bug
+
+The phone breakpoint was written three times: `PHONE_MAX_WIDTH = 600` in `toolbar.tsx`, a
+`@media (max-width: 600px)` in `toolbar.css`, and `innerWidth < 700` in `dock-layout.ts`.
+Two agreed, so it looked consistent. The third created a 99px-wide band where the toolbar
+docked to an edge and the canvas insets still called the viewport "narrow" and reserved
+nothing — a tool column sitting on top of the drawing, visible only if you happened to size
+a window to 640px.
+
+The tell was already in the comments: `toolbar.css` said "must match PHONE_MAX_WIDTH in
+toolbar.tsx" and `dock-layout.ts` said nothing at all. A comment asserting that two numbers
+must agree is a request to export one of them. The dead band existed for as long as the two
+files independently believed they knew where phones ended.
+
+## Chrome that paints must also reserve
+
+`dockInsets()` skipped the header's 52px on narrow viewports — but `app.tsx` mounts the
+header whenever the app isn't in Zen or Presentation mode, phones very much included. So on
+a phone an opaque, full-width, z-10050 bar was drawn over the top of the drawing area and
+reserved nothing for itself: the top 52px of "canvas" was permanently covered and every tap
+there hit the header.
+
+The rule the inset model needs is that the condition for *reserving* space must be the same
+expression as the condition for *rendering* — not a related-looking one. Here that meant
+deleting the width test entirely and keeping only `chromeless`, which is exactly what the
+`<Show>` guards check. The same reasoning then applied to the phone toolbar strip: it is
+described in the code as "floating", but a full-width opaque bar pinned above the status bar
+is chrome no matter what the variable is called, and it needed reserving too.
+
 ## "It exists in the code" is not the same as "it ships"
 
 The Inkscape comparison produced a parity table full of ticks: drag a node, bend a

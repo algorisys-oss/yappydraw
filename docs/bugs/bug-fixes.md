@@ -1,5 +1,84 @@
 # Bug Fixes Log
 
+## 2026-07-31 — The whole mobile shell was broken by the desktop dock refactor
+
+### 231. On a phone the toolbar covered the entire screen
+
+**Symptom:** on a phone-width viewport the tool icons sat stranded in the *vertical middle*
+of the screen and nothing on the canvas responded to taps. The app looked empty and inert.
+
+**Cause:** the shell refactor (v0.8.16x) added
+
+```css
+.toolbar-container:not(.docked) { top: calc(12px + var(--dock-top, 0px)); }
+```
+
+to keep the *floating* bar clear of the new header. That selector is **0-2-0**; the phone
+rule it has to lose to is `@media (max-width: 600px) { .toolbar-container { top: auto } }`,
+which is **0-1-0**. A media query adds no specificity, so `top: auto` never applied. The bar
+therefore had `top` *and* `bottom: 36px` pinned with `height: auto` — which stretches an
+element between the two edges. The result was a 796px-tall opaque panel spanning the window,
+painted in `--bg-panel` (white on white, hence invisible) and swallowing every pointer event.
+
+**Fix:** the phone rule is scoped `:not(.docked)` too, so it ties on specificity and wins on
+source order. Mobile always floats, so it matches exactly the same element.
+
+### 232. The phone toolbar was 24px wider than the phone
+
+**Symptom:** the last tool was cut off at the right edge and the page scrolled sideways.
+
+**Cause:** the phone rule sets `width: 100%` and `padding: 8px 12px`. There is no global
+`box-sizing: border-box` reset in this project, so the padding was *added* to the 100%.
+
+**Fix:** `box-sizing: border-box` on the phone rule.
+
+### 233. Phone tool buttons were 28px, not the 40px the CSS asked for
+
+**Symptom:** fingertip-hostile targets on mobile despite a rule explicitly setting 40px.
+
+**Cause:** the same specificity-vs-source-order trap in the other direction. The mobile
+`.toolbar-btn { width: 40px }` lives *above* the base `.toolbar-btn { width: 28px }` in
+`toolbar.css`; equal specificity, so the later base rule won.
+
+**Fix:** scoped it to `.toolbar-container .toolbar-btn` (0-2-0).
+
+### 234. The header and the phone toolbar painted over the canvas
+
+**Symptom:** taps in the top ~52px and the bottom ~57px of the "canvas" did nothing.
+
+**Cause:** `dockInsets()` skipped the top-bar inset on narrow viewports, but `app.tsx`
+mounts `<Menu>` (and its opaque, full-width, z-10050 `.shell-topbar`) whenever the app isn't
+in Zen or Presentation mode — phones included. So the bar was drawn and reserved nothing.
+The phone toolbar strip had the same problem at the bottom.
+
+**Fix:** the top inset is now conditioned on exactly what gates the render (`chromeless`),
+with no width test; and a phone-width viewport adds `PHONE_TOOLBAR_H` to the bottom inset
+when the toolbar is mounted.
+
+### 235. 601–699px docked the toolbar over the drawing
+
+**Symptom:** in that band a 46px tool column sat on top of the canvas rather than beside it.
+
+**Cause:** two breakpoints for one concept. `toolbar.tsx` and `toolbar.css` drew the phone
+line at **600**; `dock-layout.ts` independently drew it at **700**. Between them the toolbar
+docked to an edge while the insets still called the viewport narrow and reserved nothing.
+
+**Fix:** one exported `PHONE_MAX_WIDTH = 600` in `utils/dock-layout.ts`, consumed by
+`toolbar.tsx` via `isPhoneWidth()`; the CSS media query names it in a comment.
+
+### 236. Floating undo/redo landed on top of the phone toolbar
+
+**Cause:** pinned at a hand-tuned `bottom: 60px`, which was clear of a 36px status bar alone
+but not of the 36px bar *plus* the 57px toolbar strip above it.
+
+**Fix:** offsets by `var(--dock-bottom)` — correct in both the phone and the 601–768px
+tablet layout, where the same cluster shows but the toolbar has taken a side edge instead.
+
+Also: `--statusbar-h` was published as a flat 28px while `status-bar.css` makes the bar 36px
+at ≤768px, so mobile chrome anchored to it was 8px out. It is width-dependent now.
+
+Covered by `tests/mobile-shell.spec.ts` (all six fail on the pre-fix tree).
+
 ## 2026-07-30 — Bezier handles were visible but not grabbable in the Node tool
 
 ### 230. Smooth nodes showed handles you couldn't touch
