@@ -2,6 +2,74 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## `atan2(0, 0)` is 0, and that is how a 90° bug hides for months
+
+The architectural renderer aimed every curved connector's start arrowhead due east. The line
+that did it looks defensive, even careful:
+
+```js
+const cp1 = el.controlPoints?.[0] || { x: start.x, y: start.y };
+```
+
+Guard the undefined case, fall back to something sane. But the fallback makes the control
+point *equal to the point it is measured from*, and `Math.atan2(0, 0)` returns `0` — a
+perfectly ordinary number, not `NaN`, not a throw. So the failure renders as "the arrow points
+right", which reads like a styling quirk rather than arithmetic that never happened.
+
+The generalisation: a fallback whose value is degenerate for the calculation that consumes it
+is worse than no fallback, because it converts a loud failure into a plausible-looking wrong
+answer. When the guarded value feeds a direction, a normalisation or a division, the fallback
+has to be a *valid input for that operation* — here, walking along the control polygon to the
+next genuinely distinct point. Reach for the neighbouring datum, not for the origin.
+
+## Six copies, five correct — the majority is not the specification
+
+The endpoint-and-control-point derivation for connectors existed in six places: `definePath`,
+`renderBezier`, `renderElbow`, `renderStraight`, `renderArchitectural`, `renderFlow`, plus
+`connectorCurvePath` in the exporter. Five agreed. That near-consensus is exactly what made
+the bug survive — every time someone read one of the correct copies, the code confirmed the
+convention, and nobody diffed all six.
+
+Duplication is usually described as a maintenance cost, paid later. The sharper cost is
+epistemic: with N copies you can no longer answer "what does this system do?" by reading, only
+by reading *all of them*, and the cost of that grows exactly when you are least inclined to pay
+it. The fix was not "write the correct maths a seventh time" — it was to make there be one
+place, so canvas/export parity is structural rather than a convention six call sites have to
+independently honour. The tell that the refactor was the real fix, not gold-plating: the
+architectural bug and the export bug were *the same bug*, and no one had connected them.
+
+## A spec's "do not fix" list is the part to check first
+
+`docs/arrowhead-orientation-spec.md` was unusually good: exact line numbers, a reproducible
+evidence table, a considered recommendation on the open question. Its §4 was headed **"What is
+already correct (do not 'fix')"** — and that section was where the second, larger bug was
+hiding, asserted as settled.
+
+This is structural, not a lapse by the author. The rest of a spec is written in investigation
+mode; the "already correct" list is written in *summary* mode, from what was checked earlier,
+and it is the one part a reader is invited to skip. Here it said "canvas rendering is correct"
+on the strength of the sketch renderer, and the architectural renderer — a different method in
+the same file — was never opened.
+
+So when reviewing a spec, spend the effort inversely to the author's confidence. The claims
+under "here is the bug" have already been tested by the act of finding it; the claims under
+"this part is fine" have not. Same for the aggregate numbers: "70 files" turned out to be 70
+*glyphs* across 22 files — a headline figure nobody re-derives because it is not load-bearing
+for the diagnosis, only for the priority.
+
+## Write the acceptance criterion against the truth, not against agreement
+
+The spec's criterion 3 read: *"canvas and export produce the same angles for the same
+element."* It is the natural way to phrase a parity fix, and it is satisfiable by making both
+sides equally wrong — which was a live risk here, since the obvious implementation of "make
+export match canvas" would have copied the architectural renderer's broken angles.
+
+An agreement criterion only constrains the *difference*. If the shared value can itself be
+wrong, at least one criterion has to be anchored to something external — here, the tangent of
+the drawn path, asserted numerically at 0.5°. Then agreement follows for free, and is worth
+asserting only as a cheap secondary check. Two implementations agreeing is evidence of a
+shared source, not of a correct one.
+
 ## A media query is not a specificity boost, and the mobile layout is where you find out
 
 Four separate mobile bugs shipped at once, and three were the same mistake: a rule inside

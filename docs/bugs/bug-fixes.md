@@ -1,5 +1,68 @@
 # Bug Fixes Log
 
+## 2026-07-31 — Arrowheads were rotated off the curve they terminate
+
+Full analysis in `docs/arrowhead-orientation-spec.md`.
+
+### 237. Exported arrowheads used the bounding-box chord instead of the path tangent
+
+**Symptom:** in exported SVG, UML and open-V arrowheads pointed the wrong way. The tip was in
+the right place; the glyph was rotated — by up to 45°. In a `tree-down` class diagram the
+child directly below its parent looked perfect and the children left and right were visibly
+tilted.
+
+**Cause:** `export.ts` computed one angle for both ends, `Math.atan2(el.height, el.width)` —
+the chord of the bounding box. The stroke it actually drew was `connectorCurvePath(el)`, a
+cubic whose *default* control points are offset half the dominant axis, making the true
+tangent exactly horizontal or vertical at both ends. Chord and tangent coincide only when the
+connector is straight or perfectly axis-aligned; the error is maximal when the horizontal and
+vertical offsets are equal.
+
+**Fix:** both the path and the angles come from the new shared `connectorGeometry()`.
+
+### 238. The architectural canvas renderer pointed start arrowheads due east
+
+**Symptom:** in the clean (non-sketch) drawing style, the start arrowhead of any curved
+connector pointed right regardless of the line's direction. Not previously reported — the
+original spec concluded the bug was export-only, having checked sketch mode.
+
+**Cause:** six places derive connector geometry by hand. Five have a default-control-point
+fallback; `renderArchitectural` did not:
+
+```js
+const cp1 = el.controlPoints?.[0] || { x: start.x, y: start.y };
+const cp2 = el.controlPoints?.[1] || cp1;
+```
+
+`controlPoints` is undefined on every DSL- and API-authored edge (neither `api.connect()` nor
+`dsl-engine` ever writes it), so this collapsed to `cp1 = cp2 = start` and `startAngle`
+became `atan2(0, 0)` — which is **0**, not an error. `endAngle` degenerated to the chord, i.e.
+bug 237 again. Measured: start −14.6° and end +106° where the truth was −90°/+90°; sketch
+gave −87.7°/+90.6° on the same element.
+
+**Fix:** the same shared helper, plus a degenerate guard that walks along the control polygon
+to the next distinct point (for a cubic with `cp1` on the start the real tangent is toward
+`cp2`, not the chord) before falling back.
+
+### 239. Export ignored a rerouted connector's waypoints
+
+**Cause:** `connectorCurvePath` always spanned `(el.x, el.y) → (el.x + w, el.y + h)` and never
+read `el.points`. `api.connect()` writes `points: [0, 0, dx, dy]`, which agrees with the box —
+so this stayed invisible until someone dragged a bound connector's midpoint.
+
+**Fix:** the helper takes its endpoints from `el.points` when there are at least two.
+
+### 240. Elbow angles could be read from a zero-length segment
+
+**Cause:** `renderElbow` de-duplicated consecutive waypoints within 0.1px before taking its
+angles; `renderArchitectural`'s elbow branch did not, so two coincident waypoints gave
+`atan2(0, 0)` → due east.
+
+**Fix:** de-duplication happens once, in the helper.
+
+Covered by `frontend/src/utils/connector-geometry.test.ts` (14 `bun:test` cases) and
+`tests/arrowhead-orientation.spec.ts` (4 Playwright cases; measured max error 0.000°).
+
 ## 2026-07-31 — The whole mobile shell was broken by the desktop dock refactor
 
 ### 231. On a phone the toolbar covered the entire screen
