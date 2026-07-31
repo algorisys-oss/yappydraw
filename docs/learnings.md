@@ -2,6 +2,45 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## `document.fonts.ready` does not mean the fonts are ready
+
+Chased as "`Yappy.clear()` leaks state": the first diagram rendered in a headless page came out
+a few percent wider than the same diagram rendered again afterwards, and `clear()` happened to
+be the call sitting between the two.
+
+The real cause is that `document.fonts.ready` only settles the faces that have actually been
+**requested**, and a family that reaches the page through a CSS `@import` or a `<link>` is not
+requested until something first *renders* with it. So on a freshly-booted page all three of the
+obvious guards agree that everything is fine while the font is still missing:
+
+```
+document.fonts.status            → "loaded"
+await document.fonts.ready       → resolves immediately
+document.fonts.check('28px Handlee') → false          ← the truth
+ctx.measureText('AbstractFactory')   → 180.39px       (187.00px once real)
+```
+
+Measured on this codebase: 180.39 vs 187.00, a 3.7% error. The call that actually forces the
+request is `document.fonts.load(...)`, which is what `utils/font-loading.ts` now fires for every
+built-in family at boot.
+
+Two things make this worse than a transient flash of the wrong font:
+
+- **It is written down, not just displayed.** Text-bearing shapes are auto-sized from
+  `measureText` *at creation* and the result is stored in `el.width`/`el.height` and saved. A
+  measurement taken 200 ms too early is a permanent property of the document.
+- **It does not self-heal.** Re-importing the same source after the fonts arrive reproduced the
+  cold geometry exactly (verified: measurement had demonstrably recovered, 180.39 → 187.00, yet
+  the re-imported boxes were byte-identical to the cold ones). Whatever the mechanism, "render
+  it again once the fonts land" is not a recovery strategy — see the open item in
+  `docs/bugs/bug-fixes.md`.
+
+The general lesson: for any resource that a browser fetches **lazily on first use**, a readiness
+API tells you about the requests that were made, not about the resource you care about. If
+correctness depends on the resource, request it explicitly and wait on *that*. And when
+measurement output is persisted rather than merely drawn, treat the measurement as needing the
+same up-front rigour as any other write.
+
 ## Fixing the faithful renderer is what exposes the wrong geometry
 
 v0.8.165 made arrowheads follow their curve's true tangent. Within a day three separate reports

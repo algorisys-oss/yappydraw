@@ -1,5 +1,67 @@
 # Bug Fixes Log
 
+## 2026-07-31 — The first diagram rendered in a page was measured against the wrong font
+
+### 242. Auto-sized text baked fallback-font metrics into the saved document
+
+**Symptom:** the first diagram imported in a freshly-loaded page came out a few percent wider
+than the same source imported again later in that page's life. Originally reported as
+"`Yappy.clear()` leaks state", because `clear()` was the call that happened to sit between the
+cold render and the warm one.
+
+**Cause:** not `clear()` at all. Text-bearing shapes are auto-sized from `ctx.measureText()` at
+creation (`dsl-engine.ts` → `fitShapeToText`), and on a cold page the webfonts were not yet
+available, so the measurement used the fallback face. The trap is that every obvious guard says
+the fonts *are* ready:
+
+```
+document.fonts.status                 → "loaded"
+await document.fonts.ready            → resolves immediately
+document.fonts.check('28px Handlee')  → false            ← the truth
+```
+
+`document.fonts.ready` only settles faces that have been **requested**, and a family delivered
+via the `<link>` to Google Fonts in `index.html` is not requested until something first renders
+with it. Measured: `"AbstractFactory"` at 28px Handlee is **180.39px cold vs 187.00px warm**, a
+3.7% error. Because auto-sizing writes to `el.width`/`el.height`, which are *saved*, this was a
+permanent property of the document rather than a momentary mis-draw.
+
+**Fix:** new `frontend/src/utils/font-loading.ts` calls `document.fonts.load()` — the call that
+actually forces the request — for every built-in family × {400, 700, italic 400, italic 700} and
+memoises the resulting promise. `index.tsx` fires it at boot (fire-and-forget; it can never
+delay or break boot, and an offline font degrades to fallback metrics rather than stalling).
+Exposed as `Yappy.fontsReady()` / `Yappy.fontsLoaded()` so headless and embedded callers can
+await a known-good state, and `scripts/render-dsl.mjs` now awaits it before `importDSL`.
+
+**Verified** (headless Chromium, A/B against the pre-fix tree):
+
+| probe | pre-fix | fixed |
+|---|---|---|
+| `document.fonts.check('28px Handlee')` after `fonts.ready` | **false** | true |
+| `measureText("AbstractFactory")` on a cold page | **180.39px** | 187.00px |
+| geometry baked by the first import | **166×90** | 150×109 |
+
+The pre-fix numbers reproduce the reported defect exactly; the fixed tree measures warm from
+boot, so first and subsequent imports agree.
+
+### OPEN — a cold measurement is not recoverable by re-importing
+
+Found while verifying the above, **not fixed** (the preload makes it unreachable on the normal
+path, but the underlying defect stands). On a page whose first import ran cold, calling
+`clear()` and re-importing the same source reproduces the **cold geometry exactly**, even though
+the fonts have demonstrably arrived by then:
+
+```
+measureText probe:  180.39px  →  187.00px      (fonts really did load)
+geometry, cold:     AbstractFactory:166x90
+geometry, after clear() + re-import: 166x90    ← unchanged; nothing re-measured
+```
+
+A fresh canvas context re-measures correctly at that point, and the shared measurement context
+in `text-utils.ts` was ruled out (a context created cold recovers on its own — tested). So the
+sizes are not being recomputed from `measureText` on the second import at all. Root cause not
+yet located; worth a pass through the `importDSL` → `computeFittedSize` path.
+
 ## 2026-07-31 — Connectors left a box along the chord, not out of their own edge
 
 Full analysis in `docs/connector-anchor-direction-spec.md`. Found by the audit that the
