@@ -2,6 +2,55 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Fixing the faithful renderer is what exposes the wrong geometry
+
+v0.8.165 made arrowheads follow their curve's true tangent. Within a day three separate reports
+arrived of heads lying flat against a box edge. Nothing had regressed — the heads were now
+*correctly* tracking curves that had always left in the wrong direction. The old bug had been
+masking the new one: a head rotated to the chord happened to look plausible next to a curve that
+also left along the chord.
+
+Two wrongs composing into something that looks acceptable is a specific hazard of rendering
+pipelines, where every stage is judged by eye on the final image. It has a practical
+consequence for sequencing: after fixing a stage that others feed into, **re-audit the inputs,
+don't just verify the stage**. The corpus audit that proved the arrowhead fix (0.000° across
+1360 connectors) said nothing about whether the curves themselves were sane, because it compared
+each head to its own curve. It took a *different* invariant — departure direction versus the
+anchored edge's normal — to see the second bug, and that invariant only became worth measuring
+once the first was fixed.
+
+## "Property of the relationship" is not "property of the endpoint"
+
+Connector control points were derived from `Math.abs(width) > Math.abs(height)` — the chord's
+dominant axis. That is a fact about *where the two boxes sit relative to each other*. What the
+departure direction actually depends on is *which edge of its own box each endpoint is attached
+to* — a fact local to that endpoint. The rules agreed often enough (a tree-down layout anchors
+top/bottom and is vertically dominant) that the substitution survived a long time, and diverged
+exactly on the wide cross-hierarchy edges where `|dx| > |dy|` but the anchor is still horizontal.
+
+The tell is available without any rendering: the old signature took `(start, end, width,
+height)` — four numbers describing a *chord*, with nothing that could distinguish a bottom-edge
+anchor from a right-edge one. When a function cannot express the distinction its output depends
+on, it will get that output wrong somewhere, and the only question is how often. Read the
+parameter list before the body.
+
+Also worth keeping: the two endpoints needed *independent* answers. A shared "dominant axis" for
+the whole connector quietly assumes both ends leave along the same axis, which is not true the
+moment one end is on a top edge and the other on a left edge.
+
+## Fix the direction, keep the magnitude — that is what makes a fix reviewable
+
+The change could have recomputed the control-point offsets from scratch. Instead it kept the
+existing half-dominant-axis magnitude and changed only the direction vector. That turned an
+"all connectors re-render" diff into "only the 15% that were wrong move", which is
+independently assertable — a unit test compares `cp1`, `cp2` and the emitted path for the
+already-correct case and demands they be *identical*.
+
+The subtlety worth remembering: this only works with `|w|`/`|h|`. Taking the direction from the
+edge normal while keeping a *signed* half-axis would have flipped exactly the cases the fix was
+meant to repair, and — because the other 85% would still have looked right — the mistake would
+have shipped looking like a success.
+
 ## `atan2(0, 0)` is 0, and that is how a 90° bug hides for months
 
 The architectural renderer aimed every curved connector's start arrowhead due east. The line

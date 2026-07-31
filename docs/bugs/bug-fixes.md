@@ -1,5 +1,75 @@
 # Bug Fixes Log
 
+## 2026-07-31 — Connectors left a box along the chord, not out of their own edge
+
+Full analysis in `docs/connector-anchor-direction-spec.md`. Found by the audit that the
+v0.8.165 arrowhead fix made possible: with the heads finally faithful to their curves, the
+curves themselves turned out to be leaving in the wrong direction.
+
+### 241. A connector left a bottom edge heading sideways
+
+**Symptom:** an arrowhead lying **flat against the box edge it terminates on**, pointing along
+the edge instead of standing on it — sometimes past the corner entirely, so the glyph appeared
+to float beside the node. Reported independently from three diagrams (Abstract Factory's
+`Button ▷—— MacButton`, Decorator's `Decorator ◇—— Component`, Actor's `Sender B -> Mailbox`).
+
+**Cause:** `defaultControlPoints()` picked its departure axis from the **chord's dominant
+axis**:
+
+```ts
+return Math.abs(width) > Math.abs(height)
+    ? [{ x: start.x + width / 2, y: start.y }, ...]   // horizontal, even off a bottom edge
+```
+
+That is a property of where the two boxes sit relative to one another. What actually determines
+the only sensible departure direction is **which edge of the box the endpoint is anchored to**.
+The two agree for a typical `tree-down` layout — top/bottom anchors *and* vertically dominant —
+and diverge exactly when a node is far enough sideways that `|dx| > |dy|` while the anchor is
+still on a horizontal edge. `Button → MacButton` spans dx = −507, dy = +442.
+
+Corpus: **97 of 653** edge-anchored endpoints across **33 of 101** diagrams, every one of them
+*exactly* 90° off its edge normal — laid flat along the edge rather than merely askew.
+
+**Fix:** direction from the edge's outward normal, via a new `anchorEdge(binding)` reading the
+`anchorFractionX/Y` that `api.connect()` already records. The offset **magnitude** is unchanged,
+so connectors where the two rules already agreed re-render bit-for-bit identically. Unbound
+ends, corner anchors and non-box shapes (circle/diamond/star/hexagon, whose anchors sit at
+neither 0 nor 1) keep the chord rule. Re-rendered corpus: 97 → **0**, worst residual 0.1°.
+
+The arrowhead was never wrong here — it faithfully followed a curve that left in a direction no
+box connector should.
+
+### 242. A connector label exported as one word per line
+
+**Symptom:** Actor's `mailbox -> actor "one at a time"` exported as four stacked single-word
+`<text>` elements dropped straight down the connector and over the line itself.
+
+**Cause:** `export.ts` wraps `containerText` to `maxWidth = el.width - 20`. For a connector
+`el.width` is the chord's `dx` — **zero** for a vertical connector, so `maxWidth` is −20 and
+every word overflows. The canvas renderer never wrapped connector labels (it splits on `\n`
+only), making this another export-only divergence of the same family as bug 237.
+
+**Fix:** no wrap width for `line`/`arrow`/`bezier`.
+
+### 243. Connector labels sat on the bounding-box centre, not the path midpoint
+
+**Cause:** export used `el.x + el.width / 2`. These coincide for a default-control-point curve —
+which is why only the wrapping above was visible — but diverge for authored control points.
+`ConnectorGeometry` gained a `mid` field computing the path midpoint the way the canvas always
+has (cubic at `t = 0.5`; arc-length midpoint for a connected elbow; bounding-box centre for a
+standalone polyline). That canvas label block was the **seventh and last** inline copy of the
+control-point derivation in `connector-renderer.ts`; it now uses the helper.
+
+### 244. `textAlign: left`/`right` was applied to connector labels
+
+**Cause:** the same export branch offset the label to `el.x + 10` / `el.x + el.width - 10` —
+the chord's corner and `dx`, which describe no text box. The canvas hard-codes centre for
+connector labels.
+
+Covered by `connector-geometry.test.ts` (+9 cases, 23 total) and
+`tests/connector-anchor-direction.spec.ts` (5 cases; four fail on the pre-fix tree, the fifth
+is the "unchanged" control).
+
 ## 2026-07-31 — Arrowheads were rotated off the curve they terminate
 
 Full analysis in `docs/arrowhead-orientation-spec.md`.
