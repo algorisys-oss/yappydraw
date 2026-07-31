@@ -1,5 +1,43 @@
 # Bug Fixes Log
 
+## 2026-07-31 — Ctrl+A handed you a selection you couldn't touch
+
+### 243. Select-all left the drawing tool armed, so the selection was inert and went stale
+
+**Symptom:** with a brush active, `Ctrl+A` draws a selection box around everything — and nothing
+can be done with it on the canvas. Clicking a selected shape doesn't grab it, dragging paints
+another stroke, no resize/rotate handles respond.
+
+**Cause:** `selectAll()` (`store/app-store.ts`) only wrote `store.selection`; it never touched
+`selectedTool`. Every direct-manipulation path is gated on the selection tool — `selectionOnDown`
+at `canvas.tsx:1678`, and control points / path anchors / connector handles at
+`selection-renderer.ts:621,664,675` — so with a drawing tool armed the selection could only be
+acted on through the keyboard and the property panel. Worse, brushes are in `CONTINUOUS_TOOLS`
+(`draw-handler.ts:68`), so the post-stroke branch that would normally reassign the selection is
+skipped: the Ctrl+A selection stayed painted over the canvas while the user kept drawing, and
+silently went stale — it never included the strokes drawn after it.
+
+**Fix:** `selectAll()` now arms the selection tool when a non-selection tool is active, matching
+the convention every other "you now have objects to manipulate" moment already follows (finishing
+a pen path, closing a polyline, placing an image, leaving text editing, exiting crop). `lasso` is
+exempt — it is already selection-capable. An empty canvas leaves the tool alone, so the shortcut
+can't yank a brush out of a user's hand for nothing. Fixing it in the store rather than the
+keyboard handler means the two context-menu "Select all" entries (`context-menu-builder.ts:332`,
+`:1562`) get the same behaviour.
+
+**Trap:** ordering. `setSelectedTool` clears `store.selection` for drawing tools
+(`app-store.ts:1410`), so the tool switch has to happen *before* the selection is written, not
+after — the reverse order silently select-alls into an empty selection.
+
+**Also fixed: `app-store.test.ts` had not run at all.** It errored out during import with
+`Cannot find module 'react/jsx-dev-runtime'` and `bun test` reported it as an "unhandled error
+between tests" rather than a failure, so the suite looked green at 389 passing while this file
+contributed zero. Bun resolves JSX from the *nearest* `tsconfig.json`, which is the root
+solution-style config — it has no `compilerOptions`, so any `.tsx` pulled in transitively (here
+`config/ui-shape-defs.tsx`) was compiled against the React runtime. Root `tsconfig.json` now
+mirrors `jsx`/`jsxImportSource` from `tsconfig.app.json`; it has `"files": []`, so `tsc -b` is
+unaffected. Suite went 389 → 393.
+
 ## 2026-07-31 — The first diagram rendered in a page was measured against the wrong font
 
 ### 242. Auto-sized text baked fallback-font metrics into the saved document

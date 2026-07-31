@@ -2,6 +2,38 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A command that produces a selection must also produce the ability to use it
+
+`Ctrl+A` with a brush armed used to select everything and leave the brush selected. Technically
+correct — the selection *was* set — but useless: dragging, resizing, marquee, control points and
+connector handles are all gated on the selection tool, so the user got a box they could look at
+and not touch, and the next stroke made it stale without clearing it.
+
+The general rule this codebase already followed everywhere else: when an interaction ends with
+"you now have objects worth manipulating", hand over the selection tool. Finishing a pen path,
+closing a polyline, placing an image, leaving text editing and exiting crop all do it. Select-all
+was the one command with that exact intent that didn't, which is why it read as a bug rather than
+a preference. When adding a command that *only* makes sense against existing objects, check what
+mode the user is left in, not just what state you wrote.
+
+Two implementation notes worth keeping: put the tool switch in the store action, not the keyboard
+handler, or the context-menu entries diverge from the shortcut; and switch the tool *before*
+writing the selection, because `setSelectedTool` clears the selection when moving to a drawing
+tool and the reverse order quietly select-alls into nothing.
+
+## `bun test` reports a file that fails to import as an "error", not a failure
+
+`app-store.test.ts` had been dead for some time: it threw
+`Cannot find module 'react/jsx-dev-runtime'` at import and `bun test` printed
+`389 pass, 0 fail, 2 errors`. A green-looking run with a non-zero *errors* count means some file
+contributed no tests at all — read that line, not just the pass/fail pair.
+
+The cause is that Bun resolves JSX from the nearest `tsconfig.json` to the file being loaded. The
+repo's root config is solution-style (`"files": []` plus `references`) and carries no
+`compilerOptions`, so any `.tsx` reached transitively from a test compiled against the React
+runtime instead of Solid's. Mirroring `jsx`/`jsxImportSource` into the root config fixes the test
+runner and cannot affect `tsc -b`, which builds only the referenced projects.
+
 ## `document.fonts.ready` does not mean the fonts are ready
 
 Chased as "`Yappy.clear()` leaks state": the first diagram rendered in a headless page came out
