@@ -2,6 +2,46 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Don't offer a control the code is going to ignore
+
+Filling in the tool-options bar meant deciding, per control, whether it survives the trip
+from `defaultElementStyles` to the element. `draw-handler` spreads the defaults wholesale,
+so almost everything does — but not all of it:
+
+- `curveType` is **overridden** for the bezier/elbow/organicBranch/polyline tools (those
+  tools *are* a line type), so a "Line Type" picker there would silently discard the choice.
+- `curvedText` and the image filters need an element that already exists; as a default they
+  mean nothing.
+
+Both exclusions live in one tested function (`getToolDefaultProperties`) rather than in the
+component, because the rule is about what the *draw handler* does, and the test that pins it
+reads like the rule ("bezier hides Line Type"). A knob that does nothing is worse than an
+absent one: it teaches the user the wrong model of the tool.
+
+The other half of the same job was resisting a second copy. The floating quick toolbar
+already had the widget vocabulary and the per-family property definitions; the options bar
+needed the same widgets against a different binding. Extracting `quick-controls.tsx` with a
+value accessor + commit callback (the caller owns history — the selection side snapshots per
+edit, the defaults side has nothing to undo) meant the new bar cost a `<For>` and no new
+controls, and a newly added shape type now inherits its options for free via
+`getElementFamily`'s "anything unrecognised is a shape" fallback.
+
+## `overflow-x: auto` is not one-dimensional, and it clips popovers
+
+The options bar sets `overflow-x: auto` to scroll long content, and its host slot
+`.topbar-center` is `overflow: hidden`. Either one alone is enough to cut off an
+absolutely-positioned popover: a box that scrolls in one axis is a scroll container in
+**both** (`overflow-y: visible` computes to `auto`), so "it only scrolls sideways" is not a
+reason to think a dropdown can escape downward.
+
+The fix that keeps both hosts working is an opt-in `float` on the popover: measure the
+trigger and re-anchor the same markup as `position: fixed` under a `<Portal>`. Opt-in, not
+global — the floating quick toolbar has no overflow of its own and moves with the canvas, so
+converting *its* popovers to fixed would have introduced a detach-on-pan bug to fix a
+problem it doesn't have. Portalled popovers also leave their stacking context, so they need
+a z-index that clears the top bar's band (10050/10060) rather than the 10002 that worked
+inside it.
+
 ## A command that produces a selection must also produce the ability to use it
 
 `Ctrl+A` with a brush armed used to select everything and leave the brush selected. Technically
