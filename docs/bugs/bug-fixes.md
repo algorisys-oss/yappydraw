@@ -44,6 +44,14 @@ await a known-good state, and `scripts/render-dsl.mjs` now awaits it before `imp
 The pre-fix numbers reproduce the reported defect exactly; the fixed tree measures warm from
 boot, so first and subsequent imports agree.
 
+**Regression test:** `tests/font-metrics.spec.ts`, 4 cases. Every guard is anchored to
+`measureText` rather than to rendered geometry — see the open item below for why geometry
+assertions would be vacuous. The load-bearing one compares a built-in family against
+`"__NoSuchFamily__"` with the same generic fallback: on a cold page the two measure *identically*
+(both fall through), so divergence is proof the real face is in use, independent of whichever
+font version the machine fetched. Reducing `preloadAppFonts()` back to `document.fonts.ready`
+fails 3 of the 4, at exactly 180.39 vs 187.00.
+
 ### OPEN — a cold measurement is not recoverable by re-importing
 
 Found while verifying the above, **not fixed** (the preload makes it unreachable on the normal
