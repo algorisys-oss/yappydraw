@@ -36,6 +36,7 @@ import {
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
 import { exportToSvg, exportArtboard, exportRegion, exportPageToPng } from "./utils/export";
+import type { SvgThemeOptions } from "./utils/svg-theme";
 import { toExcalidraw, fromExcalidraw } from "./utils/excalidraw-io";
 import {
     setNodeSelection, allNodesOfSelection, selectedPathNodes, selectedNodeHandles,
@@ -1682,9 +1683,18 @@ export const YappyAPI = {
         flipSelected(direction, axisValue);
     },
 
-    /** Serialize the drawing (or selection) to an SVG string. Also triggers a download. */
-    exportSVG(onlySelected = false): string | undefined {
-        return exportToSvg(onlySelected);
+    /**
+     * Serialize the drawing (or selection) to an SVG string. Also triggers a download.
+     *
+     * Pass `{ theme: 'variables' }` to export swatch-linked colours as CSS custom
+     * properties (`fill="var(--yd-danger, #ef4444)"`) with a
+     * `prefers-color-scheme: dark` override for any swatch that has a `darkColor`.
+     * The literal hex stays as the fallback, so the file still renders standalone.
+     * A themed export leaves the background transparent, since the embedding page
+     * owns it. `varPrefix` overrides the default `yd` prefix.
+     */
+    exportSVG(onlySelected = false, options?: SvgThemeOptions): string | undefined {
+        return exportToSvg(onlySelected, options);
     },
 
     /**
