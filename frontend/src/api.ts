@@ -4248,7 +4248,10 @@ export const YappyAPI = {
     /**
      * Parse and render a DSL diagram from JSON string.
      * @param input - JSON DSL string
-     * @param options - Render options (clearCanvas, offsetX/Y, zoomToFit)
+     * @param options - Render options (clearCanvas, offsetX/Y, zoomToFit, targetWidth).
+     *   `targetWidth` lays the diagram out to fit that many px, reflowing rather
+     *   than scaling, and overrides the source's `layout.targetWidth` — so one
+     *   source renders at several breakpoints unedited.
      * @returns RenderResult with id maps, or null on parse error
      */
     importDSL(input: string, options?: RenderOptions): RenderResult | null {

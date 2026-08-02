@@ -21,6 +21,7 @@
  */
 
 import type { DSLDiagram, DSLNode } from '../../types';
+import { fitColumns, EXPORT_MARGIN } from '../width';
 
 export const BYTE_GRID_DEFAULTS = {
     cellSize: 44,
@@ -122,11 +123,12 @@ function gutterLabel(mode: GutterMode, offset: number): string {
  * Returns a new diagram laid out manually: every generated node carries explicit
  * coordinates, so the existing manual-layout path places it and nothing else in
  * the engine needs to know this strategy exists.
+ *
+ * `targetWidth` (px) reflows the grid to fit: same cell size, fewer columns.
  */
-export function expandByteGrid(diagram: DSLDiagram): DSLDiagram {
+export function expandByteGrid(diagram: DSLDiagram, targetWidth?: number): DSLDiagram {
     const cfg = diagram.layout ?? { strategy: 'byte-grid' as const };
     const cellSize = cfg.cellSize ?? BYTE_GRID_DEFAULTS.cellSize;
-    const columns = Math.max(1, cfg.columns ?? BYTE_GRID_DEFAULTS.columns);
     const rowGap = cfg.rowGap ?? BYTE_GRID_DEFAULTS.rowGap;
     const labelFontSize = cfg.labelFontSize ?? BYTE_GRID_DEFAULTS.labelFontSize;
     // Cell face values scale with the cell so a 28px bit grid and a 44px byte
@@ -136,6 +138,16 @@ export function expandByteGrid(diagram: DSLDiagram): DSLDiagram {
     const gutter: GutterMode = (cfg.gutter as GutterMode) ?? BYTE_GRID_DEFAULTS.gutter;
     const gutterWidth = gutter === 'none' ? 0 : (cfg.gutterWidth ?? BYTE_GRID_DEFAULTS.gutterWidth);
     const origin = cfg.origin ?? { x: 100, y: 100 };
+
+    // Under a width budget the grid reflows instead of shrinking: the cells keep
+    // the size the author chose and the run wraps sooner. Halving the authored
+    // count (32 → 16 → 8) rather than taking the raw maximum keeps field and byte
+    // boundaries in the same columns on every row, which is the alignment that
+    // makes a byte grid readable in the first place.
+    const declaredColumns = Math.max(1, cfg.columns ?? BYTE_GRID_DEFAULTS.columns);
+    const columns = targetWidth === undefined
+        ? declaredColumns
+        : fitColumns(targetWidth - gutterWidth - EXPORT_MARGIN, cellSize, 0, declaredColumns, 'halve');
 
     // Each cell is one unit wide; `unitSize` scales the offsets a byte gutter
     // reports (bit grids count bits, byte grids count bytes).

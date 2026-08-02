@@ -79,7 +79,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 4526 | Theme:3 HarmonyType:68 PlayOptions:73 PlaySpec:73 PlayTargets:73 TexPart:74 AxesOptions:81 AxesSpec:81 PlotFn:81 VectorFieldOptions:81 VectorFn:81 DimensionMeasure:88 ElementOptions:160 normalizeElementType:373 plotRuns:404 ElementType:615 as:615 Window:4515
+frontend/src/api.ts | typescript | 4529 | Theme:3 HarmonyType:68 PlayOptions:73 PlaySpec:73 PlayTargets:73 TexPart:74 AxesOptions:81 AxesSpec:81 PlotFn:81 VectorFieldOptions:81 VectorFn:81 DimensionMeasure:88 ElementOptions:160 normalizeElementType:373 plotRuns:404 ElementType:615 as:615 Window:4518
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1487 | Component:1 App:96 moves:121 onPenMove:122 hidePen:126 handleKeyUp:165 handleKeyDown:175 as:772 handleFullscreenChange:893 handleBeforeUnload:899 handlePaste:903 handleGlobalDragEnter:1005 handleGlobalDragOver:1020 showDropFallbackPrompt:1039 cleanup:1069 outsideClick:1097 isImageFile:1109 first:1110 must:1123 extractDropData:1125 processExtractedDrop:1180 handleGlobalDrop:1297 handleDocumentDrop:1343
 frontend/src/assets/solid.svg | - | 1 |
@@ -362,24 +362,25 @@ frontend/src/dsl/adapters/rocket/state-parser.ts | typescript | 368 | parseTrans
 frontend/src/dsl/adapters/rocket/types.ts | typescript | 271 | RocketExportResult:10 RocketExportMessage:17 RocketImportSchema:25 RocketEntity:39 RocketPrimaryKey:47 RocketField:53 RocketRelation:67 RocketRule:83 RocketStateMachine:94 RocketTransition:104 RocketTransitionAction:113 ParsedField:121 ParsedRelation:136 ParsedMethod:146 ParsedState:155 ParsedTransition:163 ParsedStateMachine:171 RocketWorkflow:179 RocketWorkflowTrigger:187 RocketWorkflowStep:196 RocketWorkflowAction:217 RocketWorkflowAssignee:228 StepGoto:235 ParsedWorkflowNodeType:239 ParsedWorkflowNode:243 ParsedWorkflowEdge:257 ParsedWorkflow:264
 frontend/src/dsl/adapters/rocket/workflow-parser.test.ts | typescript | 690 | makeNode:14 makeEdge:18
 frontend/src/dsl/adapters/rocket/workflow-parser.ts | typescript | 704 | isBpmnWorkflowNode:54 toSnakeCase:60 parseContainerText:73 parseActionConfig:114 classifyBpmnNode:159 parseWorkflowDiagram:195 convertToRocketWorkflow:317 buildTrigger:406 buildStep:436 buildActionStep:467 buildApprovalStep:502 buildAssignee:552 buildGatewayStep:564 buildParallelGatewayStep:639 buildBusinessRuleStep:671
-frontend/src/dsl/engine/dsl-engine.ts | typescript | 1000 | PaletteBinding:15 SeqFragmentBox:21 renderDiagram:31 renderNode:191 EdgeAnchors:265 distributeClassEdgeAnchors:280 renderEdge:349 SeqParticipant:402 makeSeqLabel:413 renderSequenceTimeline:428 renderSequenceMessage:521 renderSequenceNote:573 renderSequenceFragment:622 PoolLayoutResult:675 computePoolLayout:690 renderPoolSized:781 flattenNodes:820 setParentChildRelationships:835 findLaneIndex:858 applyAutoSizing:869 computeFittedSize:895 computeUmlFittedSize:960
+frontend/src/dsl/engine/dsl-engine.ts | typescript | 1006 | PaletteBinding:15 SeqFragmentBox:22 renderDiagram:32 renderNode:197 EdgeAnchors:271 distributeClassEdgeAnchors:286 renderEdge:355 SeqParticipant:408 makeSeqLabel:419 renderSequenceTimeline:434 renderSequenceMessage:527 renderSequenceNote:579 renderSequenceFragment:628 PoolLayoutResult:681 computePoolLayout:696 renderPoolSized:787 flattenNodes:826 setParentChildRelationships:841 findLaneIndex:864 applyAutoSizing:875 computeFittedSize:901 computeUmlFittedSize:966
 frontend/src/dsl/engine/mindmap-style.ts | typescript | 107 | isMindmapStrategy:28 applyMindmapStyling:32 paintSubtree:72 walkNodes:77 styleCentral:84 stylePill:97
 frontend/src/dsl/engine/palette.ts | typescript | 95 | PaletteBinding:29 roleRef:37 bindPalette:48 applyPalette:75
 frontend/src/dsl/engine/render-helpers.ts | typescript | 94 | mergeNodeStyle:11 mergeEdgeStyle:39 mapStyleToOptions:62
 frontend/src/dsl/engine/seed.ts | typescript | 47 | deriveSeed:23 resolveSeed:39
 frontend/src/dsl/index.ts | typescript | 54 |
-frontend/src/dsl/layout/layout-manager.ts | typescript | 124 | flattenNodes:16 computeLayout:30 computeManualLayout:69 computeGridLayout:98
-frontend/src/dsl/layout/strategies/byte-grid-layout.ts | typescript | 229 | labelBox:67 GutterMode:84 SpanSpec:91 readSpan:103 gutterLabel:114 expandByteGrid:126
+frontend/src/dsl/layout/layout-manager.ts | typescript | 147 | flattenNodes:17 computeLayout:34 computeManualLayout:74 computeGridLayout:103 nodeWidth:131 fitGridColumns:143
+frontend/src/dsl/layout/strategies/byte-grid-layout.ts | typescript | 241 | labelBox:68 GutterMode:85 SpanSpec:92 readSpan:104 gutterLabel:115 expandByteGrid:129
 frontend/src/dsl/layout/strategies/sequence-layout.ts | typescript | 260 | SeqPlacement:42 SeqFragmentBox:50 SeqActivation:62 SequenceTimeline:70 getSequenceEvents:84 estimateNoteHeight:93 computeSequenceTimeline:105 computeSequenceLayout:213
 frontend/src/dsl/layout/strategies/tree-layout.ts | typescript | 373 | TreeNode:14 TreeDirection:25 computeTreeLayout:31 buildTree:143 buildAdjacencyFromChildren:174 calculateSubtreeWidths:194 assignVerticalPositions:205 calculateSubtreeHeights:232 assignHorizontalPositions:243 layoutRadial:270 assignRadialPositions:275 getDirection:303 layoutDualSide:327 collectPositions:356 getTreeBounds:364
-frontend/src/dsl/layout/types.ts | typescript | 19 | NodePosition:5 LayoutPositionMap:12 LayoutConfig:14
+frontend/src/dsl/layout/types.ts | typescript | 21 | NodePosition:5 LayoutPositionMap:12 LayoutConfig:14
+frontend/src/dsl/layout/width.ts | typescript | 74 | resolveTargetWidth:38 fitColumns:58
 frontend/src/dsl/parser/index.ts | typescript | 66 | parseDSL:26
 frontend/src/dsl/parser/json-parser.ts | typescript | 63 | parseJsonDSL:12
 frontend/src/dsl/parser/schema-validator.ts | typescript | 147 | validateDiagram:25 validateNodeChildren:131
-frontend/src/dsl/parser/text-parser.ts | typescript | 555 | EdgeOpDef:37 parseTextDSL:77 parseFrontmatterLine:370 parseInlineStyle:412 splitRespectingQuotes:450 parseMemberList:486 splitInlineProps:498 generateEdgesFromChildren:532
+frontend/src/dsl/parser/text-parser.ts | typescript | 558 | EdgeOpDef:37 parseTextDSL:77 parseFrontmatterLine:370 parseInlineStyle:415 splitRespectingQuotes:453 parseMemberList:489 splitInlineProps:501 generateEdgesFromChildren:535
 frontend/src/dsl/shape-aliases.ts | typescript | 123 | resolveShapeType:119
 frontend/src/dsl/shape-defaults.ts | typescript | 140 | ShapeSize:9 getShapeDefaults:138
-frontend/src/dsl/types.ts | typescript | 357 | DSLDiagram:14 DSLDiagramMeta:45 DSLPaletteRole:64 DSLPalette:66 DSLLayoutStrategy:70 DSLLayoutConfig:87 DSLNode:115 DSLNodeStyle:134 DSLEdge:194 DSLEdgeStyle:207 DSLSequenceMeta:225 DSLSequenceEvent:232 DSLSeqMessageEvent:242 DSLSeqNoteEvent:252 DSLSeqFragmentStartEvent:261 DSLSeqFragmentSectionEvent:272 DSLSeqFragmentEndEvent:279 DSLSeqActivateEvent:285 DSLSeqDeactivateEvent:291 DSLGroup:298 DSLPool:307 DSLLane:315 DSLStyleDefaults:324 ParseError:332 ParseResult:338 RenderOptions:345 RenderResult:352
+frontend/src/dsl/types.ts | typescript | 368 | DSLDiagram:14 DSLDiagramMeta:45 DSLPaletteRole:64 DSLPalette:66 DSLLayoutStrategy:70 DSLLayoutConfig:87 DSLNode:124 DSLNodeStyle:143 DSLEdge:203 DSLEdgeStyle:216 DSLSequenceMeta:234 DSLSequenceEvent:241 DSLSeqMessageEvent:251 DSLSeqNoteEvent:261 DSLSeqFragmentStartEvent:270 DSLSeqFragmentSectionEvent:281 DSLSeqFragmentEndEvent:288 DSLSeqActivateEvent:294 DSLSeqDeactivateEvent:300 DSLGroup:307 DSLPool:316 DSLLane:324 DSLStyleDefaults:333 ParseError:341 ParseResult:347 RenderOptions:354 RenderResult:363
 frontend/src/dsl/ysl/ast.ts | typescript | 282 | BaseNode:13 Program:20 FrontmatterDecl:28 Statement:35 LetDecl:56 ConstDecl:62 NodeDecl:70 EdgeDecl:80 PoolDecl:89 LaneDecl:95 PoolAssign:102 ForLoop:111 IfStatement:118 FnDecl:128 FnCall:135 TemplateDecl:143 UseTemplate:150 GroupBlock:156 AnimateBlock:165 AnimateStatement:170 EventHandler:193 ApiCall:202 Expression:210 StringLiteral:223 NumberLiteral:228 BoolLiteral:233 Identifier:238 InterpolatedString:243 BinaryExpr:248 UnaryExpr:255 ArrayLiteral:261 MemberExpr:266 RangeExpr:272 CallExpr:278
 frontend/src/dsl/ysl/environment.ts | typescript | 68 | SourceLocation:8 YSLValue:10 Environment:12
 frontend/src/dsl/ysl/errors.ts | typescript | 46 | SourceLocation:6 YSLError:11{constructor:15} LexerError:27{constructor:28} ParseError:34{constructor:35} RuntimeError:41{constructor:42}
@@ -421,7 +422,7 @@ frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 296 | Sti
 frontend/src/help-docs/features/stick-library-doc.tsx | typescript | 386 | StickLibraryDoc:9 your:253
 frontend/src/help-docs/features/symbols-doc.tsx | typescript | 249 | SymbolsDoc:9
 frontend/src/help-docs/features/workspace-doc.tsx | typescript | 413 | WorkspaceDoc:9 and:121 a:126 in:286
-frontend/src/help-docs/features/ysl-tutorial-doc.tsx | typescript | 762 | YslTutorialDoc:8 members:564 Subject:579 of:627
+frontend/src/help-docs/features/ysl-tutorial-doc.tsx | typescript | 768 | YslTutorialDoc:8 members:570 Subject:585 of:633
 frontend/src/help-docs/help-page.css | - | 411 |
 frontend/src/help-docs/help-page.tsx | typescript | 424 | Component:6 ShapeDoc:11 Tools:133 vertical:137 chips:170 a:206 graphs:264 curve:265 frame:273 getShapeFromHash:317 HelpPage:323 handleHashChange:329 navigateToShape:340 filteredShapes:345 currentDoc:356 handleBackToApp:358
 frontend/src/help-docs/shapes/basic-shapes-doc.tsx | typescript | 333 | BasicShapesDoc:8 strings:306
@@ -789,7 +790,7 @@ scripts/generate_slides.py | python | 150 |
 scripts/generate_slides_v2.py | python | 363 | generate_elements:184 create_slides_structure:299
 scripts/generate_slides_v3.py | python | 478 | generate_elements:287 create_slides_structure:408
 scripts/publish-oss.sh | shell | 203 | info:40 warn:41 error:42
-scripts/render-dsl.mjs | javascript | 253 | parseArgs:46 opts:47 readManifest:78 fail:93 isUp:121 waitUntilUp:128 main:137
+scripts/render-dsl.mjs | javascript | 279 | parseArgs:50 opts:51 parseWidths:83 readManifest:93 fail:108 isUp:137 waitUntilUp:144 main:153
 scripts/repograph-refresh.sh | shell | 26 |
 scripts/test_relative_path.ts | typescript | 58 |
 tests/_mesh.spec.ts | typescript | 49 | w2s:34 key:43
@@ -849,6 +850,7 @@ tests/drawings-gallery.spec.ts | typescript | 128 | Window:9 boot:11
 tests/dsl-byte-grid.spec.ts | typescript | 211 | cellsOf:12 S:21 S:67 cellText:79 S:110 S:180 run:193
 tests/dsl-deterministic-seed.spec.ts | typescript | 91 | S:15 seedsFor:28 S:67
 tests/dsl-palette.spec.ts | typescript | 103 | S:16 byLabel:34 S:87
+tests/dsl-width-aware.spec.ts | typescript | 197 | grid:26
 tests/dsl.spec.ts | typescript | 905 |
 tests/element-management.spec.ts | typescript | 420 |
 tests/element-search-illustrations.spec.ts | typescript | 109 | Window:6

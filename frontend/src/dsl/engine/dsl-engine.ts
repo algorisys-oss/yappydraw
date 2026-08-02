@@ -14,6 +14,7 @@ import { mergeNodeStyle, mergeEdgeStyle, mapStyleToOptions } from './render-help
 import { resolveSeed } from './seed';
 import { bindPalette, applyPalette, type PaletteBinding } from './palette';
 import { computeLayout } from '../layout/layout-manager';
+import { resolveTargetWidth } from '../layout/width';
 import { expandByteGrid } from '../layout/strategies/byte-grid-layout';
 import {
     getSequenceEvents,
@@ -51,12 +52,17 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         setStore("activeSlideIndex", 0);
     }
 
+    // The width this render lays out for, if any. Read once here and passed down,
+    // so the source's `layout.targetWidth` and the render option resolve in one
+    // place rather than each strategy deciding which wins.
+    const targetWidth = resolveTargetWidth(diagram, options);
+
     // byte-grid declares one node per SPAN ("exponent, 8 bits"). Expand those into
     // one node per cell, with explicit coordinates, before anything else looks at
     // the node list. The result is a manual-layout diagram, so every stage after
     // this point is unchanged.
     if (diagram.layout?.strategy === 'byte-grid') {
-        diagram = expandByteGrid(diagram);
+        diagram = expandByteGrid(diagram, targetWidth);
     }
 
     // Mind-map layouts get their Miro-style look (pill nodes, per-branch colour,
@@ -119,7 +125,7 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
 
         // Render free nodes (no pool) using regular layout
         if (freeNodes.length > 0) {
-            const positions = computeLayout(diagram);
+            const positions = computeLayout(diagram, targetWidth);
             for (const node of freeNodes) {
                 const pos = positions.get(node.id);
                 const elementId = renderNode(node, pos, diagram, options, palette);
@@ -131,7 +137,7 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         }
     } else {
         // ─── Regular rendering (no pools) ─────────────────
-        const positions = computeLayout(diagram);
+        const positions = computeLayout(diagram, targetWidth);
         for (const node of allNodes) {
             const pos = positions.get(node.id);
             const elementId = renderNode(node, pos, diagram, options, palette);

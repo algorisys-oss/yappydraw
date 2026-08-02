@@ -90,6 +90,15 @@ export interface DSLLayoutConfig {
     vSpacing?: number;
     columns?: number;
     origin?: { x: number; y: number };
+    /**
+     * Lay out to fit this many px wide (e.g. 375 for a phone). Reflows — fewer
+     * columns, more rows — rather than scaling anything down, and is a budget
+     * rather than a promise: content that cannot fit stays wide. Honoured by
+     * `byte-grid` and `grid`; other strategies render at natural width.
+     * A `targetWidth` render option overrides this, so one source renders at
+     * several breakpoints unedited.
+     */
+    targetWidth?: number;
 
     // ── byte-grid only ──────────────────────────────────────────
     /** Cell edge length in px (default 44). Cells are square. */
@@ -347,6 +356,8 @@ export interface RenderOptions {
     offsetX?: number;
     offsetY?: number;
     zoomToFit?: boolean;
+    /** Lay out for this width in px, overriding `layout.targetWidth`. See DSLLayoutConfig. */
+    targetWidth?: number;
 }
 
 export interface RenderResult {

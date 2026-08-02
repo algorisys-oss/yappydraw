@@ -122,8 +122,11 @@ All literal `ElementType` names are also accepted (e.g., `bpmnStartEvent`).
 | `sequence` | UML sequence diagram layout | Done |
 | `radial` | Radial tree layout | Done |
 | `mindmap-right` | Mindmap layout | Done |
+| `byte-grid` | Linear run of bit/byte cells, grouped into named spans | Done |
 | `force` | Force-directed graph layout | Phase 8 |
 | `swimlane` | BPMN pool/lane layout | Phase 8 |
+
+`grid` and `byte-grid` also honour `layout.targetWidth` — see Width-aware Layout below.
 
 ---
 
@@ -193,6 +196,50 @@ theme along with the cells. A diagram that declares its own `ink` role keeps it.
 
 Because spans describe cells rather than shapes, `schema-validator` makes `shape` optional for this
 strategy.
+
+JSON form only. The text syntax routes unknown inline keys to `style` (`splitInlineProps`), and
+`bits` / `bytes` / `cells` are not in `PROPERTY_PREFIXES`, so a span written in text syntax has no
+size and is not a span.
+
+## Width-aware Layout
+
+`targetWidth` lays a diagram out to fit a given width in px, so one source renders at several
+breakpoints. It reflows — same node size, fewer columns, more rows — and never scales anything down:
+a 32-column bit grid squeezed into 375px puts every cell at 9px, which is a picture of a grid rather
+than a readable one.
+
+Two ways in, and the render option wins:
+
+```js
+// in the source, as a default
+{ "layout": { "strategy": "byte-grid", "columns": 32, "targetWidth": 375 } }
+
+// at render time, so the same file gives both breakpoints
+Yappy.importDSL(src, { targetWidth: 375 });
+```
+
+From the CLI, `render-dsl.mjs --width 375,900` renders every source once per width into
+`<name>.<width>.svg`.
+
+`resolveTargetWidth` and `fitColumns` live in `layout/width.ts`. `fitColumns` takes the available
+width, the item width, the gap, the authored column count and a snap mode:
+
+- `halve` (byte-grid) keeps halving the authored count until it fits: 32 → 16 → 8. Taking the raw
+  maximum instead would wrap a 32-bit word at 11 columns, splitting it mid-byte and putting the same
+  field in a different column on every row.
+- `free` (grid) takes the raw maximum, for grids of unrelated items where no column carries meaning.
+
+`targetWidth` is a budget, not a promise. Content that cannot fit at one column stays wide and the
+page scrolls it; an unreadable diagram that fits is worse than a readable one that scrolls. The
+budget subtracts `EXPORT_MARGIN` (8px) so the exported SVG, not the layout box, is what lands inside
+it — the export crops with 2px of padding and a sketch stroke wobbles outside its shape.
+
+Honoured by `byte-grid` and `grid`, the two strategies whose geometry is "how many of these fit
+across". The others ignore it and render at natural width rather than pretending.
+
+Plumbing, all of which had to be touched for the field to arrive: `DSLLayoutConfig` and
+`RenderOptions` in `dsl/types.ts`, `LayoutConfig` in `layout/types.ts`, `targetwidth` in the
+text parser's frontmatter allowlist, and the `computeLayout` / `expandByteGrid` signatures.
 
 ## DSL Text Syntax [DONE]
 

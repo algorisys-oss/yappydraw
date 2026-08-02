@@ -113,6 +113,11 @@ columns: 3
                             <td>Number</td>
                             <td>Column count for grid layout</td>
                         </tr>
+                        <tr>
+                            <td><code>targetWidth</code></td>
+                            <td>Number (px)</td>
+                            <td>Lay out to fit this width — fewer columns, more rows. Nothing is scaled down, so content that cannot fit stays wide. <code>grid</code> and <code>byte-grid</code> only.</td>
+                        </tr>
                     </tbody>
                 </table>
             </section>
@@ -356,6 +361,7 @@ a    -> b     { startArrowhead: none, endArrowhead: arrow }`}</code></pre>
                         <tr><td><code>mindmap-down-curved</code></td><td>Mind maps</td><td>Top-down, curved branch connectors + per-branch colour</td></tr>
                         <tr><td><code>mindmap-down-straight</code></td><td>Mind maps</td><td>Top-down, straight connectors + per-branch colour</td></tr>
                         <tr><td><code>grid</code></td><td>Showcases, catalogs</td><td>Row-major grid with configurable columns</td></tr>
+                        <tr><td><code>byte-grid</code></td><td>Bit and byte diagrams</td><td>A run of cells grouped into named spans — a float's sign/exponent/mantissa, a header's magic bytes. One node per span, sized by <code>properties.bits</code> / <code>bytes</code> / <code>cells</code>, with an optional hex or decimal offset gutter. JSON form only: the text syntax has no way to declare a span size</td></tr>
                         <tr><td><code>sequence</code></td><td>Sequence diagrams</td><td>Lifelines left-to-right, messages vertical</td></tr>
                         <tr><td><code>manual</code></td><td>Free placement</td><td>Uses explicit x/y positions or auto-grid fallback</td></tr>
                     </tbody>
