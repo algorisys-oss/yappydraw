@@ -1,5 +1,60 @@
 # Bug Fixes Log
 
+## 2026-08-02 — user-reported: swapped align icons, and bullets that didn't survive the editor
+
+### 245. The Properties panel's align buttons carried the wrong axis's icon
+
+**Symptom (user report):** "the horizontal and vertical alignment options appear to be swapped —
+horizontal alignment performs vertical alignment and vice versa."
+
+**Cause:** nothing wrong with the alignment itself. `calculateAlignment` (`utils/alignment.ts`) is
+correct, and the dock Align panel (`components/dock/align-panel.tsx`) picks the right icons. The
+Properties panel (`components/property-panel.tsx:345-354`) did not: lucide names an align icon
+after the axis of its **guide line**, so `AlignStartVertical` (guide `M2 2v20`, a vertical rule at
+the left) means *align left*, while `AlignCenterHorizontal` (guide `M2 12h20`) means *align
+middle*. The panel used `AlignCenterHorizontal` for horizontal centring and the whole
+`*-Vertical` set for top/middle/bottom — so the second row read as left/centre/right while doing
+top/middle/bottom. The first row also used `AlignLeft`/`AlignRight`, which are *text*-align icons.
+
+**Fix:** horizontal alignment (moves X) now uses `AlignStart/Center/EndVertical`, vertical
+alignment (moves Y) uses `AlignStart/Center/EndHorizontal` — matching the dock panel. Behaviour
+and tooltips unchanged.
+
+### 244. Bullet lists looked different after you left the text editor
+
+**Symptom (user report):** "the bullet points shown while editing text don't match the final output
+after exiting the text editor."
+
+**Cause:** three separate defects between the contenteditable and the canvas, all in the
+list path. Reproduced against real Chromium `execCommand` output:
+
+1. `htmlToSpans` (`utils/rich-text-utils.ts`) walked only the `li` **children** of a `ul`/`ol`.
+   Browsers emit a nested list as a *sibling* of the `<li>` it belongs to (that is what
+   `execCommand('indent')` produces, and what pasted outlines contain), so every nested item was
+   dropped outright — the editor showed 4 bullets, the canvas 3.
+2. An item only got a line break when its next *element* sibling was an `li`. After a nested list,
+   or between two lists, or before text following a list, no break was emitted, so
+   `mergeAdjacentSpans` fused the texts: "Three" + "Plain tail" rendered as one bullet.
+3. `layoutRichText` only recomputed the list indent when the line started at x=0, which after a
+   break was never true — so a deeper level kept its parent's indent, and text *after* a list
+   stayed indented in the list's text column. Separately, both renderers drew a marker for the
+   first list span on **every** line, so a word-wrapped item grew a second bullet on its
+   continuation line.
+
+**Fix:** the `ul`/`ol` walker now iterates children in document order (handling nested lists in
+either shape browsers produce) and emits an explicit break before every item and after the list,
+via a `pushBreak()` that won't double up. `layoutRichText` recomputes the indent at every line
+start and tags the item's first segment with `listMarker`; `text-renderer.ts` and
+`render-pipeline.ts` draw the bullet/number only for that segment. `spansToHtml` was rewritten to
+emit nesting as a stack of `<ul>`/`<ol>` (the browsers' own shape) and to drop the newline that
+butts against a list block, so edit → commit → re-edit is now a fixed point instead of growing a
+blank line each round.
+
+**Covered by** `tests/rich-text-lists.spec.ts` — all three assertions fail on the pre-fix code.
+
+**Still open (pre-existing, not part of this fix):** SVG/PNG export (`utils/export.ts`) lays list
+text out with the indent but never draws the markers, so an exported diagram loses its bullets.
+
 ## 2026-07-31 — Ctrl+A handed you a selection you couldn't touch
 
 ### 243. Select-all left the drawing tool armed, so the selection was inert and went stale
