@@ -11,6 +11,8 @@ import type { NodePosition } from '../layout/types';
 import { resolveShapeType } from '../shape-aliases';
 import { getShapeDefaults } from '../shape-defaults';
 import { mergeNodeStyle, mergeEdgeStyle, mapStyleToOptions } from './render-helpers';
+import { resolveSeed } from './seed';
+import { bindPalette, applyPalette, type PaletteBinding } from './palette';
 import { computeLayout } from '../layout/layout-manager';
 import {
     getSequenceEvents,
@@ -57,6 +59,10 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
     // This ensures the layout engine spaces nodes correctly based on label length.
     applyAutoSizing(diagram.nodes);
 
+    // Declared colour roles become document swatches before any element is made,
+    // so nodes can be linked to them as they are created.
+    const palette = bindPalette(diagram.palette);
+
     const allNodes = flattenNodes(diagram.nodes);
     const hasPools = diagram.pools && diagram.pools.length > 0;
 
@@ -82,7 +88,7 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         // Render pool-assigned nodes at their lane positions
         for (const node of poolNodes) {
             const pos = poolLayout.nodePositions.get(node.id);
-            const elementId = renderNode(node, pos, diagram, options);
+            const elementId = renderNode(node, pos, diagram, options, palette);
             if (elementId) {
                 nodeIdMap.set(node.id, elementId);
                 elementCount++;
@@ -107,7 +113,7 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
             const positions = computeLayout(diagram);
             for (const node of freeNodes) {
                 const pos = positions.get(node.id);
-                const elementId = renderNode(node, pos, diagram, options);
+                const elementId = renderNode(node, pos, diagram, options, palette);
                 if (elementId) {
                     nodeIdMap.set(node.id, elementId);
                     elementCount++;
@@ -119,7 +125,7 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         const positions = computeLayout(diagram);
         for (const node of allNodes) {
             const pos = positions.get(node.id);
-            const elementId = renderNode(node, pos, diagram, options);
+            const elementId = renderNode(node, pos, diagram, options, palette);
             if (elementId) {
                 nodeIdMap.set(node.id, elementId);
                 elementCount++;
@@ -146,7 +152,7 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
                 continue;
             }
 
-            const edgeElementId = renderEdge(edge, sourceCanvasId, targetCanvasId, diagram, anchorMap.get(edge));
+            const edgeElementId = renderEdge(edge, sourceCanvasId, targetCanvasId, diagram, anchorMap.get(edge), palette);
             if (edgeElementId) {
                 const edgeKey = edge.id ?? `${edge.from}->${edge.to}`;
                 edgeIdMap.set(edgeKey, edgeElementId);
@@ -177,7 +183,8 @@ function renderNode(
     node: DSLNode,
     pos: NodePosition | undefined,
     diagram: DSLDiagram,
-    options?: RenderOptions
+    options?: RenderOptions,
+    palette?: PaletteBinding
 ): string | null {
     const resolvedType = resolveShapeType(node.shape) as ElementType;
     const defaults = getShapeDefaults(resolvedType);
@@ -190,10 +197,17 @@ function renderNode(
     const mergedStyle = mergeNodeStyle(node.style, node.shape, diagram.defaults);
     const styleOpts = mapStyleToOptions(mergedStyle);
 
+    // Resolve `@role` colour references and collect the swatch links they imply,
+    // so the element is linked at creation rather than recoloured afterwards.
+    const swatchLinks = palette ? applyPalette(styleOpts, palette) : {};
+
     // Build element options
     const isDataStructure = resolvedType.startsWith('ds');
+    const seed = resolveSeed(diagram.meta?.seed, `node:${node.id}`, styleOpts.seed);
     const elementOpts: Record<string, any> = {
         ...styleOpts,
+        ...swatchLinks,
+        ...(seed !== undefined ? { seed } : {}),
         ...(node.label ? { containerText: node.label } : {}),
         ...(node.tag ? { tag: node.tag } : {}),
     };
@@ -328,13 +342,21 @@ function renderEdge(
     sourceCanvasId: string,
     targetCanvasId: string,
     diagram: DSLDiagram,
-    anchors?: EdgeAnchors
+    anchors?: EdgeAnchors,
+    palette?: PaletteBinding
 ): string | null {
     const mergedStyle = mergeEdgeStyle(edge.style, diagram.defaults);
     const styleOpts = mapStyleToOptions(mergedStyle);
+    const swatchLinks = palette ? applyPalette(styleOpts, palette) : {};
+
+    // Same key the caller uses for `edgeIdMap`, so a seeded edge stays pinned to
+    // its logical identity rather than to its position in the edge list.
+    const seed = resolveSeed(diagram.meta?.seed, `edge:${edge.id ?? `${edge.from}->${edge.to}`}`, styleOpts.seed);
 
     const connectOpts: Record<string, any> = {
         ...styleOpts,
+        ...swatchLinks,
+        ...(seed !== undefined ? { seed } : {}),
         type: edge.type ?? 'arrow',
         curveType: edge.curveType ?? 'bezier',
     };

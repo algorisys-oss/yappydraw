@@ -21,6 +21,18 @@ export interface DSLDiagram {
     pools?: DSLPool[];
     defaults?: DSLStyleDefaults;
     /**
+     * Named colour roles for this diagram. Declare a colour once, then refer to
+     * it from any style as `@name`:
+     *
+     *     palette: { danger: '#ef4444', live: { light: '#2563eb', dark: '#60a5fa' } }
+     *     nodes:   [{ id: 'a', shape: 'rectangle', style: { backgroundColor: '@danger' } }]
+     *
+     * Each role becomes a document swatch, so elements that use it are linked to
+     * it: recolour the role and they all follow. The themeable SVG export emits
+     * one CSS variable per role, which is what makes a light/dark export work.
+     */
+    palette?: DSLPalette;
+    /**
      * Sequence-diagram timeline. Present only when `layout.strategy === 'sequence'`
      * and the source described richer structure than bare messages (notes,
      * combined fragments, activations, autonumber). When set, the engine renders
@@ -34,7 +46,24 @@ export interface DSLDiagramMeta {
     title?: string;
     description?: string;
     sourceFormat?: 'mermaid' | 'plantuml' | 'yappy-dsl' | string;
+    /**
+     * Makes the render reproducible. Each element's rough.js seed becomes a pure
+     * function of this value and the element's DSL id, so the same source yields
+     * the same geometry every time. Leave unset for the interactive behaviour of
+     * a fresh random seed per element. A node's own `style.seed` still wins.
+     */
+    seed?: number;
 }
+
+// ─── Palette ─────────────────────────────────────────────────────
+
+/**
+ * One colour role. The string form is a single colour; the object form carries a
+ * dark-theme counterpart used by the themeable SVG export.
+ */
+export type DSLPaletteRole = string | { light: string; dark?: string };
+
+export type DSLPalette = Record<string, DSLPaletteRole>;
 
 // ─── Layout ──────────────────────────────────────────────────────
 
@@ -94,6 +123,8 @@ export interface DSLNodeStyle {
     roughness?: number;
     borderRadius?: number;
     renderStyle?: 'sketch' | 'architectural';
+    /** Pin this element's sketch geometry. Overrides any seed derived from `meta.seed`. */
+    seed?: number;
 
     // Text
     fontFamily?: FontFamily;
@@ -159,6 +190,8 @@ export interface DSLEdgeStyle {
     strokeWidth?: number;
     strokeStyle?: StrokeStyle;
     opacity?: number;
+    /** Pin this edge's sketch geometry. Overrides any seed derived from `meta.seed`. */
+    seed?: number;
 }
 
 // ─── Sequence Timeline ──────────────────────────────────────────
