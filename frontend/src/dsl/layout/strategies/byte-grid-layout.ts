@@ -112,6 +112,28 @@ function readSpan(node: DSLNode): SpanSpec | null {
     return null;
 }
 
+/**
+ * `exponent#0` — cell 0 of the span named `exponent`.
+ *
+ * Cells are generated during expansion, so their ids do not exist when the
+ * author writes the diagram and an edge cannot name one. Without this there is
+ * no way to point an arrow at a particular byte, which is most of what a byte
+ * diagram is for: the callout that says "this is the bit that matters" has
+ * nothing to attach to.
+ */
+export const CELL_REF = /^(.+)#(\d+)$/;
+
+/** Resolve `span#n` to the generated cell id, or leave a plain id alone. */
+export function resolveCellRef(ref: string): string {
+    const match = CELL_REF.exec(ref);
+    return match ? `${match[1]}__cell${Number(match[2])}` : ref;
+}
+
+/** How many cells a span covers, for validation. Null when it is not a span. */
+export function spanLength(node: DSLNode): number | null {
+    return readSpan(node)?.values.length ?? null;
+}
+
 function gutterLabel(mode: GutterMode, offset: number): string {
     if (mode === 'dec') return String(offset);
     return `0x${offset.toString(16).toUpperCase().padStart(4, '0')}`;
@@ -237,5 +259,12 @@ export function expandByteGrid(diagram: DSLDiagram, targetWidth?: number): DSLDi
         // manual path rather than teaching the layout manager a new strategy.
         layout: { ...cfg, strategy: 'manual' },
         nodes: out,
+        // `span#n` endpoints become the id of the cell that expansion just made,
+        // so a callout arrow can point at one byte.
+        edges: (diagram.edges ?? []).map(edge => ({
+            ...edge,
+            from: resolveCellRef(edge.from),
+            to: resolveCellRef(edge.to),
+        })),
     };
 }

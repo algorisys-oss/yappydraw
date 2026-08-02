@@ -369,14 +369,14 @@ frontend/src/dsl/engine/render-helpers.ts | typescript | 94 | mergeNodeStyle:11 
 frontend/src/dsl/engine/seed.ts | typescript | 47 | deriveSeed:23 resolveSeed:39
 frontend/src/dsl/index.ts | typescript | 54 |
 frontend/src/dsl/layout/layout-manager.ts | typescript | 147 | flattenNodes:17 computeLayout:34 computeManualLayout:74 computeGridLayout:103 nodeWidth:131 fitGridColumns:143
-frontend/src/dsl/layout/strategies/byte-grid-layout.ts | typescript | 241 | labelBox:68 GutterMode:85 SpanSpec:92 readSpan:104 gutterLabel:115 expandByteGrid:129
+frontend/src/dsl/layout/strategies/byte-grid-layout.ts | typescript | 270 | labelBox:68 GutterMode:85 SpanSpec:92 readSpan:104 resolveCellRef:127 spanLength:133 gutterLabel:137 expandByteGrid:151
 frontend/src/dsl/layout/strategies/sequence-layout.ts | typescript | 260 | SeqPlacement:42 SeqFragmentBox:50 SeqActivation:62 SequenceTimeline:70 getSequenceEvents:84 estimateNoteHeight:93 computeSequenceTimeline:105 computeSequenceLayout:213
 frontend/src/dsl/layout/strategies/tree-layout.ts | typescript | 373 | TreeNode:14 TreeDirection:25 computeTreeLayout:31 buildTree:143 buildAdjacencyFromChildren:174 calculateSubtreeWidths:194 assignVerticalPositions:205 calculateSubtreeHeights:232 assignHorizontalPositions:243 layoutRadial:270 assignRadialPositions:275 getDirection:303 layoutDualSide:327 collectPositions:356 getTreeBounds:364
 frontend/src/dsl/layout/types.ts | typescript | 21 | NodePosition:5 LayoutPositionMap:12 LayoutConfig:14
 frontend/src/dsl/layout/width.ts | typescript | 74 | resolveTargetWidth:38 fitColumns:58
 frontend/src/dsl/parser/index.ts | typescript | 66 | parseDSL:26
 frontend/src/dsl/parser/json-parser.ts | typescript | 63 | parseJsonDSL:12
-frontend/src/dsl/parser/schema-validator.ts | typescript | 147 | validateDiagram:25 validateNodeChildren:131
+frontend/src/dsl/parser/schema-validator.ts | typescript | 167 | validateDiagram:26 validateNodeChildren:151
 frontend/src/dsl/parser/text-parser.ts | typescript | 558 | EdgeOpDef:37 parseTextDSL:77 parseFrontmatterLine:370 parseInlineStyle:415 splitRespectingQuotes:453 parseMemberList:489 splitInlineProps:501 generateEdgesFromChildren:535
 frontend/src/dsl/shape-aliases.ts | typescript | 123 | resolveShapeType:119
 frontend/src/dsl/shape-defaults.ts | typescript | 140 | ShapeSize:9 getShapeDefaults:138
@@ -847,7 +847,7 @@ tests/dimension-annotations.spec.ts | typescript | 48 |
 tests/docType-redraw.spec.ts | typescript | 36 | countMagenta:9
 tests/draw-in-sketch-trace.spec.ts | typescript | 151 | boot:17 sampleInk:24 inkPixels:47 setup:57 afterRepaint:77 setProgress:81 clearProgress:92 of:101
 tests/drawings-gallery.spec.ts | typescript | 128 | Window:9 boot:11
-tests/dsl-byte-grid.spec.ts | typescript | 211 | cellsOf:12 S:21 S:67 cellText:79 S:110 S:180 run:193
+tests/dsl-byte-grid.spec.ts | typescript | 273 | cellsOf:12 S:21 S:67 cellText:79 S:110 S:180 run:193 S:224
 tests/dsl-deterministic-seed.spec.ts | typescript | 91 | S:15 seedsFor:28 S:67
 tests/dsl-palette.spec.ts | typescript | 103 | S:16 byLabel:34 S:87
 tests/dsl-width-aware.spec.ts | typescript | 197 | grid:26

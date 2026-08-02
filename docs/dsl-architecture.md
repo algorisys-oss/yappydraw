@@ -201,6 +201,31 @@ JSON form only. The text syntax routes unknown inline keys to `style` (`splitInl
 `bits` / `bytes` / `cells` are not in `PROPERTY_PREFIXES`, so a span written in text syntax has no
 size and is not a span.
 
+### Pointing at one cell
+
+An edge endpoint may be `span#n` — cell `n` of the span named `span`:
+
+```json
+{ "nodes": [
+    { "id": "f", "label": "flags", "properties": { "bits": 8 } },
+    { "id": "note", "shape": "rectangle", "label": "the sign bit", "x": 120, "y": 260 }
+  ],
+  "edges": [{ "from": "note", "to": "f#0" }] }
+```
+
+Cells are generated during expansion, so their ids do not exist when the author writes the file and
+an edge cannot name one directly. Without this a byte diagram cannot carry a callout, which is most
+of what it is for: the arrow that says "this is the bit that matters" has nothing to attach to.
+
+`resolveCellRef` rewrites the endpoint to the generated id after expansion. `schema-validator`
+checks the reference where the span sizes are still visible, so `f#9` on an 8-bit span is an error
+rather than an arrow that silently goes nowhere.
+
+Two things a callout does NOT get. It is a passthrough node with explicit coordinates, so
+`targetWidth` does not move it: a callout placed to the right of a grid widens the diagram past the
+budget, and at 375px it has to go underneath. And its position is in canvas units, so it has to be
+authored against the grid's own geometry (`origin`, `cellSize`, `rowGap`).
+
 ## Width-aware Layout
 
 `targetWidth` lays a diagram out to fit a given width in px, so one source renders at several
