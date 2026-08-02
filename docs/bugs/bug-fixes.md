@@ -5763,3 +5763,14 @@ attaches a `ResizeObserver` to the canvas as soon as it can see one and bumps it
 frame (deferred, never synchronously — these readers run during render, and updating a signal they
 depend on inside that render is a loop). Verified no loop: 61 rAF ticks/s and 0 ruler style
 mutations per second after settling.
+
+## parseJsonDSL dropped unknown top-level fields
+
+`parseJsonDSL` builds the IR as an explicit object literal, so any field added to `DSLDiagram` after
+it was written never reached the engine. TypeScript did not catch it because the new fields are
+optional, so the hand-built object still satisfied the interface. Found while adding `palette`, which
+appeared to do nothing at all.
+
+Fixed by copying `palette` through. `sequence` is still not copied; that is currently harmless
+because sequence timelines reach the IR through adapters rather than raw JSON, but it is the same
+latent bug and will bite whoever first writes a sequence diagram as JSON.

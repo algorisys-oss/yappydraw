@@ -127,6 +127,34 @@ All literal `ElementType` names are also accepted (e.g., `bpmnStartEvent`).
 
 ---
 
+## Palette + Determinism
+
+Two diagram-level fields serve programmatic and batch rendering.
+
+`palette` declares named colour roles. Styles reference them as `@role`. Each role becomes a
+document swatch via `ensureSwatch` (create-or-update by name, no toast, does not touch the active
+drawing colour), and elements that use a role are linked through `fillSwatchId` / `strokeSwatchId`,
+so recolouring the role updates the diagram. The object form carries a `dark` counterpart which the
+themeable SVG export turns into a `prefers-color-scheme` override.
+
+```json
+{
+  "palette": { "danger": "#ef4444", "live": { "light": "#2563eb", "dark": "#60a5fa" } },
+  "nodes": [{ "id": "a", "shape": "rectangle", "style": { "backgroundColor": "@danger" } }]
+}
+```
+
+Resolution happens in `engine/palette.ts` and runs on the merged style, after defaults, so a role in
+`defaults.node` resolves too. An unknown role warns and is left as-is rather than aborting.
+
+`meta.seed` makes a render reproducible. `engine/seed.ts` derives each element's rough.js seed with
+FNV-1a over (diagram seed, element key), keyed by DSL id rather than index so adding a node does not
+reshuffle its siblings. `style.seed` on a node or edge overrides it. Without `meta.seed` the API
+assigns a random seed per element, which is the right interactive behaviour.
+
+Both fields must be copied explicitly in `parser/json-parser.ts`: that parser builds an allowlist
+object, so any new top-level field is silently dropped until it is added there.
+
 ## DSL Text Syntax [DONE]
 
 ```

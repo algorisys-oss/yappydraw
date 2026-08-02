@@ -420,7 +420,7 @@ frontend/src/help-docs/features/stick-animation-doc.tsx | typescript | 296 | Sti
 frontend/src/help-docs/features/stick-library-doc.tsx | typescript | 386 | StickLibraryDoc:9 your:253
 frontend/src/help-docs/features/symbols-doc.tsx | typescript | 249 | SymbolsDoc:9
 frontend/src/help-docs/features/workspace-doc.tsx | typescript | 413 | WorkspaceDoc:9 and:121 a:126 in:286
-frontend/src/help-docs/features/ysl-tutorial-doc.tsx | typescript | 660 | YslTutorialDoc:8 members:564 Subject:579
+frontend/src/help-docs/features/ysl-tutorial-doc.tsx | typescript | 762 | YslTutorialDoc:8 members:564 Subject:579 of:627
 frontend/src/help-docs/help-page.css | - | 411 |
 frontend/src/help-docs/help-page.tsx | typescript | 424 | Component:6 ShapeDoc:11 Tools:133 vertical:137 chips:170 a:206 graphs:264 curve:265 frame:273 getShapeFromHash:317 HelpPage:323 handleHashChange:329 navigateToShape:340 filteredShapes:345 currentDoc:356 handleBackToApp:358
 frontend/src/help-docs/shapes/basic-shapes-doc.tsx | typescript | 333 | BasicShapesDoc:8 strings:306
