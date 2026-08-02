@@ -155,6 +155,45 @@ assigns a random seed per element, which is the right interactive behaviour.
 Both fields must be copied explicitly in `parser/json-parser.ts`: that parser builds an allowlist
 object, so any new top-level field is silently dropped until it is added there.
 
+## byte-grid Layout
+
+`layout: { strategy: 'byte-grid' }` draws a linear run of bit or byte cells: a float split into
+sign/exponent/mantissa, a struct with its padding runs, a file header's magic bytes. No general
+graph layout produces this shape.
+
+The author declares one node per SPAN, not per cell. A span's size comes from `properties.cells`
+(an array giving both count and face values) or `properties.bits` / `bytes` / `size` (a count of
+blank cells).
+
+```json
+{
+  "layout": { "strategy": "byte-grid", "columns": 32, "cellSize": 28 },
+  "nodes": [
+    { "id": "sign", "label": "sign",     "properties": { "bits": 1 } },
+    { "id": "exp",  "label": "exponent", "properties": { "bits": 8 } },
+    { "id": "mant", "label": "mantissa", "properties": { "bits": 23 } }
+  ]
+}
+```
+
+`expandByteGrid` (layout/strategies/byte-grid-layout.ts) runs first in `renderDiagram` and rewrites
+the diagram: each span becomes one rectangle per cell with explicit coordinates, plus a label box
+per span and one per gutter row. It then sets `strategy: 'manual'`, so the existing manual-layout
+path places everything and no other stage knows this strategy exists. Cells are ordinary elements,
+so sketch rendering, palette links, seeding and themed export all work with no special case.
+
+Config: `cellSize`, `columns`, `rowGap`, `gutter` (`none`/`hex`/`dec`), `gutterWidth`, `unit`,
+`labelFontSize`, `cellFontSize`, `labelColor`.
+
+Two constraints learned the hard way. Labels are borderless rectangles with `containerText`, not
+`text` nodes, because a text node anchors at its x and overruns its neighbours; and they keep a real
+`strokeColor` because container text is painted in it. Structural ink is registered as an `ink`
+palette role (default light `#1e293b`, dark `#e2e8f0`) rather than a literal, so borders and labels
+theme along with the cells. A diagram that declares its own `ink` role keeps it.
+
+Because spans describe cells rather than shapes, `schema-validator` makes `shape` optional for this
+strategy.
+
 ## DSL Text Syntax [DONE]
 
 ```

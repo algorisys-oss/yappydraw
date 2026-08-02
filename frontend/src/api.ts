@@ -1986,7 +1986,7 @@ export const YappyAPI = {
     /** Delete a swatch (links on objects are dropped). */
     deleteSwatch(swatchId: string) { deleteSwatch(swatchId); },
     /** List global swatches. */
-    listSwatches() { return store.swatches.map(s => ({ id: s.id, name: s.name, color: s.color, group: s.group })); },
+    listSwatches() { return store.swatches.map(s => ({ id: s.id, name: s.name, color: s.color, darkColor: s.darkColor, group: s.group })); },
     /** Set the print bleed margin (px) around artboards; >0 shows crop marks. */
     setBleed(px: number) { setBleed(px); },
     getBleed() { return store.globalSettings.bleed ?? 0; },

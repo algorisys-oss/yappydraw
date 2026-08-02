@@ -81,6 +81,7 @@ export type DSLLayoutStrategy =
     | 'mindmap-radial'          // dual-side: children alternate left/right of a central node
     | 'mindmap-down-curved'     // top-down tree, curved branch connectors
     | 'mindmap-down-straight'   // top-down tree, straight connectors
+    | 'byte-grid'               // linear run of bit/byte cells, grouped into named spans
     | 'manual';
 
 export interface DSLLayoutConfig {
@@ -89,6 +90,24 @@ export interface DSLLayoutConfig {
     vSpacing?: number;
     columns?: number;
     origin?: { x: number; y: number };
+
+    // ── byte-grid only ──────────────────────────────────────────
+    /** Cell edge length in px (default 44). Cells are square. */
+    cellSize?: number;
+    /** Vertical room between cell rows, where span labels sit (default 34). */
+    rowGap?: number;
+    /** Offset column down the left: 'none' (default), 'hex', or 'dec'. */
+    gutter?: 'none' | 'hex' | 'dec';
+    /** Width of that offset column in px (default 76). */
+    gutterWidth?: number;
+    /** What one cell represents. Inferred from whether spans use `bits` or `bytes`. */
+    unit?: 'bit' | 'byte';
+    /** Font size for span labels and gutter offsets (default 15). */
+    labelFontSize?: number;
+    /** Font size for cell face values (default: scales with cellSize). */
+    cellFontSize?: number;
+    /** Ink for span labels and gutter offsets (default #1e293b). */
+    labelColor?: string;
 }
 
 // ─── Nodes ───────────────────────────────────────────────────────

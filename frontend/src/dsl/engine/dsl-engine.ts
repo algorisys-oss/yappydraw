@@ -14,6 +14,7 @@ import { mergeNodeStyle, mergeEdgeStyle, mapStyleToOptions } from './render-help
 import { resolveSeed } from './seed';
 import { bindPalette, applyPalette, type PaletteBinding } from './palette';
 import { computeLayout } from '../layout/layout-manager';
+import { expandByteGrid } from '../layout/strategies/byte-grid-layout';
 import {
     getSequenceEvents,
     computeSequenceTimeline,
@@ -48,6 +49,14 @@ export function renderDiagram(diagram: DSLDiagram, options?: RenderOptions): Ren
         setStore("docType", "infinite");
         setStore("showSlideNavigator", false);
         setStore("activeSlideIndex", 0);
+    }
+
+    // byte-grid declares one node per SPAN ("exponent, 8 bits"). Expand those into
+    // one node per cell, with explicit coordinates, before anything else looks at
+    // the node list. The result is a manual-layout diagram, so every stage after
+    // this point is unchanged.
+    if (diagram.layout?.strategy === 'byte-grid') {
+        diagram = expandByteGrid(diagram);
     }
 
     // Mind-map layouts get their Miro-style look (pill nodes, per-branch colour,

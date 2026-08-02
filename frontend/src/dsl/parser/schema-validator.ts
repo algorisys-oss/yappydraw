@@ -5,11 +5,19 @@
 
 import type { DSLDiagram, DSLNode, ParseError } from '../types';
 
+// Must stay in step with DSLLayoutStrategy in ../types. The mindmap-radial and
+// mindmap-down-* strategies were reachable from the text parser and the layout
+// manager but rejected here, so a JSON diagram could not ask for them.
 const VALID_STRATEGIES = [
     'tree-down', 'tree-right', 'tree-up', 'tree-left',
     'grid', 'force', 'swimlane', 'sequence',
-    'radial', 'mindmap-right', 'manual',
+    'radial', 'mindmap-right', 'mindmap-radial',
+    'mindmap-down-curved', 'mindmap-down-straight',
+    'byte-grid', 'manual',
 ];
+
+/** byte-grid nodes describe a SPAN of cells, not a shape; the strategy draws the cells. */
+const SHAPELESS_STRATEGIES = ['byte-grid'];
 
 const VALID_EDGE_TYPES = ['arrow', 'line', 'organicBranch'];
 const VALID_CURVE_TYPES = ['straight', 'bezier', 'elbow'];
@@ -35,6 +43,7 @@ export function validateDiagram(diagram: DSLDiagram): ParseError[] {
     if (!diagram.nodes || !Array.isArray(diagram.nodes)) {
         errors.push({ line: 0, message: 'Missing or invalid "nodes" array.' });
     } else {
+        const shapeOptional = SHAPELESS_STRATEGIES.includes(diagram.layout?.strategy ?? '');
         const nodeIds = new Set<string>();
         diagram.nodes.forEach((node, i) => {
             const ctx = `nodes[${i}]`;
@@ -45,7 +54,7 @@ export function validateDiagram(diagram: DSLDiagram): ParseError[] {
             } else {
                 nodeIds.add(node.id);
             }
-            if (!node.shape) {
+            if (!node.shape && !shapeOptional) {
                 errors.push({ line: 0, message: `${ctx}: Missing required "shape" field.` });
             }
             validateNodeChildren(node, ctx, nodeIds, errors);
