@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A capture-phase handler owns every click it doesn't hand back
+
+The Node tool captures `pointerdown` on `window` and `stopPropagation()`s so the canvas can't
+steal an anchor drag. Correct — but "swallow everything" and "swallow what I handle" are different
+policies, and the overlay shipped the first while intending the second. With no branch for "a
+shape was clicked", switching the path you were editing became: exit the tool, select, re-enter.
+The tool wasn't missing a feature; it was missing a *fall-through*.
+
+The general shape: any handler that pre-empts a lower layer inherits responsibility for everything
+that layer used to do at that spot. Enumerate what the layer below handled before you take its
+events — here that was "click selects an object", and it silently vanished.
+
+Inkscape's `NodeTool::select_point` is worth reading for what a mature answer looks like: it
+selects the item under the cursor, Shift-toggles it into the set, and deselects empty space in
+**two stages** — first click drops the nodes, second drops the object — so missing an anchor by a
+few pixels doesn't cost you your place. `select_area` adds a second idea: the rubber band selects
+*items* when there is nothing to node-edit and *nodes* when there is, so one gesture means the
+useful thing in both states. Both were a few lines to port and neither would have been invented
+from a bug report.
+
 ## A fixed overlay that computes its own coordinates will drift, and it drifts twice
 
 0.8.163 fixed rulers, symmetry axes and artboard frames drawing 46/52px off, and created

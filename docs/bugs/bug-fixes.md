@@ -1,5 +1,35 @@
 # Bug Fixes Log
 
+## 2026-08-03 (b) — user-reported: switching shapes inside the Node tool
+
+### 253. Clicking another shape while node-editing did nothing
+
+**Symptom (user report):** "If I select a rect and then the node tool, and if I have to select
+another shape, it's a two step process. First, deselect the node tool and then select another
+shape. Is this experience good? How does inkscape/illustrator work here?"
+
+**Cause:** `node-tool-overlay`'s `onDown` is a capture-phase `pointerdown` on `window`, and every
+one of its branches — handle hit, node hit, Alt-click-insert, else rubber-band — calls
+`stopPropagation()`. That capture is deliberate (it stops the canvas stealing anchor drags), but
+there was no "was a shape clicked?" case, so the canvas never saw the click and a click on another
+shape merely started a rubber band over zero anchors.
+
+**Fix:** ported from Inkscape (`src/ui/tools/node-tool.cpp`, verified in source):
+
+- `NodeTool::select_point` — an item under the cursor is selected (`selection->set`), Shift
+  toggles it in so several paths node-edit at once, and empty space deselects in **two stages**:
+  the first click clears the node selection, the second clears the object.
+- `NodeTool::select_area` — when `_multipath->empty()` the rubber band selects **items**, not
+  nodes. With nothing to node-edit, a drag can only sensibly mean "pick a shape".
+
+`elementAt()` mirrors the canvas's narrow-phase (reverse z-order, skipping locked elements and
+hidden/locked layers), so the Node tool can't reach what the Selection tool wouldn't. Clicking the
+shape already being edited still falls through to the anchor rubber band, so you can band-select
+anchors starting from inside the shape.
+
+**Guarded by:** `tests/node-tool-switch-shape.spec.ts` (4 tests). Stubbing the element hit-test
+turns the two switching tests red.
+
 ## 2026-08-03 — user-reported: the Node tool, onion-skin selection, and a timeline you couldn't reach
 
 ### 252. Path anchors were drawn — and hit-tested — at the wrong place
