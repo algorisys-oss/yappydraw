@@ -1,5 +1,115 @@
 # Bug Fixes Log
 
+## 2026-08-03 — user-reported: the Node tool, onion-skin selection, and a timeline you couldn't reach
+
+### 252. Path anchors were drawn — and hit-tested — at the wrong place
+
+**Symptom (user report):** "When I converted this square to path, are the anchor/handle shown
+correctly?" — with a screenshot showing four anchors forming a square of the right size, sitting
+up and to the left of the shape they belonged to. Earlier in the same session: "difficult to
+manipulate".
+
+**Cause:** `.node-tool-layer` is `position: fixed; inset: 0` — window space — but
+`node-tool-overlay.tsx` computed positions with `worldToScreen()` from `utils/viewport-transforms`,
+which speaks CANVAS-LOCAL px. The canvas starts at (`--dock-left`, `--dock-top`), so every anchor
+was translated by exactly the dock insets: 46px left, 52px up in the default layout. This is the
+same bug 0.8.163 fixed for rulers, symmetry axes and artboard frames, and `utils/overlay-transform`
+was created for it — the overlay simply never used it.
+
+Not merely cosmetic: `nodeAt()` compares `e.clientX/Y` against `toScreen(...)`, so the *hit targets*
+were displaced by the same amount. With a 9px hit radius you had to click 46px right and 52px below
+an anchor to grab it, which is what "difficult to manipulate" was.
+
+A third defect rode along: `store.viewState as any` type-checks as a `Viewport` but leaves
+`centerX`/`centerY` undefined, so a rotated view rotated about the canvas's top-left corner
+instead of its centre.
+
+**Fix:** use `worldToWindow` / `windowToWorld` from `utils/overlay-transform`, which own the origin
+and supply the real rotation centre via `overlayViewport()`.
+
+**Guarded by:** a fifth case in `tests/overlay-alignment.spec.ts`, which measures in **two** dock
+layouts. Reverting the fix reports "node anchor off by -46px" (left dock) and "-52px" (right dock),
+so a hardcoded offset fails one of them.
+
+### 251. The Select tool's transform chrome was painted on top of the anchors
+
+**Cause:** with the Node tool active, `renderElementOverlays` still drew the full Select kit for the
+selected element — 8 resize handles, the rotate grip, the quick-delete ⊗, the quick-connect buttons
+— all positioned on the bounding box, which for a converted rectangle is exactly where its corner
+anchors sit. None of it was clickable, because `node-tool-overlay`'s capture-phase `pointerdown`
+`stopPropagation()`s on every branch. So it was inert decoration burying live targets. The canvas
+also ran `renderPathAnchors` for the selected path, duplicating the anchors the SVG overlay already
+drew, in a slightly different style.
+
+**Fix:** thread `nodeToolActive` through the render params; in node mode draw the selection outline
+and return. One early exit suppresses the handles, the buttons and the duplicate anchors. Multi-
+selection box and its delete handle gated the same way. Matches Illustrator/Inkscape.
+
+**Guarded by:** `frontend/src/utils/node-tool-chrome.test.ts` (5 tests, recording 2D context).
+
+### 250. A marquee selected onion-skin ghosts, locked elements, and hidden layers
+
+**Symptom (user report):** "when i move after onion skinning the box is shown?" — screenshot showing
+a selection bounding box stretched across both the current cel and a red onion ghost, "5 selected".
+
+**Cause:** `selectionOnUp` (`utils/tool-handlers/selection-handler.ts`) ran both the rectangle
+marquee and the lasso over `store.elements` with **no filter at all**, while narrow-phase click
+hit-testing correctly gated on `canInteractWithElement` + `isLayerVisible`. In Animation mode that
+meant area-select reached other frames' cels — which onion skinning paints right under the marquee
+— so the selection bounds spanned a pose the playhead wasn't on. Locked elements and elements on
+hidden layers leaked through the same hole.
+
+**Fix:** one shared `selectable()` gate applied to both loops.
+
+**Guarded by:** `frontend/src/utils/tool-handlers/selection-marquee.test.ts` (5 tests).
+
+### 249. The animation timeline ran underneath a docked toolbar
+
+**Symptom (user report):** "when the tool menu is on the left, the timeline is overlapped."
+
+**Cause:** `.atl-panel` was `position: fixed; left: 0; right: 0` — pinned to the window, not the
+canvas — so with the toolbar docked left (the default) the layer-name column and the start of the
+frame ruler sat behind the tool icons.
+
+**Fix:** offset by `--toolbar-left` / `--toolbar-right` (the toolbar's own edge, not
+`--dock-left/right`, which also include docked panel widths — the timeline is stage-width chrome
+and should still run beneath a docked Properties panel). Added `--toolbar-bottom` to
+`publishDockVars()` so a bottom-docked toolbar is cleared too, and folded the hardcoded
+`bottom: 28px` plus its mobile `36px` media-query twin into one `calc()` over `--statusbar-h`.
+
+### 248. Timeline icons and the Audio label failed on contrast
+
+**Symptom (user report):** "plus button color contrast issue on dark/light mode."
+
+**Cause:** `.atl-icon` used `--text-secondary` (#6b7280 on white = 4.8:1, #9ca3af on #1e1e1e =
+6.6:1). Fine as a colour pair, but these are 12–13px one-pixel-stroke glyphs, where that reads as
+barely-there — the `+` that adds a layer was the one people couldn't find. Separately, the **♪
+Audio** label's amber `#b45309` is 6.4:1 on white but only **3.3:1** on the dark panel, a real AA
+failure for 10px bold text; and `.atl-danger:hover`'s `#ef4444` is 3.76:1 on white.
+
+**Fix:** icons drive from `--text-primary` at `opacity: .75` → 1 on hover/focus; the two *add*
+buttons get a standing background + border; the Audio label gets `#fbbf24` on dark; the danger red
+deepens to `#dc2626` on light.
+
+### 247. The Node tool's hint described a state you weren't in
+
+**Cause:** the tool-options bar always read "Alt-click a segment to add a node · drag a handle to
+bend", even when the selection was a rectangle with no anchors — so the tool looked broken when it
+was working correctly and simply had nothing to edit.
+
+**Fix:** state-aware hint — nothing selected, a non-path selected (pointing at the Convert to Path
+button beside it), or the real gesture hint.
+
+### 246. Help search for "ruler" returned nothing
+
+**Cause:** `help-page.tsx`'s filter matches a doc's `name`, `description`, `category` and
+`keywords` — never body text. No registry entry contained the word "ruler", and no doc had a
+rulers/guides section; the feature was mentioned only in passing clauses inside three unrelated
+pages.
+
+**Fix:** a full **Rulers & guides** section in the Workspace doc, plus `keywords` on that entry.
+Also documented the Node tool in Vector Paths with `direct selection` / `white arrow` keywords.
+
 ## 2026-08-02 — user-reported: swapped align icons, and bullets that didn't survive the editor
 
 ### 245. The Properties panel's align buttons carried the wrong axis's icon

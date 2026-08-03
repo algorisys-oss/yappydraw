@@ -2,6 +2,66 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A fixed overlay that computes its own coordinates will drift, and it drifts twice
+
+0.8.163 fixed rulers, symmetry axes and artboard frames drawing 46/52px off, and created
+`utils/overlay-transform` so there would be one world↔window mapping. The Node tool overlay,
+written later, still reached for `viewport-transforms` directly — and reproduced the bug exactly.
+Extracting the helper does not retire the mistake; only *using* it does. Worth grepping for
+`worldToScreen`/`screenToWorld` inside anything `position: fixed` before assuming the class of bug
+is closed.
+
+The part that made it expensive: a display overlay that also **hit-tests** gets the offset twice.
+`nodeAt()` compared `e.clientX/Y` (window) against `toScreen(...)` (canvas-local), so the anchors
+were not merely drawn in the wrong place — they could not be grabbed where they appeared, and the
+9px hit radius meant you never stumbled into the right spot. The visual symptom was "the handles
+look wrong"; the felt symptom was "the tool is broken". One cause.
+
+A third bug rode along in the same line: `store.viewState as any` satisfies the `Viewport` type
+but leaves `centerX`/`centerY` undefined, so `?? 0` rotated about the canvas's top-left corner
+instead of its centre. A cast that type-checks is not a value that is correct — `overlayViewport()`
+exists to assemble the real thing.
+
+## An inert overlay is worse than a missing one
+
+The Node tool swallowed the pointer outright (a capture-phase handler that `stopPropagation()`s on
+every branch), so the Select tool's resize/rotate handles were already unclickable while it was
+on. They were still *drawn* — on the bounding box, which for a converted rectangle is exactly
+where its corner anchors are. The result was two sets of identical blue squares, one live and one
+dead, occupying the same pixels. Illustrator and Inkscape both drop the transform chrome in
+Direct-Selection mode, and this is why: chrome that cannot act still competes for the click.
+
+Suppressing it was one `ctx.restore(); return;` — the same early exit also killed the canvas's
+duplicate copy of the anchors, which the SVG overlay was already drawing. Two symptoms, one line,
+because both came from "draw everything the Select tool would".
+
+## Area-select and click-select must share one gate
+
+Click hit-testing consulted `canInteractWithElement`; the marquee and lasso swept `store.elements`
+with no filter at all. The divergence was invisible for years because the two agreed whenever
+every element was interactable — and then Animation mode introduced elements that exist in the
+document but not on this frame, and onion skinning painted them right under the marquee. Any time
+one selection path grows a rule, check whether the others sweep the same collection; "what may I
+touch" belongs in one predicate, not per gesture.
+
+## Bun shares a module registry across test files
+
+`bun test` runs every file in one process, so the Solid store imported by two specs is the *same
+object*. A new test that left `docType: 'animation'` set sent `app-store.test.ts`'s `selectAll()`
+down the cel-visibility branch and failed two of its tests — with an error pointing at code that
+had not changed. Store-level specs must restore what they mutate in `afterAll`, and a suite that
+suddenly fails "somewhere else" is worth reading as state leakage before it is read as a bug.
+
+## Match a shortcut to this app's keymap, not the reference app's
+
+Illustrator's Direct Selection is `A`. Here, `A` has been the Arrow tool for a long time. Taking
+it would have honoured one app's muscle memory by breaking a shape shortcut people use daily, so
+the Node tool took Inkscape's `N` instead — free, and equally canonical. The same reasoning
+resolved F6: Adobe Animate does not switch tools on Insert Keyframe, but Animate's default tool is
+Selection and Yappy's is the Ink Brush, so copying the *rule* would have reproduced the opposite
+*outcome*. Reference implementations are evidence about intent, not instructions about behaviour;
+port the intent through your own defaults.
+
 ## Don't offer a control the code is going to ignore
 
 Filling in the tool-options bar meant deciding, per control, whether it survives the trip
