@@ -1,5 +1,41 @@
 # Bug Fixes Log
 
+## 2026-08-03 (c) — user-reported follow-up: alignment and bullets, re-verified
+
+### 254. SVG export dropped every list marker
+
+**Symptom (user report):** a re-test of the 0.8.170 fixes — "the horizontal and vertical
+alignment options appear to be swapped" and "the bullet points shown while editing do not match
+the final output after exiting the text editor".
+
+**What was actually true.** Both reports were re-run against the shipped build by driving the real
+UI in a browser, not by reading code:
+
+- *Alignment* — all six Properties-panel buttons move the correct axis and land on the correct
+  edge (Align Left → every `x` equal, Align Bottom → every bottom edge equal, and so on). Nothing
+  is swapped. The 0.8.170 fix (#251) changed only the *icons*; a reporter on ≤0.8.169, or holding
+  a cached PWA bundle, still sees the old misleading pictures over correct behaviour. The reporter
+  confirmed it was right after reloading. No code change.
+- *Bullets on canvas* — the editor→canvas round-trip matches line for line for bullet lists,
+  numbered lists, and a mixed heading + list + trailing-paragraph block. No code change.
+- *Bullets in **SVG export*** — genuinely broken, and the one thing that could make "the final
+  output" disagree with the editor.
+
+**Cause:** `exportToSvg` emits a `<tspan>` per laid-out segment but never read
+`RichTextSegment.listMarker` — the flag `layoutRichText` sets on the first segment of each list
+item (added in #251 so a word-wrapped item doesn't grow a second bullet). Both canvas renderers
+(`text-renderer.ts`, `render-pipeline.ts`) draw the marker from that flag; the SVG path was the
+only one of the three that didn't. It still kept the 20px gutter the layout reserves for the
+marker, so the export didn't look plain — it looked misindented.
+
+**Fix:** a shared `listMarkerTspan` helper in `utils/export.ts`, applied in both rich-text
+branches of the exporter (standalone `text`/`richtext` elements and rich container text). It
+emits `•` or `<n>.` at `xOffset + listLevel * 20`, styled from the span's own colour, font,
+size and weight — the same arithmetic the two canvas renderers use.
+
+**Guarded by:** `tests/rich-text-lists.spec.ts` → "SVG export keeps the bullets and the numbers".
+Stashing the `export.ts` change turns it red (zero markers found).
+
 ## 2026-08-03 (b) — user-reported: switching shapes inside the Node tool
 
 ### 253. Clicking another shape while node-editing did nothing
