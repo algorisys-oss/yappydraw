@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Doc-comments in `api.ts` are not documentation
+
+Eight node-editing methods shipped with careful `/** ... */` comments on every one — and none of
+them appeared in the web docs, so the Node tool read as a UI-only mode when it was fully
+scriptable. The comments felt like documenting, which is exactly why the gap survived: the work
+had visibly been done, just not where a user would ever look.
+
+The counter-measure that actually holds is a spec that runs the *published snippet* verbatim
+(`tests/node-api-doc-accuracy.spec.ts`) and asserts the documented shapes and effects — that
+`NodeRef` really is `{ id, sub, i }`, that `moveSelectedNodes(0, -20)` moves exactly −20. Prose
+about an API rots silently; prose that is executed fails loudly. Worth doing for any doc section
+that publishes a code block.
+
 ## A capture-phase handler owns every click it doesn't hand back
 
 The Node tool captures `pointerdown` on `window` and `stopPropagation()`s so the canvas can't
