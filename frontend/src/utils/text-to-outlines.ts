@@ -22,6 +22,7 @@
 
 import opentype from 'opentype.js';
 import { customFonts } from './custom-fonts';
+import { normalizeFontWeight } from './font-variants';
 import type { PathSubpath, PathAnchor, DrawingElement } from '../types';
 
 // fontFamily key → bundled TTF file(s). Mirrors `fontFamilyMap` in text-utils.ts.
@@ -188,7 +189,9 @@ export const textElementToOutline = async (el: DrawingElement): Promise<OutlineR
     if (!text.trim()) return null;
 
     const fontSize = el.fontSize || 20;
-    const bold = !!el.fontWeight;
+    // The built-ins bundle a Regular and a Bold binary, so anything from SemiBold up gets the
+    // bold file. (`!!el.fontWeight` would have called a numeric 400 bold — 400 is truthy.)
+    const bold = normalizeFontWeight(el.fontWeight) >= 600;
     const font = await loadFont(el.fontFamily || 'hand-drawn', bold);
 
     const lineHeight = fontSize * 1.2;

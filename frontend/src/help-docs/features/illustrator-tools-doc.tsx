@@ -529,6 +529,22 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                         can try fonts back-to-back and close with <strong>Done</strong>, <span class="kbd">Esc</span>,
                         or ✕ when happy. Added fonts load immediately, persist across reloads, and work like any
                         built-in font.</li>
+                    <li><strong>Font Family and Font Style are two dropdowns</strong>, as in Illustrator. Font files
+                        are named <code>Family-Weight</code> (<code>Montserrat-Light</code>,
+                        <code>Montserrat-SemiBoldItalic</code>), so adding a whole family used to fill the list with
+                        entries that looked like unrelated typefaces. They are now grouped: <strong>Font</strong>
+                        lists each family once, and <strong>Style</strong> beneath it lists that family's weights and
+                        italics (<em>Light, Regular, SemiBold, Bold Italic…</em>). Switching family keeps the style
+                        you were in wherever the new family has it — Montserrat SemiBold → a family whose heaviest is
+                        Bold lands on Bold rather than resetting to Regular. The <strong>Style</strong> row only
+                        appears when the family actually has more than one style. The <strong>Bold</strong> and
+                        <strong>Italic</strong> buttons still work and are a two-state view of the same thing: Bold
+                        lights up for anything SemiBold or heavier.</li>
+                    <li><strong>Weight is the full 100–900 axis</strong> (<code>fontWeight: 300</code> for Light,
+                        <code>600</code> for SemiBold, …), not just on/off bold, so Light and Black are reachable from
+                        the API as well as the Style dropdown. The old <code>fontWeight: true</code> and
+                        <code>'bold'</code> still work and mean 700 — documents made before this keep rendering
+                        exactly as they did.</li>
                     <li><strong>Letter spacing</strong>: the <strong>Letter Spacing</strong> property (Text group)
                         tightens or loosens tracking on text elements, <strong>shape labels</strong> and
                         <strong>connector labels</strong> alike, applied through measurement, wrapping, in-place

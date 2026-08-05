@@ -1,5 +1,62 @@
 # Bug Fixes Log
 
+## 2026-08-05 (e) — designer review: Font Family / Font Style split, and a real weight axis
+
+### 259. Every font file was a separate "family" in the picker
+
+**Symptom (user report):** "The font list currently displays all font families and their
+variants (Regular, Bold, Light, ExtraBold, etc.) together in a single dropdown. Separating Font
+Family and Font Style into two dropdowns, similar to Adobe Illustrator, would make font selection
+much easier."
+
+**Cause.** Two halves of one problem.
+
+The picker's option list was flat: built-ins plus one entry per user-added file, straight from
+`customFontOptions()`. Font files are named `Family-Weight`, so installing a family put
+`Montserrat-Light`, `Montserrat-Regular`, `Montserrat-Bold` and `Montserrat-SemiBoldItalic` in the
+list as four unrelated typefaces.
+
+And `fontWeight?: boolean` could express Regular and Bold and nothing else — so even with the
+files present there was nowhere for Light, Medium, SemiBold or Black to live. The flat list was a
+symptom of the type.
+
+**Fix.**
+
+- `fontWeight` is now a number on the CSS 100–900 axis; `fontStyle` is `'normal' | 'italic'`.
+  Both legacy encodings (`true`, `'bold'`) are still read correctly — `normalizeFontWeight`
+  handles every form, so **saved documents need no migration and render identically**.
+- `utils/font-variants.ts` parses a file name into family + weight + slant (`Montserrat-
+  SemiBoldItalic` → Montserrat / 600 / italic), groups the option list into families, and picks
+  the best variant when switching family so the style carries over.
+- The property panel shows **Font** (families, one row each) and **Style** (that family's
+  weights and italics). The Style row only appears when the family has more than one style.
+  Bold/Italic buttons still work and are a two-state view of the axis — Bold lights for ≥600.
+- Built-ins keep their curated label as the family and offer only the styles they can actually
+  synthesise, honouring the existing `fontCapabilities` table (Hand-drawn offers Regular only).
+
+**Three bugs fixed on the way, none of them reported:**
+
+- `connector-renderer` and `bpmn-renderer` built their font as
+  `${el.fontWeight || 'normal'} ${size}px ${family}`, which with the old boolean produced
+  `"true 16px Inter"` — **not a valid CSS font string**, so the canvas ignored the whole
+  assignment. Bold connector labels and bold BPMN text had never actually been bold. The
+  in-place text-editing overlay had the same bug, so the editing textarea didn't match the
+  canvas behind it.
+- `text-renderer` tested `el.fontWeight === true || === 'bold'`, so every weight on the axis
+  except exactly 700 would have rendered Regular.
+- SVG export collapsed weight to `'bold' | 'normal'`, so a Light or SemiBold wordmark exported
+  as Regular. It now emits the numeric weight, which SVG takes natively.
+
+All font strings now come from one `fontShorthand`.
+
+**Verified** in the real app with four Montserrat files installed the way the app loads them:
+the picker lists "Montserrat" **once** with styles Light / Regular / Bold / Bold Italic; selecting
+Light stores `fontFamily: custom-11, fontWeight: 300`; a Bold *file* with no `fontWeight` set
+still reads as "Bold" in the Style row; switching Montserrat Bold → Poppins → Montserrat keeps
+Bold throughout and lands back on the real Bold file; a single-style built-in shows no Style row;
+and `getFontString` emits `300 40px Poppins` / `700 40px Poppins` / `40px Poppins`, with the
+legacy `fontWeight: true` still giving 700.
+
 ## 2026-08-05 (d) — designer review: Create Outlines used the wrong font, silently
 
 ### 258. Outlining custom or Google fonts produced the right letters in the wrong typeface

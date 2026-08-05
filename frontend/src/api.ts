@@ -172,6 +172,13 @@ interface ElementOptions {
     roundness?: { type: number } | null;
     fontFamily?: FontFamily;
     fontSize?: number;
+    /**
+     * Weight on the CSS 100–900 axis: 300 Light, 400 Regular, 600 SemiBold, 700 Bold,
+     * 900 Black. `true` and `'bold'` are the older encodings and still mean 700.
+     */
+    fontWeight?: number | boolean | string;
+    /** `'italic'` or `'normal'`. `true` is the older encoding for italic. */
+    fontStyle?: boolean | string;
     letterSpacing?: number;
     textAlign?: TextAlign;
     verticalAlign?: VerticalAlign;
