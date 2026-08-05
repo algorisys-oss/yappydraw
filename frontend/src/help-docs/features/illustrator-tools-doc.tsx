@@ -135,6 +135,58 @@ Yappy.selectSimilar(undefined, 'both');`}</code></pre>
                 </p>
             </section>
 
+            {/* Lock / Unlock */}
+            <section class="doc-section">
+                <h2>🔒 Locking objects — and getting them back</h2>
+                <p>
+                    Select something and press <span class="kbd">Ctrl+Shift+L</span> (or right-click →
+                    <strong> Lock</strong>) to pin it in place. A locked object still draws, but the canvas
+                    stops seeing it: you can't click it, drag it, resize it, or catch it in a marquee. That's
+                    the point — it's how you stop a background photo or a finished layout element from
+                    getting nudged while you work on top of it.
+                </p>
+                <p>
+                    Which raises the obvious question: if you can't select it, how do you unlock it? Three ways:
+                </p>
+                <table class="api-table">
+                    <thead><tr><th>Way in</th><th>How</th><th>When</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Right-click the object</strong></td>
+                            <td>Right-click straight on it → <em>Unlock “…”</em></td>
+                            <td>You can see it and want just that one. The right-click menu works from the
+                                point under your cursor rather than from the selection, so it can reach a
+                                locked object even though nothing can select one. Several locked objects
+                                stacked up? They're listed individually, topmost first.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Unlock All</strong></td>
+                            <td><span class="kbd">Ctrl+Alt+2</span>, or right-click → <em>Unlock All (n)</em></td>
+                            <td>You've lost track of what's locked, or it's scrolled off-screen. The count in
+                                the menu tells you how many are out there.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Layer lock</strong></td>
+                            <td>The padlock in the Layers panel (<span class="kbd">Alt+L</span>)</td>
+                            <td>Locking a whole <em>layer</em> is separate from locking individual objects, and
+                                is undone from the same padlock you locked it with.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p>
+                    Unlocking always <strong>selects</strong> what it freed, so you can get straight on with
+                    whatever you unlocked it for.
+                </p>
+                <pre class="code-block"><code>{`Yappy.setLocked([bgId], true);   // pin a background out of the way
+Yappy.getLocked();               // → ['img-2']  (ids of everything locked)
+Yappy.unlockAll();               // → 1          (frees them and selects them)`}</code></pre>
+                <p class="tip-box">
+                    <strong>Note:</strong> <span class="kbd">Ctrl+Shift+L</span> toggles lock on the
+                    <em> selection</em>, so it can lock but never unlock — a locked object isn't in any
+                    selection. Use <span class="kbd">Ctrl+Alt+2</span> or the right-click menu instead.
+                </p>
+            </section>
+
             {/* Distort & Transform */}
             <section class="doc-section">
                 <h2>〰️ Distort &amp; Transform (Liquify)</h2>

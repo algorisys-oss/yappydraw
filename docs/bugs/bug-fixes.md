@@ -1,5 +1,44 @@
 # Bug Fixes Log
 
+## 2026-08-05 (b) — designer review: locking an object was a one-way door
+
+### 256. A locked object could never be unlocked
+
+**Symptom (user report):** "Once an object is locked, it cannot be selected individually to
+unlock it. Allowing users to select locked objects for unlocking, or managing them through a
+Layers panel or context menu, would make the workflow more convenient."
+
+**Cause.** Exactly as described, and structural rather than a slip:
+
+- `canInteractWithElement` (`canvas.tsx`) returns `false` for `el.locked`, so hit testing,
+  dragging and marquee all skip it — correct, and the point of the feature.
+- Therefore a locked element can never be in `store.selection`.
+- Every unlock path read the selection: the `Ctrl+Shift+L` handler (`app.tsx`), the
+  `action-lock` command, and the right-click *Lock/Unlock* item all do
+  `store.selection.some(... locked)` then `lockSelected(!isLocked)`.
+
+So the command that frees an object could never see one. The single undocumented escape was
+`Ctrl+A` — `selectAll` does *not* filter locked elements — followed by `Ctrl+Shift+L`, which
+unlocks everything and is not something a user discovers.
+
+**Fix.** Three ways back in, none of which route through the selection:
+
+- **Right-click the object → `Unlock "…"`.** The context menu is built from a world point
+  (`worldX`/`worldY`) rather than from the selection, so it can offer the locked thing directly
+  under the cursor. Overlapping locked objects are listed individually, topmost first, plus an
+  "unlock all of these". (`lockedElementsAt` in `object-context-actions.ts`.)
+- **`Unlock All`** — `Ctrl+Alt+2` (Illustrator's Object ▸ Unlock All), also in the right-click
+  menu with a live count, and in the command palette. For an object that's off-screen or lost.
+- **API** — `Y.setLocked(ids, bool)`, `Y.getLocked()`, `Y.unlockAll()`.
+
+Unlocking selects what it freed — you're unlocking it because you want to work on it.
+
+**Verified** by driving the real app: locking a rect and clicking its centre leaves the selection
+empty (the dead end, reproduced); `Ctrl+Alt+2` then unlocks and selects it; right-clicking a
+locked object with nothing selected shows `Unlock rectangle` + `Unlock All (n)`, and clicking it
+unlocks that one element and leaves the other locked; right-clicking where two locked objects
+overlap shows the `Unlock (2 here)` submenu.
+
 ## 2026-08-05 — designer review: Bézier handles could not be broken apart
 
 ### 255. A smooth anchor's two handles could never be moved independently

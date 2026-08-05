@@ -134,7 +134,7 @@ import {
 } from "./utils/animation/pixel-effect-animator";
 import {
     copyToClipboard, cutToClipboard, pasteFromClipboard,
-    copyStyle, pasteStyle, flipSelected, pasteYappyElements
+    copyStyle, pasteStyle, flipSelected, unlockAllElements, pasteYappyElements
 } from "./utils/object-context-actions";
 import { listAssets, getAssetElements, renameAsset, deleteAsset } from "./storage/asset-library";
 import { isPanelOpen } from "./store/dock-layout";
@@ -1681,6 +1681,28 @@ export const YappyAPI = {
      */
     flipSelection(direction: 'horizontal' | 'vertical', axisValue?: number) {
         flipSelected(direction, axisValue);
+    },
+
+    /**
+     * Lock or unlock elements by id. A locked element is skipped by hit testing, so it
+     * can't be clicked, dragged, or selected — which also means it can't be reached by
+     * anything that works off the selection. `unlockAll()` is the way back.
+     *
+     *   Y.setLocked([bg], true);   // pin a background image out of the way
+     *   Y.unlockAll();             // free everything again (Ctrl+Alt+2 in the UI)
+     */
+    setLocked(ids: string[], locked: boolean) {
+        ids.forEach(id => updateElement(id, { locked }));
+    },
+
+    /** Unlock every locked element and select them. Returns how many were unlocked. */
+    unlockAll(): number {
+        return unlockAllElements();
+    },
+
+    /** Ids of every currently locked element. */
+    getLocked(): string[] {
+        return store.elements.filter(e => e.locked).map(e => e.id);
     },
 
     /**
