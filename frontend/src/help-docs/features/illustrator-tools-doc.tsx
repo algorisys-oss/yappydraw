@@ -283,18 +283,29 @@ Yappy.bakeWarp();                    // make it permanent geometry`}</code></pre
                     <li><strong>Knife</strong> — <em>drag a line</em> across one or more shapes. Every shape
                         the line crosses is sliced into separate, fully-closed pieces. With nothing selected
                         it cuts all crossed shapes; with a selection it only cuts those.</li>
-                    <li><strong>Scissors</strong> — <em>click once on a path</em>. The path is split at the
-                        nearest anchor: a closed shape opens there into a single open path; an open path
-                        splits into two. Non-path shapes are converted to a path first.</li>
+                    <li><strong>Scissors</strong> — <em>click once on a path</em>, and it cuts
+                        <strong> exactly where you clicked</strong>, including in the middle of a curve.
+                        A closed shape opens there into a single open path; an open path splits into two.
+                        Non-path shapes are converted to a path first, and cutting one ring of a compound
+                        path (the counter of an <em>o</em>, the hole in a donut) leaves the other rings
+                        alone.</li>
                 </ul>
                 <p>Press <span class="kbd">Esc</span> to exit the tool.</p>
+                <p class="tip-box">
+                    <strong>Cutting doesn't move the shape.</strong> The Scissors subdivides the curve at
+                    the cut point rather than approximating it, so the two halves trace exactly the outline
+                    the original did — you can cut a circle at any point and the pieces still sit on a
+                    perfect circle. The Knife's pieces come back as straight-edged paths (its overlap maths
+                    works on polygons), but they follow the true curve to within a quarter of a unit, so
+                    the join is invisible at normal zoom. Shapes with holes keep their holes.
+                </p>
                 <pre class="code-block"><code>{`// slice a rectangle in half with a vertical knife line
 const r = Yappy.createRectangle(100, 100, 200, 120, { backgroundColor: '#3b82f6' });
 Yappy.knife({ x: 200, y: 60 }, { x: 200, y: 260 }, [r]);  // → two pieces
 
-// open a closed path at a point (Scissors)
-const box = Yappy.createRectangle(100, 100, 120, 120, {});
-Yappy.splitPath(box, { x: 100, y: 100 });   // opens at the nearest corner`}</code></pre>
+// cut a circle open at its 45° point — not at whichever anchor happens to be nearest
+const circle = Yappy.createPath(circleAnchors, { closed: true });
+Yappy.splitPath(circle, { x: 370.7, y: 229.3 });   // opens exactly there`}</code></pre>
             </section>
 
             {/* Generative shapes */}

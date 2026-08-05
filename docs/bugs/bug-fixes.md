@@ -1,5 +1,57 @@
 # Bug Fixes Log
 
+## 2026-08-05 (c) — designer review: Knife / Scissors cutting accuracy
+
+### 257. Scissors cut at the nearest anchor, not where you clicked
+
+**Symptom (user report):** "The Knife/Scissors tool could be more precise when cutting shapes.
+Improving the cutting accuracy so it follows the intended path more closely would make detailed
+vector editing easier."
+
+Four separate defects, all of which read as "the cut doesn't follow the shape".
+
+**a) Scissors snapped to the nearest anchor.** `splitPathAt` compared the click against
+`pathAnchors` and split at the closest one, so a tool's resolution was capped at however many
+anchors the artist happened to draw. A circle drawn as the usual four-anchor Bézier could only be
+cut in four places; clicking its 45° point cut **76 units away** at the nearest quadrant. It also
+read only `pathAnchors`, so compound paths (`pathSubpaths` — outlined text, a donut, an 'O') fell
+through to re-deriving a single outline, and rotation was ignored entirely so cutting a rotated
+path compared world coordinates against un-rotated anchors.
+
+*Fixed* by projecting the click onto the outline (`closestPointOnSubpaths`, coarse scan +
+golden-section refinement) and subdividing that segment with de Casteljau (`splitSegmentAt`). The
+split is exact — the two halves reproduce the original curve — so the shape doesn't shift when
+cut. Rotation is undone first; compound paths cut the ring you clicked and keep the others.
+
+**b) Multi-contour paths were welded into one ring.** `PathUtils.parsePath` emits no command for
+`M`, so contour boundaries were simply absent from its output, and `geometryToRings` sampled the
+whole command list as a single ring. Knifing outlined text or a donut produced a ring that jumped
+between contours — geometric nonsense. *Fixed* by stamping a `subpath` index on each command
+(additive; existing consumers ignore it) and flattening per contour.
+
+**c) Curves were flattened to a fixed sample count.** 96 samples across the path's *total* arc
+length is a budget, not a tolerance: a detailed path got a few points per curve and came back
+faceted. Ellipses had a flat 64-gon, which is 0.12 units off a 100-unit circle and 1.2 off a
+1000-unit one. *Fixed* with adaptive subdivision on a flatness test (0.25 units) and an ellipse
+segment count derived from the same tolerance.
+
+**d) Holes were lost.** `elementToMultiPolygon` ended in `rings.map(r => [r])` — every ring its
+own *solid* polygon — so any shape with a counter lost it through any polygon operation. Knifing
+a donut filled the middle in. *Fixed* by nesting rings by containment depth (odd = hole, even =
+solid), matching the even-odd rule the renderer already fills with.
+
+**Also fixed while in here:** `splitPathAt` minted piece ids with `generateId('path')` and no
+batch set. Since that is "highest existing + 1" over the store and the pieces aren't stored until
+the end, both pieces of every two-piece split were getting the **same id**. Pre-existing; surfaced
+because the rewrite can emit more than two pieces.
+
+**Verified.** 25 new unit tests (exact-curve-reproduction after a split, refinement below the
+coarse scan's resolution, contour separation, hole nesting, islands-inside-holes, tolerance held
+across shape sizes), plus the real app: cutting a circle at (370.711, 229.289) now lands at
+(370.711, 229.289) to three decimals where it previously snapped 76.5 units away; knifing a donut
+yields two crescents with 33 vertices on the hole edge and 33 on the outer, max radius 120.03
+against a true 120.
+
 ## 2026-08-05 (b) — designer review: locking an object was a one-way door
 
 ### 256. A locked object could never be unlocked
