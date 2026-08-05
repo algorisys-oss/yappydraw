@@ -43,3 +43,4 @@ frontend/src/wasm/build/
 
 # Local demo render artifacts (videos/PNG) — NOT tracked (too large); regenerate via tests/*-logo|poster|variations.spec.ts
 media/
+.playwright-mcp/

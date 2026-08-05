@@ -507,17 +507,40 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                     the stylus (the Procreate-style constrain modifier).
                 </p>
                 <p>
+                    <strong>Breaking a handle (cusps).</strong> A smooth anchor keeps its two handles in
+                    line with each other — move one and the other swings to stay opposite. Hold
+                    <span class="kbd">Alt</span> while dragging a handle to <strong>break that pairing</strong>:
+                    the handle you are dragging moves on its own and the other stays put, so one side of the
+                    anchor can curve while the other runs straight into it. That's how you get a teardrop, a
+                    petal tip, or the sharp join in a script letterform.
+                </p>
+                <p>
+                    It works in both places you touch a handle — while <em>drawing</em> with the Pen (hold
+                    <span class="kbd">Alt</span> partway through the drag that pulls the handles out), and when
+                    <em>editing</em> an existing anchor with the Selection or Node tool. The break is permanent,
+                    not just for that drag: the anchor becomes a <em>corner</em>, so letting go of
+                    <span class="kbd">Alt</span> won't snap the two sides back into line. To pair them up again,
+                    <span class="kbd">Alt</span>-click the anchor to convert it back to smooth.
+                </p>
+                <p>
                     <strong>Editing anchors</strong> (Selection tool, with the path selected):
                 </p>
                 <table class="api-table">
                     <thead><tr><th>Action</th><th>Desktop</th><th>Tablet / touch</th></tr></thead>
                     <tbody>
                         <tr><td>Smooth ↔ Corner</td><td><span class="kbd">Alt</span>-click the anchor</td><td><strong>Tap</strong> the anchor, or long-press → <em>Make Smooth/Corner</em></td></tr>
+                        <tr><td>Break the handle pair (cusp)</td><td><span class="kbd">Alt</span>-drag the <em>handle</em></td><td>Long-press the anchor → <em>Make Corner</em>, then drag each handle</td></tr>
                         <tr><td>Delete anchor</td><td><span class="kbd">Ctrl/⌘</span>-click the anchor</td><td>Long-press the anchor → <em>Delete Anchor</em></td></tr>
                         <tr><td>Insert anchor</td><td><span class="kbd">Alt</span>-click the path outline</td><td>Long-press the outline → <em>Insert Point Here</em></td></tr>
                         <tr><td>Constrain handles 90°/45°</td><td>Hold <span class="kbd">Shift</span> while dragging</td><td><strong>90°/45°</strong> toggle, or second-finger contact</td></tr>
                     </tbody>
                 </table>
+                <p class="doc-note">
+                    <strong>Alt on an anchor vs. Alt on a handle.</strong> They do different things, and which
+                    one you get depends on what is under the cursor: on the <em>anchor dot</em>,
+                    <span class="kbd">Alt</span>-click converts smooth ↔ corner; on the <em>handle</em> at the
+                    end of a control arm, <span class="kbd">Alt</span>-drag breaks the pair.
+                </p>
             </section>
 
             <section class="doc-section">

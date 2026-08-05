@@ -1,5 +1,53 @@
 # Bug Fixes Log
 
+## 2026-08-05 — designer review: Bézier handles could not be broken apart
+
+### 255. A smooth anchor's two handles could never be moved independently
+
+**Symptom (user report, logo/typography session):** "The Pen Tool currently allows either smooth
+or corner anchor points, but it doesn't allow one Bézier handle to be edited independently.
+Supporting Alt + Click and Alt + Drag to break and adjust handles separately would provide much
+better control over curves."
+
+**Cause.** Handle dragging is implemented in three places, and they had drifted apart:
+
+| Where | Mirroring | Alt to break? |
+|---|---|---|
+| Pen, mid-draw (`pen-path-handler.penOnMove`) | forced equal length (`inX: -ox`) | **no** |
+| Selection tool direct-select (`selection-handler.handlePathNodeDrag`) | forced equal length | **no** — `altKey` was never even passed in |
+| Node tool overlay (`node-editing.moveNodeHandle`) | preserved the far handle's own length | yes, but it did not stick |
+
+So the gesture was missing entirely from the two tools a user is most likely to be holding, and
+where it *did* exist it was ineffective: `moveNodeHandle` left the anchor `kind: 'smooth'`, so the
+next drag without Alt re-mirrored the handle and silently undid the cusp.
+
+Two further bugs fell out of the same drift. The Selection tool's `a.inX = -hx; a.inY = -hy`
+forced the opposite handle to the length of the one being dragged, so adjusting one side of an
+anchor quietly retensioned the segment on the *other* side — a curve you had already shaped
+changed behind your back. And a zero-length drag (pointer exactly on the anchor) divided by a
+`|| 1` fallback rather than bailing, snapping the far handle to a unit vector.
+
+**Fix.** Extracted the single rule into a pure `setAnchorHandle` (`utils/anchor-handle.ts`) and
+routed all three call sites through it:
+
+- Alt breaks the pair, and **demotes the anchor to `corner`** so the break survives letting go of
+  Alt. (Rendering reads the handles, not `kind`, so the demotion changes no geometry by itself.)
+- Mirroring keeps the opposite handle's **own length** when editing an existing anchor, and
+  matches lengths only when `symmetric` is set — which the Pen passes, because pulling handles
+  out of a fresh anchor is one symmetric motion.
+- A zero-length drag leaves the opposite handle alone instead of flinging it.
+- In the Pen, the break is sticky for the rest of the drag (`pState.penHandleBroken`), so
+  releasing Alt part-way through doesn't snap the incoming side back into line.
+
+Alt on an *anchor* (convert smooth ↔ corner) and Alt on a *segment* (insert anchor) already
+existed and are untouched — this claims Alt only over the in/out handles themselves, so there is
+no collision.
+
+**Verified.** 9 unit tests on `setAnchorHandle` (mirroring, own-length vs symmetric, zero-length,
+break, persistence-after-break, corner no-op), plus driving the real Pen tool in a browser: a
+plain drag gives `out (40,40) / in (−40,−40) smooth`; continuing with Alt gives `out (60,0) / in
+(−40,−40) corner`; continuing after *releasing* Alt gives `out (80,0)` with `in` still frozen.
+
 ## 2026-08-03 (c) — user-reported follow-up: alignment and bullets, re-verified
 
 ### 254. SVG export dropped every list marker

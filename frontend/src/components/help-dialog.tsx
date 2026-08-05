@@ -97,6 +97,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { label: 'Unlock Aspect Ratio', keys: 'Shift+Drag' },
             { label: 'Pen / Vector Path: add point / drag to curve', keys: 'P or Toolbar (pen-nib)' },
             { label: 'Pen: constrain handles 90°/45° (Clock Method)', keys: 'Shift+Drag handle' },
+            { label: 'Pen / node: break the handle pair (cusp)', keys: 'Alt+Drag handle' },
             { label: 'Path node: convert corner ↔ smooth', keys: 'Alt+Click anchor' },
             { label: 'Path node: delete / insert', keys: 'Ctrl+Click anchor / Alt+Click segment' },
             { label: 'Mindmap Tool (central topic)', keys: 'M' },
