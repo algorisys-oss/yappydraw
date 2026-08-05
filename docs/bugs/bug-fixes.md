@@ -1,5 +1,47 @@
 # Bug Fixes Log
 
+## 2026-08-05 (d) — designer review: Create Outlines used the wrong font, silently
+
+### 258. Outlining custom or Google fonts produced the right letters in the wrong typeface
+
+**Context (user report):** "It would be useful to have a Convert Text to Shapes feature so text
+can be converted into editable vector paths. This would make logo design and custom typography
+much more flexible."
+
+The feature already shipped (`Ctrl+Shift+O`, Create Outlines) — but not in a state where a
+logo designer would find it, because it only worked for 8 fonts and lied about the rest.
+
+**Cause.** `text-to-outlines.ts` mapped `fontFamily` keys to bundled TTFs and ended with
+`FONT_FILES[familyKey] ?? FONT_FILES['sans-serif']`. Any font the user had added — from a file
+*or* from Google Fonts — hit the fallback and was outlined **in sans-serif**. The result was a
+correct-looking vector path of the right letters in the wrong face, with no error and no log.
+Custom typography is exactly the case where you are never on a bundled font, so for its main
+audience the feature was silently wrong 100% of the time.
+
+**Fix.**
+
+- **Fonts added from a file** (`.ttf`/`.otf`/`.woff`) now outline properly: the binary is already
+  held in the font's `dataUrl`, so it's decoded and parsed directly. This is the case that
+  matters for logo work.
+- **Fonts added by name from Google Fonts** cannot be outlined and now say so. They are a
+  `@font-face` reference — the browser renders them, but there is no readable binary, and the
+  served file is WOFF2 (Brotli-compressed; opentype.js 1.x can't parse it and the platform
+  offers no Brotli decoder). The message names the fix: download the family and add the .ttf.
+- **Unknown keys** (a document authored elsewhere, a font since removed) also error rather than
+  substitute.
+- WOFF2 uploads are detected by their `wOF2` signature, so they produce a sentence rather than an
+  opaque parser exception.
+- Failures no longer collapse into "Could not outline text" — the specific reason is surfaced,
+  including on partial success where some elements converted and others didn't.
+
+The source text is left untouched when outlining fails, so nothing is lost.
+
+**Verified** in the real app: a TTF added through the same path as the "Add font…" picker
+outlines to a path with the correct 7 subpaths for "Logo" (L + three counters), and outlining
+"Logotype" through the uploaded font gives a width of **336.46** — identical to the built-in
+Poppins Bold and distinct from the old sans-serif fallback's **311.45**, which is what proves the
+real typeface is being used. A Google font shows the explanatory toast and leaves the text as text.
+
 ## 2026-08-05 (c) — designer review: Knife / Scissors cutting accuracy
 
 ### 257. Scissors cut at the nearest anchor, not where you clicked

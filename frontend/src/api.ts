@@ -2359,7 +2359,15 @@ export const YappyAPI = {
     finishCompoundEdit(save = true) { exitCompoundEdit(save); },
     /** Convert shapes to editable vector paths (in place). Returns the converted ids. */
     convertToPath(ids: string[]) { return convertToPath(ids); },
-    /** Text → Outlines: replace text elements with editable vector glyph paths (async). Returns a promise of new path ids. */
+    /**
+     * Text → Outlines: replace text elements with editable vector glyph paths (async).
+     * Returns a promise of the new path ids.
+     *
+     * Works for the bundled families and for any font added from a file (`＋ Add font…`).
+     * Fonts added *by name* from Google Fonts cannot be outlined — they arrive as WOFF2 web
+     * fonts with no readable glyph data — and resolve to `[]` with an explanatory toast
+     * rather than silently substituting a different typeface.
+     */
     convertTextToOutlines(ids: string[]) { return convertTextToOutlines(ids); },
     /** Outline Stroke: replace each element with a filled path of its stroke outline. Returns new ids. */
     outlineStroke(ids: string[]) { return outlineStroke(ids); },

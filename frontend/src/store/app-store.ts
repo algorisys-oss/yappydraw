@@ -23,7 +23,7 @@ import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight } from "../utils/text-utils";
 import { shapeToPath } from "../utils/shape-to-path";
 import { normalizePoints } from "../utils/render-element";
-import { textElementToOutline } from "../utils/text-to-outlines";
+import { textElementToOutline, FontOutlineUnavailableError } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { closestPointOnSubpaths, cutSubpathAt } from "../utils/path-cut";
 import { getShapeGeometry } from "../utils/shape-geometry";
@@ -8292,15 +8292,27 @@ export const convertTextToOutlines = async (ids: string[]): Promise<string[]> =>
     if (texts.length === 0) { showToast('Select a text element to outline', 'info'); return []; }
 
     const results: { srcId: string; res: Awaited<ReturnType<typeof textElementToOutline>> }[] = [];
+    // Why an element couldn't be outlined is almost always "that font has no file we can
+    // read", and the fix is something only the user can do (add the .ttf). Keep the reason
+    // so it can be shown, instead of collapsing everything into "Could not outline text".
+    const reasons: string[] = [];
     for (const el of texts) {
         try {
             const res = await textElementToOutline(el);
             if (res) results.push({ srcId: el.id, res });
         } catch (e) {
             console.error('[outline] failed for', el.id, e);
+            const msg = e instanceof FontOutlineUnavailableError ? e.message : null;
+            if (msg && !reasons.includes(msg)) reasons.push(msg);
         }
     }
-    if (results.length === 0) { showToast('Could not outline text', 'error'); return []; }
+    if (results.length === 0) {
+        showToast(reasons[0] ?? 'Could not outline text', 'error');
+        return [];
+    }
+    // Partial success: some text outlined, some didn't. Say so — otherwise the success
+    // toast reads as though everything worked and the untouched elements look like a bug.
+    if (reasons.length) showToast(reasons[0], 'info');
 
     pushToHistory();
     const newIds: string[] = [];
