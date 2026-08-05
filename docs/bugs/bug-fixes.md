@@ -1,5 +1,76 @@
 # Bug Fixes Log
 
+## 2026-08-05 (f) — closing the two gaps left open by 0.8.175
+
+### 260. Italic text outlined upright
+
+**Symptom:** `Create Outlines` ignored `fontStyle` entirely — italic text converted to upright
+vector paths, so an italic wordmark silently lost its slant. Flagged as a known gap when the
+rest of the outline work shipped in 0.8.175, on the grounds that no italic binaries were
+bundled.
+
+**Cause.** `FONT_FILES` mapped each family to a `{ regular, bold }` pair with nowhere for a
+slant to live, and `textElementToOutline` never read `el.fontStyle`.
+
+**Fix.** Bundled real italic faces and taught the resolver about slant:
+
+- `FONT_FILES` is now `{ upright: {400,700}, italic?: {400,700} }` per family.
+- Italic faces added for Inter, Poppins, Merriweather, Source Code Pro and JetBrains Mono.
+  Sourcing note: four of the five have moved to variable fonts upstream, and Merriweather's
+  variable italic is **4.6 MB**; fontsource's static per-weight **WOFF** instances are 48–77 KB
+  with full glyph coverage, and opentype.js 1.x reads WOFF (just not WOFF2). Merriweather's
+  bold-italic WOFF fails to parse ("Data error") and is deliberately not bundled.
+- `resolveFace` matches **slant first, then weight**, which is CSS's own font-matching order
+  and the one that keeps letterforms right: a true italic is a different design, not a sloped
+  roman, so a Bold Italic in a family with italic only at 400 uses the 400 italic rather than a
+  sheared Bold.
+- Families with **no** italic face (Virgil, Marker, Caveat) — and user fonts where the chosen
+  file is upright — are sheared by 0.2, matching Chrome's synthetic oblique, which is exactly
+  what the canvas is already displaying. Shearing is applied per *line*, about that line's own
+  baseline; a single reference line would slide successive lines sideways instead of slanting
+  them.
+
+**Also:** the glyph binaries are now excluded from the PWA precache (`globIgnores`). They are
+fetched lazily, only when something is actually outlined, so precaching them made every visitor
+download megabytes up front for a feature most never touch. They are not the fonts the app
+renders with, so nothing about display changes.
+
+**Verified** in the real app by shape, not by eye: Caveat's italic outline is an *exact* shear
+of its upright (y unchanged, `dx + 0.2y` constant to 0 residual across 148 anchors), while
+Poppins' italic is **not** a shear of its upright — it comes from the italic binary.
+
+### 261. Knife pieces came back as corner points, not curves
+
+**Symptom:** cutting a circle produced pieces whose arc was ~20 corner anchors. Geometrically
+accurate, but not editable as the curve it obviously is, and dozens of points where the
+original had four. Flagged as a known gap in 0.8.175.
+
+**Cause.** Polygon clipping only works on straight-edged rings, so `buildPathFromPoly` had two
+modes and neither fit: plain corner anchors (the literal polygon), or `polyToSmoothSubpaths`,
+which Catmull-Roms *every* vertex — right for the Blob Brush, wrong here, because it rounds off
+the shape's real corners and bows the straight edge the knife just cut.
+
+**Fix.** New `utils/curve-refit.ts`: detect corners by turn angle, keep those sharp, and fit
+curves only to the runs between them. Two things had to be got right:
+
+- **Thinning by curvature, not by distance.** Douglas–Peucker measures how far dropped points
+  sit from the straight chord between survivors, but a *curve* replaces them — on a 48-point
+  circle of r=100 the sagitta across two segments is 0.86, so DP kept all 48 and simplified
+  nothing. Spending one anchor per 45° of turn also makes the anchor count depend on the shape
+  rather than the sampling density (48-point and 240-point circles both give 8).
+- **Even spacing and the exact arc factor.** Greedy emit-on-budget left a 7.5° stub against the
+  seam (handle ~6× too short, 5.9 units of error on the neighbouring segments); dividing the
+  total turn into equal parts removes it. And chord/3 handles are 4% short at 45°, a
+  *systematic* inward bias that put the refit 0.29 units inside a 100-unit circle; the exact
+  circular-arc factor (4/3)·tan(θ/4), applied per segment, takes it to 0.000.
+
+Opt-in via `buildPathFromPoly(..., refit)` and currently used only by the Knife; Pathfinder
+booleans still return literal polygons.
+
+**Verified** in the real app: knifing a circle in half now yields 5 anchors per piece — 2
+corners at the ends of the cut, 3 smooth on the arc — with the arc anchors 0.008 units off the
+true circle and the cut segment carrying zero handles (a genuine straight line).
+
 ## 2026-08-05 (e) — designer review: Font Family / Font Style split, and a real weight axis
 
 ### 259. Every font file was a separate "family" in the picker
