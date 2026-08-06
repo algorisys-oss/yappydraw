@@ -1,5 +1,46 @@
 # Bug Fixes Log
 
+## 2026-08-06 — the text editor sat where the text wasn't
+
+### 262. Double-clicking a shape moved its label
+
+**Symptom:** double-click a shape to edit its text and the text jumped — left and up by a
+constant amount in the default layout — so the editing caret was outside the shape it belonged
+to. On a circle it also re-flowed onto fewer lines and sat below centre.
+
+**Cause — two independent ones.**
+
+1. **Wrong coordinate frame.** `TextEditingOverlay` (and `RichTextEditingOverlay`) positioned
+   themselves with `worldToScreen`, which speaks **canvas-local** px — `clientX/Y` minus the
+   canvas's bounding rect. But both overlays render as *siblings* of `.canvas-drop-zone`, and
+   every ancestor up to `<body>` is `position: static`, so their `top/left` resolved against the
+   document. The canvas is not at the document origin: `handleResize` insets it by the docked
+   chrome (`marginLeft/Top` = `--dock-left`/`--dock-top`), so the editor opened **46px left and
+   52px above** the text it was editing. Exactly the bug the rulers, symmetry axes, artboard
+   frames and the node tool each had, and the same class of mistake: an overlay assuming the two
+   frames coincide, which they do only while the canvas fills the window.
+2. **Wrong wrap width.** The renderer wraps container text in the shape's *inscribed* width — a
+   circle or diamond gets 0.707 of its box, a banner 0.65 — while the overlay's textarea wrapped
+   at the full width. So "Circle Label" was two lines on canvas and one in the editor, and since
+   the vertical padding was computed from the canvas's two-line height, the single line sat half
+   a line low.
+
+**Fix.**
+
+- Both overlays now go through `utils/overlay-transform`'s `worldToWindow` and are
+  `position: fixed`, i.e. window coordinates — the same helper the other overlays were moved to.
+  It reads the origin from the canvas *element*, so it tracks resizes and dock changes, and it
+  supplies the rotation centre the old `store.viewState` cast left at 0 (a rotated view was
+  wrong too).
+- The inscribed-width table now lives once in `text-utils` as `inscribedTextFactor` /
+  `containerTextAvailableWidth` / `containerTextWrapWidth`; `measureContainerText`,
+  `fitShapeToText`, `RenderPipeline.renderContainerText` and the overlay all read it, so the
+  editor wraps where the canvas wraps.
+- While matching the renderer's box, the overlay also picked up three things it had been
+  ignoring for container shapes: **`verticalAlign`** (a top- or bottom-aligned label jumped to
+  the middle on double-click), the hand-drawn **baseline nudge**, and the user's draggable
+  label offset **`textOffsetX/Y`**.
+
 ## 2026-08-05 (f) — closing the two gaps left open by 0.8.175
 
 ### 260. Italic text outlined upright
