@@ -1,5 +1,116 @@
 # Bug Fixes Log
 
+## 2026-08-06 (b) — bulk font editing, a safer opening tool, an opt-in dimension badge, and a tidier top bar
+
+### 268. The top bar collapsed to its phone layout on an iPad
+
+**Symptom:** on an iPad in portrait the top bar showed only the hamburger — no view controls, no
+palette picker, no theme toggle — while the left tool column was the full desktop column. Half
+the shell in one layout, half in the other.
+
+**Cause.** `isMobile` in menu.tsx was `window.innerWidth <= 768`, and an iPad portrait is
+**exactly** 768. Harmless-looking until #267 and the Pan move emptied those controls out of the
+tool column: on the one device where the toolbar is driven by touch, they were then reachable
+only through the menu.
+
+**Fix.** The gate is `< TOPBAR_FULL_MIN_WIDTH` (700). Not `PHONE_MAX_WIDTH` (600): the bar is a
+`nowrap` flex row with `overflow: visible`, so what doesn't fit is *clipped*, not scrollable —
+measured, the full row needs 628px, and at 601 the theme toggle hung 14px off the right edge.
+700 leaves headroom and puts every iPad (mini 744 → Pro 1024) on the full bar.
+
+Swept 390 / 430 / 600 / 601 / 699 / 700 / 744 / 768 / 834 / 1024 / 1366: zero clipping and zero
+page overflow at every width, full bar from 700 up. Below that the same entries are in the
+hamburger menu's Panels group, beside Rulers & Guides.
+
+### 267. Command palette, Vector Tools and Shape Builder sat in the drawing-tool column
+
+**Symptom:** three buttons that don't draw anything — one opens a searchable action list, one a
+floating palette, one enters a mode — lived in the left tool column among the pens and shapes,
+lengthening a column whose whole job is "pick something to draw with".
+
+**Fix.** Moved to the top bar's `.topbar-view-controls` cluster, ahead of Settings / Properties /
+Show Dimensions / Help, where the other non-drawing controls already are. **Pan** went with them
+for the same reason — it moves the view, not the drawing — leaving Selection as the only
+navigation entry in the column. The toggles keep their
+active state. That cluster is desktop-only, so all four also appear in the hamburger menu's View
+section — otherwise they'd be unreachable on a phone.
+
+
+### 266. The dimension badge was always on, and sat in the wrong place
+
+**Symptom:** every selection carried a `W × H` / `X, Y` badge, with no way to turn it off — and
+it didn't sit under the selection, it overlapped the object itself.
+
+**Cause.** Two things. It had no setting at all, and `TransformHud` positioned itself with
+`worldToScreen` (canvas-local px) while `.transform-hud-layer` is `position: fixed; inset: 0`
+(window px) — the same frame mismatch as #262, so it drew 46px left and 52px above its anchor.
+
+**Fix.** `globalSettings.showDimensions`, **default off**, persisted in localStorage and
+toggled from a Proportions button in the top bar beside Settings/Properties (plus a
+*Show Dimensions* item in the mobile View menu, and `Yappy.setShowDimensions` /
+`toggleShowDimensions` / `getShowDimensions`). The HUD now goes through
+`overlay-transform`'s `worldToWindow`, so when it is on it lands where it belongs.
+The preference is read from **localStorage only**, never from the loaded document: it is an
+app-level choice like `defaultTool`, and the first version of the fix used `lsBool`, whose
+fallback is the document's own value — so a drawing autosaved while the badge was on turned it
+back on for good, defeating the default.
+
+## 2026-08-06 (b) — bulk font editing, and a safer opening tool
+
+### 265. The app opened on a pen, so the first click drew on your drawing
+
+**Symptom:** reload Yappy (or start a new sketch) and the active tool was the **Ink Brush**, so
+the first click on the canvas laid down a stroke instead of selecting the thing you clicked. You
+then had to notice the stray mark and undo it. Starting a new document was worse: it inherited
+whatever tool the *previous* drawing ended in.
+
+**Fix.** Two changes:
+
+- `readDefaultTool`'s fallback is now `selection` (`DEFAULT_TOOL_FALLBACK`). Selection does
+  nothing until you aim it, which is the right opening state. This is only the fallback —
+  anyone who has set Settings → Pen & Input → **Default Tool** still gets their choice, because
+  that preference is what `readDefaultTool` reads from localStorage first.
+- `resetToNewDocument` now sets `selectedTool` back to the default tool (and clears
+  `toolLocked`), so a new sketch opens the same way a fresh load does rather than carrying the
+  previous document's tool across.
+
+`api.ts`'s `getDefaultTool()` and the Settings dropdown read the same constant, and Select is now
+listed first in that dropdown.
+
+### 263. Ctrl+A hid the Font control instead of applying it to everything
+
+**Symptom:** "select all, then change the font" didn't work on a real drawing. With a mixed
+selection the Properties panel dropped Font, Size, Bold, Align — every text control — so there
+was no way to express the edit at all. Adding a single freehand stroke to a 3-shape selection
+was enough to make them vanish.
+
+**Cause.** `activeProperties` required **every** selected element's type to list the property in
+`applicableTo`. A freehand stroke doesn't take `fontFamily`, so the whole row disappeared for the
+three labels that did.
+
+**Fix.** A property now shows when **any** selected element supports it — the rule the
+`dependsOn` check next to it already used. The subset it applies to is computed once by a new
+`supportedSelection(key)` helper, and every multi-select write in `handleChange` (the generic
+patch plus the mesh/pattern/gradient/filter/openBox/text-effect/transform special cases) and the
+value read in `getPropertyValue` go through it. Without narrowing the *read* as well, the
+unsupported element's `undefined` would make every text row report "Mixed" forever.
+
+### 264. Bold and Italic showed as ticked on Regular, upright text
+
+**Symptom:** the Properties panel's Bold and Italic checkboxes were checked for text that was
+plainly neither, so they read as "on" and the first click appeared to do nothing (it turned them
+off).
+
+**Cause.** Leftover from the 0.8.175 boolean → 100–900 weight axis change. The toggle rendered
+`checked={!!value}`, and after the migration `fontWeight` is `400` and `fontStyle` is
+`'normal'` — **both truthy**. `docs/learnings.md` names this exact trap ("400 is truthy"); the
+quick toolbar's `IconToggleControl` was updated for it, this checkbox was missed.
+
+**Fix.** The checkbox now reads through `normalizeFontWeight` / `normalizeFontStyle` — on means
+SemiBold-and-up (so ExtraBold from the Style dropdown doesn't leave Bold unticked) or
+`fontStyle === 'italic'` — and writes back `700`/`400` and `'italic'`/`'normal'` rather than a
+bare boolean. Same rule as `quick-controls.tsx`, which had it right.
+
 ## 2026-08-06 — the text editor sat where the text wasn't
 
 ### 262. Double-clicking a shape moved its label
