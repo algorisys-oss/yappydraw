@@ -1,5 +1,48 @@
 # Bug Fixes Log
 
+## 2026-08-07 — the specs that were testing nothing
+
+### 269. A family of e2e specs aimed at the wrong place, and some passed anyway
+
+**Symptom:** ~16 specs across `node-tool`, `snapping`, `point-snapping`,
+`path-intersection-snap`, `select-and-constrain`, `spacing-guides`, `text-autosize`,
+`artboard-overlay`, `panel-drag` and `uml-tools` had been red for a while, and the ones that
+were *green* were worse — they asserted the right thing about a gesture that never happened.
+
+**Cause — four separate ones, all "the spec describes a UI that moved".**
+
+1. **World coordinates passed to `page.mouse`.** `page.mouse` is in VIEWPORT px; the app's
+   world→screen maths is CANVAS-LOCAL. The canvas is inset by the docked chrome (46px tool
+   column, 52px top bar), so "press the middle of the rectangle at (490, 390)" landed 46px left
+   and 52px up — on a resize handle, on the tool column, or on nothing. Where the target was a
+   selected element, the press often grabbed its corner handle instead; where the app opened on
+   a pen (before 0.8.178) the press just drew a stroke, the element never moved, and
+   `expect(x).toBe(250)` passed for entirely the wrong reason.
+2. **Overlays that were fixed, breaking the specs that clicked them.** `getPathNodes()` reports
+   world coordinates and the node overlay moved onto `worldToWindow` in 0.8.163 — so the anchors
+   started being drawn where they belong and the specs, still clicking raw world coordinates,
+   started missing them.
+3. **UI that was restructured.** `uml-tool-group.tsx` is no longer rendered anywhere (folded
+   into the Architecture group), so `button[title="UML: Class"]` could never match; the toolbar
+   also opens in Brainstorm mode, which has no tool groups at all. The Swatches panel moved onto
+   the dock, so `.swatches-panel` / `.swatches-panel-header` stopped existing — the same
+   migration that had already left `builtin-panel-drag.spec.ts` red.
+4. **A target parked under other chrome.** `artboard-overlay` moved its artboard down 40px, which
+   put the SE resize handle at viewport y≈832 — beneath the status bar. `boundingBox()` still
+   reported it (it is covered, not hidden), so the press went to the status bar.
+
+**Fix.** New `tests/_canvas-coords.ts` — `canvasOrigin`, `toViewport`, `addOrigin`, and a
+`worldMouse(page)` that binds `page.mouse` to world coordinates — used by every spec that drives
+the canvas. `canvasOrigin` *waits for the rect to stop moving* rather than reading it once: the
+canvas is positioned by `handleResize` after mount, so an early read returns (0, 0) and
+reintroduces the exact bug the module exists to prevent (this bit during the fix — one spec kept
+failing with a suspiciously round pointer coordinate). The restructured-UI specs were retargeted
+at the real DOM, `uml-tools` now leaves Brainstorm mode and waits on the tool being armed rather
+than on a sleep, and `artboard-overlay` pans so its handle stays clear of the status bar.
+
+Result: 13 spec files, 47 tests, all green — including 3 that were passing vacuously before.
+
+
 ## 2026-08-06 (b) — bulk font editing, a safer opening tool, an opt-in dimension badge, and a tidier top bar
 
 ### 268. The top bar collapsed to its phone layout on an iPad
