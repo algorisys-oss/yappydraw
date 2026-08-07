@@ -1,5 +1,67 @@
 # Bug Fixes Log
 
+## 2026-08-07 — the error screen nobody could reproduce
+
+### 275. "Something went wrong" on a healthy build — the host never sent Cache-Control
+
+**Symptom:** users hitting the route ErrorBoundary ("Something went wrong… reloading fixes it")
+often, on a deployed build that works. Reloading did fix it. The console showed
+`ERR_BLOCKED_BY_CLIENT` on the GoatCounter beacon right next to it, which is what it got blamed
+on.
+
+**Not the cause:** the analytics block. GoatCounter is a separate `async <script>`; a blocked
+beacon inside it cannot reach a Solid ErrorBoundary. Verified by booting the production build with
+`gc.zgo.at` and `goatcounter.com` aborted — clean boot, no error screen (now a spec, in
+`boot-resilience`).
+
+**Actual cause — response headers, checked with `curl -I` against the live site:**
+
+| Path | Cache-Control served |
+| --- | --- |
+| `/` (index.html) | **none at all** |
+| `/assets/*.js` | `public, max-age=604800` |
+| `/sw.js` | `public, max-age=604800` |
+
+With no freshness directive on index.html, browsers fall back to *heuristic* caching — commonly
+10% of the time since `Last-Modified` — and reuse it **without revalidating**. Every deploy
+replaces the content-hashed chunks and deletes the old ones. So a returning visitor loads a stale
+index.html naming `/assets/index-OLDHASH.js`, gets a 404 (served as an HTML error page, so the
+module parse fails too), and lands on the boundary. The more often we ship, the more often it
+happens — and we ship several times a day. Reload fixed it because a reload revalidates the
+top-level document.
+
+**Fix, two layers:**
+1. `frontend/public/.htaccess` — hashed assets `immutable` for a year; `*.html`, `sw.js`,
+   `workbox-*.js` and the manifest `no-cache, must-revalidate`. This is the actual fix; it has to
+   reach the web root for the deploy to pick it up.
+2. `utils/stale-build.ts` — recognise the "chunk is gone" wordings (including the
+   HTML-parsed-as-JS `Unexpected token '<'` shape) and reload **once**, guarded by sessionStorage
+   against a loop, so a stale visit self-heals instead of showing an error screen. Also hooked to
+   `unhandledrejection`, which covers lazy imports fired from a button (Help, export) that reject
+   outside any boundary.
+
+**Also fixed while in there:** the error screen printed only `err.message` and always blamed a
+stale cache. It now logs the error with its stack to the console and shows the stack, so the next
+report is actionable — the copy no longer asserts a cause it can't know.
+
+### 276. Every deploy made returning visitors re-download the whole 9.6MB app
+
+**Symptom:** "Yappy is slow to load — better than before, but still slow."
+
+**Cause:** `globPatterns: ['**/*.{js,css,html,svg,png,ttf,wasm}']` precached **220 entries,
+9.6MB** — including 5.1MB of chunks behind a lazy `import()` that most visitors never trigger:
+the HTML-player exporter (1.9MB), MathJax's SVG renderer (1.2MB) and TeX packages, jsPDF, pptxgen,
+html2canvas, every help doc, the docs search index. Worse, filenames are content-hashed, so *every
+release invalidates every entry* and the whole precache is fetched again in the background.
+
+**Fix:** extended the existing `manifestTransforms` filter (the one already excluding
+`fonts/outline/`) to drop those chunks, plus a `CacheFirst` runtime-caching rule for `/assets/*`
+so they are still cached after first use — safe because hashed URLs can never change meaning.
+**220 entries / 9.6MB → 178 / 4.6MB.** Verified with the production build: LaTeX rendering
+(11 specs) and SVG/player export still work, since the chunks are simply fetched on demand.
+Trade-off, knowingly accepted and identical to the outline-fonts one: the *first* use of
+export/help/maths while offline now needs the network.
+
 ## 2026-08-07 — align exploded groups, Bring Forward went nowhere, no way inside a group
 
 ### 270. Align and distribute moved every group member independently

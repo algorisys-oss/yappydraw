@@ -2,6 +2,43 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The error next to the error is not the error
+
+A bug report arrived as a screenshot: the "Something went wrong" screen, and in the console beside
+it a red `ERR_BLOCKED_BY_CLIENT` on the analytics beacon. The obvious reading — the blocked
+request broke the app — was wrong, and it is worth naming why the pairing was so convincing: the
+red line was *right there*, it was the only error visible, and it recurred on exactly the visits
+that failed (an ad blocker blocks every visit).
+
+Two minutes of experiment beat any amount of reasoning about it: boot the production build with
+the analytics host aborted and see whether the screen appears. It didn't. That turned "probably
+unrelated" into "not the cause", and the search moved on to `curl -I` against the live site, which
+found the real problem in the response headers — no `Cache-Control` on index.html at all.
+
+Two habits worth keeping. **Reproduce the blame before acting on it**; a hypothesis you can test
+in two minutes should never be argued about. And **an ad blocker's console error is background
+noise on a large share of real traffic** — worth recognising on sight, because it will sit next to
+every future report too. The experiment is now a spec, so the answer doesn't have to be
+rediscovered.
+
+## A precache is a download you charge to every visitor, on every release
+
+Precaching feels free: it is "just" caching, and it happens in the background. It isn't. The
+service worker precached 9.6MB across 220 entries, 5.1MB of which was code behind a lazy
+`import()` — the exporter, MathJax, the help docs — that most visitors never open. And because
+every filename is content-hashed, **every deploy invalidated every entry**, so each release made
+returning visitors re-fetch the whole thing.
+
+The interaction is the part worth remembering: precache size multiplies by release frequency. A
+9.6MB precache on a project that ships monthly is a one-off cost most users never notice; the same
+9.6MB on one that ships three times a day is 30MB a day of background traffic per active user.
+Shipping more often made the app slower, which is not a connection anyone goes looking for.
+
+The rule that falls out: precache the shell you need to *start*, and let everything reachable only
+through a user action be fetched on demand and cached at runtime (hashed names make `CacheFirst`
+safe). The repo had already reached this conclusion once, for the outline fonts — the lesson
+hadn't been generalised to the 40 other chunks in the same position.
+
 ## "Missing feature" reports are usually one of three different things
 
 Five items of user feedback about layers and alignment turned out to be three distinct classes,
