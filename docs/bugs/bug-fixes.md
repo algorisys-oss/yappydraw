@@ -1,5 +1,39 @@
 # Bug Fixes Log
 
+## 2026-08-07 — the object tree
+
+### 278. The layer panel never showed what was on a layer
+
+**Symptom:** reported as "no layer panel" — there is one, and it does rename / lock / hide /
+drag-reorder / nesting, but only for *layers*. In a complex document the thing you need to manage
+is objects, and the only way to reach one was to find it on the canvas and click it.
+
+**Fix:** an object tree (`components/object-tree.tsx`) under each layer row, opened from a box
+icon. Lists every object top-of-stack first, nests groups, and per row: select (including a single
+object inside a group), hide, lock, rename, and drag to restack.
+
+Two new optional fields on `DrawingElement`:
+
+- **`visible?: boolean`** — absent means visible, so every document saved before this release
+  behaves identically. Read as `visible !== false` at every site, never `=== true`.
+- **`name?: string`** — a display label, distinct from the element `id` that `renameElement`
+  changes. Absent → the tree derives one from the object's text, else its type
+  (`utils/object-label.ts`).
+
+Both are registered in `normalizeElement`, which is a **whitelist**: a field not listed there is
+silently dropped from anything passing through it (templates, imports). No document version bump
+was needed — `loadDocument` passes v4 elements through untouched, and save is a structured clone.
+
+`visible` is honoured in every place that walks elements: canvas render, hit-testing
+(`canInteractWithElement`, which also covers marquee and lasso), the minimap, and all export paths
+via a single `isExportable` in `utils/export.ts` (PNG, JPG, SVG, PDF, PPTX, artboard, page, region
+and rasterize). Hiding an object also drops it from the selection — leaving it selected would
+float transform handles around nothing and let the next drag move something invisible.
+
+Also fixed while building it: `moveElementsNextTo` computes the new order, *then* pushes history,
+then commits. Pushing history after the mutation (the first draft) snapshots the new state and
+makes undo a no-op.
+
 ## 2026-08-07 — "all my saved drawings are gone"
 
 ### 277. A failed IndexedDB open made every saved drawing look deleted

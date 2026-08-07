@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Adding an optional field is cheap; the danger is the code that enumerates fields
+
+Adding `visible` and `name` to `DrawingElement` needed no document-version bump and no migration:
+`loadDocument` passes v4 elements straight through, and save is `JSON.parse(JSON.stringify(...))`.
+Old documents simply carry `undefined`. The compatibility work was two rules, not a migration:
+
+1. **Absent must mean the safe default.** `visible !== false`, never `visible === true` — the
+   second reading makes every object saved before this release vanish. (The layer panel had
+   already reached this rule for `Layer.visible`; it just hadn't been written down.)
+2. **Find the whitelists.** `normalizeElement` enumerates ~150 fields and silently drops anything
+   not listed. It isn't on the main load path, so a new field would work everywhere *except* the
+   paths that pass through it (templates, imports) — a bug that shows up weeks later in one
+   feature. The grep that matters when adding a field is not "who reads elements" but "who
+   *rebuilds* an element field by field".
+
+The expensive half was never the schema: it was that `visible` has to be honoured by every walk
+over elements — render, hit-test, marquee, minimap, and seven export paths. A single shared
+`isExportable` predicate is what makes that auditable; seven inline `el.visible !== false` checks
+would have been seven chances to miss one, and the miss only surfaces as "why is that in my PNG?".
+
 ## A graceful fallback that lies is worse than a crash
 
 `idb-kv` fell back to an in-memory `Map` whenever IndexedDB wouldn't open, "so callers never have
