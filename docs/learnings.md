@@ -2,6 +2,76 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## "Missing feature" reports are usually one of three different things
+
+Five items of user feedback about layers and alignment turned out to be three distinct classes,
+and each wanted a different response:
+
+- **Shipped but invisible.** Align-to-key already worked, exposed as an unlabelled crosshair
+  button in one panel, with no on-canvas sign of *which* object was the key. Reported as missing.
+  The fix is affordance work — mark the state, offer the gesture the user already knows
+  (Illustrator sets the key by clicking a selected object) — not a new feature.
+- **Shipped but half-scoped.** The layer panel does rename/lock/hide/drag-reorder/nesting… of
+  *layers*, and never lists objects. In a complex document that reads as "no layer panel",
+  because the thing users manage is objects.
+- **A bug wearing a feature's clothes.** "Aligning inside a group shifts everything together"
+  named a symptom whose cause was that you cannot select one child of a group at all — clicking
+  any member selects the whole group and there's no direct-select mode. The align code had a
+  second, unrelated defect too (it exploded groups). Neither is what the words asked for.
+
+The lesson: before estimating a feature request, check whether the feature exists. The gap
+between "we didn't build it" and "we built it where nobody looks" is the difference between two
+days and two hours — and the second is invisible from the report itself.
+
+## A selection-level operation is not a loop over the element-level one
+
+`bringForward` for a multi-selection was `selection.forEach(id => moveElementZIndex(id, 'forward'))`.
+Three bugs fall straight out of that shape, and they're worth recognising as a family:
+
+1. **History granularity.** The per-element op pushes history, so N objects = N undo entries. The
+   user made one gesture and expects one undo.
+2. **Members colliding with each other.** Each element moves independently, so a selected element
+   can step onto the slot of another selected element. Two adjacent objects swap and net out to
+   nothing — the operation "worked" and the screen didn't change.
+3. **The step is defined against the wrong sequence.** Paint order here is *layer order first,
+   then array index*, but the splice worked on the flat array — so a step past an element on a
+   different layer reordered data and moved nothing visibly.
+
+The general form: an operation on a *set* needs its own definition (what does one step mean for a
+block? what stays fixed relative to what?), and the single-element version is the special case —
+not the other way round. `moveSelectionZIndex(ids, dir)` is now the primitive and
+`moveElementZIndex(id, dir)` delegates to it. The same reasoning drove group-awareness in align:
+a group is a set that must move as one, so the algorithm operates on *clusters* and treats a lone
+element as a cluster of one.
+
+## "Selection unit" is a concept the code needs to name
+
+Grouping raised a question the codebase answered ad-hoc in four places: *when I click this
+element, what gets selected?* The selection handler expanded to the outermost group inline;
+alignment ignored groups entirely; z-order stepping moved raw array entries; the marquee selected
+individual members. Four answers to one question, so grouping behaved differently depending on
+which feature you used.
+
+Naming it fixed more than it cost. `unitGroupId(el, isolationPath)` — "the group this element
+belongs to *for selection purposes*" — is now the single answer, and group isolation became a
+parameter of that function rather than a mode each feature has to remember. Alignment needed one
+refinement on top: a group is a unit only when it is *entirely* selected, which is what makes a
+partial marquee inside a group behave the way a user expects without any mode at all.
+
+The tell for this kind of missing concept: several features that each re-derive the same
+relationship from the same raw field (`groupIds` here), slightly differently.
+
+## Adopt the industry keybinding, even when it means changing yours
+
+`Ctrl+]` was Bring to **Front**. Illustrator, Figma and every neighbouring tool use `Ctrl+]` for
+Bring **Forward** and a modifier for Front. The request was only "add a one-step shortcut", which
+could have been satisfied by hanging forward/backward off `Ctrl+Shift`, keeping our existing
+binding intact — and leaving us permanently inverted relative to every tool the user also has
+open. Muscle memory is cross-application; a private convention costs more than the one-time
+re-learning. Also, when binding a shifted punctuation key, match on `event.code`
+(`'BracketRight'`), not just `event.key` — Shift+`]` emits `}` on a US layout, so a `key === ']'`
+test silently fails to fire.
+
 ## Doc-comments in `api.ts` are not documentation
 
 Eight node-editing methods shipped with careful `/** ... */` comments on every one — and none of

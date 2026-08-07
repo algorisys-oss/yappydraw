@@ -1,5 +1,94 @@
 # Bug Fixes Log
 
+## 2026-08-07 — align exploded groups, Bring Forward went nowhere, no way inside a group
+
+### 270. Align and distribute moved every group member independently
+
+**Symptom:** select two groups, hit Align Left → both groups collapse. Every member lands on the
+same x, and the artwork is destroyed. Same for distribute and distribute-spacing.
+
+**Cause:** `utils/alignment.ts` only ever saw a flat list of ids. `calculateAlignment` filtered
+`elements` by the selection and moved each one to the frame edge, with no notion that a set of
+those elements is one object. Nothing in the align path read `groupIds` at all — and because
+clicking a group selects *all* its members (`selection-handler.ts:767`), a grouped selection is
+exactly the case that hit the bug.
+
+**Fix:** a `clusterSelection` helper buckets the selection by outermost `groupIds` — one cluster
+per group, plus a cluster of one for each loose object. Align/distribute now position the
+*cluster's* box and apply the resulting delta to its members, so internal arrangement is
+untouched. All three entry points (`calculateAlignment`, `calculateDistribution`,
+`calculateSpacingDistribution`) share it. Side-effect worth knowing: a lone group is a single
+unit, so selecting one group and aligning is now a no-op instead of a scramble.
+
+### 271. Bring Forward: N undos, leapfrogging, and cross-layer no-ops
+
+**Symptom:** three related complaints about stepping objects through the stack — undoing a
+multi-object "bring forward" took one Ctrl+Z per object; two adjacent selected objects would swap
+past each other and end up where they started; and stepping an object forward sometimes did
+nothing at all.
+
+**Cause:** there was no selection-level operation. Call sites looped —
+`store.selection.forEach(id => moveElementZIndex(id, 'forward'))` — and `moveElementZIndex`
+spliced one element by index and called `pushToHistory()` each time. Hence one undo entry per
+element. Because each element moved independently, a selected element could step onto the slot
+of another selected element (leapfrog). And the splice was over the flat `store.elements` array,
+while paint order is *layer order first, then array index* — so stepping past an element on a
+different layer changed the array and nothing on screen.
+
+**Fix:** `moveSelectionZIndex(ids, direction)` in `app-store.ts` restacks the whole selection as
+a block: one `pushToHistory()`, selected elements keep their relative order, steps happen only
+within each affected layer, and a group is treated as one unit (so one press clears a whole
+group instead of nudging past one member per press). `moveElementZIndex` now delegates to it, so
+the single-element path behaves identically.
+
+### 272. Ctrl+] / Ctrl+[ were bound to front/back, not forward/backward
+
+**Symptom:** no shortcut existed for stepping one layer at a time — the two bracket shortcuts
+jumped straight to the front or the back.
+
+**Cause/Fix:** Yappy's binding was the non-standard one. Illustrator and Figma both use
+`Ctrl+]` for *Bring Forward*, with a modified variant for *Bring to Front*. Standardized:
+`Ctrl+]` / `Ctrl+[` step one, `Ctrl+Shift+]` / `Ctrl+Shift+[` go to front/back. The handler
+matches `code === 'BracketRight'` as well as the key, because Shift+`]` emits `}` on a US layout.
+`Alt+[` / `Alt+]` (reorder *layers*) are unchanged.
+
+### 273. You could not select a single object inside a group
+
+**Symptom:** the root cause behind "aligning objects inside a group shifts everything together".
+Clicking any member of a group selected the entire group, and there was no way to get at one
+child — so moving, restyling or aligning one object inside a group was impossible.
+
+**Cause:** `selection-handler.ts` unconditionally expanded a hit to the outermost group
+(`groupIds[groupIds.length - 1]`). Symbol instances and compound shapes had edit-in-place
+sessions; plain groups had nothing equivalent.
+
+**Fix:** group isolation. `store.isolatedGroupIds` holds a path (outermost → innermost);
+double-clicking a grouped object steps in one level and selects the object under the cursor, Esc
+(or the new banner's *Up one*) steps back out, and clicking outside the group leaves entirely.
+While inside, the selection unit is one level deeper (`unitGroupId` in `group-utils.ts`), so
+clicks, marquee, `Ctrl+A`, align/distribute and z-order stepping all operate on the group's
+members. Marquee and select-all are confined to the isolated group.
+
+Separately, align/distribute now treat a group as one unit only when the group is *entirely*
+selected — a marquee that picks up part of a group aligns those members individually, since the
+user clearly targeted the objects rather than the group.
+
+### 274. Align-to-key was invisible, so nobody found it
+
+**Symptom:** reported as a missing feature ("align relative to a chosen reference object, like
+Illustrator"). The mode already existed — `store.alignToKeyObject`, honoured by
+`alignSelectedElements` — but it was undiscoverable.
+
+**Cause:** the toggle lived only in the Properties panel (not the Align dock panel), the key
+object was silently "last in the selection array" with no way to see or choose which one, and
+nothing on canvas marked it.
+
+**Fix:** the key object now draws with a thicker outline plus a corner pip
+(`renderKeyObjectHighlight`); with the mode on, clicking an already-selected object promotes it
+to the key (Illustrator's gesture — implemented as moving it to the end of the selection, and
+*only* in key mode so other order-sensitive features aren't disturbed); and the toggle is
+mirrored into the dock's Align panel.
+
 ## 2026-08-07 — the specs that were testing nothing
 
 ### 269. A family of e2e specs aimed at the wrong place, and some passed anyway
