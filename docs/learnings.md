@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## One sample is not a measurement when the thing you're measuring can differ per request
+
+I checked the live site after a deploy, saw the expected result, and reported it verified. It was
+verified — of the node that answered. Two releases later the same check returned a
+three-release-old build, and eight consecutive fetches of one URL came back 7:1 in favour of the
+stale one. The origin was serving two different builds, and every single-fetch check I had run was
+a coin flip I happened to win.
+
+The general shape: **anything served by more than one machine can answer differently per request,
+so a check that fetches once tests luck, not deployment.** The tell is that the property being
+checked is about the *system* ("the deploy landed"), while a single fetch only establishes
+something about *one response*. The fix is sampling plus an assertion of agreement — which is
+`scripts/verify-deploy.sh`, and which found a second bug (an `.htaccess` rule that had never
+worked) within a minute of existing.
+
+Worth pairing with a habit: when a fix appears to un-apply itself, suspect non-determinism in the
+delivery path before re-reading the code. I re-read the config twice before sampling the URL.
+
 ## Adding an optional field is cheap; the danger is the code that enumerates fields
 
 Adding `visible` and `name` to `DrawingElement` needed no document-version bump and no migration:

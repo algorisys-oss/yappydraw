@@ -1,5 +1,54 @@
 # Bug Fixes Log
 
+## 2026-08-07 — the origin was serving two different builds
+
+### 279. Same URL, different build, depending on which fetch you made
+
+**Symptom:** the precache trim shipped in 0.8.181 kept "un-shipping" itself. Checking
+`https://www.yappydraw.com/sw.js` returned 178 precache entries once and 220 the next time.
+
+**Evidence.** Eight consecutive fetches of the same URL:
+
+```
+220 220 220 220 220 220 220 178
+```
+
+| Response | `last-modified` | Precache | Build |
+| --- | --- | --- | --- |
+| 7 of 8 | 09:13 | 220 entries, incl. export-game/MathJax | pre-0.8.181 |
+| 1 of 8 | 12:10 | 178 entries, trimmed | current |
+
+Both `x-hcdn-cache-status: MISS`, so this is not CDN caching — **the origin holds inconsistent
+copies**. The asset directory is mixed too: a v0.8.180 chunk (`index-CMiHwNyo.js`) still returned
+200 while a v0.8.181 one (`index-QsW40a8k.js`) returned 404. Files from different deploys,
+coexisting unevenly.
+
+**Consequences.** Most visitors were running a service worker from several releases back, so the
+9.6MB → 4.6MB saving never reached them. Worse, it is a strong candidate for the *real* cause of
+the recurring "Something went wrong" screen (#275): a visitor can get an `index.html` naming
+chunks that the node answering the next request does not have. That is random per request, fits
+"frequently", and reloading fixes it — matching the report better than browser caching alone did.
+
+**Fix from our side** — the host is not ours to change, so the fix is to make this fail loudly:
+`scripts/verify-deploy.sh` (`npm run verify:deploy`) samples `sw.js` and `index.html` N times and
+fails if the responses differ, checks every chunk `index.html` references resolves, and asserts
+the `.htaccess` cache headers actually arrived. Added to the "ship it" flow in `CLAUDE.md` as a
+post-deploy step. **A single fetch cannot detect a split origin** — that is why the earlier
+"verified live" claim for 0.8.181 was wrong: it was true of the node that answered.
+
+### 280. The sw.js cache rule silently did nothing
+
+Found immediately by the new verifier: `sw.js` was coming back with the host's own
+`public, max-age=604800` while the `.html` and hashed-asset rules from the same `.htaccess` were
+working. So the third block was not being applied — most likely a host-level `mod_expires`
+`ExpiresByType` for JavaScript overwriting what `mod_headers` set, since mod_expires runs later.
+
+Rewritten as an exact `<Files "sw.js">` with `Header always set` (applied later than plain `set`)
+plus `ExpiresActive Off` for that file. A cached service worker delays every update by however
+long the cache says — browsers cap SW script caching at 24h, still a day of serving a build we
+have replaced.
+
+
 ## 2026-08-07 — the object tree
 
 ### 278. The layer panel never showed what was on a layer
