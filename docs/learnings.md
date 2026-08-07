@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A graceful fallback that lies is worse than a crash
+
+`idb-kv` fell back to an in-memory `Map` whenever IndexedDB wouldn't open, "so callers never have
+to branch". Every individual decision in that design reads as defensive: don't throw, don't make
+callers handle storage errors, keep working in private-browsing mode. Together they produced the
+worst outcome available — the app told a user their drawings were gone (empty gallery, no
+autosave, no version history, all at once) when the data was sitting on disk, and told them a
+save had succeeded when it had gone into a map that dies with the tab. Then it deleted the
+crash-recovery copy on the strength of that success.
+
+The rule this suggests: **a fallback may degrade capability, but it must never fake the
+capability it lost.** Reading and getting `undefined` from a memory map is fine; reporting that
+as "you have no saved drawings" is not. Writing to memory is fine; returning `true` from
+something named `set` is not.
+
+Two smells worth recognising, both present here. A function that returns `true` on a path that
+did nothing (`if (!db) { memory.set(k, v); return true }`) — the literal `true` is a claim, and
+that one was false. And a cached failure: `dbPromise` held the null forever, so one transient
+`onblocked` (another tab open — a completely ordinary situation) degraded the whole session with
+no way back except reload. Cache successes; retry failures.
+
 ## The error next to the error is not the error
 
 A bug report arrived as a screenshot: the "Something went wrong" screen, and in the console beside

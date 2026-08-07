@@ -1,5 +1,52 @@
 # Bug Fixes Log
 
+## 2026-08-07 — "all my saved drawings are gone"
+
+### 277. A failed IndexedDB open made every saved drawing look deleted
+
+**Symptom:** a user reported that all previously saved local drawings had disappeared.
+
+**Investigation first — it was not the recent releases.** `git log` confirms neither v0.8.180 nor
+v0.8.181 touched `frontend/src/storage/`, and `idb-kv.ts` has exactly one commit in its history:
+DB `yappy`, version **1**, store `kv`, no upgrade path and no `deleteObjectStore`. There is no
+migration that could have dropped data.
+
+**What the code does allow.** The drawings gallery, autosave *and* version history all sit behind
+the same `idb-kv` handle, and `openDb()` resolved `null` on any failure:
+
+- every read fell through to an empty in-memory `Map`, so `listDrawings()` returned `[]` and the
+  gallery rendered its "No saved drawings yet" empty state — **indistinguishable from deletion**,
+  with both recovery copies invisible at the same moment;
+- the failed open was **cached in `dbPromise` for the whole page session**, so a *transient*
+  failure was permanent until reload. `onblocked` — another tab holding the database open — was
+  enough to trigger it;
+- `idbSet` returned `true` for writes that only reached memory, so the UI said "Saved" for data
+  that dies with the tab;
+- worst: `saveCurrentToGallery` called `clearAutoSave()` unconditionally afterwards, on the
+  premise that the document was "now safely on disk". A save into dead storage therefore
+  **deleted the crash-recovery copy** while reporting success.
+
+**Fix:**
+1. `openDb()` no longer caches a failure — the next call retries. `onclose`/`onversionchange`
+   also drop the cached handle, so an evicted or externally-closed database doesn't leave a dead
+   one behind.
+2. `idbFailure()` exposes *why* storage is unavailable, and `galleryReadable()` lets the gallery
+   distinguish "you have no drawings" from "I cannot read your drawings" — the latter now shows a
+   warning saying nothing has been deleted and to close other tabs and reload.
+3. `idbSet` returns `false` when a write only reached memory; `saveDrawingDoc` throws
+   `StorageUnavailableError`, which is thrown **before** `clearAutoSave()`, so a failed save can
+   no longer destroy the recovery slot. Call sites (gallery dialog, menu quick-save, the new-
+   drawing path) surface it instead of claiming success.
+
+`tests/storage-failure.spec.ts` stubs `indexedDB.open` to fail from boot and covers all three:
+the honest failure, the retry after a transient failure, and the gallery's wording.
+
+**Still true, and worth telling users:** the gallery is convenience storage, not a backup. Browsers
+can evict non-persistent origin storage wholesale (Safari/iOS ITP wipes script-writable storage
+after 7 days of no interaction). The app already requests `navigator.storage.persist()` on first
+save, but Chrome grants it based on engagement and can refuse. Export to `.yappy` or use cloud
+sync for anything that matters.
+
 ## 2026-08-07 — the error screen nobody could reproduce
 
 ### 275. "Something went wrong" on a healthy build — the host never sent Cache-Control
