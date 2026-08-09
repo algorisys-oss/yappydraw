@@ -43,6 +43,7 @@ import { getStyleSnapshot } from "../utils/object-context-actions";
 import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
 import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from "../utils/geometry-scale";
 import { mirrorGeometry } from "../utils/geometry-mirror";
+import { keepRotatedGeometryFixed } from "../utils/rotated-bbox";
 import { defaultWarpGrid, getWarpGrid, warpPresetGrid, silhouetteWarpGrid, type WarpPreset } from "../utils/envelope-warp";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
@@ -6129,8 +6130,15 @@ export const normalizePathElement = (id: string) => {
         minX = Math.min(minX, ...xs); maxX = Math.max(maxX, ...xs);
         minY = Math.min(minY, ...ys); maxY = Math.max(maxY, ...ys);
     }
+    const next = {
+        x: el.x + minX, y: el.y + minY,
+        width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY),
+    };
+    // A rotated element is drawn about its centre, and re-normalizing moves that centre —
+    // so the untouched anchors would swing unless the shift is cancelled. See rotated-bbox.
+    const origin = keepRotatedGeometryFixed(el.angle || 0, el, next);
     setStore('elements', e => e.id === id, {
-        x: el.x + minX, y: el.y + minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY),
+        ...next, ...origin,
         pathAnchors: a.map(an => ({ ...an, x: an.x - minX, y: an.y - minY })),
     } as any);
     bumpDirtyRevision();

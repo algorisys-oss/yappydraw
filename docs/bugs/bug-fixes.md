@@ -1,5 +1,41 @@
 # Bug Fixes Log
 
+## 2026-08-09 — moving an anchor on a rotated path moved the whole shape
+
+### 288. Re-normalizing a rotated path's bbox swung the untouched anchors
+
+**Symptom** (user report): "after rotating a shape, when I try to move its anchor point, the
+opposite side of the object moves instead."
+
+**Measured**, dragging one anchor of a 4-anchor path by a fixed world delta:
+
+| angle | dragged anchor lands off by | the other three anchors move |
+| --- | --- | --- |
+| 0° | 0 px | 0 px |
+| 30° | 8.1 px | 15.6 px |
+| 45° | 12.4 px | 23.2 px |
+
+**Cause.** Editing a path changes which anchors are extreme, so the bbox is recomputed and the
+anchors re-based against the new origin (`writeEditableSubpaths`, `normalizePathElement`). For an
+unrotated element that is invisible — each anchor's world position is preserved by construction.
+But rotation is applied about the element's **centre**, and re-normalizing moves the centre. A
+point stored at `p` renders at `C + R·(p − C)`, so moving `C` by Δ moves every rendered point by
+`(I − R)·Δ` — including anchors nobody touched. At 0°, R = I and the drift is exactly zero, which
+is why this hid for so long and why it scaled with the angle.
+
+**Fix.** `utils/rotated-bbox.ts` computes the compensating translation, applied by both
+normalizers. It is a pure translation: shifting origin and centre together moves every rendered
+point by exactly that amount, so the drift cancels in one step — no iteration.
+
+**Verified**: 10 unit tests (including a no-correction control that reproduces the drift, and a
+50-edit loop that shows no accumulation), plus the live repro above now reporting **0.000 px**
+error at 0/30/45/90/137°.
+
+A note on the tests: the first version of them passed a fixed *world* point through the before and
+after boxes, and failed against correct code. Anchors are stored relative to the origin, so
+translating the origin moves them too — the test has to model the element the way the app does, or
+it tests different arithmetic than the one that ships.
+
 ## 2026-08-09 — cutting a rounded rectangle squared it off
 
 ### 286. shapeToPath dropped the corner radius

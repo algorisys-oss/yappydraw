@@ -2,6 +2,29 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A bug that is exactly zero in the common case is a bug you will ship
+
+Re-normalizing a path's bounding box moves the element's centre, and rotation happens about that
+centre — so every untouched anchor drifted by `(I − R)·Δ`. At 0° rotation that term is *exactly*
+zero, so every unrotated test, screenshot and manual check agreed the code was fine. It only
+appeared once someone rotated the shape, and it grew with the angle.
+
+The pattern to watch for: **a transform whose error term vanishes at the identity.** Rotation at
+0°, scale at 1, opacity at 1, an empty selection, a single-element group. Those are precisely the
+values everything is tested at. When code combines a transform with a change of reference frame
+(a bbox, an origin, a pivot), test it at a *non-identity* value of that transform or you have
+tested nothing about the interaction.
+
+This was the third bug of the same family in one session — flip mirrored the shape but not the
+anchors, and both bbox normalizers ignored rotation. The common shape is a **frame of reference
+that some code paths know about and others don't**: renderer vs overlay, geometry vs centre. When
+you find one, grep for the other places that convert between the same two frames.
+
+And a testing note: the first version of the unit tests failed against *correct* code, because
+the test modelled anchors as fixed world points when the app stores them relative to the origin.
+A test that mirrors a wrong mental model will happily indict working code — when a fresh test
+fails, suspect the test's model of the system before the system.
+
 ## Give the data to whoever already gets serialized
 
 Naming a group had nowhere obvious to live, because a group is not an entity — just an id its
