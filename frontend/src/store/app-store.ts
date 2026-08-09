@@ -44,6 +44,7 @@ import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
 import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from "../utils/geometry-scale";
 import { mirrorGeometry } from "../utils/geometry-mirror";
 import { keepRotatedGeometryFixed } from "../utils/rotated-bbox";
+import { lineHeightPx } from "../utils/text-line-height";
 import { defaultWarpGrid, getWarpGrid, warpPresetGrid, silhouetteWarpGrid, type WarpPreset } from "../utils/envelope-warp";
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
@@ -1396,12 +1397,12 @@ const autoSizeTextUpdates = (el: DrawingElement, updates: Partial<DrawingElement
     if (merged.autoResize) {
         const width = Math.max(measureMaxLineWidth(merged) + 8, fontSize);
         const lineCount = Math.max(1, text.split('\n').length);
-        const height = Math.max(lineCount * fontSize * 1.2, fontSize * 1.2);
+        const height = Math.max(lineCount * lineHeightPx(fontSize, merged), lineHeightPx(fontSize, merged));
         return { ...updates, width, height };
     }
     // Fixed-width (drag-placed): keep width, re-flow height for the new metrics.
     const width = el.width || 200;
-    const height = Math.max(measureWrappedTextHeight(text, width, fontSize, merged.fontFamily, merged.letterSpacing), fontSize * 1.2);
+    const height = Math.max(measureWrappedTextHeight(text, width, fontSize, merged.fontFamily, merged.letterSpacing, merged.lineHeight), lineHeightPx(fontSize, merged));
     return { ...updates, height };
 };
 
@@ -6320,7 +6321,7 @@ export const setTextVertical = (id: string, on?: boolean): boolean => {
         setStore('elements', e => e.id === id, { verticalText: true, width: Math.round(v.width), height: Math.round(v.height) } as any);
     } else {
         const w = Math.max(40, Math.round(measureMaxLineWidth(el) + 12));
-        const h = Math.max((el.fontSize || 28) * 1.2, measureWrappedTextHeight(el.text || '', w, el.fontSize || 28, el.fontFamily, el.letterSpacing));
+        const h = Math.max(lineHeightPx(el.fontSize || 28, el), measureWrappedTextHeight(el.text || '', w, el.fontSize || 28, el.fontFamily, el.letterSpacing, el.lineHeight));
         setStore('elements', e => e.id === id, { verticalText: false, width: w, height: Math.round(h) } as any);
     }
     bumpDirtyRevision();

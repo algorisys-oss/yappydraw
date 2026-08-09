@@ -1,3 +1,4 @@
+import { lineHeightPx } from '../text-line-height';
 /**
  * Selection Handler
  * Handles selection tool logic: hit testing, group selection, move, resize,
@@ -2112,8 +2113,8 @@ function applyResize(
                     // (non-wrapping) renderer.
                     if (singleEl.autoResize) updates.autoResize = false;
                     // Horizontal resize: recalculate height based on wrapped text
-                    const calculatedHeight = measureWrappedTextHeight(singleEl.text, newWidth, fontSize, singleEl.fontFamily, singleEl.letterSpacing);
-                    updates.height = Math.max(calculatedHeight, fontSize * 1.2);
+                    const calculatedHeight = measureWrappedTextHeight(singleEl.text, newWidth, fontSize, singleEl.fontFamily, singleEl.letterSpacing, singleEl.lineHeight);
+                    updates.height = Math.max(calculatedHeight, lineHeightPx(fontSize, singleEl));
                 }
                 // For all other handles (corners and vertical), allow free resize
                 // Don't scale font size - keep it constant

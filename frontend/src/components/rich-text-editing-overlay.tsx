@@ -9,6 +9,7 @@ import { Maximize2, List, ListOrdered } from "lucide-solid";
 import { store, setSelectedTool } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
+import { lineHeightPx as lineHeightOf } from "../utils/text-line-height";
 import { spansToHtml, htmlToSpans, spansToPlainText } from "../utils/rich-text-utils";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 // WINDOW px, not canvas-local — this overlay lives outside `.canvas-drop-zone`, and the
@@ -404,7 +405,7 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 // docs/design/dark-mode.md) so editing text reads the same.
                                 color: RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', store.resolvedTheme === 'dark' || store.resolvedTheme === 'focus'),
                                 'text-align': textAlign,
-                                'line-height': `${fontSizeVal * scale * 1.2}px`,
+                                'line-height': `${lineHeightOf(fontSizeVal, el) * scale}px`,
                                 filter: 'none',
                             }}
                             onBlur={handleBlur}

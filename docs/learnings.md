@@ -2,6 +2,30 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Turning a constant into a setting is a search problem, not an edit
+
+`fontSize * 1.2` was the line height, written out at eleven sites: renderer, three measurement
+helpers, outlines, rich-text layout, typewriter animation, two editing overlays, two export
+branches. Every one was correct while it was a constant. The moment it became a setting, each
+missed site turned into a visible disagreement — the caret sitting between the lines it is
+supposed to be on, or an export that doesn't match the screen.
+
+So the first move on "make X configurable" is not to add the field, it is to **grep for every
+literal of the current value and give them one owner**. The helper is the deliverable; the
+setting is a consequence. Two traps this time, neither caught by the compiler:
+
+- **A memoisation key.** The container-text measurer caches on text+font+width+type+tracking.
+  Adding a new input to the computation without adding it to the key makes the new control look
+  broken in exactly the confusing way — works on a fresh element, inert on an existing one.
+- **Widening a type is not passing a value.** Rich text and SVG export build a `defaults` object
+  and hand it to the layout function. Adding `lineHeight?` to that parameter's type compiled
+  clean and changed nothing, because the four call sites still built the object without it. The
+  end-to-end check found them; TypeScript could not, since the field is optional.
+
+The general form: **an optional field threaded through a plain object is invisible to the type
+checker at exactly the places that matter.** Either make it required at the boundary, or verify
+by measuring output rather than by reading code.
+
 ## A bug that is exactly zero in the common case is a bug you will ship
 
 Re-normalizing a path's bounding box moves the element's centre, and rotation happens about that

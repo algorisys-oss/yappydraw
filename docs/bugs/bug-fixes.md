@@ -1,5 +1,47 @@
 # Bug Fixes Log
 
+## 2026-08-09 — line spacing is a setting
+
+### 290. No leading control; 1.2× was hardcoded in eleven places
+
+Requested alongside letter-spacing, which has had a property for a while: "a line spacing /
+leading control in the text settings".
+
+`fontSize * 1.2` was written out at every site that lays text out — the canvas renderer, three
+measurement helpers, text-to-outlines, the rich-text layout, the typewriter animation, both
+editing overlays, the SVG export (twice) and several auto-height floors. Fine as a constant, a
+liability as a setting: miss one and the editor disagrees with the canvas, or the export
+disagrees with both.
+
+`utils/text-line-height.ts` now owns the definition (default 1.2, clamped to 0.5–4) and every
+site routes through it. `lineHeight` on the element is a **multiple** of the font size rather than
+px, so it survives resizing and still means something when rich-text spans on one line differ in
+size. The panel control comes from `config/properties.ts` (declarative, same `applicableTo` list
+as Letter Spacing).
+
+Two things the work turned up:
+
+- **The metrics cache key.** `measureContainerText` memoises on text+font+width+type+tracking.
+  Without adding the factor, changing line spacing would keep returning the cached height and the
+  control would look inert.
+- **Rich text and SVG export ignored the first pass.** They build a `defaults` object to hand to
+  `layoutRichText`, and adding the field to the *type* is not the same as passing it: the
+  end-to-end check caught both still sitting at 1.2 (48px where 80px was expected) after the
+  types compiled clean.
+
+**Verified** by measuring the gap between rendered ink bands, 40px font: unset → 48px, 0.9 → 36px,
+2.0 → 80px, for plain text, text inside a shape, and rich text; and the same 80px in the `y`
+attributes of the exported SVG. Plus 8 unit tests on the helper.
+
+### 291. Legacy documents lost letter spacing and all rich-text runs
+
+Found while adding `lineHeight` to `migrateElement`, whose own comment warns "THIS FUNCTION IS A
+WHITELIST … new fields must be added". `letterSpacing`, `richText` and `richContainerText` were
+never added, so opening a pre-slide-format drawing silently flattened tracking and every bold /
+coloured / sized run in it. Current documents are unaffected — every caller runs the whitelist
+only when `isSlideDocument()` is false — which is why it went unnoticed. All four fields are
+listed now.
+
 ## 2026-08-09 — per-word font size in one text box
 
 ### 289. The rich-text toolbar had no size control

@@ -472,6 +472,12 @@ export interface DrawingElement {
     verticalAlign?: VerticalAlign;
     /** Extra spacing between characters, in px (tracking). Can be negative to tighten. */
     letterSpacing?: number;
+    /** Line spacing (leading) as a MULTIPLE of the font size, CSS `line-height`-style —
+     *  1.2 when unset, which is what every text element used before this was settable.
+     *  A multiple rather than px so it survives resizing and still means something when
+     *  rich-text spans on the same line have different sizes. Read it via
+     *  `lineHeightFactorOf`/`lineHeightPx` (utils/text-line-height), never inline. */
+    lineHeight?: number;
     /** Vertical Type: stack characters top→bottom, paragraphs as left→right columns. */
     verticalText?: boolean;
     /** Touch Type: per-character transforms (single-line text). dx/dy in px, scale (1=none), rot in radians.

@@ -593,6 +593,14 @@ const c = Yappy.addPuppetPin(r,220,190); Yappy.movePuppetPin(r,c,300,110); // pu
                         tightens or loosens tracking on text elements, <strong>shape labels</strong> and
                         <strong>connector labels</strong> alike, applied through measurement, wrapping, in-place
                         editing and drawing (<code>Yappy.createElement(type, x, y, w, h, {'{'} letterSpacing: 2 {'}'})</code>).</li>
+                    <li><strong>Line spacing (leading)</strong>: the <strong>Line Spacing</strong> property (Text
+                        group) sets how far apart the lines sit, as a <em>multiple of the font size</em> like CSS
+                        <code>line-height</code> — <strong>1.2</strong> unless you change it, <code>1</code> for
+                        solid setting, <code>2</code> for double-spaced. A multiple rather than a pixel value, so
+                        resizing the text keeps the spacing proportional and it still means something when
+                        rich-text runs on the same line have different sizes. Applies to text elements, shape
+                        labels and rich text, and follows through wrapping, auto-height, in-place editing and
+                        SVG/PNG/PDF export (<code>Yappy.createElement(type, x, y, w, h, {'{'} lineHeight: 1.6 {'}'})</code>).</li>
                     <li><strong>Slice</strong> (Command Palette → Slice): drag a rectangle to export exactly that
                         region as a PNG (<code>Yappy.exportRegion(x,y,w,h)</code>). Artboards remain for persistent
                         named export regions.</li>

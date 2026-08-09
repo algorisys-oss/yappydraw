@@ -183,6 +183,8 @@ interface ElementOptions {
     /** `'italic'` or `'normal'`. `true` is the older encoding for italic. */
     fontStyle?: boolean | string;
     letterSpacing?: number;
+    /** Line spacing as a multiple of font size (CSS line-height style). Default 1.2. */
+    lineHeight?: number;
     textAlign?: TextAlign;
     verticalAlign?: VerticalAlign;
     startArrowhead?: ArrowHead;
@@ -459,6 +461,7 @@ export const YappyAPI = {
             fontFamily: options?.fontFamily ?? defaults.fontFamily ?? "hand-drawn",
             fontSize: options?.fontSize ?? defaults.fontSize ?? 28,
             letterSpacing: options?.letterSpacing,
+            lineHeight: options?.lineHeight,
             textAlign: options?.textAlign ?? defaults.textAlign ?? 'center',
             verticalAlign: options?.verticalAlign ?? 'middle',
             startArrowhead: options?.startArrowhead ?? defaults.startArrowhead ?? null,

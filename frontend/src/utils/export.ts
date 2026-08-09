@@ -1,3 +1,4 @@
+import { lineHeightPx } from './text-line-height';
 import { store } from "../store/app-store";
 import { isPagedDocType } from '../types/slide-types';
 import { renderElement } from "./render-element";
@@ -941,7 +942,7 @@ export const exportToSvg = (onlySelected: boolean, themeOpts?: SvgThemeOptions) 
             if (el.richText && el.richText.length > 0) {
                 const measureRenderer = getMeasurementRenderer();
                 const availableWidth = Math.max(el.width - padding * 2, 20);
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif' };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight };
                 const layout = layoutRichText(measureRenderer, el.richText, availableWidth, defaults);
                 const verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
 
@@ -993,7 +994,7 @@ export const exportToSvg = (onlySelected: boolean, themeOpts?: SvgThemeOptions) 
                 // to one of two, so a Light or SemiBold wordmark exported as Regular.
                 const fontWeight = String(normalizeFontWeight(el.fontWeight));
                 const fontStyleStr = normalizeFontStyle(el.fontStyle);
-                const lineHeight = fontSize * 1.2;
+                const lineHeight = lineHeightPx(fontSize, el);
                 const measureRenderer = getMeasurementRenderer();
                 measureRenderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily);
                 const availableWidth = Math.max(el.width - padding * 2, 20);
@@ -1218,7 +1219,7 @@ export const exportToSvg = (onlySelected: boolean, themeOpts?: SvgThemeOptions) 
             if (el.richContainerText && el.richContainerText.length > 0) {
                 // Rich text path
                 const measureRenderer = getMeasurementRenderer();
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'hand-drawn' };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight };
                 const layout = layoutRichText(measureRenderer, el.richContainerText, maxWidth, defaults);
                 const startY = cy - layout.totalHeight / 2;
 
@@ -1263,7 +1264,7 @@ export const exportToSvg = (onlySelected: boolean, themeOpts?: SvgThemeOptions) 
                 }
             } else if (el.containerText) {
                 // Plain text path (original)
-                const lineHeight = fontSize * 1.2;
+                const lineHeight = lineHeightPx(fontSize, el);
                 const measureRenderer = getMeasurementRenderer();
                 measureRenderer.font = `${fontSize}px ${fontFamily}`;
                 const paragraphs = el.containerText.split('\n');
