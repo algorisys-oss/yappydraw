@@ -675,6 +675,13 @@ export interface DrawingElement {
     starPoints?: number; // Number of points for star shapes (3-12, default: 5)
     polygonSides?: number; // Number of sides for polygon shapes (3-20, default: 6)
     borderRadius?: number; // Corner radius percentage (0-50, default: 0)
+    /** Per-corner overrides for `borderRadius`, in the SAME unit (percent of the shorter side)
+     *  so resizing keeps the shape's character. A corner left undefined follows `borderRadius`,
+     *  so setting one corner doesn't square the rest. Resolve via `utils/corner-radius`. */
+    radiusTL?: number;
+    radiusTR?: number;
+    radiusBR?: number;
+    radiusBL?: number;
     burstPoints?: number; // Number of points for burst shapes (8-32, default: 16)
     shapeRatio?: number; // 0-100 (Vertical ratio for cube, inner radius for star)
     sideRatio?: number; // 0-100 (Horizontal rotation for isometricCube)

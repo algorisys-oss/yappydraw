@@ -389,6 +389,58 @@ export const properties: PropertyConfig[] = [
         defaultValue: 9
     },
     {
+        key: 'radiusTL',
+        label: 'Corner ↖',
+        type: 'slider',
+        min: 0,
+        max: 50,
+        step: 1,
+        group: 'style',
+        // Rectangles only: the other shapes above round their outline in ways that have no
+        // meaningful notion of four independent corners.
+        applicableTo: ['rectangle'],
+        defaultValue: 0
+    },
+    {
+        key: 'radiusTR',
+        label: 'Corner ↗',
+        type: 'slider',
+        min: 0,
+        max: 50,
+        step: 1,
+        group: 'style',
+        // Rectangles only: the other shapes above round their outline in ways that have no
+        // meaningful notion of four independent corners.
+        applicableTo: ['rectangle'],
+        defaultValue: 0
+    },
+    {
+        key: 'radiusBR',
+        label: 'Corner ↘',
+        type: 'slider',
+        min: 0,
+        max: 50,
+        step: 1,
+        group: 'style',
+        // Rectangles only: the other shapes above round their outline in ways that have no
+        // meaningful notion of four independent corners.
+        applicableTo: ['rectangle'],
+        defaultValue: 0
+    },
+    {
+        key: 'radiusBL',
+        label: 'Corner ↙',
+        type: 'slider',
+        min: 0,
+        max: 50,
+        step: 1,
+        group: 'style',
+        // Rectangles only: the other shapes above round their outline in ways that have no
+        // meaningful notion of four independent corners.
+        applicableTo: ['rectangle'],
+        defaultValue: 0
+    },
+    {
         key: 'drawInnerBorder',
         label: 'Double Border',
         type: 'toggle',

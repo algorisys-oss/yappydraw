@@ -182,6 +182,12 @@ interface ElementOptions {
     fontWeight?: number | boolean | string;
     /** `'italic'` or `'normal'`. `true` is the older encoding for italic. */
     fontStyle?: boolean | string;
+    /** Per-corner roundness for rectangles (percent of the shorter side, 0-50). A corner
+     *  left undefined follows `borderRadius`. */
+    radiusTL?: number;
+    radiusTR?: number;
+    radiusBR?: number;
+    radiusBL?: number;
     letterSpacing?: number;
     /** Line spacing as a multiple of font size (CSS line-height style). Default 1.2. */
     lineHeight?: number;
@@ -460,6 +466,10 @@ export const YappyAPI = {
             roundness: options?.roundness ?? defaults.roundness ?? null,
             fontFamily: options?.fontFamily ?? defaults.fontFamily ?? "hand-drawn",
             fontSize: options?.fontSize ?? defaults.fontSize ?? 28,
+            radiusTL: options?.radiusTL,
+            radiusTR: options?.radiusTR,
+            radiusBR: options?.radiusBR,
+            radiusBL: options?.radiusBL,
             letterSpacing: options?.letterSpacing,
             lineHeight: options?.lineHeight,
             textAlign: options?.textAlign ?? defaults.textAlign ?? 'center',

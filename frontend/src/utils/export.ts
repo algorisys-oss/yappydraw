@@ -376,9 +376,22 @@ function geometryToDs(geo: ShapeGeometry): { ds: string[]; evenOdd: boolean } {
         let eo = false;
         if (g.type === 'rect') {
             const { x, y, w, h, r } = g;
-            if (r && r > 0) {
-                const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
-                out.push(`M ${round(x + rr)} ${round(y)} H ${round(x + w - rr)} A ${round(rr)} ${round(rr)} 0 0 1 ${round(x + w)} ${round(y + rr)} V ${round(y + h - rr)} A ${round(rr)} ${round(rr)} 0 0 1 ${round(x + w - rr)} ${round(y + h)} H ${round(x + rr)} A ${round(rr)} ${round(rr)} 0 0 1 ${round(x)} ${round(y + h - rr)} V ${round(y + rr)} A ${round(rr)} ${round(rr)} 0 0 1 ${round(x + rr)} ${round(y)} Z`);
+            // `r` is a single radius for a uniformly rounded rect, or four (TL,TR,BR,BL) when
+            // the corners are set independently. Each is capped at half the shorter side, and
+            // a zero corner simply omits its arc so the two edges meet square.
+            const cap = Math.min(Math.abs(w) / 2, Math.abs(h) / 2);
+            const [tl, tr, br, bl] = (Array.isArray(r) ? r : [r || 0, r || 0, r || 0, r || 0])
+                .map(v => Math.max(0, Math.min(v || 0, cap)));
+            if (tl || tr || br || bl) {
+                const arc = (rad: number, ex: number, ey: number) =>
+                    rad ? ` A ${round(rad)} ${round(rad)} 0 0 1 ${round(ex)} ${round(ey)}` : '';
+                out.push(
+                    `M ${round(x + tl)} ${round(y)}`
+                    + ` H ${round(x + w - tr)}` + arc(tr, x + w, y + tr)
+                    + ` V ${round(y + h - br)}` + arc(br, x + w - br, y + h)
+                    + ` H ${round(x + bl)}` + arc(bl, x, y + h - bl)
+                    + ` V ${round(y + tl)}` + arc(tl, x + tl, y)
+                    + ' Z');
             } else {
                 out.push(`M ${round(x)} ${round(y)} h ${round(w)} v ${round(h)} h ${round(-w)} Z`);
             }

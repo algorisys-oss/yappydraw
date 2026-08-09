@@ -1,5 +1,40 @@
 # Bug Fixes Log
 
+## 2026-08-09 — independent corner radii
+
+### 292. Rectangles could only round all four corners together
+
+Requested for packaging, UI and logo work: "the top-left corner could have 20px radius, while the
+top-right, bottom-left, and bottom-right can have different values or remain sharp".
+
+Four flat fields — `radiusTL/TR/BR/BL` — rather than a nested object, so the declarative property
+panel, the migration whitelist and `updateElement` all work with no new machinery. They are a
+**percent of the shorter side**, the same unit as `borderRadius`: mixing a percent uniform with
+pixel corners would make a resize change the shape's character. A corner left unset **follows
+`borderRadius`**, so setting one corner doesn't silently square the other three, while an explicit
+`0` means sharp.
+
+`utils/corner-radius.ts` resolves an element to its four radii, and everything that needs a
+rectangle's outline goes through it — the renderer (both draw styles), `shape-geometry` (which
+fills, clips and hit-tests against it), `shape-to-path` (Knife/Warp/Pathfinder/Convert to Path)
+and the SVG exporter. One resolver, so they cannot disagree about what the corners are.
+
+Details worth keeping:
+
+- **Geometry, not decoration.** `getShapeGeometry`'s rect now carries `r?: number | [4]`, because
+  fills and clip masks trace that same geometry — without it a one-corner-rounded shape would
+  fill as though it were uniform.
+- **A zero-radius corner emits no arc and no handles**, so mixed sharp/round rectangles convert to
+  paths with genuinely sharp corners rather than degenerate zero-length curves (same reasoning as
+  #286).
+- The inset "inner border" keeps each corner's own curvature, just tighter.
+
+**Verified** in the app by pixel-probing 3% inside each bbox corner: only-top-left, a rounded
+diagonal pair, uniform-with-one-squared and a plain rectangle all render exactly as specified —
+**identically in Sketch and Architectural** — the SVG export emits exactly one arc per rounded
+corner, and Convert to Path yields 8 anchors with 4 curved and renders unchanged. Plus 18 unit
+tests.
+
 ## 2026-08-09 — line spacing is a setting
 
 ### 290. No leading control; 1.2× was hardcoded in eleven places
