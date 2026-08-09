@@ -1,5 +1,33 @@
 # Bug Fixes Log
 
+## 2026-08-09 — per-word font size in one text box
+
+### 289. The rich-text toolbar had no size control
+
+Requested after a packaging design needed one word of a line larger than the rest, which meant
+splitting the line into separate text objects and aligning them by hand.
+
+The model was already there and unused: `RichTextSpan.fontSize` is serialized by `spansToHtml`,
+parsed back by `htmlToSpans`, compared in span equality, and honoured by `spanFont()` at render.
+The toolbar simply offered bold/italic/underline/strike, lists, colour and font family — no size.
+So this was one control, not a feature.
+
+**How it applies.** `execCommand('fontSize')` only speaks the legacy HTML 1–7 scale, so it is used
+purely as a **marker**: it does the fiddly part (splitting partially-selected runs, spanning
+several nodes), and the `<font size="7">` elements it leaves are rewritten into real inline
+`font-size` styles, which is what `htmlToSpans` reads. Nested sizes inside the new run are
+cleared, or a smaller run inside the selection would keep overriding the size just applied.
+
+**Verified in the browser** against the real parser: selecting one word of "THE LAST FRAME" and
+applying 64 produces `THE <span style="font-size: 64px;">LAST</span> FRAME`, parses to three spans
+with only the middle one sized, round-trips through `spansToHtml`→`htmlToSpans` unchanged, and
+leaves no legacy `<font>` tags. Rendering was checked by measuring ink height per column: the tall
+band sits exactly over the middle word. Plus 4 unit tests on the serialization contract.
+
+**Known wart, documented in help**: the "Default" entry writes the element's current size onto the
+run explicitly rather than clearing the property, so such a run will not follow a later change to
+the element's base Font Size.
+
 ## 2026-08-09 — moving an anchor on a rotated path moved the whole shape
 
 ### 288. Re-normalizing a rotated path's bbox swung the untouched anchors
