@@ -85,6 +85,48 @@ export function shapeToPath(el: DrawingElement): { anchors: PathAnchor[]; closed
     }
     if (geo.type === 'rect') {
         const { x, y, w: gw, h: gh } = geo;
+        // Rounded corners have to survive the conversion. Everything that turns a shape into
+        // a path goes through here — Knife/Scissors, Warp, Pathfinder, Convert to Path — and
+        // emitting four sharp corners silently squared off every rounded rectangle the moment
+        // you cut or warped it. The radius uses the same formula as `rectangle-renderer` and
+        // `shape-geometry` (percent of the shorter side, clamped to half of it).
+        const br = (el as any).borderRadius;
+        const minSide = Math.min(Math.abs(gw), Math.abs(gh));
+        const rRaw = br !== undefined ? minSide * (br / 100) : ((el as any).roundness ? minSide * 0.15 : 0);
+        const r = Math.max(0, Math.min(rRaw, minSide / 2));
+        if (r > 0) {
+            // Each corner becomes two anchors joined by a quarter-circle Bézier: the handles
+            // point along the edges, KAPPA·r long, which is the standard circular approximation.
+            //
+            // Only the handle a corner actually uses is written. A zero-valued handle is NOT
+            // the same as an absent one — `anchorsToPathData` emits a cubic whenever either
+            // endpoint has any handle defined, so explicit zeros would turn all four straight
+            // edges into degenerate curves and hang phantom handles off every anchor in the
+            // node editor. `kind: 'corner'` for the same reason: the arc meets the edge
+            // tangentially, but pairing the handles would mean dragging one bends the straight
+            // edge next to it.
+            const k = KAPPA * r;
+            const x0 = x, y0 = y, x1 = x + gw, y1 = y + gh;
+            const a = (px: number, py: number, h: Partial<PathAnchor>): PathAnchor => {
+                const p = L(px, py);
+                return { x: p.x, y: p.y, kind: 'corner', ...h };
+            };
+            return {
+                closed: true,
+                anchors: [
+                    // Walking clockwise from the end of the top-left arc. Each straight edge
+                    // runs between an anchor with no out-handle and one with no in-handle.
+                    a(x0 + r, y0, { inX: -k, inY: 0 }),   // top edge, left end
+                    a(x1 - r, y0, { outX: k, outY: 0 }),  // top edge, right end
+                    a(x1, y0 + r, { inX: 0, inY: -k }),   // right edge, top end
+                    a(x1, y1 - r, { outX: 0, outY: k }),  // right edge, bottom end
+                    a(x1 - r, y1, { inX: k, inY: 0 }),    // bottom edge, right end
+                    a(x0 + r, y1, { outX: -k, outY: 0 }), // bottom edge, left end
+                    a(x0, y1 - r, { inX: 0, inY: k }),    // left edge, bottom end
+                    a(x0, y0 + r, { outX: 0, outY: -k }), // left edge, top end
+                ],
+            };
+        }
         return { closed: true, anchors: [L(x, y), L(x + gw, y), L(x + gw, y + gh), L(x, y + gh)].map(p => corner(p.x, p.y)) };
     }
     if (geo.type === 'points') {

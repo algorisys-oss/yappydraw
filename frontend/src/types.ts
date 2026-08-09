@@ -570,6 +570,13 @@ export interface DrawingElement {
 
     // Meta
     groupIds?: string[];
+    /** User-given names for the groups this element belongs to, keyed by the group id from
+     *  `groupIds`. A group is not an entity — it exists only as an id shared by its members —
+     *  so its name has to live on the members, and every member of a named group carries the
+     *  same entry. Kept here rather than in a document-level map so the name travels with the
+     *  elements through save/load, history, duplication and copy-paste for free. Read it with
+     *  `groupNameOf` (utils/object-label), write it with `setGroupName` (store). */
+    groupNames?: Record<string, string>;
     boundElements?: { id: string; type: 'arrow' | 'text' | 'organicBranch' }[] | null;
     isSelected?: boolean;
     layerId: string; // Reference to parent layer

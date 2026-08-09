@@ -2,6 +2,97 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Give the data to whoever already gets serialized
+
+Naming a group had nowhere obvious to live, because a group is not an entity — just an id its
+members share. The tidy-looking option was a `groupNames` map on the store; the cheap one was a
+map on each member. Tidy would have meant registering the new slice in `captureSnapshot`,
+`restoreSnapshot`, `buildSlideDocument`, `normalizeDocument` and the exporters — five independent
+places, each of which silently degrades a different way when missed (a name that survives undo but
+not save; survives save but not copy-paste).
+
+**Prefer hanging derived-ish state off an entity that is already carried everywhere over adding a
+new top-level slice**, unless the state is genuinely document-scoped. The redundancy (every member
+storing the same string) is the price, and it is small next to five serializers staying in sync
+by hand. It also gets the semantics right for free: copy a group into another drawing and its name
+comes along, because the name is *in* the artwork.
+
+The counterweight, which cost a bug: state attached to an id must be cleaned up when the id goes
+away. `groupIds` come from a counter that **reuses ids**, so a leftover entry didn't stay inert —
+it re-attached an old name to a brand-new group. When you key data by an id, ask who deletes it,
+and whether that id can ever come back.
+
+## Check the feature exists before building it — and check the panel, not just the menu
+
+Asked for "a way to control how much an arc or wave bends", I searched the context menu and the
+scripting API, found the bend only in the API, and reported it as missing UI. It wasn't: a full
+WARP PRESET section — preset dropdown, −100…100% live Bend slider, Bake, Remove — had been
+sitting in the Properties panel the whole time. The user couldn't find it either, which is the
+actual problem, but my triage was wrong in a way that would have wasted a build.
+
+Two habits from that:
+
+- **Grep the surfaces a user can reach, not the one that fits your hypothesis.** Context menu,
+  properties panel, toolbar, command palette, keyboard map. A feature living in a panel is
+  invisible to a menu-only search, and the panel may be *closed by default* — which is exactly
+  why it was invisible to the user too.
+- **"It exists" and "it's discoverable" are different findings**, and only the second was really
+  being reported. The fix was a toast that names the control on first use plus help-doc text
+  saying where it lives — not a slider.
+
+An undo bug fell out of writing that documentation: describing the slider's behaviour ("one undo
+step per drag") meant checking it, and it wasn't true. **Documenting a feature carefully is a
+test of it** — prose forces claims specific enough to be wrong, which is more than a passing test
+suite was doing for that path.
+
+## A flag that reaches the function is not a flag the function uses
+
+The pen tool already had `e.shiftKey` plumbed all the way into its move handler. It just happened
+to be read in only one of the two branches — so Shift shaped Bézier handles and did nothing to the
+segment being drawn, and the sibling entry point (`penOnDown`, the one that actually commits the
+anchor) never took the parameter at all. From outside it looked wired; from the user's side the
+feature was missing.
+
+The tell is a parameter consumed under a conditional: **if a modifier is read inside one branch,
+ask what the other branch does with it, and whether every entry point that can act on the gesture
+receives it.** The preview and the commit are two such entry points, and they must agree — a
+rubber-band that shows an unconstrained line and then snaps on click is worse than no constraint.
+
+Related: when one modifier legitimately means two things (here 15° for segments, 45° for handles),
+check the gesture states are genuinely disjoint. These are — one is mid-drag, one is between
+clicks — so there is no mode to switch and nothing to explain beyond "it depends whether the
+button is down".
+
+## A transform that only exists at render time is invisible to everything that isn't the renderer
+
+`flipX`/`flipY` mirror an element by wrapping its draw in `scale(-1, 1)`. Cheap, correct on
+screen — and completely unknown to the anchor overlay, the anchor hit-test, node editing,
+pathfinder, offset path and SVG export, all of which read the stored geometry raw. Flip a pen
+path and the outline mirrored while its anchors stayed on the un-mirrored ghost, because only
+one of those consumers had been taught the trick.
+
+The general shape: **state that lives in the render path is only true for the render path.**
+The tell is a field consumed inside a draw call but not by the geometry the rest of the app
+reasons about — and the symptom is always "it looks right but behaves as if it were somewhere
+else". The same class already bit us with rotation, which is why the overlays carefully
+un-rotate the pointer; flip was the sibling nobody added.
+
+Two things that fell out of fixing it:
+
+- **Prefer baking the transform into the data** when the data is the interface. `flipX` is right
+  for a rectangle (there is nothing to bake) and wrong for a path (there is, and everyone reads
+  it). Deciding this per-element in one shared helper is what keeps the two callers —
+  Flip and Mirror Copy, which had drifted into duplicate logic — from diverging again.
+- **A fix can heal existing documents.** Folding the stale flag into the geometry on the next
+  flip (mirror the data only when the flag wasn't already set, then clear it) is visually a
+  no-op, so old drawings quietly repair themselves instead of needing a migration.
+
+And a testing note: to check "the handles are on the shape", assert against the **painted
+pixels**, not against the model — the whole bug was two code paths disagreeing about the model.
+Sampling the canvas around each anchor caught it, and re-creating the broken state proved the
+probe could actually fail (it found no stroke within 12 px). A green test that cannot go red
+verifies nothing.
+
 ## One sample is not a measurement when the thing you're measuring can differ per request
 
 I checked the live site after a deploy, saw the expected result, and reported it verified. It was

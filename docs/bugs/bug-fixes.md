@@ -1,5 +1,188 @@
 # Bug Fixes Log
 
+## 2026-08-09 — cutting a rounded rectangle squared it off
+
+### 286. shapeToPath dropped the corner radius
+
+Reported after a packaging design lost its rounded corners to the Knife.
+
+`shapeToPath` emitted a rectangle as four sharp corner anchors and never read `borderRadius`.
+It is the single door every "make this a real path" feature goes through — Knife/Scissors,
+Warp presets, Pathfinder, Convert to Path — so *all* of them squared off rounded rectangles,
+not just the Knife.
+
+Rounded rects now convert to eight anchors, two per corner, joined by the KAPPA quarter-circle
+Bézier approximation, using the same radius formula as `rectangle-renderer` and `shape-geometry`
+(percent of the shorter side, clamped to half of it).
+
+Two details the tests pinned down:
+
+- **Only the handle a corner uses is written.** A zero-valued handle is not the same as an absent
+  one — `anchorsToPathData` emits a cubic whenever either endpoint defines *any* handle, so
+  explicit zeros would have turned all four straight edges into degenerate curves and hung
+  phantom handles off every anchor in the node editor. (The first draft did exactly that; the
+  test caught it.)
+- **`kind: 'corner'`, not `'smooth'`.** The arc does meet the edge tangentially, but pairing the
+  handles would mean dragging one bends the straight edge beside it.
+
+**Verified**: 11 unit tests, plus in the app — a rounded rect converts to 8 curved anchors while a
+sharp one still gives 4 sharp ones, and pixel-sampling the bbox corners shows they stay empty
+after conversion (i.e. it still *looks* rounded), with the centre and straight edges still filled.
+
+### 287. No keyboard shortcut for the Eyedropper
+
+Only reachable from the right-click menu, which is slow when matching colours across many
+elements. Now **Shift+I** — Illustrator's plain `I` is taken here by image upload, so it joins the
+Shift+letter block with the other Illustrator-class tools (Shape Builder Shift+M, Width Shift+W,
+Blob Brush Shift+B). Pressing it again cancels. Verified end-to-end: arm, click a source object,
+and the fill/stroke/width land on the selection; toggled off, clicking does nothing.
+
+## 2026-08-09 — groups can be named
+
+### 284. Groups showed "Group (n)" and could not be renamed
+
+Layers renamed, objects renamed, groups didn't — the object tree's group rows rendered a derived
+`Group (4)` and simply weren't wired for editing.
+
+**Why it wasn't just a missing flag.** A group is not an entity: it exists only as an id shared by
+its members' `groupIds`, so there is no record to hang a name on. The name now lives on the
+MEMBERS — `DrawingElement.groupNames`, a `{ [groupId]: name }` map, written to every member of the
+group. The alternative, a document-level `groupNames` map in the store, would have needed adding to
+`captureSnapshot`, `restoreSnapshot`, `buildSlideDocument`, `normalizeDocument` and the exporters —
+five places to forget, and forgetting one gives you a name that survives undo but not save.
+On the elements it rides along with everything that already serializes them. `migrateElements`
+whitelists element fields, so that one did need the new key adding.
+
+### 285. Ungroup → regroup resurrected a name you had just discarded
+
+Found while checking a sentence written for the help doc ("ungrouping discards the name").
+
+Ungroup removes the id from `groupIds` but left the `groupNames` entry behind. That would be
+harmless — `groupNameOf` ignores entries for groups the element is no longer in — except that
+**group ids are handed out by a counter that reuses ids**: ungrouping and regrouping the same
+objects produced `grup-1` again, the stale entry matched, and the discarded name came back on a
+group the user had just recreated from scratch. Worse in principle for a *different* set of
+objects that happens to receive the recycled id.
+
+`ungroupSelected` now prunes the dissolved groups' entries. Verified: regroup starts unnamed even
+though the id is reused, undo restores the name along with the group, and ungrouping an outer
+group leaves an inner group's name untouched.
+
+## 2026-08-09 — undo after a Bend drag did nothing
+
+### 283. The warp Bend slider pushed its history snapshot too late
+
+Found while checking a claim written into the help doc — "one undo step per drag" turned out to be
+false, so the doc check found the bug.
+
+**Symptom:** drag the WARP PRESET **Bend** slider, press Ctrl+Z, nothing happens. A second undo
+jumps past the warp entirely, so the bend you started the drag from is unreachable.
+
+**Cause.** `pushToHistory()` snapshots the state *as it is now*. The slider drove
+`applyWarpPreset(…, history: false)` on `input` (live re-warp, no snapshot) and
+`history: true` on `change` — so the one snapshot it took was pushed at the *end* of the drag,
+capturing the value just dragged to. Undo restored that same value: a no-op.
+
+**Fix.** Snapshot once at the *start* of the interaction (`WarpPresetEditor` in
+`property-panel.tsx`) and run every re-warp in the drag history-free. Keyed off the first `input`
+rather than `pointerdown`, because arrow keys on a focused slider fire `input`/`change` with no
+pointer event and must stay undoable. That's the pattern the same file already uses elsewhere
+(`onStart`/`onMouseDown` → `pushToHistory`).
+
+**Verified** live: drag → undo lands on the pre-drag bend, redo returns to the dragged value, a
+second drag is likewise one step, and a keyboard-only change both applies and undoes.
+
+**Same shape elsewhere, not fixed here:** `setExtrude` and `setTransformEffect` also
+`pushToHistory()` inside the `history: true` commit call, so the Extrude and Transform-effect
+sliders in the same panel will undo to the value you just dragged to. Same one-line-per-editor
+remedy; left alone as out of scope for this change.
+
+## 2026-08-09 — Shift didn't reach the pen's segments
+
+### 282. Holding Shift with the Pen constrained the handles but not the line
+
+**Symptom** (same user report as #281): "Holding Shift while drawing with pen tool should help
+make perfectly straight lines and fixed angles." It didn't — a horizontal pen segment was a matter
+of aim.
+
+**Cause.** `e.shiftKey` was already being passed into `penOnMove` (`canvas.tsx`), but only the
+handle-drag branch read it — that's the 45° Clock Method for Bézier handles. The rubber-band
+branch ignored it, and `penOnDown`, which is what actually commits the anchor, never received the
+flag at all. So Shift shaped curves and did nothing to straight lines.
+
+**Fix.** `placeAnchor` in `pen-path-handler.ts` snaps the candidate point to the nearest **15°**
+from the previous anchor — the same increment `drawOnMove` uses for Line/Arrow, so a Shift-drawn
+pen segment lines up with a Shift-drawn line. Applied on the committing click *and* the preview,
+so the rubber-band is honest about where the point will land. `penOnDown` now takes the constrain
+flag, wired to the same `shift || second-finger || penConstrain` expression the move already used,
+so the tablet toggle gets straight segments too.
+
+Three details:
+
+- **The angle beats grid snap**, matching the line tool — snapping the constrained point to the
+  grid is exactly what would bend it back off the angle.
+- **Closing still works.** The close test runs on the *unconstrained* point, or holding Shift
+  could aim the candidate away from the first anchor and make "click the start to close"
+  unreachable.
+- Shift now means two things, but never at once: mid-drag it aims the handles (45°), between
+  clicks it aims the segment (15°). Disjoint gesture states, so no mode to switch.
+
+**Verified** with 12 unit tests (`pen-angle-constrain.test.ts`, A/B-checked: 7 fail without the
+fix) plus real dispatched pointer events in the app — a near-horizontal Shift-click lands at
+exactly 0°, a near-vertical one at exactly −90°, an unshifted click lands exactly where clicked,
+and Shift+drag still constrains handles to 45° with the in-handle mirroring the out.
+
+## 2026-08-09 — flip left the anchors behind
+
+### 281. Flipping a vector path moved the shape but not its anchor points
+
+**Symptom** (user report, while drawing a racing-track illustration): flip a pen path
+horizontally or vertically and "the anchor points don't flip properly with the shape". The
+outline mirrors; the anchor squares and Bézier handles stay where they were.
+
+**Cause.** There are two ways to mirror an element and `flipSelected` picked the wrong one for
+paths. Elements with a `points` array had their points mirrored, but everything else — including
+every `path` element — fell through to `flipX = !flipX`, a render-time canvas transform
+(`render-pipeline.ts`, `scale(-1, 1)`). The anchor overlay (`selection-renderer.renderPathAnchors`)
+and the anchor hit-test (`handle-detection`) both read `pathAnchors` raw and compensate for
+**rotation only** — neither knows the flip flags exist. So the renderer mirrored and the two
+overlays did not, and the handles you saw (and could grab) were no longer on the curve. Node
+editing, pathfinder, offset path and SVG export read the anchors raw too, so they were all
+working from the un-mirrored geometry.
+
+Two more defects of the same shape were sitting next to it:
+
+- **Mirror Copy** (`reflectClone` in `app-store`) had a verbatim copy of the same logic, so its
+  clones had the same detached anchors.
+- **Bezier/organic connectors**: `controlPoints` are stored in WORLD coordinates (a move
+  translates them by dx/dy), and flip left them untouched — so a curved connector's control
+  points stayed on the old side of the axis and the curve tore.
+
+**Fix.** New `utils/geometry-mirror.ts` owns the whole decision. Elements carrying explicit
+geometry (`pathAnchors`, `pathSubpaths`, `points`) get the mirror **baked into that geometry**;
+only shapes with nothing to bake (rect, ellipse, image, …) still use the flip flag. `controlPoints`
+reflect about the world axis. `flipSelected` and `reflectClone` both call it, so they cannot drift
+apart again.
+
+Two details worth keeping:
+
+- **It heals old drawings.** A path already mirrored by the flag is folded back into its data on
+  the next flip (mirror the stored anchors only when the flag was *not* already set, then clear
+  it) — the visual result is identical either way, and afterwards no flag is left to disagree
+  with the anchors.
+- Mirroring in place is just a reflection about the element's own centre, so single-element and
+  multi-selection flips are one code path rather than two.
+
+Handles negate only on the mirrored axis and in/out are **not** swapped: a reflection leaves the
+anchor order alone, so `out` still serves the segment toward the next anchor. A missing handle
+stays missing — writing `inX: -0` where there was none turns a corner into a half-curve.
+
+**Verified** with 25 unit tests (`geometry-mirror.test.ts`) plus a live-canvas check: sample the
+painted pixels around each anchor's screen position. After the fix every anchor sits **0 px** from
+the stroke; recreating the pre-fix state (flag set, anchors un-mirrored) finds no stroke within
+12 px of any anchor, so the probe discriminates. A before/after image diff of a flipped bezier
+connector matches its own mirror at 100% of stroke cells (±2 cells, i.e. rasterization noise).
+
 ## 2026-08-07 — the origin was serving two different builds
 
 ### 279. Same URL, different build, depending on which fetch you made

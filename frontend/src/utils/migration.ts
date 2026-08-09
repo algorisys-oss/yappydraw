@@ -74,6 +74,7 @@ export const normalizeElement = (el: Partial<DrawingElement> & { id: string; typ
         ...(el.dataURL !== undefined && { dataURL: el.dataURL }),
         ...(el.mimeType !== undefined && { mimeType: el.mimeType }),
         ...(el.groupIds !== undefined && { groupIds: el.groupIds }),
+        ...(el.groupNames !== undefined && { groupNames: el.groupNames }),
         ...(el.symbolId !== undefined && { symbolId: el.symbolId }),
         ...(el.loopMode !== undefined && { loopMode: el.loopMode }),
         ...(el.firstFrame !== undefined && { firstFrame: el.firstFrame }),
