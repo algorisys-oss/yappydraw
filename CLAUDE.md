@@ -58,6 +58,9 @@ The main features are in todo.md.  Rest of the filed in docs/ folder are learnin
 It has all details, to create new shapes, behaviors, minimap, resize, connectors, properties etc.
 
 Additional Action items :
+- **Temp artifacts go in `temp/`, never the repo root.** Verification screenshots, throwaway
+  scripts, scratch output — all of it belongs in `temp/` (gitignored). The repo root is not a
+  scratchpad; stray `*.png` from a debugging session ends up in `git status` for weeks.
 - Defensive coding: Ensure everything works
 - Update docs/bugs/bug-fixes.md as when bugs are fixed
 - Record all learnings with each commits in docs/learnings.md

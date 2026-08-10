@@ -7114,3 +7114,28 @@ appeared to do nothing at all.
 Fixed by copying `palette` through. `sequence` is still not copied; that is currently harmless
 because sequence timelines reach the IR through adapters rather than raw JSON, but it is the same
 latent bug and will bite whoever first writes a sequence diagram as JSON.
+
+
+## Shape Builder showed the wrong mode until you were already dragging
+
+The overlay read `e.altKey` inside its `pointermove` handler, which early-returned unless a drag
+was in progress. So holding <kbd>Alt</kbd> while deciding where to start the stroke changed
+nothing on screen: the hint bar still said *merge*, and the mode only became visible after the
+press, when it was too late to change your mind. There was also no cursor-adjacent indicator at
+all — the only feedback was the colour of the region highlight, which appears once the stroke has
+already touched something.
+
+Fixed by tracking the pointer position and the modifier independently of the drag: `pointermove`
+now updates both whenever the tool is active, and `keydown`/`keyup` listeners flip the mode with
+the pointer standing still. A `+`/`−` badge follows the cursor, colour-matched to the highlight
+and the drag stroke. `blur` resets the modifier, because Alt+drag is a window-manager gesture on
+several Linux desktops and the `keyup` never reaches the page — without that reset the tool stays
+stuck in delete mode after the WM swallows the release.
+
+## A second segmented control broke the perspective-grid spec's selector
+
+`tests/perspective-grid.spec.ts` asserted on `.pg-seg button.pg-on`, which was unique until the
+hint bar grew a *Draw on* plane picker alongside the config popover's *Mode* picker. Playwright
+then failed with a strict-mode violation naming both. Fixed in the markup rather than the test —
+each segmented control now carries its own modifier class (`pg-seg-mode`, `pg-seg-plane`) — since
+the alternative (`.first()`/`.nth()`) would have pinned the test to sibling order.
