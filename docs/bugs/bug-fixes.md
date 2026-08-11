@@ -1,5 +1,48 @@
 # Bug Fixes Log
 
+## 2026-08-11 — zoom and pan in paged documents
+
+### 293. Loading a presentation or design template killed zoom and pan entirely
+
+Reported as "when using any template, zooming and panning are completely disabled" — and *every*
+route was dead at once: <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>−</kbd>, <kbd>Ctrl</kbd>+scroll, the
+status-bar zoom buttons, the Pan tool and <kbd>Space</kbd>+drag. That breadth was the clue: those
+five paths share nothing except the store, so the fault had to be *downstream* of the view change,
+not in any input handler.
+
+It was, and one level up from the store. `canvas.tsx` has an effect that re-lays-out the canvas
+when the toolbar docks/undocks, zen mode toggles, or a panel changes zone:
+
+```ts
+createEffect(() => {
+    store.globalSettings.toolbarDock; store.zenMode; store.appMode;
+    dockInsets();
+    handleResize();   // ← ends in draw()
+});
+```
+
+`handleResize()` finishes by calling `draw()`, and `draw()` reads `store.viewState` (plus most of
+the document) — so all of that became a dependency of the effect. Any zoom or pan re-ran it, and
+`handleResize()` re-fits the slide for a paged document:
+
+```ts
+if (isPagedDocType(store.docType)) { zoomToFitSlide(); setTimeout(zoomToFitSlide, 50); }
+```
+
+So the view was written, the effect fired, and the view was immediately snapped back to "fit
+slide". Nothing appeared to happen. Presentation and design templates switch `docType` to `slides`
+/ `design`, which is why the bug arrived with a template and why diagram templates (which stay
+`infinite`) were fine — there the same feedback loop existed, it just re-drew instead of re-fitting.
+
+Fixed by calling `untrack(handleResize)`. The effect's real dependencies are read explicitly on the
+lines above it, so untracking the body changes nothing about when it fires — it only stops the
+render from smuggling the whole document in as a dependency. Window resize and fullscreen changes
+still re-fit the slide: they call `handleResize` through their own listeners, outside any effect.
+
+`tests/paged-doc-zoom-pan.spec.ts` covers it — zoom sticks (and is still there 300ms later, since
+the old bug re-fit asynchronously) in both a presentation and a design template, `Space`+drag pans,
+and a viewport resize still re-fits. Three of the four fail on the pre-fix build.
+
 ## 2026-08-09 — independent corner radii
 
 ### 292. Rectangles could only round all four corners together
