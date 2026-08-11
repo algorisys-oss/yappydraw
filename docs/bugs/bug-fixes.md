@@ -7182,3 +7182,109 @@ hint bar grew a *Draw on* plane picker alongside the config popover's *Mode* pic
 then failed with a strict-mode violation naming both. Fixed in the markup rather than the test —
 each segmented control now carries its own modifier class (`pg-seg-mode`, `pg-seg-plane`) — since
 the alternative (`.first()`/`.nth()`) would have pinned the test to sibling order.
+
+## Selected shape showed handles that grabbed nothing (Animation mode, mid-tween)
+
+Reported as "the blue selection outline appears, confirming the shape is selected, but I can't
+change its size — the resize handles don't respond". Inside a motion-tween span the two halves of
+the interaction disagreed about where the shape was. The renderer draws the shape *and its
+handles* from the tweened pose — `canvas-renderer` merges `evaluateTimelineAt`'s override map into
+`renderedEl`, and `selection-renderer` reads the handle box straight off that. But every hit test
+took the raw store: `getHandleAtPosition` has no idea the frame timeline exists, and
+`selection-handler`'s element pick used `calculateAllAnimatedStates`, which is the *seconds*-based
+composition spine and is gated on presentation/preview anyway. So on any frame strictly inside a
+span, the handles were painted at the interpolated pose while their hit boxes stayed at the owning
+keyframe's pose. On a keyframe the two coincide, which is why it read as intermittent.
+
+Fixed by giving hit-testing the same geometry the renderer uses: `poseElementsAtFrame` bakes the
+frame's overrides into the element list (returning the input array untouched when nothing is
+overridden, so the non-animation path allocates nothing per pointer event), and `animPosedElements()`
+is now what every `getHandleAtPosition` caller and the element pick receive.
+
+That alone would have made the handles grabbable but not usable — the elements under the pointer
+belong to the span's LEFT keyframe, so the drag would have edited that cel and the tween would have
+re-interpolated the shape out from under the cursor. `splitTweenAtPlayhead` therefore runs on
+pointer-down on a transform handle: it splits the span at the playhead and writes the on-screen pose
+onto the new cel, so the drag is WYSIWYG and the span's original keyframes are untouched. Gated to
+transform handles so a plain click-to-select never mutates the timeline, and to *motion* spans — a
+shape tween's override is a morphed outline in centre-relative coords with no faithful cel form.
+
+Same root cause as the second half of the report ("changing width and height, the changes are not
+accurately visible"): on a tweened frame the properties panel showed the keyframe's width while the
+canvas drew the lerp between two cels, so the number and the pixels genuinely disagreed.
+
+## Resizing was a blind gesture — no size feedback until you let go
+
+Nothing on the canvas reported dimensions while a bbox handle was being dragged; you had to finish
+the drag and look at the Properties panel. Added `renderSizeReadout` — a live W × H chip that rides
+the bottom edge of the box being dragged, honours the document's measurement unit, follows the
+element's rotation, and sits clear (44px) of the quick-connect port at 32px.
+
+## "Make the panels resizable" — they already were, invisibly
+
+The dock zones (Layers, Properties, and every other registered panel) have been width-resizable and
+persisted to localStorage since the dockable-panel work, and the animation timeline has been
+height-resizable for as long. Both handles were fully transparent strips — 6px and 8px — with no
+resting affordance, so the only way to discover either was to hover the exact pixel by accident.
+Added a resting grip (a small rounded bar, brightening and lengthening on hover) to
+`.dock-zone-resize` and `.atl-resize`. No behaviour change; the feature was never missing.
+
+## Moving a shape mid-tween made it crawl after the cursor
+
+Same family as the resize bug above, found while fixing it. A body drag inside a motion span
+edited the span's LEFT keyframe, so the tween immediately re-interpolated and the shape moved by
+only `delta × (1−p)` of the drag — it lagged the pointer by an amount that grew as the playhead
+approached the span's start. `splitTweenAtPlayhead` now runs for move drags too, but deferred to
+the existing 3px drag threshold rather than firing on pointer-down: a press on a shape body is
+also just "select it", and that must never mutate the timeline. Past the threshold it is
+unambiguously a drag, so the split is safe. The new cel holds the pose that was already on screen,
+so re-snapshotting the move set against it while KEEPING the original press point gives exact 1:1
+tracking with no jump and no dead zone.
+
+## Clicking a tweened shape's body deselected it
+
+Pre-existing, and the first version of the hit-test fix above did not cure it. `selectionOnDown`
+composed two pose sources in the wrong order: it merged the frame-tween pose into the element and
+then applied the seconds-based orbit/spin state on top. That spine
+(`calculateAllAnimatedStates`) returns an entry for **every** element — reporting its STATIC store
+x/y when nothing is actually orbiting or spinning — so the last write always reverted the shape to
+its keyframe position, and the click landed on empty canvas. The renderer composes the other way
+(`canvas.tsx` `Object.assign`s the frame overrides OVER the composition state); the hit test now
+matches, layering orbit/spin first and the frame override last. This is why `animFrameOverrides()`
+exists alongside `animPosedElements()` — a caller that composes with another pose source needs the
+raw override, not a pre-merged element.
+
+## Timeline caches went stale when the playhead did not move
+
+`structuralEval` (frame visibility) and the pose memo keyed themselves on `store.animTimeline`'s
+object identity. That is not a valid key: Solid's `setStore` MERGES an object into the existing
+proxy rather than replacing it, so the reference survives a structural edit. The caches only ever
+looked correct because the frame — the other half of the key — normally changes at the same time.
+Splitting a tween span mid-drag is the first operation that edits the timeline while the playhead
+stays put, and it exposed the bug: `canInteractWithElement` kept reporting the *previous* cel's
+visibility, so the newly created keyframe's element was judged "not on this frame" and the drag
+silently refused to move it. All 18 writes to `store.animTimeline` now go through
+`setAnimTimeline()` in app-store, which bumps a revision counter the caches key on. Undo/redo and
+scene switching were among the writes that had been bypassing invalidation.
+
+## The Keyframes dope sheet's left column was visible but unclickable
+
+Pre-existing, found while re-running the suite. `.keyframe-panel` was pinned to the window
+with `left: 0; right: 0`, so with the toolbar docked left (the default) the property-name
+gutter ran underneath it — the Position X stopwatch and its neighbours rendered fine and the
+docked toolbar won every click. The animation timeline had already hit and fixed exactly this
+(`.atl-panel` carries a comment describing the same symptom); the dope sheet was simply never
+given the same treatment. Now offset by `--toolbar-left/right` and `--toolbar-bottom`, not
+`--dock-left/right` — those include docked panel widths, and like the timeline this is
+stage-width chrome that should still run beneath a docked Properties/Layers panel.
+
+## Two E2E specs had no cold-boot headroom
+
+`history-panel` and `alt-shift-center-resize` are short files whose first (or only) test pays
+the cold vite dev-server transform. Both sat at ~24s against the default 30s budget, so they
+passed alone and failed under two-worker contention — the kind of failure that costs a
+diagnostic cycle every time because it looks like a real regression. Both now call
+`test.setTimeout(90_000)`, the same headroom `animation-timeline.spec.ts` already used.
+`history-panel` additionally waited on `.history-panel`, which has not existed in the DOM since
+the panel moved into the dock system (the component renders `.history-panel-body`; the class
+survives in CSS only).
