@@ -1,5 +1,58 @@
 # Bug Fixes Log
 
+## 2026-08-13 — colours you pick and colours you can change
+
+### 297. Fill-mode strokes were stuck on the colour they were drawn in
+
+Reported as "when an area is filled using Fill Mode, the fill colour cannot be changed
+afterward". Fill mode (the paint-bucket toggle in the footer, `fillShapeMode`) commits a freehand
+stroke as a filled silhouette, baking the fill in at commit time:
+
+```ts
+updateElement(id, { fillSilhouette: true, backgroundColor: filled.strokeColor, fillStyle: 'solid' });
+```
+
+The renderer honours `el.backgroundColor` and always had, so the fill was editable in principle —
+but `backgroundColor`'s `applicableTo` list in `config/properties.ts` (172 element types) doesn't
+include `fineliner` / `inkbrush` / `marker` / `ink`, so the Properties panel never drew a
+**Background** control for a freehand mark. There was no control anywhere that could change it.
+
+The confusing part for the user: the panel *does* offer **Stroke**, and changing it recolours only
+the thin outline drawn on top of the silhouette, leaving the filled body on its original colour —
+so it reads as "the fill won't change" rather than "the fill has no control".
+
+Fixed by adding those four types to the list, gated with `visibleWhen: el => !FILL_SILHOUETTE_TYPES
+.includes(el.type) || !!el.fillSilhouette` so a plain (unfilled) freehand stroke — which has no
+fill — still doesn't get the control.
+
+### 296. The eyedropper picked a slightly different colour than the shape it sampled
+
+Reported with a video: a `#FF0000` square, sampled with the picker's pipette, came back
+`#EA3323`. Not a rounding error — that pair is a signature. sRGB red expressed in Display-P3
+primaries is `color(display-p3 0.9175 0.2003 0.1386)` → `(234, 51, 35)` → `#EA3323`. Same colour,
+different encoding.
+
+The picker used the browser's `EyeDropper` API, which samples the **composited screen**. On a
+wide-gamut display the OS holds that framebuffer in P3, and the API hands the raw value back in a
+field named `sRGBHex`. Every pick therefore came out re-encoded — visually right on screen, wrong
+the moment it was written back into a document that means sRGB.
+
+Not fixable by converting the result: whether it needs converting depends on the user's display,
+which we can't reliably detect, so a blind P3→sRGB step would break ordinary sRGB monitors.
+
+Fixed by not going through the screen at all. `startColorEyedropper()` arms an in-canvas pick; the
+click resolves the shape under the pointer and reads its **authored** colour straight out of the
+document — exact by construction, and working in every browser rather than only Chromium. Where
+there is no single authored colour (images, pattern/mesh fills, bare canvas) it samples the pixel
+from our own backing store, whose context is sRGB, so that path is colour-managed too. The screen
+eyedropper stays as a clearly-labelled second button, since sampling *outside* the app is the one
+thing only it can do.
+
+One trap while building it: the first version returned `#000000` for every image, because the
+fallback chain ended `solid(el.backgroundColor) ?? solid(el.strokeColor)` and an image element
+carries a default black stroke. Raster and texture fills now return null explicitly so they reach
+the pixel sampler.
+
 ## 2026-08-13 — guides, and what a stroke does at its edges
 
 ### 295. Export cropped outside-aligned strokes at the canvas edge
