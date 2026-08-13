@@ -1,5 +1,39 @@
 # Bug Fixes Log
 
+## 2026-08-13 — guides, and what a stroke does at its edges
+
+### 295. Export cropped outside-aligned strokes at the canvas edge
+
+`elementExportBounds` padded every element by `strokeWidth / 2` — correct only for a centred
+stroke. An `outside`-aligned stroke reaches a *full* width past the outline, so the last few pixels
+of the border fell outside the exported viewBox; an `inside` one reaches nothing and got a margin
+it hadn't earned. The padding now asks `effectiveStrokeAlign()` and pads by `0 / w/2 / w`. A 150px
+rect with a 10px stroke exports 154 / 164 / 174px wide for inside / center / outside.
+
+### 294. Every guide shared the id `guid-1`, so dragging one moved all of them
+
+`generateId()` finds the next free id by scanning the store's collections for the current maximum
+suffix — but `store.guides` was never in that scan list. Guides therefore always computed `max = 0`
+and every one of them came out as `guid-1`.
+
+`updateGuide` / `removeGuide` both match by id (`guides.map(g => g.id === id ? … : g)`), so with
+duplicate ids *every* guide moved when one was dragged, and deleting one deleted the lot. The bug
+was invisible for as long as guides were only ever created and dragged one at a time; adding a
+guide *selection* made it immediate, because a selection can never address a single line when the
+ids collide.
+
+Fixed at the source — `scanMax(store.guides)` — rather than in the guide actions, since the same
+omission would resurface for any future collection stored outside `elements` (the file already
+carries three similar notes: live-paint groups, TeX groups, and `groupIds` tags).
+
+### 293b. Outside-aligned shapes lost their container text
+
+Found while building stroke alignment. The `outside` render draws fill+text in one unclipped pass,
+then the stroke in an inverse-clipped pass. Suppressing the stroke for the fill pass by setting
+`strokeColor: 'transparent'` also blanked the *text*, because `RenderPipeline.renderText` falls back
+to `el.textColor || el.strokeColor` — so the label rendered in transparent. The fill pass now pins
+`textColor` before clearing the stroke.
+
 ## 2026-08-11 — zoom and pan in paged documents
 
 ### 293. Loading a presentation or design template killed zoom and pan entirely
