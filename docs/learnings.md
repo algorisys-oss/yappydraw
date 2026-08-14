@@ -7217,3 +7217,74 @@ Reworked sequence diagrams from "flat cascading arrows" into a proper ordered
 - **"The feature doesn't work" and "the feature has no control" are indistinguishable from the outside.** Fill mode's colour had always been editable in the renderer; the Properties panel just never listed freehand types under `backgroundColor`, so nothing drew the control. The user reported it as the fill being unchangeable — and reasonably so, since the panel *did* offer Stroke, which recoloured the thin outline on top and left the mass alone. When a report says a value can't be changed, check whether a control exists before checking whether writes take effect.
 
 - **A type list is the wrong place to express a state condition, and `visibleWhen` is cheap.** Freehand strokes only have a fill when `fillSilhouette` is set, which `applicableTo` (a list of element types) cannot say. The predicate hook added a release earlier for Stroke Align covered this second case at a one-line cost — a sign it was the right seam rather than a one-off.
+
+## A `prompt`-strategy service worker makes `location.reload()` a no-op for stale builds
+
+This is the non-obvious one, and it silently invalidates the reflex fix for a whole class of bug.
+With `registerType: 'prompt'` (which we chose deliberately — `autoUpdate` caused the "blank on
+first load" chunk-eviction race), a newly deployed service worker installs and then *waits*. The
+waiting worker activates only when there are **no remaining clients**, and a page reload does not
+count as losing a client: the client survives it. So every "just reload to pick up the new build"
+path — the ErrorBoundary button, the automatic stale-chunk recovery — put the user back on the
+exact same broken build.
+
+The tell in a user report is oddly specific: *"reloading doesn't help, but closing it and opening
+it again does"*. Closing the tab is what releases the last client and lets the waiting worker take
+over. If you hear that sentence, look at the service worker before you look at caches or the host.
+
+Anything that needs a genuinely different build must go through `hardRefresh()` — unregister the
+workers, clear Cache Storage, navigate to a cache-busted URL. `forceReloadLatest()` in
+`utils/stale-build.ts` is that entry point for error screens.
+
+## Solid's `ErrorBoundary` latches, and `lazy()` caches its rejection
+
+Two related traps when a lazy route/panel fails:
+
+* `ErrorBoundary` keeps showing the fallback for the *lifetime of that boundary*. If the boundary
+  wraps a switchable region (one content pane, many docs), a single failure poisons every
+  subsequent selection. Fix: rebuild the boundary per selection — `<Show when={x} keyed>` around it
+  is enough, since `keyed` re-creates the subtree when the value's identity changes.
+* `lazy(fn)` stores the promise from the first `fn()` call and never calls it again, rejection
+  included. So the boundary's `reset` cannot re-attempt the import, and neither can a re-render.
+  (Nor would a retry help much for a genuinely missing chunk: the browser's module map caches the
+  *failed* fetch too, so re-`import()`ing the same specifier fails without touching the network.)
+  A real recovery has to reload the document, not retry the import.
+
+## CacheFirst + `statuses: [0, 200]` is a month-long footgun for same-origin assets
+
+Workbox's boilerplate `cacheableResponse: { statuses: [0, 200] }` exists to allow *opaque*
+cross-origin responses. On same-origin assets a status-0 response is never legitimate — and stored
+in a CacheFirst cache with a 30-day expiry it means that URL serves an unparseable body until the
+entry expires, with no network fetch to correct it. Use `[200]` for your own assets and keep `0`
+for third-party CDN rules.
+
+## "The picker gives a duller shade" was a gradient reporting a single stop
+
+Worth remembering as a diagnostic shape: a colour-accuracy complaint that survives a colour-management
+fix is probably not about colour management any more. The v0.8.191 fix (read the authored colour, do
+not sample the composited screen) was correct; the residual complaint came from `elementPickColor`
+answering "what colour is this shape?" with the first gradient stop, when the user had asked "what
+colour is this *point*?". Flat paint has one authored colour and a gradient does not, so the two
+questions only diverge on gradients — which is why it read as an intermittent slight shift rather
+than an obvious wrong answer.
+
+The measurement is what settled it: pick at 10/50/90% across a red→blue gradient and compare against
+`getImageData` at the same points. Three identical picks against three different on-screen colours is
+unambiguous in a way that staring at the eyedropper code was not.
+
+## Resuming a pen path is an anchor-order problem, not a mode problem
+
+Adding "pause the Pen and continue later" needed no new mode or persisted draft state: finishing a
+path already leaves a normal open `path` element on the canvas, so "pause" is free. Resuming is just
+rehydrating `pState` from that element — with one wrinkle. `penAnchors` are stored relative to
+`startX/startY` (the world position of anchor 0), and that same origin is what the *close* test
+measures against. Set it to the world position of anchor 0 and closing-by-clicking-the-far-end works
+for free.
+
+Clicking the *start* anchor to continue backwards is handled by reversing the anchor list and
+swapping each anchor's `in`/`out` handles — the curve is unchanged, and new anchors still append at
+the tail, so no direction flag has to be threaded through the rest of the handler.
+
+Refused deliberately: rotated paths (anchors live in unrotated local space, so a world-space click
+would land in the wrong place) and compound paths (several ends, no single "the" end). Both are
+still editable with the Node tool.

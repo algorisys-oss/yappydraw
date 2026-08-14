@@ -7375,3 +7375,61 @@ diagnostic cycle every time because it looks like a real regression. Both now ca
 `history-panel` additionally waited on `.history-panel`, which has not existed in the DOM since
 the panel moved into the dock system (the component renders `.history-panel-body`; the class
 survives in CSS only).
+
+## Help docs errored, and the "Reload" button genuinely did nothing
+
+Reported as "sometimes help documents show a bug/error and ask to reload, but the reload does not
+work — I have to go back completely and reopen the document". Both halves of that sentence were
+literally true, and the second half was the diagnosis hiding in plain sight.
+
+Help doc pages are `lazy()` chunks that `vite.config.ts` deliberately *excludes* from the
+service-worker precache (the `-doc-` entry in `LAZY_HEAVY`), so each one is fetched the first time
+it is opened. If the server has been redeployed since the tab loaded, that content-hashed URL is
+gone and the import rejects.
+
+The recovery was `location.reload()`, which cannot work here. Yappy registers a `prompt`-strategy
+service worker: a newly deployed SW installs and then **waits**, and a waiting SW only activates
+once every client is gone. A reload does not destroy the client — so the old worker kept serving
+the old `index.html` and the old entry chunk, the missing chunk stayed missing, and the button
+looked broken. Closing the tab *does* release the client, which is exactly why "go back completely
+and reopen" was the only thing that worked.
+
+Every reload path on an error screen now goes through `forceReloadLatest()` → `hardRefresh()`,
+which unregisters the service workers, clears Cache Storage and navigates to a cache-busted URL.
+That covers `recoverFromStaleBuild`'s automatic recovery, the route-level error screen, the
+boot-failure screen, and the new per-doc one.
+
+Two smaller faults fixed alongside:
+
+* A failed doc took down the **whole Help page**, nav included, because the only boundary was the
+  route-level one in `index.tsx`. There is now an `ErrorBoundary` around the content pane
+  (`DocError`), keyed on the doc id — Solid's `ErrorBoundary` latches its error, so without the key
+  one broken doc would keep showing its error screen for every doc clicked afterwards.
+* The `yappy-lazy-chunks` runtime cache accepted `statuses: [0, 200]`. These are same-origin
+  assets, so a legitimate response is always a real 200; a status-0 response stored in a
+  **CacheFirst** cache with a 30-day life poisons that URL for a month. Tightened to `[200]`.
+
+## The colour eyedropper returned the wrong colour on gradients
+
+Reported as "the Colour Picker still does not capture the exact colour and often produces a
+slightly dull/different shade". The v0.8.191 fix (read the authored colour instead of sampling the
+composited screen) was correct and is intact — flat fills pick bit-exact, verified including the
+sketch-hachure case where a naive pixel sample returns the white gap between hatch strokes.
+
+Gradients were the gap. `elementPickColor` returned the *first stop* for the whole shape, so
+clicking anywhere on a red→blue gradient handed back red. Measured before the fix: clicking at 10 /
+50 / 90% across the shape returned `#ef4444` every time while the screen showed `#c25370`,
+`#94639d`, `#6772ca`. Between two shades of one hue that is precisely "a slightly different, duller
+shade".
+
+A gradient has a different colour at every point, so the pixel under the cursor *is* the answer.
+`elementPickColor` now takes an optional `renderedHex` and prefers it for gradient fills and
+gradient strokes; the first stop remains the fallback for callers with no click point (the
+scripting API's `getElementPickColor`). Covered by `tests/color-eyedropper.spec.ts`, which asserts
+the pick equals the on-screen pixel at three points across a gradient *and* that flat fills still
+report the authored colour rather than the drawn pixel.
+
+Also fixed while in there: `commitRecent()` in `color-picker-pro.tsx` read the `h/s/v` signals
+immediately after `onChange`, before the syncing `createEffect` had run — so the eyedroppers
+recorded the *previously* selected colour in the recents strip. It now takes the picked hex
+explicitly.
