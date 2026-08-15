@@ -7501,3 +7501,37 @@ The trap is applying that thinning to snapping as well. It would silently coarse
 you zoomed out, so a point placed at 5% would sit off-grid at 100% — an error that only appears
 later, at a different zoom, which is the hardest kind to trace back. Worth an explicit test rather
 than an explicit comment.
+
+## Presets on top of an absolute-valued field
+
+`widthProfile` stores ABSOLUTE widths — `{ t, width }` in px — and documents are already saved that
+way. The tidier model for presets is multipliers of the stroke weight, but switching the field's
+meaning would silently rescale every existing drawing, so presets materialize into absolute widths
+against each element's current weight instead.
+
+Two consequences worth designing around rather than hiding. A profile does not follow a later
+change to `strokeWidth` (re-pick the preset to re-fit), which the help doc says outright. And on a
+mixed selection each element must be materialized against **its own** weight — using one shared base
+would flatten a thin and a thick stroke to the same thickness, which is a subtle wrong-looking
+result rather than an obvious bug, so it has its own test.
+
+Keeping multipliers ≤ 1 is what makes the presets swappable: the widest point of every profile is
+the weight you already set, so flipping between them shapes the stroke without changing how heavy
+the artwork reads.
+
+## A picker for a visual property should show the thing, not its name
+
+"Chisel" and "waist" mean nothing until you have seen them. The profile picker draws each preset's
+own multiplier curve as a small ribbon, so the swatch and the applied result come from one
+function and cannot disagree. It also has to be able to say **Custom** — showing the last preset
+picked after the user has dragged width points by hand would be a lie about the document's state,
+so detection compares against every preset as a fraction of the weight, with a tolerance loose
+enough to survive a round trip through a saved file and tight enough that a real edit shows up.
+
+## Two test bugs that looked like product bugs
+`setWidthProfile()` with no ids operates on the selection — and the test never selected anything, so
+it returned 0 and the failure surfaced as a *history* assertion. Asserting the call's return value
+first turns that into an obvious "you changed nothing" instead. Separately, a Properties-panel group
+is absent from the DOM entirely when the panel is closed, so `toHaveCount(0)` "passes" for the wrong
+reason; the negative test now opens the panel first, so absence means "not offered" rather than "not
+rendered".
