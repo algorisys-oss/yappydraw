@@ -7471,3 +7471,33 @@ then the wrapper — before reading `context-menu.tsx`, which says plainly: "Sub
 click, not on hover". The gesture was simply wrong, and each failed attempt looked like a selector
 problem, which is why guessing at selectors kept nearly working. Ten seconds in the component would
 have replaced twenty minutes of hover choreography.
+
+## A slanted grid is a lattice, not two rounded axes
+
+The square grid snaps by rounding x and y independently. That decomposition is the *only* reason
+it looks simple, and it does not survive rotating the grid: on a 45° or 30° grid the drawable
+points are the intersections of two families of slanted lines, and rounding each axis puts points
+squarely between the lines — worse than no snapping.
+
+The formulation that keeps it simple: a family at angle θ with spacing g is the lines whose signed
+distance along the family's NORMAL is a multiple of g. Snapping is then round-to-nearest-multiple
+for each of the two families, then solve the 2×2 system for the point. Exact, anchored at the
+origin, idempotent, and about ten lines.
+
+Two things worth knowing for anyone extending it. Isometric draws a **third** (vertical) family
+because that is what makes it read as boxes rather than argyle — but snapping uses only the first
+two, because three families of parallel lines have no common intersection lattice in general, so
+"snap to all three" isn't a well-defined request. And the renderer and the snapper must read the
+family angles from **one** place; two copies of `30 * DEG` is a bug that shows up as points sitting
+just off the lines.
+
+## Visual thinning must not change the snap
+Three families a few pixels apart stop being a grid: at 5% zoom they covered ~83% of the canvas and
+cost ~1600 strokes a frame. Doubling the drawn spacing below a legible gap fixes both — and
+doubling specifically, so every line drawn was already there and the grid never appears to shift as
+you zoom.
+
+The trap is applying that thinning to snapping as well. It would silently coarsen the lattice as
+you zoomed out, so a point placed at 5% would sit off-grid at 100% — an error that only appears
+later, at a different zoom, which is the hardest kind to trace back. Worth an explicit test rather
+than an explicit comment.
