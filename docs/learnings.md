@@ -7434,3 +7434,40 @@ Where the fix reuses existing machinery, check what that machinery does on its o
 `splitPathAt` took its own history snapshot and showed its own toast, which is right when a human
 drives it once and wrong when the Knife drives it per crossing. Adding `{ history, toast }`
 options was cheaper and safer than duplicating forty lines of exact-cut code.
+
+## Four of eight "missing features" already existed
+
+A feedback round listed eight items. Checking each against the code first — before planning any of
+it — showed **four were already implemented and simply unreachable or undiscoverable**: compound
+shapes (the requested reusable Boolean result), layer reordering (drag, plus Alt+[ / Alt+]),
+`envelopeWithTopObject` (the requested Illustrator "Make with Top Object"), and the width tool
+underneath the requested stroke profiles. Two of the remaining four were bugs, not features.
+
+That ratio is the lesson. The instinct on a feature request is to plan the feature; the cheaper
+first move is `grep` for it. Two of the four needed nothing but a menu entry and a default change.
+
+Worth being honest about a self-inflicted case: `moveElementsToLayer` had existed in the store and
+the public API with **no UI anywhere**, so moving a shape between layers genuinely required
+scripting it — a capability shipped without a way to reach it is indistinguishable from a missing
+feature. And shipping the Pathfinder strip off-by-default the week before had made the compound
+"keep editable" toggle *less* discoverable, which is part of why that request arrived at all.
+
+## Non-destructive should have been the default from the start
+
+The ❖ toggle defaulted to off, so Subtract flattened shapes and discarded the sources. The reported
+consequence was exactly the predictable one: "if I keep the subtracting object aside and want to
+reuse it later, I have to break/separate the object first". Making the reversible operation the
+default and leaving the irreversible one one click away is the right way round; it was backwards.
+
+The request is genuinely ambiguous, and it is worth recording which reading was implemented: the
+*result* now stays editable and the sources are recoverable via Release. If what was actually
+wanted is the cutter left on the canvas as a separate object alongside the result, that is a
+different option ("keep originals") and is still open.
+
+## Read the component before choreographing its test
+
+Three test attempts failed on the Move-to-Layer submenu — hovering the label span, then the button,
+then the wrapper — before reading `context-menu.tsx`, which says plainly: "Submenus only open on
+click, not on hover". The gesture was simply wrong, and each failed attempt looked like a selector
+problem, which is why guessing at selectors kept nearly working. Ten seconds in the component would
+have replaced twenty minutes of hover choreography.
