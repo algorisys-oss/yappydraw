@@ -7353,3 +7353,49 @@ Also worth noting the investigation that did *not* pan out: I assumed the strip 
 selected shapes and cause a mis-click on Subtract. It can't — placement prefers above the selection
 and flips below when there's no room. The obstruction is of *other* artwork, which is a clutter
 complaint rather than a safety one, and worth being accurate about before citing it as a reason.
+
+## A bulk generator needs one undo, and `addElement` cannot give it
+
+The mandala generator emits up to 122 paths. `addElement` snapshots history before every
+single element — correct for one drawn shape, catastrophic in a loop. Undoing a generated
+mandala needed 123 presses, and because the stack is 50 deep the design became
+*un-undoable*: the entries that could have removed it were shifted off the front, taking
+every earlier state with them. The first browser check said `afterUndo: 26` where 26 paths
+had just been added, which is what exposed it.
+
+The fix is a suspend counter, not a flag: `withoutHistory(fn)` increments, runs, and
+decrements in a `finally`. A boolean breaks under nesting (the inner call re-enables history
+for the remainder of the outer one) and a missing `finally` would leave history off for the
+rest of the session. Callers push exactly one snapshot themselves, then wrap the bulk.
+
+The same root cause killed the first design of the dialog's preview, which created real
+elements and regenerated them on every slider tick — a hundred snapshots per frame of a
+drag. It became an SVG overlay driven by the same `buildMandala`, which writes nothing to
+the store. The cost is honest and worth stating in the UI: the overlay draws clean outlines,
+so in sketch style the committed result has rough.js wobble the preview didn't show.
+
+## Build a repeated motif in a canonical frame, then rotate it
+
+Every mandala motif is generated centred on the **+x axis** spanning its radial band, as
+`(radius, ±angle)` pairs with the positive half mirrored, and only then rotated into place.
+That makes per-motif bilateral symmetry structural rather than something each new motif has
+to remember — and it is one property to test across the whole vocabulary, which caught more
+than a per-shape test would.
+
+Worth knowing: `count` is meaningless for a motif that is one shape for the whole band (a
+plain ring divider). Honouring it stacks N identical circles on the same coordinates, which
+looks like nothing is wrong but silently multiplies the element count.
+
+## `window.innerWidth / 2` is not the middle of the canvas
+
+The generator dropped its mandala 127px right of where it looked like it belonged, with the
+edge under the Properties panel, because "viewport centre" was computed from the window and
+then fed into a formula expecting canvas-local px — two frames, one variable. The docked
+toolbar and panels take real space. `windowToWorld(canvasOrigin + canvasSize/2)` keeps a
+single conversion path. LOOP.md XXXIX names this exact trap; the pre-existing `center()` in
+`vector-tools-panel.tsx` still has it, which is why Spiral and Polar Grid insert slightly
+off-centre too (left alone here — different feature, reported instead).
+
+The test that guards it asserts the design lands on the canvas centre AND that the canvas
+centre differs from the window centre by more than 20px — otherwise the assertion would
+pass on a layout where the two coincide and prove nothing.
