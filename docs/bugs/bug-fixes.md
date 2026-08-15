@@ -1,5 +1,60 @@
 # Bug Fixes Log
 
+## 2026-08-15 — tools that stopped working underneath you
+
+### 299. The Knife turned a cut line into filled shapes (and couldn't cut a plain line at all)
+
+Reported as "cutting a line using the Knife/Scissor tool converts it into a shape. It would be
+useful if the cut remained a path/line where applicable".
+
+`knifeCut` ran every target through `elementToMultiPolygon`, i.e. treated everything as a filled
+region. Two different failures fell out of that one assumption:
+
+- A **2-point line** produced a ring of 2 points, and `geometryToRings` filters rings below 4
+  points — so `mp` came back empty and the loop `continue`d. The knife silently did nothing.
+- A **multi-anchor open path** had its anchors closed into a ring, so cutting a drawn curve
+  returned `pathClosed: true` pieces. A 5-anchor open path came back as **4 closed shapes**.
+
+Open geometry is now separated from areas (`isOpenStrokeGeometry`) and split at the crossings
+(`knifeCrossings` + the Scissors' exact de Casteljau cut) instead of being polygonised. A knife
+stroke that crosses the same open path several times cuts it at each crossing, resolving which
+piece carries each one by outline distance. The whole stroke is one undo step: `splitPathAt` grew
+`{ history, toast }` options so driving it per crossing doesn't push an entry (and a toast) each
+time.
+
+**The Scissors had the same root cause and was also broken on a plain line.** A line created from
+a bounding box carries no `points`, and `getShapeGeometry` has no case for `line`/`arrow`, so
+`shapeToPath` returned null and the Scissors answered "cannot split this shape". `shapeToPath` now
+converts a point-less line/arrow from its endpoints — (0,0) → (width, height) in element-origin
+coords, keeping the element's own sign convention — which repairs both tools from one place.
+
+Minor knock-on, noted rather than fixed: `cornerTargets` in `vector-tools-panel.tsx` treats
+"convertible by shapeToPath" as "has corners", so a selected line now offers the Live Corners
+control. A 2-anchor open path has no interior anchor to fillet, so it does nothing.
+
+### 298. Undo made the Pen tool stop working
+
+Reported as "when using the Pen Tool, pressing Undo causes the Pen Tool to stop functioning for
+some time".
+
+The Pen's building state (`isPenBuilding`, `currentId`, `penAnchors`) lives in a module-level
+`pState`, while the element it writes to lives in the store — and the store can be rewound
+independently. One `pushToHistory()` is taken when a path starts, so a global undo mid-path
+restores a snapshot from *before the path existed*. That left `isPenBuilding` true with
+`currentId` naming a deleted element: every later click took the "continue the current path"
+branch and called `updateElement` on nothing. Measured: three anchors placed, Ctrl+Z, then two
+more clicks produced **zero** elements.
+
+"For some time" was the tell — Escape appeared to fix it, because `penFinalize` resets `pState`
+as a side effect.
+
+Fixed with `penDropIfOrphaned(pState)`, called from every Pen entry point (down/move/up/finalize/
+undo) rather than hooked to undo specifically: if `currentId` no longer exists in the store, the
+building state is dropped and the next click starts a fresh path. Because it guards the entry
+points, *any* source of removal — undo, redo, deleting the element, a script, a cleared layer —
+heals on the next interaction instead of wedging the tool.
+
+
 ## 2026-08-13 — colours you pick and colours you can change
 
 ### 297. Fill-mode strokes were stuck on the colour they were drawn in

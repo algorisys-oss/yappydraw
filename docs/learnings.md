@@ -7399,3 +7399,38 @@ off-centre too (left alone here — different feature, reported instead).
 The test that guards it asserts the design lands on the canvas centre AND that the canvas
 centre differs from the window centre by more than 20px — otherwise the assertion would
 pass on a layout where the two coincide and prove nothing.
+
+## Tool state in a module, document state in the store — undo splits them apart
+
+The Pen kept `isPenBuilding` / `currentId` / `penAnchors` in a module-level `pState` while the
+element it was writing to lived in the store. Those are two independent lifetimes, and undo only
+rewinds one of them: a global Ctrl+Z mid-path restored a snapshot from before the path existed,
+leaving the Pen convinced it was still building something that no longer existed. Every later
+click took the "continue the current path" branch and wrote to a dead id, so the tool looked
+broken — and Escape "fixed" it only because finalizing resets `pState` as a side effect.
+
+The fix worth generalising is *where* the guard went. Hooking it to undo would have covered the
+reported repro and missed redo, element deletion, a script, and a cleared layer. Validating at
+every entry point instead ("is the thing I'm editing still there?") makes the tool self-healing
+against any source of removal. Any tool holding a reference to a store element across gestures
+has this shape of bug latent in it.
+
+## One geometric assumption, two unrelated-looking bugs
+
+`knifeCut` assumed every target was an area and ran it through `elementToMultiPolygon`. That
+single assumption produced two symptoms that read as different bugs: a 2-point line was silently
+skipped (its ring fell under the 4-point minimum and got filtered), while a multi-anchor open path
+came back as *filled closed shapes* (its anchors were closed into a ring). The user reported only
+the second. Probing the first — comparing a line, an open path, a closed rect and a long open path
+side by side in one run — is what showed they were the same root cause.
+
+The same probe found a third instance: the Scissors was equally broken on a plain line, because a
+line created from a bounding box has no `points` and `getShapeGeometry` has no `line` case, so
+`shapeToPath` returned null. Fixing `shapeToPath` repaired both tools from one place — worth more
+than patching each call site, and the reason to keep asking "what is the shared precondition?"
+rather than fixing the reported symptom.
+
+Where the fix reuses existing machinery, check what that machinery does on its own account:
+`splitPathAt` took its own history snapshot and showed its own toast, which is right when a human
+drives it once and wrong when the Knife drives it per crossing. Adding `{ history, toast }`
+options was cheaper and safer than duplicating forty lines of exact-cut code.
