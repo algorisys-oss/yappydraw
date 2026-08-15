@@ -7325,3 +7325,31 @@ condition is `mode !== 'off' || rings > 0`, not just the mode.
 Testing overlay SVG needs a scoped selector. `document.querySelectorAll('svg circle')` matched every
 rounded toolbar icon in the app (radii 2.2–3.4px) and the ring test failed against 25 "rings"; the
 overlay `<svg>` now carries a class so tests can address it.
+
+## "Zero travel" is the wrong default for a destructive panel
+
+The Pathfinder strip was built on Figma's contextual-toolbar model: put the operation where the
+eye already is, appearing automatically on a 2+ selection. That reasoning was right about *reach*
+and wrong about *frequency*. A two-object selection is the most routine state in the app — you get
+there to move, align, group or recolour, or because a rubber-band grabbed one extra — while
+combining shapes is rare and destructive. So the app spent most of its time covering the artwork
+to offer to weld it together.
+
+The useful distinction is not "how far is the control" but "how often is the trigger state
+incidental". A contextual panel earns auto-appearance when reaching the state means you intend the
+operation (a text cursor implies text formatting). Pathfinder's trigger state implies nothing of
+the kind, so it belongs behind a pin.
+
+Sticky, not modal. Pathfinder acts on a selection you already have, so making it a tool you enter
+and leave would add an enter/exit step to every single operation. A pinned panel that survives
+selection changes is the right model, and it's a workspace preference (localStorage) rather than
+document state.
+
+One thing that survived unchanged: the `Ctrl+Alt+U/D/I/X` shortcuts ignore the toggle entirely.
+That is what made the default flip safe — the fast path for people who know the operation was
+never the panel.
+
+Also worth noting the investigation that did *not* pan out: I assumed the strip could sit over the
+selected shapes and cause a mis-click on Subtract. It can't — placement prefers above the selection
+and flips below when there's no room. The obstruction is of *other* artwork, which is a clutter
+complaint rather than a safety one, and worth being accurate about before citing it as a reason.
