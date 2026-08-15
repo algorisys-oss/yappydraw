@@ -7288,3 +7288,40 @@ the tail, so no direction flag has to be threaded through the rest of the handle
 Refused deliberately: rotated paths (anchors live in unrotated local space, so a world-space click
 would land in the wrong place) and compound paths (several ends, no single "the" end). Both are
 still editable with the Node tool.
+
+## A mandala needs a dihedral group, not more rotations
+
+Radial symmetry already existed and still didn't produce mandalas. Rotating a wedge N times gives
+you a pinwheel; what makes traditional mandala work read as a mandala is that each wedge is also
+bilaterally symmetric. That is the difference between the cyclic group C_n and the dihedral group
+D_n, and it costs one extra set of ops: the n reflections that keep the set closed.
+
+The non-obvious part is where the mirror lines go. Composing `rot(θ)` with `refl(φ)` yields
+`refl(φ + θ/2)`, so with rotations every 2π/n the mirror lines land **π/n** apart, not 2π/n. Space
+them at 2π/n and the set is not closed — some wedges get drawn twice and others stay empty, which
+looks like a rendering bug rather than a maths error.
+
+Closure is the property worth testing, and it is cheap: multiply every pair of the 2n transforms
+and assert the product is back in the set. That one test would have caught the π/n-vs-2π/n mistake
+immediately, and it is far more informative than asserting instance counts.
+
+`buildSymmetryTransforms` and `buildSymmetryOps` are two expressions of the same group (one maps raw
+points, one clones vector elements), so a differential test that pushes one point through both and
+compares orbits is the right oracle. Note they deliberately still disagree for `radial`, where the
+transform list folds `angle` into every rotation for HappyPaint parity while the ops list does not —
+only the new mode is held to agreement.
+
+## Guide density is a feature constraint, not a cosmetic one
+
+Raising the spoke cap from 24 to 36 was a one-line change that quietly broke the overlay: a 36-sector
+kaleidoscope draws 2n = 72 rays, and at the mirror-axis line weight that is a solid purple starburst
+you cannot draw inside. Two small things fixed it — ramp opacity down past 8 rays (`max(0.3, 8/n)`),
+and start the rays ~16px out so the hub stays clear, which is exactly where the finest detail goes.
+
+Ring guides had to outlive symmetry itself. You switch symmetry off to finish detail work by hand,
+and the scaffold you spaced the rings against must not vanish with it — so the overlay's visibility
+condition is `mode !== 'off' || rings > 0`, not just the mode.
+
+Testing overlay SVG needs a scoped selector. `document.querySelectorAll('svg circle')` matched every
+rounded toolbar icon in the app (radii 2.2–3.4px) and the ring test failed against 25 "rings"; the
+overlay `<svg>` now carries a class so tests can address it.
