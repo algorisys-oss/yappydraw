@@ -2,6 +2,36 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A lowercased key turns every bare-letter branch into a shortcut shadow
+
+`const key = e.key.toLowerCase()` is the right call once, at the top of a keydown handler — and
+it quietly makes `if (key === 's')` match **Shift+S, Ctrl+S and Alt+S as well**. In a long
+`if / else if` chain, a bare-letter branch therefore shadows every modified variant of that letter
+placed below it. The modified branch still compiles, still reads correctly, and never runs.
+Shift+S sat unreachable behind the stroke-style cycle this way (bug #300).
+
+What makes it expensive to find is that the symptom lands on the *wrong feature*. Stabilization
+looked broken. The stabilizer was fine; the key never reached it. Nothing in the code near
+`togglePenStabilization` is wrong, so that is the last place you look.
+
+Two rules that would have caught it:
+
+- **Order by specificity, not by theme.** More-modified branches go above less-modified ones for
+  the same key. The chain already did this for `f` (`key === 'f' && e.shiftKey` sits above bare
+  `key === 'f'`) — a convention applied in one place is not a convention.
+- **A bare-letter branch in a lowercased chain needs an explicit `!e.shiftKey`**, even when no
+  Shift variant exists yet. It costs nothing and it is the difference between the next Shift
+  binding working and being silently dead on arrival.
+
+The general form: **normalising an input widens every comparison made against it.** Anywhere a
+value is canonicalised once and then matched many times — lowercased keys, trimmed paths,
+case-folded ids — the match arms get more permissive than they look, and the first arm wins.
+
+Worth noting how it surfaced: not from clicking around, but from driving the app externally and
+**reading state back** (`getPenStabilization()` after each press). A human pressing Shift+S sees
+the stroke style change and reads it as "wrong shortcut", not "unreachable branch". An assertion
+on the value you expected to move names the bug immediately.
+
 ## Turning a constant into a setting is a search problem, not an edit
 
 `fontSize * 1.2` was the line height, written out at eleven sites: renderer, three measurement

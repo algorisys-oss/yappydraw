@@ -1,5 +1,41 @@
 # Bug Fixes Log
 
+## 2026-08-16 — a shortcut the help dialog promised and the code never reached
+
+### 300. Shift+S never toggled stroke stabilization — the bare `S` branch ate it
+
+Reported from outside: driving the app with Playwright, three `Shift+S` presses left
+`getPenStabilization()` at `0`. The stabilizer itself was fine — `setPenStabilization(0.5)`
+worked, and measurably so (mean |second difference| along one tremor path: **7.23 → 0.22** at
+half strength, **→ 0.11** at full, identical input). Only the keyboard route was dead.
+
+The keydown handler lowercases once at the top (`const key = e.key.toLowerCase()`, app.tsx:241),
+so **a bare letter branch also matches its Shift form**. The chain ran:
+
+```
+if (key === 's')                    -> cycleStrokeStyle()   // line 715, matched Shift+S too
+...
+} else if (e.shiftKey && key === 's')  -> togglePenStabilization()   // line 891, unreachable
+```
+
+Pressing Shift+S silently cycled the stroke style instead. The branch at 891 could never run.
+
+Fixed by guarding the bare branch (`key === 's' && !e.shiftKey`) rather than moving the Shift
+branch, which would have split it out of the block of Shift handlers it belongs to. The file
+already knew about this hazard and solved it the other way for `f`: `key === 'f' && e.shiftKey`
+is deliberately placed *before* bare `key === 'f'`.
+
+**`s` was the only one affected.** Every other Shift branch in that chain
+(`m i x n p l c t h v q`) has no bare counterpart earlier in it — checked one by one. Shift+Q
+worked throughout, which is what made this look like a stabilizer bug rather than a routing one.
+
+The help dialog had listed `Shift+S — Stroke Stabilization (lazy brush)` correctly the whole
+time; the docs were right and the code was wrong, so nothing needed correcting there.
+
+Regression test: `tests/hotkeys.spec.ts` — *"Shift+S toggles stroke stabilization, and is not
+eaten by the bare S branch"*. It also asserts a bare `s` leaves stabilization alone, so the guard
+cannot over-correct. Verified red before the fix, green after.
+
 ## 2026-08-15 — tools that stopped working underneath you
 
 ### 299. The Knife turned a cut line into filled shapes (and couldn't cut a plain line at all)
