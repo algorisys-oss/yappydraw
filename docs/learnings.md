@@ -7565,3 +7565,50 @@ first turns that into an obvious "you changed nothing" instead. Separately, a Pr
 is absent from the DOM entirely when the panel is closed, so `toHaveCount(0)` "passes" for the wrong
 reason; the negative test now opens the panel first, so absence means "not offered" rather than "not
 rendered".
+
+## An omitted key is not a deletion (and a counter is not a dependency)
+
+Both bugs from the Callipeg pick-up work are the same mistake wearing two hats: `setStore` on
+`animTimeline` **merges**, so the object you hand it is a patch, not a replacement.
+
+As a patch, `{ ...tl, markIn: undefined }` deletes and `const { markIn, ...rest } = tl` does
+nothing — the second has no `markIn` key for the merge to walk, so the old value survives. As a
+reference, `store.animTimeline` is therefore *stable across every structural edit*, which means
+`tl()` inside a `createEffect` is not a dependency on the timeline's contents. The timeline panel
+had been getting away with it for a year because edits normally move the playhead or the selection
+too, and those it did track. Change only the frame count and the canvas never redrew.
+
+The lesson that generalises: when a store merges, write the shape of the *change*, and get your
+reactivity from something that actually changes. `animTimelineRev` was already the intended answer
+and was already documented as such — it just wasn't a signal, so it could serve caches (which
+compare it) and not effects (which need to track it). Making it `createSignal` fixed the second bug
+and cost nothing on the first.
+
+## Test setup has to fight the same merge
+
+Four store-level test files seed `setStore('animTimeline', {...})` in `beforeEach`. Optional keys
+the new object omits — `markers`, `markIn`, `newCelFrames` — leaked from the previous test, so the
+suite passed or failed on file order. `setStore('animTimeline', null)` first, then the object.
+Worth doing everywhere this store is seeded; a green suite that depends on test order is a slower
+version of no suite.
+
+## Out of pegs works because nothing else can see it
+
+Callipeg's best idea ports cleanly precisely because it is *display-only*: `AnimKeyframe.peg` is
+read in exactly one file (`utils/onion-skin.ts`) and nowhere else. Playback, export, hit-testing
+and the HTML player need no changes and cannot be wrong about it. The test that matters isn't
+"does the ghost move" — it's "snapshot every element, drag the ghost, and diff": if a single
+coordinate changed, the feature is an edit tool by accident.
+
+The one honest compromise: ghosts are rendered per pegged layer in separate passes, so a pegged
+layer's stacking against un-pegged ones is approximate. That is fine for a reference image whose
+entire purpose is being out of place.
+
+## Callipeg's timing vocabulary is the part worth copying
+
+Reviewing a raster app for a vector app, the temptation is to port the drawing features. The
+transferable half was all *timing*: exposure (set a cel's duration), split-on-N ("shoot this on
+twos"), a default new-cel length, in-betweens, and flipping cel-to-cel rather than frame-to-frame.
+None of it cares whether a cel holds pixels or vectors. What did NOT port — alpha lock, rasterise,
+transform quality, PSD/TGA export — is exactly the raster-specific half, and skipping it up front
+kept the work to five features instead of fifteen.

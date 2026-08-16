@@ -1,5 +1,51 @@
 # Bug Fixes Log
 
+## 2026-08-16 — two silent-no-op bugs found while building the Callipeg picks
+
+### 302. Clearing the play range never cleared it — an omitted key is not a deletion
+
+`opSetMarkRange(tl, null, null)` returned the timeline with `markIn`/`markOut` **destructured
+away**:
+
+```ts
+const { markIn: _i, markOut: _o, ...rest } = tl;
+return rest;
+```
+
+That is correct for a plain object and wrong for this store. `setAnimTimeline` writes with
+`setStore('animTimeline', next)`, and Solid **merges** an object into the live one — it walks
+`Object.keys(value)` and assigns each. A key that isn't in the object is a key it never touches,
+so the old range survived every "Clear Play Range". The fix is to say it explicitly:
+
+```ts
+return { ...tl, markIn: undefined, markOut: undefined };
+```
+
+`{ ...tl, k: undefined }` *does* include `k` in `Object.keys`, and Solid deletes on `undefined`.
+The rest of the file already did it this way (`opClearCameraKey`, `opRemoveMarker`); only the
+destructuring shortcut got it wrong. Caught by a store-level test, not a pure-op test — the pure
+op looked perfect in isolation, which is exactly why it survived.
+
+### 303. The timeline grid never redrew for an edit that moved nothing else
+
+Typing a new length into the timeline's **frames** field updated `frameCount` but left the grid
+canvas at its old width, so the ruler stopped where it used to and clicking past that point did
+nothing. Same root cause as #302: the redraw effect's only timeline dependency was
+
+```ts
+tl();   // → store.animTimeline
+```
+
+which reads a property whose **reference never changes**, because every write merges into the same
+proxy. Every other frame edit happened to redraw only because it also moved the playhead or the
+selection — both of which the effect does track. Change *just* the frame count and nothing
+invalidated.
+
+`animTimelineRev` already existed for exactly this hazard (the hit-test caches key on it), but it
+was a plain counter, so reading it in an effect tracked nothing. It is now a `createSignal`, and
+the redraw effect depends on it. Pre-existing — it predates the zoom work that surfaced it, and it
+would have bitten anything that edits the timeline without touching the playhead.
+
 ## 2026-08-16 — a shortcut the help dialog promised and the code never reached
 
 ### 300. Shift+S never toggled stroke stabilization — the bare `S` branch ate it
