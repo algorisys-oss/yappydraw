@@ -7612,3 +7612,42 @@ twos"), a default new-cel length, in-betweens, and flipping cel-to-cel rather th
 None of it cares whether a cel holds pixels or vectors. What did NOT port — alpha lock, rasterise,
 transform quality, PSD/TGA export — is exactly the raster-specific half, and skipping it up front
 kept the work to five features instead of fifteen.
+
+# v0.8.202 — a conversion that changes what you see isn't a conversion
+
+## Two render routes, one document style, and a feature caught in between
+
+Text is drawn by the font renderer; paths are drawn by rough.js when the document is in sketch
+style. Every "convert X to a path" feature therefore has to answer a question the code never
+asked out loud: *does this shape's appearance survive the conversion?* For every other shape it
+does — a rectangle already rendered sketchy, so its path does too. For **text** it does not,
+because sketch never touched glyphs in the first place. `convertTextToOutlines` inherited
+`renderStyle` along with everything else via `...el` and produced a word that looked mangled the
+instant it was converted, with no edit having been made.
+
+The generalisable rule: an in-place conversion must preserve *appearance*, not *properties*.
+Copying the property bag is the easy read of "same shape, new representation" and it is wrong
+whenever the two representations don't honour the same properties. Worth auditing anywhere else
+a type change crosses renderers.
+
+## Invisible hit targets are worse than visible clutter
+
+The Selection tool used to paint every path anchor **and** hit-test them ahead of the resize
+grips. Those are two decisions, and they were only defensible together. Removing the drawing
+alone would have left invisible traps sitting on the bounding-box corners; removing the
+hit-testing alone would have left squares that do nothing. When a feature is a
+draw+hit-test pair, they move together or not at all — and the ordering comment ("checked BEFORE
+the bbox handles so an extreme anchor wins") is exactly the line that turns into a bug the moment
+the drawing goes away.
+
+## The tool split was already there; only the chrome hadn't noticed
+
+The complaint was "can we have a selection tool and a node tool like every other app". Yappy has
+had a Node tool since 0.8.16x — `N`, its own overlay, its own options bar. What made it read as
+*not* having one was the Selection tool doing half the Node tool's job. Feature parity with the
+reference apps was never the gap; role separation was. Before building the thing a user asks for,
+check whether it exists and is being undermined by something else.
+
+Double-click as the way in matters more than it looks: `N` is unguessable, and the gesture is
+already "open what this object contains" everywhere else in the app (groups, symbols, compound
+shapes). A path contains nodes.

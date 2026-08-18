@@ -1,5 +1,44 @@
 # Bug Fixes Log
 
+## 2026-08-18 — outlined text was roughened, and Select owned nodes it shouldn't
+
+### 304. Text → Outlines silently restyled the letterforms
+
+Reported externally with three screenshots: a word, the same word after *Create Outlines*
+(letters visibly chewed — polygonal bowls, ragged serifs), and a third after *Smooth* made it
+worse. No edit had been made between the first two.
+
+Text and paths take different render routes. Glyphs are drawn with `fillText`, which rough.js
+never touches — the sketch style has no effect on text at all. A `path`, however, goes through
+`SpecialtyShapeRenderer.renderSketchGeometry` → `rc.path(d, …)` in sketch style, which redraws
+every contour as a wobbly hand-drawn line. `convertTextToOutlines` spread `...el` onto the new
+path, so the outline inherited the text's (never-honoured) `renderStyle: 'sketch'` and started
+honouring it. The conversion is supposed to be visually lossless — the whole point is that it
+hands back the *same* letters as editable geometry — so the outline is now forced to
+`renderStyle: 'architectural'`. Sketch stays one click away in the Style control for anyone who
+wants a roughened wordmark.
+
+The "smooth made it worse" third screenshot follows from the same cause: smoothing a glyph
+contour that was already being rendered wobbly compounds it.
+
+### 305. The Selection tool drew (and hit-tested) every path anchor
+
+Same report: *"in complex objects there are unnecessary nodes that are distracting when you are
+not looking to adjust them."* Selecting a path painted every anchor and Bézier handle on the
+canvas — fine for a four-point curve, unusable for an outlined word or an imported icon, where
+the artwork disappears under hundreds of blue squares.
+
+Worse, it wasn't only cosmetic. `getHandleAtPosition` returned `path-anchor-*` **before** the
+bounding-box resize grips, deliberately, so an extreme anchor would win over the corner handle
+sitting on top of it. On a path whose anchors touch its bbox (any outlined glyph), grabbing a
+corner to scale the object silently dragged one node instead.
+
+Both halves are gone: the Selection tool is a move/resize/rotate tool, and anchors belong to the
+Node tool (`N`, or the new double-click-a-path gesture). Anchor hit-testing lives on in
+`getPathHandleAtPosition`, called explicitly by the right-click / long-press menu — deliberate,
+invisible until invoked, so it costs no clutter. Alt-click-to-convert and Ctrl-click-to-delete
+moved into the Node tool overlay, which previously offered them only as toolbar buttons.
+
 ## 2026-08-16 — two silent-no-op bugs found while building the Callipeg picks
 
 ### 302. Clearing the play range never cleared it — an omitted key is not a deletion
