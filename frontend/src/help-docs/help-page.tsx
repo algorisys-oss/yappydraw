@@ -3,9 +3,11 @@
  * Displays documentation for all shapes with interactive navigation.
  */
 
-import { type Component, createSignal, For, Show, onMount, onCleanup, lazy, Suspense, ErrorBoundary } from 'solid-js';
+import { type Component, createSignal, createEffect, For, Show, lazy, Suspense, ErrorBoundary } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { recoverFromStaleBuild, isStaleBuildError, forceReloadLatest } from '../utils/stale-build';
+import { parsePath, pathFor } from '../routes';
+import { currentPath, navigate } from '../navigation';
 import { meta as basicShapesMeta } from './shapes/basic-shapes.md?meta';
 import { meta as geometricShapesMeta } from './shapes/geometric-shapes.md?meta';
 import { meta as drawingToolsMeta } from './shapes/drawing-tools.md?meta';
@@ -191,32 +193,31 @@ const DocError: Component<{ err: any; reset: () => void; name: string }> = (prop
     );
 };
 
-// Parse shape ID from URL hash (e.g., #/help/animation -> animation)
-const getShapeFromHash = (): string => {
-    const hash = window.location.hash;
-    const match = hash.match(/#\/?help\/([^/]+)/);
-    return match ? match[1] : 'basic-shapes';
+/**
+ * Which document the URL asks for — `/help/animation/` → `animation`.
+ *
+ * `/help/` with no document opens the first one, which is what the sidebar's
+ * own "Help" entry point has always done.
+ */
+const shapeFromPath = (): string => {
+    const route = parsePath(currentPath());
+    return route?.key === 'helpDoc' && route.param ? route.param : 'basic-shapes';
 };
 
 export const HelpPage: Component = () => {
-    const [selectedShape, setSelectedShape] = createSignal<string>(getShapeFromHash());
-    const [searchQuery, setSearchQuery] = createSignal('');
+    const [selectedShape, setSelectedShape] = createSignal<string>(shapeFromPath());
 
-    // Listen for hash changes (browser back/forward)
-    onMount(() => {
-        const handleHashChange = () => {
-            const newShape = getShapeFromHash();
-            if (shapeDocuments.some(s => s.id === newShape)) {
-                setSelectedShape(newShape);
-            }
-        };
-        window.addEventListener('hashchange', handleHashChange);
-        onCleanup(() => window.removeEventListener('hashchange', handleHashChange));
+    // Back/forward moves the path, and the path decides the document.
+    createEffect(() => {
+        const next = shapeFromPath();
+        if (shapeDocuments.some(s => s.id === next)) setSelectedShape(next);
     });
+
+    const [searchQuery, setSearchQuery] = createSignal('');
 
     // Navigate to a shape doc via URL
     const navigateToShape = (shapeId: string) => {
-        window.location.hash = `#/help/${shapeId}`;
+        navigate(pathFor('helpDoc', shapeId));
         setSelectedShape(shapeId);
     };
 
@@ -234,8 +235,7 @@ export const HelpPage: Component = () => {
     const currentDoc = () => shapeDocuments.find(s => s.id === selectedShape());
 
     const handleBackToApp = () => {
-        // Just clear the hash - the router will handle showing the app
-        window.location.hash = '';
+        navigate(pathFor('home'));
     };
 
     return (
@@ -278,7 +278,7 @@ export const HelpPage: Component = () => {
                                                 <li>
                                                     <a
                                                         class={`shape-item ${selectedShape() === shape.id ? 'active' : ''}`}
-                                                        href={`#/help/${shape.id}`}
+                                                        href={pathFor('helpDoc', shape.id)}
                                                         title={`${shape.name} — Ctrl/⌘-click to open in a new tab`}
                                                         onClick={(e) => {
                                                             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;

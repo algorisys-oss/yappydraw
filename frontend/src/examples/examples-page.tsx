@@ -3,7 +3,9 @@
  * Displays categorized templates demonstrating YappyDraw capabilities.
  */
 
-import { type Component, createSignal, For, Show, onMount, onCleanup } from 'solid-js';
+import { type Component, createSignal, createEffect, For, Show } from 'solid-js';
+import { parsePath, pathFor } from '../routes';
+import { currentPath, navigate } from '../navigation';
 import './examples-page.css';
 
 // Example template data
@@ -91,37 +93,24 @@ const exampleTemplates: ExampleTemplate[] = [
 // Group templates by category
 const categories = [...new Set(exampleTemplates.map(t => t.category))];
 
-// Parse template ID from URL hash (e.g., #/examples/flow-chart -> flow-chart)
-const getTemplateFromHash = (): string | null => {
-    const hash = window.location.hash;
-    const match = hash.match(/#\/?examples\/([^/]+)/);
-    return match ? match[1] : null;
+/** Which template the URL asks for — `/examples/flow-chart/` → `flow-chart`. */
+const templateFromPath = (): string | null => {
+    const route = parsePath(currentPath());
+    return route?.key === 'example' ? route.param ?? null : null;
 };
 
 export const ExamplesPage: Component = () => {
-    const [selectedTemplate, setSelectedTemplate] = createSignal<string | null>(getTemplateFromHash());
+    const [selectedTemplate, setSelectedTemplate] = createSignal<string | null>(templateFromPath());
     const [searchQuery, setSearchQuery] = createSignal('');
     const [loading, setLoading] = createSignal(false);
     const [previewData, setPreviewData] = createSignal<any>(null);
 
-    // Listen for hash changes (browser back/forward)
-    onMount(() => {
-        const handleHashChange = () => {
-            const newTemplate = getTemplateFromHash();
-            setSelectedTemplate(newTemplate);
-            if (newTemplate) {
-                loadPreview(newTemplate);
-            }
-        };
-        window.addEventListener('hashchange', handleHashChange);
-
-        // Load initial preview if template is in URL
-        const initial = getTemplateFromHash();
-        if (initial) {
-            loadPreview(initial);
-        }
-
-        onCleanup(() => window.removeEventListener('hashchange', handleHashChange));
+    // The path decides which template is open — including on first render and on
+    // back/forward, which used to need their own listener.
+    createEffect(() => {
+        const next = templateFromPath();
+        setSelectedTemplate(next);
+        if (next) loadPreview(next);
     });
 
     const loadPreview = async (templateId: string) => {
@@ -154,15 +143,17 @@ export const ExamplesPage: Component = () => {
 
     // Navigate to a template preview
     const navigateToTemplate = (templateId: string) => {
-        window.location.hash = `#/examples/${templateId}`;
+        navigate(pathFor('example', templateId));
         setSelectedTemplate(templateId);
         loadPreview(templateId);
     };
 
     // Open template in the editor
     const openInEditor = (template: ExampleTemplate) => {
-        // Navigate to main app with load parameter in hash
-        window.location.hash = `#load=${encodeURIComponent(template.fileName)}`;
+        // Path first, THEN the hash: `pushState` writes a whole URL, so setting
+        // the path afterwards would drop the `load=` parameter it carries.
+        navigate(pathFor('home'));
+        window.location.hash = `load=${encodeURIComponent(template.fileName)}`;
     };
 
     const filteredTemplates = () => {
@@ -178,7 +169,7 @@ export const ExamplesPage: Component = () => {
     const currentTemplate = () => exampleTemplates.find(t => t.id === selectedTemplate());
 
     const handleBackToApp = () => {
-        window.location.hash = '';
+        navigate(pathFor('home'));
     };
 
     return (

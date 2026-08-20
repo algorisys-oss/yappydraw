@@ -3,6 +3,8 @@ import { X, Search, ExternalLink, Github, Youtube, Bug, LayoutTemplate, Compass 
 import "./help-dialog.css";
 import { startTour } from "./onboarding-tour";
 import { t, type HotkeyKey, type HotkeyCategoryKey } from "../i18n";
+import { pathFor } from "../routes";
+import { navigate } from "../navigation";
 
 interface ShortcutEntry {
     /** Dictionary key under `hotkeys.` — the description is translated, the combo is not. */
@@ -369,7 +371,7 @@ export default function HelpDialog(props: Props) {
                                 handled in-app now; a modified click falls through to the
                                 browser and opens a second tab. */}
                             <a
-                                href="#/help"
+                                href={pathFor('help')}
                                 class="social-btn"
                                 title={t("helpDialog.documentationTitle")}
                                 onClick={(e) => {
@@ -377,14 +379,14 @@ export default function HelpDialog(props: Props) {
                                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                                     e.preventDefault();
                                     props.onClose();
-                                    window.location.hash = '#/help';
+                                    navigate(pathFor('help'));
                                 }}
                             >
                                 <ExternalLink size={16} />
                                 {t("helpDialog.documentation")}
                             </a>
                             <a
-                                href="#/help"
+                                href={pathFor('help')}
                                 class="social-btn"
                                 target="_blank"
                                 rel="noopener"
@@ -394,12 +396,13 @@ export default function HelpDialog(props: Props) {
                                 {t("helpDialog.docsNewTab")}
                             </a>
                             <a
-                                href="#/examples"
+                                href={pathFor('examples')}
                                 class="social-btn"
                                 onClick={(e) => {
+                                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                                     e.preventDefault();
                                     props.onClose();
-                                    window.location.hash = '#/examples';
+                                    navigate(pathFor('examples'));
                                 }}
                             >
                                 <LayoutTemplate size={16} />
