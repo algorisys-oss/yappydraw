@@ -7609,3 +7609,42 @@ Also fixed while in there: `commitRecent()` in `color-picker-pro.tsx` read the `
 immediately after `onChange`, before the syncing `createEffect` had run — so the eyedroppers
 recorded the *previously* selected colour in the recents strip. It now takes the picked hex
 explicitly.
+
+## A finished help document nobody could open
+
+`shapes/bpmn-doc.tsx` — 577 lines covering all 15 BPMN 2.0 shapes, events, gateways, task
+markers and pool lanes, and kept current through the two-audience docs pass — was never added to
+the `shapeDocuments` registry in `help-page.tsx`. Nothing linked to it, no route reached it, and
+it did not appear in the Help sidebar. It compiled, it passed tests, and it was maintained: the
+only symptom was its absence.
+
+It surfaced during the JSX → Markdown conversion, which walked the *directory* and found one more
+document than the registry had entries. It is now document 31, listed under Diagrams and
+published at `/help/bpmn/`.
+
+The general shape of this: when a registry and a folder can disagree, one of them will eventually
+hold something the other does not. The locale drift guard (`locale-registry.test.ts`) exists for
+exactly this failure one level up.
+
+## Five tables, three code blocks and eleven notes were rendering unstyled
+
+The help documents had accumulated class-name variants that `help-page.css` has no rules for:
+`doc-table` (5 uses), `doc-code` (3), `doc-content` (2), `doc-note` (11) and `doc-title` /
+`doc-description`. A `<table class="doc-table">` is a bare browser table sitting next to
+`api-table`s with header shading, padding and hover rows; `<p class="doc-note">` was a plain
+paragraph where the author had asked for a note box.
+
+Nobody noticed because each document was written and reviewed on its own, and a table that looks
+plain looks *deliberate*. Converting every document to Markdown removed the possibility: the
+renderer emits one skeleton, so every table is an `api-table`, every fence a `code-block` and
+every `:::note` a note box.
+
+## Two `<h1>`s on every help page, twelve on the learn article
+
+The help page chrome rendered `<h1 class="help-title">Yappy Documentation</h1>` alongside each
+document's own `<h1>`. Harmless while the page was behind a hash route that no crawler could
+reach; a heading hierarchy problem the moment those pages became indexable URLs. The chrome title
+is a `div` now — the document supplies the page's one `h1`.
+
+`articles/learn-to-draw/learn-to-draw-diagrams.md` was worse: it used `#` for all twelve of its
+section headings. They are `##` now, with the subtitle as a lead paragraph.
