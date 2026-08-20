@@ -45,6 +45,7 @@ export type HotkeyKey = keyof Dictionary['hotkeys'];
 export type HotkeyCategoryKey = keyof Dictionary['hotkeyCategory'];
 
 export * from './locale-resolution';
+export { PSEUDO_LOCALE } from './pseudo';
 export type { PluralForms, PluralCategory } from './format';
 
 /** Where the user's choice is remembered between sessions. */
@@ -56,8 +57,18 @@ const STORAGE_KEY = 'yappy.locale';
  * (plan §7, phase 4):
  *
  *     es: () => import('./locales/es').then((m) => m.es),
+ *
+ * Registering a locale means touching three places — this map, its `coverage` in
+ * `locale-resolution.ts`, and the file itself. `locale-registry.test.ts` asserts
+ * all three agree, because the failure mode of forgetting one is silent: the
+ * translation sits on disk and is never served.
+ *
+ * (yappykit derives the equivalent map from `import.meta.glob`, which cannot
+ * drift at all. That is the better mechanism, but it is a Vite build-time
+ * transform and these tests run under `bun test` with no Vite in the pipeline,
+ * so the guarantee is enforced by a test here instead of by the bundler.)
  */
-const LOADERS: Record<string, () => Promise<Partial<Dictionary>>> = {};
+export const LOCALE_LOADERS: Record<string, () => Promise<Partial<Dictionary>>> = {};
 
 const flatEn = i18n.flatten(en);
 
@@ -111,7 +122,7 @@ const loadDictionary = async (code: string): Promise<FlatDictionary> => {
     if (code === DEFAULT_LOCALE) return flatEn as FlatDictionary;
     if (code === PSEUDO_LOCALE) return i18n.flatten(pseudoizeDictionary(en)) as FlatDictionary;
 
-    const load = LOADERS[code];
+    const load = LOCALE_LOADERS[code];
     if (!load) return flatEn as FlatDictionary;
     return mergeDictionary(await load());
 };

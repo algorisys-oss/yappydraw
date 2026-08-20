@@ -13,6 +13,7 @@
     "render:dsl": "node scripts/render-dsl.mjs",
     "repograph": "bash scripts/repograph-refresh.sh",
     "verify:deploy": "bash scripts/verify-deploy.sh",
+    "i18n:lint": "node scripts/i18n-lint.mjs",
     "repograph:install": "npm install --no-save --no-audit --no-fund github:algorisys-oss/repograph",
     "desktop:dev": "vite --port 1420 --strictPort",
     "desktop:build": "npm run build",

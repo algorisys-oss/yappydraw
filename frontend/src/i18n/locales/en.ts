@@ -614,6 +614,13 @@ export const en = {
         noMatch: 'No shortcut matches “{{ query }}”.',
     },
 
+    /** Settings dialog — the language picker. The rest of the dialog is Phase 3. */
+    settings: {
+        language: 'Language',
+        languageTitle: 'Language of the interface. Text inside your drawings is never translated.',
+        pseudoLocale: 'Pseudo-locale (development)',
+    },
+
     /** Confirmation prompts raised by command actions. */
     dialogs: {
         newSketchConfirm: 'Start new sketch? Unsaved changes will be lost.',

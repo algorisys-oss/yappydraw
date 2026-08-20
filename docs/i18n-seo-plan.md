@@ -208,6 +208,9 @@ https://yappydraw.com/es/
 https://yappydraw.com/ja/help/flowchart/
 ```
 
+The path segment is the locale's short PREFIX, not its full tag — `/pt/`, not
+`/pt-BR/` — while `hreflang` still carries the full `pt-BR`. See §6b.
+
 Every page ships:
 - localized `<title>`, `<meta description>`, `og:*`, `og:locale` +
   `og:locale:alternate`,
@@ -364,6 +367,89 @@ expect, and guessing at it now would mean rebuilding it later.
 
 ---
 
+## 6b. Cross-check against yappykit
+
+`/home/rajesh/work/algo/experiments/yappykit` (branch `seo-i18n-prerender`) has
+already shipped the same two things — twelve locales and per-locale prerendering
+— on the same stack (SolidJS + Vite, static hosting). It is a browser-only tool
+site rather than an editor, so not everything transfers, but it settles several
+questions this plan was going to have to guess at. Read `src/i18n/` and
+`scripts/prerender.mjs` there before starting Phase 2.
+
+### What transfers directly — adopt in Phase 2
+
+**Locale table carries `prefix` and `ogLocale`, not just the code.** The URL
+segment is short (`/pt/`, not `/pt-BR/`) while the hreflang value stays the full
+tag, and `og:locale` needs underscores (`pt_BR`) rather than hyphens. This plan
+said `/pt-BR/` in §S3 — **that is now corrected to `/pt/`.**
+
+**One route table drives router, language switcher, hreflang and sitemap.**
+`routes.ts` there is the single source of truth; `alternatesFor()` emits the
+reciprocal, self-inclusive hreflang cluster Google requires, and `allPaths()`
+feeds both the prerenderer and the sitemap. Adding a page or a locale is one
+edit. This is the concrete shape of §S1/§S3.
+
+**Translated, keyword-bearing slugs — with a per-script policy.** Not
+`/es/compress-image` but `/es/comprimir-imagen-a-un-tamano`. Their policy, worth
+copying rather than re-deriving: Latin-script locales get translated slugs; **Russian
+is transliterated rather than Cyrillic**, because a percent-encoded URL is hostile
+to copy and share; **Japanese and Arabic keep the English slug**, which is what
+established tool sites do and what those users expect in an address bar.
+
+**Per-route `localized: boolean`.** Their Privacy Policy is deliberately
+English-only at a single URL and emits no hreflang, on the grounds that a
+machine-translated legal document is a liability rather than an asset. Yappy has
+`privacy-policy.html` and `terms-of-service.html` in exactly that position.
+
+**Prerender by compiling the render logic through Vite's own SSR build.** No
+extra dependency and, more importantly, no duplicated route list — the
+prerenderer imports the app's real route table and message data. Their reason for
+existing is worth quoting because it is precisely Yappy's situation: without it
+"every route is served the home page's `<head>` — including its canonical, which
+tells Google that every tool page is a duplicate of the home page."
+
+**`metaFor(route, messages)` shared by the prerenderer and the client**, so the
+static `<head>` and the head patched on client-side navigation cannot disagree.
+
+**Don't publish an untranslated locale at all.** Their prerenderer skips it: no
+page, no sitemap entry, no hreflang. This is a **refinement to D2** — for Tier B
+docs, serving them in-app while emitting no public URL is cleaner than publishing
+a `noindex` page. No page beats a noindex page.
+
+### Where the two deliberately differ
+
+**Context provider vs. reactive signal.** yappykit resolves the locale from the
+URL and passes it through a Solid context that never changes for the life of the
+page — correct for a prerendered multi-page site. Yappy is a single-page editor
+where a user switches language from Settings without navigating, so the locale
+here is a *signal* and `t()` is reactive. Neither is portable to the other.
+Phase 2's prerendered doc pages will need something closer to theirs.
+
+**Message loading.** yappykit derives its loader map from `import.meta.glob`, so
+the set of shipped locales cannot drift from the folder contents. Better
+mechanism — but it is a Vite build-time transform, and Yappy's unit tests run
+under `bun test` with no Vite in the pipeline, so the same guarantee is enforced
+by `locale-registry.test.ts` instead.
+
+**Interpolation syntax.** yappykit uses `{token}`; Yappy uses `{{ token }}`
+(`resolveTemplate` from `@solid-primitives/i18n`). Message files are therefore
+not interchangeable between the two projects.
+
+### Gap this exposed in Yappy's runtime
+
+yappykit's `parts()` splits a message into literal chunks and token markers so a
+token can render as an *element* — a link, a `<strong>` — instead of text. Yappy
+has no equivalent: `resolveTemplate` interpolates strings only.
+
+It is not needed for anything extracted in Phase 1a, so it has not been built.
+But Phase 3 will hit the first "see our {privacyPolicy} for details" sentence,
+and without `parts()` the tempting fix is to split the sentence into three
+strings — which hands the translator fragments and freezes English word order.
+German puts that link in the middle of the clause. Copy `parts()` from
+`yappykit/src/i18n/format.ts` (about 15 lines) when Phase 3 starts.
+
+---
+
 ## 7. Phasing
 
 Reordered from the original draft to reflect D3, and to move the SEO work ahead
@@ -403,14 +489,25 @@ first search-traffic gain at the end of Phase 2.
 
 ## 9. First tickets (Phase 1a / 1b)
 
+**Phase 1a is complete** (branch `feat/i18n-seo`). 1–5 below are done; 6 (the
+Markdown reference conversion, Phase 1b) is not started.
+
 1. Add `@solid-primitives/i18n`; create `frontend/src/i18n/` with `en.ts`,
    `index.ts`, `plural.ts`, `format.ts`; wire the locale signal into `app.tsx`.
+   *(Shipped as `locale-resolution.ts` + `format.ts` (plural folded in) +
+   `pseudo.ts` + `index.ts`; init is wired in `index.tsx`, not `app.tsx`, so it
+   runs before first render.)*
 2. Extract `utils/command-registry.ts` (322 labels) to `en.ts`. Highest return
    per hour in the codebase — one file, feeds the command palette and menus.
 3. Extract `components/help-dialog.tsx` (189 hotkey labels). Leave the shortcut
    *letters* untranslated (§3.3 glossary rule).
 4. Language picker in `settings-dialog.tsx`, persisted to `yappy.locale`.
 5. `scripts/i18n-lint.mjs` + CI wiring — fail on new hardcoded JSX text in
-   `components/`, with an allowlist.
+   `components/`, with an allowlist. *(Shipped as a RATCHET rather than an
+   allowlist: it records the current count per file and fails only on an
+   increase, because 1,654 strings are still un-extracted until Phase 3 and a
+   lint that fails on all of them would just be switched off. There is no CI in
+   this repo to wire it into — `npm run i18n:lint` exists and needs a workflow,
+   or a pre-commit hook, when one is set up.)*
 6. Convert `help-docs/shapes/basic-shapes-doc.tsx` to Markdown as the reference
    conversion; agree the renderer and front-matter shape before doing the other 30.
