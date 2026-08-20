@@ -20,6 +20,7 @@
     "desktop:bundle": "cd desktop/src-tauri && cargo tauri build"
   },
   "dependencies": {
+    "@solid-primitives/i18n": "^2.2.1",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "gifenc": "^1.0.3",

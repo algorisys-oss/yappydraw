@@ -8,6 +8,15 @@ import { isSlideDocument, migrateToSlideFormat } from './utils/migration'
 import { storage } from './storage/file-system-storage'
 import { preloadAppFonts } from './utils/font-loading'
 import { recoverFromStaleBuild, installStaleBuildHandler, forceReloadLatest } from './utils/stale-build'
+import { initI18n } from './i18n'
+
+// Pick the user's language. Deliberately NOT awaited, and that is not a
+// shortcut: English is compiled into the entry chunk and is already the active
+// dictionary, so there is nothing to wait for. `initI18n` sets <html lang>/<dir>
+// synchronously and, if a translated locale is selected, swaps the dictionary
+// when it arrives — `t` is a signal, so the UI re-renders itself. Awaiting here
+// would block first paint on a fetch to show text we already have.
+void initI18n()
 
 // Kick the webfonts off before anything can measure text with them. Auto-sized elements
 // write the measured width into the SAVED document, so a measurement taken against the
