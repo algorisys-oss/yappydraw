@@ -1,5 +1,37 @@
 # Bug Fixes Log
 
+## 2026-08-20 — the path menu ate the element menu
+
+### 306. Ungroup (and everything else) vanished when you right-clicked the artwork
+
+Reported with a screenshot: an outlined word, selected, and a context menu offering only
+*Insert Point Here* and *Constrain Handles (90°/45°)*. No Ungroup — and on a tablet no
+`Ctrl+Shift+G` either, so the group could not be taken apart at all.
+
+Fallout from #305. Anchor hit-testing moved into a long-press / right-click menu, and that menu
+was wired in as a **replacement**:
+
+```tsx
+items={anchorMenuItems() ?? genericMenu()}
+```
+
+`buildAnchorMenu` fires whenever the press lands on a selected single path's anchor *or*
+anywhere along its outline (`canInsertPathAnchor`). On an outlined word that is most of the
+artwork, so the ordinary press target — the letters themselves — reliably produced the four-item
+path menu and nothing else. Ungroup, Group, Pathfinder, Arrange, Copy, Lock: all unreachable,
+with no visible sign that a menu had been swapped out. Press slightly off the glyph and the full
+menu returns, which is what makes it read as "not available in some cases" rather than as a
+missing feature.
+
+The two menus were never in competition. Path actions are the more specific thing about *where*
+you pressed, so they lead; the element menu follows below a separator, the way Illustrator's
+right-click menu carries both. `mergePathMenu` (`frontend/src/utils/path-menu-merge.ts`) does the
+join and trims the seam so the two never double a separator; a null/empty path menu returns the
+element menu untouched.
+
+The general shape, worth keeping: **a context-sensitive menu should prepend, not replace.** The
+more specific menu knows what it adds; it does not know what the user came for.
+
 ## 2026-08-18 — outlined text was roughened, and Select owned nodes it shouldn't
 
 ### 304. Text → Outlines silently restyled the letterforms

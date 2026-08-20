@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A more specific menu should prepend itself, not replace the menu
+
+Long-press on a path anchor opened a path-editing menu — convert / delete / insert point,
+constrain handles. It was wired in as `anchorMenu ?? elementMenu`, and that `??` quietly removed
+Ungroup, Pathfinder, Arrange and Copy from the app for as long as the press happened to land on a
+path. On an outlined word the path *is* the press target, so the failure was the common case, and
+on a tablet there is no `Ctrl+Shift+G` behind it (bug #306).
+
+The tell is that it never looks broken. A menu that opens and shows four sensible items reads as
+"this is the menu here", not as "something was taken away" — so the bug arrives as *"Ungroup is
+not available in some cases"*, from the user, weeks later.
+
+The rule that falls out: **context-sensitive items are additive.** The specific builder knows what
+it wants to add; it cannot know what the user opened the menu for. Lead with the specific actions,
+separator, then the full menu underneath. The only thing needing care is the seam — trim
+separators on both sides of the join so a menu that already ends (or starts) with a rule doesn't
+draw two.
+
+Same shape as any override that replaces a default wholesale: a specialised handler that returns
+instead of falling through is a decision made on behalf of a user whose intent it never saw.
+
 ## A lowercased key turns every bare-letter branch into a shortcut shadow
 
 `const key = e.key.toLowerCase()` is the right call once, at the top of a keydown handler — and
