@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, afterAll } from "bun:test";
+import { readFileSync } from "node:fs";
 import { t, setLocale, currentLocale, currentDirection, mergeDictionary } from "./index";
 import { en } from "./locales/en";
 import { PSEUDO_LOCALE } from "./pseudo";
@@ -85,5 +86,42 @@ describe("per-key fallback", () => {
     it("leaves English intact — merging must not mutate the source dictionary", () => {
         mergeDictionary({ commands: { "action-undo": "Deshacer" } } as never);
         expect(en.commands["action-undo"]).toBe("Undo");
+    });
+});
+
+describe("Spanish", () => {
+    it("switches every namespace, not just the one the switch touched", async () => {
+        await setLocale("es");
+        expect(t("commands.action-undo")).toBe("Deshacer");
+        expect(t("shapes.rectangle")).toBe("Rectángulo");
+        expect(t("commandCategory.Tools")).toBe("Herramientas");
+        expect(t("hotkeys.editor-duplicate")).toBe("Duplicar");
+        expect(t("welcome.headline")).toBe("Haz clic en una herramienta para empezar a crear");
+        expect(t("toolLabel.pan")).toBe("Mano");
+        await setLocale("en");
+    });
+
+    it("keeps interpolation working through translated word order", async () => {
+        await setLocale("es");
+        expect(t("commands.layer-activate", { name: "Capa 1" })).toBe("Activar capa: Capa 1");
+        await setLocale("en");
+    });
+
+    it("leaves standard and product names untranslated", async () => {
+        await setLocale("es");
+        // UML/BPMN/DFD are standards; translating them would make the shape
+        // unfindable to anyone who knows the notation.
+        expect(t("shapes.umlClass")).toContain("UML");
+        expect(t("shapes.bpmnTask")).toContain("BPMN");
+        expect(t("shapes.dfdProcess")).toContain("DFD");
+        expect(t("welcomeFeatures.export")).toContain("SVG");
+        await setLocale("en");
+    });
+
+    it("has no English left over anywhere in the dictionary", async () => {
+        // A scaffolded locale marks untranslated keys with a trailing comment;
+        // none should survive into a locale we mark as complete.
+        const source = readFileSync(new URL("./locales/es.ts", import.meta.url).pathname, "utf8");
+        expect(source).not.toContain("// TRANSLATE");
     });
 });

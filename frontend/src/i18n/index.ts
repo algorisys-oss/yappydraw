@@ -76,7 +76,9 @@ const STORAGE_KEY = 'yappy.locale';
  * transform and these tests run under `bun test` with no Vite in the pipeline,
  * so the guarantee is enforced by a test here instead of by the bundler.)
  */
-export const LOCALE_LOADERS: Record<string, () => Promise<Partial<Dictionary>>> = {};
+export const LOCALE_LOADERS: Record<string, () => Promise<Partial<Dictionary>>> = {
+    es: () => import('./locales/es').then((m) => m.es),
+};
 
 const flatEn = i18n.flatten(en);
 

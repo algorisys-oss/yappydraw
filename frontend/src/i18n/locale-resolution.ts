@@ -41,7 +41,7 @@ export const READY_THRESHOLD = 0.95;
  */
 export const SUPPORTED_LOCALES: readonly LocaleMeta[] = [
     { code: 'en', englishName: 'English', nativeName: 'English', dir: 'ltr', coverage: 1 },
-    { code: 'es', englishName: 'Spanish', nativeName: 'Español', dir: 'ltr', coverage: 0 },
+    { code: 'es', englishName: 'Spanish', nativeName: 'Español', dir: 'ltr', coverage: 1 },
     { code: 'pt-BR', englishName: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', dir: 'ltr', coverage: 0 },
     { code: 'fr', englishName: 'French', nativeName: 'Français', dir: 'ltr', coverage: 0 },
     { code: 'de', englishName: 'German', nativeName: 'Deutsch', dir: 'ltr', coverage: 0 },
