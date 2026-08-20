@@ -39,6 +39,10 @@ export type TranslationKey = keyof FlatDictionary;
  * `en.ts` is a compile error rather than a blank entry in the command palette.
  */
 export type ShapeKey = keyof Dictionary['shapes'];
+/** Keys of the keyboard-shortcut descriptions, used to type the help dialog's data table. */
+export type HotkeyKey = keyof Dictionary['hotkeys'];
+/** Keys of the shortcut category headings. */
+export type HotkeyCategoryKey = keyof Dictionary['hotkeyCategory'];
 
 export * from './locale-resolution';
 export type { PluralForms, PluralCategory } from './format';

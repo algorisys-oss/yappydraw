@@ -264,10 +264,11 @@ Source of truth is `locales/en.ts` + the English Markdown docs.
 
 ---
 
-## 6. Decisions (locked 2026-08-20)
+## 6. Decisions
 
-The three questions this plan opened with have been decided. Recorded here so
-nobody re-litigates them mid-build.
+D1–D3 were locked 2026-08-20. D4 was opened during Phase 1a implementation,
+on evidence from the pseudo-locale. Recorded here so nobody re-litigates them
+mid-build.
 
 ### D1 — Arabic is in the twelve, sequenced last
 
@@ -317,6 +318,49 @@ more JSX prose to convert.
 
 The `shapeDocuments` registry in `help-page.tsx` stays as the index and the
 lazy-loading structure is preserved; only the body source format changes.
+
+### D4 — OPEN: what to do about prose in the shortcut `keys` field
+
+*Raised during Phase 1a implementation, on evidence rather than speculation.*
+
+The plan said key combinations stay untranslated because they are bound to
+physical keys (§3.3). Running the help dialog under the pseudo-locale showed that
+category is too coarse. The `keys` field in `components/help-dialog.tsx` holds
+**171 distinct values, and 127 of them contain prose**, not just key names:
+
+    'Ctrl+Shift+E'                    ← a binding. Must not be translated.
+    'Toolbar button'                  ← a sentence. Renders as English in a
+    'Drag on empty space'               fully translated dialog.
+    'Right-click → Path → Smooth'     ← menu path: translatable, and it MUST
+                                        match the translated menu labels.
+    'Double-click a grouped object'   ← gesture verb + object noun.
+
+So the dialog is not actually fully translatable yet: `temp/i18n-verify/04-help-pseudo.png`
+shows `Toolbar button` sitting in plain English inside a keycap while every label
+around it is pseudoized.
+
+A second question rides along: **modifier names localise.** German keyboards are
+labelled Strg, Umschalt and Entf, not Ctrl, Shift and Del. So `Ctrl+Shift+E`
+should probably render as `Strg+Umschalt+E` — the *modifiers* translate while the
+*letter* must not, because the letter is the binding.
+
+Three options, in increasing cost:
+
+1. **Leave `keys` in English.** Cheapest, and wrong: a German user reads
+   "Toolbar button" and an untranslated Ctrl in an otherwise German dialog.
+2. **Translate whole `keys` strings.** Simple, but hands a translator
+   `Ctrl+Shift+E` and trusts them not to localise the `E`. They eventually will,
+   and the shortcut silently stops matching the keybinding.
+3. **Tokenise.** Parse `keys` (the component already has `parseKeys`) and
+   translate only tokens drawn from a controlled vocabulary — modifiers
+   (Ctrl/Shift/Alt/Del/Esc), gesture verbs (Click/Drag/Double-click/Long-press),
+   and menu-path words — leaving single letters and digits alone by rule rather
+   than by trust. Roughly a 30-token dictionary plus a formatter.
+
+**Recommendation: option 3**, scheduled with Phase 4 (locale expansion), because
+it cannot be validated without a real translated locale to look at. Deliberately
+not built during Phase 1a: it is a design decision about what German users
+expect, and guessing at it now would mean rebuilding it later.
 
 ---
 
