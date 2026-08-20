@@ -7727,3 +7727,47 @@ where the wobble comes from.
 Existing drawings are untouched — every saved element carries its own `roughness`, and the
 migration default for elements that predate the field stays at 1, so old art keeps the look it
 was drawn with.
+
+## Three shapes drew the wrong thing
+
+Reported together, with screenshots.
+
+**Cloud, dragged wide.** Every arc radius came from the width alone (`w * 0.2`, `w * 0.25`,
+`w * 0.3`), so a cloud dragged into a short, wide box demanded arcs far larger than the height
+could hold. SVG clamps a radius it cannot honour, and the outline collapsed into a spiked bowtie
+— nothing like a cloud. The outline is now built from scallops whose radius comes from the CHORD
+between neighbouring bumps, and the bumps sit on an ellipse derived from both axes, so the shape
+follows whatever box is dragged. A test asserts every radius is at least half its own chord —
+the condition whose violation caused the clamping — across six aspect ratios from 900 × 90 to
+80 × 400.
+
+**Checkmark rendered as a triangle.** The geometry is the right three points — left, elbow,
+tip — but it was returned as a closed shape, so the renderer joined the tip back to the left end
+and drew the third side. It is marked `isClosed: false` now, which both render paths already
+understood (`renderGeometry` skips `closePath`, and the sketch path uses `rc.linearPath` rather
+than `rc.polygon`). Worth noting: the WASM implementation had this right all along — its
+`OPEN_SHAPES` set includes the checkmark — so the JS fallback, which is the default path, was the
+only one drawing a triangle.
+
+**Heart had a spike through the notch.** The path started 30% down the centre line, drew the left
+lobe, and then drew the left lobe a SECOND time at the end. `Z` therefore closed from the notch
+back down to that start point, drawing a vertical line through the top of the heart. It now
+starts and ends at the notch, with each lobe drawn once, so `Z` closes on itself and draws
+nothing.
+
+## The Properties panel ignored the tool you had picked
+
+Reported as "it took me a lot of time to find the polygon sides while making polygons", with the
+suggestion that the panel should show only what relates to the selected tool.
+
+The panel already filters by `applicableTo`, and already had a "defaults for the active tool"
+target — but that branch sat BELOW the slide check in `propertyPanelTarget()`, and the default
+document type is paged. So in the app as shipped, the branch was unreachable: picking the Polygon
+tool showed slide Transition and Background, and *Polygon Sides* could not be found at all until
+you had drawn a polygon and selected it.
+
+The tool is now checked before the slide fallback. Picking Polygon shows polygon defaults with
+*Polygon Sides* in them; Star shows *Star Points*; the eraser still shows only its width. Tools
+that select rather than draw — Select, Pan, Lasso, Crop — fall through to the slide properties as
+before, because they create nothing to set defaults for. An explicit *Canvas Settings* request
+still wins over everything.

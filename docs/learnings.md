@@ -7835,3 +7835,33 @@ roughness entirely. So the default was invisible in the product's default state 
 once the user changed something else, at which point it looked like the app had decided for them.
 Defaults that are inert under the shipped configuration do not get exercised, so nobody notices
 they are wrong; worth checking any setting whose effect is gated on another setting's value.
+
+## A shape parameterised on one axis is a shape that breaks on the other
+
+The cloud computed every arc radius from the width — `w * 0.2`, `w * 0.25`, `w * 0.3`. That is
+fine while the box is roughly square, which is how anyone testing a new shape draws it. Drag it
+wide and short and the radii are suddenly larger than the height can hold; SVG clamps them, and
+the outline collapses into something that is not a cloud at all. The rule that came out of it:
+if a shape's geometry mentions `w` without a matching `h`, it has a hidden aspect-ratio
+assumption, and the failure only shows up in the drag that nobody tried.
+
+The fix generalises better than a second magic number would: derive each arc from the CHORD it
+has to span, so the radius is a property of the two points rather than of the box. It cannot
+over-inflate, and it follows any aspect ratio for free.
+
+## The fallback was wrong and the fast path was right
+
+The checkmark drew as a triangle because the JS geometry returned it as a closed shape. The WASM
+implementation of the same shape had it right — its `OPEN_SHAPES` set has always included the
+checkmark. WASM is the *optional* path here, off by default, so the code that shipped to everyone
+was the one with the bug, and the one nobody runs was correct. Parity checks tend to be written as
+"does WASM match JS"; this is the case for reading them the other way round too.
+
+## A branch below an unconditional return is dead code that still compiles
+
+`propertyPanelTarget()` had a perfectly good "show the defaults for the active drawing tool"
+branch, sitting underneath a slide check that returns for every paged document — which is the
+default document type. So the feature existed, was reachable in no real session, and its absence
+showed up as a usability complaint ("it took me a long time to find Polygon Sides") rather than as
+a bug report. Ordering in a chain of early returns is behaviour, not style: the branch that can
+never be reached looks exactly like the branch that works.
