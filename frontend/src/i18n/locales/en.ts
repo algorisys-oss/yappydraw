@@ -621,6 +621,208 @@ export const en = {
         pseudoLocale: 'Pseudo-locale (development)',
     },
 
+    /** The welcome screen shown on an empty canvas. */
+    welcome: {
+        headline: 'Click a tool to start creating',
+        privacyNote: 'Everything stays on your machine — nothing is sent to the cloud.',
+        jumpBackIn: 'Jump back in',
+        myDrawings: 'My Drawings →',
+        noPreview: 'No preview',
+        openDrawing: 'Open "{{ name }}"',
+        commandPaletteHint: 'command palette',
+        helpHint: 'help & shortcuts',
+    },
+
+    /**
+     * The capability list on the welcome screen. Keys name the capability, not
+     * the copy, so the English wording can be reworded without orphaning
+     * translations. Display order lives in welcome-screen.tsx.
+     */
+    welcomeFeatures: {
+        shapes: '100+ shapes, icons & connectors',
+        styles: 'Sketch & architectural styles',
+        diagrams: 'UML, BPMN & flowcharts',
+        cloud: 'Cloud infrastructure diagrams',
+        dataStructures: 'Data-structure visualizations',
+        mindmaps: 'Mindmaps & wireframes',
+        freehand: 'Freehand drawing & smart shapes',
+        color: 'P3 wide-gamut colors',
+        fills: 'Gradient & pattern fills',
+        animationPresets: '40+ animation presets',
+        keyframes: 'Keyframe & morph animations',
+        slides: 'Slides, transitions & builds',
+        designStudio: 'Design studio & templates',
+        games: 'No-code game builder',
+        export: 'Export PNG · SVG · PDF · HTML',
+        privacy: '100% local & private',
+    },
+
+    /** The status bar along the bottom of the editor. */
+    statusBar: {
+        unsavedChanges: 'Unsaved changes',
+        zoomOut: 'Zoom Out (Ctrl+-)',
+        resetZoom: 'Reset Zoom (Ctrl+0)',
+        zoomIn: 'Zoom In (Ctrl+=)',
+        undo: 'Undo (Ctrl+Z)',
+        redo: 'Redo (Ctrl+Y)',
+        present: 'Present from beginning (F5)',
+        whatsNew: "What's new",
+        privacy: 'Privacy',
+        terms: 'Terms',
+        madeBy: 'by',
+        symmetryVertical: 'Vertical symmetry — mirror left/right (Alt+Y toggles symmetry)',
+        symmetryHorizontal: 'Horizontal symmetry — mirror up/down (Alt+Y toggles symmetry)',
+        symmetryAxis: 'Move symmetry axis — drag the handle to reposition (Alt+Shift+Y)',
+        fillMode: 'Fill mode — freehand strokes fill their silhouette',
+        // Display only. The STORED document name stays the literal 'Untitled' in
+        // every locale: it is written into saved files and compared by
+        // storage/auto-save.ts, so translating the value would break both.
+        untitled: 'Untitled',
+    },
+
+    /**
+     * Element count in the status bar. A plural, because "1 elements" is wrong in
+     * English and the singular/plural split is different again in Russian and
+     * Arabic — see utils `plural()` / Intl.PluralRules.
+     */
+    statusBarCount: {
+        one: '{{count}} element',
+        other: '{{count}} elements',
+    },
+
+    /**
+     * Short tool names shown in the status bar. Deliberately separate from
+     * `shapes.*`: the status bar says "Pencil" and "Circle" where the command
+     * palette says "Fine Liner Pen" and "Ellipse".
+     */
+    toolLabel: {
+        selection: 'Select',
+        lasso: 'Lasso',
+        pan: 'Pan',
+        rectangle: 'Rectangle',
+        circle: 'Circle',
+        diamond: 'Diamond',
+        line: 'Line',
+        arrow: 'Arrow',
+        bezier: 'Bezier',
+        polyline: 'Polyline',
+        text: 'Text',
+        image: 'Image',
+        eraser: 'Eraser',
+        fineliner: 'Pencil',
+        inkbrush: 'Ink Brush',
+        marker: 'Marker',
+        ink: 'Ink Overlay',
+        laser: 'Laser',
+        shape: 'Shape',
+        infra: 'Infrastructure',
+        math: 'Math',
+        sketchnote: 'Sketchnote',
+        people: 'People',
+        status: 'Status',
+        cloudInfra: 'Cloud Infra',
+        dataMetrics: 'Data/Metrics',
+        connectionRel: 'Connection',
+        wireframe: 'Wireframe',
+        technical: 'Technical',
+        uml: 'UML',
+        mindmap: 'Mindmap',
+        table: 'Table',
+    },
+
+    /**
+     * The "what you can do right now" hints in the status bar.
+     *
+     * Only the ACTION half lives here. The key half ("Ctrl+D", "Shift+Drag")
+     * stays literal in status-bar.tsx, for the same reason the help dialog's
+     * combos do: they are bound to physical keys (plan §3.3).
+     */
+    hintAction: {
+        duplicate: 'Duplicate',
+        constrain: 'Constrain',
+        delete: 'Delete',
+        copy: 'Copy',
+        moveTree: 'Move tree',
+        addChild: 'Add child',
+        addSibling: 'Add sibling',
+        lassoSelect: 'Lasso select',
+        pan: 'Pan',
+        select: 'Select',
+        boxSelect: 'Box select',
+        connect: 'Connect',
+        constrainAngle: 'Constrain angle',
+        placeMindmap: 'Place mindmap',
+        moveRootNode: 'Move root node',
+        drawShape: 'Draw shape',
+        draw: 'Draw',
+        straightLine: 'Straight line',
+        placeText: 'Place text',
+        zoom: 'Zoom',
+        erase: 'Erase',
+        drawTable: 'Draw table',
+        placeImage: 'Place image',
+        insertVideo: 'Insert video',
+    },
+
+    /**
+     * Toolbar button tooltips.
+     *
+     * The hotkey suffix a tooltip shows — "(V or 1)", "(Shift+L)" — is NOT here.
+     * It is assembled in toolbar.tsx from a separate `hint` field, so a
+     * translator cannot accidentally localise the letter that is bound to the
+     * key (plan §3.3, D4). Only the name and any trailing explanation are prose.
+     */
+    toolbarTool: {
+        selection: 'Selection',
+        path: 'Pen / Vector Path',
+        pathHelp: 'click to add points, drag to curve',
+        lasso: 'Lasso Select',
+        crop: 'Crop Image',
+        insertImage: 'Insert Image',
+        insertVideo: 'Insert Video',
+        eraser: 'Eraser',
+        laser: 'Laser Pointer',
+        ink: 'Ink Overlay',
+        fineliner: 'Brush / Fine Liner',
+        line: 'Line',
+        arrow: 'Arrow',
+        rectangle: 'Rectangle',
+        diamond: 'Diamond',
+        circle: 'Ellipse',
+        text: 'Text',
+        image: 'Image',
+    },
+
+    /** Toolbar chrome — the handles and mode switches around the tool buttons. */
+    toolbar: {
+        dragToMove: 'Drag to move toolbar',
+        stickFigures: 'Stick Figures library',
+        fullToolbar: 'Full Toolbar',
+        brainstormMode: 'Brainstorm Mode',
+        dockTooltip: 'Toolbar: {{ where }} — click to {{ action }}',
+        resizeHandle: 'Drag to resize (icons per row) · double-click to reset',
+        stabilizationOn: 'Stroke Stabilization (on, {{ percent }}%) — Shift+S',
+        stabilizationOff: 'Stroke Stabilization (off) — Shift+S',
+    },
+
+    /** Where the toolbar currently sits, for its dock tooltip. */
+    dockPosition: {
+        left: 'left edge',
+        top: 'top edge',
+        right: 'right edge',
+        bottom: 'bottom edge',
+        float: 'floating',
+    },
+
+    /** Phrased as the action, since "move to the floating" doesn't read as English. */
+    dockAction: {
+        left: 'dock it to the left edge',
+        top: 'dock it to the top edge',
+        right: 'dock it to the right edge',
+        bottom: 'dock it to the bottom edge',
+        float: 'let it float over the canvas',
+    },
+
     /** Confirmation prompts raised by command actions. */
     dialogs: {
         newSketchConfirm: 'Start new sketch? Unsaved changes will be lost.',

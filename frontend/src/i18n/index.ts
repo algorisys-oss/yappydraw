@@ -43,6 +43,14 @@ export type ShapeKey = keyof Dictionary['shapes'];
 export type HotkeyKey = keyof Dictionary['hotkeys'];
 /** Keys of the shortcut category headings. */
 export type HotkeyCategoryKey = keyof Dictionary['hotkeyCategory'];
+/** Keys of the welcome screen's capability list. */
+export type WelcomeFeatureKey = keyof Dictionary['welcomeFeatures'];
+/** Keys of the toolbar button tooltips. */
+export type ToolbarToolKey = keyof Dictionary['toolbarTool'];
+/** Keys of the toolbar dock position names. */
+export type DockPositionKey = keyof Dictionary['dockPosition'];
+/** Keys of the toolbar dock action phrasings. */
+export type DockActionKey = keyof Dictionary['dockAction'];
 
 export * from './locale-resolution';
 export { PSEUDO_LOCALE } from './pseudo';
