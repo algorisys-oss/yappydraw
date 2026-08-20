@@ -7651,3 +7651,39 @@ check whether it exists and is being undermined by something else.
 Double-click as the way in matters more than it looks: `N` is unguessable, and the gesture is
 already "open what this object contains" everywhere else in the app (groups, symbols, compound
 shapes). A path contains nodes.
+
+# feat/i18n-seo — the second and third locales (German, Japanese)
+
+## "677/677 keys" is a type-system fact, not a translation fact
+
+A locale file declared `const de: Dictionary` (not `Partial<Dictionary>`) cannot compile with a
+key missing, so completeness is free and permanent. What the compiler cannot see is a key whose
+*value* is still English — that type-checks perfectly. The check that actually finds work left
+undone is a value-identity diff against `en`, and it has to tolerate legitimate matches: German
+keeps Text, Server, Router, Browser, Container, Marker, Dropdown, Lasso, Wireframe. German came
+out at 31 identical values and every one was correct; Japanese at 3, all standards (Kubernetes,
+CDN, UML). A locale whose identical-count is *zero* is the suspicious one — it means someone
+translated a product name.
+
+## Japanese has one plural form, and the unused branch still has to be right
+
+`Intl.PluralRules('ja').select(n)` answers `"other"` for every number, so `statusBarCount.one`
+is never selected in Japanese — it is dead code the day it is written. Leaving the English
+singular there is invisible in the app and invisible in tests that only assert the rendered
+string. It stops being invisible the moment a locale's rules change or the forms get reused, so
+both forms are written out identically (`{{count}} 個の要素`) and a test pins `plural(1, …)` as
+well as `plural(3, …)`. The reverse also holds: German is the locale where the singular/plural
+split is a *noun declension* (Element/Elemente), which is why the pair exists at all.
+
+## A modifier name translated inside prose splits the UI against itself
+
+The rule is that key combinations are not translated — they name physical keys. But seven German
+tooltips embed the combination inside the sentence ("Rückgängig (Strg+Z)"), and translating the
+sentence translated the modifier with it. The result is a German UI that says **Strg+Z** in the
+toolbar tooltip and **Ctrl+Z** in the command palette on the same screen, because the palette
+renders its key column from the registry, which is deliberately not translated. No test catches
+this: both surfaces are individually correct. It only shows in a screenshot with both visible.
+Strg is the right German word — the palette is the surface that is lagging — but it is concrete
+evidence for the open D4 decision (`docs/i18n-seo-plan.md` §6): modifier names and the prose that
+lives in the `keys` field ("Double-click a path", "Toolbar button", "or") need tokenising before
+a locale can be internally consistent.

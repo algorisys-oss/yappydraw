@@ -1,7 +1,8 @@
 # Multilingual (12 languages) + SEO plan
 
-Status: **approved, not started**. Written 2026-08-20 against v0.8.202.
-Decisions locked in §6. Work happens on branch `feat/i18n-seo`.
+Status: **Phase 1a shipped; three locales live (en, es, de, ja — see §9)**.
+Written 2026-08-20 against v0.8.202. Decisions locked in §6; D4 still open.
+Work happens on branch `feat/i18n-seo`.
 
 ---
 
@@ -364,6 +365,18 @@ Three options, in increasing cost:
 it cannot be validated without a real translated locale to look at. Deliberately
 not built during Phase 1a: it is a design decision about what German users
 expect, and guessing at it now would mean rebuilding it later.
+
+**Update — German is now that real locale.** Shipping `de.ts` produced exactly
+the split this section predicted, and it is now visible rather than theoretical:
+seven toolbar/status-bar tooltips carry the combination inside the translated
+sentence, so they read **"Rückgängig (Strg+Z)"**, while the command palette and
+help dialog render their key column from the untranslated registry and read
+**"Ctrl+Z"** — the same command, two modifier names, one screen. Japanese shows
+the other half: the help dialog is fully translated except for the prose keycaps
+(`Toolbar button`, `Double-click a path`, `or`), which sit in English between
+Japanese labels. Neither is caught by a test, because each surface is correct on
+its own terms. This does not block the locales, but it does mean option 3 is the
+answer, not a preference.
 
 ---
 

@@ -61,10 +61,8 @@ const STORAGE_KEY = 'yappy.locale';
 
 /**
  * Dictionaries for locales other than English, loaded on demand so the base
- * bundle carries only `en`. Entries are added here as each locale is translated
- * (plan §7, phase 4):
- *
- *     es: () => import('./locales/es').then((m) => m.es),
+ * bundle carries only `en`. Each entry is a lazy import, so a visitor downloads
+ * only their own language.
  *
  * Registering a locale means touching three places — this map, its `coverage` in
  * `locale-resolution.ts`, and the file itself. `locale-registry.test.ts` asserts
@@ -77,7 +75,9 @@ const STORAGE_KEY = 'yappy.locale';
  * so the guarantee is enforced by a test here instead of by the bundler.)
  */
 export const LOCALE_LOADERS: Record<string, () => Promise<Partial<Dictionary>>> = {
+    de: () => import('./locales/de').then((m) => m.de),
     es: () => import('./locales/es').then((m) => m.es),
+    ja: () => import('./locales/ja').then((m) => m.ja),
 };
 
 const flatEn = i18n.flatten(en);
