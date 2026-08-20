@@ -6,6 +6,7 @@
 import { type Component, createSignal, For, Show, onMount, onCleanup, lazy, Suspense, ErrorBoundary } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { recoverFromStaleBuild, isStaleBuildError, forceReloadLatest } from '../utils/stale-build';
+import { meta as basicShapesMeta } from './shapes/basic-shapes.md?meta';
 import './help-page.css';
 
 // Shape documentation data
@@ -20,7 +21,25 @@ interface ShapeDoc {
 }
 
 // Lazy load documentation components for better performance
-const BasicShapesDoc = lazy(() => import('./shapes/basic-shapes-doc'));
+/**
+ * A help document authored in Markdown (plan §6/D3).
+ *
+ * `vite-plugin-help-md` renders the file to HTML at BUILD time, so what arrives
+ * here is a finished string — no Markdown parser ships to the browser, and the
+ * same module can be imported by the Phase 2 prerenderer to emit an indexable
+ * static page from the identical source.
+ *
+ * The `.doc-container` element is supplied here rather than by the renderer, so
+ * the DOM matches what the JSX documents produced exactly, with no extra
+ * wrapper div for the stylesheet to fall through.
+ */
+const markdownDoc = (load: () => Promise<{ html: string }>): Component =>
+    lazy(async () => {
+        const { html } = await load();
+        return { default: () => <div class="doc-container" innerHTML={html} /> };
+    });
+
+const BasicShapesDoc = markdownDoc(() => import('./shapes/basic-shapes.md'));
 const GeometricShapesDoc = lazy(() => import('./shapes/geometric-shapes-doc'));
 const DrawingToolsDoc = lazy(() => import('./shapes/drawing-tools-doc'));
 const ConnectorsDoc = lazy(() => import('./shapes/connectors-doc'));
@@ -53,15 +72,10 @@ const ArcadeDoc = lazy(() => import('./features/arcade-doc'));
 
 // Registry of all shape documentation - organized by category in logical sequence
 const shapeDocuments: ShapeDoc[] = [
-    // Basic Shapes
-    {
-        id: 'basic-shapes',
-        name: 'Basic Shapes',
-        icon: '⬜',
-        category: 'Shapes',
-        description: 'Rectangle, circle, diamond, triangle - the fundamental building blocks',
-        content: BasicShapesDoc
-    },
+    // Basic Shapes — metadata comes from the Markdown front matter, so the
+    // sidebar and the document itself cannot disagree. `?meta` imports the front
+    // matter alone (a few hundred bytes); the body stays behind `lazy()`.
+    { ...basicShapesMeta, content: BasicShapesDoc },
     {
         id: 'geometric-shapes',
         name: 'Geometric Shapes',

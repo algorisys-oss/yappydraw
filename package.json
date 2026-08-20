@@ -45,6 +45,7 @@
     "assemblyscript": "^0.28.9",
     "concurrently": "^9.2.1",
     "gh-pages": "^6.3.0",
+    "marked": "^18.0.10",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",
