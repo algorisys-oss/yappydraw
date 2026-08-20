@@ -4,6 +4,8 @@ name: UML
 icon: "📐"
 category: Diagrams
 description: UML shapes for class, sequence, and state diagrams
+seoTitle: "How to draw UML diagrams online — class, sequence and state"
+seoDescription: "Draw UML class, sequence and state diagrams in the browser. Class boxes with attributes and methods, lifelines, messages, and every standard arrow head."
 ---
 
 # UML Shapes

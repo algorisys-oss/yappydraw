@@ -4,6 +4,8 @@ name: Wireframing
 icon: "📱"
 category: Design
 description: UI mockup elements for web and mobile design
+seoTitle: "How to wireframe a website or app — free wireframe tool"
+seoDescription: "Sketch screens with wireframe components: buttons, input fields, dropdowns, checkboxes, phones and browser frames. Free, in the browser."
 ---
 
 # Wireframing

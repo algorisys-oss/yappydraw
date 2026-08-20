@@ -4,6 +4,8 @@ name: Basic Shapes
 icon: "⬜"
 category: Shapes
 description: Rectangle, circle, diamond, triangle - the fundamental building blocks
+seoTitle: "Rectangle, circle, diamond, triangle — the basic diagram shapes"
+seoDescription: "The four shapes every diagram is built from, with independent corner rounding, fill styles and the scripting API for each."
 ---
 
 # Basic Shapes

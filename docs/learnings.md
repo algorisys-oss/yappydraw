@@ -7738,3 +7738,56 @@ than the registry had entries. Nothing else would have found it: it compiled, it
 tests, and it was maintained. When a registry and a folder can disagree, something will
 eventually be in one and not the other — the same failure the locale drift guard exists
 to catch, one level up.
+
+# Phase 2 — the site stops being one URL
+
+## A hash router does not have URLs, it has one URL with a bookmark in it
+
+`/#/help/uml` is, to a server and to a crawler, a request for `/`. Everything
+after the `#` never leaves the browser. So the entire documentation site — 31
+documents, 14,000 lines of prose — was a single indexable page whose canonical
+said `https://yappydraw.com/`. No amount of writing would have changed that, and
+no keyword meta tag was ever going to.
+
+Three things had to land together for any of it to mean something: real paths (a
+URL to index), prerendering (HTML that contains the prose without running 3 MB of
+JavaScript), and a per-page `<head>` (a canonical that does not claim every page
+is the home page). Each is useless alone. That is why they are one phase.
+
+## The prerendered page must not load the app, and only a test says so
+
+The point of a static doc page is that it costs ~26 KB and paints immediately.
+Nothing on screen distinguishes that page from one that also pulls the editor
+bundle — the page looks identical, it just costs a hundred times more and blocks
+LCP. So the assertion is explicit: the built page contains no `assets/index-`
+reference and no `type="module"` script. It is the one property the whole
+exercise buys, and it is invisible in a browser.
+
+## Soft 404s are worse than 404s, so the fallback rule has to be narrow
+
+The reflex when moving an SPA to real paths is a catch-all rewrite to
+`index.html`. That answers 200 for `/help/anything-at-all` and renders the app,
+and Google indexes each one as a duplicate of the home page. Since `/help/…` and
+`/learn/…` are prerendered in full, the only path that needs the SPA is
+`/examples/<id>/` — so that is the only rewrite, and everything else reaches a
+real `ErrorDocument 404`. The narrow rule is also the honest one: if a document
+is missing, the deploy is broken and the 404 says so.
+
+## Two hostnames serving the same site with no redirect
+
+`yappydraw.com` and `www.yappydraw.com` both answered 200 with identical content
+and no redirect between them, while the pages' canonical named the apex. Every
+inbound link to a `www` URL was pointing ranking signal at a hostname the site
+itself disclaims. A 301 in `.htaccess` costs one rule; the reason it went unnoticed
+for so long is that it is invisible from a browser — both hostnames just work.
+
+## Prerendering is what makes the Markdown conversion pay
+
+Phase 1b looked like tidying: 14,696 lines of JSX became Markdown and the app
+behaved exactly as before. What it actually bought is that a Node script can now
+render those documents to HTML without a browser, a component framework or a DOM.
+`renderHelpDoc` is a pure function over a string; the prerenderer imports the same
+one the Vite plugin uses, so the indexable page and the in-app page cannot drift.
+Had the docs still been Solid components, the prerenderer would have needed SSR,
+hydration and a second rendering path to keep in sync — which is where "the static
+page says something different from the app" comes from.

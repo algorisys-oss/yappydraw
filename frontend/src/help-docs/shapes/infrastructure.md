@@ -4,6 +4,8 @@ name: Infrastructure
 icon: "☁️"
 category: Diagrams
 description: Cloud architecture and network diagram shapes
+seoTitle: "How to draw a cloud architecture diagram — servers, CDN, Kubernetes"
+seoDescription: "Draw network and cloud architecture diagrams with servers, load balancers, firewalls, routers, CDNs, containers and Kubernetes shapes."
 ---
 
 # Infrastructure Shapes

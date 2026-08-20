@@ -4,6 +4,8 @@ name: Flowchart
 icon: "📋"
 category: Diagrams
 description: Standard flowchart symbols for process flows
+seoTitle: "How to make a flowchart online — free, no signup"
+seoDescription: "Draw a flowchart in your browser with the standard symbols: process, decision, terminator, data and connectors. Free, no account, nothing uploaded."
 ---
 
 # Flowchart Shapes

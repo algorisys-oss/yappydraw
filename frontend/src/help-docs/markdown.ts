@@ -39,6 +39,16 @@ export interface DocMeta {
     description: string;
     /** Extra search terms — tool names mentioned inside the page. */
     keywords?: string;
+    /**
+     * Search-facing overrides for the prerendered page (plan §S4).
+     *
+     * `name`/`description` are written for the SIDEBAR — short, and phrased as
+     * a label. A page title is read in a search result, where "UML" loses to
+     * "How to draw a UML class diagram online". Set these where the two want to
+     * say different things; the generated pair is used otherwise.
+     */
+    seoTitle?: string;
+    seoDescription?: string;
 }
 
 export interface RenderedDoc {
@@ -333,6 +343,8 @@ export const renderHelpDoc = (source: string, filename = '<doc>'): RenderedDoc =
             category: meta.category,
             description: meta.description,
             ...(meta.keywords ? { keywords: meta.keywords } : {}),
+            ...(meta.seoTitle ? { seoTitle: meta.seoTitle } : {}),
+            ...(meta.seoDescription ? { seoDescription: meta.seoDescription } : {}),
         },
         html,
         headings,

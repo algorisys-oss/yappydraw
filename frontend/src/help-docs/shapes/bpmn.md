@@ -5,6 +5,8 @@ icon: "🔀"
 category: Diagrams
 description: BPMN 2.0 events, gateways, tasks, artifacts, and swimlanes for business process diagrams
 keywords: bpmn business process model notation 2.0 event gateway task activity pool lane swimlane sequence flow message flow exclusive parallel inclusive event-based gateway start end intermediate boundary timer error signal escalation compensation conditional link terminate multiple user task service task script task manual task business rule receive send loop multi-instance sequential parallel marker data object data store text annotation group subprocess call activity transaction ad-hoc
+seoTitle: "How to draw a BPMN diagram online — free BPMN 2.0 shapes"
+seoDescription: "Model a business process with BPMN 2.0 notation: events, gateways, tasks, pools and lanes, sequence and message flows. Free and in the browser."
 ---
 
 # BPMN 2.0 Shapes

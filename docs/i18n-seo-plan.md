@@ -1,6 +1,6 @@
 # Multilingual (12 languages) + SEO plan
 
-Status: **Phases 1a and 1b shipped; four locales live (en, es, de, ja — see §9)**.
+Status: **Phases 1a, 1b and 2 shipped; four locales live (en, es, de, ja — see §9)**.
 Written 2026-08-20 against v0.8.202. Decisions locked in §6; D4 still open.
 Work happens on branch `feat/i18n-seo`.
 
@@ -199,6 +199,25 @@ changes source format.
 
 Add `scripts/prerender.mjs` to the build, plus `scripts/generate-sitemap.mjs`.
 
+**Shipped**, as one step rather than two: `scripts/prerender.ts` (run through
+`tsx`, already a devDependency — no second Vite SSR build) writes 35 static
+pages and the sitemap from `frontend/src/prerender/`. Notes for whoever extends
+it:
+
+- The pages carry **no application bundle at all** — a document is ~26 KB with
+  one shared, content-hashed stylesheet and one 11-line inline script for the
+  sidebar filter. A test asserts the absence of the bundle, because that is the
+  property the whole exercise buys and nothing on screen would show its loss.
+- `/examples/<id>/` is deliberately **not** published: 11 generated pages of
+  template-name-plus-one-line is the scaled-content pattern §6/D2 refuses. The
+  `/examples/` index is a real page; the previews stay client-rendered behind
+  the `.htaccess` fallback.
+- `lastmod` comes from `git log -1 --format=%cs` per source file. Stamping
+  today's date on all 38 URLs every deploy teaches a crawler to ignore the
+  field.
+- The renderer reads the document ORDER from `help-page.tsx`'s import list, so
+  the sidebar a crawler sees matches the sidebar the app draws.
+
 ### S3 — Per-locale URLs
 
 Subdirectory strategy — not subdomains, not query parameters:
@@ -227,9 +246,12 @@ time with hreflang annotations, real `lastmod` from git.
 
 ### S4 — Content SEO (where the traffic actually comes from)
 
-- Drop `<meta name="keywords">`.
+- Drop `<meta name="keywords">`. *(Done.)*
 - Per-doc titles aimed at real queries, e.g. "How to draw a BPMN diagram online —
-  free, no signup", not "BPMN Documentation".
+  free, no signup", not "BPMN Documentation". *(Done for the 15 documents that
+  map to a real query, via optional `seoTitle` / `seoDescription` front matter.
+  The rest fall back to a generated pair — `name` and `description` are written
+  for the sidebar, and a label is not a title.)*
 - **Localize keywords, don't translate them.** Do per-locale research —
   "pizarra online gratis", "オンラインホワイトボード", "在线白板", "quadro branco
   online". A literal translation of an English keyword usually targets a phrase

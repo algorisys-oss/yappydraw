@@ -4,6 +4,8 @@ name: Mind Maps
 icon: "🧠"
 category: Structure
 description: Create hierarchical mind maps for brainstorming
+seoTitle: "How to make a mind map online — free mind map maker"
+seoDescription: "Build a mind map from a central idea outwards, with auto-arranged branches, colours and collapsible nodes. Free, in the browser, no signup."
 ---
 
 # Mind Maps

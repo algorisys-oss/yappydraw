@@ -4,6 +4,8 @@ name: Connectors
 icon: "↗️"
 category: Drawing
 description: Lines, arrows, bezier curves, and smart connectors
+seoTitle: "Connectors and arrows — how to connect shapes in a diagram"
+seoDescription: "Lines, arrows, bezier curves and smart connectors that stay attached when you move a shape. Arrow heads, routing and labels."
 ---
 
 # Connectors

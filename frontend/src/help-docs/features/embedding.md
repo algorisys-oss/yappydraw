@@ -5,6 +5,8 @@ icon: "🔗"
 category: Features
 description: Embed drawings in Confluence, Notion, wikis — and drive the full editor from a host page via the API / cross-origin postMessage bridge
 keywords: embed iframe embedding read-only viewer interactive control programmatic api window.Yappy cross-origin same-origin postMessage bridge createYappyEmbed yappy-embed-client allowlist VITE_EMBED_ALLOWED_ORIGINS importDSL exportSVG confluence notion wiki sharepoint wordpress integrate another project host page frame-ancestors X-Frame-Options CSP content-security-policy restrict framing clickjacking
+seoTitle: "Embed a diagram in Confluence, Notion or a wiki — iframe embeds"
+seoDescription: "Embed a read-only YappyDraw canvas with pan and zoom in any page that accepts an iframe. Parameters, sizing and the embed client script."
 ---
 
 # Embedding Drawings

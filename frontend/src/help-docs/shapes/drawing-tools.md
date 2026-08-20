@@ -4,6 +4,8 @@ name: Drawing Tools
 icon: "✏️"
 category: Drawing
 description: Pencil, fineliner, marker, and ink brush for freehand drawing
+seoTitle: "Free online drawing tools — pencil, fineliner, marker and ink brush"
+seoDescription: "Draw freehand in the browser with pressure-aware brushes, stroke stabilisation and a real eraser. Free, no signup, nothing uploaded."
 ---
 
 # Drawing Tools

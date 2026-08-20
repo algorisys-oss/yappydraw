@@ -80,8 +80,10 @@
 # them exist on disk as prerendered `index.html` files, which Apache serves
 # directly. The rules below cover the two cases that are NOT on disk:
 #
-#   1. `/examples/<id>/`, which stays client-rendered.
-#   2. Any path a future release adds before its static page ships.
+#   1. `/examples/<id>/`, which stays client-rendered (a generated page per
+#      template would be thin content — see the plan's §6/D2).
+#   2. Nothing else. `/help/…` and `/learn/…` are prerendered in full, so an
+#      unknown one under those prefixes is a genuine 404 and is served as one.
 #
 # Anything else is a genuine 404 and is served as one. A "soft 404" — returning
 # the home page with a 200 at a wrong URL — is worse than a real 404, because
@@ -104,8 +106,8 @@
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
-    # Known app sections fall back to the SPA, which routes them client-side.
-    RewriteRule ^(help|examples|learn)(/.*)?$ /index.html [L]
+    # The one client-rendered section falls back to the SPA.
+    RewriteRule ^examples/.+$ /index.html [L]
 </IfModule>
 
 # Everything else. 404.html boots the app for a known section and shows a real

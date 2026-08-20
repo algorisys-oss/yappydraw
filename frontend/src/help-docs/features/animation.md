@@ -4,6 +4,8 @@ name: Animation
 icon: "🎬"
 category: Features
 description: Animate elements with presets, keyframes, and spring physics
+seoTitle: "Animate a diagram — 40+ presets, keyframes and path animation"
+seoDescription: "Animate shapes with entrance, exit and emphasis presets, keyframes, spring physics, shape morphing and motion along a path. Export to MP4, WebM or GIF."
 ---
 
 # Animations

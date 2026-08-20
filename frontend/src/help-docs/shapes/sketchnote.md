@@ -4,6 +4,8 @@ name: Sketchnote
 icon: "🎨"
 category: Design
 description: Visual vocabulary for sketchnoting and visual thinking
+seoTitle: "How to make sketchnotes online — banners, arrows and doodles"
+seoDescription: "Sketchnote in the browser: hand-drawn banners, ribbons, arrows, containers and figures, in a style that stays readable at any zoom."
 ---
 
 # Sketchnote Shapes

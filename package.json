@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
     "server": "tsx watch backend/server/index.ts",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run prerender",
     "preview": "vite preview",
     "deploy": "VITE_ENABLE_WORKSPACE_PERSISTENCE=false npm run build && gh-pages -d dist",
     "render:dsl": "node scripts/render-dsl.mjs",
@@ -18,7 +18,8 @@
     "desktop:dev": "vite --port 1420 --strictPort",
     "desktop:build": "npm run build",
     "desktop": "cd desktop/src-tauri && cargo tauri dev",
-    "desktop:bundle": "cd desktop/src-tauri && cargo tauri build"
+    "desktop:bundle": "cd desktop/src-tauri && cargo tauri build",
+    "prerender": "tsx scripts/prerender.ts"
   },
   "dependencies": {
     "@solid-primitives/i18n": "^2.2.1",

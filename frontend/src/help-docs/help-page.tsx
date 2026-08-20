@@ -246,7 +246,10 @@ export const HelpPage: Component = () => {
                     <button class="back-button" onClick={handleBackToApp}>
                         ← Back to Yappy
                     </button>
-                    <h1 class="help-title">Yappy Documentation</h1>
+                    {/* Not an <h1>: the DOCUMENT supplies the page's one h1.
+                        These pages are indexed now, and two h1s is a heading
+                        hierarchy a crawler has to guess at. */}
+                    <div class="help-title">Yappy Documentation</div>
                 </div>
                 <div class="help-header-right">
                     <input

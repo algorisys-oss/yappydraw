@@ -41,15 +41,15 @@
   </style>
   <script>
     // Static hosts without rewrite rules (GitHub Pages) answer every unknown
-    // path with this file. A path that IS a real app section is handed to the
-    // SPA rather than shown as an error; the app's own boot shim turns the hash
-    // back into the path, so the address bar ends up where the visitor asked.
-    // Apache serves those sections from .htaccess instead and never gets here.
+    // path with this file. `/examples/<id>/` is the one section that is NOT
+    // prerendered, so it is handed to the SPA rather than shown as an error;
+    // the app's own boot shim turns the hash back into the path, so the address
+    // bar ends up where the visitor asked. Apache serves that case from
+    // .htaccess and never reaches this file. Everything else really is missing.
     (function () {
-      var m = /^\/(help|examples|learn)(?:\/(.*))?$/.exec(location.pathname);
+      var m = /^\/examples\/([^/]+)\/?$/.exec(location.pathname);
       if (!m) return;
-      var rest = (m[2] || '').replace(/\/$/, '');
-      location.replace('/#/' + m[1] + (rest ? '/' + rest : ''));
+      location.replace('/#/examples/' + m[1]);
     })();
   </script>
 </head>

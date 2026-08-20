@@ -4,6 +4,8 @@ name: Tables
 icon: "📊"
 category: Structure
 description: Create and edit tables with rows, columns, and data
+seoTitle: "Add a table to a diagram — editable, sortable tables"
+seoDescription: "Editable tables on the canvas: resize columns, merge cells, sort, format numbers and paste straight from a spreadsheet."
 ---
 
 # 📊 Table

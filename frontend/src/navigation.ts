@@ -15,7 +15,7 @@
  */
 
 import { createSignal } from 'solid-js';
-import { hashRedirect } from './routes';
+import { hashRedirect, parsePath, type RouteKey } from './routes';
 
 const hasWindow = typeof window !== 'undefined';
 
@@ -24,9 +24,26 @@ const [path, setPath] = createSignal(hasWindow ? window.location.pathname : '/')
 /** The current pathname, as a signal — the router's input. */
 export const currentPath = path;
 
-/** Move to a path without reloading. */
+/**
+ * Routes the running app can draw itself.
+ *
+ * `/learn/…` is not among them: those pages are prerendered articles with no
+ * component behind them, so navigating there has to be a real navigation. The
+ * alternative — falling through to the editor at a `/learn/` URL — would show
+ * the wrong page and, if a crawler ever saw it, a soft 404.
+ */
+const SPA_ROUTES: readonly RouteKey[] = ['home', 'help', 'helpDoc', 'examples', 'example'];
+
+/** Move to a path without reloading, where the app can render it. */
 export const navigate = (to: string, options: { replace?: boolean } = {}): void => {
     if (!hasWindow) return;
+
+    const route = parsePath(to);
+    if (!route || !SPA_ROUTES.includes(route.key)) {
+        window.location.assign(to);
+        return;
+    }
+
     const url = to + window.location.search;
     if (options.replace) window.history.replaceState(null, '', url);
     else window.history.pushState(null, '', url);

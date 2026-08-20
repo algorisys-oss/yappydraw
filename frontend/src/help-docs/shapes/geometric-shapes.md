@@ -4,6 +4,8 @@ name: Geometric Shapes
 icon: "⬡"
 category: Shapes
 description: Hexagon, star, polygon, and other geometric shapes
+seoTitle: "Hexagon, star, polygon — geometric shapes for diagrams"
+seoDescription: "Regular polygons, stars with adjustable inner radius, hexagons for honeycomb layouts, and the parameters behind each one."
 ---
 
 # Geometric Shapes
