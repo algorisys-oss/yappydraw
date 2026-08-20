@@ -20,6 +20,7 @@
  *   `inline`           → <code class="code-inline">
  *   :::tip Title       → <div class="tip-box"><h5>Title</h5> … </div>
  *   :::shortcuts       → <div class="shortcuts-grid"> … </div>
+ *   :::cards           → <div class="feature-grid"><div class="feature-card">…
  *   <kbd>Shift</kbd>   → <span class="kbd">Shift</span>
  *
  * This module is pure and runs at BUILD time (see vite-plugin-help-md.ts), so
@@ -48,7 +49,7 @@ export interface RenderedDoc {
 }
 
 /** `:::tip Optional Title` … `:::` — the admonition boxes the docs lean on. */
-const ADMONITION_OPEN = /^:::(tip|note|warning|shortcuts)[ \t]*(.*)$/;
+const ADMONITION_OPEN = /^:::(tip|note|warning|shortcuts|cards)[ \t]*(.*)$/;
 
 const KIND_CLASS: Record<string, string> = {
     tip: 'tip-box',
@@ -74,17 +75,46 @@ const renderShortcuts = (body: string[]): string => {
             if (at < 0) {
                 throw new Error(`Bad :::shortcuts row (expected "keys | description"): ${line}`);
             }
+            // Separators are preserved rather than normalised: the docs write
+            // "Ctrl + ]" but also "R or 2" and "A / B", and flattening those
+            // into a single joiner would claim a chord that does not exist.
             const keys = line
                 .slice(0, at)
                 .trim()
-                .split('+')
-                .map((k) => `<span class="kbd">${escapeHtml(k.trim())}</span>`)
-                .join(' + ');
+                .split(/\s*(\+|\/|\bor\b)\s*/)
+                .map((part, i) =>
+                    i % 2 === 1 ? ` ${part} ` : `<span class="kbd">${escapeHtml(part.trim())}</span>`,
+                )
+                .join('');
             const desc = marked.parseInline(line.slice(at + 1).trim(), { renderer: createRenderer() }) as string;
             return `<div class="shortcut-item"><div class="shortcut-keys">${keys}</div><span class="shortcut-desc">${desc}</span></div>`;
         })
         .join('');
     return `<div class="shortcuts-grid">${items}</div>`;
+};
+
+/**
+ * `Title | Description` rows inside a `:::cards` block → the feature grid.
+ *
+ * `help-page.css` styles `.feature-grid`/`.feature-card`, and two documents use
+ * it for their "what this does" summary. Both halves are prose, so unlike
+ * `:::shortcuts` both are parsed as inline Markdown.
+ */
+const renderCards = (body: string[]): string => {
+    const cards = body
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+            const at = line.indexOf('|');
+            if (at < 0) {
+                throw new Error(`Bad :::cards row (expected "title | description"): ${line}`);
+            }
+            const title = marked.parseInline(line.slice(0, at).trim(), { renderer: createRenderer() }) as string;
+            const desc = marked.parseInline(line.slice(at + 1).trim(), { renderer: createRenderer() }) as string;
+            return `<div class="feature-card"><h4>${title}</h4><p>${desc}</p></div>`;
+        })
+        .join('');
+    return `<div class="feature-grid">${cards}</div>`;
 };
 
 /**
@@ -175,6 +205,11 @@ const expandAdmonitions = (source: string): string => {
 
         if (kind === 'shortcuts') {
             out.push(renderShortcuts(body));
+            continue;
+        }
+
+        if (kind === 'cards') {
+            out.push(renderCards(body));
             continue;
         }
 

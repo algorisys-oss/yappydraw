@@ -1,6 +1,6 @@
 # Multilingual (12 languages) + SEO plan
 
-Status: **Phase 1a shipped; three locales live (en, es, de, ja — see §9)**.
+Status: **Phases 1a and 1b shipped; four locales live (en, es, de, ja — see §9)**.
 Written 2026-08-20 against v0.8.202. Decisions locked in §6; D4 still open.
 Work happens on branch `feat/i18n-seo`.
 
@@ -524,3 +524,21 @@ Markdown reference conversion, Phase 1b) is not started.
    or a pre-commit hook, when one is set up.)*
 6. Convert `help-docs/shapes/basic-shapes-doc.tsx` to Markdown as the reference
    conversion; agree the renderer and front-matter shape before doing the other 30.
+   *(Shipped. Then all 30 followed — **Phase 1b is complete**: 14,696 lines of
+   JSX are gone, replaced by 31 Markdown documents, and the JSX components were
+   deleted. Converted by `scripts/help-doc-to-md.mjs` and verified by
+   `scripts/help-doc-verify.mjs`, which renders each `.md` through the real
+   renderer and diffs the word stream AND the structural counts against the
+   JSX — 29/29 clean, with `basic-shapes` and `bpmn` checked separately.
+   Three things came out of it beyond the conversion:*
+   - *`bpmn-doc.tsx` was never in the registry — a finished 577-line document
+     users could not reach. It is now doc 31, and BPMN is one of §S4's target
+     queries.*
+   - *Chunk naming feeds the precache filter. The old `*-doc.tsx` chunks were
+     excluded by a `-doc-` pattern; Markdown renamed them and silently added
+     586 KiB to every visitor's precache. Help-doc chunks now get an explicit
+     `helpdoc-` prefix from `vite.config.ts` instead of relying on a filename.*
+   - *Unstyled class variants (`doc-table`, `doc-code`, `doc-content`,
+     `doc-note`, `doc-title`) were normalised onto the styled house classes,
+     because the renderer emits one skeleton. Five tables, three code blocks
+     and eleven notes now look like the rest of the docs.)*

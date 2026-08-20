@@ -7687,3 +7687,54 @@ Strg is the right German word — the palette is the surface that is lagging —
 evidence for the open D4 decision (`docs/i18n-seo-plan.md` §6): modifier names and the prose that
 lives in the `keys` field ("Double-click a path", "Toolbar button", "or") need tokenising before
 a locale can be internally consistent.
+
+## Phase 1b — 14,696 lines of JSX prose became 31 Markdown documents
+
+The conversion itself was mechanical; everything that mattered was in refusing to
+trust it. Three rules did the work:
+
+**A converter that silently drops a paragraph looks exactly like one that worked.** So
+nothing was eyeballed. `scripts/help-doc-verify.mjs` renders each `.md` through the real
+renderer, reduces both sides to a normalized word stream, and diffs them — then compares
+structural counts (tables, rows, cells, code blocks, key caps, tips, list items,
+headings, `<strong>`). Text equality alone is not enough: a table flattened into prose
+has identical words. That second check is what caught nine list items in `animation-doc`
+turning into two code fences, because a nested list indented past four spaces is an
+indented code block in Markdown.
+
+**Make the converter throw, not guess.** Every unknown tag, class or attribute aborted
+that document with a filename and a snippet. The failures were the work list: `<p
+class="tip-box">` (24 files authored admonitions as paragraphs, not divs), `<div
+class="code-block">` wrapping a `<pre>`, bare `<kbd>`, a `colSpan`, a header holding a
+second paragraph. Each one would have been a silently missing box or lost sentence.
+
+**Two parser bugs worth remembering, both from treating JSX as text.** Counting
+parentheses from `return (` breaks on the first `(a straight line)` in the prose — the
+tag parser has to decide where the root element ends. And `{/* WHAT'S NEW */}` contains
+an apostrophe: skipping quoted strings inside a `{…}` expression without handling
+comments first swallows the rest of the document.
+
+## Chunk names are load-bearing, and renaming a file can undo a precache fix
+
+`vite.config.ts` excludes lazy, heavy chunks from the workbox precache by matching their
+filenames — `-doc-` covered all 31 help documents while they were `*-doc.tsx`. Markdown
+renamed every chunk to `<slug>-<hash>.js`, the pattern stopped matching, and the precache
+grew from 4,842 KiB to 5,428 KiB: 586 KiB added to every visitor's background download,
+for content most of them never open. This is the documented precache incident repeating
+through a rename that had nothing to do with caching.
+
+The build still succeeded and the app still worked, which is exactly why it needs a rule:
+**a filter that identifies code by filename must not depend on a name chosen for another
+reason.** Help-doc chunks now get an explicit `helpdoc-` prefix from `chunkFileNames`, so
+the exclusion survives any future renaming. Worth checking the precache size on any change
+that renames chunks — it is one line of build output and it moved by half a megabyte.
+
+## An unreachable document is invisible in every way except a directory listing
+
+`bpmn-doc.tsx` — 577 lines, kept current through the two-audience docs pass — was never
+added to the `shapeDocuments` registry, so nothing linked to it and nobody could open it.
+It surfaced only because the conversion walked the *directory* and found one more file
+than the registry had entries. Nothing else would have found it: it compiled, it passed
+tests, and it was maintained. When a registry and a folder can disagree, something will
+eventually be in one and not the other — the same failure the locale drift guard exists
+to catch, one level up.

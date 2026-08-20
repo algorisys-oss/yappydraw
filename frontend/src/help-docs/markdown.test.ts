@@ -250,3 +250,50 @@ describe("kbd normalisation", () => {
         expect(html).not.toContain('<span class="kbd">Shift</span>');
     });
 });
+
+describe("shortcut separators", () => {
+    it("keeps the separator the document wrote — + is a chord, `or` is a choice", () => {
+        // "R or 2" and "A / B" are alternatives, not chords. Normalising every
+        // separator to "+" would claim a key combination that does not exist.
+        const { html } = render(
+            "Intro.\n\n## X\n\n:::shortcuts\nR or 2 | Rectangle\nCtrl + Z | Undo\nA / B | Either\n:::\n",
+        );
+        expect(html).toContain('<span class="kbd">R</span> or <span class="kbd">2</span>');
+        expect(html).toContain('<span class="kbd">Ctrl</span> + <span class="kbd">Z</span>');
+        expect(html).toContain('<span class="kbd">A</span> / <span class="kbd">B</span>');
+    });
+
+    it("does not split a key whose NAME contains the separator word", () => {
+        const { html } = render("Intro.\n\n## X\n\n:::shortcuts\nDouble-click | Edit\n:::\n");
+        expect(html).toContain('<span class="kbd">Double-click</span>');
+    });
+});
+
+describe("feature cards", () => {
+    const { html } = render(`Intro.
+
+## Key Features
+
+:::cards
+40+ Presets | Entrance, exit and emphasis animations
+**Keyframes** | Custom animations with `+ '`precise`' + ` control
+:::
+`);
+
+    it("emits the grid and card classes the stylesheet expects", () => {
+        expect(html).toContain('<div class="feature-grid">');
+        expect((html.match(/<div class="feature-card">/g) ?? [])).toHaveLength(2);
+        expect(html).toContain("<h4>40+ Presets</h4>");
+        expect(html).toContain("<p>Entrance, exit and emphasis animations</p>");
+    });
+
+    it("parses Markdown in BOTH halves — unlike shortcuts, both are prose", () => {
+        expect(html).toContain("<h4><strong>Keyframes</strong></h4>");
+        expect(html).toContain('<code class="code-inline">precise</code>');
+    });
+
+    it("refuses a row missing its description separator", () => {
+        expect(() => render("Intro.\n\n## X\n\n:::cards\nNo pipe here\n:::\n"))
+            .toThrow(/Bad :::cards row/);
+    });
+});
