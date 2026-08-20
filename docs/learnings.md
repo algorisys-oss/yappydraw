@@ -7812,3 +7812,26 @@ one the Vite plugin uses, so the indexable page and the in-app page cannot drift
 Had the docs still been Solid components, the prerenderer would have needed SSR,
 hydration and a second rendering path to keep in sync — which is where "the static
 page says something different from the app" comes from.
+
+## A sub-pixel error is not small if the thing is drawn in world space
+
+The sketch corners were off by 0.85 px at the default sloppiness — the kind of number that reads
+as a rounding artifact and gets waved through. But RoughJS geometry is generated in world units
+and then scaled by the view transform, so the error is multiplied by the zoom: at 5× it is 4 px,
+next to a stroke that is itself only 20 px wide, and it looks like a broken shape rather than a
+hand-drawn one. Anything generated in world space has to be judged at the zoom a user will
+actually inspect it at, not at 100%.
+
+The corollary caught the second half of the same bug. `preserveVertices` put both ends of every
+edge in the same place, and the corner still showed a nib — because RoughJS strokes each edge as
+its own line and the canvas default is a butt cap with no join. Two fixes, one symptom; measuring
+the geometry (0.85 → 0.00) proved the first one worked while the screenshot still looked wrong,
+which is how the second one got found instead of being declared fixed.
+
+## The default that only applies somewhere else
+
+`roughness` defaulted to 1 while `renderStyle` defaulted to `architectural` — a style that ignores
+roughness entirely. So the default was invisible in the product's default state and only appeared
+once the user changed something else, at which point it looked like the app had decided for them.
+Defaults that are inert under the shipped configuration do not get exercised, so nobody notices
+they are wrong; worth checking any setting whose effect is gated on another setting's value.

@@ -7680,3 +7680,50 @@ is a `div` now — the document supplies the page's one `h1`.
 
 `articles/learn-to-draw/learn-to-draw-diagrams.md` was worse: it used `#` for all twelve of its
 section headings. They are `##` now, with the subtitle as a lead paragraph.
+
+## Sketch corners did not meet — "is it supposed to be this way at the ends?"
+
+Reported with a screen recording: a parallelogram in Sketch style, zoomed in, with a visible step
+at every corner — one edge overshooting past the vertex, the next starting short of it, and a
+square nib of background showing through on the outside of the turn.
+
+Two causes, stacked.
+
+**RoughJS jitters the endpoints of every segment.** `buildRenderOptions` set `roughness`, `seed`
+and `disableMultiStroke`, but never `preserveVertices`, so adjacent edges stopped sharing a
+vertex. Measured on the reported shape (130 × 102 parallelogram, seed 1), distance from the true
+corner to the nearest point actually drawn:
+
+| Sloppiness | corner error | with `preserveVertices` |
+| --- | --- | --- |
+| 0.5 | 0.43 px | 0.00 px |
+| 1 | 0.85 px | 0.00 px |
+| 2 | 1.71 px | 0.00 px |
+
+Sub-pixel in world units, which is why it had never been reported before — but the sketch
+geometry is generated in WORLD space and then scaled by the view transform, so at the ~5× zoom in
+the recording it was ~4 px against a ~20 px stroke. `preserveVertices` pins both ends of every
+edge to the real vertex while leaving the wobble in the middle, which is where the hand-drawn
+character actually lives.
+
+**Butt caps on independently stroked edges.** RoughJS strokes each edge as its own line, and the
+canvas default is `lineCap: butt` with no join, so even with both ends in the same place two
+thick edges meeting at an angle leave a wedge of background on the outside of the corner. The
+sketch pass now draws with round caps and joins.
+
+Fixed for every sketch shape at once, since all of them route through `buildRenderOptions` and the
+`renderSketch` dispatch. `frontend/src/shapes/base/sketch-corners.test.ts` asserts the geometry
+rather than the flag — it builds the real render options, generates the drawable, and measures the
+distance from each declared vertex to the nearest drawn point. It fails at 0.43 px without the fix.
+
+## Sloppiness started at 1 on a drawing style where it does nothing
+
+The default `roughness` was 1 in three places while the default `renderStyle` was
+`architectural`, where the value has no effect at all. So the panel showed a Sloppiness of 1 on
+shapes that render perfectly clean — and the moment anyone chose the Sketch style, that 1 chose
+for them. It is 0 now: picking Sketch gives you a clean line to start from, and the slider is
+where the wobble comes from.
+
+Existing drawings are untouched — every saved element carries its own `roughness`, and the
+migration default for elements that predate the field stays at 1, so old art keeps the look it
+was drawn with.
