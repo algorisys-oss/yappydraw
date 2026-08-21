@@ -8041,3 +8041,29 @@ never actioned trains everyone to scroll past it — the same failure that let a
 header and a broken www redirect hide behind "expected failure" earlier in this same session.
 Dismissing with a documented reason is not sweeping it under the rug; it is the only way the
 next real alert stands out.
+
+## A guard nothing invokes is not a guard
+
+The i18n ratchet was built in Phase 1a for exactly one purpose: fail when new hardcoded English
+enters `components/`. It did its job perfectly and reported to nobody. There is no CI in this
+repo, no hook called it, and `npm run i18n:lint` is not a command anyone types unprompted — so
+Teaching Mode's three untranslated strings sailed through four releases with the ratchet red the
+whole time. The plan had even recorded the gap when the tool was written ("needs a workflow, or
+a pre-commit hook, when one is set up"), which is the part worth sitting with: the weakness was
+known, written down, and that was mistaken for handling it.
+
+This is the third instance of one shape in a single session — a fixed `sw.js` header nobody
+noticed, a `verify:deploy` default pointed at a broken hostname, and now this. In each case a
+signal existed and nothing was listening, and the silence read as good news. **When you build a
+check, the same change has to answer "what runs this, and what happens when it fails?"** An
+unwired check is worse than none, because it buys the feeling of coverage at full price.
+
+## Translate properly or do not add the key
+
+Extracting the Teaching Mode strings meant writing them in four languages, and the tempting
+shortcut was English placeholders in `de`/`es`/`ja` to be "translated later". That would have
+been worse than leaving them hardcoded: hardcoded English is visibly untranslated, whereas an
+English string sitting in `ja.ts` claims to be Japanese and passes every structural check —
+including the parity test that only compares key sets. The type system enforces that keys exist,
+never that the values mean anything. Placeholders are the one failure this architecture cannot
+catch, so they are the one thing not to add.

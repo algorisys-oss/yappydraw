@@ -1,5 +1,50 @@
 # Bug Fixes Log
 
+## 2026-08-21 — the i18n ratchet had nothing to run it
+
+### 311. Teaching Mode shipped three hardcoded strings past a guard designed to catch them
+
+`scripts/i18n-lint.mjs` is a ratchet: it records the number of hardcoded user-facing strings
+per file and fails on an increase. It was built in Phase 1a precisely to stop new untranslated
+text entering `components/`. It worked. Nothing ran it.
+
+The plan said so at the time — *"There is no CI in this repo to wire it into — `npm run
+i18n:lint` exists and needs a workflow, or a pre-commit hook, when one is set up"* — and that
+sentence sat in the doc while the count climbed. Teaching Mode (v0.8.207) added a menu label, a
+button `title` and an `aria-label` in English:
+
+```
+frontend/src/components/menu.tsx  120 → 122  (+2)
+```
+
+It then shipped across **four releases** (0.8.207 → 0.8.210) with the ratchet red, because the
+only thing that would have noticed was a command nobody had reason to type.
+
+Two fixes, and the second is the one that matters.
+
+**The strings are extracted.** New `menu.*` namespace in all four locales, with real
+translations (`Unterrichtsmodus`, `Modo enseñanza`, `授業モード`) rather than English
+placeholders — `en.ts` defines the `Dictionary` type, so a locale missing a key is a compile
+error, and a placeholder would have been a silent lie in three languages. This also makes
+`menu.tsx` the first file in the top-bar group to use `t()` at all; it is step 4 of the plan's
+extraction order and otherwise entirely un-extracted.
+
+**The ratchet now runs on commit.** `.githooks/pre-commit` gained an i18n block that, unlike
+the repo-map refresh beside it, **blocks**. It fires only on a real increase and only when the
+commit touches `frontend/src/components/`, and the message names both ways out (extract with
+`t()`, or `--update` when the string genuinely is not user-facing). `--no-verify` remains the
+escape hatch.
+
+The baseline was also tightened, 1629 → 1628: extracting three strings and adding none back
+left `menu.tsx` one better than it started, and a ratchet that does not bank an improvement is
+only half a ratchet.
+
+**The pattern, which this session hit three times:** a check that nothing invokes is not a
+check. The same shape as the `sw.js` "expected failure" that hid a fix, and the `verify:deploy`
+default that pointed at a broken hostname — a signal exists, nobody is listening, and its
+silence reads as good news.
+
+
 ## 2026-08-21 — the undo-depth control did not enforce the range it advertised
 
 ### 310. `min="10"` on the input, `Math.max(1, …)` in the handler
