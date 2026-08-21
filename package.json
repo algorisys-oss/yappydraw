@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.8.212",
+  "version": "0.8.213",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
     "repograph": "bash scripts/repograph-refresh.sh",
     "verify:deploy": "bash scripts/verify-deploy.sh",
     "i18n:lint": "node scripts/i18n-lint.mjs",
+    "i18n:translate": "node scripts/i18n-translate.mjs",
     "repograph:install": "npm install --no-save --no-audit --no-fund github:algorisys-oss/repograph",
     "desktop:dev": "vite --port 1420 --strictPort",
     "desktop:build": "npm run build",
@@ -37,6 +38,7 @@
     "sweetalert2": "^11.26.18"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^0.120.0",
     "@assemblyscript/loader": "^0.28.9",
     "@playwright/test": "^1.58.0",
     "@types/cors": "^2.8.19",

@@ -8067,3 +8067,34 @@ English string sitting in `ja.ts` claims to be Japanese and passes every structu
 including the parity test that only compares key sets. The type system enforces that keys exist,
 never that the values mean anything. Placeholders are the one failure this architecture cannot
 catch, so they are the one thing not to add.
+
+## Port the idea, not the regex
+
+`parts()` came from yappykit, where a token is `{name}`. This codebase uses `{{ name }}` —
+that is what `resolveTemplate` and `plural()` consume. Copying the function verbatim would have
+compiled, passed any obvious test, and produced a `parts()` that disagreed with `t()` about what
+a token even is: the same template interpolating one way and splitting another, with nothing on
+screen to explain why. A borrowed function inherits its original codebase's conventions, and the
+conventions are the part that does not travel. The test that pins this asserts the *negative* —
+that `{token}` is deliberately not recognised — because that is the behaviour a future copy-paste
+would quietly restore.
+
+## Resumability is a requirement the moment the job outgrows one run
+
+The translation script processes ~681 keys per locale in batches against a paid, fallible API.
+Written as a straight loop it would have been correct and unusable: any failure at key 400 —
+rate limit, refusal, dropped connection — throws away 400 keys of spend and starts again. Saving
+the table after every batch, and treating "already in the table" as "already done", turns the
+failure mode from catastrophic to boring. The rule generalises past this script: when a job is
+long, external, and costs money per unit, the checkpoint is not an optimisation to add later, it
+is what makes the first version worth running.
+
+## The parser that silently agrees is the dangerous one
+
+Two scripts now read `en.ts`: the linter's baseline walk and the translator's. They must agree on
+what a key is, because the translator emits a table the scaffold consumes — a disagreement would
+show up as a translation gap, not as a tooling error, and would be debugged in the wrong place.
+The first version dropped exactly one key (`statusBar.whatsNew`, double-quoted because it
+contains an apostrophe) and reported 680 where the file has 681. Nothing failed. The count in the
+output was the only evidence, and only because it was printed at all. Any hand-rolled parser
+should announce what it *could not* read, not just return what it could.

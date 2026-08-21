@@ -278,9 +278,23 @@ Source of truth is `locales/en.ts` + the English Markdown docs.
 
 1. `scripts/i18n-translate.mjs` — batch machine translation (Claude, with the
    do-not-translate glossary and screenshots/context per key where it matters).
+   **Built (v0.8.213).** `node scripts/i18n-translate.mjs <locale>` reads `en.ts`, sends the
+   still-missing keys to `claude-opus-5` in batches, and writes a flat
+   `temp/i18n/<locale>.json` table for `i18n-scaffold.mjs` — the two stay separate so a human
+   reviewer edits JSON rather than a 900-line `.ts`, and re-scaffolding never re-spends money.
+   **Resumable**: the table is saved after every batch and a key already in it is never re-sent,
+   which matters at ~681 keys per locale. `--dry-run` prints the exact prompt and batching
+   without calling the API; `--only <ns>`, `--limit n`, `--batch n` and `--effort` scope a run.
+   The glossary in the system prompt is cached across batches. *Not yet run against the live
+   API — no credentials in the authoring environment, so the request path is written from the
+   current SDK surface but unexercised. Do a `--limit 5` run first.*
 2. Human review per locale. This is an AGPL OSS project — community review via a
    per-locale GitHub issue is realistic and free.
 3. `scripts/i18n-check.mjs` in CI — fails if a locale drifts from `en`'s key set.
+   *Still unbuilt, and mostly superseded:* `en.ts` defines the `Dictionary` type, so a locale
+   missing or inventing a key is a **compile error** — a stronger guarantee than a script, and
+   one that cannot be skipped. What a checker would still add is the `coverage` number in
+   `SUPPORTED_LOCALES` (currently hand-maintained) that gates the picker at `READY_THRESHOLD`.
 4. **Completeness gate:** a locale only appears in the language picker at **≥95%
    key coverage**. A half-translated UI is worse than an English one.
 5. **Staleness stamps:** each translated doc records the `en` source version it
