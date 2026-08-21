@@ -1,5 +1,37 @@
 # Bug Fixes Log
 
+## 2026-08-21 — the undo-depth control did not enforce the range it advertised
+
+### 310. `min="10"` on the input, `Math.max(1, …)` in the handler
+
+Found while answering "can a user control max undo/redo?" — the answer was yes, but the control
+was not honouring its own bounds. The number input in *Settings → Pen & Input* declares
+`min="10" max="500"`, and the browser enforces that for the **spinner arrows only**. Typing a
+value straight into the field bypasses it entirely, and the change handler clamped with
+`Math.max(1, …)` and no ceiling at all — so `3` was accepted and stored, and
+`Yappy.setHistoryDepth(50000)` was too.
+
+Nothing crashed; a depth of 3 simply gives three undo steps while the UI says the minimum is
+ten. That is the quiet kind of wrong — the control states a constraint it does not keep.
+
+Three routes set this value — the dialog, the scripting API, and a hand-edited `historyDepth`
+in localStorage — and each had its own idea of the valid range (or none). They now share one:
+`HISTORY_DEPTH_MIN`/`MAX`/`DEFAULT` and `clampHistoryDepth()` in `app-store.ts`, applied at the
+top of `updateGlobalSettings`.
+
+The clamp had to go at the **entry point**, not the persistence step. `updateGlobalSettings`
+writes the store first and persists afterwards, so clamping on the way to localStorage would
+have left the in-memory value and the stored one disagreeing until the next reload — a second
+bug of exactly the shape as the first. A test asserts the two agree.
+
+The input also snaps back to the stored value on change, so a typed out-of-range number cannot
+sit in the box looking accepted.
+
+Also fixed alongside: the setting was **entirely absent from the help**. `workspace.md`
+documented the History panel and `Alt+H` in detail but never mentioned the depth was adjustable,
+so anyone hitting the 50-step ceiling had no way to discover the setting existed.
+
+
 ## 2026-08-21 — the www hostname was a dead link, and it was our rule
 
 ### 309. `%1` backreferenced the wrong RewriteCond, so every www URL lost its hostname

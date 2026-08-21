@@ -8001,3 +8001,22 @@ www and it's working?") is what reopened it. `curl` on the full URL refused outr
 `Could not resolve host: help`. When a user's experience and a protocol-level check disagree,
 they may both be accurate about different requests; find which request each one is actually
 making before deciding who is wrong.
+
+## `min`/`max` on a number input is a spinner constraint, not a validation rule
+
+The undo-depth field declared `min="10" max="500"` and its handler clamped to `Math.max(1, …)`.
+Both were visible on screen at once and they disagreed, because the HTML attributes only bind
+the spinner arrows — a typed value walks straight past them, and `valueAsNumber` hands it to you
+unchallenged. The attributes are the *advertisement*; the handler is the *enforcement*, and if
+they differ it is always the handler that wins. Anywhere a numeric bound matters, the attribute
+and the clamp should come from the same constant, which is what they do now.
+
+## Clamp on the way in, or memory and disk will disagree
+
+The obvious place to add the missing clamp was the persistence branch — it is the line that
+writes the value out. But `updateGlobalSettings` sets the store *first* and persists *second*,
+so clamping there would have stored 10 in localStorage while the live setting held 3 until the
+next reload: the original bug, plus a new inconsistency, dressed as a fix. Normalising at the
+top of the function is the only spot that covers every caller and keeps the two copies equal.
+When a function both mutates state and mirrors it somewhere, input validation belongs before
+the first of those, never between them.
