@@ -8111,3 +8111,27 @@ translation task into a visible product regression.
 Worth generalising: a partial-work marker is only free while nothing downstream measures
 completeness. Once a gate, a badge, or a progress number reads the same data, "I'll fill it in
 later" has a cost that lands immediately and somewhere else.
+
+## The convention you are following may already exist — go and look before you invent one
+
+Translating a tooltip that mentioned `Ctrl+Shift+T`, I wrote `Ctrl` in German. The codebase had
+already settled that question six times over: `statusBar` and the help dialog all say `Strg`,
+while `Shift` and `Alt` stay untranslated. My string made `de.ts` the only locale carrying two
+conventions, and it shipped. Nothing catches this — the type system checks that keys exist, the
+parity test checks that key *sets* match, and neither has any opinion about whether the values
+are internally consistent.
+
+The cheap habit that would have caught it: before writing a translation containing a term that
+recurs — a modifier key, a tool name, a menu word — grep the target locale for that term first.
+Precedent in the file beats reasoning from scratch, and where there is no precedent, that absence
+is itself the finding.
+
+## Stopping at the decision boundary is part of doing the work
+
+Two thirds of the way through `menu.tsx` the remaining strings turned out to embed key names —
+`Delete (Del)`, `Alt+Enter` — where no locale has an established form. Finishing the file would
+have meant inventing one, and the invention would have propagated: the `hotkeys` namespace alone
+is 189 strings that would then be "consistent with" a choice nobody made deliberately. Extracting
+the 68 labels and leaving the 19 tooltips is a worse-looking result and a better one — the work
+that was unambiguous is done, and the ambiguity is now a concrete question with two named options
+instead of a paragraph in a planning doc.
