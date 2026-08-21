@@ -7967,3 +7967,37 @@ identical behaviour. (The tell was there — the CSS hash matched, and the relea
 TS/TSX.) What actually settled it was reading the deployed bundle for the feature's own strings.
 A content hash only identifies a build within the tree that produced it; across trees it is
 noise, and treating it as an identity check invents problems that are not there.
+
+## "Not in this file" is a claim about the whole file
+
+The www hostname was a dead link for two releases because the first investigation read the
+first 60 lines of a 115-line `.htaccess`, found no www rule, and concluded the cause had to be
+a setting on the host. The rule was at line 100. That conclusion then hardened: it went into
+`CLAUDE.md` as an expected failure, into the bug log, and into a release note — three documents
+all confidently recording a diagnosis that one more `grep` would have overturned. A negative
+claim about a file needs the whole file; a partial read supports "I did not find it here yet",
+which is a different sentence.
+
+## Apache's `%N` points at the last matched condition, not the one with the group
+
+```apache
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteCond %{HTTPS} on
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+```
+
+`%1` here is empty, because backreferences resolve against the **last** `RewriteCond` that
+matched — `%{HTTPS} on`, which captures nothing. The redirect therefore emitted `https://` plus
+the path and no host at all. Conditions are ANDed, so the fix is free: put the capturing one
+last. The general shape is worth remembering because it reads as correct — the group is right
+there on screen, three lines above the thing that uses it, and nothing warns you.
+
+## A bug the browser hides is a bug you need a machine to see
+
+Typing `www.example.com` into an address bar usually autocompletes to an apex URL already in
+history, so the www hostname can be completely broken while every human who checks it reports
+that the site works — which is precisely what happened here, and the honest report ("I am typing
+www and it's working?") is what reopened it. `curl` on the full URL refused outright:
+`Could not resolve host: help`. When a user's experience and a protocol-level check disagree,
+they may both be accurate about different requests; find which request each one is actually
+making before deciding who is wrong.

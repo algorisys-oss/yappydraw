@@ -1,5 +1,49 @@
 # Bug Fixes Log
 
+## 2026-08-21 — the www hostname was a dead link, and it was our rule
+
+### 309. `%1` backreferenced the wrong RewriteCond, so every www URL lost its hostname
+
+Reported as a question — "www.yappydraw.com, how to fix that?" — after two releases had recorded
+it as an un-fixable setting on the host. It was ours.
+
+```apache
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteCond %{HTTPS} on
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+```
+
+`%N` is a backreference to the **last `RewriteCond` that matched** — not to the first, and not
+to "the one that has a group in it". The last one here is `%{HTTPS} on`, which has no capture
+group, so `%1` expanded to the empty string:
+
+```
+www.yappydraw.com/help/  ->  301  https://help/     (DNS failure — no such host)
+www.yappydraw.com/       ->  301  https://          (unparseable)
+```
+
+Identical on IPv4 and IPv6, so not a CDN-node split. The fix is to write the capturing
+condition **last**; the conditions are ANDed, so reordering changes nothing except which one
+`%1` resolves against.
+
+Two things made this survive longer than it should have.
+
+**It was ruled out by reading the top of the file.** The first investigation grepped and read
+the first 60 lines of a 115-line `.htaccess`, found no www rule, and concluded the redirect
+must be a control-panel setting — which was then written into `CLAUDE.md`, the bug log and a
+release note as an un-fixable known failure. The rule is at line 100. "Not in this file" is a
+claim about the whole file, and it takes reading the whole file.
+
+**Browsers hide it.** Typing a bare `www.yappydraw.com` into the address bar usually
+autocompletes to an apex URL already in history, so no www request is ever made and the site
+appears to work — which is exactly the report that reopened the investigation. `curl` on the
+full URL is the honest test: it refuses to follow, with `Could not resolve host: help`.
+
+The *good* consequence of the two-release detour: the Alternate hostname check added in
+v0.8.208 is what turned this from "seven confusing failures" into one line naming the exact
+malformed `Location`, and it now verifies the fix rather than being a permanent excuse.
+
+
 ## 2026-08-21 — the deploy check was checking the wrong hostname
 
 ### 308. `verify:deploy` reported seven failures on a perfectly good deploy
@@ -18,10 +62,11 @@ https://www.yappydraw.com/help/  → 301  location: https://help/
 https://yappydraw.com/help/      → 200
 ```
 
-The path is being substituted for the hostname. Nothing in `frontend/public/.htaccess` does
-this — there is no www rule there at all — so it is a redirect rule in the Hostinger control
-panel and cannot be fixed from the repo. Every check the script makes passes against the apex
-host, which is also what the prerendered pages declare as their canonical.
+The path is being substituted for the hostname. **This diagnosis was wrong in one important
+respect**, corrected in #309 below: the cause was a rule in `frontend/public/.htaccess` all
+along. It was ruled out by reading the top of a 115-line file and not finding a www rule —
+the rule is at line 100. Every check the script makes passes against the apex host, which is
+also what the prerendered pages declare as their canonical.
 
 Two changes. The default is now the apex host, because that is the address that actually has to
 be correct. And the www breakage did not just get hidden: `scripts/verify-deploy.sh` gained an
