@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.8.207",
+  "version": "0.8.208",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

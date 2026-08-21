@@ -7942,3 +7942,28 @@ anywhere and a Pathfinder quietly back in Teaching mode. The fix is cheap — re
 source in the test and assert every label the filter names still appears in it. The module could
 not be imported (it pulls in Solid components that the runner cannot load), but it could be read,
 and reading was enough. When a test can't reach the runtime, the source text is still evidence.
+
+## A check that always fails is a check nobody reads
+
+`verify:deploy` defaulted to a hostname the host had quietly broken, so it returned seven
+failures on a healthy deploy — and the fix was not to lower the bar but to move it: default to
+the apex host (the one the canonical tags name, so the one that has to be right), and add a
+single targeted check for the actual defect. One precise red line survives; six misleading ones
+are gone. Silencing the alarm and aiming it properly look similar in the diff and are opposites
+in effect.
+
+The cost of the old state was not theoretical. This script already had a documented standing
+failure — "expect `sw.js is cacheable`, wave it through" — and that habit is exactly why nobody
+noticed the host had **fixed** it. Real news arrived on a channel we had trained ourselves to
+skim. Any "known failure" in a check needs an expiry date, or at least a re-read: the thing it
+excuses may have changed.
+
+## Same build, different hash — comparing artefacts across build trees proves nothing
+
+Checking whether a release had landed, the live `index-*.js` hash was compared against the local
+`dist/`. They differed, so the deploy looked stale. It was not: the host builds from the *cleaned
+OSS copy*, a different source tree, which legitimately produces different chunk hashes for
+identical behaviour. (The tell was there — the CSS hash matched, and the release touched only
+TS/TSX.) What actually settled it was reading the deployed bundle for the feature's own strings.
+A content hash only identifies a build within the tree that produced it; across trees it is
+noise, and treating it as an identity check invents problems that are not there.

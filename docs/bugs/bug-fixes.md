@@ -1,5 +1,47 @@
 # Bug Fixes Log
 
+## 2026-08-21 — the deploy check was checking the wrong hostname
+
+### 308. `verify:deploy` reported seven failures on a perfectly good deploy
+
+Run straight after shipping v0.8.207 it came back with seven red lines: no `Cache-Control` on
+`index.html` or `sw.js`, a missing `sitemap.xml`, and 301s from `/help/`, `/help/uml/` and
+`/learn/` — the signature of a half-finished upload, and alarming right after a release.
+
+None of it was true. The script defaulted to `https://www.yappydraw.com`, and the **www
+hostname is broken at the host**: it answers every URL with a 301 whose `Location` has lost the
+domain.
+
+```
+https://www.yappydraw.com/       → 301  location: https://
+https://www.yappydraw.com/help/  → 301  location: https://help/
+https://yappydraw.com/help/      → 200
+```
+
+The path is being substituted for the hostname. Nothing in `frontend/public/.htaccess` does
+this — there is no www rule there at all — so it is a redirect rule in the Hostinger control
+panel and cannot be fixed from the repo. Every check the script makes passes against the apex
+host, which is also what the prerendered pages declare as their canonical.
+
+Two changes. The default is now the apex host, because that is the address that actually has to
+be correct. And the www breakage did not just get hidden: `scripts/verify-deploy.sh` gained an
+**Alternate hostname** check that derives the other form of the host, follows one request, and
+fails if the `Location` host has no dot in it — which is exactly the shape of this bug, and of
+the `https://` case where the host is dropped entirely. So the defect is reported once, named
+precisely, with the fix pointed at the control panel instead of at a re-upload.
+
+The failure text at the bottom of the script also had to change. It explained split builds and
+told you to re-deploy — advice that is actively wrong when the only failure is a DNS-level
+redirect, and re-uploading would have "confirmed" the problem was unfixable.
+
+**The wider point: a verification that always fails is worse than none.** It was one release
+away from being a script whose output everyone had learned to skim past — and the previous
+standing failure (#280's cacheable `sw.js`) had already trained exactly that habit. Which is
+how the *good* news here nearly went unnoticed: `sw.js` now returns
+`no-cache, must-revalidate, max-age=0`. Bug #280 is genuinely fixed on the host, and `CLAUDE.md`
+had been telling every session to expect it and wave it through.
+
+
 ## 2026-08-21 — pasted objects you could see but not touch
 
 ### 307. Paste left the drawing tool armed, so the result was inert
