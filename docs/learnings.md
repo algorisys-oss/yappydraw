@@ -8098,3 +8098,16 @@ The first version dropped exactly one key (`statusBar.whatsNew`, double-quoted b
 contains an apostrophe) and reported 680 where the file has 681. Nothing failed. The count in the
 output was the only evidence, and only because it was printed at all. Any hand-rolled parser
 should announce what it *could not* read, not just return what it could.
+
+## A placeholder is not a free intermediate step when a coverage gate exists
+
+Extracting 63 Settings strings meant either translating them into three languages or scaffolding
+them as English with `// TRANSLATE` markers. The markers are the project's own convention and
+look like the cheap first step — but `SUPPORTED_LOCALES` gates the language picker at 95%
+coverage, and 63 untranslated keys takes `de`/`es`/`ja` from 100% to roughly 92%. The "cheap"
+option would have silently pulled three shipped languages out of the picker, turning a
+translation task into a visible product regression.
+
+Worth generalising: a partial-work marker is only free while nothing downstream measures
+completeness. Once a gate, a badge, or a progress number reads the same data, "I'll fill it in
+later" has a cost that lands immediately and somewhere else.
