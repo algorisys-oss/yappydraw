@@ -7865,3 +7865,80 @@ default document type. So the feature existed, was reachable in no real session,
 showed up as a usability complaint ("it took me a long time to find Polygon Sides") rather than as
 a bug report. Ordering in a chain of early returns is behaviour, not style: the branch that can
 never be reached looks exactly like the branch that works.
+
+## Selected is not the same as editable
+
+Pasting set `store.selection` correctly and the object still could not be touched. Two other
+things gate editability and neither is the selection: `selection-renderer` draws handles only
+under the selection tool, and the canvas only routes a drag to move/resize for `selection` and
+`lasso`. So "is it selected?" is the wrong question to verify a paste with — the state was right
+and the feature was broken. The check that would have caught it is behavioural: *can the user
+now grab this?*
+
+The generalisation is a rule about endings. Any command that **produces an object to place**
+rather than a stroke to draw — paste, drop, import, select-all, finishing a pen path — has to
+leave the user able to act on what it produced, which means arming the selection tool. The
+codebase already knew this: select-all, pen-finish and image-placement each did it. Paste was
+simply never brought into the convention, and each of those call sites had solved it privately
+instead of there being one place to route through. When the same three lines appear in three
+features and a fourth is missing them, that is a missing shared exit, not three coincidences.
+
+## The order of "switch tool" and "set selection" is not arbitrary
+
+`setSelectedTool` clears the selection on its way into most tools, and `exitAllToolModes` can
+drop it as well. Select-then-switch therefore silently discards the very thing you just pasted,
+and it fails *invisibly* — the paste works, the elements exist, only the selection is gone, which
+reads as "paste doesn't select" rather than as an ordering bug. Switch first, select second. Any
+helper that does both needs a comment saying why, because the wrong order looks equally correct.
+
+## A helper that selects should be asked what it selects *for*
+
+`importSvgToCanvas` selects the shapes it just imported — reasonable in isolation, wrong when the
+caller drops four SVGs in one gesture, because each call overwrites the previous file's selection
+and only the last survives. A per-item helper that owns a document-wide piece of state cannot get
+multi-item callers right; the caller has to collect and select once at the end. Worth checking
+whenever a loop calls something that sets selection, focus, active layer, or any other singleton.
+
+## Hiding the button is not switching the feature off
+
+Teaching mode's first draft hid the Vector Tools, Shape Builder and Pathfinder buttons and
+called it done. Every one of those tools is also bound to a keyboard shortcut, reachable from
+the command palette, and callable from `Yappy.*` — so the mode looked clean and was porous.
+Worse than porous: a trainee who fat-fingers <kbd>P</kbd> lands in the vector Pen, and the mode
+has just hidden the only visible way back out. The guard has to sit at the choke point every
+route funnels through (`setSelectedTool`, `toggleShapeBuilder`, `toggleVectorToolsPanel`), not
+at the buttons. A rule for any "simplified mode": list the ways in, not the ways it shows.
+
+## Whitelist when the type is open-ended
+
+`ToolType` is `ElementType | 'lasso' | 'crop'`, and `ElementType` is several hundred entries —
+every UML, BPMN, wireframe and cloud shape — with more added most releases. A blacklist of
+"tools Teaching mode hides" would spring a leak every time a shape was added, silently and in
+the mode whose entire promise is that the surface is small. The whitelist inverts the failure:
+a new tool is off in Teaching mode until someone puts it on the list deliberately. Whenever the
+set you're gating grows on its own, the safe default is the one that fails closed.
+
+## Where a mode intervenes is a function of how many read sites there are
+
+Teaching mode has to make `showDimensions` and `showPathfinderBar` inert. The obvious way is to
+read around them — "…and not teaching mode" — but those two are consulted at eleven sites across
+four files, so that is eleven chances to miss one, and each miss is clutter in the mode built to
+remove it. Forcing the settings off instead means every existing check keeps working untouched.
+
+The price of forcing is that the mode must not eat the user's preferences, so leaving it has to
+give them back — which means snapshotting them, and snapshotting to `localStorage` rather than a
+signal, because the mode survives a reload and a trainer who refreshes mid-session would
+otherwise lose the settings they had before it. The snapshot then needs one more thing that is
+easy to miss: entering the mode twice must not re-snapshot the already-forced values, or the
+second entry overwrites the record with `false` and the restore silently returns nothing. That
+is the case the test suite earns its keep on.
+
+## Label-matching filters need a test that the labels still exist
+
+Removing the professional entries from the context menu is done by matching label text once on
+the way out, rather than guarding twenty `push` sites across several builders. The weakness is
+obvious: rename an entry in the builder and the filter stops matching, with no failing test
+anywhere and a Pathfinder quietly back in Teaching mode. The fix is cheap — read the builder's
+source in the test and assert every label the filter names still appears in it. The module could
+not be imported (it pulls in Solid components that the runner cannot load), but it could be read,
+and reading was enough. When a test can't reach the runtime, the source text is still evidence.

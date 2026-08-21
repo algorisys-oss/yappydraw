@@ -1,5 +1,48 @@
 # Bug Fixes Log
 
+## 2026-08-21 — pasted objects you could see but not touch
+
+### 307. Paste left the drawing tool armed, so the result was inert
+
+Paste an image (or any object) while a brush, pen or shape tool was active and it appeared on
+the canvas, correctly selected — and then refused to do anything. No resize handles, no drag,
+no rotate. The next stroke drew straight over it.
+
+Nothing was wrong with the paste itself: `store.selection` held the new ids. The problem is that
+being selected is only half of being editable. `selection-renderer` draws the handle box **only**
+under the selection tool, and `canvas.tsx` routes a pointer drag to move/resize **only** for
+`selection` and `lasso`. Under any drawing tool the same drag starts a new stroke. So the
+selection was real but unreachable, and — because continuous tools never reassign the selection —
+it then went quietly stale as the user kept drawing.
+
+This is the same convention Select-All already follows (`app-store.ts`, the `selectAll` comment
+about acting on existing objects), and the same one finishing a pen path or placing an image
+follows. Paste simply never got it. `selectPastedElements` in
+`frontend/src/utils/object-context-actions.ts` now owns the ending for every paste path:
+
+```ts
+if (store.selectedTool !== 'selection' && store.selectedTool !== 'lasso') setSelectedTool('selection');
+setStore('selection', ids);
+```
+
+Order matters and is easy to get backwards: `setSelectedTool` **clears** the selection on its way
+into most tools (and `exitAllToolModes` can drop it too), so selecting first and switching second
+throws the selection away. Switch, then select.
+
+Every path that lands a placeable object was routed through it: clipboard paste of images, of
+Yappy JSON, and of plain text; the two image drag-and-drop handlers plus the DataTransfer
+fallback; the mindmap-outline paste; and the SVG file drop. Lasso is left alone — it is already
+a selection tool, and yanking a user out of it would be its own bug.
+
+The SVG drop had a second, quieter fault found on the way: `importSvgToCanvas` selects its own
+shapes, so dropping several SVGs at once left only the last file selected. The ids are collected
+across the whole drop now and selected together, matching what the multi-image drop already did.
+
+Pinned by `frontend/src/utils/paste-tool-switch.test.ts` — five cases covering the switch, the
+lasso exemption, the empty-paste no-op (which must not clobber an existing selection), and the
+Yappy-JSON and plain-text paths end to end.
+
+
 ## 2026-08-20 — the path menu ate the element menu
 
 ### 306. Ungroup (and everything else) vanished when you right-clicked the artwork
