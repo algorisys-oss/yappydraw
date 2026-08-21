@@ -8020,3 +8020,24 @@ next reload: the original bug, plus a new inconsistency, dressed as a fix. Norma
 top of the function is the only spot that covers every caller and keeps the two copies equal.
 When a function both mutates state and mirrors it somewhere, input validation belongs before
 the first of those, never between them.
+
+## "Has a CVE" and "is exploitable here" are different questions
+
+Two HIGH advisories sat on the OSS repo for weeks, surfacing on every push. Both were genuine
+and correctly reported, and both were completely inert in this project: `image-size` reaches us
+only through `pptxgenjs`, which excludes it from browser builds in its own manifest
+(`"browser": { "image-size": false }`), and the app is client-only. Acting on the severity label
+alone would have meant downgrading the PowerPoint exporter three major versions — npm's only
+proposed remedy — in exchange for nothing at all.
+
+The check that settles it is cheap and should precede any dependency change made "because of a
+security alert": read the parent package's `browser`/`exports` field to see whether the code is
+even included, then grep the built output for a fingerprint of it. Here that was six string
+patterns across 160 bundles, all zero. Trusting the manifest alone would have been an argument;
+the grep made it a fact.
+
+The corollary is about the alert channel rather than the alert: a warning that recurs and is
+never actioned trains everyone to scroll past it — the same failure that let a fixed `sw.js`
+header and a broken www redirect hide behind "expected failure" earlier in this same session.
+Dismissing with a documented reason is not sweeping it under the rug; it is the only way the
+next real alert stands out.
