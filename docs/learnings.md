@@ -8135,3 +8135,38 @@ is 189 strings that would then be "consistent with" a choice nobody made deliber
 the 68 labels and leaving the 19 tooltips is a worse-looking result and a better one — the work
 that was unambiguous is done, and the ambiguity is now a concrete question with two named options
 instead of a paragraph in a planning doc.
+
+## "The middle of the screen" is three different numbers, and only one of them is right
+
+A figure dropped from the Stick Figures panel landed near the right edge. The cause was not a
+placement bug in the panel — it was that the drop point was defined against the wrong rectangle.
+There are three plausible centres in this app and they are all in use:
+
+- the **window** centre (`innerWidth / 2`) — what `utils/image-actions.ts` and
+  `components/symbols-panel.tsx` still use;
+- the **client** centre of the drawing area (`canvasCenterClient()`), which is the window minus
+  the docked chrome, in page coordinates;
+- the **canvas-local** centre — the same rectangle, but in the coordinates the view transform is
+  actually defined in.
+
+The last one is the only one that can be un-projected to a world point. The canvas element is
+*positioned* by the dock insets (`marginLeft/Top`), and `getWorldCoordinates` subtracts its
+bounding rect before applying pan/scale — so the world point under the centre of the drawing area
+is `(width / 2 - panX) / scale`, not `(insetLeft + width / 2 - panX) / scale`. Three call sites
+that place the symmetry axis "where the user is looking" (`app.tsx`, `command-registry.ts`,
+`app-store.centerSymmetryOnView`) do un-project the client centre, and are off by the left inset
+for it. `status-bar.tsx` uses the client centre too but is *self-consistent* — it projects and
+un-projects with the same point, so its zoom anchors correctly on a point that merely isn't quite
+the centre.
+
+The general shape: when a value is right in one coordinate space and wrong in another, a helper
+that returns the raw rectangle invites every caller to do the conversion, and some will do it
+differently. `canvasCenterWorld()` returns the finished world point instead, so there is nothing
+left to get wrong at the call site.
+
+Second thing worth keeping. The bug reproduces **without the user doing anything**: opening a
+right dock shrinks the canvas but does not move the view, so the page silently slides off-centre
+inside the drawing area. Any "centre on the page" default is really "centre on the page, assuming
+the page fills the screen" — an assumption that a dockable-panel layout invalidates the first time
+a panel opens. Prefer "centre of what is visible" for anything inserted from a panel; the user is
+looking at the viewport, not at the page.

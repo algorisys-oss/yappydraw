@@ -7978,3 +7978,30 @@ The tool is now checked before the slide fallback. Picking Polygon shows polygon
 that select rather than draw — Select, Pan, Lasso, Crop — fall through to the slide properties as
 before, because they create nothing to set defaults for. An explicit *Canvas Settings* request
 still wins over everything.
+
+## Stick figures dropped from the panel landed off to the right
+
+Reported as "when I click the stick figure animation, its shape is placed on the right edge of
+the screen".
+
+Both drop paths — `insertAnimatedFigure` (the Animated tab) and `svgToElements`, which every
+static figure, illustration and SVG import goes through — defaulted to centring on the **active
+page**, not on what the user can see. Those coincide only when the page happens to fill the
+canvas. They stop coinciding in two ways at once:
+
+- Pan or zoom anywhere else and the page centre is wherever it now is on screen, possibly
+  off it entirely.
+- Open a right dock and the canvas shrinks (`dockInsets()`), but the view transform does not
+  move, so the page slides right relative to the drawing area *without the user doing anything*.
+  Measured on a fresh document at fit-to-page with one panel open: the figure landed at
+  canvas-local x = 659 of a 1020px-wide canvas, ~150px right of centre, and the page's own right
+  edge was under the panel.
+
+Both now drop at the centre of the visible drawing area, via a new `canvasCenterWorld()` in
+`utils/dock-layout.ts`. Page centring survives only as the fallback for SSR/tests, where there is
+no viewport to read. An explicit `x`/`y` still wins, so the comic-panel builder, the TeX
+typesetter, drag-drop and `insertStickFigure(id, {x, y})` are all unaffected.
+
+`tests/stick-figure-drop-position.spec.ts` asserts the dropped figure's centre equals the canvas
+centre for both paths, at the default view and zoomed-in-and-panned-away; all four fail on the
+old code.
