@@ -1,5 +1,66 @@
 # Bug Fixes Log
 
+## 2026-08-22 — the cylinder was an extruded ellipse pretending to be a solid
+
+### 312. Making a cylinder taller made it flatter, and only one of its two circles moved
+
+Reported by a user drawing a pillar: *"the cylinder is not very easy to use. The database looked
+more of a cylinder than the cylinder. When we increase the height of the cylinder to make a
+heightened cylinder, it collapses flat. Also we are only able to give angle to the upper circle
+while the circle below is fixed."*
+
+All three complaints were one modelling mistake. `cylinder` was an **ellipse the size of the
+whole element box, extruded** by a separate `depth`:
+
+```ts
+const rx = w / 2, ry = h / 2;                              // cap = the entire box
+const depth = Math.min(depthBase, Math.min(w, h) * 0.5);   // barrel, clamped
+```
+
+So the box sized the *cap*, not the solid, and the barrel could never be longer than half the
+short side. Dragging a 100-wide cylinder to 400 tall gave a 100×400 **ellipse** with a 50px
+stub — a standing pancake, which is exactly the screenshot that came in. The `database` shape,
+whose box genuinely is the whole drum, therefore looked more like a cylinder than the cylinder.
+
+The front cap was also pinned at the box centre with only the back one offset by `viewAngle`, so
+the angle control sheared the solid and moved one circle — "the circle below is fixed". And
+because the caps stayed axis-aligned while the extrusion rotated, a diagonal `viewAngle` was a
+shear, not a rotation: it never read as 3D at all.
+
+Two more defects fell out of the same geometry:
+
+- The barrel was a plain quad, and its **end edges are chords through the cap centres** — they
+  were stroked, drawing a line straight across the middle of a squat cylinder.
+- The far cap was drawn as a full ellipse. With a transparent fill its hidden half showed
+  through the barrel, which is the crossed-X look in the report.
+
+**The fix is a different model.** The cylinder is now a tube *inscribed in its box*: width is the
+diameter, height is the whole solid. `getCylinderFrame()` solves a 2×2 system for the
+cross-section radius and the barrel length so the caps plus the barrel exactly fill the box, with
+a fallback for the degenerate diagonal-in-a-square case. `viewAngle` is the axis direction (90 =
+upright, the new default), the caps are genuine rotated ellipses, and a new `capRatio` sets the
+foreshortening of **both** of them. Only the visible half of the far cap is stroked, and the
+barrel is filled and stroked separately so its chords are never drawn.
+
+The tangent formula was wrong too, and had been all along: it used `atan2(dy·rx², dx·ry²) + π/2`,
+which is off by `rx/ry` from the point where an ellipse's tangent runs parallel to the extrusion.
+It happened to agree for an axis-aligned extrusion, which is the only case anyone checked. The
+new frame does not need it — in the tube's own coordinates the barrel meets each cap at its ±r
+poles, and there is nothing to solve.
+
+Existing drawings mostly improve rather than break: shape creation never wrote `viewAngle`, so a
+cylinder that was left alone has it `undefined` and picks up the new upright default.
+
+### 313. A property declared twice was only ever written to the first declaration's shapes
+
+`supportedSelection()` in `property-panel.tsx` narrowed a write to the types in
+`properties.find(p => p.key === key).applicableTo` — the **first** definition with that key.
+`renderStyle` already had two definitions, and `viewAngle` now needs two (a block's "View Angle"
+and a cylinder's axis, with different labels and defaults), at which point every type covered
+only by the later definition silently stopped receiving the write. Now it unions
+`applicableTo` across all definitions sharing the key.
+
+
 ## 2026-08-21 — the i18n ratchet had nothing to run it
 
 ### 311. Teaching Mode shipped three hardcoded strings past a guard designed to catch them

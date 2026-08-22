@@ -2,6 +2,57 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A shape's bounding box is a promise about the whole solid
+
+The cylinder's box sized its *cap ellipse* and left the barrel to a separate clamped `depth`.
+Every individual line of that was defensible, and the result was a shape where dragging the
+height handle made the cylinder flatter. Users don't read a shape as "an ellipse plus an
+extrusion" — they read the box as the silhouette, and every resize gesture is a statement about
+the silhouette. Any parametric shape whose box does not bound the finished thing will feel broken
+under resize no matter how good the parameters are.
+
+The corollary is where the parameters should live. Cap foreshortening had to be a ratio of the
+*radius* (a property of how the circle is being viewed) rather than a fraction of the box height,
+because only then does the cap stay put while the pillar grows. When a parameter is defined
+against the wrong dimension, it survives every static test and fails the first drag.
+
+## Two clean cases and a blend is not the same as solving the problem
+
+Getting a cylinder right at 0° and 90° is easy; the tempting move is to interpolate the two
+axis-aligned answers for the angles in between. That blend put the cap radii above what the box
+could hold at 40°, the clamp ate the entire barrel, and a "tilted cylinder" rendered as a bare
+ellipse — a case that only exists between the two endpoints anyone thinks to check.
+
+What worked was writing down what the box actually constrains. A cap is the cross-section circle
+turned by the axis angle, so its axis-aligned half-extents are `r·A` and `r·B`; requiring the two
+caps plus the barrel to fill the box is then two linear equations in the radius and the barrel
+length. Solve them, keep a fallback for the genuinely degenerate case (a diagonal axis in a square
+box is under-determined — infinitely many tubes fit), and every angle is correct rather than
+interpolated. The solved version was also *shorter* than the blend, and it deleted a tangent
+calculation entirely: in the tube's own frame the barrel meets each cap at its ±r poles, no
+tangent solving needed.
+
+## Hidden-line removal is what makes an unfilled solid read as solid
+
+The old cylinder drew both cap ellipses in full. With a fill you never notice; with a transparent
+fill you see two crossed ovals, which is what the bug report's screenshot showed. Painter's
+algorithm only hides things behind *opaque* faces, so a shape that is expected to work unfilled
+has to decide which strokes exist, not just which order they paint in.
+
+Two strokes had to go: the far cap's near half (behind the barrel) and the barrel quad's end
+edges (chords through the cap centres, not edges of anything). That needed a `noFill` face flag
+next to the existing `noStroke` — fill and stroke are separate decisions per face, and a geometry
+system that only lets you suppress one of them forces you to draw lines that aren't there.
+
+## A duplicate key in a config list is a silent scope reduction
+
+`properties.ts` declares one entry per property, and `supportedSelection()` looked it up with
+`.find()`. The moment a property needs two entries — same key, different label/range/default per
+shape family — every shape covered only by the second entry stops receiving writes. No error, no
+warning; the control renders and does nothing. `renderStyle` had been duplicated for a while and
+had this latent. If a lookup over a config list uses `.find()` where the list permits duplicates,
+it is not a lookup, it is a bug waiting for the second entry.
+
 ## A more specific menu should prepend itself, not replace the menu
 
 Long-press on a path anchor opened a path-editing menu — convert / delete / insert point,
