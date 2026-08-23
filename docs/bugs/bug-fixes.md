@@ -1,5 +1,177 @@
 # Bug Fixes Log
 
+## 2026-08-23 — eight fixes from a pillar drawing, and none of them was about pillars
+
+Follow-up to the cylinder work below (#312), from the same user. Having got a working cylinder
+they went on to build a stone pillar out of shapes, blocks and a `database` converted to a path,
+and every complaint that came back was about a *different* tool that had quietly assumed nobody
+would push it this far.
+
+### 314. Convert to Path turned every curve into a polygon
+
+*"A 'database' shape after converting into path, loses some of its shape smoothness and the
+curve above."*
+
+`shapeToPath`'s fallback for `path`/`multi` geometry walked the outline at 96 even steps and ran
+Ramer–Douglas–Peucker over the points:
+
+```ts
+for (let i = 0; i < N; i++) raw.push(L(PathUtils.getPointOnPath(cmds, i / N)));
+const simplified = rdp(raw, Math.max(1, Math.min(w, h) * 0.01));
+```
+
+That is a reasonable last resort for geometry you cannot read, but it was the *first* resort for
+everything arc-based — database, cloud, capsule, lightbulb, magnet, pin, storage blob. All of them
+converted into faceted polygons with straight chords where the curves had been. The irony is that
+`parsePath` already lowers `A` to cubics (fixed earlier, when arcs were being skipped outright),
+so every command already had an exact anchor+handle form and there was nothing left to
+approximate. `commandsToSubpaths` now converts command by command; a database comes back as **six
+anchors** — two straight sides, two arcs — instead of thirty. Sampling survives only as a fallback
+for geometry that yields no usable contour, and multi-contour outlines now stay compound instead
+of being welded into one ring.
+
+### 315. …and dropped the cap, because the fill geometry never had one
+
+*"If it could retain the cap it can be more useful to create custom cylinders."*
+
+The `database` renderer draws **two** paths: the body silhouette, and the cap ellipse on top.
+`getShapeGeometry` returns only the first — it is what fills and clips are built from — so
+Convert to Path had never seen the cap and handed back a bare barrel. `shapeDecorationSubpaths`
+now publishes the stroke-only decoration a renderer draws but the fill geometry does not carry
+(the database cap, the bars of a predefined process, the rules of an internal storage), and the
+user-facing Convert to Path emits them as **sibling paths** next to the body.
+
+Siblings rather than extra subpaths on the body: `pathSubpaths` fills **even-odd**, so a cap ring
+folded into the body would punch a hole through the lid. The silent conversion (the first half of
+Simplify, Warp, Turntable, …) is unchanged and still returns exactly one element per input.
+
+### 316. The database's fill outline was a different shape from the database
+
+Found while fixing #314. `shape-geometry`'s database path closed its top with the arc **under**
+the cap (`A … 0 0 1`) while the renderer fills the barrel plus the **whole** cap ellipse. So the
+geometry described a silhouette about `h * 0.1` shorter than the one on screen. Nothing pointed
+at it directly, but everything downstream of it was subtly wrong: gradient, pattern, image and
+hachure fills were clipped away across the lid, hit-testing missed the top of the shape, and a
+converted path came back with the lid sliced off. One sweep flag.
+
+### 317. Undo mid-path threw the whole path away
+
+*"Point-level undo during path construction — when a user undoes once, it should remove the most
+recent anchor point rather than undoing the entire path as a single operation."*
+
+Exactly right, and the mechanism is that the in-progress path is **one** history entry: the
+snapshot is taken on the first click, so the document undo rewinds past the whole thing.
+`Backspace` already stepped back one anchor, but Ctrl+Z is the reflex, and it took all of it —
+then left the Pen pointing at a deleted element (that half was already handled by
+`penDropIfOrphaned`, see #298, which is why it only *looked* like a lost path rather than a broken
+tool).
+
+The fix is not another keydown listener. The Pen's handler and the global shortcut are both
+**capture-phase listeners on `window`**, where `stopPropagation` does nothing between listeners on
+the same target — so which one won came down to component mount order, and the first attempt
+worked in the unit test and failed in the browser. `utils/point-undo.ts` is a one-function
+registry the global Ctrl+Z consults *before* undoing the document; it answers "did a building tool
+consume this", and `false` when nothing is building. Polyline gets it for free.
+
+### 318. Open paths looked impossible, so people drew them with a brush instead
+
+*"Yappy Draw should support open paths like Photoshop… in Yappy you cannot leave paths open. This
+is the reason I had to resort to drawing with fine liner, which later showed up when we used shape
+building."*
+
+Open paths were supported — Enter, Escape and double-click all finish one — but every way in is a
+keyboard-or-timing gesture, and with a stylus in your hand none of them is reachable. A feature
+nobody can find is a feature that does not exist, and the cost here was concrete: the curve got
+drawn with a liner brush, which behaves like a stroke and not a path, and that is what showed up
+when the result was fed to the Shape Builder.
+
+**Ctrl/Cmd + click anywhere** now ends the path where it is, open, without adding an anchor there
+— and unlike the other three it **keeps the Pen selected**, so a run of separate open curves is
+one continuous gesture. A single-anchor path is still discarded rather than left as a stub.
+
+### 319. Hidden layers were in every export — including the crop box
+
+*"The image on the infinite canvas is exported as a small object in far left when exported as a
+png file. It should have all the objects at the centre."*
+
+The export crop is already a tight box around the artwork, so a drawing pushed into one corner of
+a mostly-empty image means something is in the box that should not be. `isExportable` — the single
+gate every export walk in `export.ts` goes through — checked only the element's own `visible`
+flag:
+
+```ts
+export const isExportable = (el) => el.visible !== false;
+```
+
+The canvas renderer skips whole layers whose eye is off (`renderElements`, the `isLayerVisible`
+check per bucket). Export did not. So everything on a hidden layer was drawn into every PNG, JPG,
+SVG, PDF, PPTX, Rasterize and Slice — **and** widened the bounding box those exports size
+themselves from. A single stray object parked off to one side of the canvas, on a layer the user
+had turned off precisely so they would not have to look at it, was enough to blow the crop up and
+leave the drawing in the corner. Added the layer check to the gate.
+
+`elementsBounds` also now drops non-finite boxes instead of unioning them: `Math.min(NaN, x)` is
+NaN, so one element with a NaN coordinate (degenerate boolean results, hand-edited documents) took
+the whole crop with it and the export came out blank or absurdly large.
+
+### 320. Rounded corners were dropped by every polygon operation in the app
+
+*"The shapes and 3d blocks should have an option to curve down their edges easily, for example
+if someone wants a design like a dice (almost a cube with blunt edges)."*
+
+The recipe for that already exists — round a rectangle's corners, add a 3D Extrude, raise
+**Bevel** — and it did not work: the extruded block came out with sharp corners, and turning
+Bevel on squared the *front face* off too (with a bevel the effect owns the front, so it was
+drawing the same wrong outline). Chasing it landed a long way from the 3D code:
+
+```ts
+if (geo.type === 'rect') {
+    const { x, y, w, h } = geo;                       // ...and never `geo.r`
+    return [[W(x, y), W(x + w, y), W(x + w, y + h), W(x, y + h), W(x, y)]];
+}
+```
+
+`geometryToRings` — the flattener behind `elementToMultiPolygon` — read a rect's `x/y/w/h` and
+ignored its corner radii. So it is not a 3D bug at all: **everything** built on polygon
+flattening had been operating on a shape that was not the one on screen. Pathfinder booleans,
+the Shape Builder, the Knife, Distort and Live Paint all squared a rounded rectangle off, which
+also explains the other half of the same report — a pillar outline built with the Shape Builder
+came back with the curves gone.
+
+`shapeToPath` had been taught about corner radii long ago (see the rounded-rectangle branch it
+grew for the Knife); this flattener is a *second*, independent path from geometry to polygons,
+and the lesson only reached one of them. It now builds the same quadratic-corner path the
+renderer draws (`roundedRectPath`) and flattens it through the existing `path` branch, so the
+ring matches the shape exactly, per-corner radii included, with the radius clamped to half the
+shorter side so an over-large value degenerates into a stadium rather than an inside-out ring.
+
+### 321. 3D blocks could not be converted to a path at all
+
+*"We need this as the 3d shapes do not have an option to convert them to path and tweak nodes
+into desired shape."*
+
+Literally true, and it was a hole rather than a decision. `shapeToPath`'s `multi` branch looked
+for the geometry's published `outline`, and failing that for "the first `path` face" — a guess
+the comment itself admitted to. The block primitives (`isometricCube`, `solidBlock`,
+`perspectiveBlock`, `openBox`) are built entirely from `points` faces and publish no outline, so
+both lookups came back empty and the function returned `null`. Everything gated on it therefore
+refused them: Convert to Path, the Node tool, Warp, Envelope/Mesh distort, Turntable, the Knife,
+the Scissors and the Pathfinder. `canTurntable` and the context menu simply hid the options,
+which is why it read as "there is no option" rather than as a failure.
+
+The silhouette of a multi-face solid is the **union** of its faces, and the polygon machinery to
+compute that was already in the file. Two details cost a round each:
+
+- `elementToMultiPolygon` was the wrong entry point. It runs a containment pass to work out
+  which rings are holes, and a solid's faces overlap each other, so it grouped six quads into
+  two three-ring "polygons" with faces read as holes in other faces. `geometryToRings` is now
+  exported for callers that want the raw rings and will union them themselves.
+- Collecting the rings is not unioning them. Faces that merely touch stay separate polygons, so
+  without a real `unionPolys` a cube converted to its three quads rather than to one hexagon.
+
+An isometric cube now converts to a six-anchor hexagon spanning its box; the cylinder is
+unaffected because it already publishes an exact `outline` (arcs included), which still wins.
+
 ## 2026-08-22 — the cylinder was an extruded ellipse pretending to be a solid
 
 ### 312. Making a cylinder taller made it flatter, and only one of its two circles moved

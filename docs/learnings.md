@@ -2,6 +2,100 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A feature nobody can reach is indistinguishable from a missing one
+
+"In Yappy you cannot leave paths open" was filed against a Pen that had supported open paths for
+months — Enter, Escape and double-click all finish one. What it did not have was a way to do it
+*with a stylus in your hand*. All three exits are keyboard-or-timing gestures, so from inside the
+actual drawing posture the feature was invisible, and the user did the rational thing: drew the
+curve with a liner brush instead. That choice then propagated — a brush stroke is not a path, and
+it showed up as garbage the moment the drawing was fed to the Shape Builder.
+
+The lesson is not "add more shortcuts". It is that **a capability is only as reachable as its
+least-convenient input mode**, and the mode to check is the one the task is actually performed in.
+A drawing tool needs a pointer gesture for every state transition, not just a keyboard one. The
+same audit is worth running on any tool with a modal "I am building something" state.
+
+Second-order: the new gesture *keeps the tool selected*, where the three old ones drop to
+Selection. That difference is invisible in a single test case and dominates the real workflow —
+drawing eight open curves in a row is one gesture instead of eight tool re-picks.
+
+## `stopPropagation` does nothing between two listeners on the same element
+
+Point-level undo needed Ctrl+Z, while the Pen is building, to mean "drop the last anchor" rather
+than "undo the document". The obvious implementation — claim the key in the Pen's own window
+keydown handler and stop propagation — passed review and failed in the browser, because *both*
+handlers are capture-phase listeners on `window`. Propagation is about the capture/bubble journey
+between *targets*; two listeners on the same target both fire regardless, and the only thing
+separating them is registration order, i.e. component mount order.
+
+`stopImmediatePropagation` does fix it, but it fixes it by winning a race that should not exist:
+the behaviour still depends on which component mounted first, and it silently swallows every
+other listener too. What actually holds up is inverting the dependency — a one-function registry
+(`utils/point-undo.ts`) that the global shortcut **asks** before acting. There is one handler for
+the key, it makes one decision, and "is a tool mid-construction" is a question with an answer
+rather than a race.
+
+## A "reasonable fallback" becomes the default path if nothing better runs first
+
+`shapeToPath` sampled outlines at 96 points and simplified with Ramer–Douglas–Peucker. That is a
+sound last resort for geometry you cannot introspect — and it was reached by *every* arc-based
+shape in the app, because the exact cases above it only covered rect/ellipse/points. Curves came
+back as polygons for years, and the fix required no new maths at all: `parsePath` had already been
+taught to lower `A` to cubics for an unrelated bug, so an exact anchor+handle form was sitting
+right there unused.
+
+Worth asking of any fallback branch: *what fraction of real input reaches it?* A fallback that
+handles 80% of traffic is not a fallback, it is the implementation, and it should be held to that
+standard. Ours was documented in the file header as the thing that happens to "arbitrary" geometry
+— which is how it stayed invisible.
+
+## Geometry that only feeds the clip is still geometry someone will read
+
+The `database` shape's fill outline had closed its top with the arc *under* the cap while the
+renderer filled the whole cap. Nothing visibly broke, because the only consumer was the fill clip
+and the error was in the direction that clips *less*. Then Convert to Path started reading the same
+function and handed back a barrel with its lid sliced off — and re-reading it, gradient/pattern/
+image/hachure fills and hit-testing had been wrong at the top of every database all along.
+
+`getShapeGeometry` is a public description of what the shape *is*, not a private helper for
+clipping. When a renderer and a geometry function both draw the same shape, the geometry is the
+one that gets reused, and any place they disagree is a bug waiting for its second consumer.
+
+The related trap: geometry that is deliberately *incomplete*. The database's cap is a real,
+visible part of the shape that the fill outline correctly does not contain. Converters had no way
+to know it existed, so it silently vanished. Decoration a renderer draws outside the fill outline
+needs to be published somewhere (`shapeDecorationSubpaths`), or every consumer re-derives it or
+loses it.
+
+## Anything included in a bounding box is a framing decision, not just a content one
+
+A hidden layer leaking into exports sounds like a content bug — "my hidden stuff shows up". The
+report was about **framing**: "the image is exported as a small object in far left". The export
+crop is the union bounding box of what gets exported, so one stray object parked far out on a
+layer the user had switched off precisely so they would not have to look at it was enough to blow
+the box up and push the drawing into a corner.
+
+Two general shapes here. First, **every filter that decides "what is in this export" is also
+deciding "how is it framed"**, and the framing symptom is louder and less obviously connected to
+the cause. Second, the canvas renderer and the exporters had *different* visibility rules —
+the canvas skipped hidden layers per bucket, `isExportable` only looked at the element flag. Any
+time "what you see" and "what you get" are computed by two different predicates, they will drift,
+and the drift shows up as something that looks nothing like a visibility bug.
+
+## Give the shape the parameter before people simulate it with a converted path
+
+The reason a `database` was being converted to a path and node-dragged at all was that nobody
+could make a cylinder narrower at the top than at the bottom. The request arrived as "convert to
+path should preserve X" — a request about the *workaround*, phrased entirely in terms of the tool
+they had been forced into. Both halves were worth fixing, but only one of them removes the reason
+for the detour: a `taper` on the cylinder, which stays live and editable where a converted path
+does not.
+
+When a report describes a laborious multi-step route, it is worth separately asking what the
+one-step route would have been. The workaround is evidence of a missing parameter, and users
+almost never file the missing parameter — they file friction in the workaround.
+
 ## A shape's bounding box is a promise about the whole solid
 
 The cylinder's box sized its *cap ellipse* and left the barrel to a separate clamped `depth`.
