@@ -74,6 +74,48 @@ Where they disagree, port the exporter's rule to the screen, not the other way a
 (It also gave the fix its shape for free: the exporter already knew the answer, so "clip to the
 page" was not a design decision to be agonised over. It was catching up.)
 
+## Fixing the instance leaves the class, and the class is usually bigger than you think
+
+The cloud drew outside its own bounding box. That got fixed as a cloud problem, with a cloud
+test. An audit afterwards found **eight more shapes with the same defect** — `lightbulb` and
+`magnet` each about 15% outside — sitting there waiting to be reported one at a time as
+separate mysteries, because the symptom (a pattern fill stopping in a flat line) does not
+resemble the cause (a geometry function) at all.
+
+None of them had been reported. That is the point: the class was invisible, not absent.
+
+The tell that a bug has a class behind it: the fix was in a *shared assumption* rather than in
+one piece of logic. "The shape fits its box" is something thirty other shapes also assume and
+nothing was checking. When a fix looks like that, the next question is "what else believes
+this", and the answer is worth measuring rather than guessing.
+
+Two shapes turned out to be outside their box **on purpose** — a puzzle piece whose tabs
+stopped at the box would not interlock — so the gate carries an exemption list where each entry
+has to state its reason. An exemption with a reason is a decision; an exemption without one is
+where the next bug hides.
+
+## A measuring tool that is confidently wrong is worse than no tool
+
+The first draft of that audit was a throwaway script, and it reported the `cylinder` as **562%**
+oversized. The cylinder is fine. Its arcs carry a 90° x-axis-rotation, my sampler ignored that
+parameter, so it measured a completely different ellipse. Two of the other numbers were wrong
+by a factor as well.
+
+I nearly handed that over as a list of regressions. What saved it was that 562% is not a
+plausible number for a shape rebuilt to be inscribed in its box two releases earlier — the
+result was too extreme to believe, so it got checked by hand against the shape's own emitted
+path, and the tool was the thing that was broken.
+
+Worth generalising: **an audit's own correctness has to be established before its output is
+allowed to mean anything.** The version that shipped has eight tests of the sampler itself —
+arc rotation, both arc flags, the F.6.6 radius correction, the reflected control point of a
+smooth curve — and they run first. A result that only *looks* right is indistinguishable from
+one that is right, until something forces the difference into the open.
+
+The corollary is a nice one: after those tests passed, the audit's numbers for `lightbulb` (50px)
+and `magnet` (45px) matched hand calculations from the raw path data exactly. That agreement is
+what made the remaining seven believable without checking each one by hand.
+
 ## A shape that draws outside its own box breaks only the things that measure it
 
 The cloud's scallops bulged past the element's declared bounds by up to 41% of the height, and

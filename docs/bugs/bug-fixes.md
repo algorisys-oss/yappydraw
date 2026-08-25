@@ -1,5 +1,53 @@
 # Bug Fixes Log
 
+## 2026-08-25 — the other eight clouds
+
+### 326. Eight more shapes drew outside their own bounding box
+
+No user reported these. They are the rest of #322.
+
+The cloud was fixed as one shape. It was never one shape: "draws outside its own box" is a
+whole bug class, and it is close to invisible, because *drawing* the shape looks perfect. What
+breaks is everything downstream that trusts `width` x `height` to be the truth — the pattern,
+mesh and image fills rasterise a `w x h` buffer and stop dead where it runs out, and the
+selection handles draw a rectangle through the middle of the artwork. Solid fill hides all of
+it, which is exactly why the cloud arrived as a *fill* bug about a shape.
+
+An audit over every element type, at four aspect ratios, found eight more:
+
+| shape | outside its box | cause |
+| --- | --- | --- |
+| `lightbulb` | 16.7% | arc radius too small for its chord — SVG inflates it (spec F.6.6) |
+| `magnet` | 15.0% | the U's bend radius came from the width alone |
+| `scroll` | 11.3% | the rolled ends curled outward from a full-width sheet |
+| `gauge` | 30.0% | `Math.min(w / 2, h * 0.8)` — `h * 0.8` is not a half-height |
+| `chainLink` | 5.0% | corner radius exceeded the link's width |
+| `flag` | 2.4% | the wave's control point lifted the banner above the pole |
+| `externalEntity` | 1.3% | the offset shadow was full-size, so the pair overflowed |
+| `burstBlob` | 0.6% | spikes varied OUTWARD, and `(w / h)` was used as a scale factor |
+| `handPointRight` | 1.0% | the closing curve's control point sat left of the edge |
+
+`chainLink`'s cause was shared: `getRoundedRectPath` never clamped its radius, so a radius
+wider than the box put `x + w - r` to the LEFT of `x + r` and turned the rect inside out. Fixed
+in the helper rather than at the call site, since no caller expects to have to think about it.
+
+`puzzlePiece` also protrudes and is exempt with a reason recorded in the test: a piece whose
+tabs stopped at the box would not interlock with the piece beside it. `solidBlock`,
+`perspectiveBlock`, `openBox` and `isometricCube` are exempt too — their extruded depth is
+drawn beside the front face, and the box describes the face.
+
+The gate is `shape-box-fit.test.ts`, which reads the element-type union so a newly added shape
+is covered without anyone remembering to add it, and asserts both directions: inside the box,
+and still reaching its edges — because shrinking every shape would also "fit".
+
+**A warning for whoever touches that test.** Its first draft was a throwaway script that
+skipped the arc's x-axis-rotation parameter, and it reported the `cylinder` as **562%**
+oversized. The cylinder is fine; its arcs are rotated 90°, so `rx` and `ry` swap. Two of the
+nine real numbers it produced were also wrong by a factor. A measuring tool that is confidently
+wrong is worse than none, so the sampler now has eight tests of its own — rotation, both flags,
+the radius correction, the reflected control point of a smooth curve — and they run before any
+shape is judged.
+
 ## 2026-08-25 — one shape on two pages, because two rules disagreed about what a page is
 
 ### 324. Artwork bled onto the next page, and deleting it "from one page" deleted it outright
