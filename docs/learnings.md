@@ -244,6 +244,38 @@ have hidden:
 Both produced a *plausible* answer — a cloud, correctly shaped, slightly the wrong size. Nothing
 throws. Only an independent measurement disagrees.
 
+## Shared state is what lets a distant component break yours
+
+HTML5 drag-and-drop hands every listener on the propagation path a handle to the same
+`DataTransfer`. That is the whole reason #323 was possible: a global image-drop handler in
+`app.tsx`, which knows nothing about layers, could set `dropEffect = 'copy'` on a drag that had
+declared `effectAllowed = 'move'`, and the browser answers that combination by refusing the
+drop with no event at all. The panel's own code was correct throughout.
+
+The first fix was an exemption — mark the panel, have the global handler skip it. That works
+until the next global handler forgets, which is the same shape as the CSS-class contract that
+caused the bug in the first place.
+
+The second fix removed the shared state: reordering is a pointer drag now, with its own
+listeners on the window and nothing handed to anyone else. Nothing can invalidate it from a
+distance because there is nothing to reach.
+
+Worth recognising the pattern. When a bug's cause is *"another component changed our state"*,
+an exemption makes this instance work and leaves the mechanism in place. Ask whether the state
+needs to be shared at all — often a platform API is shared because the platform is generic, not
+because the feature is.
+
+## Port the transport, keep the semantics — then a regression can only be one of them
+
+Swapping drag-and-drop for pointer events could easily have become "and while I'm here, add
+above/below drop indicators", which is a genuine improvement and what happypaint does. It would
+also have meant that any misbehaviour afterwards had two candidate causes.
+
+`applyDrop` is the old `handleDrop` body verbatim — grouping mode, the root drop zone, the
+reversed-index arithmetic. Only how the two ids are gathered changed. If a reorder goes wrong
+now, it is the transport, because nothing else moved. The drop-indicator improvement is still
+available, as its own change, with its own before-and-after.
+
 ## A CSS class used as a behavioural hook is a contract nobody can see
 
 Layer reordering was dead: dragging a layer's grip gave a no-entry cursor and no `drop` event.

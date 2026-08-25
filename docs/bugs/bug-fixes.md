@@ -1,5 +1,45 @@
 # Bug Fixes Log
 
+### 328. Layer reorder moved off HTML5 drag-and-drop entirely
+
+Not a new report — this removes the CLASS behind #323 rather than the instance.
+
+#323 was possible because `DataTransfer` is shared state: any listener on the way up can
+change a drag out from under the component that started it, and `app.tsx`'s global image-drop
+handler did exactly that, forcing `dropEffect = 'copy'` onto a drag that had declared
+`effectAllowed = 'move'`. The browser answers that illegal pair by refusing the drop outright
+— no `drop` event, and a no-entry cursor. The fix was an exemption (`data-internal-drag`),
+which works until the next global handler forgets about it.
+
+Reordering is now a POINTER drag: `pointerdown` on the grip attaches `pointermove` /
+`pointerup` / `pointercancel` to the window, rows register themselves so the target resolves
+from the pointer's Y, and nothing is shared with anything else on the page. This is how
+happypaint's layer panel has always worked, and it is why happypaint could never have had
+#323.
+
+The drop semantics are byte-for-byte the old ones — grouping mode, the root drop zone, the
+reversed-index arithmetic all moved across unchanged into `applyDrop`. Only how the two ids
+are gathered is different, so a reorder that misbehaves after this is the transport and
+nothing else.
+
+Two things had to keep working and did:
+
+- **The swipe gesture.** Rows carry a Procreate-style horizontal swipe, the grip a vertical
+  reorder. They used to coexist because only `.drag-handle` was `draggable`; now the grip's
+  `pointerdown` stops propagation, so a vertical drag on the grip never becomes a swipe and a
+  horizontal drag on the row body never becomes a reorder.
+- **The root drop zone** ("Move to Top Level" in grouping mode), now driven by
+  `pointerenter` / `pointerup`.
+
+`data-internal-drag` is removed from the layer list, because there is no longer an HTML5 drag
+there to exempt. The guard in `app.tsx` stays: the slide navigator still uses drag-and-drop
+and still needs it.
+
+One thing improves for free. The target resolves from the pointer's Y rather than from which
+element the browser decided the drag was over, so the drag now works across the list's padding
+and past the ends of the list. Releasing over the panel header — the exact gesture in the
+original bug report screenshot — now cancels cleanly instead of showing a no-entry cursor.
+
 ### 327. …and the fills that assumed no shape ever would
 
 #326 fitted nine shapes to their boxes. Two kinds of shape are outside their box **on purpose**
