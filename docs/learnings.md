@@ -74,6 +74,48 @@ Where they disagree, port the exporter's rule to the screen, not the other way a
 (It also gave the fix its shape for free: the exporter already knew the answer, so "clip to the
 page" was not a design decision to be agonised over. It was catching up.)
 
+## Translate a panel by the block a user can see, not by the file you happen to be editing
+
+Shipping the Inflate effect added twelve hardcoded English labels and moved the i18n ratchet's
+baseline to let them through. The obvious repayment was to translate Inflate. That would have
+been worse than leaving it: Extrude and Turntable sit directly above and below it in the same
+panel, so one German section between two English ones reads as a rendering bug rather than as
+progress.
+
+Translated as one block instead — sixty keys across all three effects — the ratchet went
+1508 → 1476, which repays the twelve and clears twenty of the debt that was already there.
+
+The unit of translation is what a user sees at once. A file is a unit of *editing*, and the
+two rarely coincide.
+
+## Terminology has a right answer, and it is in the localised product you are imitating
+
+These effects mirror Illustrator's. Illustrator ships in German, Spanish and Japanese, and its
+translators already settled every term: Bevel is `Abflachung` in German (from *Extrudieren und
+abgeflachte Kante*), `Bisel` in Spanish, `ベベル` in Japanese; Expand is `アピアランスを分割` in
+Japanese, which no dictionary or machine would produce from the word "Expand".
+
+A user who knows the effect from Illustrator recognises `Abflachung` immediately and would
+stumble over a literal-but-correct alternative. Machine translation optimises for faithfulness
+to the English sentence; what a UI needs is faithfulness to the reader's existing vocabulary.
+Where a term has a settled translation in the tool being imitated, that is the translation —
+look it up rather than generate it.
+
+## "It did not change" is not the same as "it does not work"
+
+After wiring `t()` through the panel I set the locale at runtime and the titles stayed English,
+which looked like the wiring had failed. It had not. Asking the module directly —
+`t('effects3d.inflateTitle')` → `AUFBLÄHEN (3D)` — showed the dictionary was loading fine, and
+that the already-mounted tree simply had not re-rendered for a locale set from outside the
+app's own flow. A reload, which is what the language switch actually does, showed all three
+sections in German.
+
+The diagnostic that separated the two was cheap and I nearly skipped it: check whether
+*something known to work* also failed. The status bar, translated three releases ago, was
+still English too — which pointed at the locale switch rather than at my change, in one call.
+When a change appears not to take effect, test a control you did not touch before you go
+looking through what you did.
+
 ## An exemption is a deferred bug unless you fix what made it dangerous
 
 Nine shapes were fitted to their bounding boxes. Two kinds could not be — a puzzle piece whose

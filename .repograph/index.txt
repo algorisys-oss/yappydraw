@@ -233,7 +233,7 @@ frontend/src/components/player-app.tsx | typescript | 170 | Window:20 PlayerApp:
 frontend/src/components/presentation-capture.tsx | typescript | 113 | Component:12 elapsed:33 size:37 btn:42 toggleGif:57
 frontend/src/components/presentation-controls.tsx | typescript | 240 | Component:1 PresentationControls:8 resetHideTimeout:12 handleNext:43 handlePrev:48
 frontend/src/components/property-panel.css | - | 803 |
-frontend/src/components/property-panel.tsx | typescript | 2987 | Component:1 PropertyConfig:40 isMixed:65 templates:88 handleClickOutside:90 handlePresent:145 StickFaceActions:235 calls:249 SlideActions:325 handlePreviewTransition:326 AlignmentControls:342 gapVal:344 el:390 r2:391 apply:392 applyAngle:396 num:400 any:439 el:449 hasStroke:450 preview:451 set:452 el:495 eligible:496 hasStroke:497 current:498 ribbon:501 hasOptions:552 activePaletteId:557 activePalette:558 paletteSwatches:560 swatches:562 ap:662 fills:663 strokes:664 commit:665 editFill:671 editStroke:672 move:673 patValue:688 onPatChange:689 sg:736 stops:737 setSG:738 editStop:739 mesh:767 ids:768 row:787 col:788 pat:823 ids:824 transparentBg:828 isCustom:829 isTexture:832 el:930 id:931 set:932 snap:933 feather:934 glowOn:935 glowBlur:936 glowColor:937 warp:974 ids:975 bend:977 preset:978 reapply:979 bendLive:988 bendCommit:992 ex:1026 ids:1027 Row:1031 ids:1066 inf:1067 Row:1071 TurntableEditor:1117 els:1118 capable:1119 ids:1120 isGroup:1121 +64 more
+frontend/src/components/property-panel.tsx | typescript | 2988 | Component:1 PropertyConfig:41 isMixed:66 templates:89 handleClickOutside:91 handlePresent:146 StickFaceActions:236 calls:250 SlideActions:326 handlePreviewTransition:327 AlignmentControls:343 gapVal:345 el:391 r2:392 apply:393 applyAngle:397 num:401 any:440 el:450 hasStroke:451 preview:452 set:453 el:496 eligible:497 hasStroke:498 current:499 ribbon:502 hasOptions:553 activePaletteId:558 activePalette:559 paletteSwatches:561 swatches:563 ap:663 fills:664 strokes:665 commit:666 editFill:672 editStroke:673 move:674 patValue:689 onPatChange:690 sg:737 stops:738 setSG:739 editStop:740 mesh:768 ids:769 row:788 col:789 pat:824 ids:825 transparentBg:829 isCustom:830 isTexture:833 el:931 id:932 set:933 snap:934 feather:935 glowOn:936 glowBlur:937 glowColor:938 warp:975 ids:976 bend:978 preset:979 reapply:980 bendLive:989 bendCommit:993 ex:1027 ids:1028 Row:1032 ids:1067 inf:1068 Row:1072 TurntableEditor:1118 els:1119 capable:1120 ids:1121 isGroup:1122 +64 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 583 | Component:16 QuickPropertyDef:22 getIcon:66 stop:124 handleDocClick:166 isTransparent:183 handleDocClick:234 activeOption:250 isActive:291 toggle:300 an:324 clamp:336 beginEdit:338 commit:343 a:366 is:386 handleDocClick:413 activeLabel:429 categories:433 toggleOpen:505 isOpen:506 isDisabled:537
@@ -459,10 +459,10 @@ frontend/src/i18n/index.ts | typescript | 218 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 101 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 965 |
-frontend/src/i18n/locales/en.ts | typescript | 981 | Dictionary:981
-frontend/src/i18n/locales/es.ts | typescript | 964 |
-frontend/src/i18n/locales/ja.ts | typescript | 964 |
+frontend/src/i18n/locales/de.ts | typescript | 1027 |
+frontend/src/i18n/locales/en.ts | typescript | 1053 | Dictionary:1053
+frontend/src/i18n/locales/es.ts | typescript | 1026 |
+frontend/src/i18n/locales/ja.ts | typescript | 1026 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 617 |
