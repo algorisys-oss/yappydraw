@@ -2,6 +2,45 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The cheapest 3D is a height field, and the artefact is always the medial axis
+
+Inflate — a flat shape puffed into a lit, rounded body — needs no 3D engine and no geometry.
+Rasterise the silhouette, distance-transform it, map distance to height through a dome, and
+differentiate for a normal. One light shades it. The whole effect is one raster pass over the
+element's own box, which is the same shape as the mesh and pattern rasterisers already in the
+codebase — so it dropped into the slot those occupy and got render-style parity, page
+clipping, PNG export and the SVG `<pattern>` path without any of them being touched.
+
+The one thing that will bite anyone doing this: **a distance transform creases along the
+shape's medial axis**, and differentiating a crease gives a hard ridge. The first working
+version drew a starburst out of the middle of every blob. Blurring the height field before
+differentiating removes it completely, and costs nothing that matters — the silhouette comes
+from the mask, not the field, so the form can be smoothed as much as it likes without the
+outline moving a pixel.
+
+Two smaller ones from the same afternoon:
+
+- **`Math.hypot` is roughly an order of magnitude slower than `Math.sqrt(a*a + b*b + c*c)` in
+  V8.** In a once-per-pixel loop over a 384px buffer that difference was most of the cost of
+  dragging a slider: 115 ms a frame became 84 ms by changing one line.
+- **A full-strength Blinn-Phong highlight on a 2.5D fake reads as blown-out plastic.** The
+  first render clipped to white and ate the object's colour. Holding the specular to just over
+  half keeps the sheen and gives the albedo back. Physical correctness was never the goal;
+  the goal was that a mango looks like a mango.
+
+## Light that belongs to the object is light in the wrong place
+
+The shading buffer is built in element-local space and drawn inside the element's own rotation,
+which means the naive version rotates the highlight with the artwork. Turn a shape and its
+lit side turns too — and a page of inflated objects stops reading as one scene, because every
+object has its own private sun.
+
+Subtracting `el.angle` from the light angle fixes it in one line, and it is the sort of thing
+that is nearly invisible when right and unmistakable when wrong. Worth asking of any
+appearance effect that lives in element space: *does this belong to the object, or to the page?*
+Shadows, gradients-on-rotated-shapes and highlights all have to answer it, and the answer is
+not always the same one.
+
 ## Two rules for the same question is one rule too many
 
 "Which page is this element on?" had two answers in the codebase. Ownership — used by save,
