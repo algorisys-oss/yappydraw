@@ -8649,3 +8649,48 @@ inside the drawing area. Any "centre on the page" default is really "centre on t
 the page fills the screen" — an assumption that a dockable-panel layout invalidates the first time
 a panel opens. Prefer "centre of what is visible" for anything inserted from a panel; the user is
 looking at the viewport, not at the page.
+
+## The test environment resolved a different build than the browser, and it was the forgiving one
+
+`bun test` runs with no `browser` export condition, so `solid-js/store` resolves through its
+`node` condition to `dist/server.js` — the SSR build, where a store is a plain object with no
+proxy at all. In the browser it resolves to `dist/store.js` (or `dev.js`), where the proxy
+answers a direct property write with `set() { return true }`: accepted and discarded.
+
+So `layer.order = idx` on a store entry **works in the tests and does nothing in the app**.
+That is how bug #331 lived in `reorderLayers` for its whole existence with a green suite: the
+one environment that could have caught it is the one place it does not reproduce.
+
+The first regression test I wrote for it drove the real store and asserted the resulting
+`order` — 7 tests, all passing, against code that was broken in every browser. Passing was the
+bug. What saved it was the habit of checking that a new test **fails against the old code**;
+it didn't, which is what exposed the resolution difference rather than confirming the fix.
+
+Two things worth carrying:
+
+- **A regression test that has not been seen to fail is not yet a regression test.** Run it
+  against the broken code before believing it. This is the second time that check has caught
+  something in this repo (the first: an audit tool whose own sampler was wrong, which would
+  have reported nine false regressions).
+- **When a test and the app disagree, suspect the environment before the assertion.** Module
+  resolution, export conditions and dev/prod builds can hand the two different code. The fix
+  here was not to reconfigure the runner — that would change resolution for 1151 tests to pin
+  one function — but to remove the dependency on the difference: `reorderedLayers` is pure and
+  returns fresh objects, and the tests assert it leaves its input alone, which is true under
+  both builds and false under both for the old code.
+
+## A signal too vague to be wrong is also too vague to be checked
+
+The Layers panel highlighted the row you were dropping onto. That claims roughly "something
+happens here" — a claim weak enough that it is never visibly false. Replacing it with an
+insertion line between two rows makes a precise claim: *this* is where the layer lands.
+
+The line was in its first minutes of existence when it caught #331 — a bug that had been in
+`reorderLayers` since the function was written, through every release, unreported. Nothing
+about the reorder changed; what changed is that the UI started making a statement specific
+enough to be contradicted.
+
+Worth remembering when weighing a "nice-to-have" precision improvement against the work it
+costs: **precision is not only kinder to the user, it is a test.** Vague feedback hides bugs by
+being unfalsifiable, and it hides them from the people best placed to notice — the ones using
+the feature.

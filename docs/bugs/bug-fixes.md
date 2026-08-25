@@ -8524,3 +8524,38 @@ typesetter, drag-drop and `insertStickFigure(id, {x, y})` are all unaffected.
 `tests/stick-figure-drop-position.spec.ts` asserts the dropped figure's centre equals the canvas
 centre for both paths, at the default view and zoomed-in-and-panned-away; all four fail on the
 old code.
+
+## Reordering a layer moved it in the panel and nowhere else
+
+**#331.** Dragging a layer up the stack rearranged the Layers panel and left the drawing
+untouched. Reproduced with two overlapping rectangles on two layers: move the lower layer to
+the top and the panel shows it on top while the canvas keeps drawing it underneath.
+
+`reorderLayers` splices `store.layers` and then renumbers each layer's `order`. The
+renumbering was `layer.order = idx` over entries taken from the store — solid-js/store
+proxies, whose set trap is `set() { return true }`. Accepted and thrown away, in the
+production build and the dev build alike (dev additionally logs `Cannot mutate a Store
+directly`, which the console had been carrying once per layer per drag the whole time). So the
+array moved and `order` did not, since `d84ce04d` (2026-01-11), the commit that introduced the layer system.
+
+`order` is what stacks the document: `canvas-renderer.ts:819` sorts by it before painting, and
+so do hit-testing (`selection-handler.ts`, `canvas-event-handlers.ts`), the animation timeline,
+recording, timelapse and slide builds. The Layers panel was the only surface that looked
+correct, and only by accident — `displayLayers()` reverses the array rather than reading
+`order`. Every consumer that decides what is actually on top disagreed with the one surface
+the user was looking at.
+
+Fixed by extracting `reorderedLayers(layers, from, to)`: pure, returning fresh objects, so
+nothing depends on the store accepting a mutation. Documents saved by an affected build can
+carry an `order` that disagrees with their array; they are normalised on load the same way
+slides already were, taking the array as the truth because the array is what the panel showed
+the document's author.
+
+Found by building a drop indicator precise enough to be caught lying. The old behaviour
+highlighted the target row, which claims only "something happens here"; the insertion line
+claims "it lands exactly here", and with Groups on — where the panel sorts by `order` instead
+of by array position — the layer visibly refused to move. **A vague signal cannot be
+falsified, and this one had been covering a real bug by never making a checkable claim.**
+
+`frontend/src/store/layer-reorder.test.ts` pins it, in a shape forced by the environment —
+see the matching entry in `docs/learnings.md`.
