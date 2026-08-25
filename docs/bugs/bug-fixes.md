@@ -8559,3 +8559,31 @@ falsified, and this one had been covering a real bug by never making a checkable
 
 `frontend/src/store/layer-reorder.test.ts` pins it, in a shape forced by the environment —
 see the matching entry in `docs/learnings.md`.
+
+## The command palette could not be searched in the language it was displaying
+
+**#332.** Found while testing the new French locale, and not French-specific.
+`searchCommands` matched with `toLowerCase()` and nothing else, which leaves two
+invisible characters between what a user types and what the label contains.
+
+**Apostrophes.** French labels use the typographic apostrophe U+2019 — *Tranche
+(zone d’exportation)* — which is correct French typography. An AZERTY keyboard
+types the straight U+0027. The two never met, so every command containing *l’*
+or *d’*, a large share of them, was unreachable by typing its own name.
+
+**Accents.** `elements` did not find *Éléments*; `etoile` did not find *Étoile*.
+The unaccented spelling is what people actually type.
+
+`foldForSearch` now lower-cases, decomposes to NFD and drops combining marks, and
+folds U+2018/U+2019/U+02BC/U+00B4/backtick to a straight apostrophe — applied to
+both the query and the haystack. It strictly widens matching, so every search
+that worked before still works; German and Spanish gain too (`losung` → *Lösung*,
+`simbolo` → *Símbolo*). English command ids are still searched, so an English
+tutorial can be followed in a translated interface.
+
+Adjacent, and caught the same afternoon: the first draft of `fr.ts` carried **102
+instances of U+02BC MODIFIER LETTER APOSTROPHE** instead of U+2019. It renders
+identically in every font, and Unicode classifies it as a **letter** — so it
+breaks word boundaries, sorting and search. It was found by counting characters
+in the file, not by reading the UI, where it is invisible by construction.
+`fr-search.test.ts` fails if one comes back.

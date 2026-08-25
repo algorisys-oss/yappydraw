@@ -8694,3 +8694,40 @@ Worth remembering when weighing a "nice-to-have" precision improvement against t
 costs: **precision is not only kinder to the user, it is a test.** Vague feedback hides bugs by
 being unfalsifiable, and it hides them from the people best placed to notice — the ones using
 the feature.
+
+## Shipping a translation is not finished when the strings are translated
+
+The French dictionary compiled, every key was present, the type system proved it,
+and the UI read correctly in a screenshot. It was still broken: the command
+palette matched with `toLowerCase()` alone, so a French keyboard could not type
+the names of the commands it was displaying. The typographic apostrophe French
+labels use (U+2019) and the straight one AZERTY produces (U+0027) never met.
+
+**Translating the strings is the visible half. The other half is every place the
+app COMPARES a string** — search, sort, filter, dedupe, URL slugs. Those were all
+written against English, where lower-casing is very nearly enough, and they fail
+quietly in any language where it is not. Nothing errors; results are simply
+missing, which looks like "there is no such command" rather than like a bug.
+
+Worth doing before declaring a locale done: type a few of its own labels into
+every search box in the app, using the keyboard a native user would have.
+
+## Two characters that look identical, and only one is right
+
+`fr.ts` shipped its first draft with 102 instances of **U+02BC MODIFIER LETTER
+APOSTROPHE** where French wants **U+2019 RIGHT SINGLE QUOTATION MARK**. They are
+indistinguishable in every font. Unicode classifies U+02BC as a *letter*, so it
+silently breaks word boundaries, collation and search.
+
+It was found by counting characters in the file — `collections.Counter` over the
+source — not by reading the UI, where seeing it is impossible by construction.
+The same afternoon, a `*/` inside a block comment (`*fond*/*contour*` as markdown
+emphasis) truncated that file's header and made Vite refuse to serve it, while
+`tsc --noEmit` reported success.
+
+The generalisation: **for a class of defect that is invisible on screen, looking
+harder at the screen is not a strategy.** Both were caught by treating the source
+as data and measuring it. When a file is generated or heavily hand-edited in a
+language you are not reading natively, spend a moment enumerating what is
+actually in it — character classes, placeholder counts, comment terminators —
+rather than trusting that wrong things will look wrong.
