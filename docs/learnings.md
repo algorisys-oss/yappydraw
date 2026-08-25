@@ -244,6 +244,40 @@ have hidden:
 Both produced a *plausible* answer — a cloud, correctly shaped, slightly the wrong size. Nothing
 throws. Only an independent measurement disagrees.
 
+## "The icon is too small" is often "the icon is being crushed"
+
+A report that the layer tray's icons looked tiny inside big buttons turned out not to be a
+size problem at all. The global `button { padding: 0.6em 1.2em }` left a 44px border-box
+button with 5.6px of content, and an `<svg>` is a flex item with `flex-shrink: 1` — so a 20px
+icon rendered at **5.6 x 20**, a sliver. Changing the icon's `size` prop would have done
+nothing.
+
+Two habits from it:
+
+- **Measure the rendered box, not the declared one.** `getBoundingClientRect()` against the
+  svg's own `width`/`height` attributes turns "looks wrong" into a ratio, and the ratio names
+  the cause. Here it also made a whole-page sweep trivial: every icon rendering under 75% of
+  its declared size — which found no others.
+- **An icon-only button must opt out of text-button padding**, and belt-and-braces
+  `flex-shrink: 0` on the icon so the next global rule cannot re-break it. A width without a
+  matching padding override is the trap.
+
+## A stale service worker will out-argue your dev server
+
+Twice in one session, in two different repos: code changed, `vite dev` served the change
+(confirmed by `curl`), and the browser kept rendering the old thing through hard reloads and
+cache-busting query strings. Both times an earlier production build had left a service worker
+registered on that `localhost` origin.
+
+```js
+(await navigator.serviceWorker.getRegistrations()).forEach(r => r.unregister());
+for (const k of await caches.keys()) await caches.delete(k);
+```
+
+Worth reaching for **early**, not late, whenever the browser and the source disagree — the
+failure mode looks exactly like a broken change, and the second time it cost me a round of
+doubting a fix that was already correct.
+
 ## Shared state is what lets a distant component break yours
 
 HTML5 drag-and-drop hands every listener on the propagation path a handle to the same

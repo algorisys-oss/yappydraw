@@ -1,5 +1,33 @@
 # Bug Fixes Log
 
+## 2026-08-25 — an icon crushed to a sliver by a padding meant for text
+
+### 329. The layer swipe-tray icons were a 6px sliver in a 44px block
+
+*"The layer icons container is very big, but the icons themselves are very small."*
+
+Not an icon-size problem — a flexbox squeeze, and the numbers say it plainly:
+
+```
+button (index.css:394)   padding: 0.6em 1.2em      ->  9.6px 19.2px
+.tray-btn                width: 44px, border-box
+                         content box = 44 - 19.2 - 19.2  =  5.6px
+svg                      width="20", flex-shrink: 1
+                         rendered                   =  5.6 x 20
+```
+
+The icon was never small; it was crushed to a **6px-wide sliver** inside a full-height
+coloured block, which is exactly what the screenshot showed. `.layer-action-btn` escapes the
+same fate only because it happens to set `padding: 3px`; `.tray-btn` never overrode the global
+rule and inherited a padding intended for text buttons.
+
+`padding: 0` on `.tray-btn` — these are full-bleed touch targets — plus `flex-shrink: 0` on
+the icon, so it can never be squeezed by its own button again whatever a future global rule
+adds. Icons now render 20x20 in a 44x54 button.
+
+A page-wide sweep for the same defect — every `<button>`/`<a>` svg whose rendered box is under
+75% of its declared size — comes back with **none**, so this was the only one exposed.
+
 ### 328. Layer reorder moved off HTML5 drag-and-drop entirely
 
 Not a new report — this removes the CLASS behind #323 rather than the instance.
