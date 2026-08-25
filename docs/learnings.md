@@ -8731,3 +8731,29 @@ as data and measuring it. When a file is generated or heavily hand-edited in a
 language you are not reading natively, spend a moment enumerating what is
 actually in it — character classes, placeholder counts, comment terminators —
 rather than trusting that wrong things will look wrong.
+
+## A verification that cannot fail for the reason you care about is decoration
+
+`verify-deploy.sh` exists because the host once served two builds from one URL,
+and it checks that thoroughly: eight samples, asset resolution, cache headers,
+prerendered pages. It passed on two consecutive releases while looking at the
+PREVIOUS one, because every check it ran was about the live site's internal
+consistency and none was about its identity. A three-release-old build is
+perfectly self-consistent.
+
+This was caught only because the French chunk was fetched from production by hand
+and returned 404 moments after the script said "Deploy looks good."
+
+**When writing a check, ask what it would look like in the failure you are
+actually afraid of.** Here the fear was "the deploy did not land", and every
+assertion in the script was equally true whether it had landed or not. Coverage of
+the surrounding conditions is not coverage of the condition.
+
+A second lesson inside the fix. The obvious implementation — compare the live
+entry chunk hash with the local `dist/` one — is wrong for this pipeline, because
+the host builds from the cleaned copy `publish-oss.sh` publishes and legitimately
+produces a different entry chunk. It would have failed on every good deploy, which
+is the failure mode that teaches people to ignore a script (the same one the www
+default caused on 2026-08-21, recorded in the script's own header). **The identity
+signal has to be something both builds agree on** — the version string, not the
+byte layout.

@@ -8587,3 +8587,36 @@ identically in every font, and Unicode classifies it as a **letter** — so it
 breaks word boundaries, sorting and search. It was found by counting characters
 in the file, not by reading the UI, where it is invisible by construction.
 `fr-search.test.ts` fails if one comes back.
+
+## verify-deploy reported a good deploy for a release that had not deployed
+
+**Tooling.** `scripts/verify-deploy.sh` passed all its checks twice in one
+session while describing the PREVIOUS release: green on v0.8.222 during the
+v0.8.223 verification, and green on v0.8.223 during v0.8.224's. Caught by hand,
+by fetching the French chunk from production and getting a 404 seconds after the
+script said "Deploy looks good."
+
+Every check it ran asked whether the live site was **self-consistent** — same
+bytes across eight fetches, every referenced asset resolves, cache headers
+correct, prerendered pages present. All of that is equally true of a build from
+three releases ago. Nothing compared what was live against what had just been
+shipped, so the script could not tell "deployed correctly" from "has not
+deployed yet" — and answered the second case with a green tick.
+
+A release check now runs immediately after the consistency checks. Two details
+made the obvious implementation wrong:
+
+- **It compares the VERSION, not a chunk hash.** Hostinger builds from the
+  cleaned client-only copy `publish-oss.sh` pushes, so its entry chunk is
+  legitimately a different file from a local `dist/` build. The first attempt
+  compared entry hashes and reported a mismatch on a perfectly good deploy.
+  (Chunks whose sources the cleaning does not touch DO keep the same content
+  hash — `fr-81hyuRp4.js` was byte-identical local and live. The entry chunk is
+  not one of them.)
+- **The bundle is streamed to a temp file, never held in a shell variable.** The
+  entry chunk is ~2.6 MB and command substitution mangles it, which produced a
+  false mismatch on a version that was demonstrably present in the file.
+
+Failing right after publishing means "you ran it too early", and says so. That is
+the point of the check: "not yet" is worth more than a tick describing the last
+release.
