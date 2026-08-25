@@ -1,5 +1,53 @@
 # Bug Fixes Log
 
+## 2026-08-25 — one shape on two pages, because two rules disagreed about what a page is
+
+### 324. Artwork bled onto the next page, and deleting it "from one page" deleted it outright
+
+*"Elements added in the design show up on both pages (if you have two created), and deleting
+elements from one page also deletes the element from the other page — deletes the element
+completely."*
+
+Reported as a curiosity about the Pages panel; it was two rules disagreeing.
+
+Pages are frames on one shared canvas, not separate documents, so exactly one element exists and
+some rule has to say which page it belongs to. There were **two** rules, and they gave different
+answers:
+
+- **Ownership** (save, export, animation builds) used the element's **centre point**.
+- **On-canvas visibility** used an AABB **overlap** with the active page.
+
+Anything hanging over a page edge therefore drew on the *neighbouring* page as well — one shape,
+two pages, and deleting it from either was deleting the only copy. Reproduced with a single
+700x400 rect at x=1600 across page 1 (0–1920) and page 2 (2000–3920): it appeared on both pages
+and in both thumbnails.
+
+Nothing clipped either, so the overhang spilled straight across the gutter — which is not what
+this editor's own exporter produces. `exportPageToPng` has done `ctx.clip()` to the page bounds
+all along, so the canvas had never matched its own output.
+
+`ownerSlideIndex` is now the single answer: centre-in-page, else the page the box overlaps most,
+else nobody. The renderer draws an element only on its owner page and **clips it to that page**,
+so the page edge trims artwork the way a paint canvas does. Export (PNG, per-page PNG, PDF,
+PPTX) and the page thumbnails were switched to the same rule — the thumbnail capture had no page
+filter at all and was drawing the entire document into every page's preview.
+
+The element being drawn and anything selected are exempt from both the clip and the ownership
+test, so a drag never cuts its subject in half or makes it vanish mid-move; it re-owns on
+release. `canInteractWithElement` follows the same rule, because an element that isn't drawn on
+this page must not be clickable on it either.
+
+### 325. An element straddling the gutter belonged to no page at all
+
+Found while reproducing #324. Pages sit ~80px apart, and the centre test asked only "is the
+centre inside this page". An element straddling the gap has its centre in the gap — inside no
+page — so `getElementsOnSlide` returned it for **neither**. Animation builds
+(`slide-build-manager`), the per-page element count in the slide toolbar, and PDF/PPTX export
+all silently skipped it while the canvas drew it perfectly happily.
+
+The overlap-area fallback in `ownerSlideIndex` fixes it without adopting scratch artwork parked
+beside the document: no overlap with any page still means no owner.
+
 ## 2026-08-24 — a cloud that drew outside its own box, and a CSS class that had moved house
 
 Two reports from the same user, unrelated to each other, and both about something quietly

@@ -2,6 +2,39 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Two rules for the same question is one rule too many
+
+"Which page is this element on?" had two answers in the codebase. Ownership — used by save,
+export and animation builds — took the element's centre point. On-canvas visibility took an AABB
+overlap with the active page. Both were defensible in isolation. Together they meant an element
+hanging over a page edge was *owned* by one page and *drawn* on two, which is what a user saw as
+"the same element is on both pages, and deleting it from one deletes it from both".
+
+The bug is not in either rule. It is in there being two of them, in different files, neither
+naming the other. The fix was to write the question down once — `ownerSlideIndex` — and make the
+renderer, the three exporters, the thumbnail capture and the hit test all call it.
+
+Worth noticing how it stayed hidden: each rule was individually *correct for its own caller*,
+and the comment above the overlap test even explained why overlap was the right choice there
+(so a drag doesn't make its subject vanish). Nothing was sloppy. The failure was that a
+requirement — "don't hide the thing being dragged" — had been encoded by loosening a definition,
+when it should have been an explicit exemption for the thing being dragged. Loosening the
+definition is what leaked to everything else that used it.
+
+## If the editor doesn't match its own exporter, one of them is a bug
+
+`exportPageToPng` had clipped artwork to the page bounds since it was written. The canvas never
+had. Nobody noticed for a long time because the two are only comparable if you export and
+compare, and the difference only shows on artwork that overhangs a page edge.
+
+That is a cheap invariant to check deliberately and a very hard one to notice by accident. When
+a feature has a "render for the screen" path and a "render for the file" path, the screen one is
+the draft and the file one is the specification — the file is what the user actually keeps.
+Where they disagree, port the exporter's rule to the screen, not the other way around.
+
+(It also gave the fix its shape for free: the exporter already knew the answer, so "clip to the
+page" was not a design decision to be agonised over. It was catching up.)
+
 ## A shape that draws outside its own box breaks only the things that measure it
 
 The cloud's scallops bulged past the element's declared bounds by up to 41% of the height, and
