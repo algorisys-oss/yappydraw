@@ -342,7 +342,7 @@ frontend/src/config/quick-toolbar-config.test.ts | typescript | 61 | keys:10 wit
 frontend/src/config/quick-toolbar-config.ts | typescript | 279 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:259 getQuickPropertiesForType:270
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
-frontend/src/data/whats-new.ts | typescript | 676 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 681 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -691,6 +691,8 @@ frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 
 frontend/src/utils/font-loading.ts | typescript | 81 | primaryFamily:34 preloadAppFonts:44 fontsReady:70 fontsAreLoaded:75
 frontend/src/utils/font-variants.test.ts | typescript | 272 | menus:69
 frontend/src/utils/font-variants.ts | typescript | 305 | FontStyleName:22 normalizeFontWeight:62 clampWeight:75 normalizeFontStyle:80 styleLabel:87 fontShorthand:101 parseFontVariant:126 FontVariantOption:187 FontFamilyGroup:196 RawFontOption:204 FontCaps:207 groupFontFamilies:223 pickVariant:277 resolveActiveVariant:298
+frontend/src/utils/geometry-extent.test.ts | typescript | 169 | sampled:18 solved:26 el:93 of:106 el:129
+frontend/src/utils/geometry-extent.ts | typescript | 264 | Extent:24 Acc:28{add:30 result:37} quadRoots:45 addCubic:69 addQuad:84 addArc:103 addPath:153 walk:206 geometryExtent:228 fillBufferRect:242
 frontend/src/utils/geometry-mirror.test.ts | typescript | 239 | MirrorableElement:4
 frontend/src/utils/geometry-mirror.ts | typescript | 155 | Pt:27 MirrorableElement:30 MirrorDirection:43 mirrorPoints:50 mirrorPathAnchors:78 mirrorPathSubpaths:95 mirrorGeometry:117
 frontend/src/utils/geometry-scale.ts | typescript | 69 | scalePoints:13 scalePathAnchors:33 scalePathSubpaths:47 scaleEraseStrokes:53
