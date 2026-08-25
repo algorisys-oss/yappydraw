@@ -508,7 +508,7 @@ frontend/src/rendering/index.ts | typescript | 2 |
 frontend/src/routes.test.ts | typescript | 103 |
 frontend/src/routes.ts | typescript | 150 | RouteKey:28 Route:38
 frontend/src/shapes/base/erase-mask.ts | typescript | 203 | CoreRender:23 acquirePool:41 readLocalPoints:56 paddedWorldAABB:68 applyEraseStrokes:87 renderWithEraseMask:141
-frontend/src/shapes/base/render-pipeline.ts | typescript | 1104 | parseColorRgba:20 hslToRgb:38 RenderPipeline:53{adjustColor:65 shadeColor:90 applyTransformations:139 restoreTransformations:199 applyStrokeStyle:206 buildStrokeGradient:226 buildRenderOptions:255 applyComplexFills:316 applyImageFill:396 applyHatchFill:455 drawHatchLines:486 applyMeshFill:520 applyInflateFill:561 applyPatternFill:585 applyGradient:611}
+frontend/src/shapes/base/render-pipeline.ts | typescript | 1122 | parseColorRgba:21 hslToRgb:39 RenderPipeline:54{adjustColor:66 shadeColor:91 applyTransformations:140 restoreTransformations:200 applyStrokeStyle:207 buildStrokeGradient:227 buildRenderOptions:256 applyComplexFills:317 applyImageFill:397 applyHatchFill:460 drawHatchLines:491 applyMeshFill:525 applyInflateFill:569 applyPatternFill:595 applyGradient:626}
 frontend/src/shapes/base/shape-renderer.ts | typescript | 405 | TracedPath:9 ShapeRenderer:13{render:21}
 frontend/src/shapes/base/sketch-corners.test.ts | typescript | 101 | element:21 points:43 worstCornerError:54 controlPoints:88
 frontend/src/shapes/base/types.ts | typescript | 17 | RenderContext:5 RenderStyle:17
@@ -715,7 +715,7 @@ frontend/src/utils/image-pixel-effects.ts | typescript | 520 | PixelEffectType:6
 frontend/src/utils/image-trace.ts | typescript | 323 | Pt:8 toBinary:12 edgePt:35 marchingSquares:46 rdp:102 skeletonize:123 traceSkeleton:150 traceImageCenterline:198 quantizeColors:220 loopsToSubpaths:260 traceImageDataColor:276 traceImageData:302
 frontend/src/utils/image-warp.ts | typescript | 125 | WarpGrid:9 Pt:11 affineFromTriangles:15 inflate:34 srcRect:43 tessellate:53 drawWarpedImage:74 warpedImageBounds:101 rasterizeWarpedImage:112
 frontend/src/utils/inflate.test.ts | typescript | 215 | boxMask:16 at:23 sum:98 albedo:149 shade:150 lum:154 peak:188 el:204
-frontend/src/utils/inflate.ts | typescript | 407 | hasInflate:38 distanceTransform:53 heightField:96 blurField:119 lightVector:156 ShadeParams:163 shadeHeightField:181 CacheEntry:241 inflateHash:250 traceGeometry:262 rasterizeInflate:301 clearInflateCache:405
+frontend/src/utils/inflate.ts | typescript | 423 | hasInflate:39 distanceTransform:54 heightField:97 blurField:120 lightVector:157 ShadeParams:164 shadeHeightField:182 InflateBuffer:244 CacheEntry:246 inflateHash:255 traceGeometry:267 rasterizeInflate:306 clearInflateCache:421
 frontend/src/utils/input/palm-rejection.ts | typescript | 53 | isPencilSizedTouch:23 PenActivity:31 isPalmTouch:43
 frontend/src/utils/input/touch-geometry.ts | typescript | 56 | allFingerTouches:13 pickFingerTouches:23 TwoFingerMetrics:35 twoFingerMetrics:46
 frontend/src/utils/magic-resize.ts | typescript | 150 | Rect:28 mapElement:37 magicResize:91
@@ -803,7 +803,7 @@ frontend/src/utils/stroke-align.ts | typescript | 130 | StrokeAlign:36 effective
 frontend/src/utils/stroke-dash.ts | typescript | 48 | customDash:12 resolveDash:23 parseDashInput:37 dashToString:46
 frontend/src/utils/stroke-stabilizer.ts | typescript | 117 | StabSample:21 StrokeStabilizer:27{next:29 finish:34} createStrokeStabilizer:40 pushStabilizedSample:86 finishStabilizer:109
 frontend/src/utils/svg-import.ts | typescript | 576 | Matrix:17 parseTransform:36 Sub:65 arcToCubics:74 parseSvgPathData:133 ellipseSubs:247 nodeToSubs:258 SvgStyle:303 styleOf:305 Drawable:335 CollectCtx:340 useTarget:350 collectDrawables:361 SvgImportOptions:441 svgToElements:454 importSvgToCanvas:562
-frontend/src/utils/svg-paint.ts | typescript | 159 | svgPatternDef:20 splitAlpha:46 svgFillPaint:66
+frontend/src/utils/svg-paint.ts | typescript | 160 | svgPatternDef:20 splitAlpha:46 svgFillPaint:66
 frontend/src/utils/svg-theme.ts | typescript | 135 | SvgThemeOptions:23 swatchVarName:31 swatchVarRef:41 elementColorVars:53 applyColorVars:81 buildThemeStyleSheet:112
 frontend/src/utils/symmetry.test.ts | typescript | 127 | SymmetryTransform:5
 frontend/src/utils/symmetry.ts | typescript | 206 | SymmetryMode:23 ringRadii:53 SymmetryTransform:63 applyTransform:70 buildSymmetryTransforms:80 SymmetryOp:141 buildSymmetryOps:146 symmetryInstanceCount:177 symmetryAxisAngles:189

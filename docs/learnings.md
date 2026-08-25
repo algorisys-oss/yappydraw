@@ -74,6 +74,53 @@ Where they disagree, port the exporter's rule to the screen, not the other way a
 (It also gave the fix its shape for free: the exporter already knew the answer, so "clip to the
 page" was not a design decision to be agonised over. It was catching up.)
 
+## An exemption is a deferred bug unless you fix what made it dangerous
+
+Nine shapes were fitted to their bounding boxes. Two kinds could not be — a puzzle piece whose
+tabs stopped at the box would not interlock, a 3D solid's depth is drawn beside its front face
+— so they were exempted with reasons, which felt like the honest thing to do.
+
+It was honest about the geometry and silent about the consequence. The reason the overflow
+mattered in the first place was that the buffer-backed fills size themselves to the element's
+box, and that was still true. The exemption did not remove the bug from those shapes; it
+removed them from the test that would have caught it.
+
+The fix was to attack the assumption instead of the shapes: `fillBufferRect` sizes a fill from
+what the geometry actually occupies. Now overflow is *safe* rather than *documented*, and the
+exemption list stops being a list of known-broken shapes.
+
+Worth asking whenever an exemption gets written: **is this shape exempt from the rule, or
+exempt from the fix?** The first is fine. The second is a bug with paperwork.
+
+## Slack that protects against noise must not also eat signal
+
+Sizing a fill buffer from a shape's real extent needed a tolerance, because path coordinates
+are rounded to three decimals and a ten-thousandth of a pixel of overflow should not resize
+anything. The first version subtracted half a pixel from every extent.
+
+That also took half a pixel off *genuine* overflow — so the puzzle piece's buffer came out
+just short of its own tabs. The bug being fixed, reproduced inside its own fix, at 1/90th the
+scale.
+
+The correct shape for this is a threshold, not an offset: ignore overflow below the tolerance
+entirely, and where it is above, honour all of it. `if (overflow > SLACK) use extent else use
+box` — never `extent - SLACK`. The same distinction applies to any epsilon that guards a
+comparison: subtracting it from the value is not the same as excluding it from the decision.
+
+## Do not read a fill off a screenshot when the background is transparent
+
+I called this fix working, then broken, then broken again, entirely from looking at pictures
+of a checkerboard-patterned puzzle piece whose tab appeared half empty. The checker pattern's
+default background is transparent. A correctly filled tab and an unfilled one look identical.
+
+One canvas read settled it — sample along the tab's centre line with an *opaque* pattern, and
+every pixel from the box edge to the tip comes back as pattern. Thirty seconds of measurement
+against several rounds of confident wrong conclusions, in a session where I had already
+written down that a confidently wrong measurement is worse than none.
+
+The rule that generalises: when checking whether something was *drawn*, the test has to make
+"drawn" and "not drawn" different colours. Otherwise the screenshot is a Rorschach test.
+
 ## Fixing the instance leaves the class, and the class is usually bigger than you think
 
 The cloud drew outside its own bounding box. That got fixed as a cloud problem, with a cloud

@@ -1,5 +1,53 @@
 # Bug Fixes Log
 
+### 327. …and the fills that assumed no shape ever would
+
+#326 fitted nine shapes to their boxes. Two kinds of shape are outside their box **on purpose**
+— a puzzle piece whose tabs stopped at the box would not interlock with the piece beside it,
+and a 3D solid's extruded depth is drawn beside the front face the box describes — so they
+were exempted, and the exemption quietly left #322 alive for exactly those shapes.
+
+The buffer-backed fills rasterise a buffer the size of the ELEMENT and clip it to the OUTLINE:
+
+```ts
+const buf = rasterizePatternBuffer(pf, w, h);   // buffer = the element's box
+renderer.clipPath(geometry.path);                // clip   = the real outline
+renderer.drawImage(buf, -w / 2, -h / 2, w, h);
+```
+
+Where the outline reaches past the element, the buffer has already run out. A pattern or image
+fill on a `puzzlePiece` left its tabs empty — the cloud bug, on a shape that had just been
+formally blessed as overflowing.
+
+`utils/geometry-extent.ts` now answers "what box does this geometry actually occupy", and
+`fillBufferRect` sizes the buffer from it: exactly the element's box for any shape that fits,
+grown only where a shape draws outside it. Wired into all five buffer-backed paths — pattern,
+mesh, inflate, image and the appearance-fills list — and into the SVG exporter, so the
+exported `<pattern>` tile matches the rect the canvas draws into.
+
+Solved analytically (curve extrema from the derivative's roots, arc extrema from the
+parametric angles where the tangent goes axis-aligned) rather than by flattening. Flattening
+is simpler and always *under*-estimates, and under-estimating here is the one error that clips
+artwork. The tests measure the same shapes by flattening instead, so the two disagree loudly
+rather than quietly.
+
+Two things went wrong on the way and are worth keeping:
+
+- The first version subtracted a half-pixel of slack from every extent so that path rounding
+  would not grow a buffer by a ten-thousandth of a pixel. That also shaved half a pixel off
+  *genuine* overflow, leaving the puzzle piece's buffer short of its own tabs — the bug, in
+  miniature, inside its own fix. Slack now suppresses sub-pixel overflow and, where overflow
+  is real, grows all the way to it.
+- Growing the buffer must not move the picture. For image fills and for inflate's image
+  material, the cover-fit is still composed against the ELEMENT's box; only the buffer around
+  it grows. Otherwise applying a fill to an overflowing shape would shift the artwork sideways.
+
+**On believing screenshots.** This was called fixed, then not-fixed, twice, from looking at
+pictures of a checkerboard: the checker pattern's default background is transparent, so a
+correctly filled tab looks half empty. Sampling the canvas along the tab's centre line with an
+opaque pattern settled it in one call — every pixel from the box edge to the tab tip is
+pattern. Eyeballing a fill against a transparent background is not evidence.
+
 ## 2026-08-25 — the other eight clouds
 
 ### 326. Eight more shapes drew outside their own bounding box
