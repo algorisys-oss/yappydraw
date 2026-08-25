@@ -1,5 +1,79 @@
 # Bug Fixes Log
 
+## 2026-08-24 — a cloud that drew outside its own box, and a CSS class that had moved house
+
+Two reports from the same user, unrelated to each other, and both about something quietly
+disagreeing with something else.
+
+### 322. Pattern fills stopped in a straight line partway up a cloud
+
+*"This the cloud shape filled with solid fill (works fine), and other fill styles (these have
+some issue)."*
+
+Solid fill was fine; dots, grid, checker, crosshatch and noise all ended in a dead horizontal
+line across the top of the cloud, with the outline carrying on above it in bumps the fill never
+reached. Reported as a fill bug; it was a geometry bug.
+
+The cloud is ten scallops, each an `A r r 0 0 1` arc whose radius is `0.62 x` its own chord. That
+factor is what makes a scallop bulge, and it bulges *outside* the ring its two endpoints sit on —
+by about a quarter of the chord. The ring was placed on the edge of the element's box, so the
+bumps hung **outside the element's declared bounds**: 41% of the height over on a wide, short
+cloud, 207px on the one in the report.
+
+Nothing complained, because most things that draw a cloud draw the path. The ones that broke are
+the fills that rasterise a buffer first — pattern, mesh, image — because the buffer is `w x h`:
+
+```ts
+renderer.drawImage(buf, -w / 2, -h / 2, w, h);   // clip is right; buffer runs out
+```
+
+The clip was the true outline all along. Above `-h/2` there was simply no buffer left, so the
+fill stopped square at the top of the box while the stroke kept going. Solid fill has no buffer,
+which is exactly why it was the one style that looked correct. The same overflow is why the
+selection handles cut through the shape.
+
+`fitCloudRing` now pulls the ring in until the *scallops*, not the ring, land on the box. Moving
+the ring changes the chords, which resizes the scallops, so the fit iterates; a final **uniform**
+scale makes containment exact, because scaling the points scales the chords, radii and bulges by
+one factor. Past about 4.5:1 no ring can fill the box at that bulge — the chords along the long
+axis are then so long that their scallops alone overflow the short one, and fitting alone shrank
+a 50:1 cloud to 15% of its width — so the fit also flattens the scallops by the least amount that
+lets the cloud reach the edges. The solve is cached per ~0.5% aspect bucket, since a resize drag
+walks through aspect ratios continuously and an exact key would miss on every frame.
+
+Two things nearly hid the fix. The radius rule carried an absolute floor (`Math.max(0.5, …)`)
+which is below every real chord but *above* every chord in the normalised box the fit works in,
+so the solver silently solved a rounder cloud than the one being drawn. And the analytic
+arc-extent helper normalised its angle only upward (`while (t < 0) t += TAU`), so an extreme past
+`2pi` was never brought back down and the widest bump on the shape went unmeasured. Both were
+caught by a test that samples the arcs instead of solving them, which is the point of writing the
+check a different way from the code.
+
+### 323. Layers could not be reordered — the drag showed a no-entry cursor
+
+*"It shows a red cross when we try to reorder layer."*
+
+Dragging a layer's grip produced 🚫 and no reorder. The panel's own handlers were correct: it set
+`effectAllowed = 'move'` on dragstart and `dropEffect = 'move'` on dragover. But `app.tsx`'s
+global image/colour drop handlers were also claiming the drag, calling `preventDefault()` and
+forcing `dropEffect = 'copy'`. `copy` is not within an `effectAllowed` of `move`, so the browser
+rejected the drop outright — the no-entry cursor, and **no `drop` event at all**:
+
+```
+dragstart -> dragover (prevented, effect: copy) -> dragleave -> dragend      // no drop
+```
+
+Those global handlers had an escape hatch for exactly this — `closest('.slide-navigator,
+.layer-panel')` — and it had rotted. The layer panel was re-homed inside the generic dock-panel
+wrapper (`.dock-floating > .dock-panel > .dock-panel-body > .layer-list`), the old `.layer-panel`
+wrapper went with it, and the selector matched nothing. Slide reordering kept working the whole
+time because `.slide-navigator` still exists, which is why this looked like a layers-only bug.
+
+The layer list now carries `data-internal-drag="layers"`, set by the panel itself so it travels
+with the panel, and the guard is a named `isInternalPanelDrag` used by all three handlers. The
+type of the drag can't be used instead: a layer drag and a colour-swatch drag both carry nothing
+but `text/plain`.
+
 ## 2026-08-23 — eight fixes from a pillar drawing, and none of them was about pillars
 
 Follow-up to the cylinder work below (#312), from the same user. Having got a working cylinder

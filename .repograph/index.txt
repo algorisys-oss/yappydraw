@@ -82,7 +82,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 5014 | Theme:3 MandalaRing:45 HarmonyType:78 PlayOptions:83 PlaySpec:83 PlayTargets:83 TexPart:84 AxesOptions:91 AxesSpec:91 PlotFn:91 VectorFieldOptions:91 VectorFn:91 DimensionMeasure:99 ElementOptions:172 normalizeElementType:402 plotRuns:433 ElementType:681 as:681 Window:5003
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1575 | Component:1 App:100 moves:125 onPenMove:126 hidePen:130 handleKeyUp:169 handleKeyDown:179 as:833 handleFullscreenChange:974 handleBeforeUnload:980 handlePaste:984 handleGlobalDragEnter:1087 handleGlobalDragOver:1102 showDropFallbackPrompt:1121 cleanup:1151 outsideClick:1179 isImageFile:1191 first:1192 must:1205 extractDropData:1207 processExtractedDrop:1262 handleGlobalDrop:1383 handleDocumentDrop:1429
+frontend/src/app.tsx | typescript | 1590 | Component:1 App:100 moves:125 onPenMove:126 hidePen:130 handleKeyUp:169 handleKeyDown:179 as:833 handleFullscreenChange:974 handleBeforeUnload:980 handlePaste:984 of:1098 isInternalPanelDrag:1101 handleGlobalDragEnter:1104 handleGlobalDragOver:1118 showDropFallbackPrompt:1136 cleanup:1166 outsideClick:1194 isImageFile:1206 first:1207 must:1220 extractDropData:1222 processExtractedDrop:1277 handleGlobalDrop:1398 handleDocumentDrop:1444
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -185,7 +185,7 @@ frontend/src/components/keyframe-panel.css | - | 137 |
 frontend/src/components/keyframe-panel.tsx | typescript | 562 | Component:1 PropKind:9 PropDef:10 getPath:79 animatablePropsFor:86 snapT:108 clamp:121 matchPreset:123 near:128 formatValue:136 KeyframePanel:146 dur:151 frac:152 keysFor:155 valueAt:162 upsertKey:175 moveKey:192 deleteKey:205 addKeyHere:226 elLabel:237 wouldCycle:245 setParent:257 addNull:263 isSel:273 patchSelKey:290 applyPreset:302 laneRectOf:311 timeFromLane:315 startDragKey:319 move:330 up:340 seekFromLane:349 vx:360 vy:361 startHandleDrag:362 move:368 up:379 seekFromRuler:386 onRulerDown:392 move:395 up:396 play:421 restart:422 onKeyDown:425
 frontend/src/components/layer-context-menu.tsx | typescript | 99 | Component:1 MenuItem:3 Props:5 LayerContextMenu:13 layer:14
 frontend/src/components/layer-panel.css | - | 645 |
-frontend/src/components/layer-panel.tsx | typescript | 568 | Component:1 LayerPanel:8 objectsOpen:15 toggleObjects:16 layerObjectCount:24 toggleSelected:44 clearSelection:49 onSwipeMove:51 onSwipeUp:71 endSwipeTracking:83 startSwipe:91 swipeOffset:104 groupSelectedLayers:111 deleteSelectedLayers:120 handleLayerClick:129 handleToggleVisibility:133 handleToggleLock:141 handleDeleteLayer:150 handleDuplicateLayer:157 startEditing:162 saveRename:168 cancelEditing:177 handleRenameKeyDown:182 handlePointerDown:192 handlePointerUp:198 handleDragStart:205 handleDragEnd:214 handleDragOver:221 handleDragLeave:227 handleDrop:231 displayLayers:278 visit:287 depth:422
+frontend/src/components/layer-panel.tsx | typescript | 572 | Component:1 LayerPanel:8 objectsOpen:15 toggleObjects:16 layerObjectCount:24 toggleSelected:44 clearSelection:49 onSwipeMove:51 onSwipeUp:71 endSwipeTracking:83 startSwipe:91 swipeOffset:104 groupSelectedLayers:111 deleteSelectedLayers:120 handleLayerClick:129 handleToggleVisibility:133 handleToggleLock:141 handleDeleteLayer:150 handleDuplicateLayer:157 startEditing:162 saveRename:168 cancelEditing:177 handleRenameKeyDown:182 handlePointerDown:192 handlePointerUp:198 handleDragStart:205 handleDragEnd:214 handleDragOver:221 handleDragLeave:227 handleDrop:231 displayLayers:278 visit:287 depth:426
 frontend/src/components/live-paint-overlay.css | - | 27 |
 frontend/src/components/live-paint-overlay.tsx | typescript | 66 | LivePaintOverlay:14 active:25 toWorld:26 onDown:28 onMove:35 onKey:51
 frontend/src/components/load-export-dialog.css | - | 337 |
@@ -780,8 +780,8 @@ frontend/src/utils/routing.ts | typescript | 350 | Seg:12 Node:228
 frontend/src/utils/safe-storage.ts | typescript | 48 | readJson:16 readJsonArray:35 writeJson:41
 frontend/src/utils/select-tool-path-nodes.test.ts | typescript | 104 | recordingCtx:22
 frontend/src/utils/selection-renderer.ts | typescript | 1073 | isLabelDraggable:25 drawDeleteHandle:38 ElementOverlayOptions:61 renderPathAnchors:88 renderElementOverlays:138
-frontend/src/utils/shape-geometry-fixes.test.ts | typescript | 137 | shape:14 arcs:34 numbersIn:49
-frontend/src/utils/shape-geometry.ts | typescript | 2079 | ShapeGeometry:9 LidConfig:1029 LidWithPosition:1194
+frontend/src/utils/shape-geometry-fixes.test.ts | typescript | 209 | shape:14 arcs:34 numbersIn:49 drawnExtent:99 add:104
+frontend/src/utils/shape-geometry.ts | typescript | 2224 | ShapeGeometry:9 LidConfig:1174 LidWithPosition:1339
 frontend/src/utils/shape-recognition.test.ts | typescript | 227 | Pt:2 rng:16 tracePolyline:25 traceEllipse:45 rate:153
 frontend/src/utils/shape-recognition.ts | typescript | 334 | Pt:31 RecognizedShape:33 dist:90 perpDist:94 segDist:101 rdp:111 meanEdgeDist:135 reduceCorners:156 subsample:176 minTurnDeg:188 recognizeStrokeShape:208
 frontend/src/utils/shape-to-path-radius.test.ts | typescript | 114 | rect:14 nearly:18

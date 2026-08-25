@@ -2,6 +2,71 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A shape that draws outside its own box breaks only the things that measure it
+
+The cloud's scallops bulged past the element's declared bounds by up to 41% of the height, and
+for a long time nothing noticed. Everything that *draws* the cloud draws the path, and the path
+was right. What broke was every consumer that trusts `width` x `height` to be the truth: the
+pattern, mesh and image fills, which rasterise a `w x h` buffer and then wonder why the shape
+extends past it (the clip was correct; the buffer simply ran out, so the fill stopped in a dead
+straight line at the top of the box while the outline kept going), and the selection handles,
+which drew a rectangle through the middle of the shape.
+
+Solid fill was the one style that looked fine, which is what made the report read as a fill bug.
+It was the only style with no buffer. **When one variant of a feature works and the rest don't,
+ask what the working one skips rather than what the broken ones do wrong.**
+
+The check that would have caught it is not "are the path's points inside the box" — that test
+already existed and passed. It is "is the *drawn shape* inside the box", and for arcs those are
+different questions by a quarter of every chord.
+
+## Write the verification a different way from the code, or it verifies nothing
+
+Fitting the cloud to its box needed the true extent of a chain of SVG arcs. The production code
+solves for it analytically: reconstruct each arc's centre, then add whichever of the four axis
+extremes the arc sweeps through. The test *samples* 64 points along each arc instead.
+
+That difference caught two bugs the analytic version had, both of which a shared helper would
+have hidden:
+
+- The radius rule carried an absolute floor, `Math.max(0.5, chord * 0.62)`. Harmless in pixels —
+  no real chord is under 0.8px — but the fit solves in a normalised box where every chord is
+  around 0.3, so the floor caught *every* arc and the solver quietly optimised a rounder cloud
+  than the one being drawn. **A constant that is "obviously small" stops being small the moment
+  something normalises the units around it.**
+- The angle test normalised only in one direction (`while (t < 0) t += TAU`). `a - a0` ranges
+  over -pi to 2.5pi, so a value past `2pi` was never brought back down, and the single widest
+  bump on the shape went unmeasured.
+
+Both produced a *plausible* answer — a cloud, correctly shaped, slightly the wrong size. Nothing
+throws. Only an independent measurement disagrees.
+
+## A CSS class used as a behavioural hook is a contract nobody can see
+
+Layer reordering was dead: dragging a layer's grip gave a no-entry cursor and no `drop` event.
+The panel's own drag code was flawless. The culprit was `app.tsx`'s global image-drop handler,
+which forces `dropEffect = 'copy'` on every drag — and `copy` against an `effectAllowed` of
+`move` is an illegal pair, so the browser refuses the drop outright rather than failing visibly.
+
+That handler *had* an escape hatch: `closest('.slide-navigator, .layer-panel')`. It had rotted.
+The layer panel was re-homed inside the generic dock-panel wrapper and its `.layer-panel` div
+went with it, so the selector matched nothing — and nothing anywhere says that deleting that div
+disables layer reordering. Slide reordering kept working, because `.slide-navigator` survived,
+which made the failure look layers-specific and hid the shared cause.
+
+Two things worth keeping:
+
+- **If a selector is load-bearing for behaviour, put it there on purpose.** `data-internal-drag`
+  is set by the panel that needs the exemption, so it moves when the panel moves. A styling class
+  is not a contract; an attribute named after the behaviour is.
+- The obvious alternative — sniff the drag's own type instead of its location — does not work
+  here: a layer drag and a colour-swatch drag both carry nothing but `text/plain`. Worth checking
+  before reaching for "ask what it is, not where it is".
+
+(happypaint's layer panel avoids the whole class of problem by doing pointer-based drag rather
+than HTML5 DnD — no `DataTransfer`, so no global handler can contradict it. Worth considering if
+this bites a third time.)
+
 ## A feature nobody can reach is indistinguishable from a missing one
 
 "In Yappy you cannot leave paths open" was filed against a Pen that had supported open paths for
