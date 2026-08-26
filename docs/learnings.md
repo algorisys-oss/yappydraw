@@ -8757,3 +8757,42 @@ is the failure mode that teaches people to ignore a script (the same one the www
 default caused on 2026-08-21, recorded in the script's own header). **The identity
 signal has to be something both builds agree on** — the version string, not the
 byte layout.
+
+## A feature nobody can find is indistinguishable from one that does not exist
+
+Three pieces of user feedback on colour arrived together, and two of them asked
+for things the app already did.
+
+The eyedropper is the sharper case. Yappy has a good one — better than the
+browser's `EyeDropper` API on purpose, because that samples the composited screen
+and hands back a P3 colour labelled sRGB (bug #296). It reads the authored colour
+out of the document, falls back to the rendered pixel for gradients and images,
+and is therefore exactly the tool for "take the blue off this reference photo I
+pasted in". The report was *"add an eyedropper we can select colours from
+references"*. It was two panels deep inside the Properties colour picker, which
+is not where anyone matching a palette is looking.
+
+The other was the reverse: a real gap, one line of data wide. `transparent` was a
+swatch in one palette out of five, and the one people get by default (`p3`, on any
+wide-gamut display) was not it — so the common experience was a palette that could
+paint a colour and never remove one.
+
+Two things worth carrying forward:
+
+- **Discoverability failures arrive disguised as feature requests.** The useful
+  response to "please add X" is to check whether X exists first; if it does, the
+  bug is placement, and building a second X would have been the wrong fix twice
+  over.
+- **A default that differs from what you tested with hides the gap.** The
+  transparent swatch was verified in `default` and the branch worked; nobody
+  looked at the other four, and the default palette is chosen at runtime by
+  display capability, so the developer's palette and the user's need not agree.
+  When a default is computed rather than written down, test the computed one.
+
+And a small structural lesson from the fix. The new control writes through one
+store function (`setPaintColor`) that does the three things the old inline code
+did in four places — apply to the selection, keep `fillStyle` coherent, and set
+`textColor` alongside `strokeColor` for text, whose visible colour is
+`textColor || strokeColor`. Every call site that skipped the third had the same
+bug: setting a text element's colour appeared to do nothing, because a baked-in
+default `textColor` outranked the `strokeColor` that had just been set.

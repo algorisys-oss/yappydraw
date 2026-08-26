@@ -8620,3 +8620,41 @@ made the obvious implementation wrong:
 Failing right after publishing means "you ran it too early", and says so. That is
 the point of the check: "not yet" is worth more than a tick describing the last
 release.
+
+## The default palette could paint a colour but never take one away
+
+*"The palette displayed by default is P3 wide gamut, and there is no option to
+remove stroke in this one like the palette with the name 'Default'."*
+
+Exactly right, and the cause is one line of data. `transparent` was a swatch in
+the `default` palette and in no other — so `architect`, `p3`, `pastel` and
+`vibrant` were lists of colours with no way to express *none*. That matters more
+than four missing swatches, because `defaultPaletteId()` returns `'p3'` on any
+wide-gamut display: **the palette most people open is one of the four that could
+not clear a fill or a stroke.** The only remaining route was scrolling the
+Properties panel to find the control.
+
+Every palette now leads with the transparent swatch, in the same first position,
+so the gesture is identical whichever palette you are on.
+
+The same report carried two more, both of the same shape — the capability existed
+and could not be reached:
+
+- **"Add an eyedropper we can select colours from references."** There already
+  was one, and it already samples image pixels (`samplePixelHex` → the
+  `elementPickColor` fallback, which is how a photo dropped on the canvas gives
+  up its colours). It lived inside the Properties panel's colour picker, behind
+  a shape selection and two panels. It is now a button in the palette popup and
+  in the new Fill & Stroke panel, where someone matching a palette off a
+  reference image is actually looking.
+- **"Have a fill and stroke icon in the tools area like we have in Illustrator …
+  better than having to scroll every time in the properties."** Added at the foot
+  of the tool column: the two overlapping squares, showing the selection's paint
+  or — with nothing selected — what the next shape will be drawn with. Click
+  either for colour, *None*, the eyedropper, swap and reset. <kbd>X</kbd>
+  switches channel; <kbd>Shift</kbd>+<kbd>X</kbd> swaps.
+
+One real bug surfaced while wiring the shortcut: `Shift+X` was guarded by
+`if (store.selection.length > 0)`, so on an empty canvas — precisely when you are
+setting up the colours for the next shape — the key did nothing at all. It now
+swaps the armed defaults, and `fill-stroke-paint.test.ts` pins that.
