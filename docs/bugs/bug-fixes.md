@@ -1,5 +1,139 @@
 # Bug Fixes Log
 
+## 2026-08-30 — a tester's session, and the one bug behind two of its reports
+
+### 334. "Something went wrong" on Delete, and again on Pathfinder — with no way to undo
+
+*"I had a sketch layer and I had pathfinder selected, I selected 'unite' and it showed
+something went wrong and now I cannot undo the sketch back to normal. 'Something went wrong'
+happened a lot of times today, like when clicked delete instead of backspace to delete a
+selected object. Problem is things cannot be undone using undo after this happens."*
+
+Two reports, one bug, and it is a class rather than an instance.
+
+`store.selection` is a list of **ids**. Removing the elements it names took two store writes:
+
+```
+setStore('elements', els => els.filter(...))   // the elements are gone
+setStore('selection', [])                      // ...and now the selection is
+```
+
+Solid runs effects **between** those two writes, so for one frame the selection named
+elements that no longer existed. Every reader that pairs the two lists saw a selection it
+could not resolve, and one of them did not survive it:
+
+```
+const sel = store.elements.filter(e => store.selection.includes(e.id));   // []
+const first = of(sel[0]);                                                  // 💥
+```
+
+`paintColorIsMixed` — read from the Fill & Stroke swatch's `title`, i.e. from inside a
+reactive binding. A throw there does not fail one control; it reaches the **top-level
+ErrorBoundary**, which replaces the entire editor with the error screen. That is the second
+half of the report: the document and the whole undo stack were still intact in the
+module-level store, but the toolbar was gone, and with it every route to Ctrl+Z. The work was
+recoverable and unreachable at the same time.
+
+Every operation that consumes a multi-selection went through that window — Delete, all four
+Pathfinder booleans, compound shapes, Shape Builder, Scissors, Distort. Backspace looked
+"safe" purely by timing.
+
+Three changes, deliberately at three levels:
+
+1. **The guard.** `paintColorIsMixed` returns `false` when the selection cannot be resolved.
+   "The selection names a missing element" is a state a reactive reader must simply survive.
+2. **The window.** `deleteElements` batches, and `replaceElementsPreservingOrder` now takes
+   the new selection and sets it inside the same `batch()`. All eight call sites went through
+   it, so the invariant is structural rather than a convention each one has to remember.
+3. **The blast radius.** The error screen gained an **Undo last change** button — it undoes
+   the edit that threw and remounts, which is what turns "your work is gone" back into "your
+   work is here". Ordering matters: undo before remount, or the bad state throws again.
+
+`tests/selection-teardown-crash.spec.ts` — 8 tests; 3 of the 4 originals fail on the old code.
+
+### 333. Tool flyouts opened off-screen from a right- or bottom-docked toolbar
+
+*"The toolbar works fine when docked to the left or top, but when docked to the right or
+bottom, we cannot see clearly the expanded tools of any tool."*
+
+Seventeen tool-group components each carried a **byte-identical** copy of:
+
+```
+return { top: `${rect.bottom + 4}px`, left: `${rect.left}px` };
+```
+
+which is only correct while the bar is on the left or the top. Docked right, the panel starts
+a few pixels from the window's right edge and runs off it; docked bottom, `rect.bottom` is
+already at the foot of the window. The tools were not merely awkward — they were unreachable.
+
+One shared `placeFlyout` now answers "where does it fit?" in the order a menu should try it:
+below → above → left of the anchor → right of the anchor → clamped. Below stays first, so the
+two edges that already worked are untouched; a right-docked bar gets the *side* placement
+rather than a clamp, because clamping alone would slide the panel under the toolbar and hide
+the buttons it belongs to. The panel is **measured** before the final placement — these range
+from a 3-icon strip to a titled 4-column grid, and guessing the width is exactly what leaves a
+wide one hanging over the edge.
+
+`tests/tool-flyout-dock.spec.ts` (right + bottom fail on the old code) and unit tests for the
+geometry in `popover-placement.test.ts`.
+
+### 332. The P3 palette moved the swatch but not the colour picker
+
+*"The display colors should change when we select from the swatch in the P3 wide gamut like
+it happens in all others."*
+
+Every P3 Wide-Gamut swatch is stored as `color(display-p3 r g b)`. The colour picker synced
+itself with `hexToRgb`, which rejects anything that is not `#rrggbb` — so picking a P3 swatch
+updated the Fill chip and the object, while the saturation square, the hue slider and the hex
+field went on showing the *previous* colour. Every other palette is hex, which is why only
+this one looked broken.
+
+Replaced with a general `cssColorToRgb255`: hex, `color(display-p3 …)` (via a proper
+linear-P3 → linear-sRGB homography), `color(srgb …)`, `oklch(…)`, and — delegated to the
+browser through a canvas — `rgb()`, `hsl()` and CSS colour names, which is what imported SVG
+brings. Out-of-sRGB P3 colours clamp for *display* only; the object keeps the true P3 value.
+
+`frontend/src/utils/color-utils.test.ts`.
+
+### 331. The Layers panel could be moved, and could also be lost
+
+*"Please make the Layer panel movable, it is currently fixed."*
+
+It was movable — every dock panel is dragged by its title bar. Three things made that
+untrue in practice, and all three are fixed:
+
+- **Touch and pen did nothing.** The dock zone is a scroll container and the title bar had no
+  `touch-action: none`, so a finger drag scrolled the stack instead of moving the panel.
+  `preventDefault()` on `pointerdown` does not stop that; only the CSS property does.
+- **Nothing said it was draggable.** `cursor: move` only appears once you are already on the
+  bar. There is now a grip (⣿) beside the panel name and a tooltip.
+- **A floating panel could be stranded.** Its position is persisted and was never clamped, so
+  dragging one past an edge — or reopening the app in a smaller window — put its title bar
+  off-screen or *behind* the opaque top bar. The title bar is the only handle a panel has, so
+  that made it genuinely immovable. Positions are now clamped, on every move and on resize.
+
+Plus `setPointerCapture` and a `pointercancel` teardown, so a fast drag cannot hand the
+pointer stream to the canvas mid-gesture. `tests/panel-move.spec.ts`.
+
+### 330. The Pen drew nothing when the stroke was set to None
+
+*"If I want to create a filled shape with no stroke using a pen tool, I do not see any path —
+a blue rubberband kind of thing like in Adobe software is very helpful to see what we are
+creating."*
+
+The only feedback the Pen gave was the element's own stroke. Set the stroke to *None* — which
+is precisely what you do when the goal is a filled shape with no outline — and clicking out a
+path drew a row of anchor squares connected by nothing.
+
+`rendering/pen-construction.ts` draws the path under construction as a thin blue guide with a
+white casing (so it stays legible over dark artwork), square anchors, a hollow trailing anchor
+for the uncommitted rubber-band point, and the Bézier arms of the anchor being pulled. It is
+independent of the element's paint by design: it is a guide, not a preview of the result. Every
+dimension is divided by the zoom, so it stays a hairline at any scale, and it disappears the
+moment the path is finished. `tests/pen-construction-guide.spec.ts` probes segment *midpoints*
+— counting blue pixels over the whole canvas passes on the broken build, because the anchors
+were always drawn.
+
 ## 2026-08-25 — an icon crushed to a sliver by a padding meant for text
 
 ### 329. The layer swipe-tray icons were a 6px sliver in a 44px block

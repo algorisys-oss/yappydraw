@@ -2,6 +2,113 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A crash inside a reactive read is not a bug in one control, it is a bug in the app
+
+`paintColorIsMixed` read `sel[0].strokeColor` off a list filtered by the selection. When the
+selected elements had just been deleted, that list was empty, and the throw did not blank the
+Fill & Stroke swatch — it took the **whole editor** down to the top-level ErrorBoundary,
+because the read happened inside a `title` binding. That is the property worth internalising:
+**inside a reactive graph, the blast radius of a throw is the nearest boundary, not the
+component you were looking at.** A one-line missing guard and a whole-app teardown were the
+same defect.
+
+It got worse because of what the teardown took with it. The document and the undo stack live
+in a module-level store and survived perfectly; the *UI* did not, and the UI was the only
+route to Ctrl+Z. The user's summary — "things cannot be undone using undo after this happens"
+— was exactly right, and exactly recoverable: an **Undo last change** button on the error
+screen undoes the offending edit and remounts, and the work comes back. Any app with a global
+error boundary over a persistent store should have that button. Ordering is the whole trick:
+undo *before* remounting, or the state that threw simply throws again.
+
+The window itself is the more general lesson. `store.selection` holds **ids**, and removing
+the elements it names was two writes:
+
+```
+setStore('elements', els => els.filter(...))   // gone
+setStore('selection', [])                      // ...and now gone from the selection too
+```
+
+Solid runs effects **between** them. One frame of "the selection names elements that do not
+exist" is enough, and every operation that consumes a multi-selection had it: Delete, all four
+Pathfinder booleans, compound shapes, Shape Builder, Scissors, Distort. The fix that lasts is
+not a `batch()` at each call site but moving the selection update *into*
+`replaceElementsPreservingOrder`, so the two writes cannot be separated by anyone who forgets
+the rule. **Make an invariant structural and it stops being a convention.**
+
+## Seventeen identical copies of a wrong assumption
+
+Every tool-group flyout carried its own `{ top: rect.bottom + 4, left: rect.left }` —
+byte-identical across seventeen files, and correct only while the toolbar is docked left or
+top. On the other two edges the panels opened off-screen entirely.
+
+Two things worth keeping:
+
+- **Duplication hid the assumption rather than the code.** Nobody would write "assume the
+  toolbar is on the left" seventeen times; it survived because each copy looked like local
+  layout arithmetic. When a constant is repeated verbatim in more than a handful of places,
+  the thing to extract is usually not the code but the *decision* it encodes.
+- **A placement helper must measure, not guess.** The panels range from a three-icon strip to
+  a titled four-column grid, and a guessed width is exactly what leaves a wide one hanging
+  over the edge. Publishing the position twice — an estimate at first paint, the measured
+  position on the next frame — costs nothing visible and removes the whole class.
+
+And a judgement call: clamping a panel back inside the window is not the same as placing it.
+On a right-docked bar the clamp puts the panel *on top of the toolbar*, hiding the buttons it
+belongs to. "On screen" was the bug report; "beside the bar, not over it" was the fix.
+
+## "It is fixed" can mean "I could not get hold of it"
+
+The Layers panel was reported as immovable. It had been draggable by its title bar since the
+dock system shipped. Three separate things made the feature untrue in practice, and none of
+them was the drag code:
+
+- No `touch-action: none` on the handle, so on a touch-capable machine the dock zone scrolled
+  instead. (`preventDefault()` on `pointerdown` does not stop scrolling. Only the CSS does.)
+- No affordance. `cursor: move` is invisible until you are already on the bar.
+- No clamp on the persisted float position — so a panel dragged past an edge, or reopened in a
+  smaller window, put its title bar off-screen or behind the opaque top bar. **The handle is
+  the only way to move the panel, so an unreachable handle is an immovable panel.**
+
+The lesson is about reading feedback, not about panels: "feature X is missing" from a user is
+often "feature X is undiscoverable, or fails silently in my configuration". Three of the six
+reports in this batch were that shape — the single-side stretch and the independent W/H fields
+also already existed. Checking before building is what left time for the one thing that was
+genuinely absent (moving a single corner).
+
+## A guide must not be the artwork it is guiding you to draw
+
+The Pen showed you what you were drawing by drawing it — the element's own stroke *was* the
+feedback. With the stroke set to None, which is what you do when the goal is a filled shape
+with no outline, that feedback is nothing at all.
+
+Construction chrome has to be independent of the object's paint, and the properties that make
+it read as chrome are worth naming: a **hairline divided by the zoom** (so it never thickens
+into artwork), a **white casing under the colour** (so it survives dark artwork), a **hollow
+marker for the uncommitted point** (so preview and committed state are distinguishable), and
+**disappearing the instant the gesture ends**.
+
+A testing note that cost a cycle: the first spec counted guide-blue pixels over the whole
+canvas and **passed on the broken build**, because the Pen had always drawn a blue square at
+each anchor — around 380 pixels of it. What was missing was the line *between* them. Probing
+segment midpoints — the places where only the fix can put ink — is the assertion that
+distinguishes them. A pixel test that does not fail on the old code is not a pixel test.
+
+## The modifier you already have tells you what the missing gesture should be
+
+Ctrl/Cmd on a *side* handle already meant shear. So the missing "move one corner on its own"
+had exactly one plausible spelling: Ctrl/Cmd on a *corner* handle. No new UI, no mode, nothing
+to discover beyond what the shear taught already — the modifier means "deform rather than
+resize", and the handle says on what.
+
+Implementing it as a **2×2 projective envelope cage** rather than as new geometry is what made
+it small. `getShapeGeometry` already applies `el.warp` to whatever geometry a shape has, so
+rendering in both draw styles, hit-testing, SVG export and undo all came for free, and the
+element keeps its type — no silent conversion to a path, which the menu-driven envelope
+command does have to do for node editing. *Projective* rather than the default bilinear map
+because pulling one corner of a quad is a perspective change; bilinear bows the two adjacent
+edges instead of keeping them straight.
+
+
 ## The cheapest 3D is a height field, and the artefact is always the medial axis
 
 Inflate — a flat shape puffed into a lit, rounded body — needs no 3D engine and no geometry.
