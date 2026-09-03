@@ -1,5 +1,51 @@
 # Bug Fixes Log
 
+## 2026-09-03 — export produced a blank page
+
+### 340. A black canvas exported as blank white paper
+
+Reported by a user: *"in Yappy the background colour is set to black and the font colour is
+set to white. but when I download it the background is changing to white, due to which the
+white font is not visible."*
+
+Exactly right, and worse than it sounds. Every non-slide exporter hardcoded the page fill:
+
+```
+if (background) { ctx.fillStyle = '#ffffff'; ctx.fillRect(...); }
+```
+
+`store.canvasBackgroundColor` drives what the canvas looks like on screen and was read by
+none of them. Black canvas, white text, and the exported PNG is a **completely blank white
+rectangle** with the artwork present but invisible. Reproduced before fixing: the file was
+1016x453 and every pixel was #ffffff.
+
+Six paths had it: `exportToPng`, `exportToJpg`, `exportPageToPng`, `copyCanvasAsPng`, and the
+single-page branches of `exportToPdf` and `exportToPptx`. Slides never did, because they
+already read `slide.backgroundColor`. All six now go through one `documentBackground()`
+helper. It defaults to white, so nothing changes for anyone who never set a background.
+
+The lesson is about where a default is written. Seven copies of `'#ffffff'` are seven places
+to forget a setting exists, and the setting had existed for a long time.
+
+### 341. A transparent PDF exported as a solid black page
+
+Found while investigating #340, and a separate fault. The PDF exporter encoded its canvas
+with `canvas.toDataURL('image/jpeg')`. **JPEG has no alpha channel**, so with the background
+switched off every transparent pixel encoded to black: the PDF opened as a black page with
+the artwork nearly invisible on it.
+
+PDF export now uses PNG when the background is off and keeps JPEG when it is on, where the
+alpha channel would be wasted and JPEG is far smaller. `exportToPptx` already used PNG
+throughout, which is why it never had this fault and was the clue to the fix.
+
+**Trade-off worth knowing:** the transparent PDF is much larger, because PNG is lossless. A
+three-shape test drawing went from 40 KB to 4.2 MB. Correctness first, on the grounds that a
+black page is unusable while a large file is merely large, but if that size becomes a problem
+the alternative is to treat a PDF page as white paper and keep JPEG throughout.
+
+Colour fidelity was measured after both fixes rather than assumed: sampled against the source
+hex values, the PNG path is exact and the JPEG path is off by at most 1 in one channel.
+
 ## 2026-09-03 — the documentation site nobody with a service worker could reach
 
 ### 339. Every prerendered page served the app shell to returning visitors

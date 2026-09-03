@@ -68,6 +68,30 @@ Two things worth keeping:
   parsed" and "the filter is wrong". Both were fine. Printing the value at each hop found it in
   one step, where reasoning about it would have kept circling the two ends.
 
+## A default copied into seven places is seven places to forget a setting exists
+
+`canvasBackgroundColor` has been a real setting for a long time. Every non-slide exporter
+wrote `ctx.fillStyle = '#ffffff'` instead of reading it, so a user who set a black canvas and
+white text downloaded a blank white rectangle: the drawing was in the file, and none of it
+could be seen.
+
+Nobody made a decision to ignore the setting. The literal was written once, correctly, when
+white was the only background there was, and then copied into each new exporter as the export
+surface grew. Six copies later the setting existed and nothing consulted it.
+
+Two things worth carrying:
+
+- **The failure is invisible to the person who introduces it.** Every exporter was tested on
+  a default document, where a hardcoded white and a read-the-setting white produce byte
+  identical output. Only a user who changed the setting could see it, and only by exporting.
+- **A repeated literal is a missing function.** The fix is one `documentBackground()` helper
+  and six call sites. Had that helper existed from the first exporter, the setting would have
+  been picked up by every later one for free.
+
+The general shape: when a value appears as a literal in more than two places, ask what it is
+the default *of*. If the answer is "a setting", the literal is already a bug waiting for
+someone to change that setting.
+
 ## A verification that supplies the missing input cannot fail
 
 Every check of the new `/founders/` page had been run as `set -a && . ./.env && set +a && npx
