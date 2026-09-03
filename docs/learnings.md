@@ -2,6 +2,30 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## `&` in a sed replacement is not a literal, and HTML is full of them
+
+Three compliance pages were generated with a shell helper that set the title via
+`sed "s|<title>.*</title>|<title>$2 — YappyDraw</title>|"`. Two of the titles contained
+`&amp;`. In a sed replacement `&` means *the entire matched text*, so those pages ended up
+with the whole matched `<title>` tag spliced inside their own title:
+
+```
+<title>Refund <title>Privacy Policy — YappyDraw</title>amp; Cancellation Policy — YappyDraw</title>
+```
+
+The page still rendered, the build passed, and the damage showed up only in the browser tab,
+which is where the user found it.
+
+Two things worth keeping:
+
+- **Generating HTML with `sed` means every `&` in the content is a landmine**, and HTML entities
+  are made of them. The same helper's heredoc-substituted heading was fine, because that is
+  shell expansion rather than regex replacement. Use a real string replace when the content can
+  contain regex-significant characters; `python3` was already in the pipeline.
+- **The check that would have caught it is trivial and was not run.** One `grep -o "<title>.*
+  </title>"` across the generated files shows the corruption instantly. After generating files
+  mechanically, read one back before moving on — the cost is seconds and the failure is silent.
+
 ## The origin serving a page and a browser receiving it are different claims
 
 `verify:deploy` had been green on `/help/` and `/learn/` for months, and it was telling the
