@@ -1,5 +1,43 @@
 # Bug Fixes Log
 
+## 2026-09-03 — the documentation site nobody with a service worker could reach
+
+### 339. Every prerendered page served the app shell to returning visitors
+
+Reported as "/founders just keeps loading or loads the same YappyDraw canvas", and it was not
+about /founders.
+
+`navigateFallback: 'index.html'` answers **every** navigation from the service worker cache,
+and the denylist held one entry (`oauth-callback.html`). So for anyone whose browser had the
+worker installed — everyone except a first-time visitor — `/help/`, `/help/uml/`, `/learn/`,
+`/examples/` and `/founders/` all returned the editor's app shell instead of the page.
+
+The reason it read as a `/founders/` bug is the recovery path. `/help/` and `/examples/` have
+client-side routes in the SPA router, so when the shell loads, the SPA recognises the path and
+renders its own help page: it works, and the fault is invisible. What is lost there is quiet —
+the prerendered HTML, the page's `<title>`, its canonical and its JSON-LD — so it costs search
+rather than users. `/learn/` and `/founders/` have no such route, fall through to `<App />`,
+and show the canvas. Same bug; only one face of it was visible.
+
+A/B under identical conditions, with the worker confirmed to be *controlling* the page rather
+than merely registered:
+
+| | before | after |
+|---|---|---|
+| `/founders/` | app shell | prerendered |
+| `/help/` | app shell | prerendered |
+| `/learn/` | app shell | prerendered |
+
+Two things to keep:
+
+- **`verify:deploy` could not have caught this and still cannot.** It fetches with curl, which
+  never installs a service worker, so it verified that the origin serves the pages correctly —
+  which was true throughout. What was never checked is whether a *browser* asks for them.
+- **The first attempt at verifying the fix was worthless.** It reported `PRERENDERED ✓` on all
+  four paths while `navigator.serviceWorker.controller` was `null`: no worker was in the way,
+  so nothing was being tested. `registerType: 'prompt'` deliberately does not `skipWaiting`, so
+  a test has to reload and wait for `controller` before it is testing anything at all.
+
 ## 2026-09-03 — three found by measuring rather than looking
 
 ### 338. One build, two answers: the bundle offered Founders while the page said it was closed

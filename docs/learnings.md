@@ -2,6 +2,48 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The origin serving a page and a browser receiving it are different claims
+
+`verify:deploy` had been green on `/help/` and `/learn/` for months, and it was telling the
+truth: fetch those URLs and the origin returns the right HTML with the right canonical. What it
+never checked is whether a browser asks the origin at all.
+
+It did not. `navigateFallback: 'index.html'` meant the service worker answered every navigation
+from its own cache, so every visitor who had been to the site before got the editor's app shell
+instead of the documentation. The pages were correct, served correctly, and unreachable.
+
+The failure hid behind a partial recovery. `/help/` has a client-side route, so the shell loaded
+and the SPA rendered its own help page — working, and therefore never reported. Only `/learn/`
+and `/founders/`, which have no such route, showed the canvas and got noticed. **A bug with one
+visible face and three invisible ones will be reported as a bug about the visible one**, and
+fixing what was reported would have left the other three exactly as they were.
+
+The general form, which this codebase keeps rediscovering: **name the layer your check actually
+exercises.** curl tests the origin. Only a browser tests the browser, and only a browser with
+the worker *controlling* the page tests the worker. Everything between those layers — caches,
+workers, redirects — is invisible to a check that skips them, and stays invisible for as long
+as the check keeps passing.
+
+## An allowlist in the middle of a pipeline discards things silently
+
+`internal: true` was added to a document's front matter to keep it out of the published site.
+The parser read it correctly. The filter that consumes it was correct. The page published
+anyway, and the flag looked simply broken.
+
+`renderHelpDoc` rebuilds its returned `meta` from an explicit list of known keys. Anything not
+on that list is dropped without a warning, so the value existed on one side of the function and
+not the other. Nothing failed; a key just stopped existing halfway along.
+
+Two things worth keeping:
+
+- **A transformation that enumerates what it keeps is a place data disappears.** It is usually
+  the right design, because it stops junk front matter reaching the renderer. The cost is that
+  adding a field means editing two places, and forgetting the second produces no error at all.
+  A comment now sits at that object saying so.
+- **The symptom pointed at the wrong layer.** The obvious readings were "the flag is not
+  parsed" and "the filter is wrong". Both were fine. Printing the value at each hop found it in
+  one step, where reasoning about it would have kept circling the two ends.
+
 ## A verification that supplies the missing input cannot fail
 
 Every check of the new `/founders/` page had been run as `set -a && . ./.env && set +a && npx
