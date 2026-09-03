@@ -1,5 +1,30 @@
 # Bug Fixes Log
 
+## 2026-09-04 — the founders page in dev was the editor
+
+### 342. `/founders/` and `/learn/` rendered the drawing canvas on localhost
+
+Reported as *"on localhost /founder page is loading the yappy home page"*, and it was doing
+exactly that. Both pages exist only as prerendered HTML written into `dist/` by
+`npm run prerender`; Apache serves them as real files, and the editor has no client route for
+either. Under `vite dev` there is no file and no route, so the SPA fallback answered with
+`index.html` — the editor, at a URL that is not the editor.
+
+Production was never affected, which is the reason it survived: the page it produced looked
+like a working home page rather than an error, so it read as "the founders page is broken"
+rather than "dev cannot serve this page at all". Every edit to `/founders/` or `/learn/` had
+to be checked through a full `npm run build`.
+
+Fixed with a dev-only Vite plugin (`frontend/src/prerender/vite-plugin-prerender-dev.ts`)
+that renders those pages on demand and serves them, stylesheet included. It is
+`apply: 'serve'`, so the production build still goes through `scripts/prerender.ts`
+unchanged.
+
+It also calls `loadEnv` into `process.env`, because the renderer reads `process.env` rather
+than `import.meta.env`. Without that the dev page said the Founding Supporter programme
+"is not open yet" while the built page offered checkout — the same disagreement
+`scripts/prerender.ts` already carries a comment about.
+
 ## 2026-09-03 — export produced a blank page
 
 ### 340. A black canvas exported as blank white paper

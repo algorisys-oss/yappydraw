@@ -2,6 +2,41 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A true number can still be the wrong thing to publish
+
+The founders page opened with a progress bar reading **"1,000 of 1,000 founding places
+remaining"**. Every part of that is accurate — the cohort is 1,000, none are taken, and the
+figure carries the date it was counted. Read by a visitor, it says one thing: nobody has
+bought this.
+
+The counter was built with real care about honesty (see the header of `data/founders.ts`: no
+number that moves on its own, always stamped with `asOf`). None of that care was spent on
+whether the number should be shown at all, because scarcity displays are copied from products
+that already have customers, where the same widget reads as momentum.
+
+It is now behind `FOUNDERS.showCount`, off by default, to be turned on when `claimed` is high
+enough to be worth showing. Nothing else changed: the sold-out state and the date stamp are
+untouched, so turning it on later is one boolean and no new decisions.
+
+The general form is worth keeping: *"is this accurate?"* and *"does this say what I mean?"*
+are two different reviews, and passing the first is not passing the second.
+
+## A page with nothing to navigate between should not ship a navigator
+
+The same page carried the help sidebar — Basic Shapes, Connectors, Flowchart, UML — beside a
+payment decision, because `buildPage` took a `nav` and every caller had one to give. A reader
+deciding whether to pay had twenty links away from that decision in their peripheral vision.
+
+The fix was to let `nav: []` mean *no sidebar* rather than *an empty sidebar*, and to drop the
+search box with it, since it only ever filtered the sidebar and would otherwise have been a
+control that visibly does nothing. Two conditionals in the shell; the founders page passes an
+empty array.
+
+The lesson is about shared page shells. A shell makes every page consistent, which is what it
+is for, and it also makes every page the same page — so a chrome element ends up somewhere it
+actively works against, and nobody notices, because it is simply what the template does. Worth
+asking of any standalone page: which parts of this shell are doing a job here?
+
 ## `&` in a sed replacement is not a literal, and HTML is full of them
 
 Three compliance pages were generated with a shell helper that set the title via
