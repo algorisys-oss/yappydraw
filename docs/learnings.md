@@ -2,6 +2,48 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The licence decides the business model, and it decides it early
+
+Collaboration is planned, with a server behind it, and the intended founder benefit was
+"free access to the source". Two things were wrong with that, and only one is obvious.
+
+The obvious one: the client's source is already free to everyone under the AGPL, so the
+sentence means nothing unless it means the *server's* source — and source shared with 1,000
+people is not confidential in any useful sense.
+
+The one that would have cost real money: **a server that reuses client code is a derivative
+work of an AGPL program, and §13 then obliges you to offer its source to every user who
+interacts with it over a network.** Not to founders — to everyone who connects. The exclusive
+benefit would have deleted itself, and the deletion would have happened silently, at the
+moment someone imported the editor's document model into the server "just for the types".
+
+So the rule is written down before the first commit exists (`docs/collaboration-plan.md`):
+nothing under `frontend/src/` is imported by the server, not even types; if the two must agree
+on a shape, the protocol owns it and each side declares its own. That is a constraint on
+architecture, chosen by the licence, decided before any code was written — which is the only
+time it is free to decide.
+
+The benefit became free *hosted* collaboration instead: the feature ships free for everyone in
+the AGPL app and is self-hostable by anyone, and what money buys is the server we rent. That
+framing is also what let `support.freeForever` — "nothing in YappyDraw is behind a payment, and
+nothing ever will be", shipped in five languages — stay literally true rather than needing a
+retraction in five languages.
+
+## A promise you may have to withdraw is worth less than a smaller one you can keep
+
+The founder offer nearly said "free hosted collaboration", full stop. Against a ₹2,499 one-off
+payment that is an unbounded recurring cost: 1,000 people, every month, indefinitely. The
+smaller promise — a year free from launch, then a founder discount — looks like the worse offer
+right up until you ask what happens when the bigger one has to be walked back. It gets walked
+back from the people who paid earliest and trusted most, and it costs more than it ever earned.
+
+Two details that came out of writing it down rather than deciding it:
+
+- **The year runs from launch, not from purchase.** Otherwise someone who joins today spends
+  their free year waiting for the feature to exist.
+- **The page says the service does not exist yet.** A benefit a reader cannot use today must
+  not be listed as though they can — especially above a payment button.
+
 ## A true number can still be the wrong thing to publish
 
 The founders page opened with a progress bar reading **"1,000 of 1,000 founding places
