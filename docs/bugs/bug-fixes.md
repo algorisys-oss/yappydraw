@@ -1,5 +1,71 @@
 # Bug Fixes Log
 
+## 2026-09-03 — three found by measuring rather than looking
+
+### 338. One build, two answers: the bundle offered Founders while the page said it was closed
+
+Found during the release verification for 0.8.227, which is the only reason it was found at all.
+
+`vite build` loads `.env` automatically. `scripts/prerender.ts` runs afterwards as a separate
+`tsx` process and does not, so it saw only `process.env`. With the support URLs in `.env` and
+nowhere else, a single `npm run build` produced a site that contradicted itself: the bundle had
+`VITE_SUPPORT_FOUNDERS_URL` baked in and offered the Founding Supporter option, while the
+prerendered `/founders/` page said the programme was not open yet.
+
+The prerender step now loads the same `.env` Vite does, via Vite's own `loadEnv`, with existing
+`process.env` values winning so a host or CI build environment still overrides the file.
+
+What made this easy to miss: every check up to that point had sourced `.env` by hand before
+running the prerender, which supplied the variable the pipeline itself was failing to pass
+along. **A verification that repairs the thing it is verifying cannot fail.** The bug was only
+visible on a plain `npm run build`, which is precisely what the deploy runs.
+
+
+### 335. The header wordmark rendered as "Yappy Draw", two words
+
+The markup was already correct: `<span>Yappy</span><span>Draw</span>`, adjacent with no
+whitespace between them. The gap came from CSS. `.text-logo` is `display: flex` with
+`gap: 4px`, and flex applies that gap between **every** pair of items, so the two halves of
+the wordmark were spaced exactly like the Beta pill beside them.
+
+The gap is needed for the pill, so the fix is a wrapper: the wordmark is now its own
+`inline-flex` item and the parent's gap falls outside it rather than through it. Measured
+after: `getBoundingClientRect()` puts the gap at 0px and the text at `YappyDraw`.
+
+The general point is that `gap` on a flex container is not a property of the layout you were
+thinking about. It applies to every pair of children, including the two you never intended to
+separate.
+
+### 336. Dialogs opened from the menu did nothing in Zen mode
+
+The Support and About dialogs were mounted inside `<StatusBar />`, following the precedent of
+`WhatsNewDialog`. That precedent did not transfer: the What's-new popup is only ever *opened
+from* the status bar, so mounting it there is safe. Support and About are opened from the
+menu, and `<StatusBar />` sits under `<Show when={!store.zenMode}>`.
+
+So in Zen mode (<kbd>Alt</kbd>+<kbd>Z</kbd>) the status bar unmounts, both dialogs cease to
+exist, and their menu items silently do nothing. Both are now mounted at the top level of
+`app.tsx`.
+
+**A dialog has to outlive every panel that can open it.** Mounting one inside a conditionally
+rendered component couples its existence to something unrelated, and the failure is silent:
+no error, no console warning, just a menu item that does not respond.
+
+### 337. Close icons rendering 1.6px wide
+
+The Support dialog's ✕ measured **1.625px**. The colour was right, the element was present,
+`isVisible()` returned true, and it looked like a faint smudge. As a flex item inside a
+fixed-size button the SVG was being *shrunk* rather than drawn small.
+
+The codebase already had the fix — `.ep-icon-btn svg`, `.gs-icon-btn svg` and
+`.pat-icon-btn svg` all pin `flex: 0 0 auto` with an explicit width and height — and it is the
+same crush that hit the Layers panel row actions in v0.8.222. Applied to every icon in the new
+dialogs.
+
+Worth recording how it was found: not by looking at the screenshot, where it read as a slightly
+faint icon, but by asking the page for `getBoundingClientRect().width`. **A rendering bug that
+still renders something is invisible to a screenshot and obvious to a measurement.**
+
 ## 2026-08-30 — a tester's session, and the one bug behind two of its reports
 
 ### 334. "Something went wrong" on Delete, and again on Pathfinder — with no way to undo

@@ -2,6 +2,101 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A verification that supplies the missing input cannot fail
+
+Every check of the new `/founders/` page had been run as `set -a && . ./.env && set +a && npx
+tsx scripts/prerender.ts`, because that was the convenient way to get the URL into the process.
+It passed every time. What it was actually proving is that the page renders correctly *when
+handed the variable by hand*.
+
+The pipeline did not hand it over. `vite build` loads `.env` on its own; the prerender step is
+a separate process and does not. A plain `npm run build` — the thing the deploy actually runs —
+produced a bundle that offered the Founding Supporter option and a prerendered page that said
+the programme was closed. Same build, two answers.
+
+It surfaced only because the release sequence runs `npm run build` with nothing prepared, and
+that difference is the whole lesson. **When a check needs setup to pass, ask which half of the
+setup the real pipeline performs.** The sourcing was doing the pipeline's job, and it was
+invisible precisely because it was in the command every single time.
+
+This is the same shape as the `verify:deploy` failure recorded earlier: a check whose
+surrounding conditions are all satisfied by the checker itself is decoration. The fix there was
+to assert identity rather than consistency; the fix here is to run the command the deploy runs,
+with no arguments, and read what comes out.
+
+## A build that fails for a reason nobody owns stays broken
+
+`npm run build` had been failing at the prerender step since the commit that added the Medium
+article. Not intermittently — every run, for every release. It was noticed only because a
+different task needed a build, and the first instinct was the wrong one: the error named the
+article, so the article looked like the cause.
+
+It was not. `readArticles()` globs every `.md` in every folder under `articles/` and requires
+help-doc front matter on each. The file that actually broke it was the `README.md` sitting
+beside the article, written for the humans who maintain the figures and never intended to be a
+web page. Fixing the article alone would have left the build broken and the diagnosis wrong.
+
+Three things worth keeping:
+
+- **A/B before blaming your change.** Stashing everything and re-running took thirty seconds
+  and moved this from "what did I just break" to "this has been broken for a week".
+- **The file named in an error is where the check fired, not necessarily what is wrong.** Two
+  files matched the glob; the error reported whichever came first.
+- **A glob that means "the articles" and a glob that means "every markdown file here" are
+  different globs.** An article folder is allowed to carry notes for its maintainers, so the
+  reader now skips `README`, `CONTRIBUTING`, `NOTES` and `_`-prefixed files rather than
+  requiring every future author to know this.
+
+## Relative image paths are three different promises, and only one of them was kept
+
+The article references its figures as `images/00-….png`. That single form is what lets one
+file render on GitHub, paste into Medium, and work on the web — which is exactly why it is
+written that way.
+
+Publishing it at `/learn/` kept the first two and quietly broke the third. Nothing copied the
+files into `dist`, so the flagship article would have gone live with all six figures as broken
+icons, on the page whose entire argument is that the figures were drawn in the tool.
+
+The prerenderer now copies each article's `images/` folder next to its rendered page. Two
+details that matter more than the fix:
+
+- **The bug is invisible in every check that does not fetch the asset.** The build passed, the
+  page was 200, the HTML was correct, and the `<img src>` values were exactly right. What was
+  missing was the file at the other end. `curl` on one image found it in a second.
+- **Only browser assets are copied.** The `.json` DSL sources sit beside the figures and are
+  worth keeping in the repo, but shipping them would add weight to every deploy for files no
+  page requests. "Copy the folder" would have been the easy version and the wrong one.
+
+## An unset variable should mean absent, not broken
+
+The Support and Founders links come only from build-time environment variables, with no URL
+committed as a default. That was not the first design: the URL was hardcoded initially, and it
+had to come out once the question "what does a fork building from the public mirror ship?" was
+asked. The answer was: a Support button that pays us. Removing the default fixed that, but it
+moved the failure somewhere quieter.
+
+So the behaviour is defined rather than left to chance. **An unset variable hides the feature
+entirely** — the header button, the menu item, the command, the API call and the buy button on
+`/founders/` all disappear rather than render something that goes nowhere. A missing button is
+recoverable; a dead payment link on a launch day is not.
+
+The cost is a failure mode with no error message, so it is written down in three places
+(`config/support.ts`, `.env.example`, the help doc) in the same words: *if the Support button
+is missing from a live build, the host is not passing the variable through to `vite build`.
+Check that before looking anywhere else.*
+
+## Rendering something is not the same as rendering correctly, and screenshots cannot tell
+
+A close button measured **1.625px** wide. In the screenshot it read as a slightly faint icon,
+which is the kind of thing you scroll past. `getBoundingClientRect().width` said what it
+actually was in one call.
+
+This is the second time this exact crush has shipped — the Layers panel row actions had it in
+v0.8.222 — and both times the element was present, coloured correctly and reported visible.
+The lesson is not about flexbox. It is that **the checks which catch this class of bug are
+measurements, not images**: ask the page for a number and compare it to the number you meant.
+A verification that a human eye has to adjudicate will be adjudicated generously.
+
 ## A crash inside a reactive read is not a bug in one control, it is a bug in the app
 
 `paintColorIsMixed` read `sel[0].strokeColor` off a list filtered by the selection. When the
