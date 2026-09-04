@@ -2,6 +2,36 @@
 
 ## 2026-09-04 — the production build had been one unlucky run from failing
 
+### 345. The OSS mirror would not have received the build fix
+
+Found while shipping #344. `scripts/publish-oss.sh` rewrites `package.json` for the public
+copy, and it wrote the build script out as a **hardcoded literal**:
+
+```js
+build: 'tsc -b && vite build && npm run prerender',
+```
+
+A duplicate of a line that lives in `package.json`, with nothing holding the two together. It
+had been correct for as long as nobody changed the real one — so the very first change to the
+build command (the `--max-old-space-size` heap cap, minutes earlier) would have shipped to the
+main repo and *not* to `algorisys-oss/yappydraw`, leaving anyone building the public copy with
+the exact OOM that had just been fixed, and no way to tell from the commit that they had been
+left behind.
+
+It now copies `pkg.scripts.build` from the upstream manifest, with a throw if it is missing, so
+the OSS build command cannot silently drift from the one that is actually tested.
+
+Two smaller things came out of the same edit:
+
+- The `node -e` block runs inside a **double-quoted** shell string, so backticks in it are
+  command substitution rather than code font. The first draft of the new comment used them and
+  the dry run printed `line 99: build: command not found` — harmless there only because the
+  mangled text landed inside a `//` comment. A note now says so at the top of the block.
+- **The dry run is what caught it.** `publish-oss.sh` without `--push` prints the patched
+  `package.json` scripts, and reading that output rather than skimming past it is the only
+  reason this was found before the mirror went out wrong.
+
+
 ### 344. The Hostinger deploy of v0.8.234 failed with no logs at all
 
 Reported as *"Build failed — the build process encountered an error and couldn't finish"*,
