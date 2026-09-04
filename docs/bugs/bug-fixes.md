@@ -1,5 +1,25 @@
 # Bug Fixes Log
 
+## 2026-09-04 — the help page for a feature nobody could find
+
+### 343. The Arcade help doc named a menu path that no longer existed
+
+`arcade.md` opened with **Menu → Game Builder** and told you to right-click a sprite for
+**Edit Behaviors**. Neither is what the app says: the game tools were collapsed into a
+**Game** group some releases ago, so the real paths are **Menu → Game → Build** and
+**Edit Behaviors (Game)…**. Two paragraphs further down, the same document had the correct
+path — it was only the opening instruction, the one a beginner follows, that was stale.
+
+Nothing reported it, and the reason is worth writing down: **nobody reads a help page for a
+feature they already know how to open.** A stale path in a doc's first step is invisible to
+everyone except the one audience it is written for, and they have no way to tell a wrong
+instruction from a feature that does not work.
+
+Found while gating Arcade behind the new Dev Mode setting, which forced the question "how
+does someone find this?" — the only question a help page exists to answer. Both paths
+corrected, and the doc now says up front that the Game group needs
+**Settings ▸ General ▸ Dev Mode**, so following step 1 cannot fail on an empty menu.
+
 ## 2026-09-04 — the founders page in dev was the editor
 
 ### 342. `/founders/` and `/learn/` rendered the drawing canvas on localhost

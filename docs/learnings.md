@@ -9165,3 +9165,55 @@ did in four places — apply to the selection, keep `fillStyle` coherent, and se
 `textColor || strokeColor`. Every call site that skipped the third had the same
 bug: setting a text element's colour appeared to do nothing, because a baked-in
 default `textColor` outranked the `strokeColor` that had just been set.
+
+## A half-built feature costs you nothing to keep, and something to show
+
+The Arcade game builder has been in the menu since it was first sketched. It works, but it is
+not finished, and every user who opened the menu paid a small price for that — a group of seven
+entries that most of them will never use, sitting between the AI tools and the panels.
+
+**Dev Mode** is the fix, and the interesting part is not the toggle. It is where the value lives.
+
+`devMode` is a `GlobalSettings` field, so the obvious implementation is to read
+`store.globalSettings.devMode` at each gate. That is the wrong shape twice over. It is not
+greppable — three different sites reading the same field look like three unrelated conditions —
+and it invites `?? true`-style defaults to drift apart between them. So the gate is a named
+function:
+
+```ts
+export const isDevMode = (): boolean => store.globalSettings.devMode === true;
+```
+
+One place decides what "on" means, every WIP surface reads the same answer, and
+`grep isDevMode` lists the entire hidden surface of the app in one command. That last property
+is what makes the switch usable a year from now, when the features behind it are not the ones
+that put it there.
+
+Three things the implementation had to get right, none of which is the toggle:
+
+- **A document must not be able to turn it on.** `loadDocument` spreads the document's
+  `globalSettings` over the store, so a `.yappy` file saved by a developer carries
+  `devMode: true` inside it — and opening a file someone sent you would unlock unfinished
+  UI on your machine. The override (`gs.devMode = readDevMode()`) is one line next to the
+  identical lines for `teachingMode`, `showDimensions` and `defaultTool`. It is the line the
+  test suite actually protects: commenting it out is the only change to this feature that
+  fails a test.
+
+- **Hiding the entry point is not switching the feature off — and here that is deliberate.**
+  Teaching mode does the opposite: it guards `setSelectedTool` so the shortcuts and the API
+  hit the same wall as the buttons, because a mode that only hid buttons would strand someone
+  in a tool with no way back. Dev Mode has no such hazard, so the game APIs, existing game
+  documents and HTML export all keep working with it off. The rule is not "always guard at the
+  choke point"; it is *ask what breaks if someone gets there another way*, and the answers
+  differ.
+
+- **Hide the separator with the group.** The `<Show>` wraps the `<div class="menu-separator">`
+  as well as the group, because two rules with nothing between them is a visible seam that
+  says "something used to be here".
+
+The documentation had a related quiet bug. `arcade.md` said **Menu → Game Builder**; the menu
+has said **Menu → Game → Build** since the group was collapsed, and nobody noticed because
+nobody reads a help page for a feature they already know how to open. Gating a feature is a
+good moment to re-read its doc — you are already asking "how does someone find this?", which is
+the only question a help page exists to answer.
+
