@@ -9217,3 +9217,45 @@ nobody reads a help page for a feature they already know how to open. Gating a f
 good moment to re-read its doc — you are already asking "how does someone find this?", which is
 the only question a help page exists to answer.
 
+
+## A build that dies with no output is evidence, not an absence of it
+
+The v0.8.234 deploy failed, and the host's own analysis opened with "the current logs are
+null, making it impossible to diagnose the exact issue" — then diagnosed it anyway, blaming
+missing `tsx`, missing `typescript`, missing `vite` and a bad tsconfig. Four confident
+suggestions, all wrong, produced by a tool that had just said it could not see the error.
+
+A fresh clone with `npm ci` built cleanly, which ruled out all four in about three minutes.
+The actual cause was `vite build` peaking at ~2.2 GB and being OOM-killed. **The empty log was
+the diagnosis**: a process that exits with an error writes one, and a process that is SIGKILLed
+cannot. "No logs" narrows the field to things that kill rather than fail — OOM, timeout,
+cancellation — and that is a much smaller field than "something went wrong".
+
+Two things generalise.
+
+**Measure both sides before blaming the diff.** The obvious story was that the release which
+failed contained the change that broke it. Measured on clean clones, the previous release
+peaked at 1.88–2.14 GB and the failing one at 2.17–2.24 GB — two ranges that overlap inside the
+run-to-run variance of a single version. The predecessor had not been passing because it was
+under the limit; it passed because it happened to draw 1.88 GB that run. Comparing one
+measurement of each would have shown a 240 MB "regression" caused by ~35 lines of Markdown and
+five locale strings, which is exactly the kind of number that is too large to be true and gets
+believed anyway. **A single sample of a noisy quantity is a story, not a measurement.**
+
+**A resource with no headroom and no measurement fails as a surprise, at the worst moment.**
+Nothing in the pipeline had ever recorded how much memory the build took, so its slow climb
+across releases was invisible until a production deploy died of it. The fix caps V8's heap
+(`--max-old-space-size=1536`) for the one step that needs it — V8 grows lazily toward whatever
+the machine offers, so 2.2 GB on a 64 GB box is laziness rather than need, and forcing
+collection brings the peak to 1.65 GB. Two details made it safe to ship:
+
+- **The floor was measured, not guessed.** 1024 MB and 768 MB both still OOM, so ~1.3 GB is the
+  real requirement and 1536 is headroom rather than a lucky number. A cap chosen without
+  finding the floor is the same cliff moved sideways.
+- **The output was proved identical.** Every chunk in `dist/assets` was fingerprinted from a
+  capped and an uncapped build; same hash. A change to how the build runs has to be shown not
+  to change what it ships, or it is a bundle change wearing an infrastructure change's clothes.
+
+The thing this did not fix is the reason the number keeps climbing: a 2.7 MB `index` chunk and
+a 2.0 MB `export-game` chunk. The cap buys headroom; it does not buy a smaller app.
+

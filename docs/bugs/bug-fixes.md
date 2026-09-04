@@ -1,5 +1,52 @@
 # Bug Fixes Log
 
+## 2026-09-04 — the production build had been one unlucky run from failing
+
+### 344. The Hostinger deploy of v0.8.234 failed with no logs at all
+
+Reported as *"Build failed — the build process encountered an error and couldn't finish"*,
+with a host-generated analysis blaming missing `tsx` / `typescript` / `vite` and a bad
+tsconfig. All four were wrong, and the analysis said why in its own first line: **the build
+logs were `null`**, so it had diagnosed nothing and guessed.
+
+A fresh clone of `main` at 0.8.234 with `npm ci` builds fine, which rules out every dependency
+and configuration theory. What it actually was:
+
+```
+FATAL ERROR: Ineffective mark-compacts near heap limit
+Allocation failed - JavaScript heap out of memory
+```
+
+`vite build` peaks at **~2.2 GB RSS**, and the builder killed it. That also explains the null
+logs — an OOM kill is a SIGKILL, so the process never gets to write an error for anyone to
+read. **A build that dies with no output is evidence, not an absence of it.**
+
+The part worth keeping is that **this was not the release that broke it.** Measured across
+clean clones, v0.8.233 peaked at 1.88–2.14 GB and v0.8.234 at 2.17–2.24 GB — two distributions
+that overlap inside ~250 MB of run-to-run variance. The previous release did not pass because
+it was under the limit; it passed because it drew 1.88 GB that time. The build had been sitting
+on the edge for several releases with nothing measuring it, so the first symptom was a failed
+production deploy rather than a warning.
+
+Fixed by capping V8's heap for the one step that needs it:
+
+```
+tsc -b && node --max-old-space-size=1536 node_modules/vite/bin/vite.js build && npm run prerender
+```
+
+V8 grows its heap lazily toward whatever the machine allows, so on a development box with
+64 GB it never bothers collecting — the 2.2 GB is laziness, not need. Capping it forces GC
+instead of growth: **peak 2.18 GB → 1.65 GB**, at the cost of ~15 s of extra GC. The emitted
+bundle is **byte-identical** (every chunk in `dist/assets` fingerprinted from a capped and an
+uncapped build — same hash), so this changes how the build runs and nothing about what ships.
+
+`node` is invoked directly rather than through an inline `NODE_OPTIONS=` prefix, which would
+not work on Windows.
+
+The floor was measured too, not assumed: 1024 MB and 768 MB both still OOM, so ~1.3 GB of heap
+is the real requirement. If a host ever caps below that, the fix is code-splitting the 2.7 MB
+`index` and 2.0 MB `export-game` chunks rather than another number here.
+
 ## 2026-09-04 — the help page for a feature nobody could find
 
 ### 343. The Arcade help doc named a menu path that no longer existed

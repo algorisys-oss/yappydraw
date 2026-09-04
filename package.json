@@ -1,13 +1,13 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.8.234",
+  "version": "0.8.235",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"vite\"",
     "server": "tsx watch backend/server/index.ts",
-    "build": "tsc -b && vite build && npm run prerender",
+    "build": "tsc -b && node --max-old-space-size=1536 node_modules/vite/bin/vite.js build && npm run prerender",
     "preview": "vite preview",
     "deploy": "VITE_ENABLE_WORKSPACE_PERSISTENCE=false npm run build && gh-pages -d dist",
     "render:dsl": "node scripts/render-dsl.mjs",
