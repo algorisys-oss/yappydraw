@@ -1,5 +1,42 @@
 # Bug Fixes Log
 
+## 2026-09-06 — the OSS mirror was publishing an article marked internal
+
+### 346. `articles/` was never excluded from the public repo
+
+**Symptom:** `articles/vibe-architecting-yappydraw/vibe-architecting-yappydraw.md` carries
+`internal: true` in its frontmatter and a comment saying it is deliberately not published to
+`/learn/`. It was nonetheless readable at
+`https://github.com/algorisys-oss/yappydraw/blob/main/articles/…`, along with
+`articles/learn-to-draw`.
+
+**Cause:** `publish-oss.sh` builds the public tree with `git archive HEAD` and then deletes
+whatever `.ossignore` lists. `articles/` was tracked and was not in `.ossignore`, so it shipped.
+Nothing else was wrong: the exclusion had simply never been written, and `articles/` was added
+(`c1f6350e`, `d54fd213`) long after `.ossignore` was last thought about. The frontmatter flag
+only governs the in-app `/learn/` route, so it read like protection while protecting nothing.
+
+**Fix:** `articles` added to `.ossignore`, verified with a dry run. Nothing in `frontend/` or
+`scripts/prerender.ts` reads `articles/`, so the OSS build is unaffected.
+
+**Still open:** the two articles remain in the OSS repo's history (4 commits, earliest
+`ef1083a`, 2026-03-25). Removing them from HEAD is one publish away; scrubbing history is not,
+because of #347.
+
+### 347. `publish-oss.sh --force` does not rewrite history, despite saying so
+
+**Symptom:** the script's own dry-run help offers `--push --force` as the way to "rewrite OSS
+history, e.g. to scrub a leaked secret". It does not do that.
+
+**Cause:** the push path clones the OSS remote with `--depth=1`, replaces the tree, commits on
+top, and then runs `git push --force-with-lease`. That is a new commit over a shallow clone. The
+old commits are untouched, so anything already published stays reachable.
+
+**Not fixed yet.** A real scrub needs `git-filter-repo` (not installed) over a full clone plus a
+force-push, and even then GitHub keeps unreferenced blobs addressable by SHA until Support
+purges them. Recorded here so the next person does not trust the flag's description, which is
+the same failure as "known failure is a label that stops people looking".
+
 ## 2026-09-04 — the production build had been one unlucky run from failing
 
 ### 345. The OSS mirror would not have received the build fix
