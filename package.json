@@ -56,6 +56,10 @@
     "vite-plugin-solid": "^2.11.10"
   },
   "overrides": {
-    "ejs": "^6.0.1"
+    "ejs": "^6.0.1",
+    "@xmldom/xmldom": "^0.9.12",
+    "dompurify": "^3.4.15",
+    "fflate": "^0.8.3",
+    "qs": "^6.16.0"
   }
 }
