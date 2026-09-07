@@ -1,5 +1,135 @@
 # Bug Fixes Log
 
+## 2026-09-07 — Anshika's week-one review of the vector workflow
+
+Ten defects from a designer's first sustained week in the app (31 Aug – 4 Sep). Grouped because
+they came from one report and were fixed together; each stands on its own.
+
+### 348. Exports disagreed with the canvas whenever a drawing used more than one layer
+
+**Symptom:** an illustration built across several layers exported to PNG and JPG with its shapes
+stacked differently — shadows and highlights buried, the shirt over the neck. The canvas was
+right; every exported file was wrong. Reported with a before/after pair that made it
+unmistakable.
+
+**Cause:** the canvas renderer buckets elements by `layerId` and walks the buckets in
+`layer.order` (`renderLayersAndElements`). Every exporter instead iterated `store.elements` in
+raw array order and never looked at the layer at all — so the exported z-order was whatever order
+the elements happened to sit in the array, which only coincides with layer order in a
+single-layer document. That is why it had gone unnoticed for so long: it is invisible until you
+work the way a vector illustrator actually works. All of PNG, JPG, SVG, PDF, PPTX, paged export,
+copy-as-PNG, rasterize and slice shared the bug; one of them even carried a comment asserting the
+opposite ("Keep document order so the raster stacks the same way the canvas does").
+
+**Fix:** `elementsInRenderOrder()` in `app-store.ts` — layer rank first, document order within a
+layer, orphaned layers last — and all twelve call sites in `export.ts` now go through it.
+
+### 349. A locked layer froze panning
+
+**Symptom:** with a locked layer active, the canvas could not be panned at all — Hand tool or
+space-hold.
+
+**Cause:** the "Cannot draw on a locked layer" guard in `canvas.tsx` sat *above* the tool
+dispatch, so `if (selectedTool === 'pan')` was never reached. Space-hold pan works by selecting
+the `pan` tool, so it was caught by the same guard. Panning is a view operation with no
+relationship to any layer.
+
+**Fix:** Pan and Laser (both non-destructive) are dispatched before the guard.
+
+### 350. Deleting a group layer destroyed its contents with no prompt
+
+**Symptom:** deleting a layer group removed everything inside it immediately — no confirmation,
+even though deleting an ordinary layer with content asks.
+
+**Cause:** the confirm was gated on `store.elements.filter(el => el.layerId === id).length > 0`.
+A group layer holds no elements itself — its artwork lives on its child layers — so the count was
+always 0, the prompt was skipped, and only the group row was removed. The children survived in
+`store.layers` with a `parentId` pointing at nothing, which made them invisible everywhere at
+once: the panel's tree walk only descends from parentless roots, and `isLayerVisible()` recurses
+into the missing parent and returns false, so the artwork vanished from the canvas *and* from
+every export. Silent data loss recoverable only by undo.
+
+**Fix:** `layerSubtreeIds()` counts the whole subtree; the prompt now offers "delete everything
+inside" or "keep the contents", the latter promoting the children into the deleted layer's own
+parent (Affinity's behaviour). Deleting a group that contains every other layer is refused.
+
+### 351. The colour wheel's hue ring stole pure black and pure white
+
+**Symptom:** dragging the shade handle to the black or white corner spun the hue instead —
+reproduced on video, the hex crawling `1A1A1A → 212121` while the wheel jumped orange to green.
+
+**Cause:** geometry, not user error. The shade triangle was inscribed in the ring itself
+(vertices at `R_IN`), while the ring's hit test claimed everything from `R_IN - 4` outwards — so
+the two corners you most often want exactly sat *inside* the ring's grab band. Compounding it,
+the drag handler re-decided ring-vs-triangle on every `pointermove`, so a gesture could hop
+between the two controls mid-drag.
+
+**Fix:** the triangle is inscribed in `R_TRI = R_IN - 12`, leaving real dead space, and the
+sub-widget is chosen once on press and held for the whole drag (Krita's and Illustrator's rule).
+
+### 352. The stick-figure library's Mono tab looked identical to Colour
+
+**Symptom:** switching Colour → Mono changed nothing in the panel.
+
+**Cause:** two implementations of "monochrome" that had drifted. The DROP path
+(`prepareStickFigureElements`) clears `accent`, `hair` **and** `garment` fills; the THUMBNAIL
+path (`toMonochromeSvg`) cleared only `accent` and `hair`. Every female/girl pose wears a skirt
+tagged `data-sf-role="garment"`, so the thumbnails kept their blue fill — while the figures
+actually dropped correctly. The comment above the preview claimed it was "exactly what the figure
+will look like when dropped".
+
+**Fix:** `toMonochromeSvg` clears `garment` too.
+
+### 353. Right-clicking with the eyedropper armed opened the context menu over the target
+
+**Cause:** `onContextMenu` had no `store.eyedropper.active` check.
+
+**Fix:** the eyedropper owns the next click, right button included.
+
+### 354. Layer drag-reorder failed with a pen but worked with a touchpad
+
+**Cause:** the reorder is a window-level pointer drag started from `.drag-handle`, but nothing
+set `touch-action` on it. With a pen or finger, a drag down a scrollable list is a pan gesture as
+far as the browser is concerned: it claims the pointer, fires `pointercancel`, and the drag is
+torn down mid-way. `preventDefault()` on pointerdown does not prevent that — only `touch-action:
+none` does. (The canvas already had it; the panel never did.)
+
+**Fix:** `touch-action: none` on `.drag-handle`, plus `setPointerCapture` so the moves keep
+arriving if the row re-renders under the stylus.
+
+### 355. New layers jumped to the top of the stack and out of the current group
+
+**Cause:** `addLayer` hardcoded `order: maxOrder + 1` and only nested when a caller passed an
+explicit `parentId`, which the panel's + button never did.
+
+**Fix:** directly above the active layer, in the same parent — Illustrator's and Affinity's
+placement. An explicit `parentId` still wins.
+
+### 356. Duplicating a group layer produced an empty group
+
+**Cause:** `duplicateLayer` copied the one layer row and the elements whose `layerId` was
+literally that layer — for a group, none of them, since a group's artwork lives on its children.
+
+**Fix:** the whole subtree is duplicated, with layer ids, parent links, element ids, group ids
+and bindings remapped together so the copy is independent of the original.
+
+### 357. Shape Builder painted every face with the backmost shape's appearance
+
+**Symptom:** after a merge the artwork looked as though it had moved or changed shape.
+
+**Cause:** `commitShapeBuilderFaces` took `els[0]` — the *backmost* shape after a back-to-front
+sort — and applied its style to every resulting face, touched and untouched alike. Illustrator
+colours each face by the topmost shape covering it, and this file's own `applyPathfinderRegion`
+already did exactly that; the two neighbouring functions simply disagreed.
+
+**Fix:** each face takes the style of the topmost shape in its own subset.
+
+**Not a bug:** the same report described the merged shape landing "at a different position".
+`path-boolean-position.test.ts` now pins the whole chain — element → world polygon → boolean
+result → path element bbox — across rectangles, ellipses, editable paths and far-from-origin
+shapes, and the pipeline is position-preserving at every step. The apparent move was #357
+repainting the untouched faces. Worth re-confirming against the original file.
+
 ## 2026-09-06 — the OSS mirror was publishing an article marked internal
 
 ### 346. `articles/` was never excluded from the public repo

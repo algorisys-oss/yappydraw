@@ -2,6 +2,87 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Two code paths for "the same" thing will drift, and only a user will notice
+
+Four of the ten defects in Anshika's Sep 2026 review were one shape: a rule implemented twice,
+in two places, and only updated in one.
+
+- The canvas draws layer-by-layer in `layer.order`; every exporter walked `store.elements` in
+  array order. Identical output for a single-layer document, wrong for anything else.
+- `prepareStickFigureElements` cleared `accent | hair | garment` for a mono figure;
+  `toMonochromeSvg` cleared `accent | hair`. So the panel and the drop disagreed.
+- `applyPathfinderRegion` coloured each face by the topmost shape covering it;
+  `commitShapeBuilderFaces`, thirty lines away, used the backmost shape for every face.
+- `deleteLayer` counted elements with `layerId === id`; the panel's tree and `isLayerVisible`
+  both understood nesting. So a group read as "empty" to one and full to the others.
+
+The tell in every case is a comment asserting the invariant instead of code enforcing it:
+"Keep document order so the raster stacks the same way the canvas does", and "Thumbnail markup:
+exactly what the figure will look like when dropped". Both were false when written or shortly
+after. **When you catch yourself writing a comment that promises two code paths agree, that is
+the moment to extract the function instead** — `elementsInRenderOrder()` is now the one answer
+to "what order does this document draw in", and there is nowhere left for a second one to hide.
+
+## A tolerance and a hit test that disagree by 4px is a bug, not a rough edge
+
+The colour wheel's shade triangle had its vertices at exactly `R_IN`, and the hue ring grabbed
+everything from `R_IN - 4` outwards. So the pure-black and pure-white corners — the two colours
+people reach for most deliberately — sat *inside* the ring's grab band, and aiming for them span
+the hue instead. It was reported as "a minor problem which can be avoided by the user side". It
+was not avoidable, and it was not minor: it made an exact black unpickable by hand.
+
+Two rules came out of it, both of which Krita and Illustrator already follow:
+
+1. **Overlapping controls need dead space, not just an ordering.** Nudging the priority does not
+   help when the target is physically inside the wrong control's region.
+2. **Capture the sub-widget on press and hold it for the whole drag.** The handler re-decided
+   ring-vs-triangle on every `pointermove`, so a single gesture could hop between two controls.
+   Any widget with two regions under one pointer handler has this bug until it doesn't.
+
+## `preventDefault()` on pointerdown does not stop a scroll — only `touch-action` does
+
+Layer drag-reorder worked with a mouse and failed with a pen. The drag handle called
+`e.preventDefault()` and listened on `window`, which is enough for a mouse; but for a pen or a
+finger, a drag down a scrollable list is a *pan gesture*, and the browser claims it and fires
+`pointercancel` mid-drag. Only `touch-action: none` on the element declares "this gesture is
+mine". The canvas had it. The panel, written later, did not.
+
+Worth remembering because of how it presents: "works fine with the touchpad" reads like a
+hardware or sensitivity issue and sends you looking at pointer events, when the fix is one CSS
+line. **Any element with a pointerdown-driven drag needs `touch-action: none`, and
+`setPointerCapture` so the moves keep arriving if the element re-renders underneath.**
+
+## Prove the geometry before you go looking for the bug in it
+
+The same report said Pathfinder results "unite at a different position". Three separate
+plausible causes were read through and none held up. Rather than keep theorising, nine tests
+pinned the whole chain — element → world polygon → boolean → path element bbox — across
+rectangles, ellipses, editable paths and far-from-origin shapes. Eight passed immediately and
+the ninth failed only on a 0.23px polygon-flattening tolerance, i.e. it was the test that was
+wrong. That settled it in one step: the pipeline is position-preserving, and the visible symptom
+was the Shape Builder repainting untouched faces with the wrong fill and changing the silhouette.
+
+**A test that pins the invariant is cheaper than a fourth hypothesis, and it leaves something
+behind.** It also produces an honest answer for the reporter — "the geometry is provably correct,
+here is what actually moved" — instead of a fix that might be aimed at the wrong thing.
+
+## Reported feature requests are sometimes discoverability bugs
+
+"The tool selected should stay selected until the user selects another." The per-tool
+`toolLocked` flag already existed and worked. The only way to set it was to open a tool group's
+flyout and **double-click the item inside it** — double-clicking the visible toolbar button did
+something else entirely — and it appeared in no help doc and had no hotkey. So a shipped feature
+was, in practice, absent.
+
+Same story for the colour wheel: it was reachable, behind two unlabelled 26px icon buttons that
+sat directly under a grid of swatches and read as two more swatches. And for layer multi-select,
+which existed but was reachable only by *swiping a row sideways* — a touch gesture, on a desktop
+panel.
+
+**A capability nobody can find is not a capability.** The fix in all three cases was mostly not
+code: a default, a segmented control, a modifier key everyone already expects, and a help doc
+entry.
+
 ## The licence decides the business model, and it decides it early
 
 Collaboration is planned, with a server behind it, and the intended founder benefit was
