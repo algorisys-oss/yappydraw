@@ -2,6 +2,41 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A permissive detector beats a strict one to the input, every time
+
+Text-diagram import shipped broken for all 15 YSL templates because two detectors — one for
+"is this Markdown", one for "is this a YSL script" — each recognised their format by a token
+the *other* format also contains, and each ran where a cheap decision looked harmless.
+
+`isMarkdownSlideContent` returns true for any text with a `^---$` line, since Markdown uses it
+as a slide break. YSL opens with `---` frontmatter. `isYSLScript` returned true for any line
+starting with `end`, since YSL closes blocks with it. A flowchart's last box is `end [circle]
+"End"`, and a sequence diagram's fragments are `loop … end`. Both detectors were written
+correctly for the format they knew and wrongly for the one they didn't.
+
+The pattern worth naming: **when two formats share the same import box, the loose detector wins
+whatever the order.** Put it first and it claims the other format's files; put it second and it
+still claims everything the strict one failed to recognise. So the fix is not ordering, it is
+asymmetry of evidence — the fallback must be chosen by what a format *cannot* contain, not by
+what it commonly does. `detectDSLFormat` now looks for structure Markdown cannot produce (an
+edge operator, a `[shape]` bracket, a DSL frontmatter key) and lets Markdown have everything
+else. `isYSLScript` matches full statement forms, and `end`/`else` are gone from it entirely,
+because neither can *open* a script — a block terminator is never evidence of a language.
+
+Two smaller things fell out of the same investigation:
+
+**A second copy of detection logic is a second bug waiting.** The dialog carried its own
+Mermaid header list alongside the adapter's `canParse`. The adapter had grown `gantt`,
+`gitGraph`, `journey`, `quadrantChart`, `xychart-beta` and `block-beta`; the dialog's copy had
+not, so those six parsed correctly and were labelled "Text DSL". Nobody noticed because the
+import still worked — a drifted copy fails cosmetically first and functionally later.
+
+**Check what a fix's flag does on the other document types.** `clearCanvas: true` came from
+v0.25.6, "fix AI drawing/DSL import adding to existing slides" — a real fix for the AI path.
+Applied to the manual import dialog it meant *pasting a diagram deletes your drawing*, which is
+a worse bug than the one it prevented. A destructive default earns its place only where the
+user asked for a replacement.
+
 ## The justification for an escape hatch is a factual claim — measure it
 
 Twice in one session (v0.8.240) I asserted something checkable instead of checking it, and
