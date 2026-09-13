@@ -20,7 +20,9 @@
     "desktop:build": "npm run build",
     "desktop": "cd desktop/src-tauri && cargo tauri dev",
     "desktop:bundle": "cd desktop/src-tauri && cargo tauri build",
-    "prerender": "tsx scripts/prerender.ts"
+    "prerender": "tsx scripts/prerender.ts",
+    "build:sdk": "node --max-old-space-size=1536 node_modules/vite/bin/vite.js build -c vite.sdk.config.ts",
+    "verify:sdk": "node scripts/verify-sdk.mjs"
   },
   "dependencies": {
     "@solid-primitives/i18n": "^2.2.1",
