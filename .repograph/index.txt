@@ -41,7 +41,7 @@ examples/dsl/20-mermaid-mindmap.mmd | - | 18 |
 examples/dsl/21-mermaid-er.mmd | - | 27 |
 examples/dsl/21-mermaid-state.mmd | - | 9 |
 examples/dsl/README.md | - | 65 |
-examples/ganesh-chaturthi.js | javascript | 900 | composition:18 random:53 mul:61 chain:66 T:67 S:68 R:69 apply:73 applyVec:74 scaleOf:75 parsePathData:82 num:86 toAnchors:149 styleFor:170 path:178 ellipse:191 circle:198 roundRect:201 text:210 nullAt:217 artPoint:225 adopt:227 newLayer:229 key:237 easeInOutQuad:248 oscillate:255 valueAt:257 wiggle:274 scaleKey:284 modak:296 marigold:302 drawBackdrop:308 drawRangoliAndHalo:316 polar:317 P:321 drawLotus:373 drawEar:384 limb:390 drawGanesh:395 diya:532 drawOfferings:557 drawMooshak:564 drawToran:613 drawGreeting:647 glyphRuns:650 drawPetals:679 animate:699 el:700 haloGlow:718 yAt:811 rise:827 build:852 play:890
+examples/ganesh-chaturthi.js | javascript | 903 | composition:18 random:56 mul:64 chain:69 T:70 S:71 R:72 apply:76 applyVec:77 scaleOf:78 parsePathData:85 num:89 toAnchors:152 styleFor:173 path:181 ellipse:194 circle:201 roundRect:204 text:213 nullAt:220 artPoint:228 adopt:230 newLayer:232 key:240 easeInOutQuad:251 oscillate:258 valueAt:260 wiggle:277 scaleKey:287 modak:299 marigold:305 drawBackdrop:311 drawRangoliAndHalo:319 polar:320 P:324 drawLotus:376 drawEar:387 limb:393 drawGanesh:398 diya:535 drawOfferings:560 drawMooshak:567 drawToran:616 drawGreeting:650 glyphRuns:653 drawPetals:682 animate:702 el:703 haloGlow:721 yAt:814 rise:830 build:855 play:893
 examples/manim-gradient-descent.js | javascript | 80 | f:21 grad:22 build:25 play:69
 examples/pixel-effects-demo.html | - | 208 |
 frontend/index.html | - | 290 |
