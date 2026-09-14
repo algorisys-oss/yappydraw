@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.8.254",
+  "version": "0.8.255",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -21,6 +21,7 @@
     "desktop": "cd desktop/src-tauri && cargo tauri dev",
     "desktop:bundle": "cd desktop/src-tauri && cargo tauri build",
     "prerender": "tsx scripts/prerender.ts",
+    "build:player": "NODE_OPTIONS=--max-old-space-size=2048 node scripts/embed-player.js",
     "build:sdk": "node --max-old-space-size=1536 node_modules/vite/bin/vite.js build -c vite.sdk.config.ts",
     "verify:sdk": "node scripts/verify-sdk.mjs",
     "publish:npm": "bash scripts/publish-npm.sh"
