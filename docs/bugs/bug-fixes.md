@@ -2,6 +2,20 @@
 
 ## 2026-09-25 — Sketch render cache, doodles
 
+### 399. The CDN SDK threw on load (Doodle palette read during an import cycle)
+
+**Symptom:** the 0.8.261 open-source publish refused to push: `verify-sdk` reported
+`ReferenceError: Cannot access 'v3' before initialization`, and `yappy.js` exported nothing.
+
+**Cause:** `doodle-dialog.tsx` read `DEFAULT_DOODLE_PALETTE` from `api.ts` at module load (in its
+palette list and its initial signal). `api.ts` is in an import cycle with the menus that import
+the dialog. In the app bundle the order happened to work; in the SDK bundle the dialog
+evaluated first and hit the `const` in its temporal dead zone.
+
+**Fix:** the constant lives in `utils/doodles`, which imports nothing from the app. Reproduced
+with `npm run build:sdk && node scripts/verify-sdk.mjs dist-sdk` (8 checks failing), all 11 pass
+after. Shipped as 0.8.262; the 0.8.261 tag was already pushed and tags are never moved.
+
 ### 397. The sketch-style render cache never hit, so every shape was regenerated every frame
 
 **Symptom:** a page-sized doodle took ~400 ms per frame to pan in sketch style (~50 ms in

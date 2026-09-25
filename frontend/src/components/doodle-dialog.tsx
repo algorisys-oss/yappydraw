@@ -17,10 +17,10 @@
 import { createSignal, createMemo, Show, For, batch, onCleanup, untrack } from 'solid-js';
 import { store, pushToHistory, withoutHistory, discardLastSnapshot, deleteElements } from '../store/app-store';
 import { showToast } from './toast';
-import { YappyAPI, DEFAULT_DOODLE_PALETTE, doodleKeyOf } from '../api';
+import { YappyAPI, doodleKeyOf } from '../api';
 import {
     DOODLE_GENERATORS, getDoodleGenerator, defaultDoodleParams, resolveDoodleParams, buildDoodle,
-    randomDoodleSeed, type DoodleKind, type DoodleParams, type DoodleParamDef, type DoodleLayer,
+    randomDoodleSeed, DEFAULT_DOODLE_PALETTE, type DoodleKind, type DoodleParams, type DoodleParamDef, type DoodleLayer,
 } from '../utils/doodles';
 import { subpathsToPathData } from '../utils/math/path-utils';
 import type { DoodlePalette } from '../types';

@@ -47,7 +47,7 @@ import {
     type MandalaRing,
 } from "./utils/mandala";
 import {
-    buildDoodle, getDoodleGenerator, resolveDoodleParams, randomDoodleSeed, DOODLE_GENERATORS,
+    buildDoodle, getDoodleGenerator, resolveDoodleParams, randomDoodleSeed, DOODLE_GENERATORS, DEFAULT_DOODLE_PALETTE,
     type DoodleKind, type DoodleParams, type DoodleRole, type DoodleSpec, type DoodleLayer,
 } from "./utils/doodles";
 import { rasterizeSelection } from "./utils/rasterize";
@@ -516,9 +516,6 @@ function createTinyflyShape(shape: TinyflyShape): string | null {
 
 // ── Doodles (see utils/doodles) ─────────────────────────────────────────────
 
-export const DEFAULT_DOODLE_PALETTE: DoodlePalette = {
-    paper: 'transparent', ink: '#1f2937', fill1: '#f97362', fill2: '#fbbf24',
-};
 
 /** Options accepted by `createDoodle` / `updateDoodle`. */
 export interface DoodleOptions {

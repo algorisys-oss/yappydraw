@@ -18,7 +18,7 @@
  * A generator is data (`params` schema) plus a `build` function; the dialog renders its
  * controls from the schema, so adding a generator touches only this folder.
  */
-import type { PathSubpath } from '../../types';
+import type { PathSubpath, DoodlePalette } from '../../types';
 import { makeRng, type Rng } from './rng';
 import { buildTruchet } from './truchet';
 import { buildFlowField } from './flow-field';
@@ -140,6 +140,17 @@ export function buildDoodle(spec: DoodleSpec): DoodleLayer[] {
     const layers = gen.build({ x, y, width, height }, resolveDoodleParams(gen, spec.params), makeRng(spec.seed));
     return layers.filter(l => l.subpaths.length > 0);
 }
+
+/**
+ * Colours a new doodle starts with. Lives here, not in `api.ts`: the Doodle dialog reads it
+ * while its module is loading, and `api.ts` is in an import cycle with the menus that load
+ * that dialog — in the SDK bundle the dialog evaluated first and hit the constant before
+ * `api.ts` had defined it (a TDZ ReferenceError that broke the whole SDK). This module
+ * imports nothing from the app, so it is always initialised first.
+ */
+export const DEFAULT_DOODLE_PALETTE: DoodlePalette = {
+    paper: 'transparent', ink: '#1f2937', fill1: '#f97362', fill2: '#fbbf24',
+};
 
 /** A fresh random seed in rough.js's positive 31-bit range. */
 export const randomDoodleSeed = () => 1 + Math.floor(Math.random() * 999_999);

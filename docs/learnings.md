@@ -4,6 +4,13 @@ This document captures key lessons learned during the development of Yappy, part
 
 ## Doodles — seeded pattern generators (Sep 25 2026)
 
+- **Don't read another module's constants while your module is loading if that module can be
+  in a cycle with you.** A component that imports from `api.ts` is almost certainly in a cycle
+  (api → store/menus → component → api). Reading `api.ts` exports at call time is fine; reading
+  them at load time (a top-level array, an initial `createSignal(...)`) works or throws depending
+  on bundle order. The app build worked and the SDK bundle threw. Put shared constants in a leaf
+  module. Only `verify-sdk` catches this, so run `npm run build:sdk && node
+  scripts/verify-sdk.mjs dist-sdk` before shipping anything that adds imports from `api.ts`.
 - **Group the output by colour role, not by shape.** A page of Truchet tiles is ~2,000 arcs. One
   element per arc would mean 2,000 elements to hit-test, render and snapshot. Chaining the pieces
   into continuous lines and putting each role (fill1, fill2, ink, bold ink) in one multi-subpath

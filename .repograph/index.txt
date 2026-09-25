@@ -1667,7 +1667,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 5733 | Theme:3 PaintChannel:19 SvgExportOptions:40 MandalaRing:47 DoodleKind:51 DoodleLayer:51 DoodleParams:51 DoodleRole:51 DoodleSpec:51 HarmonyType:84 PlayOptions:89 PlaySpec:89 PlayTargets:89 TexPart:90 AxesOptions:97 AxesSpec:97 PlotFn:97 VectorFieldOptions:97 VectorFn:97 TinyflyShape:102 DimensionMeasure:110 ElementOptions:184 normalizeElementType:424 plotRuns:455 addTinyflyClip:471 createTinyflyShape:494 DoodleOptions:524 normalizeDoodleSubpaths:535 doodleLayers:550 doodleRoleStyle:563 doodleKeyOf:584 doodleMembers:590 ElementType:834 as:834 Window:5722
+frontend/src/api.ts | typescript | 5730 | Theme:3 PaintChannel:19 SvgExportOptions:40 MandalaRing:47 DoodleKind:51 DoodleLayer:51 DoodleParams:51 DoodleRole:51 DoodleSpec:51 HarmonyType:84 PlayOptions:89 PlaySpec:89 PlayTargets:89 TexPart:90 AxesOptions:97 AxesSpec:97 PlotFn:97 VectorFieldOptions:97 VectorFn:97 TinyflyShape:102 DimensionMeasure:110 ElementOptions:184 normalizeElementType:424 plotRuns:455 addTinyflyClip:471 createTinyflyShape:494 DoodleOptions:521 normalizeDoodleSubpaths:532 doodleLayers:547 doodleRoleStyle:560 doodleKeyOf:581 doodleMembers:587 ElementType:831 as:831 Window:5719
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1668 | Component:1 App:105 moves:130 onPenMove:131 hidePen:135 handleKeyUp:174 handleKeyDown:184 as:873 the:924 handleFullscreenChange:1043 handleBeforeUnload:1049 handlePaste:1053 of:1167 isInternalPanelDrag:1170 handleGlobalDragEnter:1173 handleGlobalDragOver:1187 showDropFallbackPrompt:1205 cleanup:1235 outsideClick:1263 isImageFile:1275 first:1276 must:1289 extractDropData:1291 processExtractedDrop:1346 handleGlobalDrop:1467 handleDocumentDrop:1513
 frontend/src/assets/solid.svg | - | 1 |
@@ -2304,7 +2304,7 @@ frontend/src/utils/document-io.ts | typescript | 71 | buildSlideDocument:12 norm
 frontend/src/utils/doodles/curves.ts | typescript | 150 | Pt:11 smoothThrough:20
 frontend/src/utils/doodles/doodles.test.ts | typescript | 250 | DoodleLayer:4 DoodleSpec:4
 frontend/src/utils/doodles/flow-field.ts | typescript | 135 | Pt:10 Rng:11 Occupancy:15 circle:39 buildFlowField:50
-frontend/src/utils/doodles/index.ts | typescript | 145 | Rng:22 DoodleRole:28 DoodleKind:30 DoodleParamValue:32 DoodleParams:33 DoodleRegion:35 DoodleSpec:37 DoodleLayer:43 DoodleParamDef:51 DoodleGenerator:56 resolveDoodleParams:113 defaultDoodleParams:130 buildDoodle:136
+frontend/src/utils/doodles/index.ts | typescript | 156 | Rng:22 DoodleRole:28 DoodleKind:30 DoodleParamValue:32 DoodleParams:33 DoodleRegion:35 DoodleSpec:37 DoodleLayer:43 DoodleParamDef:51 DoodleGenerator:56 resolveDoodleParams:113 defaultDoodleParams:130 buildDoodle:136
 frontend/src/utils/doodles/rng.ts | typescript | 73 | Rng:10 makeRng:13 shuffle:25 makeNoise2D:38 fbm:63
 frontend/src/utils/doodles/topography.ts | typescript | 93 | Rng:12 buildTopography:14
 frontend/src/utils/doodles/truchet.ts | typescript | 86 | buildTruchet:21
