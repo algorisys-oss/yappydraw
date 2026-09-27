@@ -217,6 +217,18 @@ Yappy.updateSlideTransition(0, { type: 'fade', duration: 500 })
 Yappy.addChildNode(parentId)
 Yappy.reorderMindmap(rootId, 'horizontal')
 
+// Canvas 2D / Cairo-style drawing — every fill()/stroke() becomes an editable path
+Yappy.draw(ctx => {
+  ctx.arc(200, 200, 80, 0, Math.PI * 2)
+  ctx.fillStyle = '#fde68a'; ctx.fill(); ctx.stroke()
+})
+Yappy.draw(cr => { cr.setSourceRgb(0.2, 0.4, 1); cr.rectangle(10, 10, 80, 40); cr.fill() }, { mode: 'cairo' })
+
+// Maths & plotting, manim-style scenes
+const ax = Yappy.plot.axes({ xMin: -3, xMax: 3, yMin: 0, yMax: 9 })
+Yappy.plot.graph(ax, x => x * x)
+Yappy.scene.play(dotId, { x: 600 }, { duration: 2 })
+
 // 3D Shapes
 Yappy.createOpenBox(100, 100, 200, 150, { depth: 50, openAmount: 0, lidPosition: 'back' })
 Yappy.createSolidBlock(100, 100, 200, 150, { depth: 50, viewAngle: 45 })
@@ -482,6 +494,17 @@ Example with a custom message:
 OSS_MESSAGE="feat: color palettes + standalone palette/theme buttons" \
   ./scripts/publish-oss.sh --push
 ```
+
+**Then publish the SDK to npm** (`@algorisys/yappydraw`), after the OSS push, because it
+packages the `cdn/` folder from the version tag that push created:
+
+```bash
+npm run publish:npm                            # dry run: stage, smoke-test, npm publish --dry-run
+npm run publish:npm -- --publish               # real publish; npm prompts for the 2FA code
+NPM_OTP=123456 npm run publish:npm -- --publish   # no terminal: pass the one-time code
+```
+
+npm versions are immutable: a version that is already on npm is refused, never overwritten.
 
 ## Sample Data
 
