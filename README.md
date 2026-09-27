@@ -236,6 +236,22 @@ Yappy.createSolidBlock(100, 100, 200, 150, { depth: 50, viewAngle: 45 })
 // And 100+ more functions for elements, layers, view, themes, clipboard, history...
 ```
 
+### Render animations from the command line
+
+`npm run render` opens a document or a scene script in a headless browser and renders it
+frame by frame at exact times, so the output does not depend on how fast the machine is. The
+output's extension picks the format; MP4 and WebM need `ffmpeg` on your PATH.
+
+```bash
+npm run render -- examples/manim-gradient-descent.js -o gd.gif
+npm run render -- scene.yappy -o clip.mp4               # length = the animation's own
+npm run render -- scene.yappy -o still.png --at 1.5 --scale 2
+npm run render -- scene.yappy -o frames/ --fps 24       # PNG sequence
+```
+
+In the browser, the same thing is `await Yappy.renderFrame(1.5)` (a PNG data URL) or
+`await Yappy.renderGif(5)` (GIF bytes). Run `npm run render -- --help` for all options.
+
 ### Use the API from a CDN (no editor)
 
 Every release publishes the drawing API as an ES module to the `cdn/` folder of

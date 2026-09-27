@@ -1,7 +1,7 @@
 {
   "name": "yappy",
   "private": true,
-  "version": "0.8.264",
+  "version": "0.8.265",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "build": "tsc -b && node --max-old-space-size=1536 node_modules/vite/bin/vite.js build && npm run prerender",
     "preview": "vite preview",
     "deploy": "VITE_ENABLE_WORKSPACE_PERSISTENCE=false npm run build && gh-pages -d dist",
+    "render": "node scripts/render.mjs",
     "render:dsl": "node scripts/render-dsl.mjs",
     "repograph": "bash scripts/repograph-refresh.sh",
     "verify:deploy": "bash scripts/verify-deploy.sh",
