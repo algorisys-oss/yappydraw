@@ -10349,3 +10349,22 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Deltas need a previous sample from before the modifier.** Arming the Space-move on its first
   event lost that event's movement; recording the pointer on every drag move fixes it. Only the
   real-key e2e test caught it, because the unit test was written to match the arming behaviour.
+
+## Effect dialog with live preview (Anshika's review, Phase 3)
+
+- **"No-op" reports are worth measuring before theorising.** Running Twirl on a 100×100 square
+  showed 5 points and a skewed quad, which explained the report (twirl fades to 0 at the rim, where
+  all four corners sit) and exposed a second bug (the centroid counted the closing point twice).
+- **Preview on the real elements, restore by snapshot.** Snapshot the raw element array (no deep
+  copy needed, since nothing mutates the objects), restore before each preview, apply with
+  `preview: true` (no history, no toast), and on OK restore once more and apply for real. The
+  result is identical to what the preview showed, in both render styles, and OK is one undo step.
+- **Snapshots of references only work if nothing writes into those objects.** A Solid path update
+  (`setStore('elements', pred, patch)`) mutates the underlying object, so it silently edits the
+  snapshot too. Anything that runs inside a preview must replace elements, never patch them.
+- **A preview needs the rest of the editor to hold still.** The dialog blocks the canvas with a
+  transparent backdrop and the global shortcuts stand down while it is open; otherwise a Delete or
+  Ctrl+Z during preview would be undone by the next restore.
+- **Get the outward normal from the winding, and test it with both windings.** The first version
+  had the sign backwards; a test asserting "bloat moves edges out" on a CW and a CCW square caught
+  it at once.

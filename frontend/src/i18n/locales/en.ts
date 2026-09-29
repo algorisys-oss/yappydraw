@@ -1337,6 +1337,36 @@ export const en = {
         placeholder: 'Type along the path…',
         done: 'Done ✕',
     },
+    effectDialog: {
+        title: 'Effect',
+        effect: 'Effect',
+        kind: {
+            puckerBloat: 'Pucker & Bloat',
+            twirl: 'Twirl',
+            zigzag: 'Zig-Zag',
+            roughen: 'Roughen',
+            crystallize: 'Crystallize',
+            scribble: 'Scribble',
+        },
+        param: {
+            amount: 'Amount',
+            angle: 'Angle',
+            size: 'Size',
+            ridges: 'Ridges',
+            detail: 'Detail',
+            spacing: 'Spacing',
+            scribbleAngle: 'Angle',
+            lineWidth: 'Line width',
+        },
+        puckerBloatHint: 'Left puckers the edges in, right bloats them out.',
+        points: 'Points',
+        smooth: 'Smooth',
+        corner: 'Corner',
+        newVariation: 'New variation',
+        preview: 'Preview',
+        cancel: 'Cancel',
+        ok: 'OK',
+    },
 };
 
 /**

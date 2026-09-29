@@ -10276,3 +10276,23 @@ Tests: `pen-parity.test.ts` (10), `pen-angle-constrain.test.ts` updated to 45°,
 spec caught one bug the unit tests had built around: Space only armed the delta on its first
 move, so an anchor lagged the pointer by one step. The last drag position is now tracked on
 every move (`penDragLast`).
+
+## Distort effects: Twirl did nothing on rectangles, Roughen/Zig-Zag were fuzz (Anshika's review, Phase 3)
+
+- **Twirl on a rectangle was a no-op.** It rotated only the shape's vertices, with the twist fading
+  to zero at the rim, and a rectangle's four corners are all AT the rim. The outline is now
+  densified first, so the edges bend.
+- **Every radial effect was off-centre.** The centroid averaged the stored ring including its
+  repeated closing point, which counts the first corner twice: a square's centre came out at
+  (40,40), not (50,50). `ringCentroid` counts each vertex once.
+- **Roughen and Zig-Zag were fuzz.** Amplitude was a fraction of the diagonal (10–12%) applied to a
+  point every ~4 px, so large shapes got a band of spikes. Both now take Illustrator's parameters in
+  absolute px (size, ridges per segment, detail per 100 px) and displace along each edge's normal,
+  not radially, so ridges stand straight on straight edges.
+- **No parameters at all.** Each effect was one click at a fixed strength. They now open an Effect
+  dialog with live preview (OK = one undo step, Cancel restores). Scribble joins the same dialog.
+- **Scribble mutated the originals in place.** Clearing the scribbled shape's fill was a store path
+  update, which writes into the original objects; a preview snapshot holding them would have come
+  back with the fill gone. It now replaces those elements with copies.
+
+Tests: `path-distort.test.ts` (11), `store/effect-preview.test.ts` (5), `tests/effect-dialog.spec.ts`.
