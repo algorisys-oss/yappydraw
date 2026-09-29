@@ -422,6 +422,9 @@ interface AppState {
      * The tolerance always existed; nothing drew it, so closing a shape was guesswork.
      */
     penCloseHint: { x: number; y: number } | null;
+    /** Idle Pen over the selected path: the next click would add an anchor on the segment or
+     *  delete the anchor under it. Drives the Pen+ / Pen− cursor. Null otherwise. */
+    penEditHint: 'add' | 'delete' | null;
     /**
      * Which of the two paint channels the Fill & Stroke control is aimed at (Illustrator's
      * X). A swatch click, the palette's eyedropper and the None button all act on this one.
@@ -782,6 +785,7 @@ const initialState: AppState = {
     isolatedGroupIds: [],
     eyedropper: { active: false, targets: [], mode: 'style' as const },
     penCloseHint: null as { x: number; y: number } | null,
+    penEditHint: null as 'add' | 'delete' | null,
     activePaint: 'fill' as PaintChannel,
     isLayerPanelMinimized: false,
     minimapVisible: false,
@@ -1951,8 +1955,13 @@ export const setSelectedTool = (tool: ToolType) => {
     setStore('toolLocked', false);
     // The Pen's "continue from here" ring belongs to the Pen only — leaving the tool must
     // take it with it, or it hangs on the canvas over whatever the next tool is doing.
-    if (tool !== 'path') { setStore('penResumeHint', null); setStore('penCloseHint', null); }
-    if (tool !== 'selection' && tool !== 'lasso' && tool !== 'pan' && tool !== 'eraser') {
+    if (tool !== 'path') { setStore('penResumeHint', null); setStore('penCloseHint', null); setStore('penEditHint', null); }
+    // Picking the Pen with ONE path selected keeps it selected, as Illustrator does: that is how
+    // the Pen's add/delete-anchor clicks know which path they edit (pen-edit-target.ts). Any
+    // other selection is still cleared; starting a new path clears this one too.
+    const keepPenTarget = tool === 'path' && store.selection.length === 1
+        && store.elements.find(e => e.id === store.selection[0])?.type === 'path';
+    if (tool !== 'selection' && tool !== 'lasso' && tool !== 'pan' && tool !== 'eraser' && !keepPenTarget) {
         setStore('selection', []);
     }
 

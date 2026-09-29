@@ -10332,3 +10332,20 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Keep `text-on-path` out of the render graph.** The store needs `getElementTextPath`, and
   `render-element` pulls in the shape registry. Importing the tiny `cubicBezier` from there would
   have dragged the renderer into the store. Leaf modules stay leaves.
+
+## Pen parity (Anshika's review, Phase 2)
+
+- **A constant chosen for consistency can be wrong for the tool.** 15° made Pen segments match the
+  Line tool, but people reach for Shift on the Pen to get true diagonals, and at 15° a small wobble
+  gives 30°. Compare against the tool the user already knows (Illustrator's Pen: 45°), not only
+  against the neighbouring tool.
+- **Split a modifier by what's under the pointer instead of taking it away.** Ctrl+click already
+  finished the path; Illustrator's Ctrl is a temporary Direct Selection. On an anchor or handle Ctrl
+  drags it, on empty canvas it finishes, and both gestures survive.
+- **Once a feature makes something movable, check what assumed it was fixed.** The close test used
+  `startX/startY` as "the first anchor"; that was only true until Space and Ctrl-drag could move it.
+- **A tool that edits "the selected X" needs the selection to survive picking the tool.**
+  `setSelectedTool` cleared it, which would have made the Pen's add/delete dead on arrival.
+- **Deltas need a previous sample from before the modifier.** Arming the Space-move on its first
+  event lost that event's movement; recording the pointer on every drag move fixes it. Only the
+  real-key e2e test caught it, because the unit test was written to match the arming behaviour.
