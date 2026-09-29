@@ -25,7 +25,7 @@ import { scribbleStrokes } from "../utils/scribble";
 import { runBooleanOp, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
-import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight } from "../utils/text-utils";
+import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString } from "../utils/text-utils";
 import { shapeToPath, shapeDecorationSubpaths } from "../utils/shape-to-path";
 import { textElementToOutline, FontOutlineUnavailableError } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
@@ -1747,7 +1747,7 @@ export const updateGlobalTickerState = () => {
  * caller hasn't already supplied an explicit width/height in the same patch (e.g.
  * setElementTransform, which sizes the box itself).
  */
-const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'textScaleX'] as const;
+const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX'] as const;
 /**
  * Does this patch require re-fitting a text box? True when it changes font metrics or flips the
  * auto-size mode (switching to auto-width must shrink the box onto the text, since the renderer
@@ -1786,6 +1786,36 @@ const autoSizeTextUpdates = (el: DrawingElement, updates: Partial<DrawingElement
     return { ...updates, height };
 };
 
+/**
+ * Re-fit a text box once the face it was just measured in has actually loaded.
+ *
+ * A re-fit measures synchronously, and a weight or width nobody has drawn yet isn't loaded: the
+ * canvas measures with the nearest face it HAS (Regular), and that width is saved with the box.
+ * Only 400/700 are preloaded at boot (utils/font-loading.ts), so picking Light or Black from the
+ * Style menu sized the box for Regular. Load the face, then fit again — sizing only, no undo step
+ * (the change that caused it already recorded one).
+ */
+const refitWhenFontLoads = (id: string, merged: DrawingElement) => {
+    const fonts = typeof document !== 'undefined' ? (document as any).fonts : null;
+    if (!fonts?.load) return;
+    const spec = getFontString(merged);
+    // No `fonts.check()` shortcut: Chromium answers true for a face that is still UNLOADED
+    // (measured: Poppins 100 "unloaded", check → true, measureText 297.7px from a fallback font
+    // vs 368px once loaded). `load()` resolves at once for a face that is already there, and the
+    // re-fit below only writes when the size actually changes. The text is passed so the faces
+    // for its own unicode-range subsets are the ones loaded.
+    fonts.load(spec, merged.text || undefined).then(() => {
+        const cur = store.elements.find(e => e.id === id);
+        // Only if the font is still the one that was requested.
+        if (!cur || getFontString(cur) !== spec) return;
+        const fit = autoSizeTextUpdates(cur, { fontFamily: cur.fontFamily });
+        const size: Partial<DrawingElement> = {};
+        if (fit.width !== undefined && Math.abs(fit.width - cur.width) > 0.5) size.width = fit.width;
+        if (fit.height !== undefined && Math.abs(fit.height - cur.height) > 0.5) size.height = fit.height;
+        if (Object.keys(size).length) setStore('elements', (e) => e.id === id, size);
+    }).catch(() => { /* the font can't load; the fallback metrics are the right ones then */ });
+};
+
 export const updateElement = (id: string, updates: Partial<DrawingElement>, recordHistory = false) => {
     if (recordHistory) pushToHistory();
 
@@ -1806,7 +1836,10 @@ export const updateElement = (id: string, updates: Partial<DrawingElement>, reco
     // (keeps the selection/hit rect matched to the rendered glyphs).
     if (needsTextRefit(updates)) {
         const el = store.elements.find(e => e.id === id);
-        if (el) updates = autoSizeTextUpdates(el, updates);
+        if (el) {
+            updates = autoSizeTextUpdates(el, updates);
+            if (el.type === 'text' || el.type === 'richtext') refitWhenFontLoads(id, { ...el, ...updates } as DrawingElement);
+        }
     }
 
     setStore("elements", (el) => el.id === id, updates);

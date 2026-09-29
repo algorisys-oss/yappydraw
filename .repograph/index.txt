@@ -1938,8 +1938,8 @@ frontend/src/components/width-tool-overlay.css | - | 39 |
 frontend/src/components/width-tool-overlay.tsx | typescript | 92 | WidthToolOverlay:14 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:44 onUp:45 onKey:62 guide:71
 frontend/src/components/wireframe-tool-group.tsx | typescript | 260 | Component:1 UIShapeCategory:6 as:68 WireframeToolGroup:85 handler:93 getActiveTool:103 handleToolClick:116 handleRightClick:138 toggleMenu:143 activeTool:150 isActive:151 as:211
 frontend/src/components/yappy-logo-mark.tsx | typescript | 61 | Props:19 YappyLogoMark:25 size:26
-frontend/src/config/builtin-fonts.test.ts | typescript | 73 | css:42
-frontend/src/config/builtin-fonts.ts | typescript | 39 |
+frontend/src/config/builtin-fonts.test.ts | typescript | 92 | css:61
+frontend/src/config/builtin-fonts.ts | typescript | 41 |
 frontend/src/config/canvas-themes.ts | typescript | 34 | CanvasTexture:9 CanvasTheme:11 matchCanvasTheme:32
 frontend/src/config/color-palettes.ts | typescript | 147 | ColorPaletteEntry:1 ColorPalette:6 supportsDisplayP3:126 defaultPaletteId:137 getColorPalette:143
 frontend/src/config/features.ts | typescript | 35 |
@@ -2202,7 +2202,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 10990 | LayoutDirection:21 OutlineNode:21 BooleanOp:25 Poly:25 ShapeFace:25 DistortKind:26 DistortParams:26 AssetMeta:48 WarpPreset:56 LayoutGridSpec:61 SymmetryMode:65 SymmetryOp:65 Theme:73 ResolvedTheme:74 loadPerspectiveGrid:112 DefaultToolChoice:142 PointerStyle:250 PaintChannel:261 AppState:263 HistorySnapshot:933 BP:2394 LayoutGuideTarget:5830 AlignmentType:6120 DistributionType:6120 CharPatch:7005 CharPatchArg:7008 SelBBox:8298 LastTransform:8786 RegionPathfinderOp:9175 SelectSimilarMatch:9316 buildPathFromPoly:10226 polysOriginMin:10268 syncCompoundOperands:10275 buildCompoundPath:10286 WorldSub:10510 rdpAnchors:10513 normalizeWorldSubs:10541 makePathFromWorldSubs:10556 elementToWorldSubs:10577 startInkCleanupIfNeeded:10929
+frontend/src/store/app-store.ts | typescript | 11023 | LayoutDirection:21 OutlineNode:21 BooleanOp:25 Poly:25 ShapeFace:25 DistortKind:26 DistortParams:26 AssetMeta:48 WarpPreset:56 LayoutGridSpec:61 SymmetryMode:65 SymmetryOp:65 Theme:73 ResolvedTheme:74 loadPerspectiveGrid:112 DefaultToolChoice:142 PointerStyle:250 PaintChannel:261 AppState:263 HistorySnapshot:933 BP:2427 LayoutGuideTarget:5863 AlignmentType:6153 DistributionType:6153 CharPatch:7038 CharPatchArg:7041 SelBBox:8331 LastTransform:8819 RegionPathfinderOp:9208 SelectSimilarMatch:9349 buildPathFromPoly:10259 polysOriginMin:10301 syncCompoundOperands:10308 buildCompoundPath:10319 WorldSub:10543 rdpAnchors:10546 normalizeWorldSubs:10574 makePathFromWorldSubs:10589 elementToWorldSubs:10610 startInkCleanupIfNeeded:10962
 frontend/src/store/artboard-variations.test.ts | typescript | 148 | stubNode:15 base:40 circle:119
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 211 | DockZone:9 PanelDockState:11 DockLayout:20 load:29 persist:40 panelState:44 isPanelOpen:47 togglePanel:60 hidePanel:71 setPanelOpen:81 dockPanel:88 dockPanelAt:98
@@ -2883,7 +2883,7 @@ tests/tex-and-fields.spec.ts | typescript | 298 | at:86 at:227
 tests/text-autosize.spec.ts | typescript | 81 | of:16
 tests/text-effects.spec.ts | typescript | 74 | Window:6
 tests/text-outlines.spec.ts | typescript | 77 |
-tests/text-weights-axis-scale.spec.ts | typescript | 98 | Page:1
+tests/text-weights-axis-scale.spec.ts | typescript | 127 | Page:1
 tests/tier1-effects.spec.ts | typescript | 109 | darkMarks:72
 tests/timelapse-check.spec.ts | typescript | 39 |
 tests/timelapse-top-cut.spec.ts | typescript | 58 |

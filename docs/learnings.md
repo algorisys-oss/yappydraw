@@ -10402,3 +10402,18 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Browsers can't choose the font format they are served.** Google gives static per-weight TTFs to
   a bare user agent and WOFF2 variable files to real browsers, and `User-Agent` is a forbidden
   header for fetch. What works from curl is not evidence of what works in the app.
+
+## Documenting the font system found two bugs
+
+- **Writing the reference doc is a review.** Laying out key → family → weights side by side exposed
+  that `monospace`/`code` had each other's ranges, and describing measurement exposed that a
+  freshly picked weight was measured before it loaded. Both had passed the tests written alongside
+  the feature. See `docs/fonts.md`.
+- **`document.fonts.check()` is not a readiness test in Chromium.** It returned true for a face
+  whose status was `unloaded`. Call `load()` (it resolves at once when the face is ready) and read
+  `FontFace.status` in tests.
+- **Reproduce with the font that can fail.** Inter is one variable file for all weights, so once
+  Regular has loaded every weight is ready. Poppins has one file per weight, which is where an
+  unloaded weight shows up. The first version of the regression test used Inter and could never have failed.
+- **Check an API helper's defaults before asserting on them.** `createText` makes a fixed-width box
+  from an estimate, so asserting that its width follows the font was wrong until `autoResize: true`.

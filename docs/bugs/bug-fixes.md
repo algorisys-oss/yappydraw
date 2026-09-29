@@ -10339,3 +10339,19 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   Shift + top/bottom scales vertically holding the width. Plain side-drag still sets wrap width.
 - **Create Outlines would silently outline a Light built-in with the Regular file.** It now refuses
   weights other than the bundled 400/700 with a message saying how to add the static file.
+
+## Fonts: code fonts had each other's weights, and a newly picked weight kept the wrong box size
+
+- **`monospace` and `code` had swapped weight lists.** `monospace` is Source Code Pro (200–900) and
+  `code` is JetBrains Mono (100–800), but `BUILTIN_FONT_WEIGHTS` had them reversed. So Source Code Pro
+  offered Thin (it has none, so ExtraLight was shown) and hid Black, and JetBrains Mono did the
+  opposite. The keys aren't family names, and nothing checked them. `builtin-fonts.test.ts` now
+  derives each key's weights from the stylesheet URL through `fontFamilyMap`, and fails on the old values.
+- **Picking a weight that hadn't loaded yet sized the box for a fallback font.** A font change
+  re-fits the text box synchronously, and only 400/700 are preloaded, so switching to e.g. Poppins
+  Thin measured a system fallback (297.7 px against 368 px) and saved that width. The box now re-fits
+  once `document.fonts.load()` resolves. The first attempt skipped the reload when
+  `document.fonts.check()` said the face was ready, and it never fired, because Chromium's `check()`
+  returns true for an unloaded face. `fontStretch` also now triggers a re-fit. Covered by
+  `tests/text-weights-axis-scale.spec.ts` (Poppins, whose weights are separate files; Inter is one
+  variable file and can't reproduce it). The test fails with the fix disabled.
