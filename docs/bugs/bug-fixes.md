@@ -10241,3 +10241,14 @@ curves. The generic block now lays curved text out with the same `drawTextAlongP
 `SvgRenderer`, measuring glyphs with the real canvas (SvgRenderer's own `measureText` is a 0.55em
 estimate), so SVG glyph positions match the PNG. Covered by the SVG test in
 `tests/artboard-tool-type-on-path.spec.ts` (a Pen path, and a flipped sketch-style circle).
+
+## Curved text on capsules, parallelograms and rounded rectangles followed the bounding box
+
+`getOutlinePath` returned the bounding rectangle for a capsule and a parallelogram, and ignored a
+rectangle's corner radius, so text on a capsule badge ran across the square corners the shape
+doesn't have. The outlines now follow what the renderer draws: rounded corners as the same
+quadratic curves `roundedRectPath` / `getRoundedRectPath` use (radii from `cornerRadiiPx`), a
+capsule as a fully rounded rect, and a parallelogram with its 20% skew. Unit tests in
+`frontend/src/utils/text-on-path.test.ts`. One gotcha found writing them: those quadratic corners
+bow OUTWARD of a true arc (about 1.06r at mid-corner), so an "on the circle" assertion needs a
+tolerance on the outside, not the inside.

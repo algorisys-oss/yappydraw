@@ -160,3 +160,38 @@ describe('curvedTextColor', () => {
         expect(curvedTextColor(el({ strokeColor: '#123456', textColor: '#abcdef' }))).toBe('#abcdef');
     });
 });
+
+describe('getOutlinePath — the outline the shape actually draws', () => {
+    it('capsule: every point is one radius from the centre line (a stadium, not its bbox)', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        const pts = getOutlinePath(el({ type: 'capsule', x: 0, y: 0, width: 200, height: 100 }));
+        expect(pts[0]).toEqual({ x: 100, y: 0 });                        // starts top-middle
+        for (const p of pts) {
+            const cx = Math.max(50, Math.min(150, p.x));                  // nearest point on the spine
+            // The renderer's corners are quadratics with the control at the box corner, not true
+            // arcs: they bow OUTWARD, ~1.06r at mid-corner. Following them is the point.
+            const d = Math.hypot(p.x - cx, p.y - 50);
+            expect(d).toBeGreaterThanOrEqual(50 - 1e-9);
+            expect(d).toBeLessThan(50 * 1.07);
+        }
+        expect(pts.some(p => p.x === 200 && p.y === 0)).toBe(false);     // no bbox corner
+    });
+
+    it('rounded rectangle follows its corners; a square one keeps the plain box', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        const rounded = getOutlinePath(el({ type: 'rectangle', x: 0, y: 0, width: 200, height: 100, borderRadius: 40 }));
+        expect(rounded.some(p => p.x === 200 && p.y === 0)).toBe(false);
+        expect(rounded.length).toBeGreaterThan(20);
+        const square = getOutlinePath(el({ type: 'rectangle', x: 0, y: 0, width: 200, height: 100 }));
+        expect(square).toHaveLength(5);
+    });
+
+    it('parallelogram uses its skewed corners', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        const pts = getOutlinePath(el({ type: 'parallelogram', x: 0, y: 0, width: 100, height: 50 }));
+        expect(pts).toContainEqual({ x: 20, y: 0 });
+        expect(pts).toContainEqual({ x: 80, y: 50 });
+        expect(pts).not.toContainEqual({ x: 0, y: 0 });
+        expect(pts[0]).toEqual({ x: 60, y: 0 });                         // middle of the top edge
+    });
+});

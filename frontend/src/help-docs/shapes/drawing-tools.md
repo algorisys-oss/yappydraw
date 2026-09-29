@@ -240,7 +240,9 @@ Y.attachTextToPath(arch, 'along a pen path');                            // mid-
 
 Curved text renders in both the sketch and architectural styles and is exported to PNG and SVG as it appears.
 
-**Known limitations:** Parallelogram and capsule outlines are approximated by their bounding rectangle. A compound path carries text on its first subpath only. The text is laid out along the path; it does not warp the letter shapes. For bent letterforms use a warp preset (Arc, Arch, Flag, Wave…).
+Text follows the outline each shape actually draws, including rounded rectangle corners and a capsule's round ends.
+
+**Known limitations:** A compound path carries text on its first subpath only, since text jumping between separate contours would be unreadable. The text is laid out along the path; it does not warp the letter shapes. For bent letterforms use a warp preset (Arc, Arch, Flag, Wave…).
 
 ## Scripting (API)
 

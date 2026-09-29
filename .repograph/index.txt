@@ -1949,7 +1949,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 908 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 915 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2048,7 +2048,7 @@ frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMe
 frontend/src/help-docs/shapes/basic-shapes.md | - | 253 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 184 |
-frontend/src/help-docs/shapes/drawing-tools.md | - | 273 |
+frontend/src/help-docs/shapes/drawing-tools.md | - | 275 |
 frontend/src/help-docs/shapes/flowchart.md | - | 153 |
 frontend/src/help-docs/shapes/geometric-shapes.md | - | 178 |
 frontend/src/help-docs/shapes/infrastructure.md | - | 218 |
@@ -2484,8 +2484,8 @@ frontend/src/utils/teaching-mode-menu.test.ts | typescript | 75 |
 frontend/src/utils/tex.ts | typescript | 150 | TexPart:28 TexRenderOptions:39 MathJaxBits:44 loadMathJax:56 charOf:94 annotate:112 renderTex:139
 frontend/src/utils/text-line-height.test.ts | typescript | 65 |
 frontend/src/utils/text-line-height.ts | typescript | 35 | lineHeightFactorOf:26 lineHeightPx:33
-frontend/src/utils/text-on-path.test.ts | typescript | 162 | Glyph:11
-frontend/src/utils/text-on-path.ts | typescript | 353 | PathPoint:27 TextPathOptions:29 textPathOptionsFor:60 curvedTextColor:78 reversePath:86 ArcTable:91 buildArcTable:93 locateAtDistance:103 drawTextAlongPath:128 isClosedShapeForText:202 ellipseOutline:206 regularPolygonOutline:215 getOutlinePath:225 sampleBezier:251 pathElementPolyline:271 getElementTextPath:303
+frontend/src/utils/text-on-path.test.ts | typescript | 197 | Glyph:11
+frontend/src/utils/text-on-path.ts | typescript | 389 | CornerRadii:19 PathPoint:28 TextPathOptions:30 textPathOptionsFor:61 curvedTextColor:79 reversePath:87 ArcTable:92 buildArcTable:94 locateAtDistance:104 drawTextAlongPath:129 isClosedShapeForText:203 ellipseOutline:207 regularPolygonOutline:216 roundedRectOutline:232 getOutlinePath:253 sampleBezier:287 pathElementPolyline:307 getElementTextPath:339
 frontend/src/utils/text-to-outlines.ts | typescript | 378 | FamilyFiles:41 ResolvedFace:88 resolveFace:103 FontOutlineUnavailableError:121{constructor:122} dataUrlToArrayBuffer:126 isWoff2:141 parseFontBuffer:147 LoadedFace:160 shearCommands:234 OutlineResult:293
 frontend/src/utils/text-utils.ts | typescript | 379 | TextMetrics:7 VerticalTextLayout:215
 frontend/src/utils/timelapse-manager.ts | typescript | 297 | TimelapseManifest:28 VideoFormat:30 newRecordingId:48 toBlobAsync:53 exportTimelapse:65 renderFrame:120 setupTimelapse:166

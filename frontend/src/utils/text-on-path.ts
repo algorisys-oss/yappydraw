@@ -16,6 +16,7 @@ import type { DrawingElement, PathAnchor } from "../types";
 import { normalizePoints } from "./points";
 import { getPathSubpaths } from "./math/path-utils";
 import { hasLiveCorners, filletAnchors } from "./path-corners";
+import { cornerRadiiPx, type CornerRadii } from "./corner-radius";
 
 // Local copy rather than an import from ./render-element: that module pulls in the shape
 // registry, and the store needs this file (attachTextToPath) without the render graph.
@@ -221,6 +222,33 @@ function regularPolygonOutline(cx: number, cy: number, rx: number, ry: number, n
     return out;
 }
 
+const CORNER_SAMPLES = 12;
+
+/**
+ * Rounded-rect outline from the top-middle, clockwise. Corners are the same QUADRATIC curves the
+ * renderer draws (roundedRectPath / getRoundedRectPath), so the text follows the drawn edge.
+ * Radii are [tl, tr, br, bl], each clamped to half the shorter side as the renderer does.
+ */
+function roundedRectOutline(x: number, y: number, w: number, h: number, radii: CornerRadii): PathPoint[] {
+    const cap = Math.min(Math.abs(w), Math.abs(h)) / 2;
+    const [tl, tr, br, bl] = radii.map(r => Math.max(0, Math.min(cap, r)));
+    const out: PathPoint[] = [{ x: x + w / 2, y }];
+    // Quadratic corner from p0 via control c to p2, excluding p0 (already emitted).
+    const corner = (p0: PathPoint, c: PathPoint, p2: PathPoint, r: number) => {
+        if (r <= 0) { out.push(c); return; }
+        out.push(p0);
+        for (let i = 1; i <= CORNER_SAMPLES; i++) {
+            const t = i / CORNER_SAMPLES, k = 1 - t;
+            out.push({ x: k * k * p0.x + 2 * k * t * c.x + t * t * p2.x, y: k * k * p0.y + 2 * k * t * c.y + t * t * p2.y });
+        }
+    };
+    corner({ x: x + w - tr, y }, { x: x + w, y }, { x: x + w, y: y + tr }, tr);
+    corner({ x: x + w, y: y + h - br }, { x: x + w, y: y + h }, { x: x + w - br, y: y + h }, br);
+    corner({ x: x + bl, y: y + h }, { x, y: y + h }, { x, y: y + h - bl }, bl);
+    corner({ x, y: y + tl }, { x, y }, { x: x + tl, y }, tl);
+    return out;
+}
+
 /** Outline polyline (absolute coords, starting at top, clockwise) for a closed shape. */
 export function getOutlinePath(el: DrawingElement): PathPoint[] {
     const x = el.x, y = el.y, w = el.width, h = el.height;
@@ -229,10 +257,18 @@ export function getOutlinePath(el: DrawingElement): PathPoint[] {
     const TR = { x: x + w, y }, BR = { x: x + w, y: y + h }, BL = { x, y: y + h }, TL = { x, y };
 
     switch (el.type) {
-        case 'rectangle':
-        case 'parallelogram': // approximate with bbox rectangle
-        case 'capsule':       // approximate with bbox rectangle
-            return [topMid, TR, BR, BL, TL];
+        case 'rectangle': {
+            const radii = cornerRadiiPx(el as any);
+            return radii.some(r => r > 0) ? roundedRectOutline(x, y, w, h, radii) : [topMid, TR, BR, BL, TL];
+        }
+        case 'capsule': {
+            const r = Math.min(Math.abs(w), Math.abs(h)) / 2;       // shape-geometry: getRoundedRectPath(…, min/2)
+            return roundedRectOutline(x, y, w, h, [r, r, r, r]);
+        }
+        case 'parallelogram': {
+            const off = w * 0.2;                                     // shape-geometry's skew
+            return [{ x: x + (w + off) / 2, y }, { x: x + w, y }, { x: x + w - off, y: y + h }, { x, y: y + h }, { x: x + off, y }];
+        }
         case 'diamond':
             return [topMid, { x: x + w, y: cy }, { x: cx, y: y + h }, { x, y: cy }];
         case 'triangle':
