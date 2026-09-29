@@ -10368,3 +10368,18 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Get the outward normal from the winding, and test it with both windings.** The first version
   had the sign backwards; a test asserting "bloat moves edges out" on a CW and a CCW square caught
   it at once.
+
+## Eyedropper, picker labels, Save (Anshika's review, Phase 5)
+
+- **A mode that stays on needs a visible way off, and a visible state.** Making the eyedropper
+  repeat was only safe together with the cursor chip saying "Esc when done". Keep scripted entry
+  points one-shot; a script doesn't expect a mode to outlive the call.
+- **Ending a gesture on pointerdown can hand the rest of it to another handler.** The right-click
+  that disarmed the eyedropper went on to open the context menu, because `contextmenu` fires after
+  pointerdown and checked "is the eyedropper active?". Remember that the gesture was consumed.
+- **Icon buttons need their own padding.** The same global button padding that blanked the artboard
+  dialog's swap button had blanked the colour picker's pipette, the eyedropper's own entry point, and
+  nobody reported it because a blank button just looks like decoration. When an icon button looks
+  empty, measure the svg's width before anything else.
+- **A test that checks for words finds layout overflow too.** Adding labels to a 220px row pushed the
+  swatch to a sliver; only the screenshot showed it. Look at the component after changing its width.

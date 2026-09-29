@@ -10296,3 +10296,25 @@ every move (`penDragLast`).
   back with the fill gone. It now replaces those elements with copies.
 
 Tests: `path-distort.test.ts` (11), `store/effect-preview.test.ts` (5), `tests/effect-dialog.spec.ts`.
+
+## Eyedropper, colour picker and Save (Anshika's review, Phase 5)
+
+- **The eyedropper switched off after every pick**, so matching colours from a reference meant
+  re-arming it for each sample. Canvas picks now keep it armed (style and colour modes); Esc,
+  Enter, a right-click or (style mode) a click on empty canvas ends it. Scripted
+  `applyEyedropperFrom` / `pickColorFromCanvas` stay one-shot. The right-click that ends it no
+  longer opens the context menu (the pointerdown runs before `contextmenu` and had already
+  disarmed it).
+- **No preview of what it would pick.** A chip beside the cursor shows the exact colour and hex
+  (colour mode) or the fill and stroke it would copy (style mode), using the same rules as the click.
+- **The picker's pipette and screen-pick buttons were blank.** A global button padding made the
+  26px buttons 40px wide and squeezed their icons to zero width, so the eyedropper's own button in
+  the colour picker showed nothing. `.cpp-mode` now sets its own padding.
+- **Square / Wheel were unlabelled icons** (the wheel shown as a triangle). They are now text.
+- **Save to disk never asked where.** It tried the share sheet, then downloaded under a fixed name,
+  and revoked the object URL synchronously, which can cancel the download. It now uses the system
+  Save dialog where available (`saveBlob`), keeps the share sheet for phones, and falls back to a
+  download that outlives the click.
+
+Tests: `tests/eyedropper-repeat-save.spec.ts` (repeat + hover + Enter/right-click, style repeat,
+Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` updated.
