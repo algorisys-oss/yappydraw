@@ -10318,3 +10318,24 @@ Tests: `path-distort.test.ts` (11), `store/effect-preview.test.ts` (5), `tests/e
 
 Tests: `tests/eyedropper-repeat-save.spec.ts` (repeat + hover + Enter/right-click, style repeat,
 Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` updated.
+
+## Text weights and scaling (Anshika's review, Phase 4)
+
+- **The built-in fonts could only be Regular or Bold.** Their stylesheet requested weights 400 and
+  700, so the Style menu had nothing else and any other weight clamped. One URL in
+  `config/builtin-fonts.ts` now requests every family's full range (variable ranges where Google
+  has them, Poppins listed), and `index.html`, SVG export, HTML export and the SDK all use it
+  (`builtin-fonts.test.ts` keeps `index.html` identical). The Style menu lists Thin … Black.
+- **Google fonts added by name loaded 400/700 only.** The loader now fetches the stylesheet for all
+  nine weights plus italics — Google returns faces only for the styles a family has, while a range
+  wider than its axis is a hard 400 — reads which came back, and lists exactly those.
+- **SVG export flattened weights.** `SvgRenderer.parseFont` turned every weight into bold/normal,
+  and the shape-label export wrote no weight, style or width at all; Light came out Regular, a Bold
+  label came out Regular. Both now write the real values.
+- **No width control for variable fonts.** Files with a `wdth` axis register it as the FontFace
+  `stretch` range and get a Width control (`fontStretch`, carried in the font shorthand, which the
+  canvas honours).
+- **Side handles could not scale text on one axis.** Shift + left/right now sets horizontal scale;
+  Shift + top/bottom scales vertically holding the width. Plain side-drag still sets wrap width.
+- **Create Outlines would silently outline a Light built-in with the Regular file.** It now refuses
+  weights other than the bundled 400/700 with a message saying how to add the static file.
