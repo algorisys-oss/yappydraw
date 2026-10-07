@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A performance budget harness (Oct 7 2026)
+
+- **`tests/perf-budget.spec.ts`** seeds a deterministic N-element document (cloned from one real
+  element of each common kind, so the schema is never guessed) in both render styles. It
+  reports medians for fit, pan and 400% renders, hit test, SVG export, save and open, and fails
+  when a metric exceeds its budget. Run it alone: `PW_WORKERS=1 npx playwright test
+  tests/perf-budget.spec.ts`. It skips itself when the load average makes timings noise;
+  `PERF_FORCE=1` overrides that and `PERF_N` changes the size.
+- **No new API was needed to measure internals.** On the dev server a spec can
+  `import('/src/utils/hit-testing.ts')` and get the same module instance the app runs. `draw()`
+  only had to publish its own duration (`window.yappyLastDrawMs`).
+- **Seed through `loadDocument`, not N `create*` calls.** Each create snapshots history, so
+  seeding N elements that way is O(N²) and measures the seeding instead of the app.
+- **The first numbers are the point.** At 2,000 elements a fit-view paint takes ~190–350 ms
+  and one click's hit test ~11 ms. VectorCraft does 20,000 paths in 0.67 ms per click with a
+  plain top-down scan, so the gap is constant factors, not missing algorithms. Those are the
+  next things worth profiling.
+
 ## Count the paints before optimising them (Oct 7 2026)
 
 - **"Request a frame" needs a "frame already requested" guard.** Each call site was

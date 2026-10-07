@@ -762,7 +762,9 @@ const Canvas: Component = () => {
 
         ctx.restore();
 
-        perfMonitor.measureFrame(performance.now() - startTime, store.elements.length, totalRendered);
+        const drawMs = performance.now() - startTime;
+        (window as any).yappyLastDrawMs = drawMs; // read by perf-budget.spec.ts
+        perfMonitor.measureFrame(drawMs, store.elements.length, totalRendered);
     }
 
     createEffect(() => {
