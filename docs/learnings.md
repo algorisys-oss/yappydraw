@@ -2,6 +2,15 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Count the paints before optimising them (Oct 7 2026)
+
+- **"Request a frame" needs a "frame already requested" guard.** Each call site was
+  reasonable on its own, and together they repainted the scene once per store change. A two-line
+  guard fixed it, but only a counter showed the problem: nothing on screen looked wrong.
+- **Coalescing is only safe when the painter is a pure function of current state.** `draw()`
+  reads the store and paints, with no per-call bookkeeping, so dropping duplicate requests loses
+  nothing. Check that before coalescing any loop that advances time or decays trails per call.
+
 ## Failure is not an empty result (Oct 7 2026)
 
 - **`catch { return [] }` turns a crash into an answer.** Every caller of `runBooleanOp`

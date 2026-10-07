@@ -1,5 +1,22 @@
 # Bug Fixes Log
 
+## 2026-10-07 — The canvas painted the same frame many times
+
+### 409. A burst of edits repainted the whole scene once per edit, in the same frame
+
+**Symptom:** none visible directly. The cost was wasted main-thread time. Ten API edits in
+one task (a script, a paste, a multi-element update) painted the full scene ten times before
+the next frame, and every one of those paints was identical.
+
+**Cause:** the canvas's tracking effect and about 37 pointer and keyboard handlers each called
+`requestAnimationFrame(draw)` with no "frame already pending" guard.
+
+**Fix:** `scheduleDraw()` in `components/canvas.tsx` keeps at most one pending frame, and every
+call site uses it. `draw()` reads the store when it runs, so one paint shows exactly what N would
+have. Synchronous `draw()` calls (context-menu actions) are unchanged. `draw()` now increments
+`window.yappyDrawCount`, which the spec reads. Test: `redraw-coalescing.spec.ts` (10 paints → ≤3
+over three frames; it fails against the old code with 10).
+
 ## 2026-10-07 — Pathfinder failures reported as empty results
 
 ### 408. A crashing boolean op blamed the shapes ("they overlap exactly")

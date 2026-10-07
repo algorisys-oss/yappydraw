@@ -524,7 +524,7 @@ four plain techniques (`crates/render/src/lib.rs`):
 
 | # | Change | Effort |
 |---|---|---|
-| a | **Coalesce redraws.** Use `scheduleDraw = () => raf ||= requestAnimationFrame(() => { raf = 0; draw(); })` and replace every direct call | S |
+| a | **Coalesce redraws.** *(Done 2026-10-07, bug #409: 10 paints → 1 per frame.)* Use `scheduleDraw = () => raf ||= requestAnimationFrame(() => { raf = 0; draw(); })` and replace every direct call | S |
 | b | **Perf-budget harness** (`tests/perf-budget.spec.ts`): a seeded synthetic document of 5k mixed elements in *both* styles, medians for fit render, pan, 400% zoom, hit test, SVG export, save/load. Skip when the machine is loaded | S–M |
 | c | **Identity-keyed caches.** Use `WeakMap<DrawingElement, {bounds, path2d, drawables}>` instead of hash digests. Solid keeps object identity for unchanged elements, which is the same property VectorCraft gets from `Arc`. Cache `Path2D` too | M |
 | d | **Pan/zoom reprojection.** Keep the last scene in an `OffscreenCanvas`, `drawImage` it at the new transform during a gesture, and re-render on idle or gesture end. Overlays stay live on top | M |
