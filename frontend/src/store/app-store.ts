@@ -1,5 +1,7 @@
 import { batch, createSignal } from "solid-js";
 import { createStore, reconcile, unwrap } from "solid-js/store";
+// Store-free module (types + pure helpers only), so this edge introduces no cycle.
+import { assertReadableVersion, setDocumentExtras } from "../utils/migration";
 // Dockable-panel system (Phase D): migrated panels are toggled through the dock store so the
 // existing toolbar/menu/hotkey/API entry points keep working. dock-layout has no app-store import,
 // so this one-way edge introduces no cycle.
@@ -2985,6 +2987,11 @@ export const detachSlideBackgroundImage = (slideIndex: number = store.activeSlid
 };
 
 export const loadDocument = (doc: any) => {
+    // Refuse a document from a newer Yappy BEFORE touching anything: its unknown shape
+    // used to fall into the legacy branch below and open as one empty default slide.
+    assertReadableVersion(doc);
+    // Unknown top-level keys (a newer build's additions) ride along to the next save.
+    setDocumentExtras(doc);
     // Shading buffers belong to the outgoing document's elements. Element ids repeat across
     // documents (`rect-1` in every one of them), and while the cache key covers everything
     // that changes what is drawn, holding a screenful of 384px canvases for artwork that no

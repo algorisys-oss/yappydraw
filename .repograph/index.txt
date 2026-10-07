@@ -1667,7 +1667,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 5941 | Theme:3 PaintChannel:19 SvgExportOptions:40 MandalaRing:47 DoodleKind:51 DoodleLayer:51 DoodleParams:51 DoodleRole:51 DoodleSpec:51 FrameRegion:75 FrameRegionInfo:75 as:75 HarmonyType:87 PlayOptions:92 PlaySpec:92 PlayTargets:92 TexPart:94 AxesOptions:101 AxesSpec:101 PlotFn:101 VectorFieldOptions:101 VectorFn:101 DrawOp:103 TinyflyShape:107 DimensionMeasure:115 ElementOptions:189 normalizeElementType:434 plotRuns:465 addTinyflyClip:481 createTinyflyShape:504 DoodleOptions:531 normalizeDoodleSubpaths:542 doodleLayers:557 doodleRoleStyle:570 doodleKeyOf:591 doodleMembers:597 ElementType:843 Window:5930
+frontend/src/api.ts | typescript | 5924 | Theme:3 PaintChannel:19 SvgExportOptions:40 MandalaRing:47 DoodleKind:51 DoodleLayer:51 DoodleParams:51 DoodleRole:51 DoodleSpec:51 FrameRegion:75 FrameRegionInfo:75 as:75 HarmonyType:87 PlayOptions:92 PlaySpec:92 PlayTargets:92 TexPart:94 AxesOptions:101 AxesSpec:101 PlotFn:101 VectorFieldOptions:101 VectorFn:101 DrawOp:103 TinyflyShape:107 DimensionMeasure:115 ElementOptions:189 normalizeElementType:434 plotRuns:465 addTinyflyClip:481 createTinyflyShape:504 DoodleOptions:531 normalizeDoodleSubpaths:542 doodleLayers:557 doodleRoleStyle:570 doodleKeyOf:591 doodleMembers:597 ElementType:843 Window:5913
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1692 | Component:1 App:109 moves:134 onPenMove:135 hidePen:139 handleKeyUp:178 handleKeyDown:188 along:603 as:888 the:939 handleFullscreenChange:1063 handleBeforeUnload:1069 handlePaste:1073 of:1187 isInternalPanelDrag:1190 handleGlobalDragEnter:1193 handleGlobalDragOver:1207 showDropFallbackPrompt:1225 cleanup:1255 outsideClick:1283 isImageFile:1295 first:1296 must:1309 extractDropData:1311 processExtractedDrop:1366 handleGlobalDrop:1487 handleDocumentDrop:1533
 frontend/src/assets/solid.svg | - | 1 |
@@ -1713,7 +1713,7 @@ frontend/src/components/choice-dialog.css | - | 34 |
 frontend/src/components/choice-dialog.tsx | typescript | 41 | isOpen:8 cancel:9 ChoiceDialog:12
 frontend/src/components/cloud-infra-tool-group.tsx | typescript | 213 | Component:1 CloudInfraToolGroup:107 handler:115 getActiveTool:125 handleToolClick:134 as:142 as:148 handleRightClick:156 toggleMenu:161 activeTool:168 isActive:169
 frontend/src/components/cloud-storage-dialog.css | - | 475 |
-frontend/src/components/cloud-storage-dialog.tsx | typescript | 499 | CloudDialogMode:21 CloudStorageDialogProps:23 CloudStorageDialog:32 handleKeyDown:49 loadFiles:94 handleSignIn:118 handleSignOut:137 handleSave:147 handleLoad:198 handleDelete:213 handleSearch:226 formatDate:234 formatSize:245
+frontend/src/components/cloud-storage-dialog.tsx | typescript | 476 | CloudDialogMode:19 CloudStorageDialogProps:21 CloudStorageDialog:30 handleKeyDown:47 loadFiles:92 handleSignIn:116 handleSignOut:135 handleSave:145 handleLoad:175 handleDelete:190 handleSearch:203 formatDate:211 formatSize:222
 frontend/src/components/color-drop-hud.tsx | typescript | 29 | Component:1 ColorDropHud:8
 frontend/src/components/color-picker-pro.css | - | 147 |
 frontend/src/components/color-picker-pro.tsx | typescript | 322 | Component:1 clamp01:19 hsvToRgb:20 rgbToHsv:32 hsvToHex:44 hexToRgb:48 Props:55 ColorPickerPro:71 emit:101 setMode2:102 commitRecent:107 drag:115 run:119 up:125 triVerts:144 bary:155 onTriDown:201 run:208 up:227 canvasPick:237 eyedrop:243 applyHex:250
@@ -1802,7 +1802,7 @@ frontend/src/components/math-number-input.tsx | typescript | 107 | Component:1 d
 frontend/src/components/measure-overlay.css | - | 83 |
 frontend/src/components/measure-overlay.tsx | typescript | 128 | MeasureOverlay:16 toWorld:21 onDown:23 onMove:30 onUp:40 onKey:45 seg:54 metrics:69 unit:77 distLabel:79
 frontend/src/components/menu.css | - | 444 |
-frontend/src/components/menu.tsx | typescript | 1723 | Component:1 SaveIntent:98 handleSaveRequest:100 isUnnamedDrawing:118 quickSaveToGallery:123 proceed:145 Menu:160 handleUnsavedCancel:198 handleUnsavedDiscard:203 handleUnsavedSave:210 onPaletteEscape:227 performSave:238 is:315 handleLoad:362 handleResetView:382 loadTemplateAction:387 handleTemplateSelect:427 handleOpenJson:436 handleLoadJsonText:487 handleExportHtml:503 handleExportExcalidraw:519 handleExportRocket:540 handleDeployToRocket:573 handleResize:622 hooks:1404
+frontend/src/components/menu.tsx | typescript | 1696 | Component:1 SaveIntent:97 handleSaveRequest:99 isUnnamedDrawing:117 quickSaveToGallery:122 proceed:144 Menu:159 handleUnsavedCancel:197 handleUnsavedDiscard:202 handleUnsavedSave:209 onPaletteEscape:226 performSave:237 is:288 handleLoad:335 handleResetView:355 loadTemplateAction:360 handleTemplateSelect:400 handleOpenJson:409 handleLoadJsonText:460 handleExportHtml:476 handleExportExcalidraw:492 handleExportRocket:513 handleDeployToRocket:546 handleResize:595 hooks:1377
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 127 | Component:1 MindmapToolGroup:17 handler:25 getActiveMindmapTool:36 handleToolClick:50 as:58 as:63 handleRightClick:70 toggleMenu:75 as:77 activeTool:82 isActive:83
@@ -2177,7 +2177,7 @@ frontend/src/shapes/renderers/wireframe-renderer.ts | typescript | 125 | Wirefra
 frontend/src/shapes/shape-registry.ts | typescript | 16 | ShapeRegistry:4
 frontend/src/storage/active-drawing.ts | typescript | 33 | readActive:20 setActiveDrawingId:27
 frontend/src/storage/asset-library.ts | typescript | 170 | AssetMeta:26 downscaleDataUrl:54 newId:80 readIndex:87 writeIndex:94 listAssets:99 saveAsset:107 getAssetElements:139 renameAsset:151 deleteAsset:161 countAssets:168
-frontend/src/storage/auto-save.ts | typescript | 272 | initAutoSave:42 forceAutoSave:86 clearAutoSave:97 loadAutoSave:110 AutoSaveMeta:153 scheduleAutoSave:165 buildCurrentDocument:171 performAutoSave:208 handleStorageEvent:263
+frontend/src/storage/auto-save.ts | typescript | 250 | initAutoSave:47 forceAutoSave:91 clearAutoSave:102 loadAutoSave:115 AutoSaveMeta:163 scheduleAutoSave:175 buildCurrentDocument:181 performAutoSave:185 handleStorageEvent:241
 frontend/src/storage/cloud/compression.ts | typescript | 27 | compressDocument:14 decompressToDocument:23
 frontend/src/storage/cloud/index.ts | typescript | 60 | initCloudStorage:22
 frontend/src/storage/cloud/provider-registry.ts | typescript | 42 | ProviderRegistry:11
@@ -2187,7 +2187,7 @@ frontend/src/storage/cloud/storage-manager.ts | typescript | 181 | StorageManage
 frontend/src/storage/cloud/token-store.ts | typescript | 60 | StoredTokens:12 saveTokens:24 loadTokens:37 clearTokens:54
 frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 FolderInfo:31 ProviderConfig:41 AuthState:54 ListOptions:65 ListResult:76 SaveOptions:85 CloudStorageProvider:103{getAuthState:113 signIn:114 signOut:115 onAuthStateChange:117 save:120 load:121 delete:122 list:123 listFolders:126 createFolder:127 listSharedDrives:130 initialize:133 dispose:134} ProviderRegistration:140
 frontend/src/storage/doc-thumbnails.ts | typescript | 59 | ThumbRecord:14 ThumbMap:15 getDocThumbnails:17 currentDocIsGame:22 captureDocThumbnail:33 setDocThumbnail:45 removeDocThumbnail:53
-frontend/src/storage/drawings-store.ts | typescript | 234 | DrawingMeta:32 newId:53 docIsGame:61 StorageUnavailableError:75{constructor:76} galleryReadable:83 readIndex:88 writeIndex:94 saveDrawingDoc:104 saveCurrentToGallery:147 listDrawings:169 getDrawingDoc:174 openDrawing:181 renameDrawing:197 duplicateDrawing:214 deleteDrawing:224 countDrawings:232
+frontend/src/storage/drawings-store.ts | typescript | 237 | DrawingMeta:34 newId:55 docIsGame:63 StorageUnavailableError:77{constructor:78} galleryReadable:85 readIndex:90 writeIndex:96 saveDrawingDoc:106 saveCurrentToGallery:149 listDrawings:171 getDrawingDoc:176 openDrawing:183 renameDrawing:200 duplicateDrawing:217 deleteDrawing:227 countDrawings:235
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/idb-kv.ts | typescript | 147 | IdbFailure:32 idbFailure:36 idbUsingMemoryFallback:40 openDb:42 withStore:81 idbGet:98 idbSet:112 idbDelete:119 idbMigrateFromLocalStorage:130
 frontend/src/storage/persistent-storage.ts | typescript | 74 | PersistResult:16 StorageEstimateResult:23 sm:30 isStoragePersisted:38 requestPersistentStorage:48 getStorageEstimate:63
@@ -2202,7 +2202,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 11023 | LayoutDirection:21 OutlineNode:21 BooleanOp:25 Poly:25 ShapeFace:25 DistortKind:26 DistortParams:26 AssetMeta:48 WarpPreset:56 LayoutGridSpec:61 SymmetryMode:65 SymmetryOp:65 Theme:73 ResolvedTheme:74 loadPerspectiveGrid:112 DefaultToolChoice:142 PointerStyle:250 PaintChannel:261 AppState:263 HistorySnapshot:933 BP:2427 LayoutGuideTarget:5863 AlignmentType:6153 DistributionType:6153 CharPatch:7038 CharPatchArg:7041 SelBBox:8331 LastTransform:8819 RegionPathfinderOp:9208 SelectSimilarMatch:9349 buildPathFromPoly:10259 polysOriginMin:10301 syncCompoundOperands:10308 buildCompoundPath:10319 WorldSub:10543 rdpAnchors:10546 normalizeWorldSubs:10574 makePathFromWorldSubs:10589 elementToWorldSubs:10610 startInkCleanupIfNeeded:10962
+frontend/src/store/app-store.ts | typescript | 11030 | LayoutDirection:23 OutlineNode:23 BooleanOp:27 Poly:27 ShapeFace:27 DistortKind:28 DistortParams:28 AssetMeta:50 WarpPreset:58 LayoutGridSpec:63 SymmetryMode:67 SymmetryOp:67 Theme:75 ResolvedTheme:76 loadPerspectiveGrid:114 DefaultToolChoice:144 PointerStyle:252 PaintChannel:263 AppState:265 HistorySnapshot:935 BP:2429 LayoutGuideTarget:5870 AlignmentType:6160 DistributionType:6160 CharPatch:7045 CharPatchArg:7048 SelBBox:8338 LastTransform:8826 RegionPathfinderOp:9215 SelectSimilarMatch:9356 buildPathFromPoly:10266 polysOriginMin:10308 syncCompoundOperands:10315 buildCompoundPath:10326 WorldSub:10550 rdpAnchors:10553 normalizeWorldSubs:10581 makePathFromWorldSubs:10596 elementToWorldSubs:10617 startInkCleanupIfNeeded:10969
 frontend/src/store/artboard-variations.test.ts | typescript | 148 | stubNode:15 base:40 circle:119
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 211 | DockZone:9 PanelDockState:11 DockLayout:20 load:29 persist:40 panelState:44 isPanelOpen:47 togglePanel:60 hidePanel:71 setPanelOpen:81 dockPanel:88 dockPanelAt:98
@@ -2245,7 +2245,7 @@ frontend/src/templates/data/presentations/team-intro.ts | typescript | 80 |
 frontend/src/templates/data/presentations/tech-architecture.ts | typescript | 96 |
 frontend/src/templates/registry.ts | typescript | 261 | isCategoryVisible:20 TemplateRegistry:28
 frontend/src/templates/template-preview.ts | typescript | 211 | Box:48 markFor:51 boundsOf:110 pageBackground:131 templatePreviewSvg:151 templatePreviewDataUrl:208
-frontend/src/templates/user-templates.ts | typescript | 124 | listUserTemplates:39 persist:43 saveCurrentAsTemplate:50 deleteUserTemplate:119
+frontend/src/templates/user-templates.ts | typescript | 102 | listUserTemplates:40 persist:44 saveCurrentAsTemplate:51 deleteUserTemplate:97
 frontend/src/types.ts | typescript | 1111 | DoodlePalette:5 DoodleStamp:8 ElementType:21 SymbolDef:47 Artboard:66 GraphicStyle:70 Swatch:78 PatternSwatch:82 ToolType:84 PathAnchor:92 PathSubpath:117 AppMode:122 FillStyle:123 PatternType:127 PatternFill:135 MeshGradient:159 StrokeStyle:171 FontFamily:175 TextAlign:176 VerticalAlign:177 ArrowHead:178 RichTextSpan:180 GradientStop:195 GradientType:200 BlendMode:202 Point:224 EntranceAnimation:231 ExitAnimation:267 PaintFill:293 PaintStroke:295 TransformEffect:305 Inflate3D:334 Extrude3D:357 Turntable:375 DrawingElement:395 TableCellSelection:1010 TableCellFormatType:1018 TableCellFormat:1020 TableBorderStyle:1033 TableCellBorder:1035 TableCellBorders:1040 Layer:1047 GridSettings:1064 Guide:1094 ViewState:1100
 frontend/src/types/anim-types.test.ts | typescript | 51 |
 frontend/src/types/anim-types.ts | typescript | 143 | TweenKind:15 FrameAction:20 PegTransform:32 AnimKeyframe:42 AnimLayer:61 AnimAudioClip:71 AnimCameraKey:84 AnimMarker:96 AnimTimeline:103 OnionSettings:121
@@ -2317,7 +2317,8 @@ frontend/src/utils/dimension-geometry.ts | typescript | 111 | MeasurementUnit:16
 frontend/src/utils/dimension-renderer.ts | typescript | 115 | DimBox:9 DimensionAnnotation:9 Pt:9 effectiveBox:15 arrowhead:26 renderDimensions:37
 frontend/src/utils/dimension-svg.ts | typescript | 84 | DimensionAnnotation:10 Pt:10 arrowhead:28 appendDimensionSvg:36
 frontend/src/utils/dock-layout.ts | typescript | 196 | isPhoneWidth:53 statusBarHeight:58 Insets:63 Rect:64 dockInsets:67 canvasViewport:118 canvasCenterClient:135 canvasCenterWorld:154 publishDockVars:170
-frontend/src/utils/document-io.ts | typescript | 71 | buildSlideDocument:12 normalizeDocument:50 gzipString:55 gunzipBytes:61 decodeDocumentBytes:67
+frontend/src/utils/document-io.test.ts | typescript | 159 | fullDoc:44 tooNew:111 walk:142
+frontend/src/utils/document-io.ts | typescript | 88 | buildSlideDocument:22 normalizeDocument:67 gzipString:72 gunzipBytes:78 decodeDocumentBytes:84
 frontend/src/utils/doodles/curves.ts | typescript | 150 | Pt:11 smoothThrough:20
 frontend/src/utils/doodles/doodles.test.ts | typescript | 250 | DoodleLayer:4 DoodleSpec:4
 frontend/src/utils/doodles/flow-field.ts | typescript | 135 | Pt:10 Rng:11 Occupancy:15 circle:39 buildFlowField:50
@@ -2388,7 +2389,7 @@ frontend/src/utils/measure-gap.ts | typescript | 97 | Rect:13 MeasureSegment:15 
 frontend/src/utils/measure-readout.test.ts | typescript | 62 |
 frontend/src/utils/measure-readout.ts | typescript | 70 | LineReadout:10 measureLine:21 ShapeMetrics:27 ellipsePerimeter:37 shapeMetrics:50
 frontend/src/utils/mesh-gradient.ts | typescript | 295 | RGB:18 parseHex:21 rgbToHex:34 isValidMesh:42 defaultMesh:56 rasterizeMesh:202
-frontend/src/utils/migration.ts | typescript | 327 | normalizeElement:10 as:14 migrateElements:185 isSlideDocument:244 migrateToSlideFormat:251
+frontend/src/utils/migration.ts | typescript | 377 | DocumentTooNewError:246{constructor:248}
 frontend/src/utils/mindmap-layout.ts | typescript | 416 | MindmapNode:3 LayoutDirection:16 OutlineNode:19 parseOutline:32 MindmapLayoutEngine:96{constructor:100} getBranchInfo:373
 frontend/src/utils/node-editing.ts | typescript | 255 | EditSub:16 NodeRef:20 editSelected:52 HandleRef:195
 frontend/src/utils/node-tool-chrome.test.ts | typescript | 139 | recordingCtx:25
@@ -2833,6 +2834,7 @@ tests/rich-text-lists.spec.ts | typescript | 191 | inkBands:16 toScreen:23 item:
 tests/rocket-workflow-export.spec.ts | typescript | 228 |
 tests/rough-element-cache.spec.ts | typescript | 155 | boot:14 frames:30 step:31 countGenerations:35 regionSum:61 probe:119
 tests/rounded-rect-flatten.spec.ts | typescript | 77 | rect:18 cornerGap:22
+tests/save-whole-document.spec.ts | typescript | 73 | Page:1
 tests/scene-and-plot-api.spec.ts | typescript | 222 | graphs:6 el:124
 tests/scene-duration.spec.ts | typescript | 40 |
 tests/scene-loop.spec.ts | typescript | 91 | Page:1 Window:5 boot:14

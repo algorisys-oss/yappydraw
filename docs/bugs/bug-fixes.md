@@ -1,5 +1,41 @@
 # Bug Fixes Log
 
+## 2026-10-07 — Saving the whole document
+
+### 406. Saving an animation to disk lost its timeline (and other saves lost other things)
+
+**Symptom:** an animation saved with *Save to disk* (`.yappy` or `.json`) reopened with an empty
+default timeline. Pattern swatches, drawing symmetry, dimension annotations and composition
+tracks were also missing from saved files. Cloud saves (dialog and `Yappy.cloud.save`) also
+dropped the game script, behaviours and variables, and templates dropped guides, symmetry and the
+timeline.
+
+**Cause:** six places built the `SlideDocument` by hand: `buildSlideDocument`, autosave's
+`buildCurrentDocument`, the menu's Save, the cloud dialog, the cloud API and Save as Template. Each
+new document field was added to some of them and not others. Autosave and the gallery happened to be
+the most complete, which is why the loss went unnoticed in normal use.
+
+**Fix:** `buildSlideDocument` (`utils/document-io.ts`) is the only builder now; the others call
+it. `document-io.test.ts` round-trips every field through load → save, and fails if any other
+file snapshots `store.elements` into a `version: 4` literal. The e2e test
+`save-whole-document.spec.ts` drives the real Save to disk menu and reads the written bytes.
+Against the old code it fails with `animTimeline.fps` undefined.
+
+### 407. A file from a newer Yappy opened as a blank one-page document
+
+**Symptom:** a document with a format version above 4 (from a newer build, or opened by an older
+build the service worker is still serving) loaded as a single default slide. The next autosave
+made that permanent.
+
+**Cause:** `loadDocument` and `migrateToSlideFormat` treated any version they didn't recognise
+as legacy v1/v2.
+
+**Fix:** both now throw `DocumentTooNewError` before touching the store. The open-file, gallery and
+embed paths show its message ("saved by a newer version of Yappy … reload the app to update"). If
+the *autosave* is the newer document, autosave pauses for the session so it can't overwrite it.
+Unknown top-level keys of a document this build *can* read (fields a newer build added without a
+version bump) are now kept and written back on the next save instead of dropped.
+
 ## 2026-09-27 — Stick-figure walk
 
 ### 402. A figure facing left walked with its knees bent backwards

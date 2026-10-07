@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## One document builder, and refusing what you can't read (Oct 7 2026)
+
+- **A field list written out in six places is six field lists.** Every new document field
+  (patterns, symmetry, the animation timeline…) was added to the save path its author was testing
+  and missed elsewhere. *Save to disk* lost animations for weeks because autosave, which everyone
+  exercises, was the complete copy. The fix is one builder, plus a test that fails when a second one
+  appears. A guard on the shape of the code catches the next drift too, not just the field we
+  happened to notice this time.
+- **"Unknown version" is not "old version".** Falling through to a legacy branch is the most
+  dangerous thing a reader can do with a future file: it succeeds, and then autosave makes it
+  true. Refuse before mutating anything, and say what to do. This matters more than usual for
+  Yappy, because the service worker can keep an older build alive next to newer saved data.
+- **Carry what you don't understand.** Yappy adds fields without bumping the version, so the
+  common forward-compatibility case is an older build opening a file with one extra key. Keeping
+  unknown top-level keys and writing them back costs a few lines. Dropping them loses whatever a
+  newer build stored there the first time an older tab autosaves.
+- Both ideas came from reviewing VectorCraft's format crate (`docs/vectorcraft-review.md` §4.5):
+  `TooNew` rejection and a `#[serde(flatten)] extra` map.
+
 ## Stick-figure walk, and faces over time (Sep 27 2026)
 
 - **A walk is an inverted pendulum.** The body vaults over a nearly straight planted leg, highest
