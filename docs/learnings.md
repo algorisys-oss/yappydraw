@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Failure is not an empty result (Oct 7 2026)
+
+- **`catch { return [] }` turns a crash into an answer.** Every caller of `runBooleanOp`
+  correctly handled "empty", so the art was never destroyed. But the user got a confident,
+  wrong explanation. When a function can both legitimately return nothing *and* fail, the
+  return type has to tell them apart (`{ polys, failed }`).
+- **Fuzz the dependency before designing around it.** A one-minute fuzz of polygon-clipping
+  with near-coincident rings found thousands of crashes, all with the same cause, and all fixed
+  by snapping to a 1e-6 grid. That turned a vague "booleans sometimes fail" into a concrete
+  retry with a real regression fixture, before any WASM replacement (vectorcraft-review §5.1).
+- **Retry on the failure path only.** Snapping every input would change every result by a
+  rounding error. Snapping only after a throw leaves the normal path bit-identical, and a test
+  pins that.
+- **Mock a module from a different specifier than the one you import the real one by.**
+  Spreading a module's own namespace into `mock.module` of that same specifier hung `bun test`.
+  Loading the real engine by its dist path and mocking the package name works.
+
 ## One document builder, and refusing what you can't read (Oct 7 2026)
 
 - **A field list written out in six places is six field lists.** Every new document field

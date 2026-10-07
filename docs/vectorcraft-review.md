@@ -383,6 +383,11 @@ generated from the schema and the "missing plug-in keeps the record" rule. About
   round. Offset doesn't remove the inverted loops a negative offset leaves on concave shapes.
 - Every repeated operation compounds the flattening error.
 
+> **Status (2026-10-07):** the "fails silently" half is fixed without WASM (bug #408). Fuzzing showed
+> polygon-clipping's crashes come from near-coincident edges and a snapped retry fixes them; a
+> remaining failure is now reported as a failure. The curve-fidelity half (flattening and refit)
+> is still open, and it is what the WASM swap below is for.
+
 **Decision: compile `vectorcraft-pathops` + `vectorcraft-geom` to WASM as a separate Rust module** and route
 `runBooleanOp`, `computeShapeFaces`, compound shapes, offset and outline stroke through it.
 

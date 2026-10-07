@@ -24,7 +24,7 @@ import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchI
 import { segmentIntersection } from "../utils/path-intersection";
 import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../utils/width-profiles";
 import { scribbleStrokes } from "../utils/scribble";
-import { runBooleanOp, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString } from "../utils/text-utils";
@@ -9146,6 +9146,10 @@ export const reorderMindmap = (rootId: string, direction: LayoutDirection) => {
  * that don't overlap really is empty). Every one of these cases has an obvious fix, so
  * say which one applies.
  */
+/** The engine threw on these shapes even after the snapped retry (see `clipMultiPolys`).
+ *  Distinct from an empty result: the shapes may well overlap; we just couldn't compute it. */
+const BOOLEAN_FAILED = "Couldn't combine these shapes: the geometry engine failed on them. Nothing was changed. Try Simplify on the shapes, or nudge one slightly, and run it again.";
+
 const emptyResultReason = (els: DrawingElement[], op: BooleanOp): string => {
     // Lines and arrows flatten to zero polygons — there's no area to combine. The
     // engine needs two inputs WITH area, so even one stray line in an otherwise fine
@@ -9181,7 +9185,8 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
     // Back → front (store order) so subtract is deterministic ("minus front").
     els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b));
 
-    const polys = runBooleanOp(els, op);
+    const { polys, failed } = runBooleanOpDetailed(els, op);
+    if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return []; }
     if (polys.length === 0) { showToast(emptyResultReason(els, op), 'info', 4000); return []; }
 
     // Illustrator convention: the result inherits the FRONTMOST object's appearance
@@ -10372,7 +10377,8 @@ export const makeCompoundShape = (ids: string[], op: BooleanOp = 'union'): strin
     const els = store.elements.filter(e => ids.includes(e.id));
     if (els.length < 2) { showToast('Compound shape: select 2+ shapes', 'info'); return null; }
     els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b)); // back → front
-    const polys = runBooleanOp(els, op);
+    const { polys, failed } = runBooleanOpDetailed(els, op);
+    if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return null; }
     if (!polys.length) { showToast('Compound shape: empty result', 'info'); return null; }
     const base = op === 'subtract' ? els[0] : els[els.length - 1];
     const compound = buildCompoundPath(polys, compoundStyleOf(base), op, els.map(e => ({ ...e })));
@@ -10389,7 +10395,8 @@ export const setCompoundShapeOp = (id: string, op: BooleanOp): void => {
     const el = store.elements.find(e => e.id === id);
     if (!el || !el.compoundOperands || el.compoundOperands.length < 2) return;
     const operands = syncCompoundOperands(el);
-    const polys = runBooleanOp(operands, op);
+    const { polys, failed } = runBooleanOpDetailed(operands, op);
+    if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return; }
     if (!polys.length) { showToast('Compound shape: empty result', 'info'); return; }
     const rebuilt = buildCompoundPath(polys, compoundStyleOf(el), op, operands);
     if (!rebuilt) return;
@@ -10460,7 +10467,7 @@ export const exitCompoundEdit = (save = true): void => {
 
     if (save && editedEls.length >= 2) {
         const operands = editedEls.map(e => ({ ...e, groupIds: (e.groupIds || []).filter(g => g !== session.groupId) }));
-        const polys = runBooleanOp(operands, session.op);
+        const { polys, failed } = runBooleanOpDetailed(operands, session.op);
         const compound = polys.length ? buildCompoundPath(polys, session.style, session.op, operands) : null;
         if (compound) {
             setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), compound]);
@@ -10470,7 +10477,7 @@ export const exitCompoundEdit = (save = true): void => {
             showToast('Compound updated', 'success');
             return;
         }
-        showToast('Compound: empty result — kept as separate shapes', 'info');
+        showToast(failed ? `${BOOLEAN_FAILED.split('.')[0]}, so they were kept as separate shapes.` : 'Compound: empty result — kept as separate shapes', failed ? 'error' : 'info');
     }
 
     if (!save) {

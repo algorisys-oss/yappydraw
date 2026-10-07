@@ -1,5 +1,26 @@
 # Bug Fixes Log
 
+## 2026-10-07 — Pathfinder failures reported as empty results
+
+### 408. A crashing boolean op blamed the shapes ("they overlap exactly")
+
+**Symptom:** on some shapes, Pathfinder or a compound shape did nothing and gave a misleading
+reason, such as *"Exclude: those shapes overlap exactly, so everything cancels out"* for
+shapes that plainly didn't.
+
+**Cause:** polygon-clipping throws (`Maximum call stack size exceeded`) on edges that nearly
+coincide, at offsets around 1e-10: the float noise left after duplicating and transforming a shape.
+`runBooleanOp` caught the throw and returned `[]`, which every caller reads as "empty result".
+Shape Builder silently dropped the affected faces the same way.
+
+**Fix:** `clipMultiPolys` (`utils/path-boolean.ts`) retries a throwing clip once on a 1e-6 grid.
+That fixed all 3,305 crashing inputs a one-minute fuzz run produced, and one is kept as the
+fixture `path-boolean-failure.fixture.json`. If the retry fails too, `runBooleanOpDetailed`
+returns `failed: true`, and Pathfinder, compound shapes and compound editing show an error saying
+the shapes *couldn't be combined* (nothing changed) instead of an empty-result reason. Tests:
+`path-boolean-failure.test.ts`, `pathfinder-failure-toast.test.ts` (fails against the old
+store).
+
 ## 2026-10-07 — Saving the whole document
 
 ### 406. Saving an animation to disk lost its timeline (and other saves lost other things)
