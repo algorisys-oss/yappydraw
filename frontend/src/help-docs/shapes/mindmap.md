@@ -34,6 +34,7 @@ Delete | Delete the node and its whole subtree
 Arrow Keys | Navigate between nodes (follows the layout)
 Alt+Shift+Arrow | Reorder the node within its branch
 Alt+Arrow | Nudge the node 1px (bare arrows navigate)
+Shift+F | Focus this branch / show the whole map again
 F2 | Edit node text
 :::
 
@@ -111,6 +112,14 @@ Hide child nodes to focus on high-level structure or reduce visual clutter.
 Collapse branches before presenting, then progressively reveal content by expanding branches during your talk.
 :::
 
+## Focus Mode
+
+Working on one branch of a dense map? Select a node and press <kbd>Shift</kbd>+<kbd>F</kbd> (or use **Focus This Branch** in the right-click **Hierarchy** menu, or the 🎯 button in the property panel). The branch, its path back to the central topic, and the connecting lines stay bright; everything else dims right back and becomes unclickable, so you can't accidentally grab something you can barely see. The view fits itself to the branch, and a bar across the top names what you're focused on.
+
+Press <kbd>Esc</kbd> or <kbd>Shift</kbd>+<kbd>F</kbd> again — or click **Show all** on the bar — to bring the whole map back.
+
+Focus mode is a *view* setting: nothing is moved or changed, it isn't saved into your file, and it doesn't appear in undo.
+
 ## Styling Mind Maps
 
 ### Color Coding
@@ -149,6 +158,27 @@ Organize and connect concepts for learning and retention. Show relationships bet
 ### Decision Making
 
 Map out options, pros/cons, and consequences for complex decisions.
+
+## Taking a Map Out as Text
+
+A map can leave as an outline as easily as it arrived as one. Right-click a node → **Hierarchy → Export Outline**, or use the 📄 button in the property panel, and pick a format:
+
+| Format | Use it for |
+| --- | --- |
+| **Markdown** (`.md`) | Pasting into docs, READMEs, issue trackers, or an AI prompt. Nested `-` bullets. |
+| **Indented text** (`.txt`) | Plain notes, or anything that reads indentation. |
+| **OPML** (`.opml`) | Opening the map in FreeMind, Xmind, Workflowy and other outliners. |
+
+Export starts from the node you picked, so you can take out one branch rather than the whole map. Markdown and indented text paste straight back in (see **Paste an outline** above), which makes the round trip lossless *for structure* — colours, shapes, fonts and positions aren't represented in an outline, and a collapsed branch still exports in full since collapse is only a view setting.
+
+## Spacing
+
+**Settings → Mindmap** has two gaps, both in pixels:
+
+- **Branch Spacing** — how far apart whole subtrees sit (the vertical gap scales with it). Larger makes airier maps.
+- **Leaf Spacing** — how far apart two neighbouring leaf nodes sit. Kept tighter than the branch gap on purpose, so a row of leaves packs together instead of each one claiming a whole subtree's width.
+
+Switch a tree's layout (or add a node) after changing them to see the new spacing applied.
 
 ## Mind Mapping Tips
 
@@ -191,6 +221,34 @@ Yappy.applyMindmapStyling(rootId);       // per-branch colour theme
 
 // Deleting a node takes its subtree (and the branches drawn to it) in one undo step
 Yappy.deleteElements([childId]);
+```
+
+### Taking the map out as text
+
+```
+// 'markdown' (nested "- " bullets) and 'text' (bare indented lines) both read back through
+// mindmapFromOutline; 'opml' is the interchange format other outliners import.
+const md = Yappy.mindmapToOutline(rootId, 'markdown');
+Yappy.mindmapFromOutline(otherNodeId, md);        // straight back in
+
+await Yappy.saveMindmapOutline(rootId, 'opml');   // same, plus a Save dialog
+```
+
+### Focus mode
+
+```
+Yappy.setFocusBranch(nodeId);   // dim + disable everything else, fit the view to this branch
+Yappy.focusedBranch;            // the focused node id, or null
+Yappy.toggleFocusBranch();      // what Shift+F does
+Yappy.setFocusBranch(null);     // show the whole map again
+```
+
+### Layout spacing
+
+```
+Yappy.setMindmapSpacing({ spacing: 140, leafSpacing: 24 });   // px, both clamped
+Yappy.reorderMindmap(rootId, 'balanced');                     // re-layout to apply it
+Yappy.getMindmapDefaults();   // { autoLayout, direction, spacing, leafSpacing }
 ```
 
 ### Reordering a branch

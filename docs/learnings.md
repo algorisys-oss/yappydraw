@@ -2,6 +2,44 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Check whether the feature already exists, under a different name (Oct 8 2026)
+
+- **A grep for the words you would have used is not a search for the feature.** The mindmap
+  review listed "focus mode" as missing, having grepped `focusMode` and `isolateBranch`. It
+  shipped long ago as `focusBranchId` with a `Shift+F` binding and a line in the hotkey list.
+  Half an hour of building a duplicate (store field, a focus-aware visibility predicate) went
+  in the bin. Grep the *domain noun* (`focus`) before concluding, and check the hotkey table —
+  it is the cheapest inventory of what the app can already do.
+- **Which also means: the gap was real, just different.** The existing feature dimmed to 12%
+  and stopped there — dimmed elements stayed clickable and draggable, entering focus didn't move
+  the view, nothing said you were in the mode, and a deleted focus node dimmed the whole canvas
+  for good. "Exists" and "finished" are different claims, and the second one is the one users
+  care about. A half-built feature behind an undocumented hotkey is close to invisible.
+- **One predicate, two questions, don't merge them.** `isElementHiddenByHierarchy` answers both
+  "should this render" and "should this be hittable", which is fine while the answers agree.
+  Focus mode *dims* — it must stay visible and stop being interactive — so folding it in there
+  would have turned dimming into hiding. A separate `isFocusInert` consulted only by hit testing
+  and handle detection keeps the two questions apart.
+- **When a pure hot-path utility needs app state, publish rather than thread.** `hitTestElement`
+  takes an element list and no app state, and it is one of the hottest functions in the app. The
+  canvas computes the focus set once per render and publishes it (`setFocusFilter`); the
+  predicates read it. The alternative — a new positional argument on every caller — is churn
+  where any missed call site silently reintroduces the bug. Write down why the module-level
+  value is there, and make the stale case fail safe.
+- **Fail safe means fail OFF for a filter.** A focus id pointing at a deleted node produced a
+  set matching nothing, which dimmed everything. `focusBranchSet` returns null for an
+  unresolvable id, so a stale filter means "no focus" rather than "nothing qualifies". Any
+  predicate derived from an id should be asked what it does when the id is gone.
+- **An export format worth having is one you can read back.** `markdown` and `text` are pinned
+  to exactly what `parseOutline` already accepted, and the round trip is a test. Formats that
+  only go one way quietly become dead ends.
+- **"Configurable" in a todo list means a setting, not a constructor parameter.** The layout
+  engine accepted a spacing object from day one; nothing ever passed one, because the single
+  caller did `new MindmapLayoutEngine()`. An accepted option with no caller reads as done in
+  review and is unreachable in practice — the honest test is whether a user can change it.
+- **Clamp anything read back from localStorage.** It is user-editable, and a `0` spacing stacks
+  every node on the same pixel. Parse, default, clamp — in that order, in one helper.
+
 ## Order and position are different things (Oct 8 2026)
 
 - **A tree layout reads an order from somewhere; find out where before adding a reorder.** The

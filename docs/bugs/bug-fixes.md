@@ -1,5 +1,98 @@
 # Bug Fixes Log
 
+## 2026-10-08 — Mind mapping: focus mode was half-built, and a map could not leave as text
+
+### 419. Focus mode dimmed elements to 12% but left them fully clickable
+
+**Symptom:** in focus mode (<kbd>Shift</kbd>+<kbd>F</kbd>) you could select, drag and resize
+objects rendered at 12% opacity — picking up geometry you cannot see. Selection handles appeared
+over near-invisible shapes.
+
+**Cause:** the focus membership set was computed **inline in `canvas.tsx`'s render effect** and
+passed only to the renderer, which used it for a `0.12` opacity multiplier. Hit testing
+(`hit-testing.ts`) and handle detection (`handle-detection.ts`) had no idea focus mode existed.
+
+**Fix:** the set moved to `utils/mindmap-focus.ts` (`focusBranchSet`), and the canvas publishes
+it once per render via `setFocusFilter`. `hitTestElement` and `getHandleAtPosition` consult
+`isFocusInert(id)` and decline anything outside the focused branch. Deliberately NOT folded into
+`isElementHiddenByHierarchy`: that predicate also drives rendering, and focus **dims** rather
+than hides — visible-but-inert is the whole point. Ancestors stay in the set and stay
+interactive, so the path back to the central topic is still usable.
+
+### 420. Entering focus mode didn't move the view, so an off-screen branch stayed off-screen
+
+**Cause:** `Shift+F` was `setStore('focusBranchId', el.id)` written inline in three places, with
+no surrounding behaviour at all.
+
+**Fix:** one `setFocusBranch` action owns it — validate the id, select the node, fit the view to
+the branch (`zoomToFit` now takes an optional id list rather than always fitting the document),
+and fit the whole map back on exit.
+
+### 421. Nothing said you were in focus mode, or how to leave
+
+**Symptom:** the canvas looks washed out and half of it ignores you. Indistinguishable from a
+rendering bug, and the only exits were two keys nobody had been told about — focus mode wasn't
+mentioned in the mind-map help doc at all.
+
+**Fix:** `components/focus-branch-banner.tsx`, modelled on the group-isolation breadcrumb: names
+the focused node, counts what's dimmed, and carries a **Show all** button. Plus **Focus This
+Branch** in the right-click Hierarchy menu, a 🎯 toggle in the property panel, a help-doc
+section, and the hotkey already listed. `Shift+F` with a non-node selection used to do nothing
+silently; it now says why.
+
+### 422. A focus id left pointing at a deleted node dimmed the whole canvas with no cause
+
+**Cause:** the inline set contained the deleted id, matched nothing else, and so dimmed every
+element. `focusBranchId` also stayed set, which made the next `Shift+F` read as "leave focus"
+and appear to do nothing.
+
+**Fix:** `focusBranchSet` returns null for an id that no longer resolves (fail-safe: focus-off,
+not everything-dimmed), and `deleteElements` clears the flag when the focused node is among the
+deleted.
+
+### 423. No way to get a mind map out as text
+
+**Symptom:** `parseOutline` had always turned an indented list into a subtree — a map could be
+built from notes in one paste — but there was no path back. A map could only leave as a PNG or
+SVG, so it couldn't be diffed, searched, pasted into a doc, handed to an LLM, or opened in
+another outliner.
+
+**Fix:** `utils/mindmap-outline.ts` — `markdown` (nested `-` bullets) and `text` (bare indented
+lines) are pinned to exactly what `parseOutline` accepts, so the round trip is lossless for
+structure; `opml` is what FreeMind/Xmind/Workflowy import. Exposed as `Yappy.mindmapToOutline`
+and `Yappy.saveMindmapOutline`, in the Hierarchy context menu and the property panel. Export
+starts from the node you pick, so one branch can be taken out rather than the whole map.
+Lossy by nature and documented as such: styling and geometry have nowhere to go in an outline,
+and a collapsed branch exports in full because collapse is a view setting.
+
+### 424. Mindmap spacing was listed as configurable but hardcoded
+
+**Symptom:** todo.md Phase 54 recorded "Configurable horizontal/vertical spacing" as done. There
+was no setting, and no way to change the gaps.
+
+**Cause:** `MindmapLayoutEngine`'s constructor took a spacing object from the start, and
+`computeMindmapLayout` called `new MindmapLayoutEngine()` with no arguments — the options were
+unreachable. `addChildNode` had its own hardcoded `hOffset = 100` / `vGap = 40` besides.
+
+**Fix:** `mindmapSpacing` and `mindmapLeafSpacing` settings (persisted, clamped on read because
+localStorage is user-editable and a 0 gap would stack nodes), two sliders in Settings → Mindmap,
+passed into the engine, and `addChildNode`'s placement constants derived from them so the slot a
+new node first appears in matches where the reflow will put it.
+
+### 425. Five copies of the mindmap connector-type list, two of them different
+
+**Symptom:** none observed — a latent inconsistency found while wiring the outline export.
+
+**Cause:** `['organicBranch','arrow','line','bezier']` appeared in `mindmap-layout.ts` (three
+times), `mindmap-navigation.ts`, `app-store.ts` and `selection-renderer.ts`, and two of them
+omitted `polyline`. A polyline carrying a `parentId` therefore counted as a child node when
+laying out and as a connector when navigating — a node that exists for one subsystem and not
+another.
+
+**Fix:** one exported `MINDMAP_CONNECTOR_TYPES` plus `isMindmapNodeType` and `mindmapChildren`
+in `mindmap-layout.ts`, on the superset (including `polyline`). Layout, navigation, the store,
+handle detection and the outline export now all read the same list and the same child ordering.
+
 ## 2026-10-08 — Mind mapping: a branch's order couldn't be changed
 
 ### 417. No way to reorder nodes within a branch, and dragging silently didn't count

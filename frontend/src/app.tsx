@@ -6,7 +6,7 @@ import {
   undo, redo, store, deleteElements, togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, togglePatternsPanel, toggleElementsPanel,
   toggleMinimap, toggleRulers, toggleKeyframePanel, toggleZenMode, toggleCommandPalette, moveSelectedElements, toggleStatePanel,
   switchLayerByIndex, cycleStrokeStyle, cycleFillStyle,
-  addChildNode, addSiblingNode, toggleCollapseSelection, pasteMindmapOutline, swapMindmapSiblings, togglePresentationMode, cancelEyedropper, startEyedropper, toggleActivePaint, exitCompoundEdit,
+  addChildNode, addSiblingNode, toggleCollapseSelection, pasteMindmapOutline, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, togglePresentationMode, cancelEyedropper, startEyedropper, toggleActivePaint, exitCompoundEdit,
   applyNextState, applyPreviousState, applyDisplayState, advancePresentation, retreatPresentation,
   setSelectedTool, setStore, groupSelected, ungroupSelected,
   bringToFront, sendToBack, moveSelectionZIndex, reorderLayers, toggleGrid, toggleSnapToGrid, toggleGuidesVisible, toggleGuidesLocked, addLayer, toggleSlideNavigator,
@@ -55,6 +55,7 @@ import { EyedropperHud } from './components/eyedropper-hud';
 import ArtboardDialog from './components/artboard-dialog';
 import { SymbolEditBanner } from './components/symbol-edit-banner';
 import { GroupIsolationBanner } from './components/group-isolation-banner';
+import { FocusBranchBanner } from './components/focus-branch-banner';
 import Toolbar from './components/toolbar';
 import {
   copyToClipboard, cutToClipboard,
@@ -267,7 +268,7 @@ const App: Component = () => {
       }
       if (e.key === 'Escape' && store.focusBranchId) {
         e.preventDefault();
-        setStore('focusBranchId', null);
+        setFocusBranch(null);
         return;
       }
 
@@ -836,16 +837,11 @@ const App: Component = () => {
           e.preventDefault();
           cycleStrokeStyle();
         } else if (key === 'f' && e.shiftKey) {
-          // Focus Mode: toggle branch isolation for mindmap nodes
+          // Focus Mode: dim everything outside the selected branch. The store action owns the
+          // view fit, the toast and the "that isn't a node" case — it used to silently do
+          // nothing when the selection wasn't a mind-map node.
           e.preventDefault();
-          if (store.focusBranchId) {
-            setStore('focusBranchId', null);
-          } else if (store.selection.length === 1) {
-            const el = store.elements.find(el => el.id === store.selection[0]);
-            if (el && (el.parentId || store.elements.some(c => c.parentId === el.id))) {
-              setStore('focusBranchId', el.id);
-            }
-          }
+          toggleFocusBranch();
         } else if (key === 'f') {
           e.preventDefault();
           cycleFillStyle();
@@ -1654,6 +1650,7 @@ const App: Component = () => {
         <EyedropperHud />
         <SymbolEditBanner />
         <GroupIsolationBanner />
+        <FocusBranchBanner />
         <Show when={isMultiPageDocType(store.docType)}>
           <Show when={store.appMode !== 'presentation' && !store.zenMode && store.showSlideNavigator} fallback={
             <Show when={store.appMode === 'presentation' && !store.gameActive}>

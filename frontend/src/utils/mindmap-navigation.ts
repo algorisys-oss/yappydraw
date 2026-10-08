@@ -1,4 +1,5 @@
 import type { DrawingElement } from "../types";
+import { isMindmapNodeType, mindmapChildren } from "./mindmap-layout";
 
 /**
  * Arrow-key navigation through a mind-map tree, resolved from where nodes actually ARE.
@@ -14,8 +15,6 @@ import type { DrawingElement } from "../types";
  * the closest. Parent and children are tried before siblings so a key that could mean either
  * moves through the hierarchy — the thing arrow keys are for in an outline.
  */
-
-const CONNECTOR_TYPES = ['line', 'arrow', 'bezier', 'organicBranch', 'polyline'];
 
 export type ArrowDirection = 'up' | 'down' | 'left' | 'right';
 
@@ -35,7 +34,7 @@ const distance = (from: DrawingElement, to: DrawingElement): number => {
     return Math.hypot(b.x - a.x, b.y - a.y);
 };
 
-const isNode = (el: DrawingElement) => !CONNECTOR_TYPES.includes(el.type);
+const isNode = (el: DrawingElement) => isMindmapNodeType(el.type);
 
 /** Nearest candidate lying in `dir` from `el`, or null. */
 const nearestIn = (el: DrawingElement, candidates: DrawingElement[], dir: ArrowDirection): DrawingElement | null => {
@@ -70,7 +69,7 @@ export const nextMindmapNode = (
     // could mean either, and it's the move that always exists on a non-root node.
     if (parent && isNode(parent) && directionTo(el, parent) === dir) return parent.id;
 
-    const children = elements.filter(e => e.parentId === el.id && isNode(e));
+    const children = mindmapChildren(el.id, elements);
     const child = nearestIn(el, children, dir);
     if (child) return child.id;
 

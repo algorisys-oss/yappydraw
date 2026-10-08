@@ -94,7 +94,30 @@ export const PALETTE = [
     '#099268', // Green-Teal
 ];
 
-const CONNECTOR_TYPES = ['organicBranch', 'arrow', 'line', 'bezier'] as const;
+/**
+ * Element types that are branches/edges, never tree nodes.
+ *
+ * One list, exported, because there were five copies of it and they had drifted: the layout's
+ * omitted `polyline` while navigation's and the store's included it, so a polyline carrying a
+ * `parentId` counted as a child when laying out and as a connector when navigating. A node that
+ * exists for one subsystem and not another is the kind of disagreement that shows up as an
+ * unreproducible layout glitch.
+ */
+export const MINDMAP_CONNECTOR_TYPES: readonly string[] =
+    ['organicBranch', 'arrow', 'line', 'bezier', 'polyline'];
+
+/** True when an element can be a tree node (i.e. isn't a branch/edge). */
+export const isMindmapNodeType = (type: string): boolean => !MINDMAP_CONNECTOR_TYPES.includes(type);
+
+/**
+ * A node's children, in the order the layout lays them out — store-array order. Single source
+ * of truth for both the ordering and the connector filtering, so layout, navigation and the
+ * outline export can never disagree about what a branch contains or what sequence it reads in.
+ */
+export const mindmapChildren = (
+    parentId: string,
+    elements: readonly DrawingElement[],
+): DrawingElement[] => elements.filter(e => e.parentId === parentId && isMindmapNodeType(e.type));
 
 /** target node id → the connector that ends on it (the branch feeding that node). */
 function indexIncomingConnectors(elements: readonly DrawingElement[]): Map<string, DrawingElement> {
@@ -102,7 +125,7 @@ function indexIncomingConnectors(elements: readonly DrawingElement[]): Map<strin
     for (const e of elements) {
         const target = e.endBinding?.elementId;
         if (!target || byTarget.has(target)) continue;
-        if ((CONNECTOR_TYPES as readonly string[]).includes(e.type)) byTarget.set(target, e);
+        if (MINDMAP_CONNECTOR_TYPES.includes(e.type)) byTarget.set(target, e);
     }
     return byTarget;
 }
@@ -159,12 +182,8 @@ export class MindmapLayoutEngine {
         // descendants keep their positions until the node is expanded and re-laid-out.
         if (skipCollapsed && rootElement.isCollapsed) return node;
 
-        // Filter out connector types — they can inherit parentId from SolidJS proxy spread
-        const CONNECTOR_TYPES = ['organicBranch', 'arrow', 'line', 'bezier'];
-        const childrenElements = elements.filter(e =>
-            e.parentId === rootId && !CONNECTOR_TYPES.includes(e.type)
-        );
-        for (const childEl of childrenElements) {
+        // Connectors are filtered out — they can inherit parentId from a SolidJS proxy spread.
+        for (const childEl of mindmapChildren(rootId, elements)) {
             const childNode = this.buildTree(childEl.id, elements, _visited, skipCollapsed);
             if (childNode) {
                 node.children.push(childNode);
@@ -466,9 +485,7 @@ export function getBranchInfo(
     if (depth === 1) {
         // Parent is the root — we're adding a depth-1 child (subtree root)
         // Auto-assign a color based on how many children the root already has
-        const CONNECTOR_TYPES = ['organicBranch', 'arrow', 'line', 'bezier'];
-        const existingChildren = elements.filter(e => e.parentId === root.id && !CONNECTOR_TYPES.includes(e.type));
-        const colorIndex = existingChildren.length;
+        const colorIndex = mindmapChildren(root.id, elements).length;
         const color = PALETTE[colorIndex % PALETTE.length];
         const sw = Math.max(1.5, 4 - depth * 1);
         const op = Math.max(40, 100 - depth * 10);
