@@ -66,6 +66,7 @@ import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCe
 import { generateId } from './utils/id-generator';
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
+import { nextMindmapNode, isMindmapNode } from './utils/mindmap-navigation';
 import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder } from './store/app-store';
 const CropBar = lazy(() => import('./components/crop-bar'));
 const DockContainer = lazy(() => import('./components/dock/dock-container'));
@@ -842,40 +843,21 @@ const App: Component = () => {
         } else if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
           if (store.selection.length > 0) {
             e.preventDefault();
-            // Mindmap navigation: single node with hierarchy, no Alt key
-            const CONNECTOR_TYPES = ['line', 'arrow', 'bezier', 'organicBranch', 'polyline'];
+            // Mindmap navigation: single node with hierarchy, no Alt key. Which relative a key
+            // leads to is read off the actual layout (see utils/mindmap-navigation.ts) — the
+            // parent is to the LEFT in a horizontal-right map, to the RIGHT on the left half of
+            // a balanced one, ABOVE in a vertical one, and anywhere at all in a radial one.
             const selEl = store.selection.length === 1
               ? store.elements.find(el => el.id === store.selection[0])
               : null;
-            const isMindmapNode = selEl && !CONNECTOR_TYPES.includes(selEl.type) &&
-              (selEl.parentId || store.elements.some(el => el.parentId === selEl.id));
-            if (isMindmapNode && !e.shiftKey) {
-              // Arrow key hierarchy navigation
-              if (key === 'arrowleft' && selEl.parentId) {
-                // Navigate to parent
-                setStore("selection", [selEl.parentId]);
-              } else if (key === 'arrowright') {
-                // Navigate to first child
-                const children = store.elements.filter(
-                  el => el.parentId === selEl.id && !CONNECTOR_TYPES.includes(el.type)
-                ).sort((a, b) => a.y - b.y);
-                if (children.length > 0) setStore("selection", [children[0].id]);
-              } else if (key === 'arrowup' || key === 'arrowdown') {
-                // Navigate between siblings
-                const parentId = selEl.parentId;
-                if (parentId) {
-                  const siblings = store.elements.filter(
-                    el => el.parentId === parentId && !CONNECTOR_TYPES.includes(el.type)
-                  ).sort((a, b) => a.y - b.y);
-                  const idx = siblings.findIndex(s => s.id === selEl.id);
-                  if (idx >= 0) {
-                    const nextIdx = key === 'arrowup' ? idx - 1 : idx + 1;
-                    if (nextIdx >= 0 && nextIdx < siblings.length) {
-                      setStore("selection", [siblings[nextIdx].id]);
-                    }
-                  }
-                }
-              }
+            // Alt escapes to the generic nudge so a node can still be moved 1px by keyboard
+            // (Shift gives 10px and Ctrl/Cmd 0.1px, both handled elsewhere) — the same escape
+            // hatch table-cell navigation uses above.
+            const canNavigate = !!selEl && isMindmapNode(selEl, store.elements);
+            if (canNavigate && !e.shiftKey && !e.altKey) {
+              const dir = key.slice(5) as 'up' | 'down' | 'left' | 'right'; // 'arrowup' → 'up'
+              const target = nextMindmapNode(selEl.id, dir, store.elements);
+              if (target) setStore("selection", [target]);
             } else {
               // Up/Down on a single star / polygon / burst tweaks its point/side
               // count (Illustrator's "arrow keys change the number of points");

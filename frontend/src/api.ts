@@ -10,7 +10,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
@@ -2173,6 +2173,14 @@ export const YappyAPI = {
         deleteElements([id]);
     },
 
+    /**
+     * Delete several elements in one history step. In a hierarchy (mind map / tree) each id
+     * takes its descendants and their branch connectors with it.
+     */
+    deleteElements(ids: string[]) {
+        deleteElements(ids);
+    },
+
     clear() {
         if (store.elements.length > 0) {
             pushToHistory();
@@ -3090,13 +3098,29 @@ export const YappyAPI = {
     applyPreviousState() { applyPreviousState(); },
 
     // Hierarchy / Mindmap actions
-    addChildNode(parentId: string) { return addChildNode(parentId); },
-    addSiblingNode(siblingId: string) { return addSiblingNode(siblingId); },
+    /** Add a child node. `opts.animate: false` lays the tree out synchronously (deterministic for tests/scripts). */
+    addChildNode(parentId: string, opts?: { text?: string; select?: boolean; reflow?: boolean; animate?: boolean }) { return addChildNode(parentId, opts); },
+    /** Add a sibling after `siblingId`. Same `opts` as `addChildNode`. */
+    addSiblingNode(siblingId: string, opts?: { animate?: boolean }) { return addSiblingNode(siblingId, opts); },
     toggleCollapseSelection() { toggleCollapseSelection(); },
     toggleCollapse(id: string) { toggleCollapse(id); },
     setParent(childId: string, parentId: string | null) { setParent(childId, parentId); },
     reorderMindmap(rootId: string, direction: LayoutDirection) { reorderMindmap(rootId, direction); },
     applyMindmapStyling(rootId: string) { applyMindmapStyling(rootId); },
+    /**
+     * Grow a mind-map node so its label fits, then reflow the tree. Grow-only — the node keeps
+     * its width and gains height for the extra wrapped lines, widening only if a single word
+     * cannot fit. Called automatically when a label is committed in the editor; exposed so a
+     * script that sets `containerText` directly can re-fit too. No-op on `autoResize` nodes.
+     */
+    fitMindmapNodeToText(id: string) { fitMindmapNodeToText(id); },
+    /** The defaults new mind maps use: `{ autoLayout, direction }` (Settings → Mindmap). */
+    getMindmapDefaults() {
+        return {
+            autoLayout: store.globalSettings.mindmapAutoLayout !== false,
+            direction: store.globalSettings.mindmapLayoutDirection ?? 'balanced',
+        };
+    },
     /**
      * Seed a ready-to-edit mind map: an emphasised central node with a few branches
      * (some with sub-branches), laid out + coloured via the existing mindmap engine.

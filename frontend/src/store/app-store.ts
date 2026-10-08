@@ -27,7 +27,7 @@ import { scribbleStrokes } from "../utils/scribble";
 import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
-import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString } from "../utils/text-utils";
+import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString, measureContainerText, containerTextAvailableWidth, inscribedTextFactor, getMeasurementRenderer } from "../utils/text-utils";
 import { shapeToPath, shapeDecorationSubpaths } from "../utils/shape-to-path";
 import { textElementToOutline, FontOutlineUnavailableError } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
@@ -67,6 +67,7 @@ import {
     type SymmetryMode, type SymmetryOp,
 } from "../utils/symmetry";
 import { refreshBoundLine } from "../utils/binding-logic";
+import { getDescendants } from "../utils/hierarchy";
 import { abortDsAlgorithm } from "../utils/ds-operations";
 import { getImage } from "../utils/image-cache";
 import { defaultPaletteId } from "../config/color-palettes";
@@ -714,11 +715,14 @@ const initialState: AppState = {
         // artwork almost every time you selected anything. Pin it open when you're
         // actually doing boolean work.
         showPathfinderBar: (localStorage.getItem('showPathfinderBar') ?? '0') !== '0',
-        // Default OFF for now — the balanced auto-reflow needs more work (lays out
-        // vertically in practice). Re-enable via Settings → Mindmap. Existing explicit
-        // choices in localStorage are still respected.
-        mindmapAutoLayout: (localStorage.getItem('mindmapAutoLayout') ?? '0') !== '0',
-        mindmapLayoutDirection: (localStorage.getItem('mindmapLayoutDirection') as GlobalSettings['mindmapLayoutDirection']) || 'horizontal-right',
+        // Default ON. It shipped OFF on the diagnosis that "the balanced auto-reflow lays out
+        // vertically in practice" — but the tall single column that was being seen is what
+        // `horizontal-right` DOES, and that was the default direction, so `balanced` never ran
+        // unless a root carried an explicit `mindmapDir`. Balanced measures compact and
+        // collision-free (see mindmap-layout.test.ts); the default direction is now balanced
+        // and the reflow is back on. Existing explicit choices in localStorage still win.
+        mindmapAutoLayout: (localStorage.getItem('mindmapAutoLayout') ?? '1') !== '0',
+        mindmapLayoutDirection: (localStorage.getItem('mindmapLayoutDirection') as GlobalSettings['mindmapLayoutDirection']) || 'balanced',
         // Docked LEFT by default (Illustrator/Inkscape): the toolbar reserves its own
         // column so it never covers the drawing surface. 'float' restores the old
         // overlay behaviour.
@@ -1547,8 +1551,35 @@ export const selectAll = () => {
     setStore('selection', els.map(el => el.id));
 };
 
-export const deleteElements = (ids: string[]) => {
-    if (ids.length === 0) return;
+/**
+ * Deleting a node in a hierarchy takes its subtree — and the branches drawn to it — with it.
+ *
+ * Without this, `deleteElements` removed exactly the ids it was handed: a mid-tree node went
+ * away and its children stayed on canvas, each now pointing at a `parentId` that resolved to
+ * nothing (so `isElementHiddenByHierarchy` bailed out and they rendered as orphan roots),
+ * while the parent→child `organicBranch` was still drawn to the empty space where the parent
+ * used to be. The help doc has always promised "Delete — delete node and children".
+ *
+ * Only `organicBranch` connectors are swept up: they exist solely to draw a tree edge. Plain
+ * arrows and lines bound to a deleted shape are a separate question and keep their current
+ * behaviour.
+ */
+const withHierarchyDescendants = (ids: string[]): string[] => {
+    const doomed = new Set(ids);
+    for (const id of ids) {
+        for (const d of getDescendants(id, store.elements)) doomed.add(d.id);
+    }
+    for (const el of store.elements) {
+        if (el.type !== 'organicBranch' || doomed.has(el.id)) continue;
+        const from = el.startBinding?.elementId, to = el.endBinding?.elementId;
+        if ((from && doomed.has(from)) || (to && doomed.has(to))) doomed.add(el.id);
+    }
+    return [...doomed];
+};
+
+export const deleteElements = (rawIds: string[]) => {
+    if (rawIds.length === 0) return;
+    const ids = withHierarchyDescendants(rawIds);
     pushToHistory(); // Save state before deletion
     // Uncontain children of deleted pools
     const deletedPoolIds = new Set(
@@ -9040,18 +9071,29 @@ export const computeMindmapLayout = (rootId: string, direction: LayoutDirection,
     return engine.getUpdates(tree, store.elements);
 };
 
-const refreshMindmapConnectors = () => {
+/**
+ * Re-route the branches attached to the nodes that just moved.
+ *
+ * Scoped to `movedIds` on purpose: this runs once per frame of the reflow animation, and
+ * unscoped it walked every element in the DOCUMENT and re-routed every bound line it found —
+ * so reflowing a 20-node map inside a 500-object drawing re-solved hundreds of unrelated
+ * connectors eleven times over. Pass the ids being laid out; omit only for a full sweep.
+ */
+const refreshMindmapConnectors = (movedIds?: ReadonlySet<string>) => {
     for (const el of store.elements) {
-        if ((el.type === 'organicBranch' || el.type === 'arrow' || el.type === 'line')
-            && (el.startBinding || el.endBinding)) {
-            refreshBoundLine(el.id, () => store.elements, (id, upd) => updateElement(id, upd, false));
+        if (el.type !== 'organicBranch' && el.type !== 'arrow' && el.type !== 'line') continue;
+        if (!el.startBinding && !el.endBinding) continue;
+        if (movedIds) {
+            const from = el.startBinding?.elementId, to = el.endBinding?.elementId;
+            if (!(from && movedIds.has(from)) && !(to && movedIds.has(to))) continue;
         }
+        refreshBoundLine(el.id, () => store.elements, (id, upd) => updateElement(id, upd, false));
     }
 };
 
 const applyMindmapUpdates = (updates: Map<string, Partial<DrawingElement>>) => {
     setStore("elements", store.elements.map(el => updates.has(el.id) ? { ...el, ...updates.get(el.id) } : el));
-    refreshMindmapConnectors();
+    refreshMindmapConnectors(new Set(updates.keys()));
 };
 
 export const layoutMindmapTree = (rootId: string, direction: LayoutDirection) => {
@@ -9113,6 +9155,7 @@ export const relayoutMindmap = (nodeId: string, opts: { animate?: boolean } = {}
     const start = performance.now();
     const DUR = 180;
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+    const moved = new Set(updates.keys());
     const step = (now: number) => {
         const t = Math.min(1, (now - start) / DUR);
         const e = ease(t);
@@ -9123,10 +9166,46 @@ export const relayoutMindmap = (nodeId: string, opts: { animate?: boolean } = {}
             if (t >= 1) return { ...el, ...target }; // snap to exact target (+ any non-position props)
             return { ...el, x: f.x + ((target.x as number) - f.x) * e, y: f.y + ((target.y as number) - f.y) * e };
         }));
-        refreshMindmapConnectors();
+        refreshMindmapConnectors(moved);
         reflowRaf = t < 1 ? requestAnimationFrame(step) : null;
     };
     reflowRaf = requestAnimationFrame(step);
+};
+
+const MINDMAP_CONNECTOR_TYPES = ['organicBranch', 'arrow', 'line', 'bezier', 'polyline'];
+
+/** True when `el` sits in a collapsible hierarchy — it has a parent, or real (non-branch) children. */
+const isHierarchyNode = (el: DrawingElement): boolean =>
+    !!el.parentId || store.elements.some(e => e.parentId === el.id && !MINDMAP_CONNECTOR_TYPES.includes(e.type));
+
+/**
+ * Grow a mind-map node so its label fits, then reflow the tree around the new size.
+ *
+ * A child inherits its parent's width and height verbatim (`addChildNode`), and nothing
+ * re-measured after that — container text is centred and NOT clipped, so a label longer than
+ * the inherited box simply spilled out over the branch lines and the neighbouring nodes.
+ *
+ * Deliberately grow-only, and height-first: the box keeps the width it was given (so a branch
+ * stays a tidy column of same-width nodes) and gains height for the extra wrapped lines,
+ * widening only when a single unbreakable word cannot fit. Shrinking back would fight the
+ * user every time they shortened a label, and `autoResize` already exists for anyone who
+ * wants true text-sized boxes.
+ */
+export const fitMindmapNodeToText = (id: string) => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el || el.autoResize || !isHierarchyNode(el)) return;
+    const text = el.containerText || '';
+    if (!text.trim()) return;
+
+    const factor = inscribedTextFactor(el.type) || 1;
+    const metrics = measureContainerText(getMeasurementRenderer(), el, text, containerTextAvailableWidth(el));
+    // `padding` mirrors RenderPipeline.renderContainerText's 10px on each side.
+    const width = Math.max(el.width, Math.ceil(metrics.textWidth / factor) + 20);
+    const height = Math.max(el.height, Math.ceil(metrics.textHeight / factor) + 20);
+    if (width === el.width && height === el.height) return;
+
+    updateElement(id, { width, height }, false);
+    relayoutMindmap(id, { animate: true });
 };
 
 export const reorderMindmap = (rootId: string, direction: LayoutDirection) => {

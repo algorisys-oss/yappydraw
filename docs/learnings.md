@@ -2,6 +2,49 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A disabled flag is a place bugs go to hide (Oct 8 2026)
+
+- **"Needs more work" on a default is a hypothesis, and it names the wrong suspect more often
+  than you'd think.** Mindmap auto-reflow shipped OFF for 230-odd releases under the comment
+  *"the balanced auto-reflow needs more work (lays out vertically in practice)"*. The tall
+  column being described is what `horizontal-right` DOES — and that, not `balanced`, was the
+  default direction, so `balanced` had never run. Measured directly: `horizontal-right` 610×920,
+  `balanced` 1050×440, both collision-free. Before disabling a strategy, check which strategy is
+  actually selected.
+- **Turning a feature off freezes everything downstream of it.** With the flag off, every reflow
+  caller was dead code, so three further defects sat unnoticed behind it: radial overlapped 46
+  node pairs on a 66-node tree, vertical spread the same tree across 9800px, and a node that
+  grew never triggered a re-layout. The flag didn't just hide the bug it was added for; it hid
+  the ones nobody had looked for.
+- **Layouts are measurable, so measure them.** A 416-line layout engine had zero unit tests —
+  the only coverage was three style-inheritance E2E tests. Two properties do almost all the work:
+  no two node boxes overlap, and the bounding box stays within a sane aspect ratio. Forty-odd
+  assertions over six directions × four tree shapes took one file and caught all three geometry
+  bugs; a throwaway `npx tsx` probe printing `bbox WxH overlaps=N` found them in the first run
+  and became the test.
+- **An aspect-ratio bound is only fair where the layout can honour it.** A top-down tree with 45
+  leaves is legitimately wide — 5400px of boxes before any gap — so asserting 6:1 there was
+  testing the wrong thing. Keep the universal invariant (no overlaps) universal, and make the
+  taste-based one specific: leaf siblings must sit closer together than separate subtrees do.
+- **Guarantee geometry by construction, not by fudge factors.** The old radial code tried
+  `min(π/2, anglePerChild * 0.9)` wedges and a `radius * 0.8` decay with a 160px floor — three
+  tunables, all guesses. Replacing them with two invariants (a node's wedge is its share of the
+  tree's *leaves*; rings are concentric about the root and step out by more than a node's
+  extent) makes overlap impossible instead of unlikely, and deletes the magic numbers.
+- **Grow-only is the right shape for auto-fit on something the user also positions.** A node
+  whose box shrank back whenever a label got shorter would fight every edit. Growing in height
+  while keeping the width also preserves what people want from a branch — a column of
+  same-width boxes — so the fix doesn't quietly redesign the look.
+- **Per-frame work scoped to the document instead of the subtree.** `refreshMindmapConnectors`
+  re-routed every bound line in the drawing on each of the ~11 animation frames. The reflow
+  already knows exactly which ids moved; passing that set down is the whole fix. Worth checking
+  any helper that an animation loop calls: "all elements" is cheap at 20 and expensive at 500.
+- **`parentId` on an element means one thing here, and the type says so.** Before making delete
+  cascade through it, the audit was worth it: `types.ts` documents it as the mindmap tree
+  (`transformParentId` is the animation parent, layers carry their own), and the DSL engine sets
+  it precisely to drive collapse toggles. Cascading is consistent with collapse — if collapsing
+  hides the subtree, deleting removes it.
+
 ## A scanner reads the lockfile, not the bundle (Oct 7 2026)
 
 - **A dependency can be "vulnerable" and still unreachable.** Hostinger flagged two High CVEs in

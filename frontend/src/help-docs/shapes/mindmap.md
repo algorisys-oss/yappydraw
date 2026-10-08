@@ -14,13 +14,14 @@ Create hierarchical mind maps for brainstorming, note-taking, and organizing ide
 
 ## Getting Started
 
-1. Press <kbd>M</kbd> (or pick the **Mind Map** tool) and click to create a central topic
-2. Use keyboard shortcuts to add child and sibling nodes
-3. Or click the **＋** on a selected node to add a child with the mouse
-4. Paste an indented / bulleted outline onto a node to build a whole subtree at once
+1. **Menu → New Mind Map** drops a ready-made central topic with four branches, already laid out and colour-themed. Pick **Sitemap** or **Random Words** from the same menu for the top-down and radial variants.
+2. Or start from scratch: press <kbd>M</kbd> for the cloud central-topic shape (any shape works — rectangle, capsule, circle), draw it, and press <kbd>Enter</kbd> to label it.
+3. Use keyboard shortcuts to add child and sibling nodes
+4. Or click the **＋** on a selected node to add a child with the mouse
+5. Paste an indented / bulleted outline onto a node to build a whole subtree at once
 
 :::tip Quick Start
-Double-click on the canvas with the mind map tool to create a new root node and start building immediately.
+**New Mind Map** from the menu is the fastest start — you get a central topic and four branches to rename, rather than an empty canvas.
 :::
 
 ## Keyboard Shortcuts
@@ -29,7 +30,7 @@ Double-click on the canvas with the mind map tool to create a new root node and 
 Tab | Add child node (opens text editing)
 Enter | Add sibling node (opens text editing)
 Space | Toggle collapse/expand
-Delete | Delete node and children
+Delete | Delete the node and its whole subtree
 Arrow Keys | Navigate between nodes
 F2 | Edit node text
 :::
@@ -42,6 +43,7 @@ After a root exists, build the whole map without the mouse: press <kbd>Tab</kbd>
 
 - **Paste an outline:** copy an indented or bulleted list (2-space, 4-space, or tab indentation all work) and paste it onto a selected node — each line becomes a node, nesting is preserved, and the new subtree is laid out tidily in one step.
 - **Add-child handle:** a selected node shows a **＋** button on its right edge — click it to add a child (the mouse equivalent of <kbd>Tab</kbd>).
+- **Labels that fit:** commit a label too long for its box and the node grows taller to hold the extra lines (and wider only if a single word won't fit), then the tree reflows around the new size — text never spills over the branches. Turn on **Auto-resize** in the property panel if you'd rather the box shrink-wrap the text exactly.
 - **Collapsed counts:** a collapsed node shows a badge with the number of hidden descendants, so you know how much is tucked away.
 - **Drag to reparent:** drag a node over another; a dashed preview branch shows the new connection before you drop.
 
@@ -72,9 +74,9 @@ The lines connecting nodes can have different appearances:
 
 ### Auto Layout
 
-Mind maps automatically reflow into a tidy arrangement every time you add, collapse, expand, delete, or reparent a node — and the change animates so the tree stays readable as it reorganizes. New maps use a **Balanced** layout (branches split left and right of the central topic); you can switch a tree to Horizontal, Vertical, or Radial from the property panel or right-click menu, and that choice is remembered. Collapsing a branch frees its space so the rest of the map packs in tighter.
+Mind maps automatically reflow into a tidy arrangement every time you add, collapse, expand, delete, or reparent a node — and the change animates so the tree stays readable as it reorganizes. New maps use **Balanced** (branches split left and right of the central topic, which keeps the map widescreen rather than growing into one tall column); you can switch a tree to Horizontal, Vertical, or Radial from the property panel or right-click menu, and that choice is remembered per tree. Collapsing a branch frees its space so the rest of the map packs in tighter.
 
-Prefer to place nodes by hand? Turn off **Settings → Mindmap → Auto Layout** and nodes stay exactly where you put them.
+Auto layout and the default direction both live in **Settings → Mindmap**. Prefer to place nodes by hand? Turn **Auto Layout** off and nodes stay exactly where you put them.
 
 ### Manual Adjustment
 
@@ -84,12 +86,12 @@ Prefer to place nodes by hand? Turn off **Settings → Mindmap → Auto Layout**
 
 ### Layout Directions
 
-| Direction | Description |
-| --- | --- |
-| **Radial** | Branches spread in all directions from center |
-| **Right** | All branches extend to the right |
-| **Left** | All branches extend to the left |
-| **Down** | Branches flow downward (org chart style) |
+| Direction | Description | Best for |
+| --- | --- | --- |
+| **Balanced** | Branches split left and right of the central topic (the default) | Most maps — stays widescreen as it grows |
+| **Radial** | Concentric rings around the centre, each branch given room in proportion to its size | Wheel-style maps, random-word exercises |
+| **Horizontal (Right/Left)** | Every branch extends to one side, stacked vertically | Outlines, long single-sided lists |
+| **Vertical (Down/Up)** | Branches flow top-down, leaf siblings packed tight | Org charts, sitemaps, breakdowns |
 
 ## Collapsing Branches
 
@@ -97,9 +99,10 @@ Hide child nodes to focus on high-level structure or reduce visual clutter.
 
 ### How to Collapse
 
-- Select a node and press <kbd>Space</kbd>
+- Select a node and tap <kbd>Space</kbd> (hold <kbd>Space</kbd> instead to pan)
 - Click the collapse indicator on the node
-- Collapsed nodes show a badge indicating hidden children
+- Collapsed nodes show a badge indicating how many descendants are hidden
+- A collapsed branch reserves no space, so the rest of the map packs in tighter
 
 :::tip Presentation Mode
 Collapse branches before presenting, then progressively reveal content by expanding branches during your talk.
@@ -170,18 +173,32 @@ const rootId = Yappy.createMindMap({
 });
 ```
 
-`direction` is any layout: `balanced`, `radial`, `horizontal-right`, `horizontal-left`, `vertical-down`, or `vertical-up`.
+`direction` is any layout: `balanced`, `radial`, `horizontal-right`, `horizontal-left`, `vertical-down`, or `vertical-up`. `Yappy.getMindmapDefaults()` reports the `{ autoLayout, direction }` a new map will use.
 
 ### Growing a tree node-by-node
 
 ```
 // Add a child to a node, then a sibling; re-layout + recolour the whole tree
-const childId = Yappy.addChildNode(rootId);
+const childId = Yappy.addChildNode(rootId, { text: 'Detail' });
 const sibId   = Yappy.addSiblingNode(childId);
 Yappy.setParent(sibId, rootId);          // reparent a node (null detaches it)
 
 Yappy.reorderMindmap(rootId, 'radial');  // switch layout direction + reflow
 Yappy.applyMindmapStyling(rootId);       // per-branch colour theme
+
+// Deleting a node takes its subtree (and the branches drawn to it) in one undo step
+Yappy.deleteElements([childId]);
+```
+
+Pass `{ animate: false }` to `addChildNode` / `addSiblingNode` when you need the reflow to finish
+before the call returns — scripts and tests that read positions straight afterwards want this.
+
+### Re-fitting a label set from script
+
+```
+// Setting containerText directly skips the editor, so re-fit the node yourself.
+Yappy.updateElement(nodeId, { containerText: 'A much longer branch label' });
+Yappy.fitMindmapNodeToText(nodeId);   // grow-only, then reflow the tree
 ```
 
 ### Build a subtree from an outline
