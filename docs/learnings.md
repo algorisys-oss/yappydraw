@@ -2,6 +2,37 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A sweep that passes first time is a harness to distrust (Oct 9 2026)
+
+P3 of the command-registry plan — run every command against three document states.
+
+- **All eight tests passed on the first run, and that was the moment to stop and check the
+  harness, not to write it up.** Earlier the same day a rollback test had passed against
+  unfixed source because a bare `catch {}` swallowed a TypeError. So the sweep got a self-test:
+  it deliberately corrupts the document through the **same code path** and asserts the
+  integrity check fires. A sweep that cannot fail proves nothing, and the only way to know is
+  to make it fail on purpose.
+- **Measure coverage, don't assume it.** "313 commands ran" could mean 300 of them were refused
+  for want of a selection, leaving the sweep an elaborate test of the refusal path. Counting it
+  took one probe: 299 execute on an empty document, 310 on a populated one, 2-13 refused. Worth
+  knowing before claiming the sweep covers anything.
+- **The first corruption I tried to inject was rejected, and that was information.** A dangling
+  selection id did not land, because `Yappy.select()` filters ids that do not exist. Good
+  behaviour discovered by trying to break it. The injection that *did* work — a NaN position —
+  is itself a finding: `updateElement` does not validate numeric fields, so the same validation
+  exists in one API and not its neighbour. Logged with a repro.
+- **"Found no bugs" is a legitimate result once the instrument is calibrated, and worthless
+  before.** The plan expected the sweep to surface problems. It did not, and reporting that
+  honestly is only possible because the harness was shown to work first.
+- **A skip list needs reasons and a ceiling.** 16 commands are excluded — native `confirm()`,
+  in-app modals, presentation mode, gallery IO. Each carries a reason string, a test asserts
+  every skipped id still exists (so the list cannot rot into "things that fail"), and another
+  caps its size. Otherwise the easiest way to keep a sweep green is to stop sweeping.
+- **An axis can be sized for a world that has not arrived.** The plan budgeted "every command ×
+  3 fixtures × {no params, junk}". No command declares parameters, so the junk axis collapses
+  to one assertion — that `execute` ignores what a command did not ask for. Running it 313
+  times would have looked thorough and tested the same line repeatedly.
+
 ## "Written" is not "committed", and "served" is not "useful" (Oct 9 2026)
 
 The sitemap fix (#429) shipped in v0.8.276 and changed nothing, because of two gaps that each

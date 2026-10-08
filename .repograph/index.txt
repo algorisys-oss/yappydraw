@@ -2718,6 +2718,7 @@ tests/code-block.spec.ts | typescript | 164 | hello:36 App:129
 tests/color-batch.spec.ts | typescript | 62 | hexToRgb:6 lum:22
 tests/color-eyedropper.spec.ts | typescript | 93 | boot:16 pick:27 onScreen:38
 tests/command-registry.spec.ts | typescript | 191 |
+tests/command-sweep.spec.ts | typescript | 213 | Fixture:49 Report:51
 tests/composition-evaluator.spec.ts | typescript | 47 | composition:4
 tests/compound-edit.spec.ts | typescript | 66 | widthOf:18
 tests/compound-shapes.spec.ts | typescript | 85 | state:31
