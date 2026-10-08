@@ -14,6 +14,8 @@
     "render:dsl": "node scripts/render-dsl.mjs",
     "repograph": "bash scripts/repograph-refresh.sh",
     "verify:deploy": "bash scripts/verify-deploy.sh",
+    "build:memory": "node scripts/build-memory.mjs",
+    "test": "bun test frontend scripts",
     "i18n:lint": "node scripts/i18n-lint.mjs",
     "i18n:translate": "node scripts/i18n-translate.mjs",
     "repograph:install": "npm install --no-save --no-audit --no-fund github:algorisys-oss/repograph",
