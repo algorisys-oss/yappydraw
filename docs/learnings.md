@@ -2,6 +2,36 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The guard was right; the deployment defeated it (Oct 8 2026)
+
+- **Code can be correct and still wrong in production, because production is a different
+  place.** `prerender.ts` reads each page's real commit date for the sitemap, with a comment
+  explaining precisely why identical dates are harmful. It was right about this repo and wrong
+  about the one that gets built: Hostinger builds the OSS *mirror*, whose history is one
+  squashed sync commit per release touching every file. The guard could not see the gap because
+  the gap is not in the code. Worth asking of any build-time inference: *which repo, which
+  machine, which history is this actually running against?*
+- **Four releases shipped it.** Nothing failed — the sitemap validated, the pages rendered, and
+  `verify:deploy` passed, because it checks the sitemap is *served*, not that its contents say
+  anything. A check that confirms a file exists is not a check on what is in it.
+- **It was found by output I had been truncating away.** Three `fatal: not a git repository`
+  lines in the publish log, under a `tail` that the rename list had been pushing them out of.
+  They had almost certainly been there for releases. The habit worth keeping: when a line you
+  have not seen before appears in a log, read it rather than scroll past — and be suspicious of
+  a `grep | tail` that could be hiding the thing you are grepping for.
+- **Compute where the knowledge is, ship the answer.** The fix is not cleverer git usage; it is
+  moving the computation to the only place that can answer (the source repo) and sending the
+  result along as data. That also makes the mirror's build deterministic rather than dependent
+  on its own history — a strictly better property for anything a third party rebuilds.
+- **One pass, not N.** `git log --name-only` newest-first with "first sighting wins" replaces
+  one `git log` per file: one process instead of sixty, and it stays one as pages are added.
+- **Narrow the data to what is asked for.** The first cut matched whole directories and produced
+  1745 entries for the ~43 the sitemap needs. The map ships to the mirror, so its size is not
+  free — and a map full of paths nobody queries is also one nobody can eyeball for correctness.
+- **Test the symptom, not just the mechanism.** The valuable assertion is not "dates are valid
+  ISO strings"; it is **"the dates are not all identical"** — the literal shape of the bug that
+  hid for four releases.
+
 ## Transactions over call sites, and a test that passed for the wrong reason (Oct 8 2026)
 
 P1 of the command-registry plan — labelled undo, one-command-one-step, selection restore.

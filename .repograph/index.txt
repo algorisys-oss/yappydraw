@@ -2630,6 +2630,8 @@ renderers/raylib/rust/src/viewport.rs | rust | 82 | Viewport:4{new:13 handle_inp
 scripts/add_animations.ts | typescript | 86 | addAnimation:10
 scripts/add_paper_plane_path.ts | typescript | 64 |
 scripts/build-illustrations.mjs | javascript | 95 | minify:41 slugify:47 titleCase:48
+scripts/build-lastmod.mjs | javascript | 109 | buildLastmodMap:60
+scripts/build-lastmod.test.mjs | javascript | 71 |
 scripts/build-memory.mjs | javascript | 177 | readProc:46 snapshot:64 treeUsage:80 verdict:107
 scripts/build-memory.test.mjs | javascript | 98 | proc:13
 scripts/build-stroke-fonts.mjs | javascript | 131 | parseGlyph:69 parseFace:93 payload:112 metrics:117
@@ -2653,9 +2655,9 @@ scripts/i18n-lint.mjs | javascript | 135 | isProse:39 walk:48 findStrings:59
 scripts/i18n-scaffold.mjs | javascript | 92 | in:6 quote:38 Dictionary:65
 scripts/i18n-translate.mjs | javascript | 271 | flag:42 has:46 readEnglish:79 languageName:127 of:147 userContent:181 save:198 parseTranslations:206
 scripts/npm/yappy.d.ts | typescript | 34 | ToSvgOptions:6 toSVG:25
-scripts/prerender.ts | typescript | 80 | lastmodFor:48 main:61
+scripts/prerender.ts | typescript | 110 | lastmodMap:44 lastmodFor:72 main:91
 scripts/publish-npm.sh | shell | 144 | info:25 error:26 OTP_ARGS=:136
-scripts/publish-oss.sh | shell | 381 | info:43 warn:44 error:45 REQUIRED_PATHS=:183 MISSING_PATHS=:196
+scripts/publish-oss.sh | shell | 398 | info:43 warn:44 error:45 REQUIRED_PATHS=:200 MISSING_PATHS=:213
 scripts/record-gifs.mjs | javascript | 173 | clip:48 toGif:64 run:75
 scripts/record-inflate-demo.mjs | javascript | 435 | performer:33 run:137
 scripts/record-showcase.mjs | javascript | 336 | run:80
