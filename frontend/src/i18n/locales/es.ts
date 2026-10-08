@@ -516,6 +516,7 @@ export const es: Dictionary = {
         'editor-toggleCollapseHoldToPan': 'Alternar plegado (toque) · Mantener para desplazar',
         'editor-navigateMindmap': 'Navegar por el mapa mental (sigue el diseño)',
         'editor-nudgeMindmapNode': 'Desplazar un nodo del mapa (las flechas navegan)',
+        'editor-reorderMindmapNode': 'Reordenar el nodo dentro de su rama',
         'editor-deleteNodeSubtree': 'Eliminar el nodo y todo su subárbol',
         'editor-nudgeElement': 'Desplazar elemento',
         'editor-nudgeCoarseFine': 'Desplazar — grueso (10 px) / fino (0,1 px)',
@@ -1192,6 +1193,10 @@ export const es: Dictionary = {
     },
 
     /** Terminología según Illustrator ES: «Extrusión y bisel», «Inflar». */
+    mindmapPanel: {
+        moveEarlier: 'Mover antes en la rama (Alt+Mayús+Flecha)',
+        moveLater: 'Mover después en la rama (Alt+Mayús+Flecha)',
+    },
     effects3d: {
         extrudeTitle: 'EXTRUSIÓN 3D',
         extrudeAdd: '+ Añadir extrusión 3D',

@@ -82,3 +82,24 @@ export const nextMindmapNode = (
 
     return null;
 };
+
+/**
+ * The sibling that lies in `dir` from `selectedId` — what "move the node that way" should swap
+ * with. Geometry again rather than a fixed axis: a horizontal layout stacks siblings
+ * vertically, a vertical one stacks them horizontally, and radial fans them round a circle, so
+ * no single pair of keys describes "the one before" in all of them.
+ *
+ * Only true siblings are considered (not the parent, not children), because reordering is a
+ * move *within* a sibling row — the hierarchy-first preference that `nextMindmapNode` uses
+ * would be wrong here.
+ */
+export const mindmapSiblingInDirection = (
+    selectedId: string,
+    dir: ArrowDirection,
+    elements: readonly DrawingElement[],
+): string | null => {
+    const el = elements.find(e => e.id === selectedId);
+    if (!el?.parentId) return null;   // the root has no siblings to swap with
+    const siblings = elements.filter(e => e.parentId === el.parentId && e.id !== el.id && isNode(e));
+    return nearestIn(el, siblings, dir)?.id ?? null;
+};

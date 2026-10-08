@@ -9208,6 +9208,54 @@ export const fitMindmapNodeToText = (id: string) => {
     relayoutMindmap(id, { animate: true });
 };
 
+/**
+ * Reorder a node within its sibling row.
+ *
+ * The layout takes each node's children in store-array order (`buildTree` filters, it doesn't
+ * sort), so the sequence a branch reads in is the element order — and until now nothing could
+ * change it. Dragging a node past a sibling looked like it worked and then snapped back on the
+ * next reflow, because the drag moves coordinates and the order lives somewhere else.
+ *
+ * Swapping just the two node elements in place is deliberate: descendants are collected by
+ * `parentId`, so a node's array position only ever orders it against its OWN siblings, and
+ * leaving the rest of the array alone keeps every other element's z-order untouched.
+ */
+export const swapMindmapSiblings = (aId: string, bId: string): boolean => {
+    if (aId === bId) return false;
+    const a = store.elements.find(e => e.id === aId);
+    const b = store.elements.find(e => e.id === bId);
+    if (!a || !b || !a.parentId || a.parentId !== b.parentId) return false;
+
+    const i = store.elements.findIndex(e => e.id === aId);
+    const j = store.elements.findIndex(e => e.id === bId);
+    if (i < 0 || j < 0) return false;
+
+    pushToHistory();
+    const next = [...store.elements];
+    [next[i], next[j]] = [next[j], next[i]];
+    setStore('elements', next);
+    relayoutMindmap(aId, { animate: true });
+    return true;
+};
+
+/**
+ * Move a node one place `earlier` or `later` in its sibling sequence. Sequence, not screen
+ * direction — which way that reads depends on the layout (top-to-bottom in a horizontal map,
+ * left-to-right in a vertical one, clockwise in a radial one), so callers that mean a screen
+ * direction should resolve the neighbour with `mindmapSiblingInDirection` and call
+ * `swapMindmapSiblings` instead. Returns false at the ends of the row, and for a root.
+ */
+export const moveMindmapNode = (id: string, direction: 'earlier' | 'later'): boolean => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el?.parentId) return false;
+    const siblings = store.elements.filter(
+        e => e.parentId === el.parentId && !MINDMAP_CONNECTOR_TYPES.includes(e.type));
+    const idx = siblings.findIndex(s => s.id === id);
+    const neighbour = siblings[direction === 'earlier' ? idx - 1 : idx + 1];
+    if (!neighbour) return false;
+    return swapMindmapSiblings(id, neighbour.id);
+};
+
 export const reorderMindmap = (rootId: string, direction: LayoutDirection) => {
     if (!store.elements.some(e => e.id === rootId)) return;
     pushToHistory();

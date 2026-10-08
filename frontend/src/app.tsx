@@ -6,7 +6,7 @@ import {
   undo, redo, store, deleteElements, togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, togglePatternsPanel, toggleElementsPanel,
   toggleMinimap, toggleRulers, toggleKeyframePanel, toggleZenMode, toggleCommandPalette, moveSelectedElements, toggleStatePanel,
   switchLayerByIndex, cycleStrokeStyle, cycleFillStyle,
-  addChildNode, addSiblingNode, toggleCollapseSelection, pasteMindmapOutline, togglePresentationMode, cancelEyedropper, startEyedropper, toggleActivePaint, exitCompoundEdit,
+  addChildNode, addSiblingNode, toggleCollapseSelection, pasteMindmapOutline, swapMindmapSiblings, togglePresentationMode, cancelEyedropper, startEyedropper, toggleActivePaint, exitCompoundEdit,
   applyNextState, applyPreviousState, applyDisplayState, advancePresentation, retreatPresentation,
   setSelectedTool, setStore, groupSelected, ungroupSelected,
   bringToFront, sendToBack, moveSelectionZIndex, reorderLayers, toggleGrid, toggleSnapToGrid, toggleGuidesVisible, toggleGuidesLocked, addLayer, toggleSlideNavigator,
@@ -66,7 +66,7 @@ import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCe
 import { generateId } from './utils/id-generator';
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
-import { nextMindmapNode, isMindmapNode } from './utils/mindmap-navigation';
+import { nextMindmapNode, isMindmapNode, mindmapSiblingInDirection } from './utils/mindmap-navigation';
 import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder } from './store/app-store';
 const CropBar = lazy(() => import('./components/crop-bar'));
 const DockContainer = lazy(() => import('./components/dock/dock-container'));
@@ -540,7 +540,29 @@ const App: Component = () => {
 
       // 3. Alt + Key shortcuts
       if (e.altKey && !e.ctrlKey && !e.metaKey) {
-        if (code === 'Enter' || key === 'enter') {
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key) && store.selection.length > 0) {
+          // Arrows live here, not in the shared block below — that one is gated on `!e.altKey`,
+          // so anything Alt+Arrow never reaches it.
+          e.preventDefault();
+          const dir = key.slice(5) as 'up' | 'down' | 'left' | 'right'; // 'arrowup' → 'up'
+          const only = store.selection.length === 1
+            ? store.elements.find(el => el.id === store.selection[0]) : null;
+          if (e.shiftKey && only && isMindmapNode(only, store.elements)) {
+            // Alt+Shift+Arrow — reorder within the sibling row. Resolved by geometry, so "up"
+            // means the sibling that is actually above, whichever axis the layout stacks on.
+            const neighbour = mindmapSiblingInDirection(only.id, dir, store.elements);
+            if (neighbour) swapMindmapSiblings(only.id, neighbour);
+          } else {
+            // Alt+Arrow — plain 1px nudge. On a mind-map node that's the only way left to move
+            // it by keyboard, since bare arrows navigate the tree (Shift gives 10px, Ctrl 0.1px).
+            const amt = 1;
+            moveSelectedElements(
+              dir === 'left' ? -amt : dir === 'right' ? amt : 0,
+              dir === 'up' ? -amt : dir === 'down' ? amt : 0,
+              true,
+            );
+          }
+        } else if (code === 'Enter' || key === 'enter') {
           e.preventDefault();
           togglePropertyPanel();
         } else if (code === 'KeyL' || key === 'l') {
@@ -850,11 +872,11 @@ const App: Component = () => {
             const selEl = store.selection.length === 1
               ? store.elements.find(el => el.id === store.selection[0])
               : null;
-            // Alt escapes to the generic nudge so a node can still be moved 1px by keyboard
-            // (Shift gives 10px and Ctrl/Cmd 0.1px, both handled elsewhere) — the same escape
-            // hatch table-cell navigation uses above.
+            // Alt never gets here (this whole section is gated on `!e.altKey`), so Alt+Arrow
+            // (1px nudge) and Alt+Shift+Arrow (reorder within the sibling row) are handled in
+            // the Alt block above. Shift still falls through to the coarse nudge below.
             const canNavigate = !!selEl && isMindmapNode(selEl, store.elements);
-            if (canNavigate && !e.shiftKey && !e.altKey) {
+            if (canNavigate && !e.shiftKey) {
               const dir = key.slice(5) as 'up' | 'down' | 'left' | 'right'; // 'arrowup' → 'up'
               const target = nextMindmapNode(selEl.id, dir, store.elements);
               if (target) setStore("selection", [target]);

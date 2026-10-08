@@ -2,6 +2,37 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Order and position are different things (Oct 8 2026)
+
+- **A tree layout reads an order from somewhere; find out where before adding a reorder.** The
+  mindmap engine takes each node's children in **store-array order** (`buildTree` filters, it
+  never sorts). So "reorder a branch" is an array operation, not a coordinate one — and that is
+  also why dragging a node past a sibling appeared to work and then snapped back. Two
+  subsystems disagreed about the sequence: layout used array order, arrow navigation sorted by
+  `y`. Pick one source of truth and make everything read it.
+- **Swap two elements, not a subtree.** Descendants are collected by `parentId`, so an element's
+  array index only ever orders it against its own siblings. Swapping just the two sibling nodes
+  reorders the branch and leaves every other element's z-order untouched — moving whole subtree
+  ranges around the array would have been both slower and riskier for no gain.
+- **Name an operation after what it does, not after the key that triggers it.** `moveUp` is a
+  lie in a vertical layout, where siblings stack across the page. The command is
+  `moveMindmapNode(id, 'earlier' | 'later')` — a position in the sequence — and the *keybinding*
+  resolves a screen direction to the sibling actually lying that way. Same split as navigation:
+  geometry at the edge, order in the core.
+- **In app.tsx, a section guard outranks a branch condition.** Section 5 is
+  "Shared Global Shortcuts (No Alt/Ctrl)" and opens with
+  `if (!e.altKey && !e.ctrlKey && !e.metaKey)`. An `e.altKey` branch written inside it is dead
+  code that looks completely reasonable — both new Alt bindings were inert until a test caught
+  it. Alt shortcuts belong in the `e.altKey && !e.ctrlKey && !e.metaKey` block. Worth checking
+  which guard you are already inside before adding a modifier branch anywhere in that handler.
+- **Test the binding, not just the action.** The store action worked from the first run; the
+  keyboard route was broken. An e2e test that dispatches the real `KeyboardEvent` is the only
+  thing that covers the dispatch chain, and it is the part most likely to be wrong — the action
+  is a function you just wrote, the chain is 900 lines of precedence you did not.
+- **The i18n ratchet counts per file, so a new `title=` on a button trips it** even in a file
+  already full of hardcoded strings. Add the key to all five locales and use `t()`; matching the
+  surrounding (hardcoded) style is the thing the ratchet exists to stop.
+
 ## A disabled flag is a place bugs go to hide (Oct 8 2026)
 
 - **"Needs more work" on a default is a hypothesis, and it names the wrong suspect more often

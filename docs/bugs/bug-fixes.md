@@ -1,5 +1,46 @@
 # Bug Fixes Log
 
+## 2026-10-08 — Mind mapping: a branch's order couldn't be changed
+
+### 417. No way to reorder nodes within a branch, and dragging silently didn't count
+
+**Symptom:** a branch was stuck in whatever sequence it was built in. Dragging a node above a
+sibling looked like it worked and then snapped back to the old order on the next reflow, with
+nothing to explain why.
+
+**Cause:** the layout reads each node's children in **store-array order** —
+`MindmapLayoutEngine.buildTree` filters by `parentId`, it never sorts — so the sequence a branch
+reads in is the element order, and no command or gesture could change it. A drag writes
+coordinates; the order lives somewhere else entirely, which is exactly why the snap-back looked
+like a bug rather than a missing feature. Arrow navigation sorted siblings by `y` instead, so
+the two disagreed about what "the next sibling" meant.
+
+**Fix:** `swapMindmapSiblings(a, b)` exchanges the two node elements' array positions (only
+those two — descendants are collected by `parentId`, so a node's array index orders it against
+its own siblings and nothing else, which leaves every other element's z-order untouched), then
+reflows. `moveMindmapNode(id, 'earlier' | 'later')` is the sequence-level command behind the
+**Move Earlier / Move Later** context-menu and property-panel entries. `Alt+Shift+Arrow` resolves
+a screen direction to the sibling actually lying that way, so "move it up" works whether the
+layout stacks siblings down the page (horizontal) or across it (vertical). Navigation now reads
+order off geometry too, so the two agree. The help doc says plainly that dragging changes
+position, not order.
+
+### 418. A shortcut using Alt can't live in app.tsx's shared-shortcuts block
+
+**Symptom:** `Alt+Arrow` (nudge a map node whose bare arrows navigate) and `Alt+Shift+Arrow`
+(reorder) were both inert — no error, no effect. Caught by the test that asserted the reorder,
+before it shipped.
+
+**Cause:** the arrow handling sits in app.tsx's section 5, "Shared Global Shortcuts (No
+Alt/Ctrl)", which is guarded by `if (!e.altKey && !e.ctrlKey && !e.metaKey)`. Any branch placed
+inside it that tests `e.altKey` is unreachable — the guard has already excluded it. The
+condition reads as a local hint about the branch rather than a hard gate on the whole section,
+which is what makes it easy to miss.
+
+**Fix:** both bindings moved into the `if (e.altKey && !e.ctrlKey && !e.metaKey)` block where
+Alt shortcuts are actually dispatched, and the shared block now carries a comment saying Alt
+never reaches it and where to look instead.
+
 ## 2026-10-08 — Mind mapping: auto-layout disabled on a misdiagnosis, and five defects behind it
 
 ### 411. Mind-map auto-reflow shipped OFF because the default direction was blamed on `balanced`

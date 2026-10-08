@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { nextMindmapNode, isMindmapNode } from "./mindmap-navigation";
+import { nextMindmapNode, isMindmapNode, mindmapSiblingInDirection } from "./mindmap-navigation";
 import { MindmapLayoutEngine, type LayoutDirection } from "./mindmap-layout";
 import type { DrawingElement } from "../types";
 
@@ -109,5 +109,42 @@ describe("nextMindmapNode", () => {
         ];
         expect(isMindmapNode(els[0], els)).toBe(false);          // its only "child" is a branch
         expect(nextMindmapNode('root', 'right', els)).toBeNull();
+    });
+});
+
+describe("mindmapSiblingInDirection", () => {
+    it("finds the neighbour on whichever axis the layout stacks siblings", () => {
+        // Horizontal stacks them vertically…
+        const horiz = laidOut('horizontal-right', 3, 3);
+        expect(mindmapSiblingInDirection('b0.1', 'up', horiz)).toBe('b0.0');
+        expect(mindmapSiblingInDirection('b0.1', 'down', horiz)).toBe('b0.2');
+        expect(mindmapSiblingInDirection('b0.1', 'left', horiz)).toBeNull();
+        // …vertical stacks them horizontally.
+        const vert = laidOut('vertical-down', 3, 3);
+        expect(mindmapSiblingInDirection('b0.1', 'left', vert)).toBe('b0.0');
+        expect(mindmapSiblingInDirection('b0.1', 'right', vert)).toBe('b0.2');
+        expect(mindmapSiblingInDirection('b0.1', 'up', vert)).toBeNull();
+    });
+
+    it("never returns the parent or a child — reordering moves within a row", () => {
+        const els = laidOut('horizontal-right', 3, 3);
+        const picks = (['up', 'down', 'left', 'right'] as const)
+            .map(d => mindmapSiblingInDirection('b0.1', d, els))
+            .filter(Boolean);
+        expect(picks).not.toContain('b0');      // the parent
+        expect(picks.every(p => p!.startsWith('b0.'))).toBe(true);
+    });
+
+    it("declines a root, which has no siblings", () => {
+        const els = laidOut('balanced');
+        for (const d of ['up', 'down', 'left', 'right'] as const) {
+            expect(mindmapSiblingInDirection('root', d, els)).toBeNull();
+        }
+    });
+
+    it("stops at the ends of the row", () => {
+        const els = laidOut('horizontal-right', 3, 3);
+        expect(mindmapSiblingInDirection('b0.0', 'up', els)).toBeNull();
+        expect(mindmapSiblingInDirection('b0.2', 'down', els)).toBeNull();
     });
 });

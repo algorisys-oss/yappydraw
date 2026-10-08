@@ -10,7 +10,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
@@ -121,6 +121,7 @@ import type { AlignmentType, DistributionType } from "./utils/alignment";
 import type { LayoutDirection } from "./utils/mindmap-layout";
 import type { PerspectiveGrid } from "./utils/perspective-snap";
 import { parseOutline } from "./utils/mindmap-layout";
+import { mindmapSiblingInDirection } from "./utils/mindmap-navigation";
 import {
     animateElement,
     animateElements,
@@ -3114,6 +3115,19 @@ export const YappyAPI = {
      * script that sets `containerText` directly can re-fit too. No-op on `autoResize` nodes.
      */
     fitMindmapNodeToText(id: string) { fitMindmapNodeToText(id); },
+    /**
+     * Move a node one place within its sibling row. `'earlier'` / `'later'` are positions in the
+     * SEQUENCE, not screen directions — which way that reads depends on the layout (down in a
+     * horizontal map, across in a vertical one, clockwise in a radial one). Returns false at the
+     * ends of the row, and for a root. Reflows afterwards.
+     */
+    moveMindmapNode(id: string, direction: 'earlier' | 'later') { return moveMindmapNode(id, direction); },
+    /** Swap two siblings' places in their row (both must share a parent). Reflows afterwards. */
+    swapMindmapSiblings(aId: string, bId: string) { return swapMindmapSiblings(aId, bId); },
+    /** The sibling lying in a screen direction from `id` — the one Alt+Shift+Arrow would swap with. */
+    mindmapSiblingInDirection(id: string, direction: 'up' | 'down' | 'left' | 'right') {
+        return mindmapSiblingInDirection(id, direction, store.elements);
+    },
     /** The defaults new mind maps use: `{ autoLayout, direction }` (Settings → Mindmap). */
     getMindmapDefaults() {
         return {

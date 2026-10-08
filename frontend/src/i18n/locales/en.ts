@@ -523,6 +523,7 @@ export const en = {
         'editor-toggleCollapseHoldToPan': 'Toggle Collapse (tap) · Hold to Pan',
         'editor-navigateMindmap': 'Navigate Mindmap (follows the layout)',
         'editor-nudgeMindmapNode': 'Nudge a mindmap node (arrows navigate)',
+        'editor-reorderMindmapNode': 'Reorder node within its branch',
         'editor-deleteNodeSubtree': 'Delete node and its whole subtree',
         'editor-nudgeElement': 'Nudge Element',
         'editor-nudgeCoarseFine': 'Nudge — coarse (10px) / fine (0.1px)',
@@ -1217,6 +1218,10 @@ export const en = {
      * recognises it here. Axis names (Yaw, Pitch) keep their aviation terms where the target
      * language does; German and Spanish do, Japanese uses its own established katakana.
      */
+    mindmapPanel: {
+        moveEarlier: 'Move Earlier in branch (Alt+Shift+Arrow)',
+        moveLater: 'Move Later in branch (Alt+Shift+Arrow)',
+    },
     effects3d: {
         extrudeTitle: '3D EXTRUDE',
         extrudeAdd: '+ Add 3D Extrude',

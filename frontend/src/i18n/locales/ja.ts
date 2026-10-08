@@ -516,6 +516,7 @@ export const ja: Dictionary = {
         'editor-toggleCollapseHoldToPan': '折りたたみを切り替え（タップ）・長押しでパン',
         'editor-navigateMindmap': 'マインドマップ内を移動（レイアウトに従う）',
         'editor-nudgeMindmapNode': 'マインドマップのノードを微調整（矢印キーは移動）',
+        'editor-reorderMindmapNode': 'ブランチ内でノードの順序を変更',
         'editor-deleteNodeSubtree': 'ノードと配下のツリーをすべて削除',
         'editor-nudgeElement': '要素を微調整',
         'editor-nudgeCoarseFine': '微調整 — 粗く（10px）／細かく（0.1px）',
@@ -1192,6 +1193,10 @@ export const ja: Dictionary = {
     },
 
     /** 用語は Illustrator 日本語版に合わせています（「押し出しとベベル」「膨張」）。 */
+    mindmapPanel: {
+        moveEarlier: 'ブランチ内で前へ移動（Alt+Shift+矢印）',
+        moveLater: 'ブランチ内で後ろへ移動（Alt+Shift+矢印）',
+    },
     effects3d: {
         extrudeTitle: '3D 押し出し',
         extrudeAdd: '+ 3D 押し出しを追加',

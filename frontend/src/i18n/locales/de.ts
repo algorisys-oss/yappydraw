@@ -516,6 +516,7 @@ export const de: Dictionary = {
         'editor-toggleCollapseHoldToPan': 'Einklappen umschalten (tippen) · Halten zum Verschieben',
         'editor-navigateMindmap': 'In der Mindmap navigieren (folgt dem Layout)',
         'editor-nudgeMindmapNode': 'Mindmap-Knoten verschieben (Pfeile navigieren)',
+        'editor-reorderMindmapNode': 'Knoten innerhalb des Zweigs umsortieren',
         'editor-deleteNodeSubtree': 'Knoten und gesamten Unterbaum löschen',
         'editor-nudgeElement': 'Element verschieben',
         'editor-nudgeCoarseFine': 'Verschieben — grob (10 px) / fein (0,1 px)',
@@ -1193,6 +1194,10 @@ export const de: Dictionary = {
     },
 
     /** Terminologie nach Illustrator DE: „Extrudieren und abgeflachte Kante“, „Aufblähen“. */
+    mindmapPanel: {
+        moveEarlier: 'Im Zweig nach vorn verschieben (Alt+Umschalt+Pfeil)',
+        moveLater: 'Im Zweig nach hinten verschieben (Alt+Umschalt+Pfeil)',
+    },
     effects3d: {
         extrudeTitle: '3D-EXTRUSION',
         extrudeAdd: '+ 3D-Extrusion hinzufügen',

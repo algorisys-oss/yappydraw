@@ -29,7 +29,7 @@ import {
     toggleGrid, toggleSnapToGrid, toggleZenMode,
     setViewState, setShowCanvasProperties, deleteElements, moveElementsToLayer,
     togglePropertyPanel, toggleCollapse, setParent, clearParent,
-    addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, addDimension, removeDimensionsForTarget,
+    addChildNode, addSiblingNode, reorderMindmap, moveMindmapNode, applyMindmapStyling, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, addDimension, removeDimensionsForTarget,
     zoomToFit, zoomToFitSlide, updateGlobalSettings, detachSlideBackgroundImage, updateSlideBackground,
     toggleVideoPlayback, isVideoPlaying, bumpDirtyRevision
 } from '../store/app-store';
@@ -275,6 +275,8 @@ function buildContextMenuItems(
                 }
 
                 if (firstEl.parentId) {
+                    hierarchyItems.push({ label: 'Move Earlier', icon: '⤒', onClick: () => moveMindmapNode(firstId, 'earlier') });
+                    hierarchyItems.push({ label: 'Move Later', icon: '⤓', onClick: () => moveMindmapNode(firstId, 'later') });
                     hierarchyItems.push({ label: 'Clear Parent', onClick: () => clearParent(firstId) });
                 }
 
@@ -544,6 +546,8 @@ function buildContextMenuItems(
             }
 
             if (firstEl.parentId) {
+                hierarchyItems.push({ label: 'Move Earlier', icon: '⤒', onClick: () => moveMindmapNode(firstId, 'earlier') });
+                hierarchyItems.push({ label: 'Move Later', icon: '⤓', onClick: () => moveMindmapNode(firstId, 'later') });
                 hierarchyItems.push({ label: 'Clear Parent', onClick: () => clearParent(firstId) });
             }
 

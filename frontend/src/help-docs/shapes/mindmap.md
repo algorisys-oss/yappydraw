@@ -31,7 +31,9 @@ Tab | Add child node (opens text editing)
 Enter | Add sibling node (opens text editing)
 Space | Toggle collapse/expand
 Delete | Delete the node and its whole subtree
-Arrow Keys | Navigate between nodes
+Arrow Keys | Navigate between nodes (follows the layout)
+Alt+Shift+Arrow | Reorder the node within its branch
+Alt+Arrow | Nudge the node 1px (bare arrows navigate)
 F2 | Edit node text
 :::
 
@@ -46,6 +48,7 @@ After a root exists, build the whole map without the mouse: press <kbd>Tab</kbd>
 - **Labels that fit:** commit a label too long for its box and the node grows taller to hold the extra lines (and wider only if a single word won't fit), then the tree reflows around the new size — text never spills over the branches. Turn on **Auto-resize** in the property panel if you'd rather the box shrink-wrap the text exactly.
 - **Collapsed counts:** a collapsed node shows a badge with the number of hidden descendants, so you know how much is tucked away.
 - **Drag to reparent:** drag a node over another; a dashed preview branch shows the new connection before you drop.
+- **Reorder a branch:** <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Arrow</kbd> swaps a node with the sibling in that direction — up/down in a horizontal map, left/right in a vertical one, whichever way the layout stacks them. **Move Earlier** / **Move Later** in the right-click **Hierarchy** menu and the property panel do the same thing by position in the branch. The node's own subtree comes with it, and the new order survives a re-layout: it *is* the order, not just a position.
 
 ## Node Styles
 
@@ -80,9 +83,9 @@ Auto layout and the default direction both live in **Settings → Mindmap**. Pre
 
 ### Manual Adjustment
 
-- Drag nodes to reposition within their branch
-- The layout will adapt to your changes
-- Child nodes follow their parent when moved
+- Drag nodes to reposition; child nodes follow their parent when moved
+- To change the *order* of nodes within a branch, use <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Arrow</kbd> or **Move Earlier** / **Move Later** — dragging moves a node's position, which auto layout then recalculates, so it won't stick as a reorder
+- With **Auto Layout** off, dragging is the whole story: nodes stay exactly where you put them
 
 ### Layout Directions
 
@@ -188,6 +191,18 @@ Yappy.applyMindmapStyling(rootId);       // per-branch colour theme
 
 // Deleting a node takes its subtree (and the branches drawn to it) in one undo step
 Yappy.deleteElements([childId]);
+```
+
+### Reordering a branch
+
+```
+// Position in the branch — 'earlier' / 'later', not a screen direction (which way that
+// reads depends on the layout). Returns false at the ends of the row, and for a root.
+Yappy.moveMindmapNode(nodeId, 'earlier');
+
+// Or by screen direction, the way Alt+Shift+Arrow does it:
+const above = Yappy.mindmapSiblingInDirection(nodeId, 'up');
+if (above) Yappy.swapMindmapSiblings(nodeId, above);
 ```
 
 Pass `{ animate: false }` to `addChildNode` / `addSiblingNode` when you need the reflow to finish

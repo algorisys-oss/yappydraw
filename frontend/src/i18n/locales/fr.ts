@@ -531,6 +531,7 @@ export const fr: Dictionary = {
         'editor-toggleCollapseHoldToPan': 'Réduire/développer (appui) · maintenir pour faire glisser',
         'editor-navigateMindmap': 'Naviguer dans la carte mentale (suit la disposition)',
         'editor-nudgeMindmapNode': 'Décaler un nœud de la carte (les flèches naviguent)',
+        'editor-reorderMindmapNode': 'Réordonner le nœud dans sa branche',
         'editor-deleteNodeSubtree': 'Supprimer le nœud et tout son sous-arbre',
         'editor-nudgeElement': 'Décaler l’élément',
         'editor-nudgeCoarseFine': 'Décalage — grossier (10 px) / fin (0,1 px)',
@@ -1213,6 +1214,10 @@ export const fr: Dictionary = {
      * it here. The aviation axis names survive in French as they do in English:
      * *lacet* for yaw, *tangage* for pitch.
      */
+    mindmapPanel: {
+        moveEarlier: 'Déplacer avant dans la branche (Alt+Maj+Flèche)',
+        moveLater: 'Déplacer après dans la branche (Alt+Maj+Flèche)',
+    },
     effects3d: {
         extrudeTitle: 'EXTRUSION 3D',
         extrudeAdd: '+ Ajouter une extrusion 3D',
