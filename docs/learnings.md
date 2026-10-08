@@ -2,6 +2,41 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Reviewing another project: check your own codebase first, and distrust your own metric (Oct 8 2026)
+
+Reviewing msurguy/draw-presenter for ideas worth taking.
+
+- **Grep the domain noun before declaring a gap.** Same lesson as focus mode, applied
+  preventatively this time: before claiming draw-presenter's build-step model was novel, grep
+  found `slideBuildManager` with `hasMoreSteps`/`playNext`, and its transitions were already
+  direction-aware. Yappy's own `rough-stroke-trace.ts` is *better* than their stroke reveal — it
+  re-runs the shape's `renderSketch()` against a capture proxy so the reveal ends on exactly the
+  strokes the finished shape draws. Two thirds of their feature list was already here. The real
+  picks were the three things that were not.
+- **"Cheap because it reuses X" needs checking which half X covers.** The presentation spotlight
+  was pitched as cheap reuse of the mind-map focus dimming. The reuse covers the *dimming*; it
+  does not cover the *targeting*, and an interactive click-to-spotlight needs a new tool plus
+  pointer plumbing inside presentation mode. The authored version — `setSpotlight(ids)` feeding
+  the same dim set — is genuinely cheap AND closer to what their BrushReveal actually does.
+  Say which half was wrong rather than quietly delivering the small version.
+- **A pixel test is worth writing precisely because the bookkeeping can be perfect and the paint
+  wrong.** Focus mode shipped half-built exactly that way: known to the renderer, unknown to hit
+  testing. Five tests of store state would not have caught it.
+- **And then: distrust the metric before the feature.** The first pixel assertion failed, and
+  the feature was fine — the canvas is opaque and composited over the page colour, so a dimmed
+  red goes *pale* (255,224,224 over white) rather than losing alpha. Red-channel × alpha does not
+  move at all. Distance from a sampled background pixel is both correct and theme-independent.
+  When a new measurement disagrees with a feature you have reason to believe works, print the
+  raw numbers before touching the code.
+- **Two directions through a deck are two behaviours, not one with a sign flip.** → reveals the
+  next build step; ← returns to the previous slide *fully built*. Yappy had the forward half and
+  used it for both, so going back landed on a half-empty slide. Worth asking of any
+  next/previous pair whether "previous" is really the inverse.
+- **Licence-check a vendoring idea before recommending it.** Of draw-presenter's 67 single-line
+  fonts, Hershey is freely usable and EMS/Shriinivas are OFL 1.1, but the author himself flags
+  Cutlings, Relief and the Routed Gothic *conversion* as "license to confirm before
+  redistribution". The honest recommendation is three families, not 67.
+
 ## A number nobody measures is a number that has already drifted (Oct 8 2026)
 
 - **CLAUDE.md said the build peaks at "~1.65 GB". The first actual measurement said 2.05 GB.**

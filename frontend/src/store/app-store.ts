@@ -422,6 +422,8 @@ interface AppState {
      *  While non-empty, clicks select individual objects *inside* the innermost
      *  group instead of the whole group — Illustrator's "enter the group". */
     isolatedGroupIds: string[];
+    /** Presentation spotlight: ids kept at full opacity while the rest of the canvas dims. */
+    spotlightIds: string[];
     /**
      * Eyedropper mode: the next canvas click either copies that object's style to `targets`
      * ('style'), or reports the exact colour under the pointer to whoever armed it ('color').
@@ -807,6 +809,7 @@ const initialState: AppState = {
     compoundEdit: null,
     alignToKeyObject: false,
     isolatedGroupIds: [],
+    spotlightIds: [],
     eyedropper: { active: false, targets: [], mode: 'style' as const },
     eyedropperHover: null,
     penCloseHint: null as { x: number; y: number } | null,
@@ -2616,7 +2619,11 @@ const resetOpenBoxElements = () => {
     }
 };
 
-export const setActiveSlide = async (index: number, skipAnimation?: boolean) => {
+/**
+ * `buildFully` shows the destination slide in its finished state instead of replaying its build
+ * steps — what backward navigation wants (see `slideBuildManager.buildAll`).
+ */
+export const setActiveSlide = async (index: number, skipAnimation?: boolean, buildFully?: boolean) => {
     if (index < 0 || index >= store.slides.length) return;
     if (index === store.activeSlideIndex && !slideTransitionManager.transitioning) {
         // Still re-center the viewport in case it drifted (e.g. after exiting presentation mode)
@@ -2663,7 +2670,8 @@ export const setActiveSlide = async (index: number, skipAnimation?: boolean) => 
             hideOpenBoxRevealElements();
             stopVideoPlayback(); // Stop any playing video from previous slide
             slideBuildManager.init(index);
-            slideBuildManager.playInitial();
+            if (buildFully) slideBuildManager.buildAll();
+            else slideBuildManager.playInitial();
 
             // Auto-play videos with videoAutoplay enabled
             const autoPlayVideo = store.elements.find(
@@ -2711,9 +2719,10 @@ export const retreatPresentation = async () => {
         return;
     }
 
-    // 2. Previous Slide
+    // 2. Previous Slide — shown fully built. Going back should land on the slide as you last
+    // saw it, not replay its reveals from an empty stage.
     if (store.activeSlideIndex > 0) {
-        await setActiveSlide(store.activeSlideIndex - 1);
+        await setActiveSlide(store.activeSlideIndex - 1, undefined, true);
     }
 };
 
@@ -9310,6 +9319,37 @@ export const setFocusBranch = (id: string | null): boolean => {
         zoomToFit();
     }
     return true;
+};
+
+/**
+ * Spotlight `ids` — dim everything else to 12% to put the emphasis on them.
+ *
+ * For presenting and for explainer scripts: the equivalent of pointing at one thing and letting
+ * the rest of the slide recede. Pass null or [] to clear. Ids that no longer resolve clear the
+ * spotlight rather than dimming the whole canvas, the same fail-OFF rule focus mode uses — a
+ * filter derived from an id has to be asked what it does when the id is gone.
+ *
+ * NOT a document edit (no history, nothing written to an element) and NOT a hit-testing change:
+ * dimmed elements stay clickable, because a spotlight is emphasis rather than a working mode.
+ */
+export const setSpotlight = (ids: readonly string[] | null): boolean => {
+    const next = (ids ?? []).filter(id => store.elements.some(e => e.id === id));
+    const same = next.length === store.spotlightIds.length
+        && next.every((id, i) => id === store.spotlightIds[i]);
+    if (same) return false;
+    setStore('spotlightIds', next);
+    bumpDirtyRevision();
+    return true;
+};
+
+/** Spotlight the current selection, or clear the spotlight if one is already on. */
+export const toggleSpotlight = (): boolean => {
+    if (store.spotlightIds.length > 0) return setSpotlight(null);
+    if (store.selection.length === 0) {
+        showToast('Select something to spotlight it', 'info', 2500);
+        return false;
+    }
+    return setSpotlight([...store.selection]);
 };
 
 /** Shift+F: focus the selected branch, or leave focus if already in it. */

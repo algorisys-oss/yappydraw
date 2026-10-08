@@ -10,7 +10,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
@@ -3152,6 +3152,19 @@ export const YappyAPI = {
     toggleFocusBranch() { return toggleFocusBranch(); },
     /** The id of the branch focus mode is pinned to, or null. */
     get focusedBranch() { return store.focusBranchId; },
+    /**
+     * Spotlight these elements — dim everything else to 12% so the emphasis is on them. Pass
+     * null or [] to clear; Escape clears too. A spotlit container brings its subtree with it.
+     *
+     * Dimmed elements stay clickable: a spotlight is emphasis, not a working mode (that is
+     * `setFocusBranch`, which also makes the rest inert). Not a document edit — no history
+     * entry, nothing written to any element, nothing saved into the file.
+     */
+    setSpotlight(ids: readonly string[] | null) { return setSpotlight(ids); },
+    /** Spotlight the current selection, or clear an existing spotlight. */
+    toggleSpotlight() { return toggleSpotlight(); },
+    /** The ids currently spotlit (empty when there is no spotlight). */
+    get spotlight() { return [...store.spotlightIds]; },
     /** The defaults new mind maps use (Settings → Mindmap), including the layout gaps in px. */
     getMindmapDefaults() {
         return {
