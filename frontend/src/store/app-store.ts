@@ -68,6 +68,7 @@ import {
 } from "../utils/symmetry";
 import { refreshBoundLine } from "../utils/binding-logic";
 import { getDescendants } from "../utils/hierarchy";
+import { loadStrokeFont, layoutStrokeText, strokesToSubpaths, strokesBounds, isStrokeFontId, DEFAULT_STROKE_FONT, type StrokeTextOptions } from "../utils/stroke-fonts";
 import { abortDsAlgorithm } from "../utils/ds-operations";
 import { getImage } from "../utils/image-cache";
 import { defaultPaletteId } from "../config/color-palettes";
@@ -10506,6 +10507,118 @@ export const convertTextToOutlines = async (ids: string[]): Promise<string[]> =>
  * a multi-subpath `pathSubpaths` path (even-odd fill). World coords are normalized to the
  * polygon's bbox.
  */
+/**
+ * Single-line (stroke) text — `Yappy.strokeText`.
+ *
+ * Emits one `path` element per glyph with **open** subpaths, which is the whole reason this is
+ * small: paths already render in both styles, hit-test, export to SVG, edit with the node tool,
+ * and — because `path` is registered to `SpecialtyShapeRenderer`, which overrides
+ * `traceDrawStroke` — animate with `drawIn`. "Handwriting that writes itself" is then just
+ * `strokeText` + `drawIn`, with no new animation code.
+ *
+ * One element per glyph rather than one per string, mirroring `Yappy.tex`: it lets a caller
+ * recolour, stagger or animate individual letters, and the group keeps them draggable as one.
+ *
+ * `backgroundColor` is forced transparent. A stroke glyph is a centreline, and canvas fills an
+ * open path by closing it implicitly — so a fill would web over the inside of every letter.
+ */
+export const createStrokeText = async (
+    x: number,
+    y: number,
+    text: string,
+    opts: StrokeTextOptions & {
+        font?: string;
+        group?: boolean;
+        strokeColor?: string;
+        strokeWidth?: number;
+        renderStyle?: DrawingElement['renderStyle'];
+        opacity?: number;
+    } = {},
+): Promise<{ ids: string[]; parts: { index: number; char: string; elementId: string }[]; groupId: string; missingChars: string[] }> => {
+    const empty = { ids: [], parts: [], groupId: '', missingChars: [] };
+    if (!text) return empty;
+
+    const fontId = opts.font && isStrokeFontId(opts.font) ? opts.font : DEFAULT_STROKE_FONT;
+    let font;
+    try {
+        font = await loadStrokeFont(fontId);
+    } catch (err) {
+        console.error('[strokeText] font load failed', err);
+        showToast(`Could not load the ${fontId} stroke font`, 'error');
+        return empty;
+    }
+
+    const layout = layoutStrokeText(font, text, opts);
+    if (layout.glyphs.length === 0) {
+        // Whitespace-only input, or a string of characters this face cannot draw. Say which.
+        if (layout.missingChars.length) {
+            showToast(`This stroke font has no glyph for ${layout.missingChars.join(' ')}`, 'info', 4000);
+        }
+        return { ...empty, missingChars: layout.missingChars };
+    }
+
+    const groupId = generateId('strokegrp');
+    // Ids must be unique across this synchronous build loop: generateId scans the store for the
+    // max, and none of these are in it yet, so without the batch set every glyph collides.
+    const batchIds = new Set<string>();
+    const built: DrawingElement[] = [];
+    const parts: { index: number; char: string; elementId: string }[] = [];
+
+    layout.glyphs.forEach((glyph, index) => {
+        const world = glyph.strokes.map(run => {
+            const out = new Array<number>(run.length);
+            for (let i = 0; i < run.length; i += 2) { out[i] = x + run[i]; out[i + 1] = y + run[i + 1]; }
+            return out;
+        });
+        const bounds = strokesBounds(world);
+        if (!bounds) return;
+        const subpaths = strokesToSubpaths(world, bounds);
+        if (!subpaths.length) return;
+
+        const id = generateId('path', batchIds);
+        const single = subpaths.length === 1;
+        built.push({
+            ...store.defaultElementStyles,
+            id,
+            type: 'path',
+            x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
+            pathAnchors: single ? subpaths[0].anchors : undefined,
+            // Open, in both representations — a glyph is a centreline, never a region.
+            pathClosed: single ? false : undefined,
+            pathSubpaths: single ? undefined : subpaths,
+            strokeFontId: fontId,
+            angle: 0,
+            seed: Math.floor(Math.random() * 2 ** 31),
+            roundness: null,
+            locked: false,
+            link: null,
+            layerId: store.activeLayerId,
+            groupIds: opts.group === false ? undefined : [groupId],
+            strokeColor: opts.strokeColor ?? store.defaultElementStyles.strokeColor ?? '#1e1e1e',
+            strokeWidth: opts.strokeWidth ?? 2,
+            backgroundColor: 'transparent',
+            fillStyle: 'solid',
+            ...(opts.renderStyle ? { renderStyle: opts.renderStyle } : {}),
+            ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
+        } as DrawingElement);
+        parts.push({ index, char: glyph.char, elementId: id });
+    });
+
+    if (!built.length) return { ...empty, missingChars: layout.missingChars };
+
+    const ids = built.map(e => e.id);
+    pushToHistory();
+    batch(() => {
+        setStore('elements', (prev: DrawingElement[]) => [...prev, ...built]);
+        setStore('selection', ids);
+    });
+    bumpDirtyRevision();
+    if (layout.missingChars.length) {
+        showToast(`Skipped ${layout.missingChars.length} character(s) this stroke font has no glyph for`, 'info', 4000);
+    }
+    return { ids, parts, groupId, missingChars: layout.missingChars };
+};
+
 function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false): DrawingElement | null {
     // Three ways to turn a result polygon into anchors:
     //   smoothEps > 0 → smooth EVERY vertex via Catmull-Rom (Blob Brush, where the input is a

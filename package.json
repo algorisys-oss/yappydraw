@@ -15,6 +15,7 @@
     "repograph": "bash scripts/repograph-refresh.sh",
     "verify:deploy": "bash scripts/verify-deploy.sh",
     "build:memory": "node scripts/build-memory.mjs",
+    "build:stroke-fonts": "node scripts/build-stroke-fonts.mjs",
     "test": "bun test frontend scripts",
     "i18n:lint": "node scripts/i18n-lint.mjs",
     "i18n:translate": "node scripts/i18n-translate.mjs",
