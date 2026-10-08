@@ -10,8 +10,8 @@ This document captures key lessons learned during the development of Yappy, part
   records a fact. `npm run build:memory` now does the latter, and the stale sentence is called
   out in place rather than quietly replaced.
 - **Measure the process TREE, not the process.** The build is `tsc -b && vite build && npm run
-  prerender` behind an npm wrapper, so four processes are alive at the peak: 2013 MB total while
-  the biggest single one is 1740 MB. The number that gets a build OOM-killed is the concurrent
+  prerender` behind an npm wrapper, so four processes are alive at the peak: ~2050 MB total while
+  the biggest single one is ~1770 MB. The number that gets a build OOM-killed is the concurrent
   total, and `/usr/bin/time`'s `ru_maxrss` reports the largest single reaped child instead —
   close enough to mislead. Sampling `/proc/<pid>/status` VmRSS over the descendant set is a
   dozen lines and gives both figures, plus which process was the big one.
@@ -23,9 +23,11 @@ This document captures key lessons learned during the development of Yappy, part
   pass and the desktop build all invoke. Putting the sampler inside it would make the deployed
   artifact depend on the measurement; a separate `build:memory` that *calls* it keeps the
   measured thing and the shipped thing identical.
-- **Measure variance before setting a threshold.** Three runs came in at 2013, 2054 and 2063 MB
-  — a 2.5% spread — which is what makes a 16% budget meaningful rather than a coin flip. A
-  threshold set off one sample is a flake generator.
+- **Measure variance before setting a threshold.** Four runs came in at 2013, 2054, 2063 and
+  2084 MB — a ~3.5% spread — which is what makes a 15% budget meaningful rather than a coin
+  flip. A threshold set off one sample is a flake generator. (The fourth reading arrived from
+  the guard running on its own release, and was above the range the first three established —
+  which is the argument for recording a range rather than a single figure.)
 - **There was no `npm test`.** Unit tests were run ad hoc as `bun test frontend`, so a test added
   anywhere else — like the one for this script — would have been run once by its author and never
   again. There is no CI here, so the documented command IS the test runner. Added

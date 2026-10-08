@@ -95,8 +95,8 @@ When I say **"ship it"** (or "ship"), run the full release sequence:
    against a budget (see below). Plain `npm run build` is fine if you only need the artifact.
    **The build is memory-bound, and `npm run build:memory` is how you know where it stands.**
    It runs the build under a process-tree RSS sampler, prints the peak, and fails past a budget
-   (2400 MB). Measured 2026-10-08 on v0.8.272: **2013-2063 MB** across three runs, the largest
-   single process (vite's main thread) at 1740-1797 MB against its 1536 MB V8 heap cap. Run it
+   (2400 MB). Measured 2026-10-08: **2013-2084 MB** across four runs, the largest single process
+   (vite's main thread) at 1740-1798 MB against its 1536 MB V8 heap cap. Run it
    alongside the build on a release; it is deliberately NOT inside `npm run build`, because that
    script is what Hostinger, the OSS `--verify` pass and the desktop build all run.
    `vite build` needs ~1.3 GB of V8 heap and would grow to ~2.2 GB RSS left alone, so the `build`
