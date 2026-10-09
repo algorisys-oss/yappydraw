@@ -2,9 +2,9 @@ import { type Component, createSignal, Show, For, createEffect, onCleanup, untra
 import { X } from "lucide-solid";
 import { store, pageNoun } from "../store/app-store";
 import { isPagedDocType } from "../types/slide-types";
-import { exportToPng, exportToSvg, exportToPdf, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages, exportPageForPlatform } from "../utils/export";
+import { exportToPng, exportToSvg, exportToPdf, vectorPdfLossCount, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages, exportPageForPlatform } from "../utils/export";
 import { socialTargetsForPage, type SocialTarget } from "../utils/social-export";
-import { t, currentLocale } from "../i18n";
+import { t, plural, currentLocale } from "../i18n";
 import { formatFileSize } from "../i18n/format";
 import { showToast } from "./toast";
 import { drawingId } from "./menu";
@@ -18,6 +18,8 @@ interface ExportDialogProps {
 
 const ExportDialog: Component<ExportDialogProps> = (props) => {
     const [format, setFormat] = createSignal<'png' | 'jpg' | 'svg' | 'pdf' | 'pptx' | 'webm' | 'mp4' | 'gif'>('png');
+    // Vector by default: sharp and selectable. "Image" keeps the effects SVG can't carry.
+    const [pdfVector, setPdfVector] = createSignal(true);
     const [scale, setScale] = createSignal<number>(2);
     const [hasBackground, setHasBackground] = createSignal(true);
     const [onlySelected, setOnlySelected] = createSignal(store.selection.length > 0);
@@ -109,7 +111,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
         } else if (format() === 'svg') {
             exportToSvg(onlySelected());
         } else if (format() === 'pdf') {
-            exportToPdf(scale(), hasBackground(), onlySelected());
+            await exportToPdf(scale(), hasBackground(), onlySelected(), { vector: pdfVector() });
         } else if (format() === 'pptx') {
             exportToPptx(scale(), hasBackground(), onlySelected());
         } else if (format() === 'gif') {
@@ -285,7 +287,22 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                             </div>
                         </Show>
 
+                        <Show when={format() === 'pdf'}>
+                            <div class="option-group">
+                                <label>{t('pdfExport.mode')}</label>
+                                <div class="scale-group">
+                                    <button class={`scale-btn ${pdfVector() ? 'active' : ''}`} aria-pressed={pdfVector()} onClick={() => setPdfVector(true)}>{t('pdfExport.vector')}</button>
+                                    <button class={`scale-btn ${!pdfVector() ? 'active' : ''}`} aria-pressed={!pdfVector()} onClick={() => setPdfVector(false)}>{t('pdfExport.raster')}</button>
+                                </div>
+                                <span class="hint">{pdfVector() ? t('pdfExport.vectorHint') : t('pdfExport.rasterHint')}</span>
+                                <Show when={pdfVector() && vectorPdfLossCount(onlySelected()) > 0}>
+                                    <span class="hint" role="note">⚠ {plural(vectorPdfLossCount(onlySelected()), { one: t('pdfExport.effectsLostOne'), other: t('pdfExport.effectsLostOther') })}</span>
+                                </Show>
+                            </div>
+                        </Show>
+
                         <Show when={format() === 'png' || format() === 'jpg' || format() === 'pdf' || format() === 'pptx'}>
+                            <Show when={!(format() === 'pdf' && pdfVector())}>
                             <div class="option-group">
                                 <label>Scale</label>
                                 <div class="scale-group">
@@ -294,6 +311,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                     <button class={`scale-btn ${scale() === 3 ? 'active' : ''}`} onClick={() => setScale(3)}>3x</button>
                                 </div>
                             </div>
+                            </Show>
 
                             <Show when={format() !== 'jpg'}>
                                 <div class="option-group">

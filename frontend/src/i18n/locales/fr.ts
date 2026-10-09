@@ -1302,6 +1302,16 @@ export const fr: Dictionary = {
         oneScene: 'Le fichier contient {{ count }} scènes ; seule la scène active a été importée.',
         failed: 'Impossible d’importer l’animation tinyfly : {{ message }}',
     },
+    pdfExport: {
+        mode: 'Type de PDF',
+        vector: 'Vectoriel',
+        vectorHint: 'Net à tout niveau de zoom, avec du texte sélectionnable. Les ombres, lueurs et flous sont omis.',
+        raster: 'Image',
+        rasterHint: 'Une image par page. Conserve tous les effets, mais le texte n’est pas sélectionnable et devient flou au zoom.',
+        fontsSubstituted: 'PDF : {{ fonts }} n’a pas pu être intégrée, une police standard a été utilisée. Ajoutez la police en fichier .ttf pour l’intégrer.',
+        effectsLostOne: 'Un PDF vectoriel ne peut pas conserver le masque ni l’effet d’ombre/lueur/contour progressif d’1 objet. Choisissez « Image » pour le garder.',
+        effectsLostOther: 'Un PDF vectoriel ne peut pas conserver les masques ni les effets d’ombre/lueur/contour progressif de {{ count }} objets. Choisissez « Image » pour les garder.',
+    },
     socialExport: {
         heading: 'Prêt pour les réseaux sociaux',
         hint: 'Exporte la page actuelle en JPG, à la taille exacte attendue par chaque plateforme.',

@@ -37,7 +37,7 @@ import {
 } from "./store/app-store";
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
-import { exportToSvg, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
+import { exportToSvg, exportToPdf, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
 import { socialTargetsForPage, SOCIAL_TARGETS } from "./utils/social-export";
 import { GRID_STYLES, gridSnap, gridUnitToPx } from "./utils/grid-lattice";
 import { openLayoutGuidesDialog } from "./components/layout-guides-dialog";
@@ -2405,6 +2405,24 @@ export const YappyAPI = {
      */
     exportSVG(onlySelected = false, options?: SvgExportOptions): string | undefined {
         return exportToSvg(onlySelected, options);
+    },
+
+    /**
+     * Export the drawing as a PDF and resolve to the file as a Blob.
+     *
+     * Vector by default: real paths, gradients and images, with text embedded in the
+     * built-in fonts (Regular and Bold) or a custom `.ttf`, so it stays selectable and sharp at
+     * any zoom. Paged documents (Design, Slides) get one PDF page per page, at the page size.
+     * Effects the SVG export doesn't carry — drop shadows, glows, blurs — are left out; pass
+     * `{ vector: false }` for the raster PDF (one bitmap per page at `scale`) that keeps them.
+     *
+     *   await Yappy.exportPDF();                          // vector, downloads yappy_drawing.pdf
+     *   const blob = await Yappy.exportPDF({ download: false });
+     *   await Yappy.exportPDF({ vector: false, scale: 3 });
+     */
+    exportPDF(options: { vector?: boolean; onlySelected?: boolean; background?: boolean; scale?: number; download?: boolean } = {}): Promise<Blob | undefined> {
+        const { vector = true, onlySelected = false, background = true, scale = 2, download = true } = options;
+        return exportToPdf(scale, background, onlySelected, { vector, download });
     },
 
     /**

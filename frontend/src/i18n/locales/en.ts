@@ -1306,6 +1306,16 @@ export const en = {
         oneScene: 'The file has {{ count }} scenes; only the active one was imported.',
         failed: 'Could not import the tinyfly animation: {{ message }}',
     },
+    pdfExport: {
+        mode: 'PDF type',
+        vector: 'Vector',
+        vectorHint: 'Sharp at any zoom, with selectable text. Shadows, glows and blurs are left out.',
+        raster: 'Image',
+        rasterHint: 'One picture per page. Keeps every effect, but the text can’t be selected and it blurs when you zoom in.',
+        fontsSubstituted: 'PDF: {{ fonts }} couldn’t be embedded, so a standard font was used instead. Add the font as a .ttf file to embed it.',
+        effectsLostOne: 'A vector PDF can’t keep the mask or shadow/glow/feather effect on 1 object. Choose “Image” to keep it.',
+        effectsLostOther: 'A vector PDF can’t keep the masks or shadow/glow/feather effects on {{ count }} objects. Choose “Image” to keep them.',
+    },
     socialExport: {
         heading: 'Ready for social',
         hint: 'Exports the current page at the exact size each platform expects, as a JPG.',

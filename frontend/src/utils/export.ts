@@ -43,6 +43,8 @@ import { transformEffectRenderCopies, hasTransformEffect } from "./transform-eff
 import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from "./extrude";
 import { hasRevolve, renderRevolve } from "./revolve";
 import { showToast } from "../components/toast";
+import { t, plural } from "../i18n";
+import type { PdfPageRegion } from "./pdf-vector";
 import { renderDimensions } from "./dimension-renderer";
 import { appendDimensionSvg } from "./dimension-svg";
 
@@ -978,6 +980,26 @@ export const exportToSvg = (onlySelected: boolean, themeOpts?: SvgExportOptions)
 
 /** Build the SVG markup without saving it — the SDK's path, which must never download. */
 export const renderSvgString = (onlySelected: boolean, themeOpts?: SvgExportOptions): string | undefined => {
+    const built = buildExportSvg(onlySelected, themeOpts);
+    return built ? new XMLSerializer().serializeToString(built.svg) : undefined;
+};
+
+/**
+ * The export SVG as a live element, plus where world coordinates land in it.
+ *
+ * A world point (x, y) sits at (x - originX, y - originY) in the SVG's user space — which
+ * is what lets the vector PDF exporter crop one page per slide out of a single build with
+ * a viewBox, instead of re-running this whole function per page.
+ */
+export interface BuiltExportSvg {
+    svg: SVGSVGElement;
+    originX: number;
+    originY: number;
+    /** The elements that were drawn, after the hidden/selection filters. */
+    elements: DrawingElement[];
+}
+
+export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptions): BuiltExportSvg | undefined => {
     let elements = exportScene().filter(isExportable); // drops hidden elements and null objects (adjustment layers still render their filter)
     if (onlySelected) {
         if (store.selection.length === 0) { showToast('Nothing selected — uncheck “Only selected” to export the whole drawing', 'info'); return; }
@@ -1011,7 +1033,7 @@ export const renderSvgString = (onlySelected: boolean, themeOpts?: SvgExportOpti
     const swatchById = new Map(store.swatches.map(sw => [sw.id, sw]));
     const usedSwatches = new Map<string, Swatch>();
 
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg') as SVGSVGElement;
     svg.setAttribute('width', `${width}`);
     svg.setAttribute('height', `${height}`);
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -1044,6 +1066,8 @@ export const renderSvgString = (onlySelected: boolean, themeOpts?: SvgExportOpti
             rect.setAttribute('width', `${s.dimensions.width}`);
             rect.setAttribute('height', `${s.dimensions.height}`);
             rect.setAttribute('fill', s.backgroundColor || (store.theme !== 'light' ? '#121212' : '#ffffff'));
+            // Marked so the PDF exporter can drop it when "background" is off.
+            rect.setAttribute('data-yappy-page-bg', '');
             g.appendChild(rect);
         });
     }
@@ -1657,7 +1681,7 @@ export const renderSvgString = (onlySelected: boolean, themeOpts?: SvgExportOpti
         defs.appendChild(themeStyle);
     }
 
-    return new XMLSerializer().serializeToString(svg);
+    return { svg, originX: minX - padding, originY: minY - padding, elements };
 };
 
 /**
@@ -1680,11 +1704,91 @@ const pdfImage = (canvas: HTMLCanvasElement, background: boolean) =>
         ? { data: canvas.toDataURL('image/jpeg', 0.92), format: 'JPEG' as const }
         : { data: canvas.toDataURL('image/png'), format: 'PNG' as const };
 
-export const exportToPdf = async (scale: number, background: boolean, onlySelected: boolean) => {
+export interface PdfExportOptions {
+    /**
+     * `true` (the default): real vector paths and selectable, embedded-font text, built from
+     * the SVG export. `false`: the older raster PDF — one bitmap per page at `scale` — which
+     * keeps the effects the SVG export doesn't carry (shadows, glows, blurs).
+     */
+    vector?: boolean;
+    /** `false` returns the PDF as a Blob without saving it (the API's path). Default true. */
+    download?: boolean;
+}
+
+/**
+ * How many of these elements a vector PDF can't reproduce faithfully, because the SVG export
+ * it is built from doesn't carry them yet: clipping/opacity masks (the artwork comes out
+ * unclipped) and shadow / glow / feather effects (left out). The raster PDF keeps both, so
+ * the dialog and the post-export toast use this to point at it instead of failing silently.
+ */
+export const vectorPdfLosses = (elements: DrawingElement[]): number => {
+    // The mask shapes themselves are never exported, so look them up in the whole scene.
+    const masks = new Set(exportScene().filter(el => el.isClipMask).map(el => el.id));
+    return elements.filter(el =>
+        (!!el.clipMaskId && masks.has(el.clipMaskId))
+        || !!el.shadowEnabled || !!el.glowEnabled || (el.featherRadius ?? 0) > 0,
+    ).length;
+};
+
+/** `vectorPdfLosses` over what an export would include — for the dialog's warning. */
+export const vectorPdfLossCount = (onlySelected: boolean): number => {
+    let els = exportScene().filter(isExportable);
+    if (onlySelected) els = els.filter(el => store.selection.includes(el.id));
+    return vectorPdfLosses(els);
+};
+
+const finishPdf = async (pdf: { output(type: 'blob'): Blob }, download: boolean): Promise<Blob> => {
+    const blob = pdf.output('blob');
+    if (download) await saveBlob(blob, 'yappy_drawing.pdf', { description: 'PDF document', accept: { 'application/pdf': ['.pdf'] } });
+    return blob;
+};
+
+/**
+ * Vector PDF: build the export SVG once, then render one page per slide (paged documents) or
+ * a single page around the drawing/selection. See utils/pdf-vector for what it adds on top of
+ * the SVG export — page cropping, embedded fonts, baked image filters.
+ */
+const exportToVectorPdf = async (background: boolean, onlySelected: boolean, download: boolean): Promise<Blob | undefined> => {
+    const isSlides = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
+    // Wrappers carry each element's id, which is how a page drops the elements it doesn't own.
+    const built = buildExportSvg(onlySelected, isSlides ? { elementIds: true } : undefined);
+    if (!built) return;
+    const { svg, originX, originY, elements } = built;
+
+    let regions: PdfPageRegion[];
+    if (isSlides) {
+        const sortedSlides = [...store.slides].sort((a, b) => a.order - b.order);
+        regions = sortedSlides.map((slide, pageIdx) => ({
+            x: slide.spatialPosition.x,
+            y: slide.spatialPosition.y,
+            width: slide.dimensions.width,
+            height: slide.dimensions.height,
+            keep: new Set(elements.filter(el => ownerSlideIndex(el, sortedSlides) === pageIdx).map(el => el.id)),
+            background: background ? (slide.backgroundColor || (store.theme !== 'light' ? '#121212' : '#ffffff')) : null,
+        }));
+    } else {
+        const w = Number(svg.getAttribute('width'));
+        const h = Number(svg.getAttribute('height'));
+        regions = [{ x: originX, y: originY, width: w, height: h, background: background ? documentBackground() : null }];
+    }
+
+    const { renderSvgPagesToPdf } = await import('./pdf-vector');
+    const { pdf, substitutedFonts } = await renderSvgPagesToPdf(svg, originX, originY, regions);
+    if (substitutedFonts.length > 0) {
+        showToast(t('pdfExport.fontsSubstituted', { fonts: substitutedFonts.join(', ') }), 'info', 6000);
+    }
+    const lost = vectorPdfLosses(elements);
+    if (lost > 0) showToast(plural(lost, { one: t('pdfExport.effectsLostOne'), other: t('pdfExport.effectsLostOther') }), 'info', 6000);
+    return finishPdf(pdf, download);
+};
+
+export const exportToPdf = async (scale: number, background: boolean, onlySelected: boolean, options: PdfExportOptions = {}): Promise<Blob | undefined> => {
+    const { vector = true, download = true } = options;
     await ensureExportImages();
     // Hidden objects never reach a PDF/PPTX page (see isExportable).
     const allElements = exportScene().filter(isExportable);
     if (allElements.length === 0) return;
+    if (vector) return exportToVectorPdf(background, onlySelected, download);
     const { jsPDF } = await import("jspdf");
 
     const isSlides = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
@@ -1746,7 +1850,7 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
             pdf.addImage(img.data, img.format, 0, 0, sW, sH);
         }
 
-        pdf.save('yappy_drawing.pdf');
+        return finishPdf(pdf, download);
     } else {
         // Single page: selection or infinite canvas
         let elements = allElements;
@@ -1795,7 +1899,7 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
 
         const img = pdfImage(canvas, background);
         pdf.addImage(img.data, img.format, 0, 0, width, height);
-        pdf.save('yappy_drawing.pdf');
+        return finishPdf(pdf, download);
     }
 };
 

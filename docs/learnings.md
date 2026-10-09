@@ -2,6 +2,39 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Vector PDF: reuse the vector path you already have, and read the fallback (Oct 9 2026)
+
+Vector PDF export, the first Affinity-parity gap (branch `feat/vector-pdf-export`).
+
+- **The second renderer was already written.** The SVG exporter turns every shape into vector
+  markup; a vector PDF is that SVG through svg2pdf.js. Writing jsPDF drawing calls per shape
+  would have been a third renderer to keep in parity with canvas and SVG — and every SVG fix now
+  lands in the PDF for free. The cost is the inverse: every SVG *gap* (masks don't clip, no
+  shadows) is a PDF gap too, which is why the dialog counts and names them before export.
+- **A spike before the plan paid for itself in one run.** Ten minutes against the real exported
+  SVG showed the paths were fine and the fonts were not — the whole design question was fonts.
+- **Read the library's fallback, not just its happy path.** svg2pdf falls back to *Times* for any
+  family jsPDF doesn't know, and knows only weights 400/700 (`combineFontStyleAndFontWeight`
+  yields `"600normal"`, which never matches). So text nodes are rewritten before conversion:
+  each embedded TTF is its own font name at 400/normal, and an unembeddable face gets a
+  deliberately chosen Helvetica/Times/Courier — never Times by accident.
+- **jsPDF only parses TrueType.** The outline fonts already bundled for Create Outlines were the
+  font source, minus the `.woff` italics; custom fonts are checked by magic number (`0x00010000`
+  / `true`), because `OTTO` (CFF) and WOFF would fail inside jsPDF with only a console error.
+  `getFontList()` after `addFont` is the reliable "did it register" signal.
+- **One SVG, many pages.** Build the SVG once with `data-yappy-id` wrappers, then each page is a
+  clone with a viewBox onto its slide and the wrappers of elements another page owns removed —
+  the same `ownerSlideIndex` rule the raster exporter uses.
+- **A size comparison is not a content comparison.** The first filter test compared PDF sizes; a
+  solid red and a solid cyan PNG compress to the same length, so it would have passed with the
+  filter dropped. It now compares the image stream bytes, and was mutation-checked by disabling
+  the bake and watching it fail.
+- **Don't write a number you didn't measure — twice in one feature.** The first hint promised
+  "small files"; with fonts embedded the test PDF was 150 kB against 47 kB raster, so it went.
+  Then a to-do claimed jsPDF "embeds whole TTFs, ~35-80 kB each". Measured: the four fonts are
+  ~1 MB raw and the PDF holding all four was 150 kB — jsPDF already subsets to the glyphs used.
+  The to-do would have sent someone to build a feature that exists.
+
 ## A sweep that passes first time is a harness to distrust (Oct 9 2026)
 
 P3 of the command-registry plan — run every command against three document states.

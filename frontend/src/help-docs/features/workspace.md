@@ -711,9 +711,10 @@ match it.
 
 ### Masks and animated poses
 
-- **Clipping and opacity masks** apply in PNG, JPG, PDF, PPTX, copy-as-PNG, slices, artboards and
-  Rasterize. The mask shape itself never appears in the file. **SVG** export doesn't clip yet:
-  masked artwork comes out whole (the mask shape is still left out).
+- **Clipping and opacity masks** apply in PNG, JPG, the **Image** PDF, PPTX, copy-as-PNG, slices,
+  artboards and Rasterize. The mask shape itself never appears in the file. **SVG** export — and
+  the **Vector** PDF, which is built from it — doesn't clip yet: masked artwork comes out whole
+  (the mask shape is still left out).
 - **Anything posed by animation** exports the way the canvas shows it at the current playhead:
   keyframes, tinyfly clips and parented layers (a head parented to a neck stays on the neck). In an
   animation document, only the current frame is exported.
@@ -739,8 +740,47 @@ now enough to keep it out of both the pixels *and* the box.
 
 SVG export is real **vector**: shapes become `<path>`s, text becomes ` <text>`, and gradients & gradient-mesh fills export as proper ` <linearGradient>`/`<radialGradient>`/`<pattern>` definitions — so the file stays crisp at any size and is editable in Illustrator, Inkscape or the browser. Sketch-style strokes export as vector too (via rough.js). A few highly decorative shapes fall back to an embedded raster image.
 
+### Vector PDF
+
+PDF export is **vector** by default. Pick **PDF** in the Export dialog and you'll see a **PDF type**
+switch:
+
+- **Vector** (default) — shapes and sketch strokes stay real paths and gradients become real PDF
+  gradients, so the PDF is sharp at any zoom and prints cleanly at any size. (Pattern fills repeat
+  a small tile image, exactly as in the SVG export; photos stay photos.) **Text stays text**: it is embedded in
+  its font, so you can select, search and copy it in any PDF reader.
+- **Image** — the older PDF: each page is one picture, at the **Scale** you choose. Use it when
+  your drawing relies on effects the vector version can't carry yet.
+
+Paged documents (Design, Slides) get **one PDF page per page**, at the page's exact size, with its
+page colour (untick **White Background** for a transparent page that prints on white paper).
+Artwork stops at the page edge, the same as on the canvas.
+
+**What the Vector PDF leaves out.** It is built from the SVG export, so it shares its limits: drop
+**shadows, glows and feathered edges** are left out, and **clipping/opacity masks** don't clip.
+The dialog warns you before you export when your drawing uses any of these, and says how many
+objects are affected — switch to **Image** to keep them. Image filters (brightness, blur, invert…)
+*are* kept: those images are baked with the filter applied.
+
+**Fonts.** The built-in fonts are embedded in **Regular** and **Bold**. A few built-in italics
+(Poppins, Merriweather, JetBrains Mono, Source Code Pro) ship only in a format a PDF can't embed,
+so they come out **upright** in the PDF, as do families with no italic at all (Handlee, Caveat,
+Permanent Marker); Inter's italic is embedded properly. A font you added
+yourself is embedded if it's a **.ttf** file. Anything else — a Google font, a `.otf`, `.woff` or
+`.woff2` — is replaced with the closest standard PDF font (Helvetica, Times or Courier), and a
+message names the fonts that were replaced. To embed one, add it as a `.ttf` with **＋ Add font…**.
+
+From a script:
+
+```js
+await Yappy.exportPDF();                                  // vector, downloads yappy_drawing.pdf
+const blob = await Yappy.exportPDF({ download: false });  // get the file without saving it
+await Yappy.exportPDF({ vector: false, scale: 3 });       // the Image PDF at 3×
+await Yappy.exportPDF({ onlySelected: true, background: false });
+```
+
 :::tip
-Choose **SVG** for logos, icons and anything you'll scale or re-edit; **PNG** (2×) for crisp raster output; **PDF** for print.
+Choose **SVG** for logos, icons and anything you'll scale or re-edit; **PNG** (2×) for crisp raster output; **PDF** (Vector) for print and sharing documents.
 :::
 
 ### Excalidraw import & export

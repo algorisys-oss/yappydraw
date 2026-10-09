@@ -195,3 +195,10 @@
     line-height: 1.4;
     color: var(--text-secondary);
 }
+
+/* Explanatory text under an option (PDF type, GIF frame rate): secondary, not body copy. */
+.option-group .hint {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
