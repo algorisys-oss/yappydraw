@@ -65,6 +65,12 @@ export interface ColorEngine {
      * 255 = 100 % ink, plus the alpha channel separately (null when fully opaque).
      */
     imageToCmyk(rgba: Uint8ClampedArray | Uint8Array): { cmyk: Uint8Array; alpha: Uint8Array | null };
+    /**
+     * A soft-proof lookup table: `n`³ sRGB lattice points (R fastest, then G, then B), each
+     * mapped sRGB → CMYK → sRGB, 3 bytes per point — what the print preview samples on the GPU.
+     * Pure black follows the export's K-only rule, so the preview shows black ink, not rich black.
+     */
+    proofLut(n: number): Uint8Array;
 }
 
 /** The subset of the lcms-wasm module this file uses. */
@@ -90,7 +96,8 @@ export function createColorEngine(lcms: Lcms, L: Record<string, any>, profile: P
     // 8-bit for images. Plain RGB in, not RGBA: the wrapper sizes its output buffer from the
     // INPUT format's extra channels, so an RGBA input would hand back a misaligned array.
     const toCmyk8 = lcms.cmsCreateTransform(srgb, L.TYPE_RGB_8, cmykProfile, L.TYPE_CMYK_8, intent, flags);
-    if (!toCmyk || !toRgb || !toCmyk8) throw new Error('Could not create the colour transforms');
+    const toRgb8 = lcms.cmsCreateTransform(cmykProfile, L.TYPE_CMYK_8, srgb, L.TYPE_RGB_8, intent, flags);
+    if (!toCmyk || !toRgb || !toCmyk8 || !toRgb8) throw new Error('Could not create the colour transforms');
 
     const cmykCache = new Map<number, Cmyk>();
 
@@ -135,6 +142,19 @@ export function createColorEngine(lcms: Lcms, L: Record<string, any>, profile: P
         cmykToRgb,
         proof: (rgb) => cmykToRgb(rgbToCmyk(rgb)),
         imageToCmyk,
+        proofLut: (n) => {
+            if (!(n >= 2 && n <= 65)) throw new Error('proofLut: n must be 2–65');
+            const rgb = new Uint8Array(n * n * n * 3);
+            let i = 0;
+            for (let b = 0; b < n; b++) for (let g = 0; g < n; g++) for (let r = 0; r < n; r++) {
+                rgb[i++] = Math.round(r * 255 / (n - 1));
+                rgb[i++] = Math.round(g * 255 / (n - 1));
+                rgb[i++] = Math.round(b * 255 / (n - 1));
+            }
+            const cmyk = (lcms.cmsDoTransform(toCmyk8, rgb, n * n * n) as Uint8Array).slice(0, n * n * n * 4);
+            cmyk.set([0, 0, 0, 255], 0); // lattice point (0,0,0): K-only, as the export writes it
+            return (lcms.cmsDoTransform(toRgb8, cmyk, n * n * n) as Uint8Array).slice(0, n * n * n * 3);
+        },
     };
 }
 

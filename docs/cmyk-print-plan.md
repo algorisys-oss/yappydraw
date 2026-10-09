@@ -1,6 +1,6 @@
 # CMYK, spot colour & PDF/X — plan
 
-Status: **approved** (2026-10-09, Rajesh). In progress. Branch: `feat/vector-pdf-export` (builds on the vector PDF).
+Status: **approved** (2026-10-09, Rajesh). P1–P6 done 2026-10-09; P5 awaits a real preflight. Branch: `feat/vector-pdf-export` (builds on the vector PDF).
 Affinity-parity item; decisions D1–D3 below were made by Rajesh on 2026-10-09.
 
 ## Decisions
@@ -101,9 +101,13 @@ result as ISO 15930 (PDF/X), PDF 1.6, every font embedded. **Not yet done: a rea
 Known gaps a preflight may flag: no explicit page transparency-group blending space
 (`/Group << /S /Transparency /CS /DeviceCMYK >>`), and jsPDF's catalog `/OpenAction`.
 
-### P6 — Print preview (soft proof)
+### P6 — Print preview (soft proof) — ✅ done 2026-10-09
 View toggle that renders the canvas through the soft-proof transform (cached per colour), so
 out-of-gamut RGB brights show how they'll print.
+*Shipped differently:* not per colour (that misses images, gradients and effects) but per pixel —
+a 33³ sRGB→CMYK→sRGB lookup table (`engine.proofLut`) applied to the finished frame in a WebGL2
+shader on an overlay (`utils/print-preview.ts`); the canvas underneath goes transparent but keeps
+its pointer events. Command `view-print-preview`, API `setPrintPreview` / `isPrintPreview`.
 
 ## Risks
 

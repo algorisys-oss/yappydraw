@@ -35,6 +35,7 @@ import {
     enterCropMode, exitCropMode, updateCropRect, setCropAspect,
     setDefaultTool as setDefaultToolAction, DEFAULT_TOOL_FALLBACK
 } from "./store/app-store";
+import { setPrintPreview, printPreviewActive } from './utils/print-preview';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
 import { exportToSvg, exportToPdf, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
@@ -2804,6 +2805,16 @@ export const YappyAPI = {
     fitArtboardToArtwork(id?: string, pad = 20) { return fitArtboardToArtwork(id, pad); },
     /** Toggle Outline (wireframe) view — path outlines only, no fills. */
     toggleOutlineView(on?: boolean) { toggleOutlineView(on); },
+    /**
+     * Print preview (soft proof): show the canvas as it will print through a press profile —
+     * every pixel goes sRGB → CMYK → sRGB. Editing works as usual underneath. Resolves to whether
+     * the preview is on (it needs WebGL2). View only: nothing in the document changes.
+     *
+     *   await Yappy.setPrintPreview(true, 'gracol');
+     */
+    setPrintPreview(on: boolean, profile?: 'fogra39' | 'gracol') { return setPrintPreview(on, profile); },
+    /** Whether the print preview is on. */
+    isPrintPreview() { return printPreviewActive(); },
     isOutlineView() { return store.outlineView; },
     /** Toggle Trim View — temporarily hide everything outside the artboards. */
     toggleTrimView(on?: boolean) { toggleTrimView(on); },

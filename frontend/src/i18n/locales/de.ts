@@ -133,6 +133,7 @@ export const de: Dictionary = {
         'view-zen': 'Zen-Modus umschalten',
         'view-outline': 'Umriss-Ansicht (Drahtgitter) umschalten',
         'view-trim': 'Beschnitt-Ansicht umschalten (außerhalb der Zeichenflächen ausblenden)',
+        'view-print-preview': 'Druckvorschau (CMYK) umschalten',
         'view-smart-shape': 'Intelligente Formen umschalten (halten zum Korrigieren)',
         'view-pen-pressure': 'Druckempfindlichkeit des Stifts umschalten',
         'view-pen-stabilization': 'Strichstabilisierung umschalten (träger Pinsel)',
@@ -1305,6 +1306,11 @@ export const de: Dictionary = {
         badgeSpot: 'Sonderfarbe: {{ name }}',
         badgeCmykShort: 'CMYK',
         badgeSpotShort: 'SPOT',
+    },
+    printPreview: {
+        badge: 'Druckvorschau · {{ profile }}',
+        exit: 'Druckvorschau beenden',
+        failed: 'Die Druckvorschau konnte nicht gestartet werden.',
     },
     pdfExport: {
         mode: 'PDF-Typ',

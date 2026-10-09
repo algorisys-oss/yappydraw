@@ -140,6 +140,7 @@ export const en = {
         'view-zen': 'Toggle Zen Mode',
         'view-outline': 'Toggle Outline (Wireframe) View',
         'view-trim': 'Toggle Trim View (hide outside artboards)',
+        'view-print-preview': 'Toggle Print Preview (CMYK)',
         'view-smart-shape': 'Toggle Smart Shapes (hold to correct)',
         'view-pen-pressure': 'Toggle Pen Pressure Sensitivity',
         'view-pen-stabilization': 'Toggle Stroke Stabilization (lazy brush)',
@@ -1330,6 +1331,11 @@ export const en = {
         badgeSpot: 'Spot ink: {{ name }}',
         badgeCmykShort: 'CMYK',
         badgeSpotShort: 'SPOT',
+    },
+    printPreview: {
+        badge: 'Print preview · {{ profile }}',
+        exit: 'Exit print preview',
+        failed: 'Print preview could not start.',
     },
     pdfExport: {
         mode: 'PDF type',

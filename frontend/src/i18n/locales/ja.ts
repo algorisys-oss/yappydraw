@@ -133,6 +133,7 @@ export const ja: Dictionary = {
         'view-zen': '禅モードを切り替え',
         'view-outline': 'アウトライン表示（ワイヤーフレーム）を切り替え',
         'view-trim': 'トリム表示を切り替え（アートボード外を隠す）',
+        'view-print-preview': '印刷プレビュー（CMYK）を切り替え',
         'view-smart-shape': 'スマートシェイプを切り替え（長押しで補正）',
         'view-pen-pressure': 'ペンの筆圧感知を切り替え',
         'view-pen-stabilization': '手ブレ補正を切り替え（レイジーブラシ）',
@@ -1304,6 +1305,11 @@ export const ja: Dictionary = {
         badgeSpot: '特色：{{ name }}',
         badgeCmykShort: 'CMYK',
         badgeSpotShort: '特色',
+    },
+    printPreview: {
+        badge: '印刷プレビュー · {{ profile }}',
+        exit: '印刷プレビューを終了',
+        failed: '印刷プレビューを開始できませんでした。',
     },
     pdfExport: {
         mode: 'PDF の種類',

@@ -817,6 +817,15 @@ Before sending a file to press, run your printer's **preflight** (or Acrobat's *
 PDF/X-4*). Yappy writes the file to the standard, but the preflight is the check that counts.
 From a script: `await Yappy.exportPDF({ pdfx: true, title: 'Spring poster' })`.
 
+**Print preview.** To see how your design will print *before* exporting, turn on the print
+preview: command palette (⌘/Ctrl-K) → **Toggle Print Preview (CMYK)**, or
+`await Yappy.setPrintPreview(true)`. The whole canvas — shapes, gradients, photos, shadows — is
+shown through the press profile, so colours that can't be printed with four inks show as the
+duller colour they'll become, and black shows as black ink. You can keep drawing and editing
+while it's on. A **Print preview · FOGRA39** badge at the top shows it's active; click it to turn
+the preview off. It needs a browser with WebGL2 (every current one has it). The preview changes
+only what you see — nothing in your document.
+
 **Checking it on screen.** Most PDF viewers show CMYK with a rough conversion, so a CMYK PDF can
 look a little different from the RGB one on your monitor. Print shops, Acrobat and Affinity
 read the inks themselves.

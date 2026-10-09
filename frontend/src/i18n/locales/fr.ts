@@ -155,6 +155,7 @@ export const fr: Dictionary = {
         'view-zen': 'Activer/désactiver le mode Zen',
         'view-outline': 'Afficher/masquer le mode Tracés (fil de fer)',
         'view-trim': 'Afficher/masquer la vue rognée (masquer hors plans de travail)',
+        'view-print-preview': 'Afficher/masquer l’aperçu d’impression (CMJN)',
         'view-smart-shape': 'Activer/désactiver les formes intelligentes (maintenir pour corriger)',
         'view-pen-pressure': 'Activer/désactiver la sensibilité à la pression',
         'view-pen-stabilization': 'Activer/désactiver la stabilisation du tracé (pinceau souple)',
@@ -1326,6 +1327,11 @@ export const fr: Dictionary = {
         badgeSpot: 'Ton direct : {{ name }}',
         badgeCmykShort: 'CMJN',
         badgeSpotShort: 'DIRECT',
+    },
+    printPreview: {
+        badge: 'Aperçu d’impression · {{ profile }}',
+        exit: 'Quitter l’aperçu d’impression',
+        failed: 'L’aperçu d’impression n’a pas pu démarrer.',
     },
     pdfExport: {
         mode: 'Type de PDF',

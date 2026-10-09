@@ -46,6 +46,13 @@ P1 + P3 of `docs/cmyk-print-plan.md`.
   standard fonts in every resource dictionary whether used or not — invisible in a normal PDF, a
   "font not embedded" in PDF/X — so the unused ones are pruned by scanning content streams for
   `Tf`. Without a validator, say "written to the standard", not "compliant".
+- **Soft proof the frame, not the colours.** The plan said "proof each colour as it's drawn";
+  that misses everything drawn as pixels (photos, gradients, shadows). One 33³ LUT through the
+  profile, sampled trilinearly by a WebGL2 3D texture over the finished frame, proofs every pixel
+  for the cost of a texture upload. The overlay must match the canvas's *offset*, not just its
+  size — it sat 45 px off until it copied `offsetLeft/Top`.
+- **`window.Yappy` existing doesn't mean the canvas does.** A spec that looks the canvas up right
+  after the API appears can catch the welcome screen; wait for the canvas element itself.
 - **Don't edit store files while a Playwright run is going.** HMR reloads the page mid-test; five
   "failures" in one run were that, on a load-9 machine. Re-run on a quiet server before believing.
 

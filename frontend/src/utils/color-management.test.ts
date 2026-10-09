@@ -99,3 +99,24 @@ describe('parseRgb / rgbToHex', () => {
         expect(rgbToHex([25, 113, 194])).toBe('#1971c2');
     });
 });
+
+describe('proofLut', () => {
+    test('n³ entries, white stays paper white, black shows K-only ink, and it agrees with proof()', () => {
+        const n = 17;
+        const lut = fogra.proofLut(n);
+        expect(lut.length).toBe(n * n * n * 3);
+        const at = (r: number, g: number, b: number) => {
+            const i = ((b * n + g) * n + r) * 3;
+            return [lut[i], lut[i + 1], lut[i + 2]];
+        };
+        expect(dist(at(n - 1, n - 1, n - 1), [255, 255, 255])).toBeLessThan(3);
+        // K-only black on coated stock is a dark grey, not sRGB black.
+        const k = at(0, 0, 0);
+        expect(k[0]).toBeGreaterThan(20);
+        expect(Math.max(...k) - Math.min(...k)).toBeLessThan(12);
+        // A lattice point matches the float path to within two 8-bit quantisations (into CMYK
+        // and back): measured 4.1 for pure red — invisible in a preview.
+        expect(dist(at(n - 1, 0, 0), fogra.proof([255, 0, 0]))).toBeLessThan(6);
+        expect(dist(at(0, n - 1, 0), fogra.proof([0, 255, 0]))).toBeLessThan(6);
+    });
+});

@@ -133,6 +133,7 @@ export const es: Dictionary = {
         'view-zen': 'Alternar modo zen',
         'view-outline': 'Alternar vista de contorno (estructura)',
         'view-trim': 'Alternar vista recortada (ocultar fuera de las mesas de trabajo)',
+        'view-print-preview': 'Alternar vista previa de impresión (CMYK)',
         'view-smart-shape': 'Alternar formas inteligentes (mantener para corregir)',
         'view-pen-pressure': 'Alternar sensibilidad a la presión del lápiz',
         'view-pen-stabilization': 'Alternar estabilización del trazo (pincel perezoso)',
@@ -1304,6 +1305,11 @@ export const es: Dictionary = {
         badgeSpot: 'Tinta directa: {{ name }}',
         badgeCmykShort: 'CMYK',
         badgeSpotShort: 'DIR',
+    },
+    printPreview: {
+        badge: 'Vista previa de impresión · {{ profile }}',
+        exit: 'Salir de la vista previa de impresión',
+        failed: 'No se pudo iniciar la vista previa de impresión.',
     },
     pdfExport: {
         mode: 'Tipo de PDF',
