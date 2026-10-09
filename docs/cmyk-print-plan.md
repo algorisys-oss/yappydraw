@@ -53,10 +53,14 @@ the same lcms build under bun.
 *Note:* `lcms-wasm` lists `tape` as a runtime dependency — harmless, but check it doesn't leak
 into the published OSS bundle.
 
-### P2 — CMYK swatches & picker
+### P2 — CMYK swatches & picker — ✅ done 2026-10-09
 CMYK sliders in the colour picker / swatch editor (C M Y K 0–100, with the converted on-screen
 swatch), `cmyk` + `spot` on swatches, spot-name field, out-of-gamut warning when an RGB colour
 moves noticeably on conversion. Help doc + api.ts (`setSwatchCmyk`, `addSpotSwatch`).
+*Shipped as:* a per-swatch print editor in the Swatches panel (`components/swatch-print-editor.tsx`),
+API `setSwatchCmyk` / `setSwatchSpot`. **Decision:** exact inks live on swatches only, not in the
+general colour picker — an unlinked element colour is RGB and is separated through the profile
+anyway, and global colours are how Affinity/InDesign carry print inks too.
 
 ### P3 — CMYK vector PDF — ✅ done 2026-10-09
 Export dialog: **Colour: RGB | CMYK (print)** under Vector. Intercept the three colour setters

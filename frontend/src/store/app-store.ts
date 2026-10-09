@@ -6820,7 +6820,8 @@ export const setSwatchCmyk = async (swatchId: string, cmyk: [number, number, num
     }
     const inks = cmyk ? cmyk.map(v => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10) as [number, number, number, number] : undefined;
     pushToHistory();
-    setStore('swatches', s => s.id === swatchId, () => ({ cmyk: inks }));
+    // A spot ink can't exist without its CMYK alternate, so clearing the inks clears it too.
+    setStore('swatches', s => s.id === swatchId, () => (inks ? { cmyk: inks } : { cmyk: undefined, spot: undefined }));
     bumpDirtyRevision();
     if (!inks) return;
     try {
@@ -6836,6 +6837,32 @@ export const setSwatchCmyk = async (swatchId: string, cmyk: [number, number, num
     } catch (err) {
         console.warn('[swatch] CMYK preview unavailable — inks kept, screen colour unchanged', err);
     }
+};
+
+/**
+ * Make a swatch a named spot ink (e.g. "PANTONE 186 C"), or a process colour again with null.
+ *
+ * A spot ink needs a CMYK alternate — what a four-colour device prints instead — so a swatch
+ * without `cmyk` gets one from its screen colour through the press profile first. The name is
+ * what the PDF Separation is called, so the printer sees exactly that plate name.
+ */
+export const setSwatchSpot = async (swatchId: string, name: string | null, profile?: 'fogra39' | 'gracol'): Promise<void> => {
+    const sw = store.swatches.find(s => s.id === swatchId);
+    if (!sw) return;
+    const n = name?.trim() ?? '';
+    if (name !== null && !n) throw new Error('setSwatchSpot: a spot ink needs a name');
+    if (n && !sw.cmyk) {
+        const { loadColorEngine, parseRgb } = await import('../utils/color-management');
+        const rgb = parseRgb(sw.color);
+        if (!rgb) throw new Error(`setSwatchSpot: can't read the swatch colour ${sw.color}`);
+        const cmyk = (await loadColorEngine(profile)).rgbToCmyk(rgb);
+        pushToHistory();
+        setStore('swatches', s => s.id === swatchId, () => ({ cmyk, spot: { name: n } }));
+    } else {
+        pushToHistory();
+        setStore('swatches', s => s.id === swatchId, () => ({ spot: n ? { name: n } : undefined }));
+    }
+    bumpDirtyRevision();
 };
 
 export const renameSwatch = (swatchId: string, name: string) => {

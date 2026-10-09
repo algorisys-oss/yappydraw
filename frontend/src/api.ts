@@ -6,7 +6,7 @@ import {
     isLayerVisible, isLayerLocked,
     toggleGrid, toggleSnapToGrid, toggleCommandPalette, togglePropertyPanel, togglePresentationMode,
     toggleLayerPanel, toggleHistoryPanel, jumpToHistory, toggleGraphicStylesPanel, createGraphicStyle, applyGraphicStyle, updateGraphicStyle, renameGraphicStyle, deleteGraphicStyle,
-    toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleSceneTimeline, toggleKeyframePanel, createSwatch, applySwatch, updateSwatchColor, setSwatchCmyk, renameSwatch, deleteSwatch, setSwatchGroup, renameSwatchGroup, deleteSwatchGroup, listSwatchGroups, createSwatchGroupFromSelection, setBleed, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, setSelectedGuides, selectGuide, selectAllGuides, clearGuideSelection, removeSelectedGuides, moveSelectedGuides, toggleGuidesLocked, toggleZenMode, toggleSlideNavigator,
+    toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleSceneTimeline, toggleKeyframePanel, createSwatch, applySwatch, updateSwatchColor, setSwatchCmyk, setSwatchSpot, renameSwatch, deleteSwatch, setSwatchGroup, renameSwatchGroup, deleteSwatchGroup, listSwatchGroups, createSwatchGroupFromSelection, setBleed, toggleMinimap, toggleRulers, addGuide, updateGuide, removeGuide, clearGuides, setSelectedGuides, selectGuide, selectAllGuides, clearGuideSelection, removeSelectedGuides, moveSelectedGuides, toggleGuidesLocked, toggleZenMode, toggleSlideNavigator,
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
@@ -2758,6 +2758,12 @@ export const YappyAPI = {
      *   await Yappy.setSwatchCmyk(id, [100, 60, 0, 10]);
      */
     setSwatchCmyk(swatchId: string, cmyk: [number, number, number, number] | null, profile?: 'fogra39' | 'gracol') { return setSwatchCmyk(swatchId, cmyk, profile); },
+    /**
+     * Make a swatch a named spot ink (`'PANTONE 186 C'`) — a separate plate in a CMYK PDF — or a
+     * process colour again with `null`. A swatch without exact inks gets a CMYK alternate from
+     * its screen colour first (what a four-colour device prints instead).
+     */
+    setSwatchSpot(swatchId: string, name: string | null, profile?: 'fogra39' | 'gracol') { return setSwatchSpot(swatchId, name, profile); },
     /** Rename a swatch. */
     renameSwatch(swatchId: string, name: string) { renameSwatch(swatchId, name); },
     /** Delete a swatch (links on objects are dropped). */

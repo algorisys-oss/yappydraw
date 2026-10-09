@@ -792,10 +792,10 @@ not a guess the printer's software makes later.
   lines. Every other colour, including near-blacks, goes through the profile.
 - **Very bright screen colours** — pure green, electric blue, neon pink — can't be printed with
   four inks and come out duller. That is the profile telling the truth, not a bug.
-- **Exact inks for brand colours.** Give a swatch exact CMYK values and every object using that
-  swatch prints with exactly those inks, gradients included. The swatch's on-screen colour is
-  updated to show how those inks will look. From a script:
-  `await Yappy.setSwatchCmyk(id, [100, 60, 0, 10])`.
+- **Exact inks for brand colours.** Give a swatch exact CMYK values (Swatches panel → the
+  swatch's **printer** button) and every object using that swatch prints with exactly those
+  inks, gradients included. The swatch's on-screen colour is updated to show how those inks will
+  look. From a script: `await Yappy.setSwatchCmyk(id, [100, 60, 0, 10])`.
 - If you're not sure which profile to use, ask your printer — it's a one-word answer for them.
 
 **Checking it on screen.** Most PDF viewers show CMYK with a rough conversion, so a CMYK PDF can
