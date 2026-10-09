@@ -6804,6 +6804,40 @@ export const updateSwatchColor = (swatchId: string, color: string) => {
     bumpDirtyRevision();
 };
 
+/**
+ * Give a swatch exact print inks (C M Y K, 0–100), or clear them with null.
+ *
+ * The inks become the swatch's source of truth for a CMYK PDF, and its on-screen colour is
+ * re-derived from them through the press profile, so the screen shows what will print — every
+ * object linked to the swatch follows. That second step needs the colour engine (lazy-loaded);
+ * if it can't load, the inks are still recorded and the screen colour is left as it was.
+ * One undo step covers both.
+ */
+export const setSwatchCmyk = async (swatchId: string, cmyk: [number, number, number, number] | null, profile?: 'fogra39' | 'gracol'): Promise<void> => {
+    if (!store.swatches.some(s => s.id === swatchId)) return;
+    if (cmyk && (cmyk.length !== 4 || cmyk.some(v => typeof v !== 'number' || !Number.isFinite(v)))) {
+        throw new Error('setSwatchCmyk: expected [c, m, y, k], each 0–100');
+    }
+    const inks = cmyk ? cmyk.map(v => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10) as [number, number, number, number] : undefined;
+    pushToHistory();
+    setStore('swatches', s => s.id === swatchId, () => ({ cmyk: inks }));
+    bumpDirtyRevision();
+    if (!inks) return;
+    try {
+        const { loadColorEngine, rgbToHex } = await import('../utils/color-management');
+        const color = rgbToHex((await loadColorEngine(profile)).cmykToRgb(inks));
+        // The swatch may have been edited or deleted while the engine loaded.
+        const sw = store.swatches.find(s => s.id === swatchId);
+        if (!sw || JSON.stringify(sw.cmyk) !== JSON.stringify(inks)) return;
+        setStore('swatches', s => s.id === swatchId, () => ({ color }));
+        setStore('elements', (e: DrawingElement) => e.fillSwatchId === swatchId, () => ({ backgroundColor: color }));
+        setStore('elements', (e: DrawingElement) => e.strokeSwatchId === swatchId, () => ({ strokeColor: color }));
+        bumpDirtyRevision();
+    } catch (err) {
+        console.warn('[swatch] CMYK preview unavailable — inks kept, screen colour unchanged', err);
+    }
+};
+
 export const renameSwatch = (swatchId: string, name: string) => {
     const n = name.trim(); if (!n) return;
     setStore('swatches', s => s.id === swatchId, () => ({ name: n }));

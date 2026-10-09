@@ -155,6 +155,13 @@ A document **colour palette** with live links. Open it with **Alt+W** (or Menu �
 
 **Colour groups** keep a design's combination together. Select artwork and click **Group** in the Swatches panel to save every colour in the selection (fills and strokes) as a named group. Each group gets its own section with a strip preview of its colours: double-click the name to rename it, **+** adds the current selection's colours to it, and the bin deletes the group and its swatches. Each swatch's small menu moves it into a group, into a new group, or out of any group. API: `createSwatchGroupFromSelection(name)`, `setSwatchGroup(ids, name)`, `renameSwatchGroup(from, to)`, `deleteSwatchGroup(name, keepSwatches?)`.
 
+**Exact print inks (CMYK).** A swatch can carry exact CMYK values for printing — your brand's
+official C/M/Y/K. A print (CMYK) PDF then uses exactly those inks for every object linked to the
+swatch, gradients included, and the swatch's on-screen colour is updated to show how those inks
+will print. For now this is set from a script — `await Yappy.setSwatchCmyk(id, [100, 60, 0, 10])`
+(`null` clears it); CMYK sliders in the swatch editor are coming. See *Print-ready PDF (CMYK)* in
+Workspace & Productivity.
+
 ### Recolor Artwork
 
 Select several objects, then right-click → **Recolor Artwork…**. The panel shows the **palette** actually used by the selection (each colour with its usage count). Click a swatch to **remap** that colour everywhere in the selection at once — great for trying palette variants. The **Adjust all** controls shift the whole palette's **hue / lightness / saturation** together. Every step is undoable.

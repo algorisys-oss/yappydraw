@@ -5,6 +5,7 @@ import { isPagedDocType } from "../types/slide-types";
 import { exportToPng, exportToSvg, exportToPdf, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages, exportPageForPlatform } from "../utils/export";
 import { socialTargetsForPage, type SocialTarget } from "../utils/social-export";
 import { t, currentLocale } from "../i18n";
+import type { PrintProfileId } from "../utils/color-management";
 import { formatFileSize } from "../i18n/format";
 import { showToast } from "./toast";
 import { drawingId } from "./menu";
@@ -18,8 +19,11 @@ interface ExportDialogProps {
 
 const ExportDialog: Component<ExportDialogProps> = (props) => {
     const [format, setFormat] = createSignal<'png' | 'jpg' | 'svg' | 'pdf' | 'pptx' | 'webm' | 'mp4' | 'gif'>('png');
-    // Vector by default: sharp and selectable. "Image" keeps the effects SVG can't carry.
+    // Vector by default: sharp, with selectable text. "Image" makes one picture per page.
     const [pdfVector, setPdfVector] = createSignal(true);
+    // Print colour (vector PDF only): RGB for screens, CMYK separated through a press profile.
+    const [pdfCmyk, setPdfCmyk] = createSignal(false);
+    const [pdfProfile, setPdfProfile] = createSignal('fogra39' as PrintProfileId);
     const [scale, setScale] = createSignal<number>(2);
     const [hasBackground, setHasBackground] = createSignal(true);
     const [onlySelected, setOnlySelected] = createSignal(store.selection.length > 0);
@@ -111,7 +115,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
         } else if (format() === 'svg') {
             exportToSvg(onlySelected());
         } else if (format() === 'pdf') {
-            await exportToPdf(scale(), hasBackground(), onlySelected(), { vector: pdfVector() });
+            await exportToPdf(scale(), hasBackground(), onlySelected(), { vector: pdfVector(), colorMode: pdfVector() && pdfCmyk() ? 'cmyk' : 'rgb', profile: pdfProfile() });
         } else if (format() === 'pptx') {
             exportToPptx(scale(), hasBackground(), onlySelected());
         } else if (format() === 'gif') {
@@ -296,6 +300,22 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                 </div>
                                 <span class="hint">{pdfVector() ? t('pdfExport.vectorHint') : t('pdfExport.rasterHint')}</span>
                             </div>
+                            <Show when={pdfVector()}>
+                                <div class="option-group">
+                                    <label>{t('pdfExport.colorMode')}</label>
+                                    <div class="scale-group">
+                                        <button class={`scale-btn ${!pdfCmyk() ? 'active' : ''}`} aria-pressed={!pdfCmyk()} onClick={() => setPdfCmyk(false)}>{t('pdfExport.rgb')}</button>
+                                        <button class={`scale-btn ${pdfCmyk() ? 'active' : ''}`} aria-pressed={pdfCmyk()} onClick={() => setPdfCmyk(true)}>{t('pdfExport.cmyk')}</button>
+                                    </div>
+                                    <Show when={pdfCmyk()}>
+                                        <select aria-label={t('pdfExport.profile')} value={pdfProfile()} onChange={(e) => setPdfProfile(e.currentTarget.value as PrintProfileId)}>
+                                            <option value="fogra39">{t('pdfExport.profileFogra39')}</option>
+                                            <option value="gracol">{t('pdfExport.profileGracol')}</option>
+                                        </select>
+                                    </Show>
+                                    <span class="hint">{pdfCmyk() ? t('pdfExport.cmykHint') : t('pdfExport.rgbHint')}</span>
+                                </div>
+                            </Show>
                         </Show>
 
                         <Show when={format() === 'png' || format() === 'jpg' || format() === 'pdf' || format() === 'pptx'}>

@@ -776,6 +776,34 @@ else — a Google font, a `.otf` or `.woff2` — is replaced with the closest st
 (Helvetica, Times or Courier), and a message names the fonts that were replaced. To embed one,
 add it as a `.ttf` with **＋ Add font…**.
 
+### Print-ready PDF (CMYK)
+
+Sending a PDF to a print shop? Under **Vector**, set **Colour** to **CMYK (print)** and pick the
+press profile your printer uses:
+
+- **FOGRA39** — coated paper, Europe (ISO Coated). The default.
+- **GRACoL** — coated paper, US.
+
+Every colour, gradient and photo is converted to the four printing inks (cyan, magenta, yellow,
+black) through that profile, so what the printer gets is what the profile says will print —
+not a guess the printer's software makes later.
+
+- **Pure black prints as black ink only** (0/0/0/100), the way printers expect for text and
+  lines. Every other colour, including near-blacks, goes through the profile.
+- **Very bright screen colours** — pure green, electric blue, neon pink — can't be printed with
+  four inks and come out duller. That is the profile telling the truth, not a bug.
+- **Exact inks for brand colours.** Give a swatch exact CMYK values and every object using that
+  swatch prints with exactly those inks, gradients included. The swatch's on-screen colour is
+  updated to show how those inks will look. From a script:
+  `await Yappy.setSwatchCmyk(id, [100, 60, 0, 10])`.
+- If you're not sure which profile to use, ask your printer — it's a one-word answer for them.
+
+**Checking it on screen.** Most PDF viewers show CMYK with a rough conversion, so a CMYK PDF can
+look a little different from the RGB one on your monitor. Print shops, Acrobat and Affinity
+read the inks themselves.
+
+The profiles are free, openly licensed ICC profiles (see `frontend/public/icc/README.md`).
+
 From a script:
 
 ```js
@@ -783,6 +811,7 @@ await Yappy.exportPDF();                                  // vector, downloads y
 const blob = await Yappy.exportPDF({ download: false });  // get the file without saving it
 await Yappy.exportPDF({ vector: false, scale: 3 });       // the Image PDF at 3×
 await Yappy.exportPDF({ onlySelected: true, background: false });
+await Yappy.exportPDF({ colorMode: 'cmyk', profile: 'gracol' }); // print PDF, US coated
 ```
 
 :::tip

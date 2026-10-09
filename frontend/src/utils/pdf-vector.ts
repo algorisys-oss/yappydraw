@@ -24,6 +24,8 @@ import type { jsPDF as JsPdf } from 'jspdf';
 import { pdfFontFile } from './text-to-outlines';
 import { reverseFontFamily } from './text-utils';
 import { customFonts } from './custom-fonts';
+import type { ColorEngine } from './color-management';
+import { convertShadingsToCmyk, installCmykColors, installCmykImages, prepareCmykImages, type ExactCmyk } from './pdf-cmyk';
 
 /** One PDF page: a world-space rectangle, and which elements it shows. */
 export interface PdfPageRegion {
@@ -309,9 +311,16 @@ export const cssColorToHex = (color: string): string | null => {
  * Render each region of the SVG as one vector PDF page. The SVG is attached to the document
  * while it renders, because svg2pdf measures text and resolves styles through the live DOM.
  */
+export interface PdfCmykOptions {
+    engine: ColorEngine;
+    /** Swatch colours with an exact CMYK, exported as-is (see pdf-cmyk `exactCmykFromSwatches`). */
+    exact: ExactCmyk;
+}
+
 export const renderSvgPagesToPdf = async (
     source: SVGSVGElement, originX: number, originY: number, regions: PdfPageRegion[],
-): Promise<{ pdf: JsPdf; substitutedFonts: string[] }> => {
+    cmyk?: PdfCmykOptions,
+): Promise<{ bytes: Uint8Array; substitutedFonts: string[]; rgbImages: number }> => {
     const [{ jsPDF }, { svg2pdf }] = await Promise.all([import('jspdf'), import('svg2pdf.js')]);
     const first = regions[0];
     const pdf = new jsPDF({
@@ -333,6 +342,13 @@ export const renderSvgPagesToPdf = async (
         const substitutedFonts = await embedSvgFonts(pdf, prepared);
         await bakeImageFilters(prepared);
         prepared.remove();
+        // An image the CMYK path didn't prepare stays RGB; counted so the caller can say so.
+        let rgbImages = 0;
+        if (cmyk) {
+            const images = await prepareCmykImages(prepared, cmyk.engine);
+            installCmykColors(pdf, cmyk.engine, cmyk.exact);
+            installCmykImages(pdf, jsPDF.API, images, () => { rgbImages++; });
+        }
 
         for (let i = 0; i < regions.length; i++) {
             const r = regions[i];
@@ -350,7 +366,9 @@ export const renderSvgPagesToPdf = async (
                 page.remove();
             }
         }
-        return { pdf, substitutedFonts };
+        let bytes: Uint8Array = new Uint8Array(pdf.output('arraybuffer'));
+        if (cmyk) bytes = await convertShadingsToCmyk(bytes, cmyk.engine, cmyk.exact);
+        return { bytes, substitutedFonts, rgbImages };
     } finally {
         host.remove();
     }

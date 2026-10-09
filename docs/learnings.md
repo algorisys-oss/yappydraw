@@ -2,6 +2,41 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## CMYK PDF: three seams into a library that only speaks RGB (Oct 9 2026)
+
+P1 + P3 of `docs/cmyk-print-plan.md`.
+
+- **Find the narrowest seam before forking.** svg2pdf.js sets every vector colour through three
+  jsPDF instance methods; wrapping them made all fills, strokes and text CMYK in ~15 lines. Images
+  and gradients have no such seam, and each needed a different one: a registered jsPDF image
+  processor, and a post-pass over the finished file.
+- **`TextDecoder('latin1')` is windows-1252.** The Encoding standard maps the `latin1` label to
+  cp1252, which remaps 0x80–0x9F. Every zlib stream starts `78 9C`; 0x9C became U+0153, written
+  back as 0x53 — "Bad FCHECK in flate stream" on every image. Binary strings must be built with
+  `String.fromCharCode`. A unit test now round-trips all 256 byte values.
+- **jsPDF copies `jsPDF.API` onto each instance at construction.** A processor registered on the
+  API after `new jsPDF()` passes the "is this format supported" check (which reads the API) and
+  then fails the call (which reads the instance). Register on both.
+- **Read what the library does to your data, not just whether it accepts it.** jsPDF writes
+  `/Decode [1 0 1 0 1 0 1 0]` for every DeviceCMYK image (it assumes Adobe's inverted CMYK
+  JPEGs), so the bytes are stored inverted; and `putImage` strips the document's Flate filter for
+  images, so the pixels are deflated up front — which drags the soft mask onto the same filter
+  and needs an explicit `predictor: 1` or jsPDF writes `/Predictor undefined`.
+- **Patch the finished PDF from its own xref, never by scanning.** Compressed streams are binary
+  and can contain `N 0 obj` by chance. `PdfFile` reads offsets from the xref table, replaces or
+  appends objects, and rebuilds it — and refuses any layout it doesn't recognise.
+- **Profile licensing was the real research.** The ECI, Adobe and IDEAlliance FOGRA39/GRACoL
+  profiles aren't redistributable; colord's are CC0 and were already on this machine, with the
+  licence in the Debian copyright file.
+- **Pure black → K-only is a decision, not a conversion.** The profile maps sRGB black to
+  79/70/53/98 (correct colorimetrically, terrible for small text). Exactly `#000000` is mapped to
+  0/0/0/100; everything else trusts the profile.
+- **Many unit tests leave a partial `global.window` behind**, and jsPDF's node build reads
+  `window.atob` when `window` exists. A test using jsPDF must complete the stub and import it
+  dynamically, or it passes alone and fails in the suite.
+- **Don't edit store files while a Playwright run is going.** HMR reloads the page mid-test; five
+  "failures" in one run were that, on a load-9 machine. Re-run on a quiet server before believing.
+
 ## Effects in exports: device pixels, conflation, and a type-check that checked nothing (Oct 9 2026)
 
 Follow-ups to vector PDF: masks, shadow/glow/feather, the WOFF italics.

@@ -45,6 +45,7 @@ import { hasRevolve, renderRevolve } from "./revolve";
 import { showToast } from "../components/toast";
 import { t } from "../i18n";
 import type { PdfPageRegion } from "./pdf-vector";
+import type { PrintProfileId } from "./color-management";
 import { renderDimensions } from "./dimension-renderer";
 import { appendDimensionSvg } from "./dimension-svg";
 
@@ -1924,10 +1925,17 @@ export interface PdfExportOptions {
     vector?: boolean;
     /** `false` returns the PDF as a Blob without saving it (the API's path). Default true. */
     download?: boolean;
+    /**
+     * `'cmyk'`: a print PDF — every colour, gradient and image separated to DeviceCMYK through
+     * the ICC `profile` (swatches with an exact `cmyk` keep it). Vector PDF only. Default 'rgb'.
+     */
+    colorMode?: 'rgb' | 'cmyk';
+    /** Press profile for `colorMode: 'cmyk'`. Default FOGRA39. */
+    profile?: PrintProfileId;
 }
 
-const finishPdf = async (pdf: { output(type: 'blob'): Blob }, download: boolean): Promise<Blob> => {
-    const blob = pdf.output('blob');
+const finishPdf = async (pdf: { output(type: 'blob'): Blob } | Uint8Array, download: boolean): Promise<Blob> => {
+    const blob = pdf instanceof Uint8Array ? new Blob([pdf as BlobPart], { type: 'application/pdf' }) : pdf.output('blob');
     if (download) await saveBlob(blob, 'yappy_drawing.pdf', { description: 'PDF document', accept: { 'application/pdf': ['.pdf'] } });
     return blob;
 };
@@ -1937,7 +1945,7 @@ const finishPdf = async (pdf: { output(type: 'blob'): Blob }, download: boolean)
  * a single page around the drawing/selection. See utils/pdf-vector for what it adds on top of
  * the SVG export — page cropping, embedded fonts, baked image filters.
  */
-const exportToVectorPdf = async (background: boolean, onlySelected: boolean, download: boolean): Promise<Blob | undefined> => {
+const exportToVectorPdf = async (background: boolean, onlySelected: boolean, download: boolean, options: PdfExportOptions = {}): Promise<Blob | undefined> => {
     const isSlides = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
     // Wrappers carry each element's id, which is how a page drops the elements it doesn't own.
     const built = buildExportSvg(onlySelected, { elementIds: isSlides, rasterEffects: true });
@@ -1962,11 +1970,17 @@ const exportToVectorPdf = async (background: boolean, onlySelected: boolean, dow
     }
 
     const { renderSvgPagesToPdf } = await import('./pdf-vector');
-    const { pdf, substitutedFonts } = await renderSvgPagesToPdf(svg, originX, originY, regions);
+    let cmyk: import('./pdf-vector').PdfCmykOptions | undefined;
+    if (options.colorMode === 'cmyk') {
+        const [{ loadColorEngine }, { exactCmykFromSwatches }] = await Promise.all([import('./color-management'), import('./pdf-cmyk')]);
+        cmyk = { engine: await loadColorEngine(options.profile), exact: exactCmykFromSwatches(store.swatches) };
+    }
+    const { bytes, substitutedFonts, rgbImages } = await renderSvgPagesToPdf(svg, originX, originY, regions, cmyk);
     if (substitutedFonts.length > 0) {
         showToast(t('pdfExport.fontsSubstituted', { fonts: substitutedFonts.join(', ') }), 'info', 6000);
     }
-    return finishPdf(pdf, download);
+    if (rgbImages > 0) console.warn(`[pdf] ${rgbImages} image(s) could not be converted to CMYK and stay RGB`);
+    return finishPdf(bytes, download);
 };
 
 export const exportToPdf = async (scale: number, background: boolean, onlySelected: boolean, options: PdfExportOptions = {}): Promise<Blob | undefined> => {
@@ -1975,7 +1989,7 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
     // Hidden objects never reach a PDF/PPTX page (see isExportable).
     const allElements = exportScene().filter(isExportable);
     if (allElements.length === 0) return;
-    if (vector) return exportToVectorPdf(background, onlySelected, download);
+    if (vector) return exportToVectorPdf(background, onlySelected, download, options);
     const { jsPDF } = await import("jspdf");
 
     const isSlides = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;

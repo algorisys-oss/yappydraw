@@ -44,7 +44,7 @@ link first, hex match second**, then ICC conversion.
 
 ## Phases
 
-### P1 — Colour engine (`utils/color-management.ts`)
+### P1 — Colour engine (`utils/color-management.ts`) — ✅ done 2026-10-09
 Lazy `lcms-wasm` + profile load; transforms sRGB→CMYK (relative colorimetric + black-point
 compensation, the print default), CMYK→sRGB, and a soft-proof sRGB→CMYK→sRGB. Batch API for
 pixel buffers. `lcms.wasm` via Vite `?url`; precache excluded like the outline fonts.
@@ -58,13 +58,16 @@ CMYK sliders in the colour picker / swatch editor (C M Y K 0–100, with the con
 swatch), `cmyk` + `spot` on swatches, spot-name field, out-of-gamut warning when an RGB colour
 moves noticeably on conversion. Help doc + api.ts (`setSwatchCmyk`, `addSpotSwatch`).
 
-### P3 — CMYK vector PDF
+### P3 — CMYK vector PDF — ✅ done 2026-10-09
 Export dialog: **Colour: RGB | CMYK (print)** under Vector. Intercept the three colour setters
 on the jsPDF instance → swatch-exact or ICC-converted CMYK. Gradients: own Type 2/3 shading
 objects with a CMYK sample function (replacing jsPDF's RGB ones — via hooks if possible,
 otherwise a post-pass that rewrites the shading dictionaries and rebuilds the xref).
 Images (D2): intercept `addImage`, decode → RGBA → lcms → raw DeviceCMYK + SMask.
 Text colour goes through `setTextColor` like the rest.
+*Shipped as:* gradients via the post-pass (`utils/pdf-rewrite` `PdfFile` + `convertShadingsToCmyk`),
+images via a registered `jsPDF.API.processYDCMYK` processor; `Yappy.setSwatchCmyk` landed early
+(P2's data side) because the exact-swatch path needed it.
 
 ### P4 — Spot colours
 `/Separation /<name> /DeviceCMYK <tint transform>` colour-space resources (one per spot used),
