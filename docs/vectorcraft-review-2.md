@@ -26,7 +26,7 @@ Recommended next, in order:
 
 | # | Pick | Why now | Effort |
 |---|---|---|---|
-| 1 | **Harden PDF/X-4:** CMYK blending space on transparency groups + a self-verify pass | Closes the two gaps we already listed before anyone preflights; VectorCraft has both | ~1 day |
+| 1 | **Harden PDF/X-4:** CMYK blending space on transparency groups + a self-verify pass — ✅ **done 2026-10-09** (bug #433) | Closes the two gaps we already listed before anyone preflights; VectorCraft has both | ~1 day |
 | 2 | **Model-based undo test + junk-params sweep** (fast-check) | Our sweep exists; this is the other half of the safety net | ~2 days |
 | 3 | **Overprint, end to end** (flag, Overprint Black, `/OP /op /OPM 1`, preview, separations view) | The biggest remaining hole in Yappy's print story | ~4–5 days |
 | 4 | **The effect stack** (still the first review's #4) | Still the largest parity gap; VectorCraft's model is unchanged and proven | ~2 weeks |

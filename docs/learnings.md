@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A known gap is a bug with a deadline you haven't set (Oct 9 2026)
+
+PDF/X-4 hardening, prompted by VectorCraft review 2.
+
+- **"Known gaps" in a plan shipped as defects.** v0.8.279 listed "no page transparency group" and
+  "`/OpenAction`" as things a preflight *may* flag, and released anyway. Comparing with VectorCraft —
+  which fixes the first and refuses files its own checks reject — turned a footnote into bug #433.
+  If a gap is cheap to close and known, close it before the release, not after the preflight.
+- **Verify the output, not the intent.** `applyPdfX4` wrote every structure the spec asks for, but
+  never looked at what the content used. `verifyPdfX4` reads the written file back and refuses to save
+  one that breaks a rule; each rule is mutation-checked.
+- **jsPDF's ExtGState objects have no `/Type /ExtGState`.** The type is optional and jsPDF omits it, so
+  "find the graphics states" by type finds none: follow `/ExtGState << /GS1 n 0 R >>` from the
+  resource dictionaries. The first version of the transparency check silently said "none".
+
 ## CMYK PDF: three seams into a library that only speaks RGB (Oct 9 2026)
 
 P1 + P3 of `docs/cmyk-print-plan.md`.

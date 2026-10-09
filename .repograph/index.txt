@@ -1765,7 +1765,7 @@ frontend/src/components/elements-panel.tsx | typescript | 361 | Component:1 Font
 frontend/src/components/embed-viewer.css | - | 81 |
 frontend/src/components/embed-viewer.tsx | typescript | 171 | EmbedOptions:13 parseEmbedOptions:21 EmbedViewer:37 fitToView:42 handleResize:124 openUrl:130
 frontend/src/components/export-dialog.css | - | 209 |
-frontend/src/components/export-dialog.tsx | typescript | 375 | Component:1 SocialTarget:6 ExportDialogProps:15 ExportDialog:20 isPaged:36 isVideo:37 activePage:40 socialTargets:41 exportForSocial:46 handleKeyDown:91 handleExport:102
+frontend/src/components/export-dialog.tsx | typescript | 380 | Component:1 SocialTarget:6 ExportDialogProps:15 ExportDialog:20 isPaged:36 isVideo:37 activePage:40 socialTargets:41 exportForSocial:46 handleKeyDown:91 handleExport:102
 frontend/src/components/eyedropper-hud.css | - | 13 |
 frontend/src/components/eyedropper-hud.tsx | typescript | 40 | EyedropperHud:12 h:13 isColor:14 pos:15
 frontend/src/components/file-open-dialog.css | - | 158 |
@@ -2058,7 +2058,7 @@ frontend/src/help-docs/features/qr-code.md | - | 124 |
 frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
-frontend/src/help-docs/features/workspace.md | - | 994 |
+frontend/src/help-docs/features/workspace.md | - | 997 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2090,11 +2090,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1428 |
-frontend/src/i18n/locales/en.ts | typescript | 1460 | Dictionary:1460
-frontend/src/i18n/locales/es.ts | typescript | 1427 |
-frontend/src/i18n/locales/fr.ts | typescript | 1449 | de:111
-frontend/src/i18n/locales/ja.ts | typescript | 1427 |
+frontend/src/i18n/locales/de.ts | typescript | 1429 |
+frontend/src/i18n/locales/en.ts | typescript | 1461 | Dictionary:1461
+frontend/src/i18n/locales/es.ts | typescript | 1428 |
+frontend/src/i18n/locales/fr.ts | typescript | 1450 | de:111
+frontend/src/i18n/locales/ja.ts | typescript | 1428 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 617 |
@@ -2449,8 +2449,8 @@ frontend/src/utils/pdf-cmyk.ts | typescript | 294 | ExactCmyk:21 exactCmykFromSw
 frontend/src/utils/pdf-rewrite.ts | typescript | 195 | PdfObject:40 PdfFile:48 decodeStream:185
 frontend/src/utils/pdf-vector.test.ts | typescript | 104 | buf:9 f:59 read:83 nodeInflate:84
 frontend/src/utils/pdf-vector.ts | typescript | 401 | ExactCmyk:28 SpotInk:28 SpotMap:28 PdfPageRegion:31 TextFace:43 EmbeddableFont:86 PdfCmykOptions:327
-frontend/src/utils/pdf-x.test.ts | typescript | 117 | sample:19
-frontend/src/utils/pdf-x.ts | typescript | 164 | PdfXOptions:23 pdfString:35 pdfAndXmpDates:47 xmpPacket:59 applyPdfX4:95
+frontend/src/utils/pdf-x.test.ts | typescript | 198 | sample:26 good:161 tamper:163
+frontend/src/utils/pdf-x.ts | typescript | 332 | PdfXOptions:23 pdfString:35 pdfAndXmpDates:47 xmpPacket:59 applyPdfX4:95 PdfXError:176{constructor:178} usesTransparency:190 luminosityMaskGroups:212 setCmykBlending:230 verifyPdfX4:250
 frontend/src/utils/pen-cursor.ts | typescript | 32 | PenCursorBadge:10 penCursor:22
 frontend/src/utils/performance-monitor.ts | typescript | 49 | PerformanceMonitor:1{constructor:8 measureFrame:13 setEnabled:43}
 frontend/src/utils/perspective-plane.test.ts | typescript | 149 | PerspectiveGrid:11
@@ -2964,7 +2964,7 @@ tests/types/motion-types.spec.ts | typescript | 90 |
 tests/ui-panels.spec.ts | typescript | 249 |
 tests/uml-tools.spec.ts | typescript | 185 |
 tests/upa-texture-simplify-library.spec.ts | typescript | 285 | of:115
-tests/vector-pdf-export.spec.ts | typescript | 350 | Page:1
+tests/vector-pdf-export.spec.ts | typescript | 375 | Page:1
 tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12

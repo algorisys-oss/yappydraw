@@ -1,5 +1,27 @@
 # Bug Fixes Log
 
+## 2026-10-09 — PDF/X-4 hardening (VectorCraft review 2, pick #1)
+
+### 433. PDF/X-4 files with transparency had no CMYK page group, and nothing checked the output
+
+**Symptom:** none visible — found by comparing with VectorCraft before anyone preflighted. A v0.8.279
+PDF/X-4 export containing a semi-transparent object or an image with alpha had no page
+`/Group << /S /Transparency /CS … >>`, so a reader would blend in its own default space; a PDF/X-4
+preflight flags that. The catalog also kept jsPDF's `/OpenAction`. Both were listed as "known gaps"
+in the plan rather than fixed.
+
+**Cause:** the exporter wrote the PDF/X structure but never looked at what the content used. And
+jsPDF writes its graphics-state objects without `/Type /ExtGState`, so even a search for transparency
+would have found none — they have to be reached through the resource dictionaries' references.
+
+**Fix:** `utils/pdf-x.ts` — `setCmykBlending` adds a DeviceCMYK page group to every page when anything
+uses transparency (alpha < 1, soft masks, blend modes, images with SMask) and moves any RGB group to
+CMYK except luminosity soft-mask groups; `/OpenAction` is removed; and `verifyPdfX4` checks the written
+file (version, output intent + embedded CMYK profile, XMP, Info/XMP dates, Trapped, Trim/Bleed boxes,
+page groups, no RGB in dictionaries or content streams, every font embedded). A file that fails is
+**refused** with the list of problems instead of being saved. Unit tests: 8 new (each rule
+mutation-checked); spec: PDF/X with transparency.
+
 ## 2026-10-09 — Effects and masks in exports (found building vector PDF)
 
 ### 431. Shadows, glows and feather were the wrong size in any export at a scale other than 1×
