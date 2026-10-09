@@ -66,6 +66,7 @@ frontend/public/fonts/stroke/hershey-gothic.json | - | 1 |
 frontend/public/fonts/stroke/hershey-sans.json | - | 1 |
 frontend/public/fonts/stroke/hershey-script.json | - | 1 |
 frontend/public/fonts/stroke/hershey-simplex.json | - | 1 |
+frontend/public/icc/README.md | - | 23 |
 frontend/public/illustrations/LICENSE.txt | - | 21 |
 frontend/public/illustrations/fluent-1ffb34c/1st-place-medal.svg | - | 1 |
 frontend/public/illustrations/fluent-1ffb34c/2nd-place-medal.svg | - | 1 |
@@ -2096,6 +2097,7 @@ frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 p
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 617 |
 frontend/src/index.tsx | typescript | 248 | Router:57 route:59 handleHashChange:62 isEmbedRoute:117 isHelpRoute:118 isExamplesRoute:119 LoadingFallback:121 RouteError:152 dismissSplash:216
+frontend/src/lcms-wasm.d.ts | typescript | 17 | instantiate:5
 frontend/src/library/comic/cast-style.test.ts | typescript | 71 |
 frontend/src/library/comic/cast-style.ts | typescript | 96 | CastStyle:23 CastHairOptions:57 assignCastHair:70 scriptCast:90
 frontend/src/library/comic/index.ts | typescript | 484 | PanelLayout:11 Utterance:11 ComicPanelOptions:23 ComicStripOptions:63 buildFigureElements:87 measureBubble:129 planComicPanel:154 createComicPanel:259 IdFactory:301 buildPanelElements:307 createComicStrip:402
@@ -2308,6 +2310,8 @@ frontend/src/utils/clip-mask.ts | typescript | 58 | ShapeGeometry:11 geometryToP
 frontend/src/utils/color-adjust.ts | typescript | 69 | hexToHsl:12 hslToHex:29 shiftHexHue:51 adjustHexLightness:58 adjustHexSaturation:65
 frontend/src/utils/color-drop.ts | typescript | 48 | ColorDropState:15 CommitFn:28
 frontend/src/utils/color-harmony.ts | typescript | 83 | HarmonyType:10 generateTints:19 generateHarmony:29 loadImage:41 extractImagePalette:56
+frontend/src/utils/color-management.test.ts | typescript | 101 | ColorEngine:5
+frontend/src/utils/color-management.ts | typescript | 195 | PrintProfileId:19 PrintProfileInfo:21 Cmyk:51 Rgb:53 ColorEngine:55{rgbToCmyk:59 cmykToRgb:60 proof:62 imageToCmyk:67} Lcms:71 createColorEngine:77 parseRgb:142 loadColorEngine:176
 frontend/src/utils/color-utils.test.ts | typescript | 107 |
 frontend/src/utils/color-utils.ts | typescript | 227 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82 gammaEncode:92 gammaDecode:99
 frontend/src/utils/command-registry.ts | typescript | 578 | ShapeKey:37 Command:39
