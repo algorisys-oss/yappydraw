@@ -193,7 +193,14 @@ const toBase64 = (buf: ArrayBuffer): string => {
  *
  * Returns the families that could not be embedded and were substituted, for the caller to report.
  */
-export const embedSvgFonts = async (pdf: JsPdf, svg: SVGSVGElement): Promise<string[]> => {
+/** The bundled family that stands in for a standard PDF font when every font must be embedded. */
+const EMBEDDED_STAND_IN: Record<string, string> = {
+    helvetica: 'Inter, sans-serif',
+    times: 'Merriweather, serif',
+    courier: 'Source Code Pro, monospace',
+};
+
+export const embedSvgFonts = async (pdf: JsPdf, svg: SVGSVGElement, embedAll = false): Promise<string[]> => {
     const loaded = new Map<string, Promise<boolean>>();
     const substituted = new Set<string>();
     const nodes = [...svg.querySelectorAll('text, tspan')];
@@ -220,7 +227,13 @@ export const embedSvgFonts = async (pdf: JsPdf, svg: SVGSVGElement): Promise<str
 
     await Promise.all(nodes.map(async (node, i) => {
         const face = faces[i];
-        const font = embeddableFontFor(face);
+        let font = embeddableFontFor(face);
+        if ((!font || !await ensure(font)) && embedAll) {
+            // PDF/X: no font may be left unembedded, so the substitute must be a bundled face too.
+            font = embeddableFontFor({ ...face, family: EMBEDDED_STAND_IN[standardPdfFont(face).family] });
+            if (!font || !await ensure(font)) throw new Error(`PDF/X: could not embed a font for “${face.family}”`);
+            substituted.add(primaryFamily(face.family));
+        }
         if (font && await ensure(font)) {
             node.setAttribute('font-family', font.id);
             node.setAttribute('font-weight', '400');
@@ -317,6 +330,8 @@ export interface PdfCmykOptions {
     exact: ExactCmyk;
     /** Spot-ink swatches, exported as Separation colour spaces (see pdf-cmyk `spotsFromSwatches`). */
     spots: SpotMap;
+    /** Make the file PDF/X-4 (see utils/pdf-x). Bleed is in PDF points. */
+    pdfx?: { title: string; bleedPt: number };
 }
 
 export const renderSvgPagesToPdf = async (
@@ -341,7 +356,7 @@ export const renderSvgPagesToPdf = async (
     document.body.appendChild(host);
     try {
         host.appendChild(prepared);
-        const substitutedFonts = await embedSvgFonts(pdf, prepared);
+        const substitutedFonts = await embedSvgFonts(pdf, prepared, !!cmyk?.pdfx);
         await bakeImageFilters(prepared);
         prepared.remove();
         // An image the CMYK path didn't prepare stays RGB; counted so the caller can say so.
@@ -371,6 +386,14 @@ export const renderSvgPagesToPdf = async (
         }
         let bytes: Uint8Array = new Uint8Array(pdf.output('arraybuffer'));
         if (cmyk) bytes = await convertShadingsToCmyk(bytes, cmyk.engine, cmyk.exact, usedSpots);
+        if (cmyk?.pdfx) {
+            if (rgbImages > 0) throw new Error('PDF/X: an image could not be converted to CMYK');
+            const { applyPdfX4 } = await import('./pdf-x');
+            bytes = await applyPdfX4(bytes, {
+                profile: cmyk.engine.profile, profileBytes: cmyk.engine.profileBytes,
+                title: cmyk.pdfx.title, bleedPt: cmyk.pdfx.bleedPt,
+            });
+        }
         return { bytes, substitutedFonts, rgbImages };
     } finally {
         host.remove();

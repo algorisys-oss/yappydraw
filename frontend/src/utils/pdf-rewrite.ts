@@ -116,6 +116,12 @@ export class PdfFile {
         }
     }
 
+    /** Drop an object; its xref entry becomes free. The caller removes any references to it. */
+    remove(num: number): void {
+        this.bodies.delete(num);
+        this.order = this.order.filter(n => n !== num);
+    }
+
     /** Append a new object and return its number. */
     add(dict: string, stream: Uint8Array | null = null): number {
         const num = this.size;

@@ -1346,6 +1346,10 @@ export const en = {
         profileGracol: 'GRACoL — coated paper, US',
         rgbHint: 'For screens, sharing and office printers.',
         cmykHint: 'For a print shop: every colour, gradient and image is converted to printing inks through the press profile. Pure black prints as black ink only. Ask your printer which profile they use if unsure.',
+        pdfx: 'PDF/X-4 (print-shop standard)',
+        title: 'Document title',
+        titlePlaceholder: 'Title (e.g. Spring poster)',
+        pdfxHint: 'Adds what print shops check for: the press profile, trim and bleed boxes (your bleed setting is added around each page) and every font embedded. Run your printer’s preflight before sending it to press.',
     },
     socialExport: {
         heading: 'Ready for social',

@@ -24,6 +24,8 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     // Print colour (vector PDF only): RGB for screens, CMYK separated through a press profile.
     const [pdfCmyk, setPdfCmyk] = createSignal(false);
     const [pdfProfile, setPdfProfile] = createSignal('fogra39' as PrintProfileId);
+    const [pdfX, setPdfX] = createSignal(false);
+    const [pdfTitle, setPdfTitle] = createSignal('');
     const [scale, setScale] = createSignal<number>(2);
     const [hasBackground, setHasBackground] = createSignal(true);
     const [onlySelected, setOnlySelected] = createSignal(store.selection.length > 0);
@@ -115,7 +117,13 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
         } else if (format() === 'svg') {
             exportToSvg(onlySelected());
         } else if (format() === 'pdf') {
-            await exportToPdf(scale(), hasBackground(), onlySelected(), { vector: pdfVector(), colorMode: pdfVector() && pdfCmyk() ? 'cmyk' : 'rgb', profile: pdfProfile() });
+            await exportToPdf(scale(), hasBackground(), onlySelected(), {
+                vector: pdfVector(),
+                colorMode: pdfVector() && pdfCmyk() ? 'cmyk' : 'rgb',
+                profile: pdfProfile(),
+                pdfx: pdfVector() && pdfCmyk() && pdfX(),
+                title: pdfTitle(),
+            });
         } else if (format() === 'pptx') {
             exportToPptx(scale(), hasBackground(), onlySelected());
         } else if (format() === 'gif') {
@@ -314,6 +322,17 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                         </select>
                                     </Show>
                                     <span class="hint">{pdfCmyk() ? t('pdfExport.cmykHint') : t('pdfExport.rgbHint')}</span>
+                                    <Show when={pdfCmyk()}>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" checked={pdfX()} onChange={(e) => setPdfX(e.currentTarget.checked)} />
+                                            {t('pdfExport.pdfx')}
+                                        </label>
+                                        <Show when={pdfX()}>
+                                            <input type="text" class="pdf-title-input" aria-label={t('pdfExport.title')} placeholder={t('pdfExport.titlePlaceholder')}
+                                                value={pdfTitle()} onInput={(e) => setPdfTitle(e.currentTarget.value)} />
+                                            <span class="hint">{t('pdfExport.pdfxHint')}</span>
+                                        </Show>
+                                    </Show>
                                 </div>
                             </Show>
                         </Show>

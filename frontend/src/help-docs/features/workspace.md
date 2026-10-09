@@ -802,6 +802,21 @@ not a guess the printer's software makes later.
   for a four-colour press. Text, gradients and photos in a spot colour use the CMYK fallback.
 - If you're not sure which profile to use, ask your printer — it's a one-word answer for them.
 
+**PDF/X-4 for print shops.** Tick **PDF/X-4 (print-shop standard)** under CMYK and give the
+document a title. The PDF then carries what a print shop's preflight checks for:
+
+- the **press profile** embedded and named as the output condition (FOGRA39 or GRACoL);
+- **trim and bleed boxes** on every page. Your document's **bleed** setting (Settings, or
+  `Yappy.setBleed(px)`) is added around each page, and artwork that runs off the page edge
+  prints into the bleed so the cut has no white sliver;
+- **every font embedded** — a font that can't be embedded is replaced with a bundled one
+  (Inter, Merriweather or Source Code Pro), never left as a reference;
+- the PDF/X-4 identification printers' software looks for.
+
+Before sending a file to press, run your printer's **preflight** (or Acrobat's *Preflight →
+PDF/X-4*). Yappy writes the file to the standard, but the preflight is the check that counts.
+From a script: `await Yappy.exportPDF({ pdfx: true, title: 'Spring poster' })`.
+
 **Checking it on screen.** Most PDF viewers show CMYK with a rough conversion, so a CMYK PDF can
 look a little different from the RGB one on your monitor. Print shops, Acrobat and Affinity
 read the inks themselves.

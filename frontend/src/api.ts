@@ -2427,13 +2427,20 @@ export const YappyAPI = {
      * `cmyk` is exported as exactly those inks.
      *
      *   await Yappy.exportPDF({ colorMode: 'cmyk', profile: 'gracol' });
+     *
+     * `{ pdfx: true }` makes it PDF/X-4 (implies CMYK): output intent with the embedded press
+     * profile, XMP identification, TrimBox/BleedBox (the document bleed — `setBleed` — is added
+     * around each page) and every font embedded. `title` names the document (default
+     * "Yappy drawing"). Run a preflight before sending it to press.
+     *
+     *   await Yappy.exportPDF({ pdfx: true, title: 'Spring poster' });
      */
     exportPDF(options: {
         vector?: boolean; onlySelected?: boolean; background?: boolean; scale?: number; download?: boolean;
-        colorMode?: 'rgb' | 'cmyk'; profile?: 'fogra39' | 'gracol';
+        colorMode?: 'rgb' | 'cmyk'; profile?: 'fogra39' | 'gracol'; pdfx?: boolean; title?: string;
     } = {}): Promise<Blob | undefined> {
-        const { vector = true, onlySelected = false, background = true, scale = 2, download = true, colorMode = 'rgb', profile } = options;
-        return exportToPdf(scale, background, onlySelected, { vector, download, colorMode, profile });
+        const { vector = true, onlySelected = false, background = true, scale = 2, download = true, colorMode = 'rgb', profile, pdfx, title } = options;
+        return exportToPdf(scale, background, onlySelected, { vector, download, colorMode, profile, pdfx, title });
     },
 
     /**

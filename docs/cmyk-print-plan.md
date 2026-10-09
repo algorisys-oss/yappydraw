@@ -84,7 +84,7 @@ in a spot colour also uses the alternate — jsPDF writes text colour inside the
 no seam. Verified with Ghostscript `tiffsep`: a `PANTONE 186 C` plate carrying the spot fill and
 outline, absent from the process plates.
 
-### P5 — PDF/X-4
+### P5 — PDF/X-4 — ✅ done 2026-10-09 (structure; preflight pending)
 PDF 1.6 header; `OutputIntents` with `/S /GTS_PDFX`, `OutputConditionIdentifier` (FOGRA39 /
 CGATS TR 006), `RegistryName http://www.color.org`, `DestOutputProfile` = the embedded ICC;
 `GTS_PDFXVersion (PDF/X-4)` in Info **and** XMP metadata; `/Trapped /False`; document ID;
@@ -94,6 +94,12 @@ Inter/Merriweather/Source Code Pro in X mode.
 Validation: we have no PDF/X validator locally (veraPDF covers PDF/A, not PDF/X). Structural
 checks in specs, plus a manual preflight in Acrobat/Affinity before calling it done — this
 needs Rajesh or a print shop.
+*Shipped as:* `utils/pdf-x.ts` `applyPdfX4` over `PdfFile` (output intent + embedded profile,
+XMP + matching Info, TrimBox/BleedBox, PDF 1.6, unused standard fonts removed); X mode embeds a
+bundled stand-in instead of a standard font; bleed expands each page region. Poppler reports the
+result as ISO 15930 (PDF/X), PDF 1.6, every font embedded. **Not yet done: a real preflight.**
+Known gaps a preflight may flag: no explicit page transparency-group blending space
+(`/Group << /S /Transparency /CS /DeviceCMYK >>`), and jsPDF's catalog `/OpenAction`.
 
 ### P6 — Print preview (soft proof)
 View toggle that renders the canvas through the soft-proof transform (cached per colour), so

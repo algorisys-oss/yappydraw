@@ -1932,6 +1932,14 @@ export interface PdfExportOptions {
     colorMode?: 'rgb' | 'cmyk';
     /** Press profile for `colorMode: 'cmyk'`. Default FOGRA39. */
     profile?: PrintProfileId;
+    /**
+     * PDF/X-4 for a print shop (implies `colorMode: 'cmyk'`): output intent with the embedded
+     * profile, XMP identification, trim/bleed boxes, every font embedded. The document's bleed
+     * setting (Settings → bleed) is added around every page.
+     */
+    pdfx?: boolean;
+    /** Document title written into the PDF (required by PDF/X). Default "Yappy drawing". */
+    title?: string;
 }
 
 const finishPdf = async (pdf: { output(type: 'blob'): Blob } | Uint8Array, download: boolean): Promise<Blob> => {
@@ -1947,6 +1955,10 @@ const finishPdf = async (pdf: { output(type: 'blob'): Blob } | Uint8Array, downl
  */
 const exportToVectorPdf = async (background: boolean, onlySelected: boolean, download: boolean, options: PdfExportOptions = {}): Promise<Blob | undefined> => {
     const isSlides = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
+    const pdfx = !!options.pdfx;
+    // PDF/X pages carry the document's bleed past the trim edge, so artwork running off the page
+    // prints to the cut instead of leaving a white sliver.
+    const bleed = pdfx ? Math.max(0, store.globalSettings.bleed ?? 0) : 0;
     // Wrappers carry each element's id, which is how a page drops the elements it doesn't own.
     const built = buildExportSvg(onlySelected, { elementIds: isSlides, rasterEffects: true });
     if (!built) return;
@@ -1956,24 +1968,30 @@ const exportToVectorPdf = async (background: boolean, onlySelected: boolean, dow
     if (isSlides) {
         const sortedSlides = [...store.slides].sort((a, b) => a.order - b.order);
         regions = sortedSlides.map((slide, pageIdx) => ({
-            x: slide.spatialPosition.x,
-            y: slide.spatialPosition.y,
-            width: slide.dimensions.width,
-            height: slide.dimensions.height,
+            x: slide.spatialPosition.x - bleed,
+            y: slide.spatialPosition.y - bleed,
+            width: slide.dimensions.width + bleed * 2,
+            height: slide.dimensions.height + bleed * 2,
             keep: new Set(elements.filter(el => ownerSlideIndex(el, sortedSlides) === pageIdx).map(el => el.id)),
             background: background ? (slide.backgroundColor || (store.theme !== 'light' ? '#121212' : '#ffffff')) : null,
         }));
     } else {
         const w = Number(svg.getAttribute('width'));
         const h = Number(svg.getAttribute('height'));
-        regions = [{ x: originX, y: originY, width: w, height: h, background: background ? documentBackground() : null }];
+        regions = [{ x: originX - bleed, y: originY - bleed, width: w + bleed * 2, height: h + bleed * 2, background: background ? documentBackground() : null }];
     }
 
     const { renderSvgPagesToPdf } = await import('./pdf-vector');
     let cmyk: import('./pdf-vector').PdfCmykOptions | undefined;
-    if (options.colorMode === 'cmyk') {
+    if (options.colorMode === 'cmyk' || pdfx) {
         const [{ loadColorEngine }, { exactCmykFromSwatches, spotsFromSwatches }] = await Promise.all([import('./color-management'), import('./pdf-cmyk')]);
-        cmyk = { engine: await loadColorEngine(options.profile), exact: exactCmykFromSwatches(store.swatches), spots: spotsFromSwatches(store.swatches) };
+        cmyk = {
+            engine: await loadColorEngine(options.profile),
+            exact: exactCmykFromSwatches(store.swatches),
+            spots: spotsFromSwatches(store.swatches),
+            // jsPDF's px_scaling unit: 1 px = 0.75 pt.
+            pdfx: pdfx ? { title: options.title?.trim() || 'Yappy drawing', bleedPt: bleed * 0.75 } : undefined,
+        };
     }
     const { bytes, substitutedFonts, rgbImages } = await renderSvgPagesToPdf(svg, originX, originY, regions, cmyk);
     if (substitutedFonts.length > 0) {

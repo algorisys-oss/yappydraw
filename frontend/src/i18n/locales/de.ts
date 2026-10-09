@@ -1321,6 +1321,10 @@ export const de: Dictionary = {
         profileGracol: 'GRACoL — gestrichenes Papier, USA',
         rgbHint: 'Für Bildschirme, zum Teilen und für Bürodrucker.',
         cmykHint: 'Für die Druckerei: Alle Farben, Verläufe und Bilder werden über das Druckprofil in Druckfarben umgerechnet. Reines Schwarz wird nur mit schwarzer Farbe gedruckt. Frag im Zweifel deine Druckerei nach dem Profil.',
+        pdfx: 'PDF/X-4 (Druckerei-Standard)',
+        title: 'Dokumenttitel',
+        titlePlaceholder: 'Titel (z. B. Frühlingsplakat)',
+        pdfxHint: 'Ergänzt, was Druckereien prüfen: das Druckprofil, Endformat- und Anschnittrahmen (deine Anschnitt-Einstellung wird um jede Seite ergänzt) und eingebettete Schriften. Lass vor dem Druck den Preflight deiner Druckerei laufen.',
     },
     socialExport: {
         heading: 'Bereit für Social Media',

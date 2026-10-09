@@ -1342,6 +1342,10 @@ export const fr: Dictionary = {
         profileGracol: 'GRACoL — papier couché, États-Unis',
         rgbHint: 'Pour les écrans, le partage et les imprimantes de bureau.',
         cmykHint: 'Pour un imprimeur : couleurs, dégradés et images sont convertis en encres d’impression via le profil. Le noir pur s’imprime avec l’encre noire seule. En cas de doute, demandez le profil à votre imprimeur.',
+        pdfx: 'PDF/X-4 (norme des imprimeurs)',
+        title: 'Titre du document',
+        titlePlaceholder: 'Titre (ex. Affiche de printemps)',
+        pdfxHint: 'Ajoute ce que vérifient les imprimeurs : le profil d’impression, les zones de rognage et de fond perdu (votre réglage de fond perdu est ajouté autour de chaque page) et toutes les polices incorporées. Lancez le contrôle en amont de votre imprimeur avant l’envoi.',
     },
     socialExport: {
         heading: 'Prêt pour les réseaux sociaux',

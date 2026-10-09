@@ -41,6 +41,11 @@ P1 + P3 of `docs/cmyk-print-plan.md`.
   stream decoder stripped every newline before `endstream`; one stream's deflate data ended in
   0x0A, so every stream "failed to decode" and the assertion blamed the export. Trim exactly the
   one EOL delimiter. (`PdfFile` reads `/Length` and never had the problem.)
+- **PDF/X is mostly bookkeeping, and the bookkeeping must agree with itself.** Info and XMP are
+  written from one timestamp and one title, because preflight compares them. jsPDF lists all 14
+  standard fonts in every resource dictionary whether used or not — invisible in a normal PDF, a
+  "font not embedded" in PDF/X — so the unused ones are pruned by scanning content streams for
+  `Tf`. Without a validator, say "written to the standard", not "compliant".
 - **Don't edit store files while a Playwright run is going.** HMR reloads the page mid-test; five
   "failures" in one run were that, on a load-9 machine. Re-run on a quiet server before believing.
 

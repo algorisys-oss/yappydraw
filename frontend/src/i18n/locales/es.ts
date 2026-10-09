@@ -1320,6 +1320,10 @@ export const es: Dictionary = {
         profileGracol: 'GRACoL — papel estucado, EE. UU.',
         rgbHint: 'Para pantallas, compartir e impresoras de oficina.',
         cmykHint: 'Para una imprenta: todos los colores, degradados e imágenes se convierten a tintas de impresión con el perfil. El negro puro se imprime solo con tinta negra. Si dudas, pregunta a tu imprenta qué perfil usa.',
+        pdfx: 'PDF/X-4 (estándar de imprenta)',
+        title: 'Título del documento',
+        titlePlaceholder: 'Título (p. ej. Cartel de primavera)',
+        pdfxHint: 'Añade lo que comprueban las imprentas: el perfil de impresión, las cajas de corte y sangrado (tu ajuste de sangrado se añade alrededor de cada página) y todas las fuentes incrustadas. Pasa el preflight de tu imprenta antes de enviarlo a imprimir.',
     },
     socialExport: {
         heading: 'Listo para redes sociales',
