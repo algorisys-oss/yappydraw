@@ -2051,13 +2051,13 @@ frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
 frontend/src/help-docs/features/illustrator-tools.md | - | 591 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 357 |
-frontend/src/help-docs/features/masks-appearance-trace.md | - | 330 |
+frontend/src/help-docs/features/masks-appearance-trace.md | - | 332 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
 frontend/src/help-docs/features/qr-code.md | - | 124 |
 frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
-frontend/src/help-docs/features/workspace.md | - | 966 |
+frontend/src/help-docs/features/workspace.md | - | 970 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2443,11 +2443,11 @@ frontend/src/utils/path-offset.ts | typescript | 108 | Pt:20 Ring:21 Poly:22 sam
 frontend/src/utils/pathfinder-failure-toast.test.ts | typescript | 59 | guard:16 rect:31 setup:35
 frontend/src/utils/pattern-capture.ts | typescript | 40 | captureElementsToDataURL:17
 frontend/src/utils/pattern-fill.ts | typescript | 285 | defaultPatternFill:35 resolve:43 hash2:59 valueNoise:70 rgbOf:84 makeTextureTile:111 makePatternTile:177 rasterizePatternBuffer:253
-frontend/src/utils/pdf-cmyk.test.ts | typescript | 140 | ColorEngine:5
-frontend/src/utils/pdf-cmyk.ts | typescript | 215 | ExactCmyk:21 exactCmykFromSwatches:26 rgbFromColorArgs:43 installCmykColors:53 PreparedImage:67 PreparedImages:77 prepareCmykImages:100 installCmykImages:137 convertShadingsToCmyk:191
+frontend/src/utils/pdf-cmyk.test.ts | typescript | 192 | ColorEngine:5 SpotInk:7
+frontend/src/utils/pdf-cmyk.ts | typescript | 294 | ExactCmyk:21 exactCmykFromSwatches:26 rgbFromColorArgs:43 SpotInk:55 SpotMap:57 spotsFromSwatches:63 pdfName:82 installCmykColors:101 PreparedImage:126 PreparedImages:136 prepareCmykImages:159 installCmykImages:196 convertShadingsToCmyk:250 addSeparations:281
 frontend/src/utils/pdf-rewrite.ts | typescript | 189 | PdfObject:40 PdfFile:48 decodeStream:179
 frontend/src/utils/pdf-vector.test.ts | typescript | 104 | buf:9 f:59 read:83 nodeInflate:84
-frontend/src/utils/pdf-vector.ts | typescript | 375 | ExactCmyk:28 PdfPageRegion:31 TextFace:43 EmbeddableFont:86 PdfCmykOptions:314
+frontend/src/utils/pdf-vector.ts | typescript | 378 | ExactCmyk:28 SpotInk:28 SpotMap:28 PdfPageRegion:31 TextFace:43 EmbeddableFont:86 PdfCmykOptions:314
 frontend/src/utils/pen-cursor.ts | typescript | 32 | PenCursorBadge:10 penCursor:22
 frontend/src/utils/performance-monitor.ts | typescript | 49 | PerformanceMonitor:1{constructor:8 measureFrame:13 setEnabled:43}
 frontend/src/utils/perspective-plane.test.ts | typescript | 149 | PerspectiveGrid:11
@@ -2959,7 +2959,7 @@ tests/types/motion-types.spec.ts | typescript | 90 |
 tests/ui-panels.spec.ts | typescript | 249 |
 tests/uml-tools.spec.ts | typescript | 185 |
 tests/upa-texture-simplify-library.spec.ts | typescript | 285 | of:115
-tests/vector-pdf-export.spec.ts | typescript | 279 | Page:1
+tests/vector-pdf-export.spec.ts | typescript | 308 | Page:1
 tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12

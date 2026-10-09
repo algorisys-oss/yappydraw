@@ -25,7 +25,7 @@ import { pdfFontFile } from './text-to-outlines';
 import { reverseFontFamily } from './text-utils';
 import { customFonts } from './custom-fonts';
 import type { ColorEngine } from './color-management';
-import { convertShadingsToCmyk, installCmykColors, installCmykImages, prepareCmykImages, type ExactCmyk } from './pdf-cmyk';
+import { convertShadingsToCmyk, installCmykColors, installCmykImages, prepareCmykImages, type ExactCmyk, type SpotInk, type SpotMap } from './pdf-cmyk';
 
 /** One PDF page: a world-space rectangle, and which elements it shows. */
 export interface PdfPageRegion {
@@ -315,6 +315,8 @@ export interface PdfCmykOptions {
     engine: ColorEngine;
     /** Swatch colours with an exact CMYK, exported as-is (see pdf-cmyk `exactCmykFromSwatches`). */
     exact: ExactCmyk;
+    /** Spot-ink swatches, exported as Separation colour spaces (see pdf-cmyk `spotsFromSwatches`). */
+    spots: SpotMap;
 }
 
 export const renderSvgPagesToPdf = async (
@@ -344,9 +346,10 @@ export const renderSvgPagesToPdf = async (
         prepared.remove();
         // An image the CMYK path didn't prepare stays RGB; counted so the caller can say so.
         let rgbImages = 0;
+        const usedSpots = new Set<SpotInk>();
         if (cmyk) {
             const images = await prepareCmykImages(prepared, cmyk.engine);
-            installCmykColors(pdf, cmyk.engine, cmyk.exact);
+            installCmykColors(pdf, cmyk.engine, cmyk.exact, cmyk.spots, usedSpots);
             installCmykImages(pdf, jsPDF.API, images, () => { rgbImages++; });
         }
 
@@ -367,7 +370,7 @@ export const renderSvgPagesToPdf = async (
             }
         }
         let bytes: Uint8Array = new Uint8Array(pdf.output('arraybuffer'));
-        if (cmyk) bytes = await convertShadingsToCmyk(bytes, cmyk.engine, cmyk.exact);
+        if (cmyk) bytes = await convertShadingsToCmyk(bytes, cmyk.engine, cmyk.exact, usedSpots);
         return { bytes, substitutedFonts, rgbImages };
     } finally {
         host.remove();

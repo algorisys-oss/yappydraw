@@ -166,7 +166,9 @@ print colour:
   prints with exactly those inks in a CMYK PDF (gradients included), and the swatch's screen
   colour — and every linked object — updates to show how those inks print.
 - Tick **Spot ink** and give it the exact name your printer uses (e.g. *PANTONE 186 C*) to print
-  the colour as its own plate. The CMYK values are its fallback for four-colour printing.
+  the colour as its own plate in a CMYK PDF — every fill and outline in that swatch goes on it.
+  The CMYK values are its fallback for four-colour printing, and are also used for text,
+  gradients and photos in that colour.
 - Chips with print colour show a small **CMYK** or **SPOT** badge. **Remove print colour** turns the
   swatch back into a plain screen colour.
 

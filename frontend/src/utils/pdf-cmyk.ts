@@ -49,13 +49,72 @@ export function rgbFromColorArgs(args: unknown[]): Rgb | null {
     return null;
 }
 
-/** Wrap the instance's colour setters so every RGB colour is written as DeviceCMYK. */
-export function installCmykColors(pdf: JsPdf, engine: ColorEngine, exact: ExactCmyk): void {
+// ── Spot inks (P4) ────────────────────────────────────────────────────────────────
+
+/** A spot ink as the PDF needs it: plate name, CMYK alternate, and its resource name. */
+export interface SpotInk { name: string; cmyk: Cmyk; res: string }
+/** Spot inks keyed by the swatch's on-screen colour (lower-case `#rrggbb`). */
+export type SpotMap = Map<string, SpotInk>;
+
+/**
+ * The spot-ink swatches. Two swatches with the same ink name share one plate (one resource), so
+ * a document can't accidentally separate "PANTONE 186 C" onto two plates.
+ */
+export function spotsFromSwatches(swatches: { color: string; cmyk?: Cmyk; spot?: { name: string } }[]): SpotMap {
+    const m: SpotMap = new Map();
+    const byName = new Map<string, SpotInk>();
+    for (const sw of swatches) {
+        const rgb = sw.spot?.name && sw.cmyk ? parseRgb(sw.color) : null;
+        if (!rgb) continue;
+        const name = sw.spot!.name.trim();
+        let ink = byName.get(name);
+        if (!ink) { ink = { name, cmyk: sw.cmyk!, res: `YDSpot${byName.size}` }; byName.set(name, ink); }
+        if (!m.has(hexKey(rgb))) m.set(hexKey(rgb), ink);
+    }
+    return m;
+}
+
+/**
+ * A string as a PDF name object (without the leading `/`): UTF-8, with every byte outside the
+ * printable range — and the delimiters `( ) < > [ ] { } / %` and `#` itself — written as `#xx`.
+ * "PANTONE 186 C" → `PANTONE#20186#20C`.
+ */
+export function pdfName(s: string): string {
+    let out = '';
+    for (const b of new TextEncoder().encode(s)) {
+        const ch = String.fromCharCode(b);
+        out += b < 0x21 || b > 0x7e || '()<>[]{}/%#'.includes(ch) ? '#' + b.toString(16).padStart(2, '0') : ch;
+    }
+    return out;
+}
+
+/** The `/Separation` colour-space array for a spot ink: full tint = its CMYK alternate. */
+export const separationArray = (ink: SpotInk): string =>
+    `[/Separation /${pdfName(ink.name)} /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${ink.cmyk.map(v => +(v / 100).toFixed(4)).join(' ')}] /N 1 >>]`;
+
+/**
+ * Wrap the instance's colour setters so every RGB colour is written as DeviceCMYK — or, for a
+ * spot-ink swatch's colour, as 100 % of that ink's Separation (fills and strokes). Text keeps
+ * the spot's CMYK alternate: jsPDF writes text colour itself inside the text object, with no
+ * seam for a Separation (documented limit).
+ */
+export function installCmykColors(pdf: JsPdf, engine: ColorEngine, exact: ExactCmyk, spots: SpotMap = new Map(), used?: Set<SpotInk>): void {
+    // Fill selects the colour space with `cs` and the tint with `scn`; stroke with `CS` / `SCN`.
+    const spotOps: Record<string, string> = { setFillColor: 'cs 1 scn', setDrawColor: 'CS 1 SCN' };
+    // In jsPDF's runtime API, missing from its type declarations.
+    const write = (pdf.internal as unknown as { write(s: string): void }).write;
     for (const name of ['setFillColor', 'setDrawColor', 'setTextColor'] as const) {
         const original = (pdf as any)[name].bind(pdf);
         (pdf as any)[name] = (...args: unknown[]) => {
             const rgb = rgbFromColorArgs(args);
             if (!rgb) return original(...(args as []));
+            const ink = name !== 'setTextColor' ? spots.get(hexKey(rgb)) : undefined;
+            if (ink) {
+                used?.add(ink);
+                const [cs, , scn] = spotOps[name].split(' ');
+                write(`/${ink.res} ${cs} 1 ${scn}`);
+                return pdf;
+            }
             const [c, m, y, k] = cmykFor(engine, exact, rgb);
             return original(c / 100, m / 100, y / 100, k / 100);
         };
@@ -188,9 +247,9 @@ export function installCmykImages(pdf: JsPdf, jsPdfApi: any, images: PreparedIma
  * function. Samples are converted one by one, so the gradient is interpolated in RGB (as on
  * screen) and only then separated — what the canvas shows is what is separated.
  */
-export async function convertShadingsToCmyk(bytes: Uint8Array, engine: ColorEngine, exact: ExactCmyk): Promise<Uint8Array> {
+export async function convertShadingsToCmyk(bytes: Uint8Array, engine: ColorEngine, exact: ExactCmyk, spots: Iterable<SpotInk> = []): Promise<Uint8Array> {
     const file = new PdfFile(bytes);
-    let changed = false;
+    let changed = addSeparations(file, [...spots]);
     for (const num of file.objectNumbers()) {
         const obj = file.get(num);
         if (!obj || obj.stream || !/\/ShadingType\s+\d/.test(obj.dict) || !/\/ColorSpace\s*\/DeviceRGB/.test(obj.dict)) continue;
@@ -212,4 +271,24 @@ export async function convertShadingsToCmyk(bytes: Uint8Array, engine: ColorEngi
         changed = true;
     }
     return changed ? file.toBytes() : bytes;
+}
+
+/**
+ * Declare the spot inks in every resource dictionary (pages and the form XObjects svg2pdf uses),
+ * so `/YDSpotN cs` resolves wherever it was written. jsPDF writes all of its resource
+ * dictionaries through one function, and every one starts with `/ProcSet`.
+ */
+function addSeparations(file: PdfFile, inks: SpotInk[]): boolean {
+    if (inks.length === 0) return false;
+    const entries = inks.map(ink => `/${ink.res} ${separationArray(ink)}`).join('\n');
+    let patched = 0;
+    for (const num of file.objectNumbers()) {
+        const obj = file.get(num);
+        if (!obj || obj.stream || !/^<<\s*\/ProcSet/.test(obj.dict)) continue;
+        if (/\/ColorSpace/.test(obj.dict)) throw new Error(`PDF: resource dictionary ${num} already has a /ColorSpace`);
+        file.set(num, obj.dict.replace(/>>\s*$/, `/ColorSpace <<\n${entries}\n>>\n>>`));
+        patched++;
+    }
+    if (patched === 0) throw new Error('PDF: no resource dictionary to declare the spot inks in');
+    return true;
 }

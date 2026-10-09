@@ -1972,8 +1972,8 @@ const exportToVectorPdf = async (background: boolean, onlySelected: boolean, dow
     const { renderSvgPagesToPdf } = await import('./pdf-vector');
     let cmyk: import('./pdf-vector').PdfCmykOptions | undefined;
     if (options.colorMode === 'cmyk') {
-        const [{ loadColorEngine }, { exactCmykFromSwatches }] = await Promise.all([import('./color-management'), import('./pdf-cmyk')]);
-        cmyk = { engine: await loadColorEngine(options.profile), exact: exactCmykFromSwatches(store.swatches) };
+        const [{ loadColorEngine }, { exactCmykFromSwatches, spotsFromSwatches }] = await Promise.all([import('./color-management'), import('./pdf-cmyk')]);
+        cmyk = { engine: await loadColorEngine(options.profile), exact: exactCmykFromSwatches(store.swatches), spots: spotsFromSwatches(store.swatches) };
     }
     const { bytes, substitutedFonts, rgbImages } = await renderSvgPagesToPdf(svg, originX, originY, regions, cmyk);
     if (substitutedFonts.length > 0) {

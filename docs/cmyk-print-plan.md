@@ -73,11 +73,16 @@ Text colour goes through `setTextColor` like the rest.
 images via a registered `jsPDF.API.processYDCMYK` processor; `Yappy.setSwatchCmyk` landed early
 (P2's data side) because the exact-swatch path needed it.
 
-### P4 — Spot colours
+### P4 — Spot colours — ✅ done 2026-10-09
 `/Separation /<name> /DeviceCMYK <tint transform>` colour-space resources (one per spot used),
 selected with `cs`/`scn` operators written in place of the intercepted CMYK operator. Tint
 transform = Type 2 exponential function from 0 to the alternate CMYK. Limit (documented): spot
 inside gradients and images falls back to the CMYK alternate.
+*Shipped as:* `/YDSpotN cs|CS 1 scn|SCN` written by the colour wrapper; the Separation arrays
+(tint transform inline, Type 2) added to every jsPDF resource dictionary in the post-pass. Text
+in a spot colour also uses the alternate — jsPDF writes text colour inside the text object, with
+no seam. Verified with Ghostscript `tiffsep`: a `PANTONE 186 C` plate carrying the spot fill and
+outline, absent from the process plates.
 
 ### P5 — PDF/X-4
 PDF 1.6 header; `OutputIntents` with `/S /GTS_PDFX`, `OutputConditionIdentifier` (FOGRA39 /

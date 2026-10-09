@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import * as L from 'lcms-wasm';
 import { createColorEngine, PRINT_PROFILES, type ColorEngine } from './color-management';
 import { PdfFile, decodeStream, fromLatin1, toLatin1 } from './pdf-rewrite';
-import { convertShadingsToCmyk, exactCmykFromSwatches, rgbFromColorArgs } from './pdf-cmyk';
+import { convertShadingsToCmyk, exactCmykFromSwatches, installCmykColors, pdfName, rgbFromColorArgs, separationArray, spotsFromSwatches, type SpotInk } from './pdf-cmyk';
 
 const root = join(import.meta.dir, '../../..');
 let engine: ColorEngine;
@@ -136,5 +136,57 @@ describe('exactCmykFromSwatches', () => {
         ]);
         expect(m.get('#1c5aa6')).toEqual([100, 60, 0, 10]);
         expect(m.has('#ff0000')).toBe(false);
+    });
+});
+
+describe('spot inks (Separation)', () => {
+    test('pdfName escapes spaces, delimiters, # and non-ASCII as #xx', () => {
+        expect(pdfName('PANTONE 186 C')).toBe('PANTONE#20186#20C');
+        expect(pdfName('Gold/Silver (50%)')).toBe('Gold#2fSilver#20#2850#25#29');
+        expect(pdfName('#1')).toBe('#231');
+        expect(pdfName('Rot é')).toBe('Rot#20#c3#a9');
+    });
+
+    test('one plate per ink name; swatches without a spot or inks are not spots', () => {
+        const spots = spotsFromSwatches([
+            { color: '#d50032', cmyk: [0, 100, 81, 4], spot: { name: 'PANTONE 186 C' } },
+            { color: '#d50033', cmyk: [0, 100, 81, 4], spot: { name: 'PANTONE 186 C' } },
+            { color: '#0033a0', cmyk: [100, 75, 0, 0], spot: { name: 'PANTONE 286 C' } },
+            { color: '#ffffff', spot: { name: 'No inks' } },
+            { color: '#000000', cmyk: [0, 0, 0, 100] },
+        ]);
+        expect(spots.size).toBe(3);
+        expect(spots.get('#d50032')).toBe(spots.get('#d50033')); // same ink, same object
+        expect(spots.get('#d50032')!.res).toBe('YDSpot0');
+        expect(spots.get('#0033a0')!.res).toBe('YDSpot1');
+        expect(separationArray(spots.get('#0033a0')!)).toBe(
+            '[/Separation /PANTONE#20286#20C /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 0.75 0 0] /N 1 >>]');
+    });
+
+    test('fills and strokes in a spot colour select the Separation; text keeps the CMYK alternate', async () => {
+        const spots = spotsFromSwatches([{ color: '#d50032', cmyk: [0, 100, 81, 4], spot: { name: 'PANTONE 186 C' } }]);
+        const exact = exactCmykFromSwatches([{ color: '#d50032', cmyk: [0, 100, 81, 4] }]);
+        const used = new Set<SpotInk>();
+        const pdf = new jsPDF({ compress: false });
+        installCmykColors(pdf, engine, exact, spots, used);
+        pdf.setFillColor(213, 0, 50);
+        pdf.setDrawColor('#d50032');
+        pdf.rect(10, 10, 50, 30, 'FD');
+        pdf.setTextColor(213, 0, 50);
+        pdf.text('Spot', 10, 80);
+        pdf.setFillColor(255, 0, 0); // an ordinary colour is still plain CMYK
+        pdf.rect(70, 10, 20, 20, 'F');
+        expect(used.size).toBe(1);
+
+        const out = await convertShadingsToCmyk(new Uint8Array(pdf.output('arraybuffer')), engine, exact, used);
+        const text = toLatin1(out);
+        expect(text).toContain('/YDSpot0 cs 1 scn');
+        expect(text).toContain('/YDSpot0 CS 1 SCN');
+        expect(text).toMatch(/0\.? 1\.? 0\.81 0\.04 k/);           // text: the CMYK alternate
+        // Declared in the page's resources, and the file still parses.
+        const file = new PdfFile(out);
+        const res = file.objectNumbers().map(n => file.get(n)!).find(o => /^<<\s*\/ProcSet/.test(o.dict))!;
+        expect(res.dict).toContain('/ColorSpace <<');
+        expect(res.dict).toContain('/YDSpot0 [/Separation /PANTONE#20186#20C /DeviceCMYK');
     });
 });

@@ -34,6 +34,13 @@ P1 + P3 of `docs/cmyk-print-plan.md`.
 - **Many unit tests leave a partial `global.window` behind**, and jsPDF's node build reads
   `window.atob` when `window` exists. A test using jsPDF must complete the stub and import it
   dynamically, or it passes alone and fails in the suite.
+- **Verify separations with a separator, not a viewer.** `gs -sDEVICE=tiffsep` writes one
+  file per plate; a `PANTONE 186 C` plate holding exactly the spot fill and outline — and the
+  magenta plate *not* holding them — is proof that a screen render can't give.
+- **A test helper that trims "trailing whitespace" from binary is a bug waiting.** The spec's
+  stream decoder stripped every newline before `endstream`; one stream's deflate data ended in
+  0x0A, so every stream "failed to decode" and the assertion blamed the export. Trim exactly the
+  one EOL delimiter. (`PdfFile` reads `/Length` and never had the problem.)
 - **Don't edit store files while a Playwright run is going.** HMR reloads the page mid-test; five
   "failures" in one run were that, on a load-9 machine. Re-run on a quiet server before believing.
 

@@ -796,6 +796,10 @@ not a guess the printer's software makes later.
   swatch's **printer** button) and every object using that swatch prints with exactly those
   inks, gradients included. The swatch's on-screen colour is updated to show how those inks will
   look. From a script: `await Yappy.setSwatchCmyk(id, [100, 60, 0, 10])`.
+- **Spot inks print on their own plate.** A swatch marked as a spot ink (e.g. *PANTONE 186 C*)
+  is written as a real spot colour (a PDF *Separation*), so the printer gets a separate plate with
+  exactly that name for every fill and outline in that colour. Its CMYK values are the fallback
+  for a four-colour press. Text, gradients and photos in a spot colour use the CMYK fallback.
 - If you're not sure which profile to use, ask your printer — it's a one-word answer for them.
 
 **Checking it on screen.** Most PDF viewers show CMYK with a rough conversion, so a CMYK PDF can
