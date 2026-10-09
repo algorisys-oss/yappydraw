@@ -1284,12 +1284,10 @@ export const de: Dictionary = {
     pdfExport: {
         mode: 'PDF-Typ',
         vector: 'Vektor',
-        vectorHint: 'Scharf bei jedem Zoom, mit auswählbarem Text. Schatten, Leuchten und Unschärfe entfallen.',
+        vectorHint: 'Scharf bei jedem Zoom, mit auswählbarem Text. Schatten, Leuchten, weiche Kanten und Deckkraftmasken werden als kleine Bilder übernommen; alles andere bleibt Vektor.',
         raster: 'Bild',
         rasterHint: 'Ein Bild pro Seite. Behält alle Effekte, aber der Text ist nicht auswählbar und wird beim Hineinzoomen unscharf.',
-        fontsSubstituted: 'PDF: {{ fonts }} konnte nicht eingebettet werden, daher wurde eine Standardschrift verwendet. Füge die Schrift als .ttf-Datei hinzu, um sie einzubetten.',
-        effectsLostOne: 'Ein Vektor-PDF kann die Maske bzw. den Schatten-/Leucht-/Weichzeichnungseffekt von 1 Objekt nicht übernehmen. Wähle „Bild“, um ihn zu behalten.',
-        effectsLostOther: 'Ein Vektor-PDF kann Masken bzw. Schatten-/Leucht-/Weichzeichnungseffekte von {{ count }} Objekten nicht übernehmen. Wähle „Bild“, um sie zu behalten.',
+        fontsSubstituted: 'PDF: {{ fonts }} konnte nicht eingebettet werden, daher wurde eine Standardschrift verwendet. Füge die Schrift als .ttf- oder .woff-Datei hinzu, um sie einzubetten.',
     },
     socialExport: {
         heading: 'Bereit für Social Media',

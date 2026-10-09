@@ -114,23 +114,16 @@ function resolveFace(files: FamilyFiles, weight: number, italic: boolean): Resol
 }
 
 /**
- * The bundled TrueType file a PDF can embed for a built-in family, or null.
- *
- * Same slant-then-weight matching as `resolveFace`, with one extra constraint: jsPDF only
- * parses TrueType, so the `.woff` italics are skipped and the upright of the same weight is
- * used instead. That face is upright in the PDF — jsPDF has no synthetic oblique — which is
- * the documented limitation, and still far closer than falling back to Helvetica.
+ * The bundled font file a PDF embeds for a built-in family, or null — the same slant-then-weight
+ * match as `resolveFace`. The `.woff` italics are fine: the PDF exporter unwraps WOFF to the
+ * TrueType inside it (utils/pdf-vector `woffToSfnt`), so every bundled face is a true face in
+ * the PDF. Names are `<family>[-italic]-<weight>.<ext>`, so the name says what the face is.
  */
 export function pdfFontFile(familyKey: string, weight: number, italic: boolean): { file: string; italic: boolean; bold: boolean } | null {
     const entry = FONT_FILES[familyKey];
     if (!entry) return null;
-    const ttfOnly = (r?: Partial<Record<400 | 700, string>>) =>
-        r ? Object.fromEntries(Object.entries(r).filter(([, f]) => f?.endsWith('.ttf'))) as Partial<Record<400 | 700, string>> : undefined;
-    const files: FamilyFiles = { upright: ttfOnly(entry.upright) ?? {}, italic: ttfOnly(entry.italic) };
-    if (files.italic && Object.keys(files.italic).length === 0) files.italic = undefined;
-    const face = resolveFace(files, weight, italic);
+    const face = resolveFace(entry, weight, italic);
     if (!face) return null;
-    // Bundled files are named `<family>[-italic]-<weight>.ttf`, so the name says what the face is.
     return { file: face.file, italic: face.file.includes('-italic-'), bold: face.file.includes('-700') };
 }
 

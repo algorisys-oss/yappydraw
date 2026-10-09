@@ -711,10 +711,11 @@ match it.
 
 ### Masks and animated poses
 
-- **Clipping and opacity masks** apply in PNG, JPG, the **Image** PDF, PPTX, copy-as-PNG, slices,
-  artboards and Rasterize. The mask shape itself never appears in the file. **SVG** export — and
-  the **Vector** PDF, which is built from it — doesn't clip yet: masked artwork comes out whole
-  (the mask shape is still left out).
+- **Clipping and opacity masks** apply in every export — PNG, JPG, SVG, both kinds of PDF, PPTX,
+  copy-as-PNG, slices, artboards and Rasterize. The mask shape itself never appears in the file.
+  In **SVG** a clipping mask is a real `<clipPath>` and an opacity mask a real `<mask>`, so the
+  masked artwork stays vector and editable; in the **Vector** PDF a clipping mask stays vector too,
+  and an opacity-masked object becomes an image (a PDF has no luminance mask we can write).
 - **Anything posed by animation** exports the way the canvas shows it at the current playhead:
   keyframes, tinyfly clips and parented layers (a head parented to a neck stays on the neck). In an
   animation document, only the current frame is exported.
@@ -756,19 +757,24 @@ Paged documents (Design, Slides) get **one PDF page per page**, at the page's ex
 page colour (untick **White Background** for a transparent page that prints on white paper).
 Artwork stops at the page edge, the same as on the canvas.
 
-**What the Vector PDF leaves out.** It is built from the SVG export, so it shares its limits: drop
-**shadows, glows and feathered edges** are left out, and **clipping/opacity masks** don't clip.
-The dialog warns you before you export when your drawing uses any of these, and says how many
-objects are affected — switch to **Image** to keep them. Image filters (brightness, blur, invert…)
-*are* kept: those images are baked with the filter applied.
+**Effects and masks.** Everything the canvas shows makes it into the Vector PDF. What can stay
+vector does: shapes, text, gradients and **clipping masks**. What a PDF has no vector form for is
+kept as a small image of just that part:
 
-**Fonts.** The built-in fonts are embedded in **Regular** and **Bold**. A few built-in italics
-(Poppins, Merriweather, JetBrains Mono, Source Code Pro) ship only in a format a PDF can't embed,
-so they come out **upright** in the PDF, as do families with no italic at all (Handlee, Caveat,
-Permanent Marker); Inter's italic is embedded properly. A font you added
-yourself is embedded if it's a **.ttf** file. Anything else — a Google font, a `.otf`, `.woff` or
-`.woff2` — is replaced with the closest standard PDF font (Helvetica, Times or Courier), and a
-message names the fonts that were replaced. To embed one, add it as a `.ttf` with **＋ Add font…**.
+- a **drop shadow** or **outer glow** becomes an image of the shadow alone, *under* the shape — the
+  shape itself is still vector and its text still selectable;
+- a **feathered** object, and an object under an **opacity mask**, become an image of that object;
+- **image filters** (brightness, blur, invert…) are baked into the image.
+
+**Image** is still there when you want every page as one picture.
+
+**Fonts.** The built-in fonts are embedded in **Regular**, **Bold** and **Italic** — only the
+glyphs you used, so each font adds roughly 10 kB. Merriweather has no Bold Italic bundled (its
+Italic is used), and the families with no italic at all (Handlee, Caveat, Permanent Marker) come
+out upright. A font you added yourself is embedded if it's a **.ttf** or **.woff** file. Anything
+else — a Google font, a `.otf` or `.woff2` — is replaced with the closest standard PDF font
+(Helvetica, Times or Courier), and a message names the fonts that were replaced. To embed one,
+add it as a `.ttf` with **＋ Add font…**.
 
 From a script:
 

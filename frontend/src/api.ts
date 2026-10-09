@@ -2410,11 +2410,12 @@ export const YappyAPI = {
     /**
      * Export the drawing as a PDF and resolve to the file as a Blob.
      *
-     * Vector by default: real paths, gradients and images, with text embedded in the
-     * built-in fonts (Regular and Bold) or a custom `.ttf`, so it stays selectable and sharp at
-     * any zoom. Paged documents (Design, Slides) get one PDF page per page, at the page size.
-     * Effects the SVG export doesn't carry — drop shadows, glows, blurs — are left out; pass
-     * `{ vector: false }` for the raster PDF (one bitmap per page at `scale`) that keeps them.
+     * Vector by default: real paths, gradients, clipping masks and images, with text embedded
+     * in the built-in fonts (Regular, Bold, Italic) or a custom `.ttf`/`.woff`, so it stays
+     * selectable and sharp at any zoom. Paged documents (Design, Slides) get one PDF page per
+     * page, at the page size. Shadows, glows, feather and opacity masks are kept as small
+     * per-object images (a shadow under a still-vector shape). Pass `{ vector: false }` for the
+     * raster PDF: one bitmap per page at `scale`.
      *
      *   await Yappy.exportPDF();                          // vector, downloads yappy_drawing.pdf
      *   const blob = await Yappy.exportPDF({ download: false });

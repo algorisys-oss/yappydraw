@@ -1283,12 +1283,10 @@ export const es: Dictionary = {
     pdfExport: {
         mode: 'Tipo de PDF',
         vector: 'Vectorial',
-        vectorHint: 'Nítido a cualquier zoom, con texto seleccionable. Se omiten sombras, resplandores y desenfoques.',
+        vectorHint: 'Nítido a cualquier zoom, con texto seleccionable. Las sombras, resplandores, difuminados y máscaras de opacidad se conservan como pequeñas imágenes; todo lo demás sigue siendo vectorial.',
         raster: 'Imagen',
         rasterHint: 'Una imagen por página. Conserva todos los efectos, pero el texto no se puede seleccionar y se ve borroso al ampliar.',
-        fontsSubstituted: 'PDF: no se pudo incrustar {{ fonts }}, así que se usó una fuente estándar. Añade la fuente como archivo .ttf para incrustarla.',
-        effectsLostOne: 'Un PDF vectorial no puede conservar la máscara ni el efecto de sombra/resplandor/difuminado de 1 objeto. Elige «Imagen» para conservarlo.',
-        effectsLostOther: 'Un PDF vectorial no puede conservar las máscaras ni los efectos de sombra/resplandor/difuminado de {{ count }} objetos. Elige «Imagen» para conservarlos.',
+        fontsSubstituted: 'PDF: no se pudo incrustar {{ fonts }}, así que se usó una fuente estándar. Añade la fuente como archivo .ttf o .woff para incrustarla.',
     },
     socialExport: {
         heading: 'Listo para redes sociales',

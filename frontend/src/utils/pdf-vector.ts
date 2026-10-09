@@ -10,13 +10,15 @@
  *     the raster exporter uses, so a shape straddling a gutter lands on exactly one page).
  *   • **Fonts.** The SVG loads its fonts from a Google Fonts `@import`, which a PDF can't use, and
  *     svg2pdf falls back to *Times* for any family jsPDF doesn't know. So every text node is
- *     rewritten to name a font embedded here from the bundled TTFs (`public/fonts/outline/`), or —
- *     when no TTF exists — to a deliberately chosen standard PDF font rather than Times.
+ *     rewritten to name a font embedded here from the bundled fonts (`public/fonts/outline/`,
+ *     WOFF unwrapped to TrueType), or — when nothing embeddable exists — to a deliberately
+ *     chosen standard PDF font rather than Times.
  *   • **Image filters.** `<image style="filter:…">` is CSS, which svg2pdf ignores; those images
  *     are baked through a canvas first so brightness/blur/etc. survive.
  *
- * Anything the SVG export itself doesn't carry (drop shadows, glows, blur effects on shapes) is
- * not in the vector PDF either. The export dialog keeps the raster "Image" PDF for that case.
+ * Shadows, glows, feather and opacity masks are SVG filters / `<mask>` in the SVG export, which
+ * svg2pdf can't render either; `buildExportSvg({ rasterEffects: true })` emits those as
+ * per-object bitmaps for this path instead (see `haloImage` in utils/export).
  */
 import type { jsPDF as JsPdf } from 'jspdf';
 import { pdfFontFile } from './text-to-outlines';
@@ -87,6 +89,61 @@ const fetchBuffer = async (url: string): Promise<ArrayBuffer> => {
     return r.arrayBuffer();
 };
 
+/** zlib inflate via the platform's DecompressionStream ('deflate' is the zlib-wrapped format). */
+const inflate = async (data: Uint8Array): Promise<Uint8Array> => {
+    const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+};
+
+/**
+ * Unwrap a WOFF 1.0 file into the plain sfnt (TTF/OTF) it carries, or return the input unchanged
+ * when it isn't WOFF. WOFF is only a container: each table is stored zlib-compressed (or raw,
+ * when compressing didn't help), so this is a lossless rebuild of the original table directory.
+ * WOFF2 (`wOF2`) is a different, transformed format and is not handled.
+ *
+ * `inflateFn` is injectable so the unit test can run it with node's zlib.
+ */
+export const woffToSfnt = async (buf: ArrayBuffer, inflateFn: (d: Uint8Array) => Promise<Uint8Array> = inflate): Promise<ArrayBuffer> => {
+    const v = new DataView(buf);
+    if (buf.byteLength < 44 || v.getUint32(0) !== 0x774f4646) return buf; // 'wOFF'
+    const flavor = v.getUint32(4);
+    const numTables = v.getUint16(12);
+    const tables: { tag: number; checksum: number; data: Uint8Array }[] = [];
+    for (let i = 0; i < numTables; i++) {
+        const e = 44 + i * 20;
+        const tag = v.getUint32(e), offset = v.getUint32(e + 4), compLength = v.getUint32(e + 8);
+        const origLength = v.getUint32(e + 12), checksum = v.getUint32(e + 16);
+        const raw = new Uint8Array(buf, offset, compLength);
+        const data = compLength < origLength ? await inflateFn(raw) : raw;
+        if (data.length !== origLength) throw new Error('WOFF table decompressed to the wrong length');
+        tables.push({ tag, checksum, data });
+    }
+    // sfnt offset table + 16-byte records, then each table padded to 4 bytes, in tag order.
+    tables.sort((a, b) => a.tag - b.tag);
+    let size = 12 + numTables * 16;
+    for (const t of tables) size += (t.data.length + 3) & ~3;
+    const out = new Uint8Array(size);
+    const ov = new DataView(out.buffer);
+    let pow = 1, log = 0;
+    while (pow * 2 <= numTables) { pow *= 2; log++; }
+    ov.setUint32(0, flavor);
+    ov.setUint16(4, numTables);
+    ov.setUint16(6, pow * 16);
+    ov.setUint16(8, log);
+    ov.setUint16(10, numTables * 16 - pow * 16);
+    let off = 12 + numTables * 16;
+    tables.forEach((t, i) => {
+        const r = 12 + i * 16;
+        ov.setUint32(r, t.tag);
+        ov.setUint32(r + 4, t.checksum);
+        ov.setUint32(r + 8, off);
+        ov.setUint32(r + 12, t.data.length);
+        out.set(t.data, off);
+        off += (t.data.length + 3) & ~3;
+    });
+    return out.buffer;
+};
+
 /** TrueType magic: 0x00010000 or 'true'. jsPDF parses nothing else (not CFF 'OTTO', not WOFF). */
 export const isTrueType = (buf: ArrayBuffer): boolean => {
     if (buf.byteLength < 4) return false;
@@ -115,7 +172,7 @@ export const embeddableFontFor = (face: TextFace): EmbeddableFont | null => {
     const f = pdfFontFile(key, face.weight, face.italic);
     if (!f) return null;
     const base = (import.meta as any).env?.BASE_URL ?? '/';
-    return { id: `yd-${f.file.replace(/\.ttf$/, '')}`, load: () => fetchBuffer(`${base}fonts/outline/${f.file}`) };
+    return { id: `yd-${f.file.replace(/\.(ttf|woff)$/, '')}`, load: () => fetchBuffer(`${base}fonts/outline/${f.file}`) };
 };
 
 const toBase64 = (buf: ArrayBuffer): string => {
@@ -145,7 +202,7 @@ export const embedSvgFonts = async (pdf: JsPdf, svg: SVGSVGElement): Promise<str
     const ensure = (font: EmbeddableFont): Promise<boolean> => {
         let p = loaded.get(font.id);
         if (!p) {
-            p = font.load().then(buf => {
+            p = font.load().then(woffToSfnt).then(buf => {
                 if (!isTrueType(buf)) return false;
                 const file = `${font.id}.ttf`;
                 pdf.addFileToVFS(file, toBase64(buf));
@@ -262,6 +319,9 @@ export const renderSvgPagesToPdf = async (
         unit: 'px',
         format: [first.width, first.height],
         hotfixes: ['px_scaling'],
+        // Flate-compress streams. Without it every embedded bitmap is stored raw — a 460×360
+        // shadow halo was 650 kB — and content streams and fonts go uncompressed too.
+        compress: true,
     });
 
     const prepared = source.cloneNode(true) as SVGSVGElement;

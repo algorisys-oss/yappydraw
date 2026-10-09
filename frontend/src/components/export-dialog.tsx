@@ -2,9 +2,9 @@ import { type Component, createSignal, Show, For, createEffect, onCleanup, untra
 import { X } from "lucide-solid";
 import { store, pageNoun } from "../store/app-store";
 import { isPagedDocType } from "../types/slide-types";
-import { exportToPng, exportToSvg, exportToPdf, vectorPdfLossCount, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages, exportPageForPlatform } from "../utils/export";
+import { exportToPng, exportToSvg, exportToPdf, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages, exportPageForPlatform } from "../utils/export";
 import { socialTargetsForPage, type SocialTarget } from "../utils/social-export";
-import { t, plural, currentLocale } from "../i18n";
+import { t, currentLocale } from "../i18n";
 import { formatFileSize } from "../i18n/format";
 import { showToast } from "./toast";
 import { drawingId } from "./menu";
@@ -295,9 +295,6 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                     <button class={`scale-btn ${!pdfVector() ? 'active' : ''}`} aria-pressed={!pdfVector()} onClick={() => setPdfVector(false)}>{t('pdfExport.raster')}</button>
                                 </div>
                                 <span class="hint">{pdfVector() ? t('pdfExport.vectorHint') : t('pdfExport.rasterHint')}</span>
-                                <Show when={pdfVector() && vectorPdfLossCount(onlySelected()) > 0}>
-                                    <span class="hint" role="note">⚠ {plural(vectorPdfLossCount(onlySelected()), { one: t('pdfExport.effectsLostOne'), other: t('pdfExport.effectsLostOther') })}</span>
-                                </Show>
                             </div>
                         </Show>
 

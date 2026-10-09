@@ -2,6 +2,40 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Effects in exports: device pixels, conflation, and a type-check that checked nothing (Oct 9 2026)
+
+Follow-ups to vector PDF: masks, shadow/glow/feather, the WOFF italics.
+
+- **Canvas shadow and `blur()` lengths are device pixels; `ctx.scale` doesn't touch them.** Every
+  render at a scale other than 1 drew effects at the wrong size: 2×/3× PNG exports had half/third
+  size shadows, the SVG exporter's 2× fallback bitmaps too, and the canvas changed shadow size with
+  zoom and pixel density. One fix at the source — `RenderPipeline` multiplies by
+  `renderer.getScale()` — instead of compensating in each exporter (which I had started doing,
+  and which would then have double-scaled). A spec measures shadow reach at 1× and 2×; with the
+  fix reverted it is off by 14.5 px.
+- **Don't knock a shape out of its own shadow — draw the shadow alone.** The first halo was "render
+  with shadow, `destination-out` the shape". Both anti-aliased edges are partial on the same
+  pixels and composite to a light seam (conflation); eroding the knock-out by 1 px swapped it for
+  a dark rim of the bitmap's own stroke. The standard trick has neither: draw the shape 100 000 px
+  off-canvas with the shadow offset back by the same amount. It is also *more* faithful — a canvas
+  shadow shows through a semi-transparent fill, and so does this.
+- **svg2pdf supports `<clipPath>` but not `<mask>` or filters.** So the split is by what PDF can
+  say, not by effect: clip masks stay vector in the PDF; shadows become a halo bitmap under a
+  vector shape; only feather and opacity masks rasterise the object. The SVG export gets the real
+  `<clipPath>`/`<mask>`/`<filter>` — masks used to be silently ignored there.
+- **WOFF 1.0 is a container, not a format.** Each table is zlib-compressed; rebuilding the sfnt
+  directory is ~50 lines with `DecompressionStream`, no dependency, no duplicated font files — and
+  it made user-added `.woff` fonts embeddable too. The test parses both with opentype.js and
+  compares glyph outlines, not just headers.
+- **`compress: true` on jsPDF.** Without it every embedded image was stored raw: a 460×360 halo was
+  ~650 kB, the test PDF 2.7 MB. With it, 108 kB.
+- **`npx tsc --noEmit -p .` checks nothing here.** The root `tsconfig.json` is `"files": []` with
+  project references, so it exits 0 on any input. A broken German locale string (my regex stopped
+  at a comma inside the sentence) sailed through it and was caught by the i18n unit test instead.
+  Use `npx tsc --noEmit -p tsconfig.app.json` (or `tsc -b`, which `npm run build` runs).
+- **`pdffonts` "sub: no" doesn't mean unsubsetted.** It only looks for the `ABCDEF+` name prefix.
+  Decoding the FontFile2 streams showed ~20 kB per face against ~150 kB for the full font.
+
 ## Vector PDF: reuse the vector path you already have, and read the fallback (Oct 9 2026)
 
 Vector PDF export, the first Affinity-parity gap (branch `feat/vector-pdf-export`).
