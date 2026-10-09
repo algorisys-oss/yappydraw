@@ -1718,7 +1718,7 @@ frontend/src/components/bpmn-tool-group.tsx | typescript | 241 | Component:1 Bpm
 frontend/src/components/brand-kit-panel.css | - | 88 |
 frontend/src/components/brand-kit-panel.tsx | typescript | 171 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
 frontend/src/components/canvas-toolbar.tsx | typescript | 135 | Component:1 CanvasToolbar:7 resetHideTimeout:11 toolBtnStyle:33
-frontend/src/components/canvas.tsx | typescript | 3038 | Component:1 TextEditingContext:71 CanvasEventContext:73 MeasureSegment:78 CropHandle:79 Canvas:99 setEditingId:222 flushPenPoints:269 handleResize:298 canvasCursor:358 buildAnchorMenu:386 eyedropperHitAt:424 samplePixelHex:444 scheduleDraw:466 draw:472 and:790 viewportTransform:876 getWorldCoordinates:885 getWheelCtx:893 onWheel:899 normalizePencil:902 applyMasterProjection:938 canInteractWithElement:948 checkBinding:975 refreshLinePoints:978 refreshBoundLine:981 commitText:1000 commitRichText:1008 isPenDrawingTool:1050 pickStylusTouch:1059 findTouchById:1067 finalizeTouchStroke:1075 smartShapeEnabled:1105 cancelShapeHold:1109 resetActiveStroke:1117 fireShapeHold:1128 armShapeHold:1186 noteShapeMove:1194 beginTouchPenStroke:1210 handleTouchStart:1230 handleTouchMove:1261 handleTouchEnd:1314 isTouchBlockedByGesture:1357 cancelLongPress:1378 clearUndoRepeat:1425 fitView:1430 armUndoRepeat:1434 cancelInflightForGesture:1455 beginGesture:1482 updateGesture:1513 endGesture:1564 fireTap:1571 handleTouchStartGesture:1577 handleTouchMoveGesture:1612 handleTouchEndGesture:1697 handlePointerDown:1744 move:1769 up:1779 selectionRect:1977 artboardForRect:1988 updateMeasureHover:2003 handlePointerMove:2019 handlePointerUp:2185 handleDoubleClick:2270 onPenSpace:2417 onFontsLoaded:2443 clearMeasureOnAltUp:2452 handleCropKeys:2482 handlePolylineKeys:2513 handlePenKeys:2531 handleDragLabelKeys:2563 releasePointer:2595 releaseAllPointers:2600 dropHandler:2605 for:2669
+frontend/src/components/canvas.tsx | typescript | 3040 | Component:1 TextEditingContext:71 CanvasEventContext:73 MeasureSegment:78 CropHandle:79 Canvas:99 setEditingId:222 flushPenPoints:269 handleResize:298 canvasCursor:358 buildAnchorMenu:386 eyedropperHitAt:424 samplePixelHex:444 scheduleDraw:466 draw:472 and:790 viewportTransform:876 getWorldCoordinates:885 getWheelCtx:893 onWheel:899 normalizePencil:902 applyMasterProjection:938 canInteractWithElement:948 checkBinding:975 refreshLinePoints:978 refreshBoundLine:981 commitText:1000 commitRichText:1008 isPenDrawingTool:1050 pickStylusTouch:1059 findTouchById:1067 finalizeTouchStroke:1075 smartShapeEnabled:1105 cancelShapeHold:1109 resetActiveStroke:1117 fireShapeHold:1128 armShapeHold:1186 noteShapeMove:1194 beginTouchPenStroke:1210 handleTouchStart:1230 handleTouchMove:1261 handleTouchEnd:1314 isTouchBlockedByGesture:1357 cancelLongPress:1378 clearUndoRepeat:1425 fitView:1430 armUndoRepeat:1434 cancelInflightForGesture:1455 beginGesture:1482 updateGesture:1513 endGesture:1564 fireTap:1571 handleTouchStartGesture:1577 handleTouchMoveGesture:1612 handleTouchEndGesture:1697 handlePointerDown:1744 move:1769 up:1779 selectionRect:1977 artboardForRect:1988 updateMeasureHover:2003 handlePointerMove:2019 handlePointerUp:2185 handleDoubleClick:2270 onPenSpace:2417 onFontsLoaded:2443 clearMeasureOnAltUp:2452 handleCropKeys:2482 handlePolylineKeys:2513 handlePenKeys:2531 handleDragLabelKeys:2563 releasePointer:2595 releaseAllPointers:2600 dropHandler:2605 for:2669
 frontend/src/components/choice-dialog-state.ts | typescript | 38 | Choice:13 PendingChoice:19 askChoice:29 answerChoice:34
 frontend/src/components/choice-dialog.css | - | 34 |
 frontend/src/components/choice-dialog.tsx | typescript | 41 | isOpen:8 cancel:9 ChoiceDialog:12
@@ -2731,8 +2731,9 @@ tests/clipping-mask.spec.ts | typescript | 70 |
 tests/code-block.spec.ts | typescript | 164 | hello:36 App:129
 tests/color-batch.spec.ts | typescript | 62 | hexToRgb:6 lum:22
 tests/color-eyedropper.spec.ts | typescript | 93 | boot:16 pick:27 onScreen:38
+tests/command-model.spec.ts | typescript | 170 | Page:1 Step:27 Outcome:28
 tests/command-registry.spec.ts | typescript | 191 |
-tests/command-sweep.spec.ts | typescript | 213 | Fixture:49 Report:51
+tests/command-sweep.spec.ts | typescript | 193 | Fixture:22 Report:24
 tests/composition-evaluator.spec.ts | typescript | 47 | composition:4
 tests/compound-edit.spec.ts | typescript | 66 | widthOf:18
 tests/compound-shapes.spec.ts | typescript | 85 | state:31
@@ -2799,6 +2800,7 @@ tests/grid-customization.spec.ts | typescript | 205 | boot:13
 tests/group-isolation.spec.ts | typescript | 172 | makeGroup:23 get:37 get:62 get:113
 tests/help-doc-recovery.spec.ts | typescript | 53 |
 tests/help-docs.spec.ts | typescript | 23 |
+tests/helpers/command-skip.ts | typescript | 28 |
 tests/history-panel.spec.ts | typescript | 44 | survives:21
 tests/history-transactions.spec.ts | typescript | 221 |
 tests/hotkeys.spec.ts | typescript | 385 |
