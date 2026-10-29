@@ -1,5 +1,20 @@
 # Bug Fixes Log
 
+## 2026-10-29 — Desktop: rustls security advisories (Dependabot)
+
+### 459. Desktop updater used rustls 0.23.41 (four advisories)
+
+**Cause:** `tauri-plugin-updater` → `reqwest` → `rustls`. The lockfile was on 0.23.41, below the
+fixed 0.23.45/0.23.46 (handshake messages accepted across encryption levels, secrets in Debug
+output, unbounded Brotli certificate decompression, ServerHello key-share poisoning). Plain
+`cargo update -p rustls` stopped at 0.23.43 because the resolver honours the crate's stale
+`rust-version = "1.77.2"`; `--precise 0.23.46` was needed.
+
+**Fix:** `desktop/src-tauri/Cargo.lock`: rustls 0.23.46, rustls-webpki 0.103.16. `cargo check`
+passes. Not fixable from here: the critical `zip` advisory (the updater pins zip 4.x; fixed in 9.0.5,
+Windows-only, and the archive is signature-checked before it is unpacked) and `deepmerge`
+(build tooling only, no fixed version).
+
 ## 2026-10-29 — Pan cursor, vanishing connectors, arrows pulled back (user reports)
 
 ### 455. The Pan tool's hand cursor stayed on after switching to another tool
