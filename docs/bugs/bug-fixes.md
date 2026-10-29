@@ -15,6 +15,11 @@ passes. Not fixable from here: the critical `zip` advisory (the updater pins zip
 Windows-only, and the archive is signature-checked before it is unpacked) and `deepmerge`
 (build tooling only, no fixed version).
 
+**Follow-up:** `rust-version` raised to `1.88` in `desktop/src-tauri/Cargo.toml`, the highest MSRV
+already in the lockfile (darling, time, plist, serde_with), so the declared floor is true again and
+future `cargo update`s are no longer held back. The lockfile is unchanged; `cargo check --locked`
+passes on rustc 1.95.
+
 ## 2026-10-29 — Pan cursor, vanishing connectors, arrows pulled back (user reports)
 
 ### 455. The Pan tool's hand cursor stayed on after switching to another tool
