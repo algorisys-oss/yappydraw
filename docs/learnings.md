@@ -11295,3 +11295,25 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **The fonts on the build machine lie.** LibreOffice rendered a Poppins label bold because this
   machine has only Poppins' bold faces installed; the XML had no `b="1"`. Check the file before
   blaming the writer.
+
+## PowerPoint import (2026-10-31, Dev Mode preview)
+
+- **Reader and writer share one model.** `utils/pptx/deck.ts` is what the exporter writes and the
+  importer reads, so the first import test was free: write a deck, read it back, compare. Every
+  writer bug the reader caught (and the other way round) showed up as a field that didn't survive.
+- **Evaluate presets from the standard, map only what is identical.** ECMA-376's
+  `presetShapeDefinitions.xml` plus a 150-line guide evaluator draws all 187 PowerPoint presets
+  exactly. Only shapes whose Yappy twin has the same outline (rect, roundRect, ellipse, diamond,
+  isosceles triangle) become Yappy types; mapping "close enough" ones would have changed how they
+  look.
+- **`mc:AlternateContent`: take the Choice you understand.** Preferring the Fallback lost every
+  transition's exact `p14:dur` (450 ms came back as "fast", 500). The rule is per namespace.
+- **Style precedence is not "most specific wins" across the board.** A theme-styled shape's label
+  is white because `p:style/fontRef` sits above the presentation's default text colour; reading
+  it after the list styles made every such label black.
+- **Built-in table styles aren't in the file.** A table names its style by GUID; the look lives in
+  PowerPoint. Reproducing the default (Medium Style 2 – Accent 1) from the theme covers almost
+  every real table.
+- **Test decks without a PowerPoint licence.** python-pptx ships PowerPoint's own default template
+  (placeholders, theme, layouts), and LibreOffice's bundled templates convert to .pptx; rendering
+  both through LibreOffice and through Yappy gave a side-by-side oracle.

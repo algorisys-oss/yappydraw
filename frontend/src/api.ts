@@ -2490,6 +2490,27 @@ export const YappyAPI = {
     },
 
     /**
+     * Open a PowerPoint file (.pptx / .potx / .ppsx) as a new slides document, replacing the
+     * current one (like File ▸ Open). **Preview** — in the UI it is behind Dev Mode.
+     *
+     * Each slide becomes a page at the presentation's slide size. Rectangles, rounded rectangles,
+     * ellipses, diamonds and triangles become those Yappy shapes; every other PowerPoint shape
+     * becomes a vector path with its exact outline (from ECMA-376's preset definitions). Text
+     * keeps its font size, colour, bold/italic/underline, alignment and bullets; theme colours,
+     * slide-master and layout placeholders and the master's own artwork are resolved. Connectors
+     * become lines/arrows bound to the shapes they were glued to; pictures keep crop and
+     * transparency; tables become groups of cells; groups stay groups; backgrounds and
+     * transitions carry over. Charts, SmartArt and embedded objects become labelled frames, and
+     * EMF/WMF/TIFF pictures placeholders — listed in `warnings`.
+     *
+     *   const { stats, warnings } = await Yappy.importPPTX(file);   // a File, Blob or ArrayBuffer
+     */
+    async importPPTX(input: Blob | ArrayBuffer | Uint8Array, name?: string): Promise<{ stats: { slides: number; elements: number; pictures: number; paths: number }; warnings: string[] }> {
+        const { importPptx } = await import('./utils/pptx/import');
+        return importPptx(input, name);
+    },
+
+    /**
      * Serialize the drawing (or selection) to an Excalidraw `.excalidraw` file (v2). Primitives map
      * directly; `path` and Yappy-only shapes downgrade to line polygons. Returns
      * `{ json, downgraded }` — `downgraded` is how many shapes lost semantic fidelity.

@@ -1323,6 +1323,12 @@ export const ja: Dictionary = {
         exit: '印刷プレビューを終了',
         failed: '印刷プレビューを開始できませんでした。',
     },
+    pptxImport: {
+        loading: 'プレゼンテーションを開いています…',
+        done: '{{ slides }} 枚のスライド（{{ elements }} 個のオブジェクト）を開きました。',
+        partial: '{{ slides }} 枚のスライドを開きました。{{ count }} 個の項目（グラフ、SmartArt、未対応の画像）は正確に取り込めませんでした。一覧はブラウザーのコンソールにあります。',
+        failed: 'プレゼンテーションを開けませんでした: {{ message }}',
+    },
     pptxExport: {
         mode: 'PowerPoint の形式',
         editable: '編集可能な図形',

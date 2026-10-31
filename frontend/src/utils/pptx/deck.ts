@@ -21,7 +21,9 @@ export type Paint =
     | { kind: 'linear'; stops: GradientStop[]; angle: number; scaled?: boolean }
     | { kind: 'radial'; stops: GradientStop[] }
     /** DrawingML preset pattern (`ltUpDiag`, `diagCross`, `pct20`…) over a transparent ground. */
-    | { kind: 'pattern'; preset: string; color: Color };
+    | { kind: 'pattern'; preset: string; color: Color }
+    /** A picture stretched over the shape (import only: `a:blipFill` on a shape). */
+    | { kind: 'image'; media: Media };
 
 export type ArrowEndType = 'triangle' | 'arrow' | 'oval' | 'diamond' | 'stealth';
 export interface ArrowEnd { type: ArrowEndType; size?: 'sm' | 'med' | 'lg' }
@@ -103,6 +105,8 @@ export interface ShapeItem extends Placed {
     text?: TextBody;
     /** A plain text box (`txBox="1"`): PowerPoint treats it as text, not as a shape with a label. */
     textBox?: boolean;
+    /** Import: the text rectangle inside the box when the geometry defines one (ellipse, callouts). */
+    textRect?: { l: number; t: number; r: number; b: number };
 }
 
 export interface ConnectorEnd { id: number; idx: number }
@@ -116,7 +120,8 @@ export interface ConnectorItem extends Placed {
     end?: ConnectorEnd;
 }
 
-export interface Media { bytes: Uint8Array; ext: 'png' | 'jpeg' | 'gif' }
+/** The writer only ever emits png/jpeg/gif; the reader passes on whatever the deck embedded. */
+export interface Media { bytes: Uint8Array; ext: 'png' | 'jpeg' | 'gif' | 'svg' | 'bmp' | 'tiff' | 'webp' | 'emf' | 'wmf' }
 
 export interface PictureItem extends Placed {
     kind: 'picture';

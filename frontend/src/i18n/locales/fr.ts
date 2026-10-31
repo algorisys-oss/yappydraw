@@ -1345,6 +1345,12 @@ export const fr: Dictionary = {
         exit: 'Quitter l’aperçu d’impression',
         failed: 'L’aperçu d’impression n’a pas pu démarrer.',
     },
+    pptxImport: {
+        loading: 'Ouverture de la présentation…',
+        done: '{{ slides }} diapositive(s) ouverte(s) avec {{ elements }} objet(s).',
+        partial: '{{ slides }} diapositive(s) ouverte(s). {{ count }} élément(s) n’ont pas pu être importés exactement (graphiques, SmartArt, images non prises en charge) — la liste est dans la console du navigateur.',
+        failed: 'Impossible d’ouvrir la présentation : {{ message }}',
+    },
     pptxExport: {
         mode: 'Type PowerPoint',
         editable: 'Formes modifiables',

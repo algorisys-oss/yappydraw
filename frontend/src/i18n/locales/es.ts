@@ -1323,6 +1323,12 @@ export const es: Dictionary = {
         exit: 'Salir de la vista previa de impresión',
         failed: 'No se pudo iniciar la vista previa de impresión.',
     },
+    pptxImport: {
+        loading: 'Abriendo la presentación…',
+        done: 'Se abrieron {{ slides }} diapositiva(s) con {{ elements }} objeto(s).',
+        partial: 'Se abrieron {{ slides }} diapositiva(s). {{ count }} elemento(s) no se pudieron importar con exactitud (gráficos, SmartArt, imágenes no compatibles); la lista está en la consola del navegador.',
+        failed: 'No se pudo abrir la presentación: {{ message }}',
+    },
     pptxExport: {
         mode: 'Tipo de PowerPoint',
         editable: 'Formas editables',

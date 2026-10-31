@@ -1349,6 +1349,12 @@ export const en = {
         exit: 'Exit print preview',
         failed: 'Print preview could not start.',
     },
+    pptxImport: {
+        loading: 'Opening the presentation…',
+        done: 'Opened {{ slides }} slide(s) with {{ elements }} object(s).',
+        partial: 'Opened {{ slides }} slide(s). {{ count }} item(s) couldn’t be imported exactly (charts, SmartArt, unsupported pictures) — see the browser console for the list.',
+        failed: 'Couldn’t open the presentation: {{ message }}',
+    },
     pptxExport: {
         mode: 'PowerPoint type',
         editable: 'Editable shapes',

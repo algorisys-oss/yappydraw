@@ -1324,6 +1324,12 @@ export const de: Dictionary = {
         exit: 'Druckvorschau beenden',
         failed: 'Die Druckvorschau konnte nicht gestartet werden.',
     },
+    pptxImport: {
+        loading: 'Präsentation wird geöffnet …',
+        done: '{{ slides }} Folie(n) mit {{ elements }} Objekt(en) geöffnet.',
+        partial: '{{ slides }} Folie(n) geöffnet. {{ count }} Element(e) ließen sich nicht exakt importieren (Diagramme, SmartArt, nicht unterstützte Bilder) — die Liste steht in der Browserkonsole.',
+        failed: 'Die Präsentation konnte nicht geöffnet werden: {{ message }}',
+    },
     pptxExport: {
         mode: 'PowerPoint-Typ',
         editable: 'Bearbeitbare Formen',

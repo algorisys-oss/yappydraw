@@ -30,7 +30,10 @@ const CT = {
     app: 'application/vnd.openxmlformats-officedocument.extended-properties+xml',
 };
 
-const MEDIA_CT: Record<Media['ext'], string> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif' };
+const MEDIA_CT: Record<Media['ext'], string> = {
+    png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp',
+    tiff: 'image/tiff', webp: 'image/webp', emf: 'image/x-emf', wmf: 'image/x-wmf',
+};
 
 // ── Paint / line / text ─────────────────────────────────────────────────────────────────────
 
@@ -61,6 +64,7 @@ function paintXml(p: Paint | undefined): string {
             : `<a:gradFill rotWithShape="1">${gsLst(p.stops)}<a:lin ang="${ang(p.angle)}" scaled="${p.scaled ? 1 : 0}"/></a:gradFill>`;
         case 'radial': return p.stops.length === 0 ? '<a:noFill/>'
             : `<a:gradFill rotWithShape="1">${gsLst(p.stops)}<a:path path="circle"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path></a:gradFill>`;
+        case 'image': return '<a:noFill/>'; // import-only paint; the exporter never produces it
         case 'pattern': return `<a:pattFill prst="${esc(p.preset)}"><a:fgClr>${clr(p.color)}</a:fgClr><a:bgClr><a:srgbClr val="FFFFFF"><a:alpha val="0"/></a:srgbClr></a:bgClr></a:pattFill>`;
     }
 }
