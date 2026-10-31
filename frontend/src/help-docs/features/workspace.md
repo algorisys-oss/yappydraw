@@ -299,8 +299,8 @@ layer that makes no difference. `Yappy.setLayerBlendMode(layerId, 'multiply')`.
   once there are more than 8 others.
 - **Deleting a layer that has contents asks first**, and that includes a group whose artwork is
   on its child layers. You get three choices: **Delete everything** removes the layer and all it
-  contains; **Keep contents** deletes only the layer or group and lifts what was inside up into
-  whatever contained it; **Cancel** (or <kbd>Esc</kbd>) leaves everything as it was. Selecting a
+  contains; **Keep contents** deletes only the layer or group, lifts the layers that were inside it
+  up a level, and moves its own objects onto another layer that still exists; **Cancel** (or <kbd>Esc</kbd>) leaves everything as it was. Selecting a
   group and its children together asks once.
 - **Drag the grip** (⋮⋮) at the left of a row to restack. This works with a mouse, a trackpad **and a
   stylus** — the handle claims the gesture so a pen drag isn't mistaken for a scroll, and it has a
@@ -359,7 +359,7 @@ The grid has four styles, set with the buttons in Grid & Guides or from the Comm
 | Setting | What it does |
 | --- | --- |
 | **Spacing** + unit | The distance between lines, in **px, mm, cm or in** (96 px = 1 in). Switching the unit only changes how the number is shown, not the grid. |
-| **Major line every** | Draws every Nth line stronger, like graph paper. Set it to 0 to draw every line the same. |
+| **Major line every** | Draws every Nth line stronger, like graph paper. Set it to 0 or 1 to draw every line the same. |
 | **Rotation** | Turns the whole grid (−90° to 90° on the slider; type any angle). Snapping follows the rotation. |
 | **Colour / Opacity** | How the lines look. |
 | **Draw above objects** | Draws the grid over your artwork instead of behind it, so you can line things up against it on a filled shape. Selection handles still draw on top. |
@@ -627,7 +627,7 @@ The Lasso keeps its place, since it already selects.
 
 ## History panel
 
-Open it with **Alt+H** (or Menu → Panels → **History Panel**) to see the document's timeline — past states, the current state, and any redoable future states. **Click any row** to jump straight to that point (it undoes/redoes the difference for you). Each row shows its object count; the current state is highlighted and future states are dimmed.
+Open it with **Alt+H** (or Menu → Panels → **History Panel**) to see the document's timeline — past states, the current state, and any redoable future states. **Click any row** to jump straight to that point (it undoes/redoes the difference for you). Each row is named after the edit that made it — **Group**, **Delete** — (a few older actions still show **State 7**) and shows its object count; the current state is highlighted and future states are dimmed. Undo and redo also put back the selection you had at that point, so you keep your place.
 
 :::tip
 A faster way to scrub than tapping Undo/Redo repeatedly — jump back several steps, inspect, and jump forward again in one click.
@@ -664,6 +664,8 @@ My Drawings lives in this browser's storage — convenient, but not a backup. Fo
 ## Saving a file to your computer
 
 **Export / Save…** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>) → **Save to disk** writes the drawing as a `.yappy` file (or **JSON** for the plain-text version). In Chrome, Edge and the desktop app the browser's own **Save** dialog opens, so you pick the file name and the folder, the same as for image exports; **Cancel** there saves nothing. Browsers without that dialog (Safari, Firefox) download the file under the name you typed, and on a phone the share sheet opens so you can save it to Files. Open it again with **Export / Save… → Load**.
+
+The file keeps everything in the drawing, including an animation's timeline, pattern swatches and symmetry settings. A file saved by a **newer version of Yappy** than the one you're running isn't opened as a blank page: you're told to reload the app to update, then open it again.
 
 ## Settings — Pen & Input
 
