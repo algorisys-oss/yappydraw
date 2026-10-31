@@ -281,6 +281,13 @@ const App: Component = () => {
         exitCompoundEdit(true); // finish, rebuilding the compound from the edited sources
         return;
       }
+      // Spotlight first: the presentation toolbar promises "Clear spotlight (Esc)", and with the
+      // presentation check ahead of it Esc ended the show instead, leaving the spotlight on.
+      if (e.key === 'Escape' && store.spotlightIds.length > 0) {
+        e.preventDefault();
+        setSpotlight(null);
+        return;
+      }
       if (e.key === 'Escape' && store.appMode === 'presentation') {
         e.preventDefault();
         togglePresentationMode(false);
@@ -289,11 +296,6 @@ const App: Component = () => {
       if (e.key === 'Escape' && store.focusBranchId) {
         e.preventDefault();
         setFocusBranch(null);
-        return;
-      }
-      if (e.key === 'Escape' && store.spotlightIds.length > 0) {
-        e.preventDefault();
-        setSpotlight(null);
         return;
       }
 

@@ -11397,3 +11397,18 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   slide-sized (or picture-sized) image during import. The document stays plain and editable,
   and the hardening month stays free of new UI.
 
+## Triage of the long-failing specs (2026-10-31)
+
+- **"Pre-existing failure" is a label that stops people looking.** Of eight specs carried as known
+  failures for weeks, three were real app bugs (an unreachable Delete button, a panel field that
+  couldn't take math, contrast), four were specs left behind by deliberate changes, one was a spec
+  aiming at the wrong pixels. None was noise.
+- **Clipped is not covered.** `elementFromPoint` returning a neighbour over a button can mean the
+  button was cut off by an `overflow: hidden` parent. The tell: a flex child of that parent has
+  `min-width: auto`, so its own `overflow-x: auto` never engages.
+- **Two `button.active` rules, the later one hard-coded.** A legacy block after the themed rules
+  overrides them in every theme; the contrast sweep only found it where a component also set light
+  text. Search for a selector's second definition before restyling the first.
+- **Warm the dev server once instead of raising timeouts.** Cold Vite compiles are what blow
+  30–60 s boot waits under two workers; a `globalSetup` that boots the app once removes the cause.
+
