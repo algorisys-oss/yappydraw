@@ -11393,3 +11393,11 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   20 px, so small fonts are unchanged); an explicit imported hanging indent is kept as it is.
   PPTX export uses the same helper (`listTextXWith`), so the file puts the text where the canvas drew it.
 - Found by the PowerPoint test deck; covered by `frontend/src/utils/rich-text-list-marker.test.ts`.
+
+### OSS mirror stopped building: `@types/node` stripped (2026-10-31, v0.8.292 release)
+
+- `publish-oss.sh --verify` failed with `Cannot find type definition file for 'node'`. The script
+  deletes `@types/node` from the mirror's package.json as a "server" dev dependency, but the client
+  build needs it (`tsconfig.node.json`, `frontend/src/wasm/vite-plugin-as.ts`). It had been
+  arriving transitively through `pptxgenjs`, which v0.8.292 removed. Dropped from the strip list.
+  Caught by `--verify` before anything was pushed; the live site was never affected.

@@ -11362,3 +11362,7 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A test deck for someone else to open is also a test for you.** The deck built for a PowerPoint
   check showed "IV.Roman" in LibreOffice; Yappy drew the same overlap. The fixed 20 px list gap was
   older than PPTX work and simply never met a wide marker at a large size.
+- **Removing a dependency removes its dependencies too, and one of them may have been load-bearing.**
+  `pptxgenjs` pulled in `@types/node`, which `publish-oss.sh` deliberately strips from the OSS
+  mirror as "server-only". This repo kept building (it lists `@types/node` directly); the mirror
+  did not. Only `--verify` could see it, which is the whole case for always passing it.

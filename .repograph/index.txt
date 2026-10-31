@@ -2712,7 +2712,7 @@ scripts/npm/yappy.d.ts | typescript | 34 | ToSvgOptions:6 toSVG:25
 scripts/pptx-presets.mjs | javascript | 63 | def:28 path:38
 scripts/prerender.ts | typescript | 110 | lastmodMap:44 lastmodFor:72 main:91
 scripts/publish-npm.sh | shell | 144 | info:25 error:26 OTP_ARGS=:136
-scripts/publish-oss.sh | shell | 416 | info:43 warn:44 error:45 REQUIRED_PATHS=:200 MISSING_PATHS=:213
+scripts/publish-oss.sh | shell | 419 | info:43 warn:44 error:45 REQUIRED_PATHS=:203 MISSING_PATHS=:216
 scripts/record-gifs.mjs | javascript | 173 | clip:48 toGif:64 run:75
 scripts/record-inflate-demo.mjs | javascript | 435 | performer:33 run:137
 scripts/record-showcase.mjs | javascript | 336 | run:80
