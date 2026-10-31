@@ -11401,3 +11401,27 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   build needs it (`tsconfig.node.json`, `frontend/src/wasm/vite-plugin-as.ts`). It had been
   arriving transitively through `pptxgenjs`, which v0.8.292 removed. Dropped from the strip list.
   Caught by `--verify` before anything was pushed; the live site was never affected.
+
+### PowerPoint import fidelity, from LibreOffice's PPTX test corpus (2026-10-31)
+
+- **Slides turned black** under a layout with an inverted colour map and no background defined:
+  the fallback used `bg1`. It is white now.
+- **Shapes marked "use slide background" (`useBgFill`) got the default fill.** They now take the
+  slide's colour or gradient; over a picture background they are left unfilled so it shows through.
+- **A theme-filled placeholder came in empty** (white text on white): its own `p:style` ranked
+  below the layout's "no fill". Outline inheritance also skipped an explicit "no line".
+- **Tables in any style but PowerPoint's default were plain.** Styles are read from
+  `ppt/tableStyles.xml`, including the table background and theme-line borders.
+- **SmartArt without a saved drawing was an empty frame.** Its text now comes in as an outline.
+- **Background pictures:** tiled ones were stretched into a smear, stretched ones were cropped, and
+  see-through ones showed the export's transparency. Pictures cropped to a shape came in
+  rectangular; grayscale pictures came in coloured; pattern fills were faint sketch hatching.
+- **Detach slide background → image made a nearly invisible element**: `backgroundOpacity` (0–1)
+  was written into element opacity (0–100). (`store/app-store.ts`)
+- **List markers: items of one level didn't line up** after the wide-marker fix earlier today
+  ("1." and "2." measured separately). Every item of a level now starts at its widest marker.
+- PowerPoint import is out of Dev Mode: File ▸ Open and drag-and-drop accept .pptx for everyone.
+- Covered by `frontend/src/utils/pptx/read.test.ts` (backgrounds, crop to shape, grayscale, table
+  styles, SmartArt text), `to-yappy.test.ts` (patterns), `rich-text-list-marker.test.ts`, and
+  `tests/pptx-import.spec.ts` (tiled background + clipped picture, import without Dev Mode).
+
