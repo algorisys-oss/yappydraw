@@ -11264,3 +11264,34 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A native `prompt()` command belongs on the sweep's skip list.** Playwright dismisses
   dialogs, so a sweep would only ever exercise the cancel path while reporting the command
   covered; the skip list states the reason and asserts the id still exists.
+
+
+## Native PowerPoint export (2026-10-31)
+
+- **Record what the renderer draws, not what the geometry says.** `getShapeGeometry` is the
+  silhouette; the database's lid, a stick figure's open limbs, an icon's glyphs and a gear's hole
+  live only in the renderer. Building PowerPoint shapes from geometry alone filled stick-figure
+  limbs and dropped the lid. Recording the architectural render through `SvgRenderer` (plus a
+  rough.js stand-in, because renderers fill polygons with `rc.polygon` even in architectural
+  style) and converting the recorded paths took the all-shapes sweep from dozens of visibly wrong
+  cells to two.
+- **A recorder that approximates silently is worse than one that fails.** `SvgRenderer.ellipse`
+  drew every call as a full ellipse, `roundRect` used quadratic corners and only the first
+  radius, and `arcTo` set `failed`. Each looked fine on the shapes it was written for and wrong on
+  the rest (a half-ellipse cap became two ellipses and a stray diagonal). SVG and vector-PDF export
+  used the same recorder as their fallback and inherited the same errors.
+- **Fill rules differ between readers.** Canvas fills non-zero; LibreOffice fills DrawingML
+  custom geometry even-odd. A path that runs over itself (the barrel traced round its cap) gets a
+  hole. `isPointInPath` with both rules on a sample grid detects it in the browser; the geometry
+  outline replaces the path only when its coverage matches what the canvas painted.
+- **An oracle beats eyeballing.** The sweep (`temp/pptx-sweep.mjs`: every registered shape →
+  PPTX → LibreOffice → PNG, diffed per cell against `exportPageToPng`) ranked the failures and
+  showed which fix moved which shape. Median cell difference ended at 2.5%; the leftovers are
+  anti-aliasing and font substitution.
+- **LibreOffice re-routes connectors.** Any `p:cxnSp` that isn't straight, glued or not, is
+  redrawn as LibreOffice's own bent connector. Curves and elbows are written as path shapes with
+  arrowheads; only straight lines are connectors. A "curve" with collinear handles — what
+  `connect()` draws by default — is straight and gets glued.
+- **The fonts on the build machine lie.** LibreOffice rendered a Poppins label bold because this
+  machine has only Poppins' bold faces installed; the XML had no `b="1"`. Check the file before
+  blaming the writer.

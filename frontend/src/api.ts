@@ -39,7 +39,7 @@ import {
 import { setPrintPreview, printPreviewActive } from './utils/print-preview';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
-import { exportToSvg, exportToPdf, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
+import { exportToSvg, exportToPdf, exportToPptx, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
 import { socialTargetsForPage, SOCIAL_TARGETS } from "./utils/social-export";
 import { GRID_STYLES, gridSnap, gridUnitToPx } from "./utils/grid-lattice";
 import { openLayoutGuidesDialog } from "./components/layout-guides-dialog";
@@ -2458,6 +2458,35 @@ export const YappyAPI = {
     } = {}): Promise<Blob | undefined> {
         const { vector = true, onlySelected = false, background = true, scale = 2, download = true, colorMode = 'rgb', profile, pdfx, title } = options;
         return exportToPdf(scale, background, onlySelected, { vector, download, colorMode, profile, pdfx, title });
+    },
+
+    /**
+     * Export to PowerPoint (.pptx). Resolves to the file as a Blob (undefined when there is
+     * nothing to export); `download: false` skips the save dialog.
+     *
+     * `mode: 'editable'` (default) writes native PowerPoint objects: shapes keep their outline
+     * (rectangles, rounded rectangles and ellipses as PowerPoint's own presets, every other shape
+     * as a custom shape), text stays text with its font, size, colour, bold/italic/underline,
+     * alignment, bullets and numbering; straight lines become connectors glued to the shapes they
+     * touch; curves and elbows become paths with arrowheads; images keep their crop and opacity;
+     * groups stay groups; slide backgrounds and transitions (fade, slide → Push, zoom) carry over.
+     * Hand-drawn (sketch) strokes come out clean, and hatched fills become pattern fills. Objects
+     * PowerPoint can't draw — shadows, glows, masks, mesh/pattern/image fills, 3-D, warps, image
+     * filters, text on a path, UML class boxes — are placed as pictures of just that object.
+     *
+     * `mode: 'pictures'` writes one image per slide: pixel-exact, but nothing is editable.
+     *
+     * Paged documents get one slide per page, sized from the first page (another-sized page is
+     * scaled to fit and centred). The infinite canvas, or `onlySelected`, is one slide.
+     *
+     *   await Yappy.exportPPTX();                              // editable
+     *   await Yappy.exportPPTX({ mode: 'pictures', scale: 3 }); // one sharp image per slide
+     */
+    exportPPTX(options: {
+        mode?: 'editable' | 'pictures'; onlySelected?: boolean; background?: boolean; scale?: number; download?: boolean;
+    } = {}): Promise<Blob | undefined> {
+        const { mode = 'editable', onlySelected = false, background = true, scale = 2, download = true } = options;
+        return exportToPptx(scale, background, onlySelected, mode, download);
     },
 
     /**

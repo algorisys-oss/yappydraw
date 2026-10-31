@@ -1349,6 +1349,15 @@ export const en = {
         exit: 'Exit print preview',
         failed: 'Print preview could not start.',
     },
+    pptxExport: {
+        mode: 'PowerPoint type',
+        editable: 'Editable shapes',
+        editableHint: 'Shapes, text, lines and images become real PowerPoint objects you can edit. Hand-drawn strokes come out clean, and effects, masks and special fills are placed as pictures.',
+        pictures: 'Pictures',
+        picturesHint: 'One picture per slide. Looks exactly like the canvas, hand-drawn strokes included, but nothing on the slide can be edited.',
+        someAsPictures: '{{ count }} object(s) PowerPoint can’t draw natively (effects, masks, special fills) were placed as pictures.',
+        failed: 'PowerPoint export failed: {{ message }}',
+    },
     pdfExport: {
         mode: 'PDF type',
         vector: 'Vector',

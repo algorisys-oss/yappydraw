@@ -28,7 +28,7 @@ Y.exportPageToPng(0, 2);                 // export page 1 at 2x
 ```
 
 :::tip
-Export dialog → **PNG and JPG** show a **Current Page Only** option in paged documents — exact page bounds, page background included (JPG has no transparency, so any uncovered area takes the document's background colour). Leave it unchecked to export the **whole design**: every page is rendered at its full page bounds with its own background, stacked vertically (multi-page designs). PDF and PPTX export emit one file page per document page. SVG export includes the full page area and each page's background.
+Export dialog → **PNG and JPG** show a **Current Page Only** option in paged documents — exact page bounds, page background included (JPG has no transparency, so any uncovered area takes the document's background colour). Leave it unchecked to export the **whole design**: every page is rendered at its full page bounds with its own background, stacked vertically (multi-page designs). PDF and PPTX export emit one file page per document page (PPTX as editable PowerPoint shapes by default — see Workspace ▸ Export ▸ PowerPoint; a page of another size is scaled to fit the first page's slide size). SVG export includes the full page area and each page's background.
 :::
 
 ### Ready for social — one-click export

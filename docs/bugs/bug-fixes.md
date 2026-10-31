@@ -11337,3 +11337,23 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   returns true for an unloaded face. `fontStretch` also now triggers a re-fit. Covered by
   `tests/text-weights-axis-scale.spec.ts` (Poppins, whose weights are separate files; Inter is one
   variable file and can't reproduce it). The test fails with the fix disabled.
+
+## PowerPoint export was one picture per slide; SVG recorder drew ellipses and rounded rects wrong
+
+- **PPTX export wrote each slide as one PNG** (pptxgenjs `addImage`): nothing was editable, text
+  was not searchable, transitions were dropped. It now writes native shapes, text, connectors,
+  pictures, groups, backgrounds and transitions through our own OOXML writer (`utils/pptx/`), with
+  the old behaviour kept as the **Pictures** option. pptxgenjs is removed.
+- **PPTX: pages of a different size were stretched.** The slide size came from page 1 and every
+  page's image was placed at 10″ × (its own aspect), overflowing or leaving a band. Pages are now
+  scaled to fit and centred.
+- **`SvgRenderer.ellipse` ignored the start/end angle and rotation**, drawing every call as a full
+  ellipse — a BPMN data store's half-ellipse caps became two whole ellipses joined by a diagonal.
+  Partial and rotated arcs are now drawn as canvas draws them.
+- **`SvgRenderer.roundRect` used quadratic corners and only the first radius**, turning a
+  circle-radius badge into a squircle and ignoring per-corner rounding. Now circular arcs, all
+  1–4 radius forms, scaled down together when they would overlap (the canvas rule).
+- **`SvgRenderer.arcTo` failed the whole recording**, so any shape with `arcTo` corners fell back
+  to a raster in SVG/PDF export. It now draws the tangent arc.
+- Covered by `tests/pptx-export.spec.ts` (incl. a LibreOffice round trip when `soffice` is
+  installed), `frontend/src/utils/pptx/write.test.ts`, and the existing SVG/PDF export specs.
