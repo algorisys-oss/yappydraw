@@ -11384,3 +11384,12 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   and PPTX import/export map it to and from `a:pPr algn`.
 - Covered by `frontend/src/utils/rich-text-paragraph-align.test.ts` and
   `tests/pptx-import.spec.ts` ("a paragraph aligned differently from its text box keeps its alignment").
+
+### Rich text lists: wide numbers overlapped their text (2026-10-31)
+
+- **"IV.Roman", "a)Sub", "1.First".** A list item's text started a fixed 20 px after the marker,
+  so at 28 px a roman numeral or "a)" ran into the text, on the canvas, in SVG and in PowerPoint
+  export alike. The text now clears the measured marker by 0.3 em (never closer than the old
+  20 px, so small fonts are unchanged); an explicit imported hanging indent is kept as it is.
+  PPTX export uses the same helper (`listTextXWith`), so the file puts the text where the canvas drew it.
+- Found by the PowerPoint test deck; covered by `frontend/src/utils/rich-text-list-marker.test.ts`.

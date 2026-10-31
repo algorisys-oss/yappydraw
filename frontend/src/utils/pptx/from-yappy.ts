@@ -26,7 +26,7 @@ import { connectorGeometry } from '../connector-geometry';
 import { arrowheadSize } from '../arrowhead-size';
 import { cssColorToRgb255 } from '../color-utils';
 import { resolveFontFamily } from '../text-utils';
-import { listMarkerX, LIST_MARKER_WIDTH } from '../rich-text-utils';
+import { listMarkerX, listTextXWith } from '../rich-text-utils';
 import { normalizeFontWeight, normalizeFontStyle } from '../font-variants';
 import { lineHeightFactorOf, DEFAULT_LINE_HEIGHT } from '../text-line-height';
 import { cornerRadiiPx } from '../corner-radius';
@@ -172,7 +172,18 @@ function numScheme(sp: RichTextSpan): string {
 }
 
 /** A list span's paragraph properties: kind, level, glyph or numbering, colour, size, indents. */
-function listParagraph(sp: RichTextSpan, op: number, prev: PrevNum): Partial<Paragraph> {
+/** Text width as the canvas measures it; outside a browser (unit tests) a 0.6 em-per-character estimate. */
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function measureText(text: string, font: string): number {
+    if (measureCtx === undefined) measureCtx = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+    if (measureCtx) { measureCtx.font = font; return measureCtx.measureText(text).width; }
+    const px = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 16);
+    return text.length * px * 0.6;
+}
+
+type TextDefaults = { fontSize?: number; fontFamily?: string };
+
+function listParagraph(sp: RichTextSpan, op: number, prev: PrevNum, defaults: TextDefaults): Partial<Paragraph> {
     const level = sp.listLevel || 0;
     const out: Partial<Paragraph> = { bullet: sp.listType === 'ordered' ? 'num' : 'char', level };
     if (out.bullet === 'num') {
@@ -186,14 +197,14 @@ function listParagraph(sp: RichTextSpan, op: number, prev: PrevNum): Partial<Par
     if (sp.listMarkerScale && sp.listMarkerScale !== 1) out.bulletScale = sp.listMarkerScale;
     // The canvas layout's own positions, so the text lines up where Yappy drew it.
     const markerX = listMarkerX(sp);
-    const textX = sp.listIndent !== undefined && sp.listIndent > markerX ? sp.listIndent : markerX + LIST_MARKER_WIDTH;
+    const textX = listTextXWith(measureText, sp, defaults);
     out.marL = textX;
     out.indent = markerX - textX;
     return out;
 }
 
 /** Rich spans → paragraphs. A `\n` inside a span ends the paragraph; list props come from the first span. */
-function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: number): Paragraph[] {
+function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: number, defaults: TextDefaults): Paragraph[] {
     const paras: Paragraph[] = [];
     let cur: Paragraph = { runs: [], align };
     let started = false;
@@ -211,7 +222,7 @@ function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: nu
                 started = true;
                 if (sp.paragraphSpaceBefore) cur.spaceBefore = sp.paragraphSpaceBefore;
                 if (sp.paragraphAlign) cur.align = alignOf(sp.paragraphAlign, align ?? 'l');
-                if (sp.listType && sp.listType !== 'none') Object.assign(cur, listParagraph(sp, op, prevNum));
+                if (sp.listType && sp.listType !== 'none') Object.assign(cur, listParagraph(sp, op, prevNum, defaults));
                 prevNum = cur.bullet === 'num' ? { level: cur.level ?? 0, scheme: cur.numType ?? 'arabicPeriod', index: sp.listIndex || 1 } : null;
             }
             const run: TextRun = { text: piece };
@@ -246,7 +257,7 @@ function textElementBody(el: DrawingElement, op: number): TextBody {
     const rich = el.richText && el.richText.length > 0;
     const align = alignOf(el.textAlign, rich ? 'ctr' : 'l');
     return {
-        paragraphs: rich ? richParagraphs(el.richText!, align, op) : plainParagraphs(el.text || '', align),
+        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(el.text || '', align),
         anchor: anchorOf(el.verticalAlign), insets: { l: 4, t: 4, r: 4, b: 4 },
         wrap: !el.autoResize, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 20),
@@ -259,7 +270,7 @@ function containerBody(el: DrawingElement, op: number): TextBody | undefined {
     if (!rich && !el.containerText) return undefined;
     const align = alignOf(el.textAlign, 'ctr');
     return {
-        paragraphs: rich ? richParagraphs(el.richContainerText!, align, op) : plainParagraphs(el.containerText!, align),
+        paragraphs: rich ? richParagraphs(el.richContainerText!, align, op, { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn' }) : plainParagraphs(el.containerText!, align),
         anchor: anchorOf(el.verticalAlign), insets: { l: 10, t: 4, r: 10, b: 4 },
         wrap: true, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 16),

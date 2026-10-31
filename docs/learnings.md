@@ -11359,3 +11359,6 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Start the dev server from the repo root.** `npx vite` run inside `frontend/` boots without
   the root `vite.config`, every request for `virtual:pwa-register` returns 500, `window.Yappy` never
   appears, and every Playwright spec times out in `boot()`. That looks like a regression and isn't.
+- **A test deck for someone else to open is also a test for you.** The deck built for a PowerPoint
+  check showed "IV.Roman" in LibreOffice; Yappy drew the same overlap. The fixed 20 px list gap was
+  older than PPTX work and simply never met a wide marker at a large size.

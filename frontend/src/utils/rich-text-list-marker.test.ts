@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { listMarkerText, listMarkerX, markerPropsOf, spansToHtml } from "./rich-text-utils";
+import { listMarkerText, listMarkerX, listTextXWith, markerPropsOf, spansToHtml } from "./rich-text-utils";
 
 describe("list markers", () => {
     it("draws Yappy's defaults when a span carries no overrides", () => {
@@ -26,5 +26,14 @@ describe("list markers", () => {
         const html = spansToHtml([{ text: 'item', listType: 'bullet', listLevel: 0, listMarker: '"<', listIndent: 30 }]);
         expect(html).toContain('data-list="{&quot;listMarker&quot;:&quot;\\&quot;&lt;&quot;,&quot;listIndent&quot;:30}"');
         expect(spansToHtml([{ text: 'item', listType: 'bullet' }])).toBe('<ul><li>item</li></ul>');
+    });
+    it("starts item text past a wide marker instead of over it", () => {
+        const em = (t: string, font: string) => t.length * Number(/(\d+)px/.exec(font)![1]) * 0.35;
+        const d = { fontSize: 28 };
+        // A bullet at 28 px fits Yappy's 20 px default; "IV." does not, and pushes the text right.
+        expect(listTextXWith(em, { text: '', listType: 'bullet' }, d)).toBe(20);
+        expect(listTextXWith(em, { text: '', listType: 'ordered', listIndex: 4, listNumberStyle: 'upper-roman' }, d)).toBeCloseTo(3 * 28 * 0.35 + 28 * 0.3, 5);
+        // An explicit hanging indent (imported from PowerPoint) is kept as it is.
+        expect(listTextXWith(em, { text: '', listType: 'ordered', listIndex: 4, listIndent: 30, listMarkerIndent: 0 }, d)).toBe(30);
     });
 });

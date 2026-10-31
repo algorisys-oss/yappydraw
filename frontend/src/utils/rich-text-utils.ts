@@ -425,13 +425,23 @@ export function plainTextToSpans(text: string): RichTextSpan[] {
  * room. An explicit indent (PowerPoint's marL) wins — but never over the marker itself:
  * like PowerPoint, text that would start inside the marker moves to just past it.
  */
-function listTextX(ctx: IRenderer, span: RichTextSpan, defaults: { fontSize?: number; fontFamily?: string }): number {
+/**
+ * Where a list item's text starts. An explicit `listIndent` past the marker wins (an imported
+ * hanging indent); otherwise the text clears the marker by 0.3 em, and Yappy's default never
+ * starts closer than LIST_MARKER_WIDTH. A fixed 20 px used to put "IV." or "a)" at 28 px over
+ * the text. `measure` is the canvas's measureText where there is one (layout); PPTX export
+ * passes its own, so the file puts the text where the canvas drew it.
+ */
+export function listTextXWith(measure: (text: string, font: string) => number, span: RichTextSpan, defaults: { fontSize?: number; fontFamily?: string }): number {
     const markerX = listMarkerX(span);
-    if (span.listIndent === undefined) return markerX + LIST_MARKER_WIDTH;
-    if (span.listIndent > markerX) return span.listIndent;
+    if (span.listIndent !== undefined && span.listIndent > markerX) return span.listIndent;
     const m = listMarkerStyle(span, defaults, '');
-    ctx.font = m.font;
-    return markerX + ctx.measureText(listMarkerText(span)).width + m.size * 0.3;
+    const clear = markerX + measure(listMarkerText(span), m.font) + m.size * 0.3;
+    return span.listIndent === undefined ? Math.max(markerX + LIST_MARKER_WIDTH, clear) : clear;
+}
+
+function listTextX(ctx: IRenderer, span: RichTextSpan, defaults: { fontSize?: number; fontFamily?: string }): number {
+    return listTextXWith((text, font) => { ctx.font = font; return ctx.measureText(text).width; }, span, defaults);
 }
 
 /** A positioned segment ready for canvas rendering. */
