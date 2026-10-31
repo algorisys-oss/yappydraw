@@ -4,7 +4,7 @@ name: Workspace & Productivity
 icon: "🛠"
 category: Features
 description: Smart toolbar, align & distribute, rulers & guides, blend, measure tool, history panel, and vector SVG export
-keywords: "layer blend mode multiply overlay texture layer fill stroke fill and stroke swatch pair no fill no stroke remove stroke remove fill none transparent eyedropper pipette pick colour from image sample colour from reference reference image swap fill stroke Shift+X X key active paint channel colour palette palette popup illustrator fill stroke icon ruler rulers guide guides show rulers hide rulers turn on rulers Alt+R alt r toggle rulers and guides drag guide from ruler delete guide double-click clear all guides convert shapes to guides snap to grid tick marks measurement units origin zero canvas coordinates x y precision layout alignment toolbar dock position dock right dock bottom flyout submenu off screen cut off cannot see expanded tools move panel drag panel movable panel layers panel fixed stuck P3 wide gamut picker does not update properties panel smart toolbar align distribute key object spacing gap transform x y width height rotation stroke dash measure tool blend morph spine history panel undo redo save my drawings settings pen input default tool pointer export png jpg svg pdf pptx powerpoint editable powerpoint slides google slides keynote export to powerpoint exportPPTX editable shapes pictures import powerpoint open pptx importPPTX potx ppsx excalidraw grid style square lines dots diagonal 45 degree isometric 30 degree angled grid lattice snap to grid grid size construction angle move to layer move object between layers reorder layers layer order Alt+[ Alt+] setGridStyle gridStyles grid rotation rotate grid grid angle grid origin grid axes axis lines axial line major lines subdivisions grid units mm cm inches grid above objects grid on top grid over artwork layout grid rows and columns gutter margins margins and guides layout guides hide guides show guides Ctrl+; guide snapping snap to guides setGridSpacing setGridRotation setGridOrigin snapPointToGrid addLayoutGuides toggleGuidesVisible support donate donation contribute sponsor razorpay upi github sponsors pay payment tip buy me a coffee showSupport command palette ctrl+k cmd+k quick actions search commands run command command id namespaced id alias disabled greyed why unavailable reason cannot run requires selection Yappy.commands list run aliases historyEntries undoLabel redoLabel scripting api automate agent"
+keywords: "layer blend mode multiply overlay texture layer fill stroke fill and stroke swatch pair no fill no stroke remove stroke remove fill none transparent eyedropper pipette pick colour from image sample colour from reference reference image swap fill stroke Shift+X X key active paint channel colour palette palette popup illustrator fill stroke icon ruler rulers guide guides show rulers hide rulers turn on rulers Alt+R alt r toggle rulers and guides drag guide from ruler delete guide double-click clear all guides convert shapes to guides snap to grid tick marks measurement units origin zero canvas coordinates x y precision layout alignment toolbar dock position dock right dock bottom flyout submenu off screen cut off cannot see expanded tools move panel drag panel movable panel layers panel fixed stuck P3 wide gamut picker does not update properties panel smart toolbar align distribute key object spacing gap transform x y width height rotation stroke dash measure tool blend morph spine history panel undo redo save my drawings settings pen input default tool pointer export png jpg svg pdf pptx powerpoint editable powerpoint slides google slides keynote export to powerpoint exportPPTX editable shapes pictures import powerpoint open pptx importPPTX potx ppsx smartart bullets numbering wingdings paragraph spacing excalidraw grid style square lines dots diagonal 45 degree isometric 30 degree angled grid lattice snap to grid grid size construction angle move to layer move object between layers reorder layers layer order Alt+[ Alt+] setGridStyle gridStyles grid rotation rotate grid grid angle grid origin grid axes axis lines axial line major lines subdivisions grid units mm cm inches grid above objects grid on top grid over artwork layout grid rows and columns gutter margins margins and guides layout guides hide guides show guides Ctrl+; guide snapping snap to guides setGridSpacing setGridRotation setGridOrigin snapPointToGrid addLayoutGuides toggleGuidesVisible support donate donation contribute sponsor razorpay upi github sponsors pay payment tip buy me a coffee showSupport command palette ctrl+k cmd+k quick actions search commands run command command id namespaced id alias disabled greyed why unavailable reason cannot run requires selection Yappy.commands list run aliases historyEntries undoLabel redoLabel scripting api automate agent"
 ---
 
 # Workspace & Productivity
@@ -861,7 +861,9 @@ Pick **PPTX** in the Export dialog and choose a **PowerPoint type**:
     (a database keeps its lid). Shapes with several colours, such as shaded 3D blocks and icons,
     become a **group** of shapes.
   - **Text stays text** in its font, size, colour, bold/italic/underline/strikethrough and
-    alignment, with bullets, numbering and list levels. A shape's label is the shape's own text.
+    alignment, with bullets, numbering and list levels — including a list's own bullet glyph,
+    bullet colour and size, numbering style (1. a) (iv)…), start number, indents and the space
+    between paragraphs. A shape's label is the shape's own text.
   - **Straight lines and arrows are connectors**: when an end sits on the middle of a shape's side
     they are glued to that shape, so they follow it when you move it in PowerPoint. Curves and
     elbow lines keep their exact path and arrowheads, but are not glued.
@@ -905,10 +907,17 @@ size.
 - **Shapes**: rectangles, rounded rectangles, ellipses, diamonds and triangles become those Yappy
   shapes. Every other PowerPoint shape (arrows, callouts, flowchart, stars, clouds, freeforms)
   becomes a vector **path** with its exact outline, so it looks right and you can edit its points.
-- **Text** keeps its font size, colour, bold/italic/underline, alignment and bullets. Text styled by
+- **Text** keeps its font size, colour, bold/italic/underline and alignment. Text styled by
   the slide master and layouts (titles, body placeholders) gets that styling, and theme colours
   and fonts are resolved. Fonts Yappy doesn't have use the closest built-in face (sans-serif, serif
   or monospace).
+- **Bullets and numbering** keep each level's own look: the bullet character (➢ ▪ ✔ – and the
+  others templates draw from Wingdings or Symbol), its colour and size, the numbering style
+  (1. · a) · (iv) · A.) and start number, the hanging indent, and the space before and after
+  each paragraph. They stay editable: Enter in a list continues it in the same style.
+- **SmartArt** comes in as the shapes PowerPoint last drew for it — boxes, arrows and labels you
+  can edit one by one, grouped as the diagram. It is no longer a SmartArt diagram: adding an item
+  doesn't re-flow the others.
 - **Connectors** become lines and arrows **bound** to the shapes they were glued to.
 - **Pictures** keep their crop and transparency; **tables** become groups of cells (PowerPoint's
   default table style is reproduced); **groups** stay groups; the **slide master's own artwork**
@@ -916,10 +925,11 @@ size.
 - **Backgrounds** (colour, gradient, picture) and **transitions** (Fade, Push/Wipe/Cover → Slide,
   Zoom) carry over.
 
-Not imported yet: **charts, SmartArt and embedded objects** come in as labelled frames;
+Not imported yet: **charts and embedded objects** come in as labelled frames;
 **EMF/WMF/TIFF pictures** (common in older decks) as placeholders; animations, speaker notes and
 audio/video are skipped. A message tells you how many items weren't imported exactly, and the
-browser console lists them. Bullets always use a round dot and Yappy's list indent.
+browser console lists them. A Yappy text box has **one alignment**, so a text box that mixes
+alignments (a centred heading over left-aligned lines) takes the one most of its text uses.
 
 From a script: `const { stats, warnings } = await Yappy.importPPTX(file)` — a File, Blob or
 ArrayBuffer.

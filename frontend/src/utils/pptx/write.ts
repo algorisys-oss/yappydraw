@@ -99,7 +99,11 @@ function rPr(r: Omit<TextRun, 'text' | 'br'>, s: number, tag = 'a:rPr'): string 
     return inner ? `<${tag} ${attrs.join(' ')}>${inner}</${tag}>` : `<${tag} ${attrs.join(' ')}/>`;
 }
 
-const BULLET_INDENT_PX = 20; // the canvas list indent (LIST_INDENT_SIZE in export.ts)
+const BULLET_INDENT_PX = 20; // the canvas list indent (LIST_INDENT_SIZE in rich-text-utils)
+
+/** Glyphs Arial carries; anything else names a symbol font PowerPoint can draw it from. */
+const ARIAL_BULLETS = new Set(['\u2022', '\u2013', '\u2014', '-', '\u00BB', '\u203A', '>', '*', '+', '\u00B7']);
+const AUTONUM = /^(alphaLc|alphaUc|arabic|romanLc|romanUc)(ParenBoth|ParenR|Period|Plain)$/;
 
 function paragraphXml(p: Paragraph, body: TextBody, s: number): string {
     const lvl = Math.max(0, Math.min(8, p.level ?? 0));
@@ -109,11 +113,27 @@ function paragraphXml(p: Paragraph, body: TextBody, s: number): string {
     if (body.lineSpacing && Math.abs(body.lineSpacing - 1) > 1e-3) {
         ppInner += `<a:lnSpc><a:spcPct val="${Math.round(Math.max(0.1, Math.min(13.2, body.lineSpacing)) * 100000)}"/></a:lnSpc>`;
     }
+    const spc = (tag: string, v: number | undefined) =>
+        v && v > 0 ? `<a:${tag}><a:spcPts val="${Math.round(Math.min(1584, v * s * 0.75) * 100)}"/></a:${tag}>` : '';
+    ppInner += spc('spcBef', p.spaceBefore) + spc('spcAft', p.spaceAfter);
     if (p.bullet) {
-        const indent = Math.round(BULLET_INDENT_PX * s * EMU_PER_PX);
-        ppAttrs.push(`marL="${indent * (lvl + 1)}" indent="${-indent}"`);
+        const step = BULLET_INDENT_PX * s * EMU_PER_PX;
+        const marL = p.marL !== undefined ? p.marL * s * EMU_PER_PX : step * (lvl + 1);
+        const ind = p.indent !== undefined ? p.indent * s * EMU_PER_PX : -step;
+        const clampE = (v: number, lo: number) => Math.round(Math.max(lo, Math.min(51206400, v)));
+        ppAttrs.push(`marL="${clampE(marL, 0)}" indent="${clampE(ind, -51206400)}"`);
         if (lvl) ppAttrs.push(`lvl="${lvl}"`);
-        ppInner += p.bullet === 'num' ? '<a:buFont typeface="+mj-lt"/><a:buAutoNum type="arabicPeriod"/>' : '<a:buFont typeface="Arial"/><a:buChar char="•"/>';
+        // Schema order: buClr, buSzPct, buFont, then the bullet itself.
+        if (p.bulletColor) ppInner += `<a:buClr>${clr(p.bulletColor)}</a:buClr>`;
+        if (p.bulletScale && Math.abs(p.bulletScale - 1) > 1e-3) ppInner += `<a:buSzPct val="${Math.round(Math.max(0.25, Math.min(4, p.bulletScale)) * 100000)}"/>`;
+        if (p.bullet === 'num') {
+            const type = p.numType && AUTONUM.test(p.numType) ? p.numType : 'arabicPeriod';
+            const start = p.startAt && p.startAt > 1 ? ` startAt="${Math.min(32767, Math.round(p.startAt))}"` : '';
+            ppInner += `<a:buFont typeface="+mj-lt"/><a:buAutoNum type="${type}"${start}/>`;
+        } else {
+            const ch = p.bulletChar || '\u2022';
+            ppInner += `<a:buFont typeface="${ARIAL_BULLETS.has(ch) ? 'Arial' : 'Segoe UI Symbol'}"/><a:buChar char="${esc(ch)}"/>`;
+        }
     } else {
         if (lvl) ppAttrs.push(`lvl="${lvl}"`);
         ppInner += '<a:buNone/>';

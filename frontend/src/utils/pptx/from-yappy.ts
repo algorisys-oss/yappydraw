@@ -26,6 +26,7 @@ import { connectorGeometry } from '../connector-geometry';
 import { arrowheadSize } from '../arrowhead-size';
 import { cssColorToRgb255 } from '../color-utils';
 import { resolveFontFamily } from '../text-utils';
+import { listMarkerX, LIST_MARKER_WIDTH } from '../rich-text-utils';
 import { normalizeFontWeight, normalizeFontStyle } from '../font-variants';
 import { lineHeightFactorOf, DEFAULT_LINE_HEIGHT } from '../text-line-height';
 import { cornerRadiiPx } from '../corner-radius';
@@ -161,11 +162,42 @@ function plainParagraphs(text: string, align: Paragraph['align']): Paragraph[] {
     return text.split('\n').map(line => ({ runs: line ? [{ text: line }] : [], align }));
 }
 
+type PrevNum = { level: number; scheme: string; index: number } | null;
+
+/** Yappy number style + suffix → PowerPoint's autonumber scheme name. */
+function numScheme(sp: RichTextSpan): string {
+    const style = ({ 'lower-alpha': 'alphaLc', 'upper-alpha': 'alphaUc', 'lower-roman': 'romanLc', 'upper-roman': 'romanUc' } as Record<string, string>)[sp.listNumberStyle ?? ''] ?? 'arabic';
+    const suffix = ({ paren: 'ParenR', parens: 'ParenBoth', none: 'Plain' } as Record<string, string>)[sp.listNumberSuffix ?? ''] ?? 'Period';
+    return style + suffix;
+}
+
+/** A list span's paragraph properties: kind, level, glyph or numbering, colour, size, indents. */
+function listParagraph(sp: RichTextSpan, op: number, prev: PrevNum): Partial<Paragraph> {
+    const level = sp.listLevel || 0;
+    const out: Partial<Paragraph> = { bullet: sp.listType === 'ordered' ? 'num' : 'char', level };
+    if (out.bullet === 'num') {
+        const scheme = numScheme(sp);
+        if (scheme !== 'arabicPeriod') out.numType = scheme;
+        // PowerPoint counts a run itself; only a run that doesn't start at 1 needs startAt.
+        const continues = prev && prev.level === level && prev.scheme === scheme && (sp.listIndex || 1) === prev.index + 1;
+        if (!continues && (sp.listIndex || 1) > 1) out.startAt = sp.listIndex;
+    } else if (sp.listMarker && sp.listMarker !== '\u2022') out.bulletChar = sp.listMarker;
+    if (sp.listMarkerColor) { const c = toColor(sp.listMarkerColor, op); if (c) out.bulletColor = c; }
+    if (sp.listMarkerScale && sp.listMarkerScale !== 1) out.bulletScale = sp.listMarkerScale;
+    // The canvas layout's own positions, so the text lines up where Yappy drew it.
+    const markerX = listMarkerX(sp);
+    const textX = sp.listIndent !== undefined && sp.listIndent > markerX ? sp.listIndent : markerX + LIST_MARKER_WIDTH;
+    out.marL = textX;
+    out.indent = markerX - textX;
+    return out;
+}
+
 /** Rich spans → paragraphs. A `\n` inside a span ends the paragraph; list props come from the first span. */
 function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: number): Paragraph[] {
     const paras: Paragraph[] = [];
     let cur: Paragraph = { runs: [], align };
     let started = false;
+    let prevNum: PrevNum = null;
     const push = () => { paras.push(cur); cur = { runs: [], align }; started = false; };
     for (const sp of spans) {
         const pieces = String(sp.text ?? '').split('\n');
@@ -177,7 +209,9 @@ function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: nu
             // ends the previous paragraph carries none, and must not decide this one's bullet.
             if (!started) {
                 started = true;
-                if (sp.listType && sp.listType !== 'none') { cur.bullet = sp.listType === 'ordered' ? 'num' : 'char'; cur.level = sp.listLevel || 0; }
+                if (sp.paragraphSpaceBefore) cur.spaceBefore = sp.paragraphSpaceBefore;
+                if (sp.listType && sp.listType !== 'none') Object.assign(cur, listParagraph(sp, op, prevNum));
+                prevNum = cur.bullet === 'num' ? { level: cur.level ?? 0, scheme: cur.numType ?? 'arabicPeriod', index: sp.listIndex || 1 } : null;
             }
             const run: TextRun = { text: piece };
             if (sp.bold) run.bold = true;

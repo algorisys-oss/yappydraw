@@ -13,7 +13,7 @@
 import type { DrawingElement, PathSubpath, PathAnchor, RichTextSpan } from '../../types';
 import type { SlideDocument, Slide as YappySlide, SlideTransition } from '../../types/slide-types';
 import { createSlideDocument, createDefaultSlide } from '../../types/slide-types';
-import type { Deck, Item, Paint, Color, Line, TextBody, ShapeItem, ConnectorItem, PictureItem, Media, CustomPath, PathCmd, Slide, Transition } from './deck';
+import type { Deck, Item, Paint, Color, Line, TextBody, Paragraph, ShapeItem, ConnectorItem, PictureItem, Media, CustomPath, PathCmd, Slide, Transition } from './deck';
 import { geometryPathsPx, textRectPx, loadPresets, type GeomDef } from './guides';
 import { cmdsBounds } from './custgeom';
 import { reverseFontFamily } from '../text-utils';
@@ -147,6 +147,35 @@ function applyLine(el: any, l: Line | null) {
     else if (l.cap === 'sq') el.strokeLineCap = 'square';
 }
 
+/** "alphaLcParenR" → lower-alpha + ")"; schemes Yappy can't draw (circled, East Asian) → 1. */
+function numberLook(scheme: string | undefined): Pick<RichTextSpan, 'listNumberStyle' | 'listNumberSuffix'> {
+    const m = /^(alphaLc|alphaUc|arabic|romanLc|romanUc)(ParenBoth|ParenR|Period|Plain)$/.exec(scheme ?? '');
+    if (!m) return {};
+    const style = ({ alphaLc: 'lower-alpha', alphaUc: 'upper-alpha', romanLc: 'lower-roman', romanUc: 'upper-roman', arabic: undefined } as const)[m[1] as 'arabic'];
+    const suffix = ({ ParenBoth: 'parens', ParenR: 'paren', Plain: 'none', Period: undefined } as const)[m[2] as 'Period'];
+    const out: Pick<RichTextSpan, 'listNumberStyle' | 'listNumberSuffix'> = {};
+    if (style) out.listNumberStyle = style;
+    if (suffix) out.listNumberSuffix = suffix;
+    return out;
+}
+
+/** A paragraph's bullet glyph, colour, size and hanging indent as span marker overrides. */
+function listLook(p: Paragraph, t: TextBody): Partial<RichTextSpan> {
+    const out: Partial<RichTextSpan> = p.bullet === 'num' ? numberLook(p.numType) : p.bulletChar ? { listMarker: p.bulletChar } : {};
+    const textColor = p.runs.find(r => !r.br)?.color ?? t.defaults?.color;
+    if (p.bulletColor && css(p.bulletColor) !== css(textColor)) out.listMarkerColor = css(p.bulletColor);
+    if (p.bulletScale) out.listMarkerScale = Math.round(p.bulletScale * 100) / 100;
+    if (p.marL !== undefined) {
+        out.listIndent = Math.max(0, Math.round(p.marL * 10) / 10);
+        out.listMarkerIndent = Math.max(0, Math.round((p.marL + (p.indent ?? 0)) * 10) / 10);
+    }
+    return out;
+}
+
+/** Space between paragraph i-1 and i: the one's space after plus the other's space before. */
+const gapBefore = (t: TextBody, i: number) =>
+    Math.round(((t.paragraphs[i - 1]?.spaceAfter ?? 0) + (t.paragraphs[i]?.spaceBefore ?? 0)) * 100) / 100;
+
 /** A text body as Yappy text fields: plain when the formatting is uniform, rich otherwise. */
 function textFields(t: TextBody, container: boolean) {
     const runs = t.paragraphs.flatMap(p => p.runs.filter(r => !r.br));
@@ -154,8 +183,16 @@ function textFields(t: TextBody, container: boolean) {
     const size = first?.size ?? 24;
     const uniform = runs.every(r => r.size === first?.size && r.bold === first?.bold && r.italic === first?.italic
         && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font
-        && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet);
-    const align = t.paragraphs.find(p => p.runs.length)?.align;
+        && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet)
+        && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0);
+    // Yappy aligns a whole text element; PowerPoint aligns each paragraph. Take the alignment most
+    // of the text has (a centred heading over left-aligned lines stays left-aligned).
+    const weight = new Map<string, number>();
+    for (const p of t.paragraphs) {
+        const n = p.runs.reduce((a, r) => a + (r.br ? 0 : r.text.trim().length), 0);
+        if (n) weight.set(p.align ?? 'l', (weight.get(p.align ?? 'l') ?? 0) + n);
+    }
+    const align = [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? t.paragraphs.find(p => p.runs.length)?.align;
     const fields: any = {
         fontSize: Math.round(size * 10) / 10,
         fontFamily: fontKey(first?.font),
@@ -172,14 +209,23 @@ function textFields(t: TextBody, container: boolean) {
         return { fields, rich: false };
     }
     const spans: RichTextSpan[] = [];
+    // PowerPoint numbers a run of same-level, same-scheme paragraphs; a different scheme, or a
+    // shallower paragraph in between, starts the count again (at startAt).
     const counters: number[] = [];
+    const schemes: string[] = [];
     t.paragraphs.forEach((p, pi) => {
         const lvl = p.level ?? 0;
-        if (p.bullet === 'num') { counters[lvl] = (counters[lvl] ?? 0) + 1; counters.length = lvl + 1; } else counters.length = Math.min(counters.length, lvl);
-        const list = p.bullet ? { listType: p.bullet === 'num' ? 'ordered' as const : 'bullet' as const, listLevel: lvl, listIndex: p.bullet === 'num' ? counters[lvl] : undefined } : {};
+        if (p.bullet === 'num') {
+            const scheme = p.numType ?? 'arabicPeriod';
+            if (counters[lvl] === undefined || schemes[lvl] !== scheme) counters[lvl] = (p.startAt ?? 1) - 1;
+            counters[lvl]++; schemes[lvl] = scheme; counters.length = lvl + 1; schemes.length = lvl + 1;
+        } else { counters.length = Math.min(counters.length, lvl); schemes.length = counters.length; }
+        const list: Partial<RichTextSpan> = p.bullet ? { listType: p.bullet === 'num' ? 'ordered' : 'bullet', listLevel: lvl, ...listLook(p, t) } : {};
+        if (p.bullet === 'num') list.listIndex = counters[lvl];
         const runs = p.runs.length ? p.runs : [{ text: '' }];
         runs.forEach((r, ri) => {
             const span: RichTextSpan = { text: r.br ? '\n' : r.text, ...(ri === 0 ? list : {}) };
+            if (ri === 0 && pi > 0 && gapBefore(t, pi) > 0) span.paragraphSpaceBefore = gapBefore(t, pi);
             if (r.bold) span.bold = true;
             if (r.italic) span.italic = true;
             if (r.underline) span.underline = true;
@@ -234,12 +280,26 @@ function shapeElements(it: ShapeItem, c: Conv, groups: string[]): DrawingElement
         Object.assign(el, native.extra);
         applyPaint(el, it.fill, c);
         applyLine(el, it.line);
+        c.byPptId.set(it.id, { el, item: it });
+        c.stats.elements++;
+        const tr = it.textRect ?? { l: 0, t: 0, r: it.w, b: it.h };
+        const ins = it.text?.insets;
+        const ownBox = Math.abs(tr.l) > 0.5 || Math.abs(tr.t) > 0.5 || Math.abs(tr.r - it.w) > 0.5 || Math.abs(tr.b - it.h) > 0.5;
+        // A label is drawn by Yappy's own rules (centred, its own padding), which ignore insets.
+        // Past PowerPoint's defaults (0.1"/0.05") the insets place the text, so keep them exact.
+        const wideInsets = !!ins && Math.max(ins.l, ins.r, ins.t, ins.b) > 16;
+        if (it.text && (ownBox || wideInsets)) {
+            // Text in a box of its own (SmartArt labels beside or below their shape, or inset deep
+            // inside it): a separate text element, grouped with the shape so they move together.
+            const gid = c.nextId('group');
+            el.groupIds = [...groups, gid].reverse(); // innermost first, as base() writes them
+            c.stats.elements++;
+            return [el, textElement(c, it.text, { ...it, rot: 0, x: it.x + tr.l, y: it.y + tr.t, w: tr.r - tr.l, h: tr.b - tr.t }, [...groups, gid])];
+        }
         if (it.text) {
             const { fields } = textFields(it.text, true);
             Object.assign(el, fields);
         }
-        c.byPptId.set(it.id, { el, item: it });
-        c.stats.elements++;
         return [el];
     }
 

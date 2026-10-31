@@ -34,7 +34,7 @@ import {
     type SvgThemeOptions,
 } from "./svg-theme";
 import { buildFilterString } from "./image-filter-utils";
-import { layoutRichText, type RichTextSegment } from "./rich-text-utils";
+import { layoutRichText, listMarkerText, listMarkerX, type RichTextSegment } from "./rich-text-utils";
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
@@ -56,15 +56,12 @@ import { appendDimensionSvg } from "./dimension-svg";
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-/** One indent step per list nesting level — the canvas renderers' INDENT_SIZE. */
-const LIST_INDENT_SIZE = 20;
-
 /**
  * The bullet / number that sits in a list item's gutter, as a `<tspan>`.
  *
  * The canvas renderers (`text-renderer.ts`, `render-pipeline.ts`) draw it beside the
  * item's *first* segment — `seg.listMarker`, which word-wrapped continuation lines
- * never carry — at `xOffset + level * INDENT_SIZE`, in that span's own font. SVG export
+ * never carry — at `xOffset + listMarkerX(span)`, in that span's own font. SVG export
  * emitted a tspan per segment but never the marker, so an exported list kept the indent
  * `layoutRichText` reserved for it and lost every bullet. Returns null for non-markers
  * so callers can just append the result.
@@ -77,11 +74,11 @@ const listMarkerTspan = (
     const span = seg.span;
     if (!seg.listMarker || !span.listType || span.listType === 'none') return null;
     const tspan = document.createElementNS(SVGNS, 'tspan') as SVGTSpanElement;
-    tspan.textContent = span.listType === 'ordered' ? `${span.listIndex || 1}.` : '•';
-    tspan.setAttribute('x', `${xOffset + (span.listLevel || 0) * LIST_INDENT_SIZE}`);
-    tspan.setAttribute('fill', span.color || fallback.color);
+    tspan.textContent = listMarkerText(span);
+    tspan.setAttribute('x', `${xOffset + listMarkerX(span)}`);
+    tspan.setAttribute('fill', span.listMarkerColor || span.color || fallback.color);
     tspan.setAttribute('font-family', resolveFontFamily(span.fontFamily || fallback.fontFamily));
-    tspan.setAttribute('font-size', `${span.fontSize || fallback.fontSize}px`);
+    tspan.setAttribute('font-size', `${(span.fontSize || fallback.fontSize) * (span.listMarkerScale ?? 1)}px`);
     if (span.bold) tspan.setAttribute('font-weight', 'bold');
     if (span.italic) tspan.setAttribute('font-style', 'italic');
     return tspan;
@@ -1319,7 +1316,8 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
 
                 let lineY = el.y + verticalPadding;
                 for (let lineIdx = 0; lineIdx < layout.lineCount; lineIdx++) {
-                    const lineHeight = layout.lineHeights[lineIdx];
+                    lineY += layout.lineGaps[lineIdx] ?? 0;
+            const lineHeight = layout.lineHeights[lineIdx];
                     const lineSegments = layout.segments.filter(s => s.lineIndex === lineIdx);
                     let lineWidth = 0;
                     if (lineSegments.length > 0) {
@@ -1665,7 +1663,8 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
 
                 let lineY = startY;
                 for (let lineIdx = 0; lineIdx < layout.lineCount; lineIdx++) {
-                    const lineHeight = layout.lineHeights[lineIdx];
+                    lineY += layout.lineGaps[lineIdx] ?? 0;
+            const lineHeight = layout.lineHeights[lineIdx];
                     const lineSegments = layout.segments.filter(s => s.lineIndex === lineIdx);
                     let lineWidth = 0;
                     if (lineSegments.length > 0) {

@@ -11317,3 +11317,28 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Test decks without a PowerPoint licence.** python-pptx ships PowerPoint's own default template
   (placeholders, theme, layouts), and LibreOffice's bundled templates convert to .pptx; rendering
   both through LibreOffice and through Yappy gave a side-by-side oracle.
+
+## PowerPoint bullets and SmartArt (2026-10-31)
+
+- **A real deck is the test that matters.** The SAP decks in ~/Documents (exported by PowerPoint,
+  built on a corporate template) showed in one look what the hand-built fixtures had not:
+  paragraph spacing (`spcBef` 6–18 pt on every body level) does more for a bulleted slide's look
+  than the bullet glyph does. Spacing wasn't on the list of gaps; it was the biggest one.
+- **Template bullets are symbol-font code points.** `<a:buFont typeface="Wingdings"/><a:buChar
+  char="§"/>` is a small square, `Ø` an arrowhead, `ü` a check — the character means something
+  else in every other font. Files also write them as the private-use alias (U+F0A7), so subtract
+  0xF000 first. An unmapped symbol-font character becomes "•", never the literal letter.
+- **`*Tx` elements reset inherited values.** `buClrTx`, `buSzTx`, `buFontTx` mean "follow the
+  text", so in the level-style merge they must write `null`, not be skipped — otherwise a master's
+  red bullet colour leaks into a level that turned it off.
+- **SmartArt is already drawn.** Since Office 2010 every diagram carries a `diagramDrawing` part:
+  plain DrawingML shapes in the graphic frame's own coordinates. The data part names it
+  (`dsp:dataModelExt relId`, a relationship *of the slide*, not of the data part). Every shape
+  there has `cNvPr id="0"`, so they need fresh ids before anything can glue to them. Text often
+  has its own box (`dsp:txXfrm`) and deep insets (a 57 px `tIns` under a tab header), and a Yappy
+  shape label ignores insets — so both cases become a separate text element grouped with the shape.
+- **List overrides ride on `<li data-list>`** through the contenteditable editor; Chrome copies the
+  attribute when Enter splits an item, so a new item keeps the list's style. `<ol start>` keeps a
+  numbered run's start — previously every edit renumbered from 1.
+- **Yappy aligns a whole text element**, PowerPoint each paragraph. Majority-by-characters keeps a
+  centred heading over left-aligned lines readable; the first paragraph's alignment did not.

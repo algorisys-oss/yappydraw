@@ -73,6 +73,23 @@ export interface Paragraph {
     align?: 'l' | 'ctr' | 'r';
     bullet?: 'char' | 'num';
     level?: number; // 0-based list level
+    /** Bullet glyph as Unicode (symbol-font characters already mapped); absent = "•". */
+    bulletChar?: string;
+    /** Bullet colour when it is not the text's own. */
+    bulletColor?: Color;
+    /** Bullet size as a fraction of the text size (`buSzPct`). */
+    bulletScale?: number;
+    /** Numbering scheme (ST_TextAutonumberScheme, e.g. "alphaLcParenR"); absent = "arabicPeriod". */
+    numType?: string;
+    /** First number of a numbered run (`startAt`). */
+    startAt?: number;
+    /** List indents in px from the text area's left edge: text start (`marL`) and the marker's
+     *  offset from it (`indent`, usually negative — a hanging indent). */
+    marL?: number;
+    indent?: number;
+    /** Space above / below the paragraph in px (`spcBef` / `spcAft`, percentages resolved). */
+    spaceBefore?: number;
+    spaceAfter?: number;
     /** Font size used for an empty paragraph's line height (`endParaRPr`). */
     endSize?: number;
 }

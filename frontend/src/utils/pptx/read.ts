@@ -439,11 +439,23 @@ function groupFrame(xfrm: El | null, parent: Frame): Frame {
 
 // ── Text ────────────────────────────────────────────────────────────────────────────────────
 
+/** Paragraph spacing: absolute (px) or a fraction of the line (`spcPct`). */
+type Spacing = { px: number } | { lines: number };
+function spacingOf(el: El | null): Spacing | undefined {
+    const pts = kid(el, 'spcPts'), pc = kid(el, 'spcPct');
+    if (pts) return { px: Math.max(0, Math.min(1584, num(pts, 'val') / 100)) * (EMU_PER_PT / EMU_PER_PX) };
+    if (pc) return { lines: Math.max(0, Math.min(13.2, num(pc, 'val') / 100000)) };
+    return undefined;
+}
+
 /** Paragraph-level properties merged down the style chain; `lvl` 0-based. */
 interface LevelProps {
     algn?: string; marL?: number; indent?: number;
     bullet?: 'none' | 'char' | 'num';
+    buChar?: string; buFont?: string | null; buClr?: Color | null; buSz?: number | null;
+    numType?: string; startAt?: number;
     lnSpcPct?: number;
+    spcBef?: Spacing; spcAft?: Spacing;
     sz?: number; b?: boolean; i?: boolean; u?: boolean; strike?: boolean; color?: Color | null; font?: string;
 }
 
@@ -459,10 +471,28 @@ function pPrProps(p: El, r: Res): LevelProps {
     if (attr(p, 'marL') !== null) out.marL = px(num(p, 'marL'));
     if (attr(p, 'indent') !== null) out.indent = px(num(p, 'indent'));
     if (kid(p, 'buNone')) out.bullet = 'none';
-    else if (kid(p, 'buAutoNum')) out.bullet = 'num';
-    else if (kid(p, 'buChar') || kid(p, 'buBlip')) out.bullet = 'char';
+    else if (kid(p, 'buAutoNum')) {
+        const an = kid(p, 'buAutoNum')!;
+        out.bullet = 'num';
+        out.numType = attr(an, 'type') || 'arabicPeriod';
+        out.startAt = attr(an, 'startAt') !== null ? Math.max(1, Math.min(32767, Math.round(num(an, 'startAt', 1)))) : undefined;
+    } else if (kid(p, 'buChar')) { out.bullet = 'char'; out.buChar = attr(kid(p, 'buChar'), 'char') || undefined; }
+    else if (kid(p, 'buBlip')) { out.bullet = 'char'; out.buChar = '\u2022'; }
+    // Bullet font/colour/size: an explicit value, or *Tx = "follow the text" (null resets an inherited one).
+    if (kid(p, 'buFont')) out.buFont = attr(kid(p, 'buFont'), 'typeface') || null;
+    else if (kid(p, 'buFontTx')) out.buFont = null;
+    if (kid(p, 'buClr')) out.buClr = colorIn(kid(p, 'buClr'), r.ctx);
+    else if (kid(p, 'buClrTx')) out.buClr = null;
+    if (kid(p, 'buSzPct')) {
+        const v = attr(kid(p, 'buSzPct'), 'val') || '';
+        const n = v.endsWith('%') ? parseFloat(v) / 100 : Number(v) / 100000;
+        out.buSz = Number.isFinite(n) && n > 0 ? Math.max(0.25, Math.min(4, n)) : null;
+    } else if (kid(p, 'buSzTx') || kid(p, 'buSzPts')) out.buSz = null;
     const ls = path(p, 'lnSpc', 'spcPct');
     if (ls) out.lnSpcPct = num(ls, 'val') / 100000;
+    const sb = spacingOf(kid(p, 'spcBef')), sa = spacingOf(kid(p, 'spcAft'));
+    if (sb) out.spcBef = sb;
+    if (sa) out.spcAft = sa;
     Object.assign(out, rPrProps(kid(p, 'defRPr'), r));
     return out;
 }
@@ -481,6 +511,30 @@ function rPrProps(rp: El | null, r: Res): LevelProps {
     const latin = attr(kid(rp, 'latin'), 'typeface');
     if (latin) out.font = latin;
     return out;
+}
+
+/**
+ * A bullet character as Unicode. Most templates draw bullets from symbol fonts — Wingdings
+ * "§" is a small square, Symbol "·" a dot — whose code points mean something else in any
+ * other font, so they are mapped to the glyph they show. An unknown symbol-font character
+ * falls back to "•" rather than rendering as a stray letter.
+ */
+const WINGDINGS: Record<number, string> = {
+    0x6C: '\u25CF', 0x6E: '\u25A0', 0x6F: '\u25A1', 0x71: '\u2751', 0x75: '\u25C6', 0x76: '\u2756',
+    0x9F: '\u2022', 0xA7: '\u25AA', 0xA8: '\u25FB', 0xD8: '\u27A2', 0xFC: '\u2714', 0xFB: '\u2717', 0xFE: '\u2611',
+};
+const SYMBOL: Record<number, string> = { 0xB7: '\u2022', 0xA8: '\u2666', 0xAE: '\u2192', 0xDE: '\u21D2', 0x2D: '\u2212', 0x2A: '\u2217' };
+function bulletGlyph(ch: string | undefined, font: string | undefined): string {
+    if (!ch) return '\u2022';
+    let code = ch.codePointAt(0)!;
+    if (code >= 0xF000 && code <= 0xF0FF) code -= 0xF000; // symbol fonts' private-use alias
+    const f = (font || '').toLowerCase();
+    if (f.startsWith('wingdings')) return (f === 'wingdings' && WINGDINGS[code]) || '\u2022';
+    if (f === 'symbol') return SYMBOL[code] ?? (code < 0x80 && code > 0x20 ? String.fromCharCode(code) : '\u2022');
+    if (f.startsWith('webdings') || f.startsWith('marlett')) return '\u2022';
+    if (f === 'courier new' && ch === 'o') return '\u25E6';
+    if (/\s/.test(ch) || code < 0x20) return '\u2022';
+    return [...ch][0];
 }
 
 const merge = (...ls: LevelProps[]): LevelProps => {
@@ -511,13 +565,15 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
     // bodyPr: merge attributes down the chain (layout/master placeholder → own).
     const bp: Record<string, string> = {};
     let fontScale = 1;
+    let spacingScale = 1; // normAutofit's lnSpcReduction shrinks paragraph spacing too
     let autofitNone = false;
     for (const b of [...chain.bodyPr, kid(txBody, 'bodyPr')]) {
         if (!b) continue;
         for (let i = 0; i < b.attributes.length; i++) bp[b.attributes[i].localName ?? b.attributes[i].name] = b.attributes[i].value;
         const na = kid(b, 'normAutofit');
         if (na) { fontScale = attr(na, 'fontScale') !== null ? num(na, 'fontScale') / 100000 : 1; autofitNone = false; }
-        if (kid(b, 'noAutofit') || kid(b, 'spAutoFit')) { fontScale = 1; autofitNone = true; }
+        if (na) spacingScale = 1 - Math.max(0, Math.min(0.9, num(na, 'lnSpcReduction') / 100000));
+        if (kid(b, 'noAutofit') || kid(b, 'spAutoFit')) { fontScale = 1; spacingScale = 1; autofitNone = true; }
     }
     void autofitNone;
     const ins = (k: string, d: number) => bp[k] !== undefined ? px(Number(bp[k]) || 0) : px(d);
@@ -535,7 +591,20 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
         const lp = merge(...chain.levels.map(l => levelFrom(l, lvl, r)), ref, levelFrom(lstOwn, lvl, r), pPr ? pPrProps(pPr, r) : {});
         if (lp.lnSpcPct !== undefined && spacing === undefined) spacing = lp.lnSpcPct;
         const para: Paragraph = { runs: [], align: lp.algn === 'ctr' ? 'ctr' : lp.algn === 'r' ? 'r' : lp.algn === 'just' ? 'l' : 'l', level: lvl };
-        if (lp.bullet === 'char' || lp.bullet === 'num') para.bullet = lp.bullet;
+        if (lp.bullet === 'char' || lp.bullet === 'num') {
+            para.bullet = lp.bullet;
+            para.marL = lp.marL ?? 0;
+            para.indent = lp.indent ?? 0;
+            if (lp.bullet === 'char') {
+                const glyph = bulletGlyph(lp.buChar, lp.buFont ?? undefined);
+                if (glyph !== '\u2022') para.bulletChar = glyph;
+            } else {
+                if (lp.numType && lp.numType !== 'arabicPeriod') para.numType = lp.numType;
+                if (lp.startAt && lp.startAt !== 1) para.startAt = lp.startAt;
+            }
+            if (lp.buClr) para.bulletColor = lp.buClr;
+            if (lp.buSz && Math.abs(lp.buSz - 1) > 1e-3) para.bulletScale = lp.buSz;
+        }
         const runBase = (rp: El | null): TextRun => {
             const rr = merge(lp, rPrProps(rp, r));
             const size = (rr.sz ?? (18 * EMU_PER_PT) / EMU_PER_PX) * fontScale;
@@ -561,6 +630,12 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
             }
         }
         para.endSize = runBase(kid(p, 'endParaRPr')).size;
+        // A percentage is of the paragraph's line: its largest run (or, if empty, its end mark) at 1.2 em.
+        const linePx = (para.runs.length ? Math.max(...para.runs.map(x => x.size ?? 0)) : para.endSize ?? 0) * 1.2 * (lp.lnSpcPct ?? 1);
+        const space = (sp: Spacing | undefined) => sp ? ('px' in sp ? sp.px : sp.lines * linePx) * spacingScale : 0;
+        const before = space(lp.spcBef), after = space(lp.spcAft);
+        if (before > 0.05) para.spaceBefore = Math.round(before * 100) / 100;
+        if (after > 0.05) para.spaceAfter = Math.round(after * 100) / 100;
         paragraphs.push(para);
     }
     return {
@@ -742,7 +817,7 @@ function readOne(el: El, level: Level, sc: SlideCtx, frame: Frame, depth: number
             const grp: GroupItem = { kind: 'group', id, name, ...b, children };
             return grp;
         }
-        case 'graphicFrame': return readGraphicFrame(el, level, sc, frame, id, name);
+        case 'graphicFrame': return readGraphicFrame(el, level, sc, frame, id, name, depth);
         default: return null; // contentPart (ink), etc.
     }
 }
@@ -811,7 +886,16 @@ function readSp(el: El, level: Level, sc: SlideCtx, frame: Frame, id: number, na
 
     const visible = fill.kind !== 'none' || !!line || !!text;
     if (!visible) return null; // an empty placeholder, or an invisible shape
-    return { kind: 'shape', id, name, ...box, geom: g.geom, fill, line, text, textBox: isText || undefined, textRect: g.textRect };
+    // A SmartArt shape keeps its text in its own box (`dsp:txXfrm`) — beside a circle, below an icon.
+    let textRect = g.textRect;
+    const raw = boxOf(kid(spPr, 'xfrm'));
+    const tx = text ? boxOf(kid(el, 'txXfrm')) : null;
+    if (tx && raw && raw.w > 0 && raw.h > 0) {
+        const sx = box.w / raw.w, sy = box.h / raw.h;
+        const r0 = { l: (tx.x - raw.x) * sx, t: (tx.y - raw.y) * sy, r: (tx.x + tx.w - raw.x) * sx, b: (tx.y + tx.h - raw.y) * sy };
+        if (Math.abs(r0.l) > 0.5 || Math.abs(r0.t) > 0.5 || Math.abs(r0.r - box.w) > 0.5 || Math.abs(r0.b - box.h) > 0.5) textRect = r0;
+    }
+    return { kind: 'shape', id, name, ...box, geom: g.geom, fill, line, text, textBox: isText || undefined, textRect };
 }
 
 /**
@@ -838,7 +922,7 @@ function tableLook(tblPr: El | null, r: Res): TableLook | null {
 }
 
 /** Tables become a group of cell rectangles with text; charts/diagrams/objects a labelled frame. */
-function readGraphicFrame(el: El, level: Level, sc: SlideCtx, frame: Frame, id: number, name: string): Item | null {
+function readGraphicFrame(el: El, level: Level, sc: SlideCtx, frame: Frame, id: number, name: string, depth = 0): Item | null {
     const r: Res = { pkg: sc.pkg, part: level.part, ctx: sc.ctx };
     const box0 = boxOf(kid(el, 'xfrm'));
     if (!box0) return null;
@@ -884,11 +968,60 @@ function readGraphicFrame(el: El, level: Level, sc: SlideCtx, frame: Frame, id: 
         return { kind: 'group', id, name, ...bounds(cells), children: cells };
     }
     const uri = attr(gd, 'uri') || '';
+    if (/diagram/.test(uri)) {
+        const drawn = smartArtDrawing(gd, level, sc, frame, box0, id, name, depth);
+        if (drawn) return drawn;
+    }
     const what = /chart/.test(uri) ? 'Chart' : /diagram/.test(uri) ? 'SmartArt diagram' : 'Embedded object';
     sc.warnings.push(`${what} "${name}" was imported as a placeholder frame.`);
     return { kind: 'shape', id, name, ...frame(box0), geom: { kind: 'preset', prst: 'rect' },
         fill: { kind: 'solid', color: { hex: '#f1f3f5' } }, line: { width: 1, color: { hex: '#adb5bd' }, dash: 'dash' },
         text: { paragraphs: [{ runs: [{ text: `${what}: ${name}`, size: 16, color: { hex: '#495057' } }], align: 'ctr' }], anchor: 'ctr', insets: { l: 8, t: 8, r: 8, b: 8 }, wrap: true } };
+}
+
+/**
+ * SmartArt as the shapes PowerPoint last drew for it. Besides the diagram's data and layout
+ * (which only PowerPoint's layout engine can turn into geometry), every SmartArt saved since
+ * Office 2010 carries a `diagramDrawing` part: plain DrawingML shapes in the frame's own
+ * coordinates. The data part names it (`dsp:dataModelExt relId`, a relationship of the slide);
+ * failing that, a slide with a single drawing part has only one candidate.
+ */
+function smartArtDrawing(gd: El | null, level: Level, sc: SlideCtx, frame: Frame, box0: Box, id: number, name: string, depth: number): Item | null {
+    const rels = sc.pkg.rels(level.part);
+    const dm = attr(kid(gd, 'relIds'), 'r:dm');
+    const dataPart = dm ? rels.get(dm) : undefined;
+    let drawingPart: string | undefined;
+    if (dataPart && !dataPart.external) {
+        const ext = findDeep(sc.pkg.xml(dataPart.target), 'dataModelExt', 6);
+        const rel = ext ? rels.get(attr(ext, 'relId') || '') : undefined;
+        if (rel && !rel.external) drawingPart = rel.target;
+    }
+    if (!drawingPart) {
+        const all = [...rels.values()].filter(r => r.type === 'diagramDrawing' && !r.external);
+        if (all.length === 1) drawingPart = all[0].target;
+    }
+    if (!drawingPart) return null;
+    const tree = kid(sc.pkg.xml(drawingPart), 'spTree');
+    if (!tree) return null;
+    const inner: Frame = b => frame({ ...b, x: b.x + box0.x, y: b.y + box0.y });
+    const children = readShapes(tree, { part: drawingPart, tree }, sc, inner, depth + 1, true);
+    if (!children.length) return null;
+    // Diagram shapes all carry id 0; give them ids of their own so nothing can glue to the wrong one.
+    let next = 2_000_000 + id * 1000;
+    const renumber = (items: Item[]) => items.forEach(it => { it.id = next++; if (it.kind === 'group') renumber(it.children); });
+    renumber(children);
+    return { kind: 'group', id, name, ...bounds(children), children };
+}
+
+/** The first descendant with this local name, searching at most `depth` levels down. */
+function findDeep(el: El | null, local: string, depth: number): El | null {
+    if (!el || depth < 0) return null;
+    for (const k of elementKids(el)) {
+        if (k.localName === local) return k;
+        const f = findDeep(k, local, depth - 1);
+        if (f) return f;
+    }
+    return null;
 }
 
 // ── Background, transition ──────────────────────────────────────────────────────────────────

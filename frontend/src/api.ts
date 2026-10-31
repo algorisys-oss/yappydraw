@@ -2496,11 +2496,14 @@ export const YappyAPI = {
      * Each slide becomes a page at the presentation's slide size. Rectangles, rounded rectangles,
      * ellipses, diamonds and triangles become those Yappy shapes; every other PowerPoint shape
      * becomes a vector path with its exact outline (from ECMA-376's preset definitions). Text
-     * keeps its font size, colour, bold/italic/underline, alignment and bullets; theme colours,
-     * slide-master and layout placeholders and the master's own artwork are resolved. Connectors
+     * keeps its font size, colour, bold/italic/underline and alignment; bullets and numbering keep
+     * their glyph, colour, size, numbering style, start, indents and paragraph spacing (as the
+     * RichTextSpan `listMarker*` / `listNumber*` / `listIndent` / `paragraphSpaceBefore` fields);
+     * theme colours, slide-master and layout placeholders and the master's own artwork are
+     * resolved. SmartArt becomes a group of the shapes PowerPoint last drew for it. Connectors
      * become lines/arrows bound to the shapes they were glued to; pictures keep crop and
      * transparency; tables become groups of cells; groups stay groups; backgrounds and
-     * transitions carry over. Charts, SmartArt and embedded objects become labelled frames, and
+     * transitions carry over. Charts and embedded objects become labelled frames, and
      * EMF/WMF/TIFF pictures placeholders — listed in `warnings`.
      *
      *   const { stats, warnings } = await Yappy.importPPTX(file);   // a File, Blob or ArrayBuffer

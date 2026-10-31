@@ -11357,3 +11357,21 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   to a raster in SVG/PDF export. It now draws the tangent arc.
 - Covered by `tests/pptx-export.spec.ts` (incl. a LibreOffice round trip when `soffice` is
   installed), `frontend/src/utils/pptx/write.test.ts`, and the existing SVG/PDF export specs.
+
+## PowerPoint import: bullets were all round dots, SmartArt was a placeholder
+
+- **Bullets lost their look on import.** Every bullet came in as "•" at Yappy's 20 px indent: the
+  template's Wingdings squares and arrowheads, bullet colour and size, numbering style (a) / iv.),
+  start number and hanging indent were dropped, and paragraphs had no space between them. Rich-text
+  spans now carry `listMarker`, `listNumberStyle`/`listNumberSuffix`, `listMarkerColor`,
+  `listMarkerScale`, `listIndent`/`listMarkerIndent` and `paragraphSpaceBefore`; the canvas, SVG
+  export and PPTX export all draw them, and the editor keeps them.
+- **Editing a numbered list renumbered it from 1.** `spansToHtml` wrote `<ol>` without `start`, so
+  an imported run starting at 3 restarted after any edit. It now writes and reads `start`.
+- **SmartArt imported as a grey "SmartArt diagram" frame.** It now imports the diagram's saved
+  drawing as a group of editable shapes and labels (`readPptx` → `smartArtDrawing`).
+- **Shape text with deep insets ignored them.** A native shape's label is laid out by Yappy's own
+  padding, so PowerPoint insets (SmartArt's 57 px top inset) put the text over the header above
+  it. Text with its own box or insets past PowerPoint's defaults is now a separate text element.
+- Covered by `frontend/src/utils/pptx/read.test.ts` (bullets, spacing, SmartArt),
+  `frontend/src/utils/rich-text-list-marker.test.ts` and `tests/pptx-import.spec.ts`.
