@@ -1673,7 +1673,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6262 | Theme:4 PaintChannel:20 SvgExportOptions:42 MandalaRing:49 DoodleKind:53 DoodleLayer:53 DoodleParams:53 DoodleRole:53 DoodleSpec:53 FrameRegion:77 FrameRegionInfo:77 as:77 HarmonyType:89 PlayOptions:94 PlaySpec:94 PlayTargets:94 TexPart:96 AxesOptions:103 AxesSpec:103 PlotFn:103 VectorFieldOptions:103 VectorFn:103 DrawOp:105 TinyflyShape:109 DimensionMeasure:117 ElementOptions:198 normalizeElementType:453 plotRuns:484 addTinyflyClip:500 createTinyflyShape:523 DoodleOptions:550 normalizeDoodleSubpaths:561 doodleLayers:576 doodleRoleStyle:589 doodleKeyOf:610 doodleMembers:616 ElementType:867 Window:6251
+frontend/src/api.ts | typescript | 6291 | Theme:4 PaintChannel:20 SvgExportOptions:42 MandalaRing:49 DoodleKind:53 DoodleLayer:53 DoodleParams:53 DoodleRole:53 DoodleSpec:53 FrameRegion:77 FrameRegionInfo:77 as:77 HarmonyType:89 PlayOptions:94 PlaySpec:94 PlayTargets:94 TexPart:96 AxesOptions:103 AxesSpec:103 PlotFn:103 VectorFieldOptions:103 VectorFn:103 DrawOp:105 TinyflyShape:109 DimensionMeasure:117 ElementOptions:198 normalizeElementType:453 plotRuns:484 addTinyflyClip:500 createTinyflyShape:523 DoodleOptions:550 normalizeDoodleSubpaths:561 doodleLayers:576 doodleRoleStyle:589 doodleKeyOf:610 doodleMembers:616 ElementType:867 Window:6280
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1724 | Component:1 App:114 moves:156 onPenMove:157 hidePen:161 handleKeyUp:200 handleKeyDown:210 along:652 as:919 the:970 handleFullscreenChange:1094 handleBeforeUnload:1100 handlePaste:1104 of:1218 isInternalPanelDrag:1221 handleGlobalDragEnter:1224 handleGlobalDragOver:1238 showDropFallbackPrompt:1256 cleanup:1286 outsideClick:1314 isImageFile:1326 first:1327 must:1340 extractDropData:1342 processExtractedDrop:1397 handleGlobalDrop:1518 handleDocumentDrop:1564
 frontend/src/assets/solid.svg | - | 1 |
@@ -1765,7 +1765,7 @@ frontend/src/components/elements-panel.tsx | typescript | 361 | Component:1 Font
 frontend/src/components/embed-viewer.css | - | 81 |
 frontend/src/components/embed-viewer.tsx | typescript | 171 | EmbedOptions:13 parseEmbedOptions:21 EmbedViewer:37 fitToView:42 handleResize:124 openUrl:130
 frontend/src/components/export-dialog.css | - | 209 |
-frontend/src/components/export-dialog.tsx | typescript | 380 | Component:1 SocialTarget:6 ExportDialogProps:15 ExportDialog:20 isPaged:36 isVideo:37 activePage:40 socialTargets:41 exportForSocial:46 handleKeyDown:91 handleExport:102
+frontend/src/components/export-dialog.tsx | typescript | 397 | Component:1 PptxMode:5 SocialTarget:6 ExportDialogProps:15 ExportDialog:20 isPaged:38 isVideo:39 activePage:42 socialTargets:43 exportForSocial:48 handleKeyDown:93 handleExport:104
 frontend/src/components/eyedropper-hud.css | - | 13 |
 frontend/src/components/eyedropper-hud.tsx | typescript | 40 | EyedropperHud:12 h:13 isColor:14 pos:15
 frontend/src/components/file-open-dialog.css | - | 158 |
@@ -2058,7 +2058,7 @@ frontend/src/help-docs/features/qr-code.md | - | 124 |
 frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
-frontend/src/help-docs/features/workspace.md | - | 997 |
+frontend/src/help-docs/features/workspace.md | - | 1043 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2090,11 +2090,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1442 |
-frontend/src/i18n/locales/en.ts | typescript | 1474 | Dictionary:1474
-frontend/src/i18n/locales/es.ts | typescript | 1441 |
-frontend/src/i18n/locales/fr.ts | typescript | 1463 | de:115
-frontend/src/i18n/locales/ja.ts | typescript | 1441 |
+frontend/src/i18n/locales/de.ts | typescript | 1451 |
+frontend/src/i18n/locales/en.ts | typescript | 1483 | Dictionary:1483
+frontend/src/i18n/locales/es.ts | typescript | 1450 |
+frontend/src/i18n/locales/fr.ts | typescript | 1472 | de:115
+frontend/src/i18n/locales/ja.ts | typescript | 1450 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 621 |
@@ -2142,7 +2142,7 @@ frontend/src/prerender/render.ts | typescript | 563 | DocMeta:22 NavItem:25 Page
 frontend/src/prerender/vite-plugin-prerender-dev.ts | typescript | 94 | Plugin:22
 frontend/src/rendering/CanvasRenderer.ts | typescript | 200 | parsedPath:21 CanvasRenderer:31{constructor:33 save:38 restore:39 translate:42 rotate:43 scale:44 transform:45 beginPath:48 closePath:49 moveTo:50 lineTo:51 arc:52 ellipse:55 rect:58 roundRect:59 quadraticCurveTo:62 bezierCurveTo:65 arcTo:68 fill:73 stroke:77 fillRect:78 strokeRect:79 clip:80 fillPath:85 strokePath:89 clipPath:92 fillStyle:97 strokeStyle:100 lineWidth:103 lineCap:106 lineJoin:109 setLineDash:112 lineDashOffset:114 globalAlpha:118 globalCompositeOperation:121 shadowColor:125 getScale:128 shadowBlur:132 shadowOffsetX:135 shadowOffsetY:138 filter:142 font:146 letterSpacing:151 textAlign:154 textBaseline:157 fillText:160 strokeText:165 measureText:170 createLinearGradient:175 createRadialGradient:178 createConicGradient:181 createPattern:184 drawImage:189 drawImageCropped:197}
 frontend/src/rendering/IRenderer.ts | typescript | 118 | ICanvasGradient:14{addColorStop:15} ICanvasPattern:18 FillStyle:20 TextMetrics:22 IRenderer:28{save:30 restore:31 translate:34 rotate:35 scale:36 transform:38 beginPath:41 closePath:42 moveTo:43 lineTo:44 arc:45 ellipse:46 rect:47 roundRect:48 quadraticCurveTo:49 bezierCurveTo:50 arcTo:51 fill:54 stroke:55 fillRect:56 strokeRect:57 clip:58 fillPath:62 strokePath:64 clipPath:66 setLineDash:74 getScale:88 fillText:104 strokeText:105 measureText:106 createLinearGradient:109 createRadialGradient:110 createConicGradient:111 createPattern:112 drawImage:115 drawImageCropped:117}
-frontend/src/rendering/SvgRenderer.ts | typescript | 314 | Mat:19 SvgGradient:33{constructor:37 addColorStop:38} SvgRenderer:41{letterSpacing:64 constructor:69 save:76 restore:77 translate:80 rotate:81 scale:82 transform:83 matrixAttr:85 beginPath:88 closePath:89 moveTo:90 lineTo:91 quadraticCurveTo:92 bezierCurveTo:93 rect:94 roundRect:98 arc:104 ellipse:124 arcTo:134 paint:137 applyStroke:162 emit:171 pathNode:185 fill:187 stroke:188 fillRect:189 strokeRect:190 clip:192 clipPath:193 clipCurrent:194 fillPath:204 strokePath:205 fillText:208 strokeText:228 parseFont:251 measureText:265 drawImage:268 drawImageCropped:282 createLinearGradient:287 createRadialGradient:288 createConicGradient:289 createPattern:290 fillStyle:293 strokeStyle:295 setLineDash:297 font:298 globalCompositeOperation:302 shadowColor:304 shadowBlur:306 shadowOffsetX:308 shadowOffsetY:310 filter:312}
+frontend/src/rendering/SvgRenderer.ts | typescript | 366 | Mat:19 SvgGradient:33{constructor:37 addColorStop:38} SvgRenderer:41{letterSpacing:64 constructor:69 save:76 restore:77 translate:80 rotate:81 scale:82 transform:83 matrixAttr:85 beginPath:88 closePath:89 moveTo:90 lineTo:91 quadraticCurveTo:92 bezierCurveTo:93 rect:94 roundRect:98 arc:120 ellipse:140 arcTo:168 paint:189 applyStroke:214 emit:223 pathNode:237 fill:239 stroke:240 fillRect:241 strokeRect:242 clip:244 clipPath:245 clipCurrent:246 fillPath:256 strokePath:257 fillText:260 strokeText:280 parseFont:303 measureText:317 drawImage:320 drawImageCropped:334 createLinearGradient:339 createRadialGradient:340 createConicGradient:341 createPattern:342 fillStyle:345 strokeStyle:347 setLineDash:349 font:350 globalCompositeOperation:354 shadowColor:356 shadowBlur:358 shadowOffsetX:360 shadowOffsetY:362 filter:364}
 frontend/src/rendering/index.ts | typescript | 2 |
 frontend/src/rendering/pen-construction.ts | typescript | 103 | PenPathLike:23 renderPenConstruction:39
 frontend/src/routes.test.ts | typescript | 103 |
@@ -2369,7 +2369,7 @@ frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
 frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
-frontend/src/utils/export.ts | typescript | 2184 | SvgThemeOptions:34 RichTextSegment:37 ShapeGeometry:38 paintDimensions:91 Bounds:96 ensureExportImages:101 renderElWithEffects:119 renderElUnmasked:132 exportScene:183 buildAppearanceSvgGroup:210 buildUmlClassNode:269 umlArrowheadGlyph:360 connectorPathEl:388 geometryToDs:405 renderPagedDocToCanvas:463 PlatformExportResult:767 SvgExportOptions:905 BuiltExportSvg:945 effectBounds:963 rasterImageNode:975 effectFilter:1001 haloImage:1047 clipPathFor:1070 opacityMaskFor:1100 PdfExportOptions:1864
+frontend/src/utils/export.ts | typescript | 2186 | SvgThemeOptions:34 RichTextSegment:37 ShapeGeometry:38 paintDimensions:91 Bounds:96 ensureExportImages:101 renderElWithEffects:119 renderElUnmasked:132 exportScene:183 buildAppearanceSvgGroup:210 buildUmlClassNode:269 umlArrowheadGlyph:360 connectorPathEl:388 geometryToDs:405 renderPagedDocToCanvas:463 PlatformExportResult:778 SvgExportOptions:916 BuiltExportSvg:956 effectBounds:974 rasterImageNode:986 effectFilter:1012 haloImage:1058 clipPathFor:1081 opacityMaskFor:1111 PdfExportOptions:1875 PptxMode:2080 PageInput:2098 DeckSlide:2099
 frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 hasExtrude:19 isExtrudeTilted:25 extrudeOwnsFront:31 tilted:36 darken:44 lighten:59 insetRing:68 baseColor:80 extrudeGeometry:89 drawBody:106 tracePolys:132 drawImageFront:148 drawFront:171 drawBevelFront:185 renderExtrudeBody:221
 frontend/src/utils/font-axes.test.ts | typescript | 101 | ttfToWoff:12
 frontend/src/utils/font-axes.ts | typescript | 176 | WeightAxis:27 readAxis:30 inflate:47 readFontWeightRange:61 readFontDefaultWeight:70 readFontWidthRange:79 detectWidthRange:86 readFontAxis:93 nameSaysVariableWeight:137 stripVariableMarkers:147 dataUrlToBuffer:155 detectWeightRange:172
@@ -2483,6 +2483,12 @@ frontend/src/utils/points.ts | typescript | 20 |
 frontend/src/utils/pool-containment.ts | typescript | 179 | getPoolLabelWidth:11 getLaneLabelWidth:14 getPoolLabelHeight:17 getLaneLabelHeight:20 computeLaneSizes:26 LaneRect:50 getPoolLaneRect:58 hitTestPoolLane:102 assignToPoolLane:145 unassignFromPool:149 shiftLaneIndicesOnRemove:154 shiftLaneIndicesOnInsert:168
 frontend/src/utils/popover-placement.test.ts | typescript | 102 | place:55
 frontend/src/utils/popover-placement.ts | typescript | 114 | Box:11 Placement:18 placeBesideAnchor:34 placeFlyout:78
+frontend/src/utils/pptx/custgeom.ts | typescript | 178 | parseSvgPath:21 transformCmds:111 affineCmds:118 cmdsBounds:127 custGeomXml:146
+frontend/src/utils/pptx/deck.ts | typescript | 160 | Color:12 GradientStop:14 Paint:16 ArrowEndType:26 ArrowEnd:27 Line:29 PathCmd:40 CustomPath:45 Geometry:52 TextRun:56 Paragraph:69 TextBody:78 Placed:89 ShapeItem:98 ConnectorEnd:108 ConnectorItem:111 Media:119 PictureItem:121 GroupItem:130 Item:135 TransitionKind:137 Transition:138 Slide:146 Deck:155
+frontend/src/utils/pptx/from-yappy.ts | typescript | 971 | ShapeGeometry:24 RasterResult:38 ConvertHooks:40{rasterize:42 rasterizeBackground:44} PageInput:47 ConvertReport:55 alphaOf:62 toColor:83 fillOf:105 dashOf:119 lineOf:129 arrowEnd:141 plainParagraphs:160 richParagraphs:165 textDefaults:197 textElementBody:210 containerBody:222 geometryPaths:237 presetFor:283 needsRaster:304 dataUrlBytes:328 mediaOf:340 Conv:359 placed:371 pictureFrom:377 imageItem:385 labelBox:403 siteAt:418 isStraight:438 lineItems:447 freehandItem:491 textItem:507 RecordedGrad:519 RecordedOp:522 Mat:534 recordingRough:550 recordOps:584 gradPaint:657 clipStops:673 closeForFill:692 shapeItem:705
+frontend/src/utils/pptx/ooxml.ts | typescript | 94 | Zippable:11 Rel:71 zipPackage:83
+frontend/src/utils/pptx/write.test.ts | typescript | 182 | sampleDeck:13 unzip:38 parseStrict:44
+frontend/src/utils/pptx/write.ts | typescript | 397 | Rel:12 paintXml:56 lineXml:68 rPr:81 paragraphXml:100 txBodyXml:133 Ctx:146 shapeXml:168 connectorXml:177 pictureXml:183 groupXml:193 itemXml:198 transitionXml:210 slideXml:224 WriteOptions:287 buildPptx:296
 frontend/src/utils/print-preview.ts | typescript | 194 | registerPrintPreviewOverlay:30 setPrintPreview:43 ensureLut:61 printPreviewFrame:72 LutRenderer:104{constructor:112}
 frontend/src/utils/pwa-update-policy.test.ts | typescript | 34 |
 frontend/src/utils/pwa-update-policy.ts | typescript | 47 | AutoApplyState:18 shouldAutoApply:42
@@ -2745,7 +2751,7 @@ tests/boot-resilience.spec.ts | typescript | 174 | splashVisible:13
 tests/bpmn.spec.ts | typescript | 328 | markers:153
 tests/brand-kit.spec.ts | typescript | 97 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
-tests/bundle-lazy-load.spec.ts | typescript | 151 | boot:20
+tests/bundle-lazy-load.spec.ts | typescript | 153 | boot:21
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
 tests/canva-next.spec.ts | typescript | 273 | Window:6
 tests/clipping-mask.spec.ts | typescript | 70 |
@@ -2892,6 +2898,7 @@ tests/persistence-and-gradient.spec.ts | typescript | 71 |
 tests/perspective-grid.spec.ts | typescript | 117 | drag:41
 tests/platformer-repro.spec.ts | typescript | 54 | Window:4
 tests/point-snapping.spec.ts | typescript | 59 |
+tests/pptx-export.spec.ts | typescript | 142 | Window:17
 tests/presentation-build-back.spec.ts | typescript | 267 | deck:25 op:51 wait:52 wait:88 wait:107 scene:132 settle:215 sample:223 contrastAt:232
 tests/print-preview.spec.ts | typescript | 79 | Page:1
 tests/productivity-features.spec.ts | typescript | 116 |
