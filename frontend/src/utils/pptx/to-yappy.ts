@@ -10,7 +10,7 @@
  *
  * Everything imports in architectural (clean) style: a PowerPoint deck was never hand-drawn.
  */
-import type { DrawingElement, PathSubpath, PathAnchor, RichTextSpan } from '../../types';
+import type { DrawingElement, PathSubpath, PathAnchor, RichTextSpan, TextAlign } from '../../types';
 import type { SlideDocument, Slide as YappySlide, SlideTransition } from '../../types/slide-types';
 import { createSlideDocument, createDefaultSlide } from '../../types/slide-types';
 import type { Deck, Item, Paint, Color, Line, TextBody, Paragraph, ShapeItem, ConnectorItem, PictureItem, Media, CustomPath, PathCmd, Slide, Transition } from './deck';
@@ -181,18 +181,22 @@ function textFields(t: TextBody, container: boolean) {
     const runs = t.paragraphs.flatMap(p => p.runs.filter(r => !r.br));
     const first = runs[0];
     const size = first?.size ?? 24;
+    // PowerPoint aligns each paragraph. The element takes the alignment most of the text has, and
+    // a paragraph that differs carries its own (paragraphAlign), which makes the text rich.
+    const weight = new Map<string, number>();
+    const textLen = (p: Paragraph) => p.runs.reduce((a, r) => a + (r.br ? 0 : r.text.trim().length), 0);
+    for (const p of t.paragraphs) {
+        const n = textLen(p);
+        if (n) weight.set(p.align ?? 'l', (weight.get(p.align ?? 'l') ?? 0) + n);
+    }
+    const align = [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? t.paragraphs.find(p => p.runs.length)?.align ?? 'l';
+    const ownAlign = (p: Paragraph): TextAlign | undefined => textLen(p) > 0 && (p.align ?? 'l') !== align
+        ? (p.align === 'ctr' ? 'center' : p.align === 'r' ? 'right' : 'left') : undefined;
     const uniform = runs.every(r => r.size === first?.size && r.bold === first?.bold && r.italic === first?.italic
         && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font
         && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet)
-        && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0);
-    // Yappy aligns a whole text element; PowerPoint aligns each paragraph. Take the alignment most
-    // of the text has (a centred heading over left-aligned lines stays left-aligned).
-    const weight = new Map<string, number>();
-    for (const p of t.paragraphs) {
-        const n = p.runs.reduce((a, r) => a + (r.br ? 0 : r.text.trim().length), 0);
-        if (n) weight.set(p.align ?? 'l', (weight.get(p.align ?? 'l') ?? 0) + n);
-    }
-    const align = [...weight].sort((a, b) => b[1] - a[1])[0]?.[0] ?? t.paragraphs.find(p => p.runs.length)?.align;
+        && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0)
+        && !t.paragraphs.some(ownAlign);
     const fields: any = {
         fontSize: Math.round(size * 10) / 10,
         fontFamily: fontKey(first?.font),
@@ -226,6 +230,9 @@ function textFields(t: TextBody, container: boolean) {
         runs.forEach((r, ri) => {
             const span: RichTextSpan = { text: r.br ? '\n' : r.text, ...(ri === 0 ? list : {}) };
             if (ri === 0 && pi > 0 && gapBefore(t, pi) > 0) span.paragraphSpaceBefore = gapBefore(t, pi);
+            // On every run, so a line break (a:br) inside the paragraph keeps the alignment too.
+            const pa = ownAlign(p);
+            if (pa) span.paragraphAlign = pa;
             if (r.bold) span.bold = true;
             if (r.italic) span.italic = true;
             if (r.underline) span.underline = true;

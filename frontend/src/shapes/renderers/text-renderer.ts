@@ -6,7 +6,7 @@ import type { IRenderer } from "../../rendering/IRenderer";
 import type { DrawingElement } from "../../types";
 import { resolveFontFamily, wrapText, measureVerticalText } from "../../utils/text-utils";
 import { fontShorthand } from "../../utils/font-variants";
-import { layoutRichText, buildSpanFontString, listMarkerText, listMarkerX, listMarkerStyle } from "../../utils/rich-text-utils";
+import { layoutRichText, buildSpanFontString, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX } from "../../utils/rich-text-utils";
 
 export class TextRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
@@ -278,14 +278,7 @@ export class TextRenderer extends ShapeRenderer {
                 lineWidth = last.x + last.width;
             }
 
-            let xOffset: number;
-            if (textAlign === 'center') {
-                xOffset = el.x + (el.width - lineWidth) / 2;
-            } else if (textAlign === 'right') {
-                xOffset = el.x + el.width - padding - lineWidth;
-            } else {
-                xOffset = el.x + padding;
-            }
+            const xOffset = alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, el.x + padding, el.x + el.width / 2, el.x + el.width - padding);
 
             const baselineY = lineY + lineHeight / 2;
 

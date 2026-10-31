@@ -212,6 +212,7 @@ export interface RichTextSpan {
     listIndent?: number;                        // px from the text box's left edge to the item text
     listMarkerIndent?: number;                  // px from the text box's left edge to the marker
     paragraphSpaceBefore?: number;              // px of extra space above the paragraph this span starts
+    paragraphAlign?: TextAlign;                 // alignment of the paragraph this span starts (absent = the element's textAlign)
 }
 
 export type ListNumberStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-roman' | 'upper-roman';

@@ -11375,3 +11375,12 @@ Save dialog via a stubbed `showSaveFilePicker`); `tests/eyedropper.spec.ts` upda
   it. Text with its own box or insets past PowerPoint's defaults is now a separate text element.
 - Covered by `frontend/src/utils/pptx/read.test.ts` (bullets, spacing, SmartArt),
   `frontend/src/utils/rich-text-list-marker.test.ts` and `tests/pptx-import.spec.ts`.
+
+### PowerPoint import: mixed paragraph alignment (2026-10-31)
+
+- **A centred heading over left-aligned lines came in left-aligned.** Yappy aligned a whole text
+  element, so import took the alignment most of the text used. Rich text spans now carry
+  `paragraphAlign`; layout, canvas and SVG rendering place each line by its paragraph's alignment,
+  and PPTX import/export map it to and from `a:pPr algn`.
+- Covered by `frontend/src/utils/rich-text-paragraph-align.test.ts` and
+  `tests/pptx-import.spec.ts` ("a paragraph aligned differently from its text box keeps its alignment").

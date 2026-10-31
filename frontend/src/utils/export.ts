@@ -34,7 +34,7 @@ import {
     type SvgThemeOptions,
 } from "./svg-theme";
 import { buildFilterString } from "./image-filter-utils";
-import { layoutRichText, listMarkerText, listMarkerX, type RichTextSegment } from "./rich-text-utils";
+import { layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment } from "./rich-text-utils";
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
@@ -1325,10 +1325,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         lineWidth = last.x + last.width;
                     }
 
-                    let xOffset: number;
-                    if (textAlign === 'center') xOffset = el.x + (lw - lineWidth) / 2;
-                    else if (textAlign === 'right') xOffset = el.x + lw - padding - lineWidth;
-                    else xOffset = el.x + padding;
+                    const xOffset = alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, el.x + padding, el.x + lw / 2, el.x + lw - padding);
 
                     const baselineY = lineY + lineHeight * 0.75;
 
@@ -1672,10 +1669,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         lineWidth = last.x + last.width;
                     }
 
-                    let xOffset: number;
-                    if (textAlign === 'left') xOffset = cx - maxWidth / 2;
-                    else if (textAlign === 'right') xOffset = cx + maxWidth / 2 - lineWidth;
-                    else xOffset = cx - lineWidth / 2;
+                    const xOffset = alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, cx - maxWidth / 2, cx, cx + maxWidth / 2);
 
                     const baselineY = lineY + lineHeight * 0.75;
                     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');

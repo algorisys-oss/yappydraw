@@ -210,6 +210,7 @@ function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: nu
             if (!started) {
                 started = true;
                 if (sp.paragraphSpaceBefore) cur.spaceBefore = sp.paragraphSpaceBefore;
+                if (sp.paragraphAlign) cur.align = alignOf(sp.paragraphAlign, align ?? 'l');
                 if (sp.listType && sp.listType !== 'none') Object.assign(cur, listParagraph(sp, op, prevNum));
                 prevNum = cur.bullet === 'num' ? { level: cur.level ?? 0, scheme: cur.numType ?? 'arabicPeriod', index: sp.listIndex || 1 } : null;
             }

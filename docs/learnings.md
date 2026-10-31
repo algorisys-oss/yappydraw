@@ -11342,3 +11342,20 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   numbered run's start — previously every edit renumbered from 1.
 - **Yappy aligns a whole text element**, PowerPoint each paragraph. Majority-by-characters keeps a
   centred heading over left-aligned lines readable; the first paragraph's alignment did not.
+  It was a stopgap: a later change added `RichTextSpan.paragraphAlign` (see below).
+
+## Per-paragraph alignment (2026-10-31)
+
+- **Same shape as paragraph spacing.** The paragraph's alignment rides on its spans,
+  `layoutRichText` resolves it per line (`lineAligns`, beside `lineGaps`), and the four rich-text
+  renderers (canvas text, canvas container text, the two SVG-export loops) place each line with
+  one helper, `alignedLineX`. The element's `textAlign` stays the default, so only paragraphs that
+  differ carry the field, and old documents are unchanged.
+- **Put it on every span of the paragraph, not just the first** (unlike `paragraphSpaceBefore`).
+  A PowerPoint soft break (`a:br`) becomes a `\n` inside the paragraph, and Yappy's layout treats
+  every `\n` as a new paragraph, so a first-span-only field dropped off after the break.
+- **Pass the centre on its own.** A connector label's text area is unbounded (`maxWidth =
+  Infinity`), so "centre = (left + right) / 2" is `NaN` there; the helper takes `mid` explicitly.
+- **Start the dev server from the repo root.** `npx vite` run inside `frontend/` boots without
+  the root `vite.config`, every request for `virtual:pwa-register` returns 500, `window.Yappy` never
+  appears, and every Playwright spec times out in `boot()`. That looks like a regression and isn't.

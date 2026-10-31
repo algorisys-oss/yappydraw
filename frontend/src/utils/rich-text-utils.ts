@@ -4,7 +4,7 @@ import { lineHeightPx } from './text-line-height';
  * Conversion between DOM ↔ RichTextSpan[], layout engine for canvas rendering.
  */
 
-import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix } from '../types';
+import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix, TextAlign } from '../types';
 import { resolveFontFamily, reverseFontFamily } from './text-utils';
 import type { IRenderer } from '../rendering/IRenderer';
 import { CanvasRenderer } from '../rendering/CanvasRenderer';
@@ -19,6 +19,8 @@ export const LIST_MARKER_WIDTH = 20;
 type MarkerProps = Pick<RichTextSpan, 'listMarker' | 'listNumberStyle' | 'listNumberSuffix' | 'listMarkerColor' | 'listMarkerScale' | 'listIndent' | 'listMarkerIndent'>;
 const NUMBER_STYLES: ListNumberStyle[] = ['decimal', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'];
 const NUMBER_SUFFIXES: ListNumberSuffix[] = ['period', 'paren', 'parens', 'none'];
+const isTextAlign = (v: unknown): v is TextAlign => v === 'left' || v === 'center' || v === 'right';
+
 const MARKER_KEYS = ['listMarker', 'listNumberStyle', 'listNumberSuffix', 'listMarkerColor', 'listMarkerScale', 'listIndent', 'listMarkerIndent'] as const;
 
 /** The span's marker overrides, validated — anything malformed is dropped, never rendered. */
@@ -93,7 +95,8 @@ function spanInlineHtml(span: RichTextSpan): string {
         .replace(/>/g, '&gt;')
         .replace(/\n/g, '<br>');
 
-    const psb = span.paragraphSpaceBefore && Number.isFinite(span.paragraphSpaceBefore) ? ` data-psb="${Math.round(span.paragraphSpaceBefore * 100) / 100}"` : '';
+    const psb = (span.paragraphSpaceBefore && Number.isFinite(span.paragraphSpaceBefore) ? ` data-psb="${Math.round(span.paragraphSpaceBefore * 100) / 100}"` : '')
+        + (isTextAlign(span.paragraphAlign) ? ` data-pa="${span.paragraphAlign}"` : '');
     if (psb) return `<span${psb}${styles.length ? ` style="${styles.join(';')}"` : ''}>${escaped}</span>`;
     return styles.length > 0 ? `<span style="${styles.join(';')}">${escaped}</span>` : escaped;
 }
@@ -220,6 +223,7 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
                 if (inherited.fontSize) span.fontSize = inherited.fontSize;
                 if (inherited.fontFamily) span.fontFamily = inherited.fontFamily;
                 if (inherited.paragraphSpaceBefore) span.paragraphSpaceBefore = inherited.paragraphSpaceBefore;
+                if (inherited.paragraphAlign) span.paragraphAlign = inherited.paragraphAlign;
 
                 // Apply list context if we're inside a list item
                 if (listContext.type) {
@@ -298,6 +302,8 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
 
         const psb = Number(el.getAttribute('data-psb'));
         if (Number.isFinite(psb) && psb > 0) style.paragraphSpaceBefore = Math.min(psb, 1000);
+        const pa = el.getAttribute('data-pa');
+        if (isTextAlign(pa)) style.paragraphAlign = pa;
 
         // Semantic tags
         if (tag === 'b' || tag === 'strong') style.bold = true;
@@ -393,7 +399,8 @@ function sameFormatting(a: RichTextSpan, b: RichTextSpan): boolean {
         ((a.listLevel || 0) === (b.listLevel || 0)) &&
         ((a.listIndex || 0) === (b.listIndex || 0)) &&
         MARKER_KEYS.every(k => a[k] === b[k]) &&
-        (a.paragraphSpaceBefore || 0) === (b.paragraphSpaceBefore || 0);
+        (a.paragraphSpaceBefore || 0) === (b.paragraphSpaceBefore || 0) &&
+        (a.paragraphAlign || '') === (b.paragraphAlign || '');
 }
 
 /**
@@ -446,6 +453,20 @@ export interface RichTextLayout {
     lineHeights: number[];
     /** Extra space above each line (paragraph spacing); renderers add it before placing the line. */
     lineGaps: number[];
+    /** Each line's own alignment (its paragraph's `paragraphAlign`); undefined = the element's. */
+    lineAligns: (TextAlign | undefined)[];
+}
+
+/**
+ * Where a laid-out line starts. `lineAlign` (the paragraph's own alignment) wins over the
+ * element's; `left`/`right` are the text area's edges and `mid` its centre line (passed on its
+ * own because a connector label's area is unbounded: left/right are ±Infinity there).
+ */
+export function alignedLineX(lineAlign: TextAlign | undefined, elementAlign: string | undefined, lineWidth: number, left: number, mid: number, right: number): number {
+    const a = lineAlign ?? elementAlign;
+    if (a === 'center') return mid - lineWidth / 2;
+    if (a === 'right') return right - lineWidth;
+    return left;
 }
 
 interface Token {
@@ -487,6 +508,8 @@ export function layoutRichText(
     const segments: RichTextSegment[] = [];
     const lineHeights: number[] = [];
     const lineGaps: number[] = [];
+    const lineAligns: (TextAlign | undefined)[] = [];
+    let paraAlign: TextAlign | undefined; // the current paragraph's own alignment
 
 
     let currentX = 0;
@@ -548,6 +571,9 @@ export function layoutRichText(
         if (!lineHasContent) {
             // Space before a paragraph — never above the first line, as in PowerPoint.
             if (lineFromNewline && currentLineIndex > 0 && token.span.paragraphSpaceBefore) lineGaps[currentLineIndex] = token.span.paragraphSpaceBefore;
+            // A paragraph's alignment rides on its first span; its wrapped lines keep it.
+            if (lineFromNewline) paraAlign = isTextAlign(token.span.paragraphAlign) ? token.span.paragraphAlign : undefined;
+            lineAligns[currentLineIndex] = paraAlign;
             currentListIndent = isListItem ? listTextX(ctx, token.span, elementDefaults) : 0;
             currentX = currentListIndent;
         }
@@ -559,6 +585,7 @@ export function layoutRichText(
         if (!token.isWhitespace && currentX + measured.width > maxWidth && currentX > currentListIndent) {
             finishLine(false);
             currentLineHeight = Math.max(currentLineHeight, lh);
+            lineAligns[currentLineIndex] = paraAlign;
         }
 
         // Skip leading whitespace only after word-wrap, not after explicit newlines
@@ -586,12 +613,14 @@ export function layoutRichText(
 
     for (let i = 0; i < lineHeights.length; i++) lineGaps[i] ??= 0;
     lineGaps.length = lineHeights.length;
+    lineAligns.length = lineHeights.length;
     return {
         segments,
         totalHeight: lineHeights.reduce((a, b) => a + b, 0) + lineGaps.reduce((a, b) => a + b, 0),
         lineCount: lineHeights.length,
         lineHeights,
         lineGaps,
+        lineAligns,
     };
 }
 

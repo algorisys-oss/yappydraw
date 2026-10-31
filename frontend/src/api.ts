@@ -2498,7 +2498,8 @@ export const YappyAPI = {
      * becomes a vector path with its exact outline (from ECMA-376's preset definitions). Text
      * keeps its font size, colour, bold/italic/underline and alignment; bullets and numbering keep
      * their glyph, colour, size, numbering style, start, indents and paragraph spacing (as the
-     * RichTextSpan `listMarker*` / `listNumber*` / `listIndent` / `paragraphSpaceBefore` fields);
+     * RichTextSpan `listMarker*` / `listNumber*` / `listIndent` / `paragraphSpaceBefore` fields), and a
+     * paragraph aligned differently from its text box keeps that alignment (`paragraphAlign`);
      * theme colours, slide-master and layout placeholders and the master's own artwork are
      * resolved. SmartArt becomes a group of the shapes PowerPoint last drew for it. Connectors
      * become lines/arrows bound to the shapes they were glued to; pictures keep crop and
