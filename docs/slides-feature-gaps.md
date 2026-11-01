@@ -58,7 +58,7 @@ improves the PowerPoint round trip.
 | Feature | DeckCraft | Yappy today | Value | Effort |
 |---|---|---|---|---|
 | **Speaker notes** per slide | Has; notes keep formatting; notes master | **Has** (feat/speaker-notes, 2026-11-01): `Slide.notes` (plain text), a docked notes pane under the canvas, PPTX notes read + written in both export modes, Markdown `Note:` / `<!-- -->`, template slides, `get/setSlideNotes`. Formatting inside notes is not kept | Done. RT | — |
-| **Presenter view** (current + next slide, notes, timer, clock) | Has (egui viewport; timer pause/reset, notes size, see-all-slides) | **Missing**: no code. `todo.md` Phase 73 lists it | **High** once notes exist. A second browser window via `window.open` + `BroadcastChannel` fits Yappy's architecture | M |
+| **Presenter view** (current + next slide, notes, timer, clock) | Has (egui viewport; timer pause/reset, notes size, see-all-slides) | **Has** (feat/speaker-notes, 2026-11-01): Alt+F5 / HUD button opens a same-origin popup the editor renders into (shares the store, no channel needed); current + next slide, notes with size control, timer, clock, keys. No see-all-slides grid; current-slide picture ignores build state | Done | — |
 | Full-screen show, from start / from current | Has | **Has**: F5, Shift+F5, Esc (`help-dialog.tsx:204`); `togglePresentationMode` | — | — |
 | Build steps (on click / with previous / after previous), start hidden | Has, plus by-paragraph builds | **Has**: `AnimationTrigger` `on-click`, `with-prev`, `after-prev`, `on-load`, `on-hover` (`types/motion-types.ts:3`); `slide-build-manager.ts`; "Start hidden in presentation" (`animation.md` § Click-to-Advance) | — | — |
 | By-paragraph text builds (bullet by bullet) | Has | **Missing**: animations target whole elements | Medium; standard for bullet slides. RT (`bldP`) | M |
@@ -154,8 +154,7 @@ the first item below.
 Favours solo-user value and work that also closes a PowerPoint round-trip gap.
 
 1. ~~**Speaker notes** (S)~~ — done on `feat/speaker-notes` (2026-11-01).
-2. **Presenter view** (M): a second window (current, next, notes, timer, clock) synced over
-   `BroadcastChannel`. Turns notes into something used while presenting.
+2. ~~**Presenter view** (M)~~ — done on `feat/speaker-notes` (2026-11-01).
 3. **Links that work in the show, including jump-to-slide** (S–M): the `link` field already
    exists; follow it in present mode, add a slide target, write `hlinkClick` to PPTX.
 4. **Slide layouts picker + header/footer fields** (M): reuse `slide-element-factory.ts` for "New

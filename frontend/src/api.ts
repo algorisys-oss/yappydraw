@@ -39,6 +39,7 @@ import {
 import { setPrintPreview, printPreviewActive } from './utils/print-preview';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
+import { openPresenterView, closePresenterView, isPresenterViewOpen } from './components/presenter-view';
 import { exportToSvg, exportToPdf, exportToPptx, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
 import { socialTargetsForPage, SOCIAL_TARGETS } from "./utils/social-export";
 import { GRID_STYLES, gridSnap, gridUnitToPx } from "./utils/grid-lattice";
@@ -3805,6 +3806,17 @@ export const YappyAPI = {
     setSlideNotes(slideIndex: number, notes: string) { updateSlideNotes(slideIndex, String(notes ?? '')); },
     /** Show/hide the speaker-notes strip under the canvas (slides documents). */
     toggleSpeakerNotes(visible?: boolean) { toggleSpeakerNotes(visible); },
+    /**
+     * Present from the current slide with the presenter view: a second window showing the
+     * current and next slide, the speaker notes, a timer and a clock (Alt+F5). Browsers only
+     * open the window from a click or key press, so call this from an event handler; returns
+     * false when the window was blocked. Ending the show closes it.
+     */
+    openPresenterView(): boolean { return openPresenterView(); },
+    /** Close the presenter view (the show keeps running). */
+    closePresenterView() { closePresenterView(); },
+    /** Is the presenter view window open? */
+    isPresenterViewOpen(): boolean { return isPresenterViewOpen(); },
     advancePresentation() { return advancePresentation(); },
     retreatPresentation() { return retreatPresentation(); },
     goToFirstSlide() { return setActiveSlide(0); },

@@ -4,7 +4,7 @@ name: Design Studio
 icon: "🎨"
 category: Design
 description: "Canva-style design documents: pages & size presets, slides & presentations (slide master, slide numbers, transitions, presenting), templates, Magic Resize, brand kit, unified elements search (icons/shapes/photos), text effects, AI assists, version history, offline PWA"
-keywords: "slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides formula equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
+keywords: "slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides formula equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
 ---
 
 # Design Studio
@@ -89,7 +89,7 @@ A presentation is a paged document like a design, with slides instead of pages. 
 
 **Speaker notes.** Each slide has its own notes: what you want to say, for you and not the audience. Click the **notes** button (the notebook with a pen) in the slide toolbar at the bottom of the canvas, or run **Show / hide speaker notes** from the command palette (<kbd>Ctrl+K</kbd>). A **Speaker notes · Slide N** pane opens along the bottom of the canvas, and the slide shrinks to fit above it. Type into it; the notes follow the slide you have selected. Close it with **✕** or the same button.
 
-- Notes are plain text, one paragraph per line. They never draw on the slide and never show while presenting. They are left out of PNG, SVG and PDF exports.
+- Notes are plain text, one paragraph per line. They never draw on the slide, and the audience never sees them: while presenting they show only in the **presenter view** (below). They are left out of PNG, SVG and PDF exports.
 - The whole time you spend typing in the pane counts as one step for <kbd>Ctrl+Z</kbd>.
 - Notes are saved with the document. **PowerPoint export** (editable or pictures) writes them as PowerPoint's own speaker notes, and **opening a .pptx** brings its notes in. A document that has notes opens with the pane showing.
 - **Markdown import** takes notes too: a line starting `Note:` (or `Notes:`) begins the slide's notes, which run to the next slide break; an HTML comment `<!-- … -->` is also a note.
@@ -101,14 +101,26 @@ A presentation is a paged document like a design, with slides instead of pages. 
 |---|---|
 | <kbd>F5</kbd> | Present from the first slide |
 | <kbd>Shift+F5</kbd> | Present from the current slide |
+| <kbd>Alt+F5</kbd> | Present from the current slide with the **presenter view** |
 | <kbd>→</kbd>, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Page Down</kbd>, or a click | Next build step, then the next slide |
 | <kbd>←</kbd>, <kbd>Page Up</kbd>, <kbd>Backspace</kbd> | Previous slide, shown fully built |
 | <kbd>Esc</kbd> | End the presentation |
 
-Move the mouse to show the toolbar at the bottom of the screen (it hides again after 3 seconds): **Pointer (Advance Slides)**, **💡 Spotlight**, **Laser Pointer** (<kbd>Shift+P</kbd>), **Ink Highlighter**, **Ink Brush**, **Eraser**, plus **Record** (MP4) and the film button (GIF), and **Exit Presentation**. Build steps, Spotlight and recording are covered in Animation ▸ Click-to-Advance and Animation ▸ Recording & Export.
+Move the mouse to show the toolbar at the bottom of the screen (it hides again after 3 seconds): **Pointer (Advance Slides)**, **💡 Spotlight**, **Laser Pointer** (<kbd>Shift+P</kbd>), **Ink Highlighter**, **Ink Brush**, **Eraser**, plus **Record** (MP4) and the film button (GIF), **Full screen** (when the slides aren't full screen), **Presenter view**, and **Exit Presentation**. Build steps, Spotlight and recording are covered in Animation ▸ Click-to-Advance and Animation ▸ Recording & Export.
+
+**Presenter view.** Press <kbd>Alt+F5</kbd> (or **Present with presenter view** in the command palette, or the **Presenter view** button in the presentation toolbar) to present from the current slide with a second window just for you. It shows:
+
+- the **current slide**, large, and the **next slide** (or *End of presentation* on the last one);
+- the slide's **speaker notes**, with **A−** / **A+** to change their size (remembered for next time);
+- a **timer** with **Pause** / **Resume** and **Reset**, the time of day, and *Slide N of M*;
+- **Previous**, **Next** and **End show** buttons. The show's keys (<kbd>→</kbd> <kbd>Space</kbd> <kbd>Page Down</kbd> to advance, <kbd>←</kbd> <kbd>Page Up</kbd> to go back, <kbd>Esc</kbd> to end) work in this window too, so you never have to click back into the slides.
+
+With a projector or second screen: put the YappyDraw window on the audience's screen, press <kbd>Alt+F5</kbd>, drag the presenter window to your own screen, then click **Full screen** in the slides' toolbar. (A browser can't open a window and go full screen on the same click, so the slides start out in a normal window.) Ending the show closes the presenter view; closing the presenter view leaves the show running. If nothing opens, your browser blocked the pop-up: allow pop-ups for the site and try again.
+
+The current-slide picture shows the whole slide, not how far its build steps have got.
 
 :::note
-Not available yet: a presenter view (notes on your screen while the audience sees the slide), hiding a slide, slide sections, and auto-advance timings.
+Not available yet: hiding a slide, slide sections, and auto-advance timings.
 :::
 
 ```
@@ -123,6 +135,8 @@ await Y.importMarkdownSlides('# Title\n- point\n---\n# Next'); // headings → t
 Y.setSlideNotes(0, 'Open with the story.\nThen the numbers.');  // blank text removes them
 Y.getSlideNotes(0);                        // → 'Open with the story.\nThen the numbers.' ('' when none)
 Y.toggleSpeakerNotes(true);                // show the notes pane
+Y.openPresenterView();                     // present with the presenter view — call from a click/key handler
+Y.isPresenterViewOpen(); Y.closePresenterView();
 Y.togglePresentationMode(true);            // present
 ```
 

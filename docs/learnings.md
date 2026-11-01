@@ -11443,3 +11443,31 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   bun's server build). Mocking `./id-generator` before a dynamic import keeps the parser test
   tiny.
 
+## Presenter view (2026-11-01)
+
+- **Render into the popup instead of syncing with it.** A same-origin `window.open('')` window
+  can be rendered into from the opener with Solid's `render(..., popup.document.body)`. It then
+  reads the editor's own store: slide changes, notes edits and the end of the show reach it like
+  any component, and there is no BroadcastChannel protocol to keep in step.
+- **Delegated events don't cross documents.** Solid's `onClick` is delegated to the document the
+  module was loaded in (the editor's), so it never fires in the popup. Use `on:click` (a native
+  listener) for anything rendered there. Styles likewise: the app's CSS only loads in the
+  editor, so the popup gets an injected `<style>`.
+- **One click, one activation.** `window.open` uses up the click's user activation, and
+  browsers then reject `requestFullscreen` in the same handler (and vice versa). The popup opens
+  first; the presentation toolbar has a Full screen button for the second click.
+- **Opening the popup took the opener out of full screen, which ended the show.** App.tsx ended
+  the presentation on any fullscreen exit. With the presenter view open, a fullscreen exit no
+  longer ends the show. Found by the spec, not by reading: the toolbar-button test failed on
+  `appMode === 'design'` after the popup opened.
+- **An effect that reacts to "not presenting" fires on its first run.** The popup is rendered a
+  moment before the show starts, so "close when appMode isn't presentation" closed it instantly.
+  React to the transition (`on(appMode, (m, prev) => prev === 'presentation' && …)`).
+- **Lazy-load across bundles.** The presentation controls are shared with the exported HTML
+  player; a static import would pull the presenter view (and `utils/export`) into the player.
+  The controls import it on demand and preload it on mount in the editor, so the popup still
+  opens inside the click's activation window.
+- **The i18n ratchet reads `=> … <` as JSX text.** `const f = () => import(…); … Component<P>`
+  made the text between the arrow and the generic look like a hardcoded string. A function
+  declaration avoids it.
+
