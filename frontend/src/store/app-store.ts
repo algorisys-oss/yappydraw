@@ -63,8 +63,9 @@ import { slideTransitionManager } from "../utils/animation/slide-transition-mana
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
 import { generateId } from "../utils/id-generator"; // New Import
 import { layoutGuidePositions, DEFAULT_LAYOUT_GRID, type LayoutGridSpec } from "../utils/layout-guides";
+import { layoutElements, paletteFor, isSlideLayout, type SlideLayoutId, type LayoutText } from '../utils/slide-layouts';
 import { parseLink, targetSlideIndex } from '../utils/slide-links';
-import { canvasCenterClient, canvasViewport, SPEAKER_NOTES_H, SLIDE_NAVIGATOR_W, statusBarHeight } from "../utils/dock-layout";
+import { canvasCenterClient, canvasViewport, SPEAKER_NOTES_H, slideNavigatorRight, statusBarHeight } from "../utils/dock-layout";
 import {
     buildSymmetryOps, defaultSymmetryState, MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS,
     type SymmetryMode, type SymmetryOp,
@@ -2955,6 +2956,52 @@ export const addSlide = () => {
 
     showToast(`${pageNoun()} added`, 'success');
 };
+
+/**
+ * Insert a slide after the current one, laid out from a layout (utils/slide-layouts.ts) with
+ * placeholder text. It takes the current slide's background, and the layout's colours are
+ * picked to read on it. One undo step. Returns the new slide's index, or -1 when the document
+ * has no slides to add to.
+ */
+export const insertSlideWithLayout = (layout: SlideLayoutId): number => {
+    if (!isMultiPageDocType(store.docType) || !isSlideLayout(layout)) return -1;
+    const at = Math.max(0, Math.min(store.activeSlideIndex, store.slides.length - 1));
+    const current = store.slides[at];
+    const background = current ? {
+        backgroundColor: current.backgroundColor, fillStyle: current.fillStyle, gradientStops: current.gradientStops,
+        gradientDirection: current.gradientDirection, backgroundImage: current.backgroundImage,
+        backgroundOpacity: current.backgroundOpacity, canvasTexture: current.canvasTexture,
+    } : {};
+    const index = at + 1;
+    withCommandHistory('New slide from layout', () => {
+        insertNewSlide(at, 'after');
+        const slide = store.slides[index];
+        if (!slide) return;
+        setStore('slides', index, JSON.parse(JSON.stringify(background)));
+        // Artwork goes on the active layer, or the first ordinary one if that is the Slide Master
+        // (a layout on the master would repeat on every slide).
+        const layer = store.layers.find(l => l.id === store.activeLayerId && !l.isMaster)
+            ?? store.layers.find(l => !l.isMaster) ?? store.layers[0];
+        const batchIds = new Set<string>();
+        const els = layoutElements(layout,
+            { x: slide.spatialPosition.x, y: slide.spatialPosition.y, w: slide.dimensions.width, h: slide.dimensions.height },
+            paletteFor(current?.fillStyle === 'solid' || !current?.fillStyle ? current?.backgroundColor : undefined),
+            layoutText(), (type) => generateId(type, batchIds),
+        ).map(el => ({ ...el, layerId: layer?.id ?? 'default-layer' }));
+        if (els.length) setStore('elements', prev => [...prev, ...els]);
+    });
+    bumpDirtyRevision();
+    return index;
+};
+
+/** Placeholder words for a new layout, in the user's language. */
+const layoutText = (): LayoutText => ({
+    title: t('layouts.text.title'), subtitle: t('layouts.text.subtitle'),
+    point: (n) => t('layouts.text.point', { n }), body: t('layouts.text.body'),
+    quote: t('layouts.text.quote'), author: t('layouts.text.author'),
+    value: t('layouts.text.value'), label: t('layouts.text.label'), year: t('layouts.text.year'),
+    optionA: t('layouts.text.optionA'), optionB: t('layouts.text.optionB'), closing: t('layouts.text.closing'),
+});
 
 export const insertNewSlide = (targetIndex: number, position: 'before' | 'after') => {
     pushToHistory();
@@ -6318,7 +6365,15 @@ export const toggleMainToolbar = (force?: boolean) => {
 export const zoomToFitSlide = () => {
     const slide = store.slides[store.activeSlideIndex];
     if (!slide) return;
+    setStore('viewState', fitSlideViewState(slide));
+};
 
+/**
+ * The view that fits a slide in the visible canvas. Shared by zoomToFitSlide and every slide
+ * switch and transition (utils/animation/slide-transition-manager.ts), which had a copy fitting
+ * the window instead (bug #462).
+ */
+export const fitSlideViewState = (slide: Slide): { scale: number; panX: number; panY: number } => {
     const { width: sW, height: sH } = slide.dimensions;
     const { x: spatialX, y: spatialY } = slide.spatialPosition;
     const margin = 40; // Pixels
@@ -6331,7 +6386,7 @@ export const zoomToFitSlide = () => {
     const vp = canvasViewport();
     const navigatorShown = isMultiPageDocType(store.docType) && store.showSlideNavigator
         && store.appMode !== 'presentation' && !store.zenMode;
-    const left = navigatorShown ? Math.max(0, Math.min(SLIDE_NAVIGATOR_W - vp.x, vp.width / 2)) : 0;
+    const left = navigatorShown ? Math.max(0, Math.min(slideNavigatorRight() - vp.x, vp.width / 2)) : 0;
     const areaW = vp.width - left;
     const areaH = vp.height;
 
@@ -6343,11 +6398,7 @@ export const zoomToFitSlide = () => {
     const panX = left + (areaW - sW * newScale) / 2 - spatialX * newScale;
     const panY = (areaH - sH * newScale) / 2 - spatialY * newScale;
 
-    setStore('viewState', {
-        scale: newScale,
-        panX,
-        panY
-    });
+    return { scale: newScale, panX, panY };
 };
 
 // Snapshot of DS element text for auto-reset on presentation exit

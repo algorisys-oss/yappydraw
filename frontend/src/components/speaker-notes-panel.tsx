@@ -38,7 +38,7 @@ export const SpeakerNotesPanel: Component = () => {
     return (
         <Show when={store.docType === 'slides' && store.showSpeakerNotes && store.appMode !== 'presentation' && !store.zenMode}>
             <div class="speaker-notes-panel" role="region" aria-label={t('speakerNotes.region')}
-                style={{ '--notes-left-min': store.showSlideNavigator ? '240px' : '0px' }}>
+                style={{ '--notes-left-min': store.showSlideNavigator ? 'calc(var(--toolbar-left, 0px) + 240px)' : '0px' }}>
                 <div class="speaker-notes-header">
                     <span>{t('speakerNotes.title', { n: store.activeSlideIndex + 1 })}</span>
                     <button class="speaker-notes-close" onClick={() => toggleSpeakerNotes(false)}

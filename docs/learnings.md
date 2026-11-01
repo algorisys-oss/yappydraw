@@ -11507,3 +11507,20 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Wait for state that settles asynchronously.** `addSlide`/`reorderSlides` switch slides
   after a delay; a test's `setActiveSlide(0)` could land first and be overridden.
 
+## Slide layouts; master and fields in exports (2026-11-01, bug #464)
+
+- **Fix the scene, not each exporter.** Six exporters (PNG page, stacked PNG, raster PDF, vector
+  PDF, SVG, PPTX) all start from `exportScene()`. Expanding the master into per-page copies and
+  resolving fields there fixed all of them at once, the vector PDF's id-based `keep` sets
+  included, because the copies are ordinary elements owned by their page.
+- **Look for the second copy of a formula.** The fit had a twin in the transition manager; the
+  field substitution had near-twins in thumbnails and recordings. After fixing one, grep for
+  the expression it used (`window.innerWidth - margin * 2`).
+- **Two layout systems overlapped silently.** The navigator was positioned from the window edge
+  while the toolbar docked onto that edge; each was right on its own. One function
+  (`toolbarInset`) now feeds the CSS variable and the fit, so they can't drift.
+- **Solid's delegated `onClick` defeats `stopPropagation` against a `document` listener.** Both
+  run on `document`; the outside-click handler has to check where the click landed.
+- **Reuse the generators, not just their output.** The layout picker is twelve lines of
+  placeholder content over `createSlideElements`, plus scaling for slides that aren't 1920×1080.
+

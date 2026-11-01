@@ -156,9 +156,10 @@ Favours solo-user value and work that also closes a PowerPoint round-trip gap.
 1. ~~**Speaker notes** (S)~~ — done on `feat/speaker-notes` (2026-11-01).
 2. ~~**Presenter view** (M)~~ — done on `feat/speaker-notes` (2026-11-01).
 3. ~~**Links that work in the show, including jump-to-slide** (S–M)~~ — done on `feat/speaker-notes` (2026-11-01).
-4. **Slide layouts picker + header/footer fields** (M): reuse `slide-element-factory.ts` for "New
-   slide ▸ layout"; replace the `=${slideNumber}` formula with real number/date/footer fields
-   that export as `a:fld`.
+4. ~~**Slide layouts picker + header/footer fields** (M)~~ — layouts picker done, `${date}` added,
+   fields and master artwork now in every export (feat/speaker-notes, 2026-11-01). Still open:
+   live placeholders linked to a layout, a Header & Footer dialog, and writing fields to PPTX
+   as `a:fld` (they go out as resolved text).
 5. **Hide slide, sections, auto-advance/loop** (S each): small flags on `Slide`, all with direct
    PPTX equivalents (`show="0"`, `p14:sectionLst`, `advTm`).
 6. **Morph across slides** (M): match elements by name/id/text between consecutive slides and

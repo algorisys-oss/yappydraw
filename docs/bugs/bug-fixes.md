@@ -1,5 +1,31 @@
 # Bug Fixes Log
 
+## 2026-11-01 — Exports dropped Slide Master artwork and printed field formulas
+
+### 464. Master logo/footer only on page 1 of an export; "=Page ${slideNumber}" printed as typed
+
+**Symptom:** a footer or logo on the Slide Master layer showed on every slide in the editor and
+when presenting, but a PDF, PNG, SVG or PowerPoint export had it on the first page only, and a
+slide-number footer came out as the literal `=Page ${slideNumber} of ${totalSlides}`. Slide
+thumbnails and recordings showed the formula too.
+
+**Cause:** master projection and field substitution lived only in the canvas renderer
+(`renderLayersAndElements`). Every exporter starts from `exportScene()` and filters per page by
+ownership, so the master — stored once, on the page it was drawn on — was owned by that page
+alone, and no exporter knew about `=` fields.
+
+**Fix:** `exportScene()` builds the paged scene (`pagedScene`): one copy of each master element
+per page at that page's position (ids `<id>@page<n>` off the home page, references between
+master elements remapped), and field text resolved for the page each element lands on. The
+resolver moved to `utils/slide-fields.ts` and is shared by the canvas, thumbnails and
+recordings; it also gains `${date}`. **Test:** `tests/slide-layouts.spec.ts` exports a 3-slide
+deck with a master footer to PPTX and reads back "Page 1 of 3" … "Page 3 of 3".
+
+**Also (#462 follow-up):** slide switches used their own copy of the old window-sized fit
+(`slide-transition-manager.ts`), now the shared `fitSlideViewState`; and the slide navigator sat
+under the left-docked toolbar, hiding the slide numbers and the left of + Add Slide — it now
+starts at `--toolbar-left`, which `toolbarInset()` computes for both the CSS and the fit.
+
 ## 2026-11-01 — Slides fitted to the window, not the canvas; Open Link opened any scheme
 
 ### 462. Slide edges hidden under the navigator and status bar; presented slides off-centre

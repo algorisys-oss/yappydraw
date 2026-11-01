@@ -23,7 +23,7 @@ import {
     setSymmetryRings, setSymmetryRingSpacing,
     setSymmetryAngleDeg, setSymmetryCenter, noteMandalaArmedSymmetry, setSymmetryEditing, toggleSymmetryEditing,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
+    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
@@ -40,6 +40,7 @@ import { setPrintPreview, printPreviewActive } from './utils/print-preview';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
 import { slideLink, actionLink, normaliseLinkInput, SHOW_ACTIONS, type ShowAction } from './utils/slide-links';
+import { SLIDE_LAYOUTS } from './utils/slide-layouts';
 import { openPresenterView, closePresenterView, isPresenterViewOpen } from './components/presenter-view';
 import { exportToSvg, exportToPdf, exportToPptx, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
 import { socialTargetsForPage, SOCIAL_TARGETS } from "./utils/social-export";
@@ -3844,6 +3845,17 @@ export const YappyAPI = {
     getLink(id: string): string { return store.elements.find(e => e.id === id)?.link ?? ''; },
     /** Follow a link as a click in the show would. Returns false when there is nothing safe to follow. */
     followLink(link: string): boolean { return followLink(link); },
+    /**
+     * Insert a slide after the current one, laid out from a layout with placeholder text (the
+     * Layouts button beside + Add Slide). It takes the current slide's background; the layout's
+     * colours are chosen to read on it. Returns the new slide's index, or -1 (not a slides
+     * document, or an unknown layout). One undo step.
+     *
+     *   Y.insertSlideWithLayout('two-column');
+     */
+    insertSlideWithLayout(layout: import('./utils/slide-layouts').SlideLayoutId): number { return insertSlideWithLayout(layout); },
+    /** The layout ids `insertSlideWithLayout` accepts. */
+    getSlideLayouts(): string[] { return [...SLIDE_LAYOUTS]; },
     /** Close the presenter view (the show keeps running). */
     closePresenterView() { closePresenterView(); },
     /** Is the presenter view window open? */

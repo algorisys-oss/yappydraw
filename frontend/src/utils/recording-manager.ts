@@ -13,6 +13,7 @@ import rough from 'roughjs';
 import { renderSlideBackground } from "./canvas-renderer";
 import { renderElement } from "./render-element";
 import { projectMasterPosition, ownerSlideIndex } from "./slide-utils";
+import { hasFields, resolveFieldText } from "./slide-fields";
 import { calculateAllAnimatedStates } from "./animation-utils";
 import { applyCompositionOverrides } from "./animation/composition-evaluator";
 import { evaluateTinyflyClips, ensureTinyflyEngine } from "./animation/tinyfly-clips";
@@ -290,6 +291,11 @@ function poseAt(exportMs: number, slide: Slide | null): { el: DrawingElement; la
             }
             const ov = anim.get(el.id);
             if (ov) renderEl = { ...renderEl, ...ov };
+            // Field text (=Page ${slideNumber}…) for the slide being recorded.
+            if (slide && renderEl.type === 'text' && hasFields(renderEl.text)) {
+                const n = store.slides.findIndex(s => s.id === slide.id);
+                renderEl = { ...renderEl, text: resolveFieldText(renderEl.text, { slideNumber: n + 1, totalSlides: store.slides.length }) };
+            }
             out.push({ el: renderEl, layerOpacity });
         }
     }
@@ -675,6 +681,9 @@ export function setupRecording(getCanvasRef: () => HTMLCanvasElement | undefined
                     renderEl = { ...el, x: projected.x, y: projected.y };
                 } else if (ownerSlideIndex(el, store.slides) !== index) {
                     return; // belongs to another page (or to none)
+                }
+                if (renderEl.type === 'text' && hasFields(renderEl.text)) {
+                    renderEl = { ...renderEl, text: resolveFieldText(renderEl.text, { slideNumber: index + 1, totalSlides: store.slides.length }) };
                 }
                 const layerOpacity = (layer?.opacity ?? 1);
                 renderElement(rc, tCtx, renderEl, isDarkMode, layerOpacity);
