@@ -68,7 +68,7 @@ improves the PowerPoint round trip.
 | Auto-advance after N seconds, loop until Esc (kiosk) | Has (Set Up Slide Show) | **Missing**: no per-slide advance time; `todo.md` lists "Auto-advance Timer". (The API has a kiosk note at `api.ts:3756` for embedding, not a looping show) | Medium for unattended screens and recorded decks. RT (`advTm`) | S |
 | Rehearse timings | Has | **Missing** | Low | S after auto-advance |
 | Custom shows (subset/order of slides) | Has | **Missing** | Low | S–M |
-| Hyperlinks and actions: link to URL, jump to slide, end show | Has (`engine/src/cmd/insert/links.rs`; safe URL schemes only in the show) | **Partial**: `DrawingElement.link` exists (`types.ts:464`) and the editor context menu opens it (`context-menu-builder.ts:262`), but clicks in the show do not follow it, and there is no slide-target link. `todo.md` "Slide Hyperlinks" open | **High** for interactive and non-linear decks (menus, quizzes, agenda slides). RT (`hlinkClick`, `ppaction://hlinksldjump`) | S–M |
+| Hyperlinks and actions: link to URL, jump to slide, end show | Has (`engine/src/cmd/insert/links.rs`; safe URL schemes only in the show) | **Has** (feat/speaker-notes, 2026-11-01): `link` holds a URL, `#slide:<id>` or `#next/#previous/#first/#last/#end` (`utils/slide-links.ts`); clicking in the show follows it; Link ▸ menu; PPTX `hlinkClick` written and read. Safe schemes only. No run-level (single word) links | Done. RT | — |
 | Zoom links (summary/section/slide zoom) | Partial | **Partial in spirit**: slides live on one spatial canvas, so a Prezi-style "fly to slide" is natural but not exposed as an object | Medium; fits Yappy's spatial model better than PowerPoint's | M |
 
 ### Motion: transitions and animations
@@ -155,8 +155,7 @@ Favours solo-user value and work that also closes a PowerPoint round-trip gap.
 
 1. ~~**Speaker notes** (S)~~ — done on `feat/speaker-notes` (2026-11-01).
 2. ~~**Presenter view** (M)~~ — done on `feat/speaker-notes` (2026-11-01).
-3. **Links that work in the show, including jump-to-slide** (S–M): the `link` field already
-   exists; follow it in present mode, add a slide target, write `hlinkClick` to PPTX.
+3. ~~**Links that work in the show, including jump-to-slide** (S–M)~~ — done on `feat/speaker-notes` (2026-11-01).
 4. **Slide layouts picker + header/footer fields** (M): reuse `slide-element-factory.ts` for "New
    slide ▸ layout"; replace the `=${slideNumber}` formula with real number/date/footer fields
    that export as `a:fld`.

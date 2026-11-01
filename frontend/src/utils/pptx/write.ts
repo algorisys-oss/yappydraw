@@ -7,7 +7,7 @@
  * on the blank layout, so nothing inherits placeholder text or positions: what the deck model
  * says is what PowerPoint shows.
  */
-import type { Deck, Slide, Item, Paint, Color, Line, TextBody, TextRun, Paragraph, Geometry, Media, Transition, ShapeItem, ConnectorItem, PictureItem, GroupItem } from './deck';
+import type { Deck, Slide, Item, Paint, Color, Line, TextBody, TextRun, Paragraph, Geometry, Media, Transition, ShapeItem, ConnectorItem, PictureItem, GroupItem, DeckLink } from './deck';
 import { custGeomXml, presetGeomXml } from './custgeom';
 import { EMU_PER_PX, ang, esc, fontSz, pct, NS, REL, XML_DECL, relsXml, zipPackage, type Rel } from './ooxml';
 
@@ -173,6 +173,26 @@ interface Ctx {
     s: number; dx: number; dy: number;   // slide fit
     rels: Rel[];
     media: (m: Media) => string;          // returns the rel id
+    /** Slide number (1-based) for a slide link's key, when that slide is in the deck. */
+    slideNumber?: (key: string) => number | null;
+}
+
+const JUMP: Record<string, string> = { next: 'nextslide', previous: 'previousslide', first: 'firstslide', last: 'lastslide', end: 'endshow' };
+
+/** `a:hlinkClick` for an object's link, adding the relationship it needs. '' for none. */
+function hlinkXml(link: DeckLink | undefined, c: Ctx): string {
+    if (!link) return '';
+    const rel = (type: string, target: string, external?: boolean) => {
+        const known = c.rels.find(r => r.type === type && r.target === target);
+        if (known) return known.id;
+        const id = `rId${c.rels.length + 1}`;
+        c.rels.push({ id, type, target, external });
+        return id;
+    };
+    if (link.kind === 'url') return `<a:hlinkClick r:id="${rel(REL.hyperlink, link.url, true)}"/>`;
+    if (link.kind === 'action') return `<a:hlinkClick r:id="" action="ppaction://hlinkshowjump?jump=${JUMP[link.action]}"/>`;
+    const n = c.slideNumber?.(link.key);
+    return n ? `<a:hlinkClick r:id="${rel(REL.slide, `slide${n}.xml`)}" action="ppaction://hlinksldjump"/>` : '';
 }
 
 const xfrmXml = (it: { x: number; y: number; w: number; h: number; rot?: number; flipH?: boolean; flipV?: boolean }, c: Ctx, tag = 'a:xfrm', group = false): string => {
@@ -188,11 +208,14 @@ const xfrmXml = (it: { x: number; y: number; w: number; h: number; rot?: number;
     return `<${tag}${attrs ? ' ' + attrs : ''}><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/>${ch}</${tag}>`;
 };
 
-const cNvPr = (it: { id: number; name: string }, descr?: string) =>
-    `<p:cNvPr id="${it.id}" name="${esc(it.name)}"${descr ? ` descr="${esc(descr)}"` : ''}/>`;
+const cNvPr = (it: { id: number; name: string; link?: DeckLink }, c: Ctx, descr?: string) => {
+    const head = `<p:cNvPr id="${it.id}" name="${esc(it.name)}"${descr ? ` descr="${esc(descr)}"` : ''}`;
+    const link = hlinkXml(it.link, c);
+    return link ? `${head}>${link}</p:cNvPr>` : `${head}/>`;
+};
 
 function shapeXml(it: ShapeItem, c: Ctx): string {
-    const nv = `<p:nvSpPr>${cNvPr(it)}<p:cNvSpPr${it.textBox ? ' txBox="1"' : ''}/><p:nvPr/></p:nvSpPr>`;
+    const nv = `<p:nvSpPr>${cNvPr(it, c)}<p:cNvSpPr${it.textBox ? ' txBox="1"' : ''}/><p:nvPr/></p:nvSpPr>`;
     const sp = `<p:spPr>${xfrmXml(it, c)}${geomXml(it.geom, it.w, it.h)}${paintXml(it.fill)}${lineXml(it.line, c.s)}</p:spPr>`;
     const tx = it.text ? txBodyXml(it.text, c.s)
         // PowerPoint gives every shape a text body so the user can type into it.
@@ -202,13 +225,13 @@ function shapeXml(it: ShapeItem, c: Ctx): string {
 
 function connectorXml(it: ConnectorItem, c: Ctx): string {
     const glue = (tag: string, e?: { id: number; idx: number }) => e ? `<a:${tag} id="${e.id}" idx="${e.idx}"/>` : '';
-    const nv = `<p:nvCxnSpPr>${cNvPr(it)}<p:cNvCxnSpPr>${glue('stCxn', it.start)}${glue('endCxn', it.end)}</p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr>`;
+    const nv = `<p:nvCxnSpPr>${cNvPr(it, c)}<p:cNvCxnSpPr>${glue('stCxn', it.start)}${glue('endCxn', it.end)}</p:cNvCxnSpPr><p:nvPr/></p:nvCxnSpPr>`;
     return `<p:cxnSp>${nv}<p:spPr>${xfrmXml(it, c)}${geomXml(it.geom, it.w, it.h)}<a:noFill/>${lineXml(it.line, c.s)}</p:spPr></p:cxnSp>`;
 }
 
 function pictureXml(it: PictureItem, c: Ctx): string {
     const rid = c.media(it.media);
-    const nv = `<p:nvPicPr>${cNvPr(it, it.descr)}<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`;
+    const nv = `<p:nvPicPr>${cNvPr(it, c, it.descr)}<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`;
     const alpha = it.alpha !== undefined && it.alpha < 1 ? `<a:alphaModFix amt="${pct(it.alpha)}"/>` : '';
     const cr = it.crop;
     const src = cr ? `<a:srcRect l="${pct(cr.l)}" t="${pct(cr.t)}" r="${pct(cr.r)}" b="${pct(cr.b)}"/>` : '';
@@ -217,7 +240,7 @@ function pictureXml(it: PictureItem, c: Ctx): string {
 }
 
 function groupXml(it: GroupItem, c: Ctx): string {
-    const nv = `<p:nvGrpSpPr>${cNvPr(it)}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>`;
+    const nv = `<p:nvGrpSpPr>${cNvPr(it, c)}<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>`;
     return `<p:grpSp>${nv}<p:grpSpPr>${xfrmXml(it, c, 'a:xfrm', true)}</p:grpSpPr>${it.children.map(ch => itemXml(ch, c)).join('')}</p:grpSp>`;
 }
 
@@ -378,6 +401,8 @@ export function buildPptx(deck: Deck, opts: WriteOptions = {}): Uint8Array {
     const mediaExts = new Set<Media['ext']>();
     let mediaN = 0;
     const slides = deck.slides.length ? deck.slides : [{ items: [] } as Slide];
+    const slideNumberOf = new Map<string, number>();
+    slides.forEach((sl, i) => { if (sl.key) slideNumberOf.set(sl.key, i + 1); });
 
     const presRels: Rel[] = [{ id: 'rId1', type: REL.slideMaster, target: 'slideMasters/slideMaster1.xml' }];
     const hasNotes = slides.some(sl => !!sl.notes?.trim());
@@ -389,6 +414,7 @@ export function buildPptx(deck: Deck, opts: WriteOptions = {}): Uint8Array {
         const fit = slide.fit ?? { scale: 1, dx: 0, dy: 0 };
         const ctx: Ctx = {
             s: fit.scale * k, dx: fit.dx * k, dy: fit.dy * k, rels,
+            slideNumber: (key) => slideNumberOf.get(key) ?? null,
             media: (m) => {
                 const known = mediaRid.get(m);
                 if (known) return known;

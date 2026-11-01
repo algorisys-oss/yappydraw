@@ -1,5 +1,38 @@
 # Bug Fixes Log
 
+## 2026-11-01 — Slides fitted to the window, not the canvas; Open Link opened any scheme
+
+### 462. Slide edges hidden under the navigator and status bar; presented slides off-centre
+
+**Symptom:** in the editor, a slide's left edge sat under the slide navigator (154 px of a slide
+at 1280×800) and its bottom under the status bar; content placed near the left of a slide could
+not be clicked. When presenting, the slide was pushed 46 px right and its right edge cut off,
+with a dead 28 px strip along the bottom.
+
+**Cause:** two halves of the docking work never met. `zoomToFitSlide` still fitted the slide to
+`window.innerWidth/innerHeight`, from before the canvas became "the window minus docked
+chrome", and pan is measured from the canvas corner — so the fit was off by every inset and
+ignored the navigator (which overlays the canvas instead of reserving an inset). And
+`dockInsets()` reserved the docked toolbar and the status bar even in Presentation (and the
+status bar in Zen), where app.tsx doesn't mount them.
+
+**Fix:** `zoomToFitSlide` fits `canvasViewport()`, starting right of the navigator while it is
+showing (`SLIDE_NAVIGATOR_W`). `dockInsets()` reserves the status bar only when it is mounted
+(not Zen/Presentation) and the toolbar edge only outside Presentation with the toolbar shown.
+
+**Measured** (1280×800, `temp/fit-probe.mjs`): editor slide x 86–1286 → 280–1240, bottom 790 →
+682 (canvas ends 772); presented canvas 1234×772 at x 46 → 1280×800 at 0, slide centred.
+
+### 463. Open Link opened `javascript:` and other unsafe links
+
+**Symptom:** the right-click **Open Link** (editor and show) passed an object's `link` straight
+to `window.open`, so a document carrying `javascript:…` (or `data:`) in a link would open it.
+
+**Fix:** every link now goes through `parseLink` (`utils/slide-links.ts`): only `http(s):`,
+`mailto:`, `tel:`, slide links and show actions are followed; anything else is inert. Covered by
+`slide-links.test.ts` and `tests/slide-links.spec.ts` (a planted `javascript:` link is clicked
+in the show and must not run).
+
 ## 2026-11-01 — Dark theme: black vanished from pages, navigator stayed white
 
 ### 460. Black text and strokes vanished from slides and pages in the Dark theme

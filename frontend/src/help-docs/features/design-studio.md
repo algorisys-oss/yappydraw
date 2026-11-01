@@ -4,7 +4,7 @@ name: Design Studio
 icon: "🎨"
 category: Design
 description: "Canva-style design documents: pages & size presets, slides & presentations (slide master, slide numbers, transitions, presenting), templates, Magic Resize, brand kit, unified elements search (icons/shapes/photos), text effects, AI assists, version history, offline PWA"
-keywords: "slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides formula equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
+keywords: "slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides formula equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view link hyperlink jump to slide button menu agenda quiz interactive presentation non-linear setLink getLink end show alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
 ---
 
 # Design Studio
@@ -119,8 +119,17 @@ With a projector or second screen: put the YappyDraw window on the audience's sc
 
 The current-slide picture shows the whole slide, not how far its build steps have got.
 
+**Links: buttons that jump.** Any object can be a link — a "Back to agenda" button, a menu of topics, a quiz answer. Right-click it (or select several, such as an icon and its label) → **🔗 Link**:
+
+- **To slide ▸** — pick a slide from the list. The link follows that slide, so it still works after you reorder or insert slides.
+- **Show action ▸** — **Next slide**, **Previous slide**, **First slide**, **Last slide** or **End show**.
+- **Web address…** — a page to open in a new tab (`https://…`, `mailto:…` and `tel:` work; a bare `www.example.com` gets `https://` added). Anything else, such as `javascript:`, is refused, and never opened even if a file contains one.
+- **Open link** tries it; **Remove link** takes it off.
+
+While presenting, the pointer turns into a hand over a linked object, and clicking it follows the link instead of moving to the next build step or slide. A link to a slide that has since been deleted does nothing and says so. The **Link** field under Properties ▸ Advanced holds the same thing as text. PowerPoint export and import keep links, including jumps to slides and the show actions.
+
 :::note
-Not available yet: hiding a slide, slide sections, and auto-advance timings.
+Not available yet: hiding a slide, slide sections, and auto-advance timings. Links on single words inside a text box (rather than the whole object) are not supported.
 :::
 
 ```
@@ -137,6 +146,9 @@ Y.getSlideNotes(0);                        // → 'Open with the story.\nThen th
 Y.toggleSpeakerNotes(true);                // show the notes pane
 Y.openPresenterView();                     // present with the presenter view — call from a click/key handler
 Y.isPresenterViewOpen(); Y.closePresenterView();
+Y.setLink(buttonId, { slide: 4 });         // click → slide 5 (also 'next' | 'previous' | 'first' | 'last' | 'end', or a URL)
+Y.setLink([iconId, labelId], 'https://yappydraw.com');
+Y.getLink(buttonId);                       // → '#slide:<id>', '#end', 'https://…' or ''
 Y.togglePresentationMode(true);            // present
 ```
 

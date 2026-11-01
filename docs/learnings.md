@@ -11487,3 +11487,23 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   screenshot taken to check the speaker-notes pane. Screenshot new UI in every theme, and read
   the whole frame, not just the part you changed.
 
+## Links in the show; fitting the slide to the canvas (2026-11-01, bugs #462–#463)
+
+- **One string, three kinds of target.** `link` stays a single string (documents, Excalidraw
+  round trip) and gains two internal forms: `#slide:<slideId>` and `#next`/`#previous`/
+  `#first`/`#last`/`#end`. Keying slide links to the slide id makes them survive reordering
+  for free; the PPTX writer resolves the id to `slideN.xml` at export, and the reader maps part
+  paths back to the new ids (slide ids are minted before any slide is converted, so a link on
+  slide 1 can name slide 5).
+- **Parse links where they are followed, not where they are stored.** A file can carry any
+  string in `link`; the only safe place to check is the click. `parseLink` is the one gate, and
+  the old `window.open(el.link)` calls (#463) now go through it too.
+- **A fit function written before the dock layout lies quietly.** `zoomToFitSlide` used the
+  window size; after the canvas shrank to "window minus chrome", the slide was off by every
+  inset and ran under the navigator. Nothing failed, because nothing measured where the slide
+  landed on screen. `temp/fit-probe.mjs` prints canvas and slide rects in screen pixels.
+- **A test that can't hit its target is a probe.** The right-click-menu spec failed because the
+  object was under the navigator — that is how #462 was found.
+- **Wait for state that settles asynchronously.** `addSlide`/`reorderSlides` switch slides
+  after a delay; a test's `setActiveSlide(0)` could land first and be overridden.
+

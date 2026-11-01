@@ -12,7 +12,7 @@ import { elementsBounds } from "../utils/element-bounds";
 import { normalizedLayers, subtreeCopyOrders, keepContentsSurvivor } from "./layer-order";
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
 import type { Slide, GlobalSettings, SlideTransition, DocType } from '../types/slide-types';
-import { isPagedDocType } from '../types/slide-types';
+import { isPagedDocType, isMultiPageDocType } from '../types/slide-types';
 import { idbDelete } from '../storage/idb-kv';
 import { setActiveDrawingId } from '../storage/active-drawing';
 import type { ElementAnimation, DisplayState, PropertyTrack, BezierEase, TinyflyClip } from "../types/motion-types";
@@ -21,6 +21,7 @@ import { createDefaultAnimTimeline } from "../types/anim-types";
 import { evaluateTimelineAt } from "../utils/animation/frame-timeline-evaluator";
 import type { DimensionAnnotation, DimensionMeasure } from "../utils/dimension-geometry";
 import { showToast } from "../components/toast";
+import { t } from "../i18n";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo, mindmapChildren } from "../utils/mindmap-layout";
 import { segmentIntersection } from "../utils/path-intersection";
 import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../utils/width-profiles";
@@ -62,7 +63,8 @@ import { slideTransitionManager } from "../utils/animation/slide-transition-mana
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
 import { generateId } from "../utils/id-generator"; // New Import
 import { layoutGuidePositions, DEFAULT_LAYOUT_GRID, type LayoutGridSpec } from "../utils/layout-guides";
-import { canvasCenterClient, SPEAKER_NOTES_H, statusBarHeight } from "../utils/dock-layout";
+import { parseLink, targetSlideIndex } from '../utils/slide-links';
+import { canvasCenterClient, canvasViewport, SPEAKER_NOTES_H, SLIDE_NAVIGATOR_W, statusBarHeight } from "../utils/dock-layout";
 import {
     buildSymmetryOps, defaultSymmetryState, MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS,
     type SymmetryMode, type SymmetryOp,
@@ -2889,6 +2891,34 @@ export const retreatPresentation = async () => {
     if (store.activeSlideIndex > 0) {
         await setActiveSlide(store.activeSlideIndex - 1, undefined, true);
     }
+};
+
+/**
+ * Follow an object's link (utils/slide-links.ts): open a web address in a new tab, go to a
+ * slide, or run a show action. Returns false when there is nothing to follow — no link, an
+ * unsafe one (`javascript:` and the like are never opened), or a slide that has since been
+ * deleted — so a click can fall back to its ordinary meaning.
+ */
+export const followLink = (link: string | null | undefined): boolean => {
+    const target = parseLink(link);
+    if (target.kind === 'none') return false;
+    if (target.kind === 'url') {
+        window.open(target.url, '_blank', 'noopener,noreferrer');
+        return true;
+    }
+    if (target.kind === 'action' && target.action === 'end') {
+        if (store.appMode === 'presentation') void togglePresentationMode(false);
+        return true;
+    }
+    const index = targetSlideIndex(target, store.activeSlideIndex, store.slides);
+    if (index === null) {
+        if (target.kind === 'slide') showToast(t('links.missingSlide'), 'info');
+        // An action at the end of the deck (Next on the last slide) is a no-op, not a failure.
+        return target.kind === 'action';
+    }
+    // Going back shows the slide finished, as the show's own Back does.
+    void setActiveSlide(index, false, index < store.activeSlideIndex);
+    return true;
 };
 
 /** "Page" in design documents, "Slide" in presentations. */
@@ -6293,16 +6323,25 @@ export const zoomToFitSlide = () => {
     const { x: spatialX, y: spatialY } = slide.spatialPosition;
     const margin = 40; // Pixels
 
-    const availableW = window.innerWidth - margin * 2;
-    const availableH = window.innerHeight - margin * 2;
+    // Fit the CANVAS, not the window: the canvas is the window minus the docked chrome (top bar,
+    // toolbar, status bar, panels, notes pane), and pan is measured from its corner. The slide
+    // navigator is a fixed column over the canvas's left edge rather than a dock inset, so the
+    // fit starts to its right while it is showing. Fitting the window put the slide's left
+    // edge under the navigator and its bottom under the status bar (bug #462).
+    const vp = canvasViewport();
+    const navigatorShown = isMultiPageDocType(store.docType) && store.showSlideNavigator
+        && store.appMode !== 'presentation' && !store.zenMode;
+    const left = navigatorShown ? Math.max(0, Math.min(SLIDE_NAVIGATOR_W - vp.x, vp.width / 2)) : 0;
+    const areaW = vp.width - left;
+    const areaH = vp.height;
 
-    const scaleW = availableW / sW;
-    const scaleH = availableH / sH;
+    const scaleW = Math.max(1, areaW - margin * 2) / sW;
+    const scaleH = Math.max(1, areaH - margin * 2) / sH;
     const newScale = Math.min(scaleW, scaleH);
 
-    // Calculate pan to center the spatial slide region
-    const panX = (window.innerWidth - sW * newScale) / 2 - spatialX * newScale;
-    const panY = (window.innerHeight - sH * newScale) / 2 - spatialY * newScale;
+    // Pan centres the slide in that area
+    const panX = left + (areaW - sW * newScale) / 2 - spatialX * newScale;
+    const panY = (areaH - sH * newScale) / 2 - spatialY * newScale;
 
     setStore('viewState', {
         scale: newScale,

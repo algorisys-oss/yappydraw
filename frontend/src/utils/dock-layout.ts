@@ -49,6 +49,10 @@ export const PHONE_MAX_WIDTH = 600;
  *  Matches the `@media (max-width: 600px)` block in components/toolbar.css. */
 export const PHONE_TOOLBAR_H = 57;
 
+/** Width of the slide navigator column (components/slide-navigator.css). It overlays the canvas
+ *  rather than reserving an inset, so the slide fit and the notes pane clear it themselves. */
+export const SLIDE_NAVIGATOR_W = 240;
+
 /** Height of the speaker-notes pane docked above the status bar (slides documents). */
 export const SPEAKER_NOTES_H = 150;
 
@@ -90,11 +94,16 @@ export function dockInsets(): Insets {
     // Bottom: the status bar is permanent chrome. The canvas used to be sized to the
     // whole window and simply drew underneath it — 28px of the drawing surface was
     // always occluded. It is taller on mobile, hence the width-dependent height.
-    out.bottom += statusBarHeight();
+    //
+    // Only while it is mounted: app.tsx drops it in Zen and Presentation. Reserving it there
+    // left a 28px dead strip under every presented slide (bug #462).
+    if (!chromeless) out.bottom += statusBarHeight();
 
-    // The main toolbar's edge, when docked.
+    // The main toolbar's edge, when docked — and only when it is on screen (app.tsx mounts it
+    // outside Presentation, when showMainToolbar is on). Reserving a hidden toolbar pushed the
+    // presented slide 46px right and cut its right edge off (bug #462).
     const dock = store.globalSettings.toolbarDock ?? 'left';
-    if (dock !== 'float' && !narrow) out[dock] += TOOLBAR_DOCK_SIZE;
+    if (dock !== 'float' && !narrow && store.appMode !== 'presentation' && store.showMainToolbar) out[dock] += TOOLBAR_DOCK_SIZE;
 
     // On a phone the toolbar can't take an edge, but it isn't really floating either: it is
     // an opaque full-width strip pinned above the status bar. Reserve it for the same reason

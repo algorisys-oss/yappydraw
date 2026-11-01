@@ -20,7 +20,7 @@
  * `readPptx`'s own "not a presentation" error.
  */
 import { unzipSync, strFromU8 } from 'fflate';
-import type { Deck, Slide, Item, Paint, Color, Line, TextBody, Paragraph, TextRun, Geometry, Media, Transition, ArrowEnd, ShapeItem, GroupItem } from './deck';
+import type { Deck, Slide, Item, Paint, Color, Line, TextBody, Paragraph, TextRun, Geometry, Media, Transition, ArrowEnd, ShapeItem, GroupItem, DeckLink } from './deck';
 import { EMU_PER_PX, EMU_PER_PT } from './ooxml';
 import { geometryPathsPx, textRectPx, type GeomDef } from './guides';
 
@@ -786,7 +786,38 @@ function readShapes(tree: El | null, level: Level, sc: SlideCtx, frame: Frame, d
     return out;
 }
 
+const JUMPS: Record<string, 'next' | 'previous' | 'first' | 'last' | 'end'> = {
+    nextslide: 'next', previousslide: 'previous', firstslide: 'first', lastslide: 'last', endshow: 'end',
+};
+
+/**
+ * An object's click action (`a:hlinkClick` on its cNvPr): a web address, a jump to a slide (named
+ * by its part path, the slide's key), or next/previous/first/last/end. Other actions (run a
+ * program, play a sound, a custom show, a macro) are not links Yappy can follow and are dropped.
+ */
+function linkOf(cNvPr: El | null, part: string, pkg: Pkg): DeckLink | undefined {
+    const h = kid(cNvPr, 'hlinkClick');
+    if (!h) return undefined;
+    const action = attr(h, 'action') || '';
+    const rel = pkg.rels(part).get(attr(h, 'r:id') || '');
+    if (action.startsWith('ppaction://hlinkshowjump')) {
+        const jump = JUMPS[(/jump=([a-z]+)/i.exec(action)?.[1] ?? '').toLowerCase()];
+        return jump ? { kind: 'action', action: jump } : undefined;
+    }
+    if (action.startsWith('ppaction://hlinksldjump')) return rel && !rel.external ? { kind: 'slide', key: rel.target } : undefined;
+    if (action) return undefined;
+    return rel?.external && /^(https?:|mailto:|tel:)/i.test(rel.target) ? { kind: 'url', url: rel.target } : undefined;
+}
+
 function readOne(el: El, level: Level, sc: SlideCtx, frame: Frame, depth: number, includePh: boolean): Item | Item[] | null {
+    const nv = kids(el).find(k => k.localName.startsWith('nv'));
+    const out = readOneInner(el, level, sc, frame, depth, includePh);
+    const link = out ? linkOf(kid(nv ?? null, 'cNvPr'), level.part, sc.pkg) : undefined;
+    if (link) for (const it of Array.isArray(out) ? out : [out!]) it.link = link;
+    return out;
+}
+
+function readOneInner(el: El, level: Level, sc: SlideCtx, frame: Frame, depth: number, includePh: boolean): Item | Item[] | null {
     const r: Res = { pkg: sc.pkg, part: level.part, ctx: sc.ctx };
     const nv = kids(el).find(k => k.localName.startsWith('nv'));
     const cNvPr = kid(nv ?? null, 'cNvPr');
@@ -1330,7 +1361,7 @@ export function readPptx(bytes: Uint8Array, opts: ReadOptions = {}): ReadResult 
         if (sc.master && showMaster) items.push(...readShapes(sc.master.tree, sc.master, sc, IDENTITY, 0, false));
         if (sc.layout && bool(root, 'showMasterSp') !== false) items.push(...readShapes(sc.layout.tree, sc.layout, sc, IDENTITY, 0, false));
         items.push(...readShapes(sc.slide.tree, sc.slide, sc, IDENTITY, 0, true));
-        slides.push({ items, background, transition: transitionOf(root), name: attr(kid(root, 'cSld'), 'name') || undefined, notes: notesOf(pkg, part) });
+        slides.push({ items, background, transition: transitionOf(root), name: attr(kid(root, 'cSld'), 'name') || undefined, notes: notesOf(pkg, part), key: part });
     });
     if (!slides.length) warn('The presentation has no slides.');
     const title = path(pkg.xml('docProps/core.xml'), 'title')?.textContent || undefined;

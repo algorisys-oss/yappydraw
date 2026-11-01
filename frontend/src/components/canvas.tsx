@@ -2074,7 +2074,7 @@ const Canvas: Component = () => {
             if (isPalmTouch(pState, e, Date.now())) return;
         }
 
-        if (presentationOnMove(e, pState)) return;
+        if (presentationOnMove(e, pState, pHelpers)) return;
         let { x, y } = getWorldCoordinates(e.clientX, e.clientY);
         setCursorPosition({ x: Math.round(x), y: Math.round(y) });
 
