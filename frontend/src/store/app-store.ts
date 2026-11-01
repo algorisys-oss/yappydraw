@@ -62,7 +62,7 @@ import { slideTransitionManager } from "../utils/animation/slide-transition-mana
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
 import { generateId } from "../utils/id-generator"; // New Import
 import { layoutGuidePositions, DEFAULT_LAYOUT_GRID, type LayoutGridSpec } from "../utils/layout-guides";
-import { canvasCenterClient } from "../utils/dock-layout";
+import { canvasCenterClient, SPEAKER_NOTES_H, statusBarHeight } from "../utils/dock-layout";
 import {
     buildSymmetryOps, defaultSymmetryState, MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS,
     type SymmetryMode, type SymmetryOp,
@@ -517,6 +517,8 @@ interface AppState {
     showPatternsPanel: boolean;
     showSlideNavigator: boolean;
     showSlideToolbar: boolean;
+    /** The speaker-notes strip under the canvas (slides documents). A view toggle, not saved. */
+    showSpeakerNotes: boolean;
     showMainToolbar: boolean;
     slideToolbarPosition: { x: number, y: number };
     showExportDialog: boolean;
@@ -869,6 +871,7 @@ const initialState: AppState = {
     showStatePanel: false,
     showSlideNavigator: true,
     showSlideToolbar: true,
+    showSpeakerNotes: false,
     showMainToolbar: true,
     slideToolbarPosition: { x: window.innerWidth / 2 - 150, y: window.innerHeight - 80 },
     showExportDialog: false,
@@ -3141,6 +3144,21 @@ export const updateSlideTransition = (slideIndex: number, transition: Partial<Sl
 };
 
 /**
+ * Set a slide's speaker notes. Blank notes are stored as absent, so an emptied notes box
+ * leaves no trace in the file or the PowerPoint export. `recordHistory: false` is for a
+ * typing session that has already pushed its one undo step (see SpeakerNotesPanel).
+ */
+export const updateSlideNotes = (slideIndex: number, notes: string, recordHistory = true) => {
+    if (slideIndex < 0 || slideIndex >= store.slides.length) return;
+    const text = typeof notes === 'string' ? notes.replace(/\r\n?/g, '\n') : '';
+    const next = text.trim() ? text : undefined;
+    if ((store.slides[slideIndex].notes ?? undefined) === next) return;
+    if (recordHistory) pushToHistory();
+    setStore("slides", slideIndex, "notes", next);
+    bumpDirtyRevision();
+};
+
+/**
  * Update the background properties for a specific slide
  */
 export const updateSlideBackground = (slideIndex: number, updates: Partial<Slide> | string) => {
@@ -3369,6 +3387,12 @@ export const loadDocument = (doc: any) => {
         setStore("docType", loadedDocType);
         setStore("showSlideNavigator", isPagedDocType(loadedDocType));
         setStore("showSlideToolbar", true);
+        // A deck that arrives with notes (an imported .pptx, a colleague's file) opens with the
+        // notes strip showing; otherwise they would be invisible until someone went looking.
+        // Never closes it: a deck without notes leaves the strip as the user left it.
+        if (loadedDocType === 'slides' && (doc.slides || []).some((s: Slide) => !!s.notes?.trim())) {
+            toggleSpeakerNotes(true);
+        }
         setStore("showUtilityToolbar", false);
 
         // Animation mode: restore the frame timeline(s) (healing a missing one so
@@ -5989,6 +6013,31 @@ export const toggleMeshEdit = (active?: boolean) => {
 
 export const toggleSlideToolbar = (visible?: boolean) => {
     setStore('showSlideToolbar', (v) => visible ?? !v);
+};
+
+// Where toggleSpeakerNotes moved the slide toolbar to, so hiding the pane can put it back —
+// but only if the user hasn't dragged it somewhere else in the meantime.
+let toolbarNudgedTo: { x: number; y: number } | null = null;
+
+export const toggleSpeakerNotes = (visible?: boolean) => {
+    const next = visible ?? !store.showSpeakerNotes;
+    if (next === store.showSpeakerNotes) return;
+    // The slide toolbar floats at a user-chosen spot, by default just above the status bar —
+    // exactly where the notes pane docks. Lift it with the pane, and drop it back after.
+    const { x, y } = store.slideToolbarPosition;
+    if (next) {
+        const paneTop = (typeof window !== 'undefined' ? window.innerHeight : 0) - statusBarHeight() - SPEAKER_NOTES_H;
+        if (y + 48 > paneTop) {
+            toolbarNudgedTo = { x, y: y - SPEAKER_NOTES_H };
+            setStore('slideToolbarPosition', toolbarNudgedTo);
+        }
+    } else {
+        if (toolbarNudgedTo && toolbarNudgedTo.x === x && toolbarNudgedTo.y === y) {
+            setStore('slideToolbarPosition', { x, y: y + SPEAKER_NOTES_H });
+        }
+        toolbarNudgedTo = null;
+    }
+    setStore('showSpeakerNotes', next);
 };
 
 export const setSlideToolbarPosition = (x: number, y: number) => {
@@ -9428,6 +9477,7 @@ export const loadPresentationTemplate = (template: {
         gradientDirection?: number;
         elements: Partial<DrawingElement>[];
         transition?: SlideTransition;
+        notes?: string;
     }>;
     palette?: { primary: string; secondary: string; accent: string; background: string; text: string };
 }) => {
@@ -9459,6 +9509,7 @@ export const loadPresentationTemplate = (template: {
             gradientStops: slideTemplate.gradientStops || undefined,
             gradientDirection: slideTemplate.gradientDirection || undefined,
             transition: slideTemplate.transition || { ...DEFAULT_SLIDE_TRANSITION },
+            ...(slideTemplate.notes?.trim() && { notes: slideTemplate.notes }),
         });
     });
 

@@ -2156,6 +2156,8 @@ export const exportToPptx = async (
             const media = pictureMedia(canvas.toDataURL('image/png'));
             slide = {
                 name: page.name, transition: transitionOf(page.slide?.transition),
+                // A picture of the slide still keeps its notes: they are for the presenter.
+                notes: page.slide?.notes?.trim() ? page.slide.notes : undefined,
                 items: media ? [{ kind: 'picture', id: 2, name: page.name || 'Page', x: 0, y: 0, w: page.w, h: page.h, media }] : [],
             };
         } else {

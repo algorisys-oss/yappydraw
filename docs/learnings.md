@@ -11412,3 +11412,34 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Warm the dev server once instead of raising timeouts.** Cold Vite compiles are what blow
   30–60 s boot waits under two workers; a `globalSetup` that boots the app once removes the cause.
 
+## Speaker notes (2026-11-01)
+
+- **A notes slide drags in two more parts.** PowerPoint wants a notes master whenever any slide
+  has a notes slide, and the notes master needs its own theme relationship. We write
+  `notesMaster1.xml` (PowerPoint's default placeholder layout, as DeckCraft's writer does),
+  a second copy of the theme as `theme2.xml`, and `<p:notesMasterIdLst>` between
+  `sldMasterIdLst` and `sldIdLst` — schema order matters there. Decks without notes get none
+  of it, so their output is byte-for-byte what it was.
+- **Notes are the body placeholder, nothing else.** A notes slide also carries the slide image,
+  header, date, footer and slide-number placeholders; reading every text box would put "1" (the
+  slide number) into the notes. Match `ph type="body"` (or an untyped placeholder, which
+  defaults to `obj`), and keep `a:fld` text, which is what PowerPoint last rendered there.
+- **Pictures mode builds its own slides.** `exportToPptx` has a second slide-building branch for
+  `mode: 'pictures'` that bypasses `pageToSlide`, so a field added to one path silently goes
+  missing from the other. The spec round-trips both modes for that reason.
+- **A controlled textarea must not echo the store's normalised value.** The store keeps blank
+  notes as absent; binding the box straight to it would swallow a leading space or a fresh
+  Enter mid-typing. The pane keeps its own value while focused and re-reads the store on slide
+  change, blur, or an outside change (undo, the API). One `pushToHistory` per focus session
+  makes the typing one undo step.
+- **A pane that covers the canvas should take its space instead.** The first version floated
+  over the bottom of the slide. Adding its height to `dockInsets()` was enough to make the
+  canvas shrink and the slide re-fit above it, because the canvas already re-lays itself out
+  whenever `dockInsets()`'s dependencies change. The slide navigator is *not* a dock inset (a
+  fixed 240 px column over the canvas), so the pane clears it separately, or it would cover
+  "+ Add Slide".
+- **`mock.module` for a store-coupled helper.** `markdown-to-slides` only needs ids from
+  `id-generator`, which imports the whole store (and through it lucide, which throws under
+  bun's server build). Mocking `./id-generator` before a dynamic import keeps the parser test
+  tiny.
+

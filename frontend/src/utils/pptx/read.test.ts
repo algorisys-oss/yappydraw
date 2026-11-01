@@ -434,3 +434,38 @@ describe("readPptx: SmartArt without a saved drawing", () => {
         expect(warnings.join(' ')).toContain('its text was imported as a list');
     });
 });
+
+describe("readPptx: speaker notes", () => {
+    it("round-trips notes through our own writer, blank lines and XML-special characters included", () => {
+        const notes = 'Open with the story.\n\nThen: costs < 5% & "falling".';
+        const deck: Deck = { width: 960, height: 540, slides: [{ items: [], notes }, { items: [] }] };
+        const { deck: back, warnings } = read(buildPptx(deck));
+        expect(warnings).toEqual([]);
+        expect(back.slides[0].notes).toBe(notes);
+        expect(back.slides[1].notes).toBeUndefined();
+    });
+
+    it("reads a PowerPoint notes slide: body placeholder only, line breaks and fields kept", () => {
+        const ph = (id: number, type: string, body: string) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${type}"/><p:cNvSpPr/><p:nvPr><p:ph type="${type}" idx="${id}"/></p:nvPr></p:nvSpPr><p:spPr/>`
+            + `<p:txBody><a:bodyPr/><a:lstStyle/>${body}</p:txBody></p:sp>`;
+        const notesTree = `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image"/><p:cNvSpPr/><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>`
+            + ph(3, 'body', '<a:p><a:r><a:t>First </a:t></a:r><a:r><a:rPr b="1"/><a:t>point</a:t></a:r><a:br/><a:r><a:t>same paragraph</a:t></a:r></a:p>'
+                + '<a:p><a:pPr lvl="1"/><a:r><a:t>Slide </a:t></a:r><a:fld id="{1}" type="slidenum"><a:t>1</a:t></a:fld></a:p><a:p><a:endParaRPr/></a:p>')
+            + ph(4, 'sldNum', '<a:p><a:fld id="{2}" type="slidenum"><a:t>1</a:t></a:fld></a:p>');
+        const bytes = handBuilt('', {
+            'ppt/slides/_rels/slide1.xml.rels': REL([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', '../notesSlides/notesSlide1.xml']]),
+            'ppt/notesSlides/notesSlide1.xml': `<p:notes ${NS}><p:cSld>${tree(notesTree)}</p:cSld></p:notes>`,
+        });
+        const { deck } = read(bytes);
+        // The trailing empty paragraph is dropped; the slide-number placeholder is not notes.
+        expect(deck.slides[0].notes).toBe('First point\nsame paragraph\nSlide 1');
+    });
+
+    it("treats a notes slide with only an empty body as no notes", () => {
+        const bytes = handBuilt('', {
+            'ppt/slides/_rels/slide1.xml.rels': REL([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', '../notesSlides/notesSlide1.xml']]),
+            'ppt/notesSlides/notesSlide1.xml': `<p:notes ${NS}><p:cSld>${tree('<p:sp><p:nvSpPr><p:cNvPr id="3" name="b"/><p:cNvSpPr/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>')}</p:cSld></p:notes>`,
+        });
+        expect(read(bytes).deck.slides[0].notes).toBeUndefined();
+    });
+});

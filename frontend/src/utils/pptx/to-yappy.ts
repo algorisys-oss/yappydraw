@@ -702,6 +702,7 @@ export async function deckToDocument(deck: Deck, nextId: (type: string) => strin
         applyBackground(slide, s.background, c);
         const tr = transitionOf(s.transition);
         if (tr) slide.transition = tr;
+        if (s.notes) slide.notes = s.notes;
         doc.slides.push(slide);
         stats.slides++;
     });

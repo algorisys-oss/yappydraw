@@ -49,6 +49,7 @@ export const fr: Dictionary = {
         'action-detach-text': 'Détacher le texte de la forme',
         'action-undo': 'Annuler',
         'action-redo': 'Rétablir',
+        'toggle-speaker-notes': 'Afficher / masquer les notes de l’orateur',
         'action-auto-layout': 'Mise en page automatique (de haut en bas)',
         'action-auto-layout-lr': 'Mise en page automatique (de gauche à droite)',
         'action-group': 'Grouper la sélection',
@@ -1344,6 +1345,12 @@ export const fr: Dictionary = {
         badge: 'Aperçu d’impression · {{ profile }}',
         exit: 'Quitter l’aperçu d’impression',
         failed: 'L’aperçu d’impression n’a pas pu démarrer.',
+    },
+    speakerNotes: {
+        region: 'Notes de l’orateur',
+        title: 'Notes de l’orateur · Diapositive {{ n }}',
+        hide: 'Masquer les notes de l’orateur',
+        placeholder: 'Ajoutez des notes pour cette diapositive. Elles sont pour vous, pas pour le public : elles n’apparaissent jamais sur la diapositive.',
     },
     pptxImport: {
         loading: 'Ouverture de la présentation…',

@@ -49,6 +49,13 @@ export const PHONE_MAX_WIDTH = 600;
  *  Matches the `@media (max-width: 600px)` block in components/toolbar.css. */
 export const PHONE_TOOLBAR_H = 57;
 
+/** Height of the speaker-notes pane docked above the status bar (slides documents). */
+export const SPEAKER_NOTES_H = 150;
+
+/** Is the speaker-notes pane on screen? The guards mirror where app.tsx mounts it. */
+export const speakerNotesDocked = (): boolean =>
+    store.docType === 'slides' && store.showSpeakerNotes && store.appMode !== 'presentation' && !store.zenMode;
+
 /** True on phone-width viewports (see PHONE_MAX_WIDTH). */
 export function isPhoneWidth(): boolean {
     return typeof window !== 'undefined' && window.innerWidth <= PHONE_MAX_WIDTH;
@@ -96,6 +103,10 @@ export function dockInsets(): Insets {
     if (narrow && store.showMainToolbar && store.appMode !== 'presentation') {
         out.bottom += PHONE_TOOLBAR_H;
     }
+
+    // The speaker-notes pane takes the bottom edge, as PowerPoint's does: the slide re-fits
+    // above it instead of its lower part sitting under the notes.
+    if (speakerNotesDocked()) out.bottom += SPEAKER_NOTES_H;
 
     // Dockable panels (store/dock-layout.ts) already computed their own reserved widths
     // in layoutInsets(), but nothing consumed them — Phase A groundwork that was never
@@ -178,6 +189,7 @@ export function publishDockVars(): void {
     // Published separately: side docks stop above the status bar, and need its height
     // rather than the whole bottom inset (which may include more chrome later).
     r.setProperty('--statusbar-h', `${statusBarHeight()}px`);
+    r.setProperty('--speaker-notes-h', `${SPEAKER_NOTES_H}px`);
     r.setProperty('--topbar-h', `${TOP_BAR_H}px`);
     // The TOOLBAR's own edge contribution, separate from the totals above. Panel dock
     // zones need this rather than --dock-left/right: those already include the panel

@@ -12,7 +12,7 @@ import {
     toggleSymmetry, toggleSymmetryAxis, setSymmetryMode, toggleSymmetryEditing,
     setSymmetryCenter, mirrorAcrossSymmetry,
     moveSelectionZIndex, undo, redo, deleteElements, toggleTheme,
-    setActiveLayer, clearHistory, addLayer, setViewState, togglePresentationMode,
+    setActiveLayer, clearHistory, addLayer, setViewState, togglePresentationMode, toggleSpeakerNotes,
     updateGlobalSettings, togglePenStabilization,
     toggleShapeBuilder, togglePathfinderBar, setGridStyle, setWidthProfilePreset, toggleLivePaint, makeLivePaint, releaseLivePaint, selectSimilar, openDistortDialog,
     toggleCutTool, toggleWidthTool, clearWidthProfile, toggleSymbolSprayer, setTextVertical,
@@ -504,6 +504,7 @@ export const getCommands = (): Command[] => {
         { id: 'view-theme', label: t('commands.view-theme'), category: 'View', action: () => toggleTheme() },
         { id: 'view-present-start', label: t('commands.view-present-start'), category: 'View', action: () => togglePresentationMode(true, 0), shortcut: 'F5' },
         { id: 'view-present-current', label: t('commands.view-present-current'), category: 'View', action: () => togglePresentationMode(true), shortcut: 'Shift+F5' },
+        { id: 'toggle-speaker-notes', label: t('commands.toggle-speaker-notes'), category: 'View', action: () => toggleSpeakerNotes() },
 
         // File
         {

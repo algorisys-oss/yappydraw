@@ -27,6 +27,7 @@ export const es: Dictionary = {
         'action-detach-text': 'Separar texto de la forma',
         'action-undo': 'Deshacer',
         'action-redo': 'Rehacer',
+        'toggle-speaker-notes': 'Mostrar / ocultar notas del orador',
         'action-auto-layout': 'Diseño automático (de arriba abajo)',
         'action-auto-layout-lr': 'Diseño automático (de izquierda a derecha)',
         'action-group': 'Agrupar selección',
@@ -1322,6 +1323,12 @@ export const es: Dictionary = {
         badge: 'Vista previa de impresión · {{ profile }}',
         exit: 'Salir de la vista previa de impresión',
         failed: 'No se pudo iniciar la vista previa de impresión.',
+    },
+    speakerNotes: {
+        region: 'Notas del orador',
+        title: 'Notas del orador · Diapositiva {{ n }}',
+        hide: 'Ocultar notas del orador',
+        placeholder: 'Añade notas para esta diapositiva. Son para ti, no para el público: nunca aparecen en la diapositiva.',
     },
     pptxImport: {
         loading: 'Abriendo la presentación…',

@@ -26,6 +26,8 @@ const CT = {
     presProps: 'application/vnd.openxmlformats-officedocument.presentationml.presProps+xml',
     viewProps: 'application/vnd.openxmlformats-officedocument.presentationml.viewProps+xml',
     tableStyles: 'application/vnd.openxmlformats-officedocument.presentationml.tableStyles+xml',
+    notesMaster: 'application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml',
+    notesSlide: 'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml',
     core: 'application/vnd.openxmlformats-package.core-properties+xml',
     app: 'application/vnd.openxmlformats-officedocument.extended-properties+xml',
 };
@@ -293,6 +295,51 @@ const MASTER = XML_DECL + `<p:sldMaster ${ROOT_NS}><p:cSld><p:bg><p:bgRef idx="1
 const LAYOUT = XML_DECL + `<p:sldLayout ${ROOT_NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${EMPTY_TREE_HEADER}</p:spTree></p:cSld>`
     + '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>';
 
+// ── Speaker notes ───────────────────────────────────────────────────────────────────────────
+// A notes slide needs a notes master, and a notes master needs a theme. The master's placeholder
+// layout (header, date, slide image, notes body, footer, number on a portrait 7.5″×10″ page) is
+// PowerPoint's default, as DeckCraft writes it (crates/pptx/src/write.rs `notes_master_shapes`).
+
+const NOTES_W = 6858000, NOTES_H = 9144000;
+
+const notesPh = (id: number, name: string, type: string, idx: number, x: number, y: number, w: number, h: number, body = '') => {
+    const xfrm = `<a:xfrm><a:off x="${Math.round(NOTES_W * x)}" y="${Math.round(NOTES_H * y)}"/><a:ext cx="${Math.round(NOTES_W * w)}" cy="${Math.round(NOTES_H * h)}"/></a:xfrm>`;
+    const img = type === 'sldImg';
+    const sz = img ? '' : ' sz="quarter"';
+    const spPr = img
+        ? `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="12700"><a:solidFill><a:prstClr val="black"/></a:solidFill></a:ln></p:spPr>`
+        : `<p:spPr>${xfrm}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`;
+    const locks = img ? '<a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/>' : '<a:spLocks noGrp="1"/>';
+    const tx = img ? '' : `<p:txBody><a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0"/><a:lstStyle/>${body || '<a:p><a:endParaRPr lang="en-US"/></a:p>'}</p:txBody>`;
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr>${locks}</p:cNvSpPr><p:nvPr><p:ph type="${type}"${sz} idx="${idx}"/></p:nvPr></p:nvSpPr>${spPr}${tx}</p:sp>`;
+};
+
+const notesLvl = Array.from({ length: 9 }, (_, i) =>
+    `<a:lvl${i + 1}pPr marL="${i * 457200}" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1200" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl${i + 1}pPr>`).join('');
+
+const NOTES_MASTER = XML_DECL + `<p:notesMaster ${ROOT_NS}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>${EMPTY_TREE_HEADER}`
+    + notesPh(2, 'Header Placeholder 1', 'hdr', 0, 0, 0, 0.43, 0.05)
+    + notesPh(3, 'Date Placeholder 2', 'dt', 1, 0.57, 0, 0.43, 0.05)
+    + notesPh(4, 'Slide Image Placeholder 3', 'sldImg', 2, 0.125, 0.125, 0.75, 0.375)
+    + notesPh(5, 'Notes Placeholder 4', 'body', 3, 0.1, 0.53, 0.8, 0.36, '<a:p><a:pPr lvl="0"/><a:r><a:rPr lang="en-US"/><a:t>Click to edit Master text styles</a:t></a:r></a:p>')
+    + notesPh(6, 'Footer Placeholder 5', 'ftr', 4, 0, 0.95, 0.43, 0.05)
+    + notesPh(7, 'Slide Number Placeholder 6', 'sldNum', 5, 0.57, 0.95, 0.43, 0.05)
+    + '</p:spTree></p:cSld>'
+    + '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+    + `<p:notesStyle>${notesLvl}</p:notesStyle></p:notesMaster>`;
+
+/** One paragraph per line of the notes; a blank line stays an empty paragraph, as PowerPoint keeps it. */
+export function notesXml(notes: string): string {
+    const paras = notes.replace(/\r\n?/g, '\n').split('\n')
+        .map(line => line ? `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${esc(line)}</a:t></a:r></a:p>` : '<a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p>')
+        .join('');
+    const img = '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>';
+    const body = '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/>'
+        + `<p:txBody><a:bodyPr/><a:lstStyle/>${paras}</p:txBody></p:sp>`;
+    return XML_DECL + `<p:notes ${ROOT_NS}><p:cSld><p:spTree>${EMPTY_TREE_HEADER}${img}${body}</p:spTree></p:cSld>`
+        + '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
+}
+
 const PRES_PROPS = XML_DECL + `<p:presentationPr ${ROOT_NS}/>`;
 const VIEW_PROPS = XML_DECL + `<p:viewPr ${ROOT_NS}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>`;
 const TABLE_STYLES = XML_DECL + `<a:tblStyleLst xmlns:a="${NS.a}" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`;
@@ -302,9 +349,9 @@ const coreXml = (title: string, now: string) => XML_DECL
     + `<dc:title>${esc(title)}</dc:title><dc:creator>YappyDraw</dc:creator><cp:lastModifiedBy>YappyDraw</cp:lastModifiedBy>`
     + `<dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`;
 
-const appXml = (n: number) => XML_DECL
+const appXml = (n: number, notes: number) => XML_DECL
     + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
-    + `<Application>YappyDraw</Application><Slides>${n}</Slides><PresentationFormat>Custom</PresentationFormat></Properties>`;
+    + `<Application>YappyDraw</Application><Slides>${n}</Slides><Notes>${notes}</Notes><PresentationFormat>Custom</PresentationFormat></Properties>`;
 
 // ── Package ─────────────────────────────────────────────────────────────────────────────────
 
@@ -333,6 +380,7 @@ export function buildPptx(deck: Deck, opts: WriteOptions = {}): Uint8Array {
     const slides = deck.slides.length ? deck.slides : [{ items: [] } as Slide];
 
     const presRels: Rel[] = [{ id: 'rId1', type: REL.slideMaster, target: 'slideMasters/slideMaster1.xml' }];
+    const hasNotes = slides.some(sl => !!sl.notes?.trim());
     let sldIds = '';
     slides.forEach((slide, i) => {
         const n = i + 1;
@@ -355,6 +403,15 @@ export function buildPptx(deck: Deck, opts: WriteOptions = {}): Uint8Array {
             },
         };
         parts.set(`ppt/slides/slide${n}.xml`, slideXml(slide, ctx));
+        if (slide.notes?.trim()) {
+            rels.push({ id: `rId${rels.length + 1}`, type: REL.notesSlide, target: `../notesSlides/notesSlide${n}.xml` });
+            parts.set(`ppt/notesSlides/notesSlide${n}.xml`, notesXml(slide.notes));
+            parts.set(`ppt/notesSlides/_rels/notesSlide${n}.xml.rels`, relsXml([
+                { id: 'rId1', type: REL.notesMaster, target: '../notesMasters/notesMaster1.xml' },
+                { id: 'rId2', type: REL.slide, target: `../slides/slide${n}.xml` },
+            ]));
+            overrides.push([`/ppt/notesSlides/notesSlide${n}.xml`, CT.notesSlide]);
+        }
         parts.set(`ppt/slides/_rels/slide${n}.xml.rels`, relsXml(rels));
         overrides.push([`/ppt/slides/slide${n}.xml`, CT.slide]);
         const rid = `rId${n + 1}`;
@@ -368,9 +425,20 @@ export function buildPptx(deck: Deck, opts: WriteOptions = {}): Uint8Array {
         { id: `rId${base + 2}`, type: REL.viewProps, target: 'viewProps.xml' },
         { id: `rId${base + 3}`, type: REL.tableStyles, target: 'tableStyles.xml' },
     );
+    const notesMasterRid = `rId${base + 4}`;
+    if (hasNotes) {
+        presRels.push({ id: notesMasterRid, type: REL.notesMaster, target: 'notesMasters/notesMaster1.xml' });
+        parts.set('ppt/notesMasters/notesMaster1.xml', NOTES_MASTER);
+        parts.set('ppt/notesMasters/_rels/notesMaster1.xml.rels', relsXml([
+            { id: 'rId1', type: REL.theme, target: '../theme/theme2.xml' },
+        ]));
+        parts.set('ppt/theme/theme2.xml', THEME);
+        overrides.push(['/ppt/notesMasters/notesMaster1.xml', CT.notesMaster], ['/ppt/theme/theme2.xml', CT.theme]);
+    }
 
     const pres = XML_DECL + `<p:presentation ${ROOT_NS} saveSubsetFonts="1">`
         + '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
+        + (hasNotes ? `<p:notesMasterIdLst><p:notesMasterId r:id="${notesMasterRid}"/></p:notesMasterIdLst>` : '')
         + `<p:sldIdLst>${sldIds}</p:sldIdLst>`
         + `<p:sldSz cx="${sldCx}" cy="${sldCy}"/><p:notesSz cx="6858000" cy="9144000"/>`
         + `<p:defaultTextStyle>${lvlStyle(1800)}</p:defaultTextStyle></p:presentation>`;
@@ -392,7 +460,7 @@ export function buildPptx(deck: Deck, opts: WriteOptions = {}): Uint8Array {
     parts.set('ppt/tableStyles.xml', TABLE_STYLES);
     const now = opts.now ?? new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     parts.set('docProps/core.xml', coreXml(deck.title || 'YappyDraw presentation', now));
-    parts.set('docProps/app.xml', appXml(slides.length));
+    parts.set('docProps/app.xml', appXml(slides.length, slides.filter(sl => !!sl.notes?.trim()).length));
     parts.set('_rels/.rels', relsXml([
         { id: 'rId1', type: REL.officeDocument, target: 'ppt/presentation.xml' },
         { id: 'rId2', type: REL.coreProps, target: 'docProps/core.xml' },

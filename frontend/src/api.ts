@@ -23,7 +23,7 @@ import {
     setSymmetryRings, setSymmetryRingSpacing,
     setSymmetryAngleDeg, setSymmetryCenter, noteMandalaArmedSymmetry, setSymmetryEditing, toggleSymmetryEditing,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
+    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
@@ -3793,6 +3793,18 @@ export const YappyAPI = {
     reorderSlides(fromIndex: number, toIndex: number) { reorderSlides(fromIndex, toIndex); },
     updateSlideTransition(slideIndex: number, transition: Partial<SlideTransition>) { updateSlideTransition(slideIndex, transition); },
     updateSlideBackground(slideIndex: number, updates: Partial<Slide> | string) { updateSlideBackground(slideIndex, updates); },
+    /**
+     * Speaker notes of a slide (default: the active one) as plain text, one paragraph per
+     * line; `''` when it has none or the index is out of range. Notes never draw on the
+     * slide; they show in the notes strip and round-trip PowerPoint's notes.
+     */
+    getSlideNotes(slideIndex: number = store.activeSlideIndex): string {
+        return store.slides[slideIndex]?.notes ?? '';
+    },
+    /** Set a slide's speaker notes (one undo step). Blank text removes them. No-op out of range. */
+    setSlideNotes(slideIndex: number, notes: string) { updateSlideNotes(slideIndex, String(notes ?? '')); },
+    /** Show/hide the speaker-notes strip under the canvas (slides documents). */
+    toggleSpeakerNotes(visible?: boolean) { toggleSpeakerNotes(visible); },
     advancePresentation() { return advancePresentation(); },
     retreatPresentation() { return retreatPresentation(); },
     goToFirstSlide() { return setActiveSlide(0); },

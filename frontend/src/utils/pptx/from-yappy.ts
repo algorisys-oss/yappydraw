@@ -1008,6 +1008,7 @@ export function pageToSlide(page: PageInput, hooks: ConvertHooks, report: Conver
         items,
         background: backgroundOf(page, hooks),
         transition: transitionOf(page.slide?.transition),
+        notes: page.slide?.notes?.trim() ? page.slide.notes : undefined,
     };
 }
 

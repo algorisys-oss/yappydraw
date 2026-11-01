@@ -177,6 +177,8 @@ export interface Slide {
     /** Uniform scale + offset into the deck's slide size (slides of a different size are fitted). */
     fit?: { scale: number; dx: number; dy: number };
     name?: string;
+    /** Speaker notes as plain text, one paragraph per line (`p:notes` body placeholder). */
+    notes?: string;
 }
 
 export interface Deck {

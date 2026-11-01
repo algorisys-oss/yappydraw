@@ -27,6 +27,7 @@ export const de: Dictionary = {
         'action-detach-text': 'Text von Form lösen',
         'action-undo': 'Rückgängig',
         'action-redo': 'Wiederholen',
+        'toggle-speaker-notes': 'Sprechernotizen ein-/ausblenden',
         'action-auto-layout': 'Automatisches Layout (oben nach unten)',
         'action-auto-layout-lr': 'Automatisches Layout (links nach rechts)',
         'action-group': 'Auswahl gruppieren',
@@ -1323,6 +1324,12 @@ export const de: Dictionary = {
         badge: 'Druckvorschau · {{ profile }}',
         exit: 'Druckvorschau beenden',
         failed: 'Die Druckvorschau konnte nicht gestartet werden.',
+    },
+    speakerNotes: {
+        region: 'Sprechernotizen',
+        title: 'Sprechernotizen · Folie {{ n }}',
+        hide: 'Sprechernotizen ausblenden',
+        placeholder: 'Notizen zu dieser Folie hinzufügen. Sie sind für dich, nicht fürs Publikum: Auf der Folie erscheinen sie nie.',
     },
     pptxImport: {
         loading: 'Präsentation wird geöffnet …',

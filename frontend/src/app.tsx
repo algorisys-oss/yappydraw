@@ -86,6 +86,7 @@ const Toast = lazy(() => import('./components/toast'));
 const ChoiceDialog = lazy(() => import('./components/choice-dialog'));
 const QuickToolbar = lazy(() => import('./components/quick-toolbar').then(m => ({ default: m.QuickToolbar })));
 const SlideNavigator = lazy(() => import('./components/slide-navigator').then(m => ({ default: m.SlideNavigator })));
+const SpeakerNotesPanel = lazy(() => import('./components/speaker-notes-panel').then(m => ({ default: m.SpeakerNotesPanel })));
 const SlideControlToolbar = lazy(() => import('./components/slide-control-toolbar').then(m => ({ default: m.SlideControlToolbar })));
 const PresentationControls = lazy(() => import('./components/presentation-controls').then(m => ({ default: m.PresentationControls })));
 const CanvasToolbar = lazy(() => import('./components/canvas-toolbar').then(m => ({ default: m.CanvasToolbar })));
@@ -1701,6 +1702,7 @@ const App: Component = () => {
           }>
             <SlideNavigator />
           </Show>
+          <SpeakerNotesPanel />
         </Show>
         <CanvasToolbar />
         <DsOpsPanel />

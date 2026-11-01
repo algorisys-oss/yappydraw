@@ -1189,6 +1189,39 @@ function backgroundOf(cSld: El | null, r: Res): Slide['background'] | undefined 
     return undefined;
 }
 
+/**
+ * A slide's speaker notes as plain text: the body placeholder of its notes slide, one line per
+ * paragraph, `a:br` as a line break. Fields (`a:fld`, e.g. a slide number typed into the notes)
+ * keep the text PowerPoint last rendered for them. Formatting and list levels are not kept.
+ */
+function notesOf(pkg: Pkg, slidePart: string): string | undefined {
+    const notesPart = pkg.relOfType(slidePart, 'notesSlide');
+    const tree = notesPart ? path(pkg.xml(notesPart), 'cSld', 'spTree') : null;
+    if (!tree) return undefined;
+    const lines: string[] = [];
+    const visit = (parent: El) => {
+        for (const el of elementKids(parent)) {
+            if (el.localName === 'grpSp') { visit(el); continue; }
+            if (el.localName !== 'sp') continue;
+            const ph = phOf(nvPrOf(el));
+            // The notes body is the `body` placeholder (or an untyped one, which defaults to obj);
+            // the slide image, header, date, footer and number placeholders are not notes.
+            if (!ph || (ph.type !== 'body' && ph.type !== 'obj')) continue;
+            for (const p of kids(kid(el, 'txBody'), 'p')) {
+                let line = '';
+                for (const r of kids(p)) {
+                    if (r.localName === 'r' || r.localName === 'fld') line += kid(r, 't')?.textContent ?? '';
+                    else if (r.localName === 'br') line += '\n';
+                }
+                lines.push(line);
+            }
+        }
+    };
+    visit(tree);
+    const text = lines.join('\n').replace(/\s+$/, '');
+    return text.trim() ? text : undefined;
+}
+
 function transitionOf(root: El): Transition | undefined {
     const t = elementKids(root).find(k => k.localName === 'transition');
     if (!t) return undefined;
@@ -1297,7 +1330,7 @@ export function readPptx(bytes: Uint8Array, opts: ReadOptions = {}): ReadResult 
         if (sc.master && showMaster) items.push(...readShapes(sc.master.tree, sc.master, sc, IDENTITY, 0, false));
         if (sc.layout && bool(root, 'showMasterSp') !== false) items.push(...readShapes(sc.layout.tree, sc.layout, sc, IDENTITY, 0, false));
         items.push(...readShapes(sc.slide.tree, sc.slide, sc, IDENTITY, 0, true));
-        slides.push({ items, background, transition: transitionOf(root), name: attr(kid(root, 'cSld'), 'name') || undefined });
+        slides.push({ items, background, transition: transitionOf(root), name: attr(kid(root, 'cSld'), 'name') || undefined, notes: notesOf(pkg, part) });
     });
     if (!slides.length) warn('The presentation has no slides.');
     const title = path(pkg.xml('docProps/core.xml'), 'title')?.textContent || undefined;

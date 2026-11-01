@@ -27,6 +27,7 @@ export const ja: Dictionary = {
         'action-detach-text': 'テキストをシェイプから切り離す',
         'action-undo': '取り消し',
         'action-redo': 'やり直し',
+        'toggle-speaker-notes': 'スピーカーノートの表示 / 非表示',
         'action-auto-layout': '自動レイアウト（上から下）',
         'action-auto-layout-lr': '自動レイアウト（左から右）',
         'action-group': '選択範囲をグループ化',
@@ -1322,6 +1323,12 @@ export const ja: Dictionary = {
         badge: '印刷プレビュー · {{ profile }}',
         exit: '印刷プレビューを終了',
         failed: '印刷プレビューを開始できませんでした。',
+    },
+    speakerNotes: {
+        region: 'スピーカーノート',
+        title: 'スピーカーノート · スライド {{ n }}',
+        hide: 'スピーカーノートを隠す',
+        placeholder: 'このスライドのノートを追加します。聴衆ではなくあなたのためのもので、スライドには表示されません。',
     },
     pptxImport: {
         loading: 'プレゼンテーションを開いています…',

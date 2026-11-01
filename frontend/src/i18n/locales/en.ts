@@ -34,6 +34,7 @@ export const en = {
         'action-detach-text': 'Detach Text from Shape',
         'action-undo': 'Undo',
         'action-redo': 'Redo',
+        'toggle-speaker-notes': 'Show / hide speaker notes',
         'action-auto-layout': 'Auto Layout (top to bottom)',
         'action-auto-layout-lr': 'Auto Layout (left to right)',
         'action-group': 'Group Selection',
@@ -1348,6 +1349,12 @@ export const en = {
         badge: 'Print preview · {{ profile }}',
         exit: 'Exit print preview',
         failed: 'Print preview could not start.',
+    },
+    speakerNotes: {
+        region: 'Speaker notes',
+        title: 'Speaker notes · Slide {{ n }}',
+        hide: 'Hide speaker notes',
+        placeholder: 'Add notes for this slide. They’re for you, not the audience: they never appear on the slide.',
     },
     pptxImport: {
         loading: 'Opening the presentation…',
