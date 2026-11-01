@@ -41,6 +41,8 @@ flyout still *pins* that specific tool, which is independent of this preference.
 
 The tool column holds things you *draw* with. Everything else lives in the cluster at the right of the top bar: **Pan** (<kbd>H</kbd>), **Commands & Tools** (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>K</kbd>), the **Vector Tools** palette, **Shape Builder** (<kbd>Shift</kbd>+<kbd>M</kbd>), **Settings**, **Properties** (<kbd>Alt</kbd>+<kbd>Enter</kbd>), **Show Dimensions**, and **Help** — then the colour palette and the theme toggle. Buttons that are toggles light up while they're on; Pan is a tool, so clicking it again returns you to Select.
 
+**Themes and colours.** In **Dark** (and **Focus**) the infinite canvas turns dark, and black and grey colours are shown light so they stay visible; vivid colours stay as they are. Your colours are never changed, only how they're displayed. **Pages are different:** a slide or design page stays white in Dark and shows its true colours, exactly as it will export and present. **Focus** also darkens the page while you edit, so there black shows light, as on the canvas. Exports, slide thumbnails, recordings and presenting always use true colours.
+
 The full row needs about **700px** of width. Below that it collapses into the hamburger menu, where the same entries sit beside *Rulers & Guides*. Every iPad — mini through Pro, portrait or landscape — gets the full bar.
 
 ### On a phone

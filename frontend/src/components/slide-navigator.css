@@ -297,30 +297,30 @@
 }
 
 /* Dark Mode Adjustments */
-:global(.dark) .slide-navigator {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-navigator {
     border-right-color: rgba(255, 255, 255, 0.1);
 }
 
-:global(.dark) .slide-navigator-header,
-:global(.dark) .slide-list-container,
-:global(.dark) .add-slide-container {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-navigator-header,
+:is([data-theme="dark"], [data-theme="focus"]) .slide-list-container,
+:is([data-theme="dark"], [data-theme="focus"]) .add-slide-container {
     background: rgba(15, 23, 42, 0.9);
 }
 
-:global(.dark) .slide-navigator-header {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-navigator-header {
     color: #f1f5f9;
 }
 
-:global(.dark) .slide-thumbnail {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-thumbnail {
     background: #1e293b;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
 }
 
-:global(.dark) .slide-index {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-index {
     color: #64748b;
 }
 
-:global(.dark) .slide-thumbnail.active {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-thumbnail.active {
     border-color: #60a5fa;
     background: rgba(59, 130, 246, 0.12);
     box-shadow:
@@ -328,34 +328,34 @@
         0 4px 12px rgba(59, 130, 246, 0.15);
 }
 
-:global(.dark) .slide-thumbnail-wrapper:has(.slide-thumbnail.active) .slide-index {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-thumbnail-wrapper:has(.slide-thumbnail.active) .slide-index {
     color: #60a5fa;
 }
 
-:global(.dark) .slide-list-container::-webkit-scrollbar-thumb {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-list-container::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.1);
 }
 
-:global(.dark) .add-slide-btn {
+:is([data-theme="dark"], [data-theme="focus"]) .add-slide-btn {
     border-color: #334155;
 }
 
-:global(.dark) .slide-delete-btn {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-delete-btn {
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-:global(.dark) .slide-delete-btn:hover {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-delete-btn:hover {
     background: #ef4444;
 }
 
-:global(.dark) .slide-duplicate-btn {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-duplicate-btn {
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(255, 255, 255, 0.1);
     color: #cbd5e1;
 }
 
-:global(.dark) .slide-duplicate-btn:hover {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-duplicate-btn:hover {
     background: #3b82f6;
     color: white;
 }
@@ -406,7 +406,7 @@
 }
 
 /* Dark mode for context menu */
-:global(.dark) .slide-context-menu {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-context-menu {
     background: #1e293b;
     box-shadow:
         0 4px 6px -1px rgba(0, 0, 0, 0.3),
@@ -414,11 +414,11 @@
         0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
-:global(.dark) .slide-context-menu .menu-item {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-context-menu .menu-item {
     color: #cbd5e1;
 }
 
-:global(.dark) .slide-context-menu .menu-item:hover {
+:is([data-theme="dark"], [data-theme="focus"]) .slide-context-menu .menu-item:hover {
     background: #334155;
     color: white;
 }

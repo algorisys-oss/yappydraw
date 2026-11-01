@@ -331,7 +331,10 @@ export function makeRegionFrameRenderer(region: FrameRegion, k: number, forGif =
     const ctx = off.getContext('2d', forGif ? { willReadFrequently: true } : undefined);
     if (!ctx) return null;
     const rc = rough.canvas(off);
-    const isDark = store.resolvedTheme === 'dark' || store.resolvedTheme === 'focus';
+    // An export, so true colours whatever the editor theme (docs/design/dark-mode.md): the
+    // page and the background are drawn true-colour, and dark-swapped elements on them came
+    // out white-on-white in every recording made in Dark or Focus (bug #460).
+    const isDark = false;
     const bg = region.background && region.background !== 'transparent' ? region.background : null;
 
     const drawAt = (exportMs: number) => {
@@ -641,8 +644,11 @@ export function setupRecording(getCanvasRef: () => HTMLCanvasElement | undefined
         tCtx.scale(thumbScale, thumbScale);
         tCtx.translate(-spatialX, -spatialY); // Focus on the slide's spatial area
 
-        // Background
-        const isDarkMode = store.theme !== 'light';
+        // Background. A thumbnail shows the page as it presents and exports: true colours on
+        // the page's own (WYSIWYG) background. Swapping element colours for the dark theme here
+        // dropped black text and outlines from every thumbnail in Dark, Focus and System —
+        // `theme !== 'light'` even caught System on a light OS (bug #460).
+        const isDarkMode = false;
         const rc = rough.canvas(thumbCanvas);
         renderSlideBackground(tCtx!, rc, slide, spatialX, spatialY, sW, sH, store.theme);
 

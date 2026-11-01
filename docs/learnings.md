@@ -11471,3 +11471,19 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   made the text between the arrow and the generic look like a hardcoded string. A function
   declaration avoids it.
 
+## Dark theme on pages (2026-11-01, bugs #460–#461)
+
+- **A colour transform has to know what it's drawn against.** The dark-mode lightness swap is
+  right on a dark surface and wrong on a white one. Pages are white in Dark by design, so the
+  rule is "swap where the surface is dimmed", in one helper (`darkenElementColors`), not
+  "swap in dark themes". Three renderers (canvas, thumbnails, recordings) each had their own
+  copy of the old check; the thumbnail's had drifted to `theme !== 'light'`.
+- **A selector the browser can't parse is a rule that silently doesn't exist.** `:global(.dark)`
+  belongs to CSS Modules; in a plain `.css` file the whole rule is dropped, with no warning
+  anywhere. Grep for framework syntax when a stylesheet's dark rules "don't work".
+- **Prove a regression test by removing the fix.** Stashing just the fix files and re-running
+  the spec gave luminance 255 at the block's centre — the exact white-on-white the users saw.
+- **Found while screenshotting another feature.** Both bugs showed up in the dark-theme
+  screenshot taken to check the speaker-notes pane. Screenshot new UI in every theme, and read
+  the whole frame, not just the part you changed.
+

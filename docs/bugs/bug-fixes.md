@@ -1,5 +1,45 @@
 # Bug Fixes Log
 
+## 2026-11-01 — Dark theme: black vanished from pages, navigator stayed white
+
+### 460. Black text and strokes vanished from slides and pages in the Dark theme
+
+**Symptom:** in Dark (or System on a dark OS), a slide's default black text, outlines and black
+fills disappeared: white on a white page. The slide thumbnails lost them too, in Dark, Focus and
+even System on a light OS, and so did MP4/GIF recordings of a page made in a dark theme. Under
+Focus, the same happened while presenting.
+
+**Cause:** dark mode shows black as light via a per-colour lightness swap
+(`RenderPipeline.adjustColor`, docs/design/dark-mode.md), applied to every element whenever the
+theme was Dark or Focus. Pages, though, are deliberately WYSIWYG white in Dark (only Focus dims
+the page, and only while editing, bug #193). So on a page the swap turned black into white on
+white. The thumbnail renderer and the recording frame renderer had their own copies of the
+check; the thumbnail's was `store.theme !== 'light'`, which also caught System on a light OS.
+
+**Fix:** elements follow the surface they sit on. `darkenElementColors()` (app-store) is true on
+the infinite canvas in Dark/Focus, and on a page only under Focus while editing. The canvas
+(elements, onion skins, dimension labels) and both text-editing overlays use it; the grid,
+selection and other chrome still follow the theme. Thumbnails and recordings always render true
+colours, like every other export.
+
+**Trade-off:** objects parked on the pasteboard beside a page now show true colours in Dark, so a
+black object there sits dark on the dark workspace (it is drawn faded anyway).
+
+**Test:** `tests/dark-theme-pages.spec.ts` samples the canvas centre over a black block (Light,
+Dark, Focus, Focus presenting) and the generated thumbnail. Fails without the fix (luminance 255,
+i.e. white on white).
+
+### 461. Slide navigator stayed white in the dark themes
+
+**Symptom:** the slides panel was a white column in Dark and Focus.
+
+**Cause:** its 18 dark rules were written `:global(.dark) .slide-navigator…` — CSS-Modules syntax
+in a plain stylesheet. Browsers drop a rule whose selector they can't parse, and the app marks
+the theme with `data-theme` on `<html>`, not a `.dark` class, so none of them ever applied.
+
+**Fix:** `:is([data-theme="dark"], [data-theme="focus"])`. Checked: no other stylesheet uses
+`:global(`. Covered by the same spec (computed background of the slide list).
+
 ## 2026-10-29 — Desktop: rustls security advisories (Dependabot)
 
 ### 459. Desktop updater used rustls 0.23.41 (four advisories)

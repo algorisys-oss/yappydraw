@@ -86,6 +86,20 @@ const systemPrefersDark = (): boolean =>
 export const resolveTheme = (theme: Theme): ResolvedTheme =>
     theme === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : theme;
 
+/**
+ * Do element colours get the dark-theme lightness swap (black ↔ white) on the live canvas?
+ * Only where they are drawn against a dark surface. The infinite canvas is dark in Dark and
+ * Focus. A page (slides, designs, games, animation stages) stays WYSIWYG white — except
+ * under Focus while editing, which dims the page too (`focusDim`, bug #193). Swapping
+ * colours on a white page turned default black text and strokes white-on-white (bug #460).
+ */
+export const darkenElementColors = (): boolean => {
+    const t = store.resolvedTheme;
+    if (t !== 'dark' && t !== 'focus') return false;
+    if (!isPagedDocType(store.docType)) return true;
+    return t === 'focus' && store.appMode !== 'presentation';
+};
+
 // One-time migration: previous focus theme stored white as default stroke.
 // With the dark-mode CSS filter inverting black→white at render time,
 // stored colors should be canonical (light-mode) so reset white defaults to black.
