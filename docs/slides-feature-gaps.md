@@ -75,7 +75,7 @@ improves the PowerPoint round trip.
 
 | Feature | DeckCraft | Yappy today | Value | Effort |
 |---|---|---|---|---|
-| Transition gallery | Has: fade, push, wipe, split, cover, uncover, zoom, 3-D effects, Morph; effect options; transition sounds (`anim/src/transition_fx.rs`, `transition_geom.rs`) | **Partial**: 8 types (none, fade, slide ×4, zoom in/out) with duration and easing (`slide-types.ts:8`, `slide-transition-manager.ts`) | Medium. Wipe, cover/uncover and split are cheap canvas composites and map 1:1 to PPTX. RT | S–M |
+| Transition gallery | Has: fade, push, wipe, split, cover, uncover, zoom, 3-D effects, Morph; effect options; transition sounds (`anim/src/transition_fx.rs`, `transition_geom.rs`) | **Partial**: none, fade, slide ×4, zoom in/out, Morph, and (feat/slide-transitions) wipe ×4, cover ×4, uncover ×4, split ×4 — `composite-transition.ts` draws both slides from bitmaps on an overlay; all round-trip as PowerPoint's own elements. Missing: 3-D effects, effect options beyond direction, sounds | Medium. Wipe, cover/uncover and split are cheap canvas composites and map 1:1 to PPTX. RT | S–M |
 | Morph (match shapes across consecutive slides and tween them) | Has (`anim/src/morph.rs`, `geom/src/morph.rs`) | **Partial**: Display States "Magic Move" tweens one diagram between named states on the same slide (`DisplayState`, `types/motion-types.ts:111`; `morph-animator.ts`). No cross-slide matching | **High**: the single most-requested "modern" transition, and Yappy's element model (stable ids, names) makes matching easy. RT (`p159:morph`) | M |
 | Entrance / emphasis / exit / motion-path effects | Has | **Has**, and broader: 100+ presets, keyframes, paths, spin/orbit (`features/animation.md`) | — | — |
 | Animation pane (ordered list, reorder, timing) | Partial | **Partial**: Sequence builder and per-element animation panel (`animation.md` §355); no single deck-ordered list for the slide | Medium | M |
@@ -175,7 +175,8 @@ Favours solo-user value and work that also closes a PowerPoint round-trip gap.
    per-point colours, 100% stacked, number formats.
 
 Close behind: ~~native PPTX tables (M)~~ — done on `feat/pptx-tables` (2026-11-01); alt text UI +
-accessibility checker (S–M), more transitions (wipe/cover/uncover/split, S–M), shrink-on-overflow
+accessibility checker (S–M), ~~more transitions (wipe/cover/uncover/split, S–M)~~ — done on
+`feat/slide-transitions` (2026-11-01), shrink-on-overflow
 autofit (M).
 
 ## DeckCraft code worth porting

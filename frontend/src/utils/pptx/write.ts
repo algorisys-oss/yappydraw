@@ -327,7 +327,8 @@ function transitionXml(t: Transition | undefined, advanceAfterMs?: number): stri
         + `<mc:Fallback><p:transition spd="fast"${adv}/></mc:Fallback></mc:AlternateContent>` : '';
     const dur = Math.max(0, Math.min(60000, Math.round(t.durationMs)));
     const spd = dur <= 600 ? 'fast' : dur <= 900 ? 'med' : 'slow';
-    const effect = t.kind === 'push' ? `<p:push dir="${t.dir ?? 'l'}"/>`
+    const effect = t.kind === 'push' || t.kind === 'wipe' || t.kind === 'cover' || t.kind === 'pull' ? `<p:${t.kind} dir="${t.dir ?? 'l'}"/>`
+        : t.kind === 'split' ? `<p:split orient="${t.orient ?? 'horz'}" dir="${t.inward ? 'in' : 'out'}"/>`
         : t.kind === 'zoom' ? `<p:zoom dir="${t.zoomIn === false ? 'out' : 'in'}"/>`
         : '<p:fade/>';
     // Morph is a PowerPoint 2019 / 365 transition (p159); everything older falls back to a fade.

@@ -1076,7 +1076,13 @@ export function transitionOf(t: SlideTransition | undefined): Transition | undef
         case 'zoom-in': return { kind: 'zoom', zoomIn: true, durationMs };
         case 'zoom-out': return { kind: 'zoom', zoomIn: false, durationMs };
         case 'morph': return { kind: 'morph', durationMs };
-        default: return undefined;
+        default: {
+            const m = /^(wipe|cover|uncover)-(left|right|up|down)$/.exec(t.type);
+            if (m) return { kind: m[1] === 'uncover' ? 'pull' : m[1] as 'wipe' | 'cover', dir: m[2][0] as 'l' | 'r' | 'u' | 'd', durationMs };
+            const sp = /^split-(horizontal|vertical)-(out|in)$/.exec(t.type);
+            if (sp) return { kind: 'split', orient: sp[1] === 'vertical' ? 'vert' : 'horz', inward: sp[2] === 'in' || undefined, durationMs };
+            return undefined;
+        }
     }
 }
 

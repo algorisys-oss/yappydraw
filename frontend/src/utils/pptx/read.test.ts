@@ -689,3 +689,31 @@ describe("tables: written as a:tbl, read back cell for cell", () => {
         expect(it.fallback.kind).toBe('group');
     });
 });
+
+describe("wipe, cover, uncover (pull) and split transitions", () => {
+    const ts = [
+        { kind: 'wipe', dir: 'r', durationMs: 700 },
+        { kind: 'cover', dir: 'u', durationMs: 500 },
+        { kind: 'pull', dir: 'd', durationMs: 800 },
+        { kind: 'split', orient: 'vert', inward: true, durationMs: 600 },
+        { kind: 'split', orient: 'horz', durationMs: 600 },
+    ] as const;
+    const bytes = buildPptx({ width: 960, height: 540, slides: ts.map(transition => ({ items: [], transition: { ...transition } })) } as Deck);
+    it("writes PowerPoint's own elements", () => {
+        const files = unzipSync(bytes);
+        const slide = (n: number) => strFromU8(files[`ppt/slides/slide${n}.xml`]);
+        expect(slide(1)).toContain('<p:wipe dir="r"/>');
+        expect(slide(2)).toContain('<p:cover dir="u"/>');
+        expect(slide(3)).toContain('<p:pull dir="d"/>');
+        expect(slide(4)).toContain('<p:split orient="vert" dir="in"/>');
+        expect(slide(5)).toContain('<p:split orient="horz" dir="out"/>');
+    });
+    it("reads each back as itself, not as a push", () => {
+        expect(read(bytes).deck.slides.map(s => s.transition)).toEqual(ts.map(t => ({ ...t })));
+    });
+    it("takes a diagonal cover's horizontal part", () => {
+        const files = unzipSync(bytes);
+        files['ppt/slides/slide2.xml'] = strToU8(strFromU8(files['ppt/slides/slide2.xml']).replaceAll('<p:cover dir="u"/>', '<p:cover dir="rd"/>'));
+        expect(read(zipSync(files)).deck.slides[1].transition).toMatchObject({ kind: 'cover', dir: 'r' });
+    });
+});

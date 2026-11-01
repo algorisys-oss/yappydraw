@@ -772,9 +772,12 @@ function convertItems(items: Item[], c: Conv, groups: string[]): DrawingElement[
 
 function transitionOf(t: Transition | undefined): SlideTransition | undefined {
     if (!t) return undefined;
-    const type = t.kind === 'morph' ? 'morph' : t.kind === 'fade' ? 'fade'
+    const side = t.dir === 'r' ? 'right' : t.dir === 'u' ? 'up' : t.dir === 'd' ? 'down' : 'left';
+    const type: SlideTransition['type'] = t.kind === 'morph' ? 'morph' : t.kind === 'fade' ? 'fade'
         : t.kind === 'zoom' ? (t.zoomIn === false ? 'zoom-out' : 'zoom-in')
-        : t.dir === 'r' ? 'slide-right' : t.dir === 'u' ? 'slide-up' : t.dir === 'd' ? 'slide-down' : 'slide-left';
+        : t.kind === 'split' ? `split-${t.orient === 'vert' ? 'vertical' : 'horizontal'}-${t.inward ? 'in' : 'out'}`
+        : t.kind === 'wipe' ? `wipe-${side}` : t.kind === 'cover' ? `cover-${side}` : t.kind === 'pull' ? `uncover-${side}`
+        : `slide-${side}`;
     return { type, duration: Math.max(100, Math.min(5000, t.durationMs)), easing: 'easeInOutQuad' };
 }
 

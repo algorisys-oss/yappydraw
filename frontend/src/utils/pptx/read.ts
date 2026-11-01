@@ -1399,9 +1399,13 @@ function transitionOf(root: El): Transition | undefined {
     const spd = attr(t, 'spd');
     const durationMs = attr(t, 'p14:dur') !== null ? num(t, 'p14:dur') : spd === 'fast' ? 500 : spd === 'slow' ? 1000 : 750;
     const dir = attr(fx, 'dir');
+    // Cover and pull also take diagonals ("lu", "rd"…): the horizontal part is the nearest we draw.
+    const side = (d: string | null): 'l' | 'r' | 'u' | 'd' => (d?.[0] === 'r' || d?.[0] === 'u' || d?.[0] === 'd' ? d[0] : 'l') as 'l' | 'r' | 'u' | 'd';
     switch (fx.localName) {
         case 'push': case 'cover': case 'pull': case 'wipe':
-            return { kind: 'push', dir: dir === 'r' || dir === 'u' || dir === 'd' ? dir : 'l', durationMs };
+            return { kind: fx.localName, dir: side(dir), durationMs };
+        case 'split':
+            return { kind: 'split', orient: attr(fx, 'orient') === 'vert' ? 'vert' : 'horz', inward: dir === 'in' || undefined, durationMs };
         case 'zoom': return { kind: 'zoom', zoomIn: dir !== 'out', durationMs };
         case 'morph': return { kind: 'morph', durationMs };
         case 'cut': return undefined;

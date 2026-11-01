@@ -878,7 +878,8 @@ Pick **PPTX** in the Export dialog and choose a **PowerPoint type**:
   - **Data charts** become real PowerPoint charts with their data in an embedded workbook, so
     **Edit Data** works in PowerPoint and the chart stays a chart (see Design Studio ▸ Charts).
   - **Slide backgrounds** (colour or gradient) and **transitions** carry over: *Fade* → Fade,
-    *Slide left/right/up/down* → Push, *Zoom in/out* → Zoom, at the same duration.
+    *Slide left/right/up/down* → Push, *Zoom in/out* → Zoom, *Wipe*, *Cover*, *Uncover* and
+    *Split* → PowerPoint's own, in the same direction and duration.
   - Hand-drawn (sketch) strokes come out **clean**, and hatched fills become PowerPoint pattern
     fills.
   - What PowerPoint can't draw is placed as a **picture of just that object**, where it sits:
@@ -946,7 +947,8 @@ size.
   colours. **Groups** stay groups; the **slide master's own artwork** (logo bars, decorations) is
   placed on every slide that shows it.
 - **Backgrounds** (colour, gradient, picture — stretched or tiled, see-through ones included) and
-  **transitions** (Fade, Push/Wipe/Cover → Slide, Zoom, Morph) carry over.
+  **transitions** (Fade, Push → Slide, Wipe, Cover, Uncover, Split, Zoom, Morph) carry over;
+  diagonal covers take their nearest straight direction, and other effects come in as a fade.
 - **Links** on objects (a web address, a jump to another slide, next/previous/first/last slide,
   end show) come in as Yappy links that work while presenting. Other click actions (run a
   program, play a sound, a macro) and links on single words in a text box are dropped.

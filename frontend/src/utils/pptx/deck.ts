@@ -203,12 +203,17 @@ export interface TableItem extends Placed {
 
 export type Item = ShapeItem | ConnectorItem | PictureItem | GroupItem | ChartItem | TableItem;
 
-export type TransitionKind = 'fade' | 'push' | 'zoom' | 'morph';
+/** `pull` is PowerPoint's name for Uncover. */
+export type TransitionKind = 'fade' | 'push' | 'zoom' | 'morph' | 'wipe' | 'cover' | 'pull' | 'split';
 export interface Transition {
     kind: TransitionKind;
-    /** Push direction: the side the new slide comes FROM (DrawingML `dir`). */
+    /** Push / wipe / cover / pull: the way the effect moves (DrawingML `dir`; "l" = towards the
+     *  left, so a pushed-in slide comes from the right). */
     dir?: 'l' | 'r' | 'u' | 'd';
     zoomIn?: boolean;
+    /** Split: the line it opens along, and whether it opens out from it or closes in to it. */
+    orient?: 'horz' | 'vert';
+    inward?: boolean;
     durationMs: number;
 }
 

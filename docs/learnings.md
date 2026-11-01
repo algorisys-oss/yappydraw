@@ -11640,3 +11640,23 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   visible regression of importing natively (A/B against the old path showed it). Tables from
   PowerPoint now get `tableSortArrows: false`, with a context-menu toggle.
 
+## Wipe, Cover, Uncover, Split (2026-11-01, bug #466)
+
+- **Two slides at once means an overlay, and bitmaps make it cheap.** The view-pan transitions
+  can only show the active slide. Like Morph, these switch to the new slide first and draw on an
+  overlay; unlike Morph nothing moves *inside* a slide, so each slide is rendered once into a
+  bitmap and a frame is two `drawImage` calls under a clip or an offset.
+- **Keep the geometry pure.** `composite-frame.ts` (which type means what, where each slide sits
+  at progress t) has no DOM or store imports, so its unit test pins every direction; the browser
+  spec then only has to sample the overlay at a few points (red old slide vs blue new one).
+- **Name the direction once and check it against a second reader.** "wipe-left" could mean "from
+  the left" or "towards the left". The type follows `slide-left` ↔ `push dir="l"` (motion towards
+  the left), and LibreOffice's reading of the written file (`barWipe leftToRight` for
+  `wipe dir="r"`, `slideWipe fromBottom` for `cover dir="u"`) confirmed each mapping.
+- **A mirror field updated after an `await` is a race with anything that saves.** Switching slides
+  set `activeSlideIndex` and only later the canvas background that mirrors it; the autosave in
+  between wrote the previous slide's background into the new one (#466). Set an index and the
+  state derived from it in one `batch` (`enterSlide`). It showed up only because the transition
+  test used two different backgrounds — a test fixture with distinct values per slide finds this
+  class of bug for free.
+
