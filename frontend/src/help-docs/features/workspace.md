@@ -979,7 +979,10 @@ size.
 - **Tables** become Yappy **tables** when their look fits one (one font, a bold header row, rows
   in one colour or alternating, the same line on every edge — every table Yappy exports does);
   any other table becomes a group of cells coloured by the deck's own **table style** (header row,
-  banded rows and columns, borders), drawn exactly. See Tables ▸ PowerPoint. **Pattern fills** become Yappy pattern fills in the same
+  banded rows and columns, borders — each edge as the style draws it), drawn exactly. A deck that
+  names one of PowerPoint's common built-in styles without including it (files from other apps
+  often don't) gets that style too: Medium Style 2 and Light Style 1 in their usual colours, and
+  Table Grid. Rows grow to fit their text, as in PowerPoint. See Tables ▸ PowerPoint. **Pattern fills** become Yappy pattern fills in the same
   colours. **Groups** stay groups; the **slide master's own artwork** (logo bars, decorations) is
   placed on every slide that shows it.
 - **Backgrounds** (colour, gradient, picture — stretched or tiled, see-through ones included) and
