@@ -1,5 +1,25 @@
 # Bug Fixes Log
 
+## 2026-11-01 — HTML export ran a stale player; editing undid shrink-to-fit
+
+### 469. Exported HTML presentations used a player built at v0.8.255 (no data charts)
+
+**Found** testing alt text in the HTML export. The player bundle embedded in exported HTML
+(`frontend/src/assets/player-assets.ts`) is built by `npm run build:player`, which `npm run build`
+doesn't run; it was last rebuilt in v0.8.255. Every exported HTML presentation since then drew
+with that player: data charts (v0.8.298) drew nothing, and newer transitions fell back.
+
+- **Fix.** Rebuilt. Release step: rebuild the player whenever shapes, renderers or the player
+  change (see learnings).
+- **Test.** `tests/accessibility.spec.ts` exports a deck with a chart to HTML and opens it.
+
+### 470. Editing shrink-to-fit text grew the box, so the text stopped shrinking
+
+The text editor's auto-grow (and the commit after it) made a fixed text box tall enough for its
+text at full size; the box then needed no shrinking. With Text Fit on, the box keeps its size,
+and the editor shows the text at the fitted size, re-fitted as you type (labels stay centred).
+**Test.** `tests/text-fit.spec.ts` (editing a text box and a shape label).
+
 ## 2026-11-01 — Hardening: slide settings outside undo; PowerPoint table layout and styles
 
 ### 467. Changing a slide's transition or background wasn't an undo step — Ctrl+Z undid the action before

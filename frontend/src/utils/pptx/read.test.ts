@@ -6,7 +6,8 @@ import { buildPptx } from "./write";
 import { parseSvgPath } from "./custgeom";
 import type { Deck, ShapeItem, ConnectorItem, PictureItem, GroupItem } from "./deck";
 
-const parseXml = (s: string) => new DOMParser().parseFromString(s, 'application/xml') as unknown as Document;
+// Quiet: the broken-input tests feed it malformed XML on purpose, and the reader reports that itself.
+const parseXml = (s: string) => new DOMParser({ onError: () => { } } as any).parseFromString(s, 'application/xml') as unknown as Document;
 const read = (bytes: Uint8Array) => readPptx(bytes, { parseXml });
 
 const PNG_1x1 = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
@@ -835,5 +836,25 @@ describe("built-in table styles the file doesn't define", () => {
     it("an unknown style id still comes in plain", () => {
         const cells = read1('{00000000-0000-0000-0000-000000000000}').filter(c => c.kind === 'shape');
         expect(fillHex(cells[0])).toBe('none');
+    });
+});
+
+describe("vertical text", () => {
+    const sp = (vert: string) => `<p:sp><p:nvSpPr><p:cNvPr id="5" name="V"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(10, 10, 100, 300)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="4472C4"/></a:solidFill></p:spPr>`
+        + `<p:txBody><a:bodyPr vert="${vert}"/><a:lstStyle/><a:p><a:r><a:t>Turned</a:t></a:r></a:p></p:txBody></p:sp>`;
+    it("reads a shape's text direction", () => {
+        const v = (x: string) => (read(handBuilt(sp(x))).deck.slides[0].items.find(i => i.name === 'V') as ShapeItem).text!.vert;
+        expect([v('vert'), v('vert270'), v('wordArtVert'), v('eaVert'), v('horz')]).toEqual(['vert', 'vert270', 'stacked', 'vert', undefined]);
+    });
+    it("reads a table cell's direction from its tcPr, and grows the row to fit stacked letters", () => {
+        const cell = (vert: string, t: string) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr sz="1800"/><a:t>${t}</a:t></a:r></a:p></a:txBody><a:tcPr${vert ? ` vert="${vert}"` : ''}/></a:tc>`;
+        const xml = `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="4" name="T"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="0" y="0"/><a:ext cx="${200 * 9525}" cy="${40 * 9525}"/></p:xfrm>`
+            + `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr/><a:tblGrid><a:gridCol w="${100 * 9525}"/><a:gridCol w="${100 * 9525}"/></a:tblGrid>`
+            + `<a:tr h="${40 * 9525}">${cell('wordArtVert', 'Stacked')}${cell('', 'flat')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+        const it = read(handBuilt(xml)).deck.slides[0].items.find(i => i.name === 'T') as any;
+        const cells = (it.kind === 'table' ? it.fallback : it).children as ShapeItem[];
+        expect(cells[0].text!.vert).toBe('stacked');
+        expect(cells[1].text!.vert).toBeUndefined();
+        expect(cells[0].h).toBeGreaterThan(7 * 24);               // seven letters, one under another
     });
 });

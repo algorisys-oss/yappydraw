@@ -677,7 +677,16 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
         wrap: bp.wrap !== 'none',
         lineSpacing: spacing,
         ...(shrinkOn && { shrink: 1 }),
+        ...(vertOf(bp.vert) && { vert: vertOf(bp.vert) }),
     };
+}
+
+/** DrawingML text direction → ours. East Asian and Mongolian vertical turn Latin text a quarter clockwise. */
+function vertOf(v: string | null | undefined): TextBody['vert'] {
+    if (v === 'vert' || v === 'eaVert' || v === 'mongolianVert') return 'vert';
+    if (v === 'vert270') return 'vert270';
+    if (v === 'wordArtVert' || v === 'wordArtVertRtl') return 'stacked';
+    return undefined;
 }
 
 const colorOfScheme = (name: string, r: Res): Color | null => {
@@ -1088,6 +1097,21 @@ function tableLook(tblPr: El | null, r: Res, styles: El | null): CellLookFor | n
 function cellTextHeight(t: TextBody | undefined, width: number): number {
     if (!t) return 0;
     const avail = Math.max(8, width - t.insets.l - t.insets.r);
+    if (t.vert) {
+        // Turned or stacked text runs DOWN the row: the row holds the text's length, spread over
+        // as many lines as fit across the column (stacked: a line per character).
+        const sizeOf = (p: Paragraph) => Math.max(0, ...p.runs.filter(r => !r.br && r.text).map(r => r.size ?? t.defaults?.size ?? 0)) || 18;
+        const lineH = (p: Paragraph) => sizeOf(p) * 1.2 * (t.lineSpacing ?? 1);
+        let length = 0;
+        if (t.vert === 'stacked') {
+            for (const p of t.paragraphs) length = Math.max(length, p.runs.reduce((a, r) => a + r.text.length, 0) * lineH(p));
+        } else {
+            const across = Math.max(1, Math.floor(avail / Math.max(...t.paragraphs.map(lineH), 1)));
+            const total = t.paragraphs.reduce((a, p) => a + p.runs.reduce((b, r) => b + r.text.length, 0) * sizeOf(p) * 0.5, 0);
+            length = (total / Math.max(1, across - t.paragraphs.length + 1)) * 1.15;   // a little slack for word breaks
+        }
+        return length + t.insets.t + t.insets.b;
+    }
     let h = 0;
     for (const p of t.paragraphs) {
         const runs = p.runs.filter(r => !r.br);
@@ -1148,6 +1172,9 @@ function readGraphicFrame(el: El, level: Level, sc: SlideCtx, frame: Frame, id: 
                 if (text) {
                     text.insets = { l: px(num(tcPr, 'marL', 91440)), r: px(num(tcPr, 'marR', 91440)), t: px(num(tcPr, 'marT', 45720)), b: px(num(tcPr, 'marB', 45720)) };
                     text.anchor = attr(tcPr, 'anchor') === 'ctr' ? 'ctr' : attr(tcPr, 'anchor') === 'b' ? 'b' : 't';
+                    // A cell's text direction is on its tcPr, not its bodyPr.
+                    const vert = vertOf(attr(tcPr, 'vert'));
+                    if (vert) text.vert = vert; else delete text.vert;
                 }
                 const fill = fillOf(tcPr, r) ?? cl?.fill ?? { kind: 'none' };
                 // Each edge: the cell's own line, else the style's, else (no style at all) a light grey.
