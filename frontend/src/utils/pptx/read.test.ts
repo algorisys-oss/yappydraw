@@ -737,3 +737,24 @@ describe("shrink text on overflow (a:normAutofit)", () => {
         expect((read(off).deck.slides[0].items[0] as ShapeItem).text!.shrink).toBeUndefined();
     });
 });
+
+describe("alt text and decorative on every kind of object", () => {
+    const shape = (o: object) => ({ kind: 'shape', id: 2, name: 'S', x: 10, y: 10, w: 100, h: 50, geom: { kind: 'preset', prst: 'rect' },
+        fill: { kind: 'solid', color: { hex: '#ff0000' } }, line: null, ...o }) as any;
+    const chart = { kind: 'chart', id: 3, name: 'C', x: 200, y: 10, w: 300, h: 200, descr: 'Sales doubled, Q1 to Q4',
+        chart: { kind: 'column', categories: ['Q1', 'Q4'], series: [{ name: 'Sales', values: [1, 2] }] } } as any;
+    const bytes = buildPptx({ width: 960, height: 540, slides: [{ items: [shape({ descr: 'A red "stop" box' }), chart, shape({ id: 4, name: 'Border', decorative: true })] }] });
+
+    it("writes descr and PowerPoint's decorative extension on the object", () => {
+        const xml = strFromU8(unzipSync(bytes)['ppt/slides/slide1.xml']);
+        expect(xml).toContain('descr="A red &quot;stop&quot; box"');
+        expect(xml).toContain('descr="Sales doubled, Q1 to Q4"');
+        expect(xml).toMatch(/<p:cNvPr id="4" name="Border"><a:extLst><a:ext uri="\{C183D7F6-B498-43B3-948B-1728B52AA6E4\}"><adec:decorative [^>]*val="1"\/>/);
+        expect(parseXml(xml).getElementsByTagName('parsererror').length).toBe(0);
+    });
+    it("reads them back", () => {
+        const items = read(bytes).deck.slides[0].items;
+        expect(items.map(i => [i.kind, i.descr, i.decorative])).toEqual([
+            ['shape', 'A red "stop" box', undefined], ['chart', 'Sales doubled, Q1 to Q4', undefined], ['shape', undefined, true]]);
+    });
+});

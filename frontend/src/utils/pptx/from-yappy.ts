@@ -460,7 +460,7 @@ function imageItem(el: DrawingElement, c: Conv): Item[] {
     }
     const op = (el.opacity ?? 100) / 100;
     c.report.native++;
-    return [{ kind: 'picture', id: c.nextId++, name: nameOf(el), ...placed(el, c), media, crop, alpha: op < 1 ? op : undefined, descr: (el as any).altText }];
+    return [{ kind: 'picture', id: c.nextId++, name: nameOf(el), ...placed(el, c), media, crop, alpha: op < 1 ? op : undefined }];
 }
 
 /** Connector label: PowerPoint connectors carry no text, so the label is a text box at the path midpoint. */
@@ -1032,8 +1032,14 @@ function convertRun(els: DrawingElement[], depth: number, c: Conv): Item[] {
             if (link) for (const it of items) it.link = link;
             // An animated object that came out as several items (a shape and its label) is
             // grouped, so one PowerPoint effect moves all of it.
-            if (c.animTargets && els[i].animations?.length && items.length > 1) {
+            // So is one with alt text: a screen reader reads it once, for the whole object.
+            const alt = els[i].altText?.trim(), decorative = !!els[i].decorative;
+            if (items.length > 1 && ((c.animTargets && els[i].animations?.length) || alt || decorative)) {
                 items = [{ kind: 'group', id: c.nextId++, name: nameOf(els[i]), ...itemsBounds(items), children: items }];
+            }
+            if (items.length === 1) {
+                if (alt) items[0].descr = alt;
+                if (decorative) items[0].decorative = true;
             }
             if (c.animTargets && items.length === 1) c.animTargets.set(els[i].id, items[0].id);
             out.push(...items);

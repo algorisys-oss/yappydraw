@@ -122,6 +122,10 @@ interface Placed {
     id: number;      // unique within the slide (cNvPr id); 1 is the slide's spTree
     name: string;
     link?: DeckLink;
+    /** Alternative text (`cNvPr descr`), read aloud by screen readers. */
+    descr?: string;
+    /** Marked as decorative: screen readers skip it (PowerPoint's `adec:decorative`). */
+    decorative?: boolean;
     x: number; y: number; w: number; h: number;
     rot?: number;    // degrees, about the box centre
     flipH?: boolean;
@@ -160,7 +164,6 @@ export interface PictureItem extends Placed {
     /** Crop as fractions of the source image cut from each edge (`srcRect`). */
     crop?: { l: number; t: number; r: number; b: number };
     alpha?: number;
-    descr?: string;
     /** The picture's outline when it isn't a rectangle ("crop to shape": an ellipse, a star…). */
     geom?: Geometry;
     /** Shown in grey tones (`a:grayscl`). */

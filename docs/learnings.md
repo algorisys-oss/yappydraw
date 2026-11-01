@@ -11678,3 +11678,21 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A stub renderer is enough to unit-test layout.** Half a character per pixel of font size makes
   wrapping predictable in bun, with no canvas.
 
+## Alt text and the accessibility check (2026-11-01)
+
+- **Adapt a check to the model instead of copying it.** DeckCraft flags "missing slide title";
+  Yappy pages have no title placeholder, so the closest honest check is "no text on this page"
+  (nothing to read, nothing to find it by). Its flat 3:1 contrast threshold became WCAG AA proper
+  (4.5:1, 3:1 for large text), measured against the object's own fill when it has one rather than
+  always the page — white-on-navy labels on a white slide are fine.
+- **Report master artwork once.** `pageScene` copies Slide Master objects onto every page with
+  `@page<n>` ids; strip the suffix before reporting or one logo becomes ten issues.
+- **Post-process cross-cutting attributes in one place.** `cNvPr descr` and the decorative
+  extension apply to every object kind; reading them in `readOne` (where links were already
+  handled) beat adding them to each of six item readers. The same on export: `convertRun` sets
+  them on whatever an element became, grouping multi-item objects so the text is read once.
+- **Yappy groups hold no properties.** An imported group's alt text goes on its first part; the
+  Alt Text dialog on a group selection edits that same part, so the two agree.
+- **LibreOffice confirmed both attributes** (`svg:desc`, `loext:decorative="true"`) from the
+  written file — the extension URI and namespace have to be exactly PowerPoint's.
+

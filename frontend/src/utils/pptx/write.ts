@@ -222,10 +222,16 @@ const xfrmXml = (it: { x: number; y: number; w: number; h: number; rot?: number;
     return `<${tag}${attrs ? ' ' + attrs : ''}><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/>${ch}</${tag}>`;
 };
 
-const cNvPr = (it: { id: number; name: string; link?: DeckLink }, c: Ctx, descr?: string) => {
+/** PowerPoint's "Mark as decorative" (Office 2019+): an extension on the object's cNvPr. */
+const DECORATIVE_EXT = '<a:extLst><a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}">'
+    + '<adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/></a:ext></a:extLst>';
+
+const cNvPr = (it: { id: number; name: string; link?: DeckLink; descr?: string; decorative?: boolean }, c: Ctx) => {
+    const descr = it.descr?.trim();
     const head = `<p:cNvPr id="${it.id}" name="${esc(it.name)}"${descr ? ` descr="${esc(descr)}"` : ''}`;
-    const link = hlinkXml(it.link, c);
-    return link ? `${head}>${link}</p:cNvPr>` : `${head}/>`;
+    // Children in schema order: the click link, then extensions.
+    const inner = hlinkXml(it.link, c) + (it.decorative ? DECORATIVE_EXT : '');
+    return inner ? `${head}>${inner}</p:cNvPr>` : `${head}/>`;
 };
 
 function shapeXml(it: ShapeItem, c: Ctx): string {
@@ -245,7 +251,7 @@ function connectorXml(it: ConnectorItem, c: Ctx): string {
 
 function pictureXml(it: PictureItem, c: Ctx): string {
     const rid = c.media(it.media);
-    const nv = `<p:nvPicPr>${cNvPr(it, c, it.descr)}<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`;
+    const nv = `<p:nvPicPr>${cNvPr(it, c)}<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`;
     const alpha = it.alpha !== undefined && it.alpha < 1 ? `<a:alphaModFix amt="${pct(it.alpha)}"/>` : '';
     const cr = it.crop;
     const src = cr ? `<a:srcRect l="${pct(cr.l)}" t="${pct(cr.t)}" r="${pct(cr.r)}" b="${pct(cr.b)}"/>` : '';

@@ -823,8 +823,15 @@ function linkOf(cNvPr: El | null, part: string, pkg: Pkg): DeckLink | undefined 
 function readOne(el: El, level: Level, sc: SlideCtx, frame: Frame, depth: number, includePh: boolean): Item | Item[] | null {
     const nv = kids(el).find(k => k.localName.startsWith('nv'));
     const out = readOneInner(el, level, sc, frame, depth, includePh);
-    const link = out ? linkOf(kid(nv ?? null, 'cNvPr'), level.part, sc.pkg) : undefined;
+    const cNvPr = kid(nv ?? null, 'cNvPr');
+    const link = out ? linkOf(cNvPr, level.part, sc.pkg) : undefined;
     if (link) for (const it of Array.isArray(out) ? out : [out!]) it.link = link;
+    // Alt text and "decorative" belong to the object; an object read as several items has neither.
+    if (out && !Array.isArray(out)) {
+        const descr = attr(cNvPr, 'descr')?.trim();
+        if (descr) out.descr = descr;
+        if (attr(findDeep(cNvPr, 'decorative', 3), 'val') === '1') out.decorative = true;
+    }
     return out;
 }
 
@@ -865,7 +872,7 @@ function readOneInner(el: El, level: Level, sc: SlideCtx, frame: Frame, depth: n
             const b = frame(box);
             const g = geometryOf(spPr, b)?.geom;
             const outline = g && !(g.kind === 'preset' && g.prst === 'rect') ? g : undefined;
-            return { kind: 'picture', id, name, ...b, media, crop, alpha: amt !== null ? Number(amt) / 100000 : undefined, descr: attr(cNvPr, 'descr') || undefined, geom: outline, ...(path(bf, 'blip', 'grayscl') ? { grayscale: true } : {}) };
+            return { kind: 'picture', id, name, ...b, media, crop, alpha: amt !== null ? Number(amt) / 100000 : undefined, geom: outline, ...(path(bf, 'blip', 'grayscl') ? { grayscale: true } : {}) };
         }
         case 'grpSp': {
             const gpr = kid(el, 'grpSpPr');

@@ -590,7 +590,6 @@ function pictureElement(it: PictureItem, c: Conv, groups: string[]): DrawingElem
         el.crop = { x: it.crop.l * img.w, y: it.crop.t * img.h, width: Math.max(1, (1 - it.crop.l - it.crop.r) * img.w), height: Math.max(1, (1 - it.crop.t - it.crop.b) * img.h) };
     }
     if (it.alpha !== undefined && it.alpha < 1) el.opacity = Math.round(it.alpha * 100);
-    if (it.descr) el.altText = it.descr;
     c.stats.elements++; c.stats.pictures++;
     if (!it.geom) return [el];
     // Cropped to a shape: the outline becomes a clipping mask over the picture, grouped with it —
@@ -760,6 +759,10 @@ function convertItems(items: Item[], c: Conv, groups: string[]): DrawingElement[
             }
             // A linked group is a button made of parts: every part follows the link, unless a
             // part has its own.
+            // Alt text goes on the object — for a group (Yappy groups hold no properties), on its
+            // first part, so a screen reader hears it once. "Decorative" applies to every part.
+            if (it.descr && made[0] && !made[0].altText) made[0].altText = it.descr;
+            if (it.decorative) for (const el of made) el.decorative = true;
             const link = linkOf(it.link, c);
             if (link) for (const el of made) if (!el.link) el.link = link;
             // Later items win: a slide's own shapes are read after its master's, which can reuse ids.

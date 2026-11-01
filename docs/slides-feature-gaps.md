@@ -112,8 +112,8 @@ improves the PowerPoint round trip.
 | Feature | DeckCraft | Yappy today | Value | Effort |
 |---|---|---|---|---|
 | Comments (add, reply, resolve) | Has, threaded, round-trips PPTX (`engine/src/cmd/review.rs`) | **Missing** for slides. (`umlNote` / sticky notes are content, not review comments) | Medium; mainly useful once collaboration exists. RT | M |
-| Alt text on objects | Has, in the Selection pane | **Partial**: `altText` is read from and written to PPTX for pictures only, as an untyped property (`(el as any).altText`, `from-yappy.ts:446`, `to-yappy.ts:485`). No UI, not on shapes, not in SVG/PDF/HTML exports | Medium; legal requirement for some users (schools, public sector). RT | S |
-| Accessibility checker (missing alt text, reading order, contrast, empty titles) | Has (`review.accessibility` in `engine/src/cmd/review.rs:249`) | **Missing** | Medium; Yappy already has contrast tooling in tests that could be reused | S–M |
+| Alt text on objects | Has, in the Selection pane | **Has** (feat/accessibility): typed `altText` + `decorative` on every element, right-click **Alt Text…** dialog, API; PPTX `descr` and `adec:decorative` on every object both ways; SVG `role=img` + `<title>` / `aria-hidden`. Not yet: PDF (tagged) and HTML player, alt text on Yappy groups themselves | Medium; legal requirement for some users (schools, public sector). RT | S |
+| Accessibility checker (missing alt text, reading order, contrast, empty titles) | Has (`review.accessibility` in `engine/src/cmd/review.rs:249`) | **Has** (feat/accessibility): `utils/accessibility-check.ts` + Accessibility panel — missing alt text (pictures, video, charts, QR), WCAG AA contrast against own fill or page (4.5 / 3:1 large), pages with no text (Yappy has no title placeholders). Not yet: reading order, text over pictures/gradients | — | — |
 | Reading order (selection pane order = screen-reader order) | Has | **Partial**: the layer/object tree orders elements; nothing labels it as reading order or carries it to exports | Low–medium | S |
 | Real-time collaboration | Missing | **Missing**: decisions locked, nothing built (`docs/collaboration-plan.md`) | Out of scope for this list | L |
 | Compare presentations | Partial (`engine/src/compare.rs`) | Missing | Low | M |
@@ -174,8 +174,8 @@ Favours solo-user value and work that also closes a PowerPoint round-trip gap.
    scatter/radar/stock/bubble and `cx:` charts, combination charts, secondary axes, trendlines,
    per-point colours, 100% stacked, number formats.
 
-Close behind: ~~native PPTX tables (M)~~ — done on `feat/pptx-tables` (2026-11-01); alt text UI +
-accessibility checker (S–M), ~~more transitions (wipe/cover/uncover/split, S–M)~~ — done on
+Close behind: ~~native PPTX tables (M)~~ — done on `feat/pptx-tables` (2026-11-01); ~~alt text UI +
+accessibility checker (S–M)~~ — done on `feat/accessibility` (2026-11-01), ~~more transitions (wipe/cover/uncover/split, S–M)~~ — done on
 `feat/slide-transitions` (2026-11-01), ~~shrink-on-overflow autofit (M)~~ — done on
 `feat/text-autofit` (2026-11-01).
 

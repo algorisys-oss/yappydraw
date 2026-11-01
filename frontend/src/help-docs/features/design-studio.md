@@ -140,6 +140,8 @@ While presenting, the pointer turns into a hand over a linked object, and clicki
 
 PowerPoint export and import keep hidden slides, auto-advance times, sections and the loop setting.
 
+**Accessible decks.** Give pictures and charts **Alt Text…** (right-click), and run **Check accessibility** from the command palette before you share a deck: it lists missing alt text, hard-to-read text and slides with no text (see Workspace ▸ Accessibility).
+
 :::note
 Links on single words inside a text box (rather than the whole object) are not supported. A deck whose sections start after the first slide gets a "Default Section" for the slides before the first one when it goes through PowerPoint, as PowerPoint requires.
 :::
