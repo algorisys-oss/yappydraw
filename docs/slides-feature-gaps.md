@@ -101,7 +101,7 @@ improves the PowerPoint round trip.
 | Feature | DeckCraft | Yappy today | Value | Effort |
 |---|---|---|---|---|
 | Bullets, numbering, levels, per-paragraph alignment | Has | **Has** (v0.8.290–.292; `design-studio.md` §182–184). Per-paragraph alignment renders but has no UI control yet (`workspace.md` PPTX section) | Small UI gap | S |
-| Autofit (shrink text on overflow / resize shape to fit) | Has (`crates/text/src/layout.rs`) | **Partial**: `autoResize` hugs the text (`types.ts:710`); no shrink-on-overflow. `normAutofit` is read only for import (`pptx/read.ts`) | Medium; placeholders without shrink-to-fit overflow constantly. RT | M |
+| Autofit (shrink text on overflow / resize shape to fit) | Has (`crates/text/src/layout.rs`) | **Has** (feat/text-autofit): `autoResize` hugs the text; `textFit: 'shrink'` draws text boxes and shape labels (plain and rich) at the largest scale that fits, down to 25% (`utils/text-fit.ts`), stored sizes unchanged. PPTX: written as `normAutofit fontScale`, read back as the flag (PowerPoint's stored scale stays in the sizes). Not yet: line-spacing reduction, fitting while the editor is open | Medium; placeholders without shrink-to-fit overflow constantly. RT | M |
 | Text columns | Has | **Missing** (`textColumns` not found) | Low–medium. RT (`numCol`) | M |
 | Vertical text | Has | **Has**: `verticalText` (`types.ts:586`); exported to PPTX as a picture (`from-yappy.ts:361`) | Low; could export as `vert="eaVert"`. RT | S |
 | Fields (date, slide number) | Has | **Partial**, see Header and footer | | |
@@ -176,8 +176,8 @@ Favours solo-user value and work that also closes a PowerPoint round-trip gap.
 
 Close behind: ~~native PPTX tables (M)~~ — done on `feat/pptx-tables` (2026-11-01); alt text UI +
 accessibility checker (S–M), ~~more transitions (wipe/cover/uncover/split, S–M)~~ — done on
-`feat/slide-transitions` (2026-11-01), shrink-on-overflow
-autofit (M).
+`feat/slide-transitions` (2026-11-01), ~~shrink-on-overflow autofit (M)~~ — done on
+`feat/text-autofit` (2026-11-01).
 
 ## DeckCraft code worth porting
 

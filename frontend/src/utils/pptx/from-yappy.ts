@@ -30,7 +30,8 @@ import { getShapeGeometry, normalizeElementPoints, type ShapeGeometry } from '..
 import { connectorGeometry } from '../connector-geometry';
 import { arrowheadSize } from '../arrowhead-size';
 import { cssColorToRgb255 } from '../color-utils';
-import { resolveFontFamily } from '../text-utils';
+import { resolveFontFamily, getMeasurementRenderer } from '../text-utils';
+import { fitScale } from '../text-fit';
 import { listMarkerX, listTextXResolver } from '../rich-text-utils';
 import { normalizeFontWeight, normalizeFontStyle } from '../font-variants';
 import { lineHeightFactorOf, DEFAULT_LINE_HEIGHT } from '../text-line-height';
@@ -274,6 +275,7 @@ function textElementBody(el: DrawingElement, op: number): TextBody {
         anchor: anchorOf(el.verticalAlign), insets: { l: 4, t: 4, r: 4, b: 4 },
         wrap: !el.autoResize, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 20),
+        ...(el.textFit === 'shrink' && !el.autoResize && { shrink: fitScale(getMeasurementRenderer(), el, 'text') }),
     };
 }
 
@@ -287,6 +289,7 @@ function containerBody(el: DrawingElement, op: number): TextBody | undefined {
         anchor: anchorOf(el.verticalAlign), insets: { l: 10, t: 4, r: 10, b: 4 },
         wrap: true, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 16),
+        ...(el.textFit === 'shrink' && { shrink: fitScale(getMeasurementRenderer(), el, 'label') }),
     };
 }
 

@@ -595,7 +595,8 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
         if (na) spacingScale = 1 - Math.max(0, Math.min(0.9, num(na, 'lnSpcReduction') / 100000));
         if (kid(b, 'noAutofit') || kid(b, 'spAutoFit')) { fontScale = 1; spacingScale = 1; autofitNone = true; }
     }
-    void autofitNone;
+    // Shrink on overflow is on when the last word in the chain is normAutofit.
+    const shrinkOn = !autofitNone && [...chain.bodyPr, kid(txBody, 'bodyPr')].some(b => b && kid(b, 'normAutofit'));
     const ins = (k: string, d: number) => bp[k] !== undefined ? px(Number(bp[k]) || 0) : px(d);
     const anchor = bp.anchor === 'ctr' ? 'ctr' : bp.anchor === 'b' ? 'b' : 't';
     const lstOwn = kid(txBody, 'lstStyle');
@@ -664,6 +665,7 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
         insets: { l: ins('lIns', 91440), t: ins('tIns', 45720), r: ins('rIns', 91440), b: ins('bIns', 45720) },
         wrap: bp.wrap !== 'none',
         lineSpacing: spacing,
+        ...(shrinkOn && { shrink: 1 }),
     };
 }
 

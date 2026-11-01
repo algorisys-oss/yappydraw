@@ -236,6 +236,8 @@ interface ElementOptions {
     lineHeight?: number;
     textAlign?: TextAlign;
     verticalAlign?: VerticalAlign;
+    /** 'shrink': draw the text smaller (down to 25%) when it overflows its box; the font size you set is kept. */
+    textFit?: 'none' | 'shrink';
     startArrowhead?: ArrowHead;
     endArrowhead?: ArrowHead;
     /** Arrowhead length in px (1–100). Unset = 6 + 5 × strokeWidth, clamped to 10–28. */
@@ -3816,6 +3818,17 @@ export const YappyAPI = {
     setActiveSlide(index: number) { setActiveSlide(index); },
     reorderSlides(fromIndex: number, toIndex: number) { reorderSlides(fromIndex, toIndex); },
     updateSlideTransition(slideIndex: number, transition: Partial<SlideTransition>) { updateSlideTransition(slideIndex, transition); },
+    /**
+     * Shrink text on overflow for text boxes and shape labels: 'shrink' draws the text smaller
+     * (down to 25%) when it doesn't fit its box, 'none' turns it off. The font size stays as set,
+     * so the text grows back when it fits again. One undo step. Auto-sizing text boxes always fit.
+     */
+    setTextFit(ids: string | string[], fit: 'none' | 'shrink') {
+        const list = (Array.isArray(ids) ? ids : [ids]).filter(id => store.elements.some(e => e.id === id));
+        if (!list.length) return;
+        pushToHistory();
+        for (const id of list) updateElement(id, { textFit: fit === 'shrink' ? 'shrink' : undefined }, false);
+    },
     updateSlideBackground(slideIndex: number, updates: Partial<Slide> | string) { updateSlideBackground(slideIndex, updates); },
     /**
      * Speaker notes of a slide (default: the active one) as plain text, one paragraph per

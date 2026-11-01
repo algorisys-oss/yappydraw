@@ -865,7 +865,7 @@ Pick **PPTX** in the Export dialog and choose a **PowerPoint type**:
     (a database keeps its lid). Shapes with several colours, such as shaded 3D blocks and icons,
     become a **group** of shapes.
   - **Text stays text** in its font, size, colour, bold/italic/underline/strikethrough and
-    alignment, with bullets, numbering and list levels — including a list's own bullet glyph,
+    alignment, with **Shrink text on overflow** where you set it, with bullets, numbering and list levels — including a list's own bullet glyph,
     bullet colour and size, numbering style (1. a) (iv)…), start number, indents and the space
     between paragraphs. A shape's label is the shape's own text.
   - **Straight lines and arrows are connectors**: when an end sits on the middle of a shape's side
@@ -925,7 +925,7 @@ size.
   shapes. Every other PowerPoint shape (arrows, callouts, flowchart, stars, clouds, freeforms)
   becomes a vector **path** with its exact outline, so it looks right and you can edit its points.
 - **Text** keeps its font size, colour, bold/italic/underline and alignment, paragraph by
-  paragraph: a centred heading over left-aligned lines stays centred. Text styled by
+  paragraph (text PowerPoint shrank to fit comes in at that size, with **Shrink on overflow** on): a centred heading over left-aligned lines stays centred. Text styled by
   the slide master and layouts (titles, body placeholders) gets that styling, and theme colours
   and fonts are resolved. Fonts Yappy doesn't have use the closest built-in face (sans-serif, serif
   or monospace).

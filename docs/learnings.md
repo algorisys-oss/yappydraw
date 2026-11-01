@@ -11660,3 +11660,21 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   test used two different backgrounds — a test fixture with distinct values per slide finds this
   class of bug for free.
 
+## Shrink text on overflow (2026-11-01)
+
+- **Shrink when drawing, never in the data.** `textFit: 'shrink'` leaves `fontSize` alone and the
+  renderers draw a scaled copy (`fittedElement`). Writing the shrunk size back would ratchet: the
+  text could never grow again when it got shorter, and undo would be full of size changes.
+- **One helper, four render paths, one line each.** Text box plain/rich and shape label
+  plain/rich each lay text out differently (4px vs 10px padding, different default sizes, rich
+  layout vs wrap). The fit measures each with that path's own layout and hands back a scaled
+  element, so the renderers change by a single line and the fit can't disagree with the drawing.
+- **Wrapping makes height a step function of size.** Bisect to 1 % instead of solving; cache by
+  content and box, since a frame redraws everything.
+- **Import fidelity beats semantic purity.** PowerPoint stores the scale it last shrank to
+  (`normAutofit fontScale`). Keeping it in the imported sizes (and setting the flag) shows exactly
+  what PowerPoint showed; re-fitting from the full sizes with substitute fonts would not. Export
+  writes full sizes plus our scale, which is what PowerPoint itself writes.
+- **A stub renderer is enough to unit-test layout.** Half a character per pixel of font size makes
+  wrapping predictable in bun, with no canvas.
+

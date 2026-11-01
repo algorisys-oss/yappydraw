@@ -311,6 +311,8 @@ function textFields(t: TextBody, container: boolean) {
         textColor: css(first?.color ?? { hex: '#000000' }),
     };
     if (t.lineSpacing && Math.abs(t.lineSpacing - 1) > 0.01) fields.lineHeight = Math.max(0.5, Math.min(4, t.lineSpacing * 1.2));
+    // "Shrink text on overflow": PowerPoint's scale is already in the sizes; keep fitting as text changes.
+    if (t.shrink !== undefined && t.wrap) fields.textFit = 'shrink';
     const plain = t.paragraphs.map(p => p.runs.map(r => r.br ? '\n' : r.text).join('')).join('\n');
     if (uniform) {
         if (first?.bold) fields.fontWeight = 700;

@@ -104,6 +104,9 @@ export interface TextBody {
     lineSpacing?: number;
     /** Default run properties for the body (applied when a run sets none). */
     defaults?: Omit<TextRun, 'text' | 'br'>;
+    /** Shrink text on overflow (`a:normAutofit`) is on; the value is the scale it is drawn at
+     *  (export: sizes are written full and PowerPoint applies it; import: already in the sizes). */
+    shrink?: number;
 }
 
 /**

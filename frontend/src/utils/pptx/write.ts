@@ -161,10 +161,17 @@ function paragraphXml(p: Paragraph, body: TextBody, s: number): string {
 const stripUndef = <T extends object>(o: T): Partial<T> =>
     Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
+/** `a:normAutofit` (shrink on overflow, at the scale given) or `a:noAutofit`. */
+const autofitXml = (shrink: number | undefined): string => {
+    if (shrink === undefined) return '<a:noAutofit/>';
+    const k = Math.max(0.25, Math.min(1, shrink));
+    return k < 0.9995 ? `<a:normAutofit fontScale="${Math.round(k * 100000)}"/>` : '<a:normAutofit/>';
+};
+
 function txBodyXml(t: TextBody | undefined, s: number, tag = 'p:txBody'): string {
     if (!t) return '';
     const ins = (v: number) => Math.max(0, Math.round(v * s * EMU_PER_PX));
-    const bodyPr = `<a:bodyPr wrap="${t.wrap ? 'square' : 'none'}" lIns="${ins(t.insets.l)}" tIns="${ins(t.insets.t)}" rIns="${ins(t.insets.r)}" bIns="${ins(t.insets.b)}" anchor="${t.anchor}" rtlCol="0"><a:noAutofit/></a:bodyPr>`;
+    const bodyPr = `<a:bodyPr wrap="${t.wrap ? 'square' : 'none'}" lIns="${ins(t.insets.l)}" tIns="${ins(t.insets.t)}" rIns="${ins(t.insets.r)}" bIns="${ins(t.insets.b)}" anchor="${t.anchor}" rtlCol="0">${autofitXml(t.shrink)}</a:bodyPr>`;
     const paras = t.paragraphs.length ? t.paragraphs : [{ runs: [] }];
     return `<${tag}>${bodyPr}<a:lstStyle/>${paras.map(p => paragraphXml(p, t, s)).join('')}</${tag}>`;
 }
