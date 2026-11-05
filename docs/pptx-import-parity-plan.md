@@ -1,6 +1,6 @@
 # PPTX import parity plan
 
-Status: **P1 and P2 done, not yet shipped** (P1 2026-11-04, P2 2026-11-05). P3 next. Branch to use: `feat/pptx-parity`.
+Status: **P1, P2 and P3 done, not yet shipped** (P1 2026-11-04, P2 and P3 2026-11-05). P4 next. Branch to use: `feat/pptx-parity`.
 
 ## Goal
 
@@ -131,6 +131,18 @@ round trip turns the object into a plain picture.
 - Formats the browser can't play (WMV, AVI, legacy codecs) keep the poster and get a warning; no
   transcoding (DeckCraft's codecs exist because it has no browser).
 - Export: `from-yappy.ts` should write video back out, or the round trip loses it. Scope with P3.
+
+**P3 as built (2026-11-05).** `read.ts` `clipOf` reads `p14:media` first, then
+`a:videoFile`/`a:audioFile`/`a:quickTimeFile`, then `a:wavAudioFile`; `applyMediaTiming` copies
+`cMediaNode` mute/loop and an un-clicked `playFrom` (autoplay) from the timing tree. `to-yappy.ts`
+`mediaElements` makes a `video` element: playable formats (`video-utils.ts` `clipMime`) as a data
+URL, links kept, audio with a speaker-icon poster and a 320 px player bar; WMV/AVI/MPEG/WMA/MIDI,
+clips over 25 MB or past 50 MB per deck, and local-file links keep the poster with a warning.
+`from-yappy.ts` `mediaItem` writes clips back (`p14:media` + `a:videoFile`/`a:audioFile`,
+`cMediaNode`, autoplay `playFrom`); YouTube/Vimeo go as a linked picture. Checked on six corpus
+decks (`temp/media-e2e.mjs`: both styles, autoplay, click to play, export → reimport, LibreOffice
+opens the export). Fixed on the way: #477–#479. Not done: trim and fade on a clip, play across
+slides, bookmarks.
 
 ### P4 — More chart types
 

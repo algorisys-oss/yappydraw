@@ -916,3 +916,92 @@ describe("embedded objects (OLE) come in as their preview picture", () => {
         expect(warnings.some(w => w.includes('placeholder frame'))).toBe(true);
     });
 });
+
+describe("video and audio clips", () => {
+    const P14 = '<p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="rIdM"/></p:ext></p:extLst>';
+    const clipPic = (id: number, name: string, nvPr: string, crop = '') => `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${name}"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr/><p:nvPr>${nvPr}</p:nvPr></p:nvPicPr>`
+        + `<p:blipFill><a:blip r:embed="rIdImg"/>${crop}<a:stretch/></p:blipFill><p:spPr>${xfrm(10, 20, 320, 180)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+    // PowerPoint's own timing for "Start: Automatically", "Loop until Stopped", mute, plus its click-to-pause sequence.
+    const timing = (spid: number, tag = 'video', media = ' vol="80000" mute="1"', ctn = ' repeatCount="indefinite"', auto = true) =>
+        `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>`
+        + (auto ? `<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst><p:par><p:cTn id="3" fill="hold"><p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="4" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>`
+            + `<p:par><p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="6" dur="4000" fill="hold"/><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>`
+            + `</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq>` : '')
+        + `<p:${tag}><p:cMediaNode${media}><p:cTn id="7"${ctn} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cMediaNode></p:${tag}>`
+        + `<p:seq concurrent="1" nextAc="seek"><p:cTn id="8" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cond></p:stCondLst><p:childTnLst><p:par><p:cTn id="9" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>`
+        + `<p:par><p:cTn id="11" presetID="2" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="clickEffect"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="togglePause"><p:cBhvr><p:cTn id="12" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>`
+        + `</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
+    const CLIP = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70]); // the start of an MP4
+    const deckWith = (tree: string, timingXml: string, rels: [string, string, string][], files: Record<string, Uint8Array>) => {
+        const base = unzipSync(handBuilt(tree, { 'ppt/slides/_rels/slide1.xml.rels': REL([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rIdImg', 'image', '../media/image1.png'], ...rels]) }));
+        const slide = strFromU8(base['ppt/slides/slide1.xml']).replace('</p:sld>', `${timingXml}</p:sld>`);
+        let relsXml = strFromU8(base['ppt/slides/_rels/slide1.xml.rels']);
+        // The p14 media relationship is in Microsoft's namespace, not ECMA's.
+        relsXml = relsXml.replace(/Type="http:\/\/schemas\.openxmlformats\.org\/officeDocument\/2006\/relationships\/media2007"/, 'Type="http://schemas.microsoft.com/office/2007/relationships/media"');
+        return zipSync({ ...base, 'ppt/slides/slide1.xml': strToU8(slide), 'ppt/slides/_rels/slide1.xml.rels': strToU8(relsXml), 'ppt/media/image1.png': PNG_1x1, ...files });
+    };
+    const media = (d: Deck) => d.slides[0].items.filter(i => i.kind === 'media') as any[];
+
+    it("reads an embedded video with its poster, crop, autoplay, loop and mute, and warns about none of it", () => {
+        const tree = clipPic(4, 'Clip', `<a:videoFile r:link="rIdV"/>${P14}`, '<a:srcRect l="25000" r="25000"/>');
+        const bytes = deckWith(tree, timing(4), [['rIdV', 'video', '../media/media1.mp4'], ['rIdM', 'media2007', '../media/media1.mp4']], { 'ppt/media/media1.mp4': CLIP });
+        const { deck, warnings } = read(bytes);
+        const [m] = media(deck);
+        expect(m).toMatchObject({ kind: 'media', name: 'Clip', audio: false, autoplay: true, loop: true, muted: true, x: 10, y: 20, w: 320, h: 180 });
+        expect(m.file.ext).toBe('mp4');
+        expect(Array.from(m.file.bytes)).toEqual(Array.from(CLIP));
+        expect(m.poster.ext).toBe('png');
+        expect(m.crop).toEqual({ l: 0.25, t: 0, r: 0.25, b: 0 });
+        expect(warnings).toEqual([]);
+    });
+    it("reads audio that starts on a click (no main sequence): not autoplay, not looped", () => {
+        const tree = clipPic(5, 'tada', `<a:audioFile r:link="rIdA"/>${P14}`);
+        const bytes = deckWith(tree, timing(5, 'audio', ' vol="80000"', '', false), [['rIdA', 'audio', '../media/media1.wav'], ['rIdM', 'media2007', '../media/media1.wav']], { 'ppt/media/media1.wav': new Uint8Array(8) });
+        const { deck, warnings } = read(bytes);
+        const [m] = media(deck);
+        expect(m).toMatchObject({ audio: true, file: { ext: 'wav' } });
+        expect(m.autoplay).toBeUndefined();
+        expect(m.loop).toBeUndefined();
+        expect(warnings).toEqual([]);
+    });
+    it("keeps a web link, and warns about a link to someone's disk", () => {
+        const web = clipPic(4, 'Web', '<a:videoFile r:link="rIdV"/>') + clipPic(6, 'Local', '<a:videoFile r:link="rIdL"/>');
+        const rels = REL([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rIdImg', 'image', '../media/image1.png'], ['rIdV', 'video', 'https://example.com/a.mp4'], ['rIdL', 'video', 'file:///C:/clips/b.wmv']])
+            .replace(/(Target="(https|file)[^"]*")/g, '$1 TargetMode="External"');
+        const bytes = zipSync({ ...unzipSync(handBuilt(web, { 'ppt/slides/_rels/slide1.xml.rels': rels })), 'ppt/media/image1.png': PNG_1x1 });
+        const { deck, warnings } = read(bytes);
+        const [a, b] = media(deck);
+        expect(a).toMatchObject({ name: 'Web', file: null, url: 'https://example.com/a.mp4' });
+        expect(b).toMatchObject({ name: 'Local', file: null });
+        expect(b.url).toBeUndefined();
+        expect(warnings).toEqual(['Video "Local" is linked to a file on another computer; only its picture was imported.']);
+    });
+    it("round-trips through our writer: files, links, autoplay, loop, mute and audio", () => {
+        const clip = (id: number, extra: object) => ({ kind: 'media', id, name: `C${id}`, x: 10 * id, y: 10, w: 160, h: 90, poster: { bytes: PNG_1x1, ext: 'png' }, file: null, audio: false, ...extra }) as any;
+        const deck: Deck = { width: 960, height: 540, slides: [{ items: [
+            clip(2, { file: { bytes: CLIP, ext: 'mp4' }, autoplay: true, loop: true, muted: true }),
+            clip(3, { audio: true, file: { bytes: new Uint8Array([1, 2, 3]), ext: 'm4a' } }),
+            clip(4, { url: 'https://example.com/v.webm' }),
+            { kind: 'shape', id: 5, name: 'Box', x: 0, y: 300, w: 100, h: 50, geom: { kind: 'preset', prst: 'rect' }, fill: { kind: 'solid', color: { hex: '#ff0000' } }, line: null },
+        ], anims: [{ target: 5, cls: 'entr', effect: 'fade', presetId: 10, subtype: 0, start: 'click', durationMs: 500, delayMs: 0 }] }] };
+        const out = buildPptx(deck);
+        const back = read(out);
+        expect(back.warnings).toEqual([]);
+        const [a, b, c] = media(back.deck);
+        expect(a).toMatchObject({ audio: false, autoplay: true, loop: true, muted: true, file: { ext: 'mp4' } });
+        expect(Array.from(a.file.bytes)).toEqual(Array.from(CLIP));
+        expect(b).toMatchObject({ audio: true, file: { ext: 'm4a' } });
+        expect(b.autoplay).toBeUndefined();
+        expect(c).toMatchObject({ file: null, url: 'https://example.com/v.webm' });
+        // The build animation still reads back after the clip's play command in the same timing tree.
+        expect(back.deck.slides[0].anims?.map(x => x.target)).toEqual([5]);
+        // Content types and relationships PowerPoint needs.
+        const files = unzipSync(out);
+        const ct = strFromU8(files['[Content_Types].xml']);
+        expect(ct).toContain('Extension="mp4" ContentType="video/mp4"');
+        expect(ct).toContain('Extension="m4a" ContentType="audio/mp4"');
+        const rels = strFromU8(files['ppt/slides/_rels/slide1.xml.rels']);
+        expect(rels).toContain('http://schemas.microsoft.com/office/2007/relationships/media');
+        expect(rels).toMatch(/relationships\/video" Target="https:\/\/example\.com\/v\.webm" TargetMode="External"/);
+    });
+});

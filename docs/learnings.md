@@ -11812,3 +11812,25 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A stale spec can be hiding a real bug.** `uml-tools` failed because Escape didn't return to
   Select; the obvious fix (select the tool in the test) would have kept the bug. Ask what a user
   would do at that step, then check the app does it.
+
+
+## PowerPoint clips: video and audio in, video and audio out (2026-11-05, PPTX parity P3, #477–#479)
+
+- **Playback options aren't on the picture.** A clip's `p:pic` says only *which* file; autoplay,
+  loop and mute live in the slide's timing tree (`p:video`/`p:audio` › `p:cMediaNode`, and a
+  `playFrom` command in the main sequence with no click before it = Start ▸ Automatically).
+  PowerPoint also writes an interactive sequence that just plays/pauses the clip on click; that's
+  not a user animation and must not be reported as an unsupported trigger.
+- **Write `p14:media` *and* `a:videoFile`.** PowerPoint 2010+ plays from `p14:media r:embed`
+  (Microsoft's relationship namespace, not ECMA's); the `a:videoFile r:link` is for older readers.
+  Both point at the same part.
+- **A data URL in the document costs on every save.** Clips are stored like pictures, so autosave
+  serialises them each time: ~66 ms per save for 20 MB, ~175 ms for 50 MB, measured. Hence the
+  25 MB per clip / 50 MB per deck caps, above which the poster comes in instead, with a warning.
+- **Test the stubs.** LibreOffice's corpus has a 10-byte "audio.mp3" and "video.avi"; they must
+  import without crashing. And a "paused" result isn't a failure until you check the clip's
+  length: `narration.pptx` is 1.68 s, so autoplay had already played it to the end.
+- **A clamp must use the width the element really gets.** The audio bar was clamped for 300 px
+  while `.video-overlay-container` has `min-width: 320px`, so it ran flush to the screen edge.
+- **"Find the first X" in a store with one element list is a cross-slide bug.** Anything per-slide
+  must go through `getElementsOnSlide`.
