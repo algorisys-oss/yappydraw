@@ -20,6 +20,8 @@ import { normalizeChart } from '../chart/chart-layout';
 import { geometryPathsPx, textRectPx, loadPresets, type GeomDef } from './guides';
 import { cmdsBounds } from './custgeom';
 import { reverseFontFamily } from '../text-utils';
+import { metafileToSvgImage } from '../metafile';
+import { tiffToPngImage } from '../tiff';
 
 export interface ToYappyResult {
     doc: SlideDocument;
@@ -595,7 +597,11 @@ function connectorElements(it: ConnectorItem, c: Conv, groups: string[]): Drawin
 function pictureElement(it: PictureItem, c: Conv, groups: string[]): DrawingElement[] {
     const img = c.images.get(it.media);
     if (!img) {
-        c.warnings.push(`Picture "${it.name}" is a ${it.media.ext.toUpperCase()} image, which browsers can't show; it was imported as a placeholder.`);
+        c.warnings.push(it.media.ext === 'emf' || it.media.ext === 'wmf'
+            ? `Picture "${it.name}" is a ${it.media.ext.toUpperCase()} image Yappy couldn't read (or that draws nothing); it was imported as a placeholder.`
+            : it.media.ext === 'tiff'
+                ? `Picture "${it.name}" is a TIFF image in a form Yappy can't decode (such as JPEG-compressed TIFF); it was imported as a placeholder.`
+                : `Picture "${it.name}" is a ${it.media.ext.toUpperCase()} image, which browsers can't show; it was imported as a placeholder.`);
         const el = base(c, 'rectangle', it, groups);
         Object.assign(el, { backgroundColor: '#f1f3f5', strokeColor: '#adb5bd', strokeWidth: 1, strokeStyle: 'dashed', containerText: `${it.media.ext.toUpperCase()} picture`, fontSize: 14, textColor: '#495057' });
         c.stats.elements++;
@@ -604,7 +610,8 @@ function pictureElement(it: PictureItem, c: Conv, groups: string[]): DrawingElem
     const el = base(c, 'image', it, groups);
     el.dataURL = (it.grayscale && c.gray.get(img.url)) || img.url;
     el.status = 'loaded';
-    el.mimeType = MIME[it.media.ext];
+    // What the data URL holds, not what the deck stored: EMF/WMF become SVG and TIFF becomes PNG.
+    el.mimeType = /^data:([^;,]+)/.exec(img.url)?.[1] ?? MIME[it.media.ext];
     if (it.crop && (it.crop.l || it.crop.t || it.crop.r || it.crop.b)) {
         // Yappy's crop is the source rectangle in image pixels.
         el.crop = { x: it.crop.l * img.w, y: it.crop.t * img.h, width: Math.max(1, (1 - it.crop.l - it.crop.r) * img.w), height: Math.max(1, (1 - it.crop.t - it.crop.b) * img.h) };
@@ -849,6 +856,12 @@ async function decodeImages(deck: Deck): Promise<Map<Media, { url: string; w: nu
     for (const s of deck.slides) { walk(s.items); if (s.background?.kind === 'image') all.add(s.background.media); }
     const out = new Map<Media, { url: string; w: number; h: number } | null>();
     await Promise.all([...all].map(async (m) => {
+        // EMF/WMF (logos and diagrams pasted from Office, Visio, older decks): drawn as SVG, so they
+        // stay vector in both render styles and every export. Size from the metafile's own frame.
+        if (m.ext === 'emf' || m.ext === 'wmf') { out.set(m, metafileToSvgImage(m.bytes)); return; }
+        // TIFF (scans, older Office and Mac decks): decoded here to a PNG, since no browser but
+        // Safari shows TIFF. Null for the variants the decoder doesn't cover (JPEG-in-TIFF, YCbCr).
+        if (m.ext === 'tiff') { out.set(m, tiffToPngImage(m.bytes)); return; }
         if (!SHOWABLE.has(m.ext)) { out.set(m, null); return; }
         const url = `data:${MIME[m.ext]};base64,${toBase64(m.bytes)}`;
         let w = 0, h = 0;

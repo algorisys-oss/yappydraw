@@ -99,3 +99,27 @@ describe("vertical text becomes a turned text box over its shape", () => {
         expect(shape.groupIds?.[0]).toBe(text.groupIds?.[0]);   // grouped, so they move together
     });
 });
+
+describe("pictures browsers can't show are converted at import", () => {
+    // 6×3 RGB, Deflate-compressed, written by Pillow (the same fixture as tiff.test.ts).
+    const TIFF = Uint8Array.from(atob('SUkqADAAAAB4nPvPwMDwH4T//4cQ/7lE5ODoRIoRUI6RiZmFlY2dgxPOAADJ6AugCgAAAQMAAQAAAAYAAAABAQMAAQAAAAMAAAACAQMAAwAAAK4AAAADAQMAAQAAAAgAAAAGAQMAAQAAAAIAAAARAQQAAQAAAAgAAAAVAQMAAQAAAAMAAAAWAQMAAQAAAAMAAAAXAQQAAQAAACgAAAAcAQMAAQAAAAEAAAAAAAAACAAIAAgA'), c => c.charCodeAt(0));
+    const pic = (bytes: Uint8Array, crop?: object): any => ({ width: 960, height: 540, slides: [{ items: [{ kind: 'picture', id: 2, name: 'Scan', x: 10, y: 10, w: 120, h: 60, media: { bytes, ext: 'tiff' }, crop }] }] });
+
+    it("TIFF becomes a PNG image element, labelled as PNG, with crops in its own pixels", async () => {
+        const { deckToDocument } = await import("./to-yappy");
+        let n = 0;
+        const res = await deckToDocument(pic(TIFF, { l: 0.5, t: 0, r: 0, b: 0 }), (t: string) => `${t}-${n++}`);
+        const img = res.doc.elements.find((e: any) => e.type === 'image') as any;
+        expect(img.dataURL.startsWith('data:image/png;base64,')).toBe(true);
+        expect(img.mimeType).toBe('image/png');
+        expect(img.crop).toMatchObject({ x: 3, y: 0, width: 3, height: 3 });
+        expect(res.warnings).toEqual([]);
+    });
+    it("an undecodable TIFF stays a placeholder with a TIFF-specific warning", async () => {
+        const { deckToDocument } = await import("./to-yappy");
+        let n = 0;
+        const res = await deckToDocument(pic(TIFF.slice(0, 20)), (t: string) => `${t}-${n++}`);
+        expect(res.doc.elements.some((e: any) => e.type === 'image')).toBe(false);
+        expect(res.warnings.some(w => w.includes('TIFF image in a form Yappy can'))).toBe(true);
+    });
+});

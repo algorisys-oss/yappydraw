@@ -858,3 +858,61 @@ describe("vertical text", () => {
         expect(cells[0].h).toBeGreaterThan(7 * 24);               // seven letters, one under another
     });
 });
+
+describe("embedded objects (OLE) come in as their preview picture", () => {
+    const MC = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"';
+    const frameXml = (gdInner: string) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="9" name="Object 3" descr="Revenue sheet"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>`
+        + `<p:xfrm><a:off x="${100 * 9525}" y="${50 * 9525}"/><a:ext cx="${200 * 9525}" cy="${100 * 9525}"/></p:xfrm>`
+        + `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/presentationml/2006/ole">${gdInner}</a:graphicData></a:graphic></p:graphicFrame>`;
+    const fallbackPic = (spPrExtra = '') => `<p:pic><p:nvPicPr><p:cNvPr id="0" name="Object 3"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>`
+        + `<p:spPr>${xfrm(100, 50, 200, 100)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${spPrExtra}</p:spPr></p:pic>`;
+    const modern = (spPrExtra = '') => `<mc:AlternateContent ${MC}><mc:Choice xmlns:v="urn:schemas-microsoft-com:vml" Requires="v"><p:oleObj name="Worksheet" r:id="rIdOle" progId="Excel.Sheet.12"><p:embed/></p:oleObj></mc:Choice>`
+        + `<mc:Fallback><p:oleObj name="Worksheet" r:id="rIdOle" progId="Excel.Sheet.12"><p:embed/>${fallbackPic(spPrExtra)}</p:oleObj></mc:Fallback></mc:AlternateContent>`;
+    const rels = REL([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rIdImg', 'image', '../media/image1.png'], ['rIdOle', 'oleObject', '../embeddings/oleObject1.bin'], ['rIdVml', 'vmlDrawing', '../drawings/vmlDrawing1.vml']]);
+    const obj = (d: Deck) => d.slides[0].items.find(i => i.name === 'Object 3')!;
+    const build = (tree: string, extra: Record<string, Uint8Array> = {}) => zipSync({
+        ...unzipSync(handBuilt(tree, { 'ppt/slides/_rels/slide1.xml.rels': rels })),
+        'ppt/media/image1.png': PNG_1x1, 'ppt/embeddings/oleObject1.bin': new Uint8Array(16), ...extra,
+    });
+
+    it("PowerPoint 2010+: the fallback p:pic, placed at the frame, with alt text and a warning", () => {
+        const { deck, warnings } = read(build(frameXml(modern())));
+        const p = obj(deck) as PictureItem;
+        expect(p.kind).toBe('picture');
+        expect([p.x, p.y, p.w, p.h]).toEqual([100, 50, 200, 100]);
+        expect(p.media.ext).toBe('png');
+        expect(p.descr).toBe('Revenue sheet');
+        expect(warnings.some(w => w.includes('Excel.Sheet.12') && w.includes('preview picture'))).toBe(true);
+        expect(warnings.some(w => w.includes('placeholder frame'))).toBe(false);
+    });
+    it("keeps the fallback picture's fill and outline behind and around the preview", () => {
+        const { deck } = read(build(frameXml(modern('<a:solidFill><a:srgbClr val="FFFF00"/></a:solidFill><a:ln w="19050"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln>'))));
+        const g = obj(deck) as GroupItem;
+        expect(g.kind).toBe('group');
+        expect(g.descr).toBe('Revenue sheet');
+        const [back, pic] = g.children as [ShapeItem, PictureItem];
+        expect(back.fill).toEqual({ kind: 'solid', color: { hex: '#ffff00' } });
+        expect(back.line).toMatchObject({ width: 2, color: { hex: '#ff0000' } });
+        expect(pic.kind).toBe('picture');
+        expect([pic.x, pic.y, pic.w, pic.h]).toEqual([100, 50, 200, 100]);
+    });
+    it("PowerPoint 2007: the v:imagedata of the VML shape named by spid", () => {
+        const vml = `<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><v:shape id="_x0000_s1000"><v:imagedata o:relid="rId2"/></v:shape>`
+            + `<v:shape id="_x0000_s2050"><v:imagedata o:relid="rId1"/></v:shape></xml>`;
+        const vmlRels = REL([['rId1', 'image', '../media/image1.png'], ['rId2', 'image', '../media/missing.png']]);
+        const tree = frameXml(`<p:oleObj spid="_x0000_s2050" name="Slide" r:id="rIdOle" progId="PowerPoint.Slide.8"><p:embed/></p:oleObj>`);
+        const { deck } = read(build(tree, { 'ppt/drawings/vmlDrawing1.vml': strToU8(vml), 'ppt/drawings/_rels/vmlDrawing1.vml.rels': strToU8(vmlRels) }));
+        const p = obj(deck) as PictureItem;
+        expect(p.kind).toBe('picture');
+        expect(p.media.ext).toBe('png');
+        // The same drawing linked as Microsoft's legacyDrawing relationship.
+        const legacy = zipSync({ ...unzipSync(build(tree, { 'ppt/drawings/vmlDrawing1.vml': strToU8(vml), 'ppt/drawings/_rels/vmlDrawing1.vml.rels': strToU8(vmlRels) })),
+            'ppt/slides/_rels/slide1.xml.rels': strToU8(rels.replace('relationships/vmlDrawing', 'relationships/legacyDrawing')) });
+        expect(obj(read(legacy).deck).kind).toBe('picture');
+    });
+    it("with no readable preview it stays the labelled placeholder", () => {
+        const { deck, warnings } = read(build(frameXml(`<p:oleObj spid="_x0000_s9" name="X" r:id="rIdOle" progId="Visio.Drawing.15"><p:embed/></p:oleObj>`)));
+        expect((obj(deck) as ShapeItem).kind).toBe('shape');
+        expect(warnings.some(w => w.includes('placeholder frame'))).toBe(true);
+    });
+});

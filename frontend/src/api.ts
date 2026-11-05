@@ -2533,9 +2533,12 @@ export const YappyAPI = {
      * bound to the shapes they were glued to; pictures keep crop, transparency and grayscale, and
      * one cropped to a shape is clipped to it (a clipping mask); tables become groups of cells in
      * the deck's own table style; pattern fills become pattern fills; groups stay groups;
-     * backgrounds (stretched or tiled pictures included) and transitions carry over. Charts and
-     * embedded objects become labelled frames, and EMF/WMF/TIFF pictures placeholders — listed
-     * in `warnings`.
+     * backgrounds (stretched or tiled pictures included) and transitions carry over. EMF/WMF
+     * pictures become SVG image elements (vector, sized from the metafile's frame); TIFF
+     * pictures become PNG image elements; embedded (OLE) objects become their preview picture,
+     * with a warning naming the object. Charts PowerPoint draws but Yappy can't, objects with no
+     * preview and TIFFs the decoder can't read (JPEG-in-TIFF) become labelled frames or
+     * placeholders — listed in `warnings`.
      *
      *   const { stats, warnings } = await Yappy.importPPTX(file);   // a File, Blob or ArrayBuffer
      */

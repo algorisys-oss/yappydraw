@@ -362,8 +362,11 @@ function blipMedia(blipFill: El, r: Res): Media | null {
     if (!rid) return null;
     const rel = r.pkg.rels(r.part).get(rid);
     if (!rel || rel.external) return null;
-    const bytes = r.pkg.bytes(rel.target);
-    const ext = MEDIA_EXT[(rel.target.split('.').pop() || '').toLowerCase()];
+    return mediaAt(r.pkg, rel.target);
+}
+function mediaAt(pkg: Pkg, target: string): Media | null {
+    const bytes = pkg.bytes(target);
+    const ext = MEDIA_EXT[(target.split('.').pop() || '').toLowerCase()];
     return bytes && ext ? { bytes, ext } : null;
 }
 
@@ -1265,6 +1268,8 @@ function readGraphicFrame(el: El, level: Level, sc: SlideCtx, frame: Frame, id: 
         const chart = chartOf(gd, level, sc);
         if (chart) return { kind: 'chart', id, name, ...frame(box0), chart };
     }
+    const preview = previewOf(gd, r, sc);
+    if (preview) return preview(id, name, frame(box0));
     const what = /chart/.test(uri) ? 'Chart' : /diagram/.test(uri) ? 'SmartArt diagram' : 'Embedded object';
     sc.warnings.push(`${what} "${name}" was imported as a placeholder frame.`);
     return { kind: 'shape', id, name, ...frame(box0), geom: { kind: 'preset', prst: 'rect' },
@@ -1272,6 +1277,62 @@ function readGraphicFrame(el: El, level: Level, sc: SlideCtx, frame: Frame, id: 
         text: { paragraphs: [{ runs: [{ text: `${what}: ${name}`, size: 16, color: { hex: '#495057' } }], align: 'ctr' }], anchor: 'ctr', insets: { l: 8, t: 8, r: 8, b: 8 }, wrap: true } };
 }
 
+
+/**
+ * The picture an object we can't model shows instead of itself: an embedded or linked OLE object's
+ * fallback `p:pic` (PowerPoint 2010+, inside `mc:Fallback`), or, for PowerPoint 2007 files, the
+ * `v:imagedata` of the legacy VML shape whose id is the object's `spid`. Other graphic frames get
+ * the first picture they carry. Returns a builder for the item, or null with no readable picture.
+ * Follows DeckCraft `crates/pptx/src/read/shapes.rs` (`frame`, `vml_preview`; MIT/Apache).
+ */
+function previewOf(gd: El | null, r: Res, sc: SlideCtx): ((id: number, name: string, b: Box) => Item) | null {
+    const ole = findDeep(gd, 'oleObj', 3);
+    const uri = attr(gd, 'uri') || '';
+    if (!ole && /chart|diagram/.test(uri)) return null; // those have their own placeholder wording
+    const pic = ole ? kid(ole, 'pic') : null;
+    const bf = pic ? kid(pic, 'blipFill') : (findDeep(gd, 'blip', 8)?.parentElement ?? null);
+    let media = bf ? blipMedia(bf, r) : null;
+    if (!media && ole) media = vmlPreview(r, attr(ole, 'spid'));
+    if (!media) return null;
+    const label = ole ? (attr(ole, 'progId') || attr(ole, 'name') || 'Object') : (uri.split('/').pop() || 'Object');
+    sc.warnings.push(`Embedded object "${label}" was imported as its preview picture; the object itself can't be edited in Yappy.`);
+    // The fallback picture's own fill and outline: PowerPoint draws them behind and around the
+    // preview (old equation objects on coloured boxes).
+    const spPr = pic ? kid(pic, 'spPr') : null;
+    const fill = spPr ? fillOf(spPr, r) : undefined;
+    const line = spPr ? lineOf(kid(spPr, 'ln'), r) : undefined;
+    const src = bf ? kid(bf, 'srcRect') : null;
+    const crop = src ? { l: num(src, 'l') / 100000, t: num(src, 't') / 100000, r: num(src, 'r') / 100000, b: num(src, 'b') / 100000 } : undefined;
+    return (id, name, b) => {
+        const picture: Item = { kind: 'picture', id, name, ...b, media: media!, crop };
+        if ((!fill || fill.kind === 'none') && !line) return picture;
+        const box = { x: b.x, y: b.y, w: b.w, h: b.h };
+        const back: Item = { kind: 'shape', id: 2_000_000 + id, name: `${name} frame`, ...box, geom: { kind: 'preset', prst: 'rect' },
+            fill: fill ?? { kind: 'none' }, line: line ?? null };
+        const g: GroupItem = { kind: 'group', id, name, ...b, children: [back, { ...picture, id: 2_100_000 + id, ...box }] };
+        return g;
+    };
+}
+
+/** An old-style OLE object's preview: the `v:imagedata` picture of the VML shape with id `spid`. */
+function vmlPreview(r: Res, spid: string | null): Media | null {
+    if (!spid) return null;
+    for (const rel of r.pkg.rels(r.part).values()) {
+        // ECMA names it vmlDrawing; some writers use Microsoft's legacyDrawing relationship.
+        if ((rel.type !== 'vmlDrawing' && rel.type !== 'legacyDrawing') || rel.external) continue;
+        const root = r.pkg.xml(rel.target);
+        if (!root) continue;
+        for (const s of Array.from(root.getElementsByTagName('*'))) {
+            if (s.localName !== 'shape' || attr(s, 'id') !== spid) continue;
+            const img = Array.from(s.getElementsByTagName('*')).find(e => e.localName === 'imagedata');
+            const rid = attr(img, 'o:relid') || attr(img, 'r:id');
+            const target = rid ? r.pkg.rels(rel.target).get(rid) : undefined;
+            if (!target || target.external) return null;
+            return mediaAt(r.pkg, target.target);
+        }
+    }
+    return null;
+}
 
 /** Plot elements we can draw, with what they become; 3-D charts come in flat. */
 const PLOTS: Record<string, ChartKind> = {
