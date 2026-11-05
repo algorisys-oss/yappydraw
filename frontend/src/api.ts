@@ -2543,7 +2543,8 @@ export const YappyAPI = {
      * formats browsers can't play (WMV, AVI…), clips over 25 MB or past 50 MB per deck, and
      * links to local files keep their poster picture, with a warning. Charts (column, bar, line,
      * area, pie, doughnut, scatter, bubble, radar, stock) become data charts with their data;
-     * date categories show as dates. Charts PowerPoint draws but Yappy can't, objects with no
+     * date categories show as dates; 100% stacking and combination charts (column/line/area
+     * series, secondary axis) are kept. Charts PowerPoint draws but Yappy can't, objects with no
      * preview and TIFFs the decoder can't read (JPEG-in-TIFF) become labelled frames or
      * placeholders — listed in `warnings`.
      *
@@ -3949,8 +3950,11 @@ export const YappyAPI = {
     /**
      * Insert a data chart: column, bar, line, area, pie, doughnut, scatter, bubble, radar,
      * filledRadar or stock. `spec` is merged over that kind's sample: `{ kind, categories,
-     * series: [{ name, values, sizes?, color? }], title?, stacked?, legend?: 'bottom'|'right'|'top'|'none',
-     * dataLabels?, gridlines?, yMin?, yMax?, lines?, smooth? }`. Scatter/bubble read `categories` as
+     * series: [{ name, values, sizes?, color?, kind?, secondary? }], title?, stacked?, percent?,
+     * legend?: 'bottom'|'right'|'top'|'none', dataLabels?, gridlines?, yMin?, yMax?, lines?, smooth? }`.
+     * `percent` (with `stacked`) is 100% stacking. On a column, line or area chart a series' `kind`
+     * ('column'|'line'|'area') draws it as that type, and `secondary` measures it on a right-hand
+     * axis: a combination chart. Scatter/bubble read `categories` as
      * X values (numbered 1, 2, 3… when not numbers); `sizes` are bubble sizes (area); `lines` /
      * `smooth` join a scatter's points. Stock series are Open, High, Low, Close (or High, Low,
      * Close); stacking applies to column, bar, line and area only. Placed on the current slide (or

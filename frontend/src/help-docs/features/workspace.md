@@ -1033,10 +1033,11 @@ size.
 - **Charts** (column, bar, line, area, pie, doughnut, scatter, bubble, radar, filled radar,
   stock, and the 3-D versions drawn flat) come in
   as Yappy **data charts** with their data, series colours, title, legend, data labels,
-  gridlines and axis range: double-click one to edit its data. A combination chart keeps its
-  first chart type, and a 100% stacked chart comes in as stacked.
+  gridlines and axis range: double-click one to edit its data.
 
-Scatter and bubble charts keep their X values and bubble sizes (when a chart's series each have
+**100% stacked** charts stay 100% stacked, and **combination charts** (columns, lines and areas
+together) keep each series' type and whether it is on the secondary (right) axis; a scatter or
+stock part of a combination chart is left out, with a message. Scatter and bubble charts keep their X values and bubble sizes (when a chart's series each have
 their own X values, they are stacked into one X column, and a message says so). Dates on a
 chart's category axis, as stock charts use, show as dates.
 

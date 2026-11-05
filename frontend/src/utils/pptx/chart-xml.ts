@@ -8,7 +8,7 @@
  */
 import { zipSync, strToU8 } from 'fflate';
 import { esc, XML_DECL } from './ooxml';
-import { normalizeChart, seriesColor, SERIES_COLORS, isRound, isXY, xValue, type ChartSpec } from '../chart/chart-layout';
+import { normalizeChart, seriesColor, SERIES_COLORS, isRound, isXY, xValue, canCombine, seriesKind, onSecondary, type ChartSpec, type ChartKind } from '../chart/chart-layout';
 
 export const NS_C = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -67,13 +67,13 @@ export function chartXml(raw: ChartSpec): string {
     const cat = `<c:cat>${strRef(catRange, spec.categories)}</c:cat>`;
     const xVal = `<c:xVal>${numericX(spec) ? numRef(catRange, spec.categories.map(xValue)) : strRef(catRange, spec.categories)}</c:xVal>`;
     const noLine = '<c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr>';
-    const ser = series.map((s, i) => {
+    const serXml = series.map((s, i) => {
         const col = valueCol(spec, i);
         const color = seriesColor(spec, i);
         const head = `<c:idx val="${i}"/><c:order val="${i}"/><c:tx>${strRef(`Sheet1!$${col}$1`, [s.name])}</c:tx>`;
         const val = `<c:val>${numRef(`Sheet1!$${col}$2:$${col}$${last}`, s.values)}</c:val>`;
         const marker = (size = 5) => `<c:marker><c:symbol val="circle"/><c:size val="${size}"/>${solid(color)}</c:marker>`;
-        switch (spec.kind) {
+        switch (seriesKind(spec, s)) {
             case 'scatter':
                 return `<c:ser>${head}${spec.lines ? line(color) : noLine}${marker(7)}${xVal}`
                     + `<c:yVal>${numRef(`Sheet1!$${col}$2:$${col}$${last}`, s.values)}</c:yVal><c:smooth val="${spec.smooth && spec.lines ? 1 : 0}"/></c:ser>`;
@@ -106,21 +106,41 @@ export function chartXml(raw: ChartSpec): string {
             default:
                 return `<c:ser>${head}${solid(color)}<c:invertIfNegative val="0"/>${cat}${val}</c:ser>`;
         }
-    }).join('');
+    });
+    const ser = serXml.join('');
     const labels = spec.dataLabels ? dLbls(round) : '';
     const axIds = '<c:axId val="500000001"/><c:axId val="500000002"/>';
+    // Column, bar, line and area plot groups: `stacked` for the chart's own type (only its series
+    // stack in a combination chart), and the axis pair the group is measured on.
+    const group = (kind: ChartKind, sers: string, stack: boolean, ids: string) => {
+        const grouping = (base: string) => (stack ? (spec.percent ? 'percentStacked' : 'stacked') : base);
+        switch (kind) {
+            case 'line':
+                return `<c:lineChart><c:grouping val="${grouping('standard')}"/><c:varyColors val="0"/>${sers}${labels}<c:marker val="1"/>${ids}</c:lineChart>`;
+            case 'area':
+                return `<c:areaChart><c:grouping val="${grouping('standard')}"/><c:varyColors val="0"/>${sers}${labels}${ids}</c:areaChart>`;
+            default:
+                return `<c:barChart><c:barDir val="${kind === 'bar' ? 'bar' : 'col'}"/><c:grouping val="${grouping('clustered')}"/><c:varyColors val="0"/>`
+                    + `${sers}${labels}<c:gapWidth val="${stack ? 60 : 150}"/>${stack ? '<c:overlap val="100"/>' : ''}${ids}</c:barChart>`;
+        }
+    };
+    const secondaryIds = '<c:axId val="500000003"/><c:axId val="500000004"/>';
+    const dual = canCombine(spec.kind) && series.some(x => onSecondary(spec, x));
     let plot: string;
     switch (spec.kind) {
-        case 'column': case 'bar':
-            plot = `<c:barChart><c:barDir val="${spec.kind === 'bar' ? 'bar' : 'col'}"/><c:grouping val="${spec.stacked ? 'stacked' : 'clustered'}"/><c:varyColors val="0"/>`
-                + `${ser}${labels}<c:gapWidth val="${spec.stacked ? 60 : 150}"/>${spec.stacked ? '<c:overlap val="100"/>' : ''}${axIds}</c:barChart>`;
+        case 'column': case 'bar': case 'line': case 'area': {
+            // A group per type and axis, the chart's own type first, series keeping their order and indices.
+            const keys: string[] = [];
+            const members = new Map<string, number[]>();
+            const keyOf = (i: number) => `${seriesKind(spec, series[i])}|${onSecondary(spec, series[i]) ? 1 : 0}`;
+            for (const k of [`${spec.kind}|0`, ...series.map((_, i) => keyOf(i))]) if (!keys.includes(k)) keys.push(k);
+            series.forEach((_, i) => { const k = keyOf(i); members.set(k, [...(members.get(k) ?? []), i]); });
+            plot = keys.filter(k => members.has(k)).map(k => {
+                const [kind, axis] = k.split('|');
+                return group(kind as ChartKind, members.get(k)!.map(i => serXml[i]).join(''), !!spec.stacked && kind === spec.kind, axis === '1' ? secondaryIds : axIds);
+            }).join('');
             break;
-        case 'line':
-            plot = `<c:lineChart><c:grouping val="${spec.stacked ? 'stacked' : 'standard'}"/><c:varyColors val="0"/>${ser}${labels}<c:marker val="1"/>${axIds}</c:lineChart>`;
-            break;
-        case 'area':
-            plot = `<c:areaChart><c:grouping val="${spec.stacked ? 'stacked' : 'standard'}"/><c:varyColors val="0"/>${ser}${labels}${axIds}</c:areaChart>`;
-            break;
+        }
         case 'pie':
             plot = `<c:pieChart><c:varyColors val="1"/>${ser}${labels}<c:firstSliceAng val="0"/></c:pieChart>`;
             break;
@@ -165,8 +185,15 @@ export function chartXml(raw: ChartSpec): string {
         + (spec.yMax !== undefined ? `<c:max val="${num(spec.yMax)}"/>` : '') + (spec.yMin !== undefined ? `<c:min val="${num(spec.yMin)}"/>` : '')
         + `</c:scaling><c:delete val="0"/><c:axPos val="${horizontal ? 'b' : 'l'}"/>`
         + (spec.gridlines !== false ? '<c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="E5E7EB"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>' : '')
-        + `<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>`
-        + `<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${axisText}<c:crossAx val="500000001"/><c:crosses val="autoZero"/><c:crossBetween val="${spec.kind === 'area' ? 'midCat' : 'between'}"/></c:valAx>`;
+        + `<c:numFmt formatCode="${spec.percent ? '0%' : 'General'}" sourceLinked="${spec.percent ? 0 : 1}"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>`
+        + `<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${axisText}<c:crossAx val="500000001"/><c:crosses val="autoZero"/><c:crossBetween val="${spec.kind === 'area' ? 'midCat' : 'between'}"/></c:valAx>`
+        // The secondary axis pair: a hidden category axis, and a value axis on the right.
+        + (dual ? '<c:catAx><c:axId val="500000003"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="1"/><c:axPos val="b"/>'
+            + '<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="500000004"/><c:crosses val="autoZero"/>'
+            + '<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'
+            + '<c:valAx><c:axId val="500000004"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="r"/>'
+            + '<c:numFmt formatCode="General" sourceLinked="1"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'
+            + `<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${axisText}<c:crossAx val="500000003"/><c:crosses val="max"/><c:crossBetween val="between"/></c:valAx>` : '');
     const title = spec.title
         ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1800" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="1800" b="1"/><a:t>${esc(spec.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>`
         : '<c:autoTitleDeleted val="1"/>';

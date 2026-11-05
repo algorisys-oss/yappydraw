@@ -760,6 +760,73 @@ describe("readPptx: data charts (c:chartSpace)", () => {
         const d = authored('<c:barChart><c:barDir val="col"/>' + ser(0, `<c:cat>${nums([45658], 'd-mmm-yy')}</c:cat><c:val>${nums([1])}</c:val>`) + '</c:barChart>');
         expect(d.c.categories).toEqual(['1-Jan-25']);
     });
+
+    it("round-trips 100% stacking and combination charts (series type, secondary axis)", () => {
+        const pct = roundTrip({ kind: 'column', stacked: true, percent: true, categories: ['a', 'b'], series: [{ name: 's', values: [1, 2] }, { name: 't', values: [3, 4] }] });
+        expect([pct.warnings, pct.c.stacked, pct.c.percent]).toEqual([[], true, true]);
+        const combo = roundTrip({ kind: 'column', stacked: true, categories: ['a', 'b'], series: [
+            { name: 'units', values: [10, 20] }, { name: 'more', values: [1, 2] },
+            { name: 'rate', values: [0.1, 0.2], kind: 'line', secondary: true }, { name: 'area', values: [5, 6], kind: 'area' }] });
+        expect(combo.warnings).toEqual([]);
+        expect(combo.c.kind).toBe('column');
+        expect(combo.c.stacked).toBe(true);
+        // Series come back in their order, each with its type and axis.
+        expect(combo.c.series.map((s: any) => [s.name, s.kind ?? '-', !!s.secondary])).toEqual([
+            ['units', '-', false], ['more', '-', false], ['rate', 'line', true], ['area', 'area', false]]);
+        expect(combo.c.series[2].values).toEqual([0.1, 0.2]);
+    });
+
+    it("writes one plot group per type and axis, with a secondary axis pair", () => {
+        const files = unzipSync(buildPptx({ width: 960, height: 540, slides: [{ items: [chartItem({ kind: 'column', categories: ['a'], series: [
+            { name: 'u', values: [1] }, { name: 'r', values: [2], kind: 'line', secondary: true }] })] }] }));
+        const xml = strFromU8(files['ppt/charts/chart1.xml']);
+        parseXml(xml);
+        expect(xml).toContain('<c:barChart>');
+        expect(xml).toContain('<c:lineChart>');
+        expect((xml.match(/<c:valAx>/g) ?? []).length).toBe(2);
+        expect((xml.match(/<c:catAx>/g) ?? []).length).toBe(2);
+        expect(xml).toMatch(/<c:valAx><c:axId val="500000004"\/>.*?<c:axPos val="r"\/>.*?<c:crosses val="max"\/>/s);
+        // Series indices stay unique across the groups (PowerPoint repairs the file otherwise).
+        expect([...xml.matchAll(/<c:idx val="(\d+)"\/><c:order/g)].map(m => m[1])).toEqual(['0', '1']);
+        const pct = strFromU8(unzipSync(buildPptx({ width: 960, height: 540, slides: [{ items: [chartItem({ kind: 'bar', stacked: true, percent: true, categories: ['a'], series: [{ name: 'u', values: [1] }] })] }] }))['ppt/charts/chart1.xml']);
+        expect(pct).toContain('<c:grouping val="percentStacked"/>');
+        expect(pct).toContain('<c:numFmt formatCode="0%" sourceLinked="0"/>');
+    });
+
+    it("reads PowerPoint's combination chart: a line on its own axis over columns; drops a type it can't combine", () => {
+        const plotArea = (groups: string) => {
+            const files = unzipSync(buildPptx({ width: 960, height: 540, slides: [{ items: [chartItem({ ...sample, kind: 'column' })] }] }));
+            files['ppt/charts/chart1.xml'] = strToU8(strFromU8(files['ppt/charts/chart1.xml']).replace(/<c:plotArea>.*<\/c:plotArea>/s, `<c:plotArea><c:layout/>${groups}`
+                + '<c:catAx><c:axId val="1"/><c:axPos val="b"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>'
+                + '<c:catAx><c:axId val="3"/><c:delete val="1"/><c:axPos val="b"/><c:crossAx val="4"/></c:catAx><c:valAx><c:axId val="4"/><c:axPos val="r"/><c:crossAx val="3"/><c:crosses val="max"/></c:valAx></c:plotArea>'));
+            const { deck, warnings } = read(zipSync(files));
+            return { c: (deck.slides[0].items[0] as any).chart, warnings };
+        };
+        const cat = `<c:cat><c:strRef><c:f>x</c:f><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>a</c:v></c:pt><c:pt idx="1"><c:v>b</c:v></c:pt></c:strCache></c:strRef></c:cat>`;
+        const { c, warnings } = plotArea(
+            `<c:barChart><c:barDir val="col"/><c:grouping val="percentStacked"/>${ser(0, `${cat}<c:val>${nums([1, 2])}</c:val>`)}<c:axId val="1"/><c:axId val="2"/></c:barChart>`
+            + `<c:lineChart><c:grouping val="standard"/>${ser(1, `${cat}<c:val>${nums([7, 8])}</c:val>`)}<c:axId val="3"/><c:axId val="4"/></c:lineChart>`);
+        expect(warnings).toEqual([]);
+        expect([c.kind, c.stacked, c.percent]).toEqual(['column', true, true]);
+        expect(c.series.map((s: any) => [s.kind ?? '-', !!s.secondary, s.values])).toEqual([['-', false, [1, 2]], ['line', true, [7, 8]]]);
+
+        const dropped = plotArea(`<c:areaChart>${ser(0, `${cat}<c:val>${nums([1, 2])}</c:val>`)}<c:axId val="1"/><c:axId val="2"/></c:areaChart>`
+            + `<c:scatterChart><c:scatterStyle val="lineMarker"/>${ser(1, `<c:xVal>${nums([1, 2])}</c:xVal><c:yVal>${nums([3, 4])}</c:yVal>`)}<c:axId val="1"/><c:axId val="2"/></c:scatterChart>`);
+        // The range is the primary axis's, even when the secondary axis comes first in the file.
+        const files = unzipSync(buildPptx({ width: 960, height: 540, slides: [{ items: [chartItem({ ...sample, kind: 'column' })] }] }));
+        files['ppt/charts/chart1.xml'] = strToU8(strFromU8(files['ppt/charts/chart1.xml']).replace(/<c:plotArea>.*<\/c:plotArea>/s, '<c:plotArea><c:layout/>'
+            + `<c:barChart><c:barDir val="col"/>${ser(0, `${cat}<c:val>${nums([1, 2])}</c:val>`)}<c:axId val="1"/><c:axId val="2"/></c:barChart>`
+            + `<c:lineChart>${ser(1, `${cat}<c:val>${nums([50, 90])}</c:val>`)}<c:axId val="3"/><c:axId val="4"/></c:lineChart>`
+            + '<c:valAx><c:axId val="4"/><c:scaling><c:max val="99"/></c:scaling><c:axPos val="r"/><c:crossAx val="3"/></c:valAx>'
+            + '<c:catAx><c:axId val="1"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:max val="10"/></c:scaling><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>'
+            + '<c:catAx><c:axId val="3"/><c:delete val="1"/><c:crossAx val="4"/></c:catAx></c:plotArea>'));
+        const ordered = (read(zipSync(files)).deck.slides[0].items[0] as any).chart;
+        expect([ordered.yMax, ordered.series[1].secondary]).toEqual([10, true]);
+
+        expect(dropped.c.kind).toBe('area');
+        expect(dropped.c.series.length).toBe(1);
+        expect(dropped.warnings.join(' ')).toContain('scatter');
+    });
 });
 
 describe("tables: written as a:tbl, read back cell for cell", () => {

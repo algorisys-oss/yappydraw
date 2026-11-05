@@ -15,6 +15,10 @@ export interface ChartSeries {
     /** Bubble charts: each bubble's size (its area), one per category. */
     sizes?: (number | null)[];
     color?: string;
+    /** Combination charts: this series drawn as another type than the chart's (column, line and area charts only). */
+    kind?: 'column' | 'line' | 'area';
+    /** Combination charts: measured on the secondary value axis, on the right. */
+    secondary?: boolean;
 }
 
 export interface ChartSpec {
@@ -22,8 +26,11 @@ export interface ChartSpec {
     categories: string[];
     series: ChartSeries[];
     title?: string;
-    /** Bars/columns/areas/lines on top of each other instead of side by side. */
+    /** Bars/columns/areas/lines on top of each other instead of side by side. In a combination
+     *  chart, only the series of the chart's own type stack. */
     stacked?: boolean;
+    /** With `stacked`: each category's stack is 100 %, every series its share of it. */
+    percent?: boolean;
     legend?: LegendPos;
     dataLabels?: boolean;
     /** Horizontal value gridlines (default on). */
@@ -47,6 +54,12 @@ export const isXY = (k: ChartKind) => k === 'scatter' || k === 'bubble';
 export const isRadar = (k: ChartKind) => k === 'radar' || k === 'filledRadar';
 /** Kinds whose series can stack on each other. */
 export const canStack = (k: ChartKind) => k === 'column' || k === 'bar' || k === 'line' || k === 'area';
+/** Kinds that combine: a column, line or area chart can draw any series as another of the three, on either axis. */
+export const canCombine = (k: ChartKind | undefined): k is 'column' | 'line' | 'area' => k === 'column' || k === 'line' || k === 'area';
+/** The type a series is drawn as: its own in a combination chart, else the chart's. */
+export const seriesKind = (spec: ChartSpec, s: ChartSeries): ChartKind => (canCombine(spec.kind) && canCombine(s.kind) ? s.kind : spec.kind);
+/** On the secondary axis (combination charts only). */
+export const onSecondary = (spec: ChartSpec, s: ChartSeries) => !!s.secondary && canCombine(spec.kind);
 
 /** A category as an X value: a finite number, else null ("1,234" and "12%" read as numbers). */
 export function xValue(c: string): number | null {
@@ -95,7 +108,9 @@ export function normalizeChart(spec: Partial<ChartSpec> | undefined): ChartSpec 
         values: (Array.isArray(s?.values) ? s.values : []).map(finite),
         ...(Array.isArray(s?.sizes) && { sizes: s.sizes.map(finite) }),
         ...(typeof s?.color === 'string' && s.color && { color: s.color }),
-    }));
+        ...(canCombine(kind) && canCombine(s?.kind) && s.kind !== kind && { kind: s.kind }),
+        ...(canCombine(kind) && s?.secondary && { secondary: true }),
+    })) as ChartSeries[];
     const n = Math.max(categories.length, ...series.map(s => s.values.length), 0);
     while (categories.length < n) categories.push(String(categories.length + 1));
     for (const s of series) {
@@ -106,6 +121,7 @@ export function normalizeChart(spec: Partial<ChartSpec> | undefined): ChartSpec 
         kind, categories, series: series.length ? series : [{ name: 'Series 1', values: categories.map(() => null) }],
         ...(spec?.title && { title: String(spec.title) }),
         ...(spec?.stacked && canStack(kind) && { stacked: true }),
+        ...(spec?.stacked && spec.percent && canStack(kind) && { percent: true }),
         legend: (['right', 'bottom', 'top', 'none'] as const).includes(spec?.legend as LegendPos) ? spec!.legend : 'bottom',
         ...(spec?.dataLabels && { dataLabels: true }),
         gridlines: spec?.gridlines !== false,
@@ -287,52 +303,98 @@ function layoutRound(spec: ChartSpec, ops: ChartOp[], left: number, top: number,
     });
 }
 
+/** One value axis: its range, ticks, a value → position function and its label format. */
+interface ValueAxis { vmin: number; vmax: number; ticks: number[]; fmt: (v: number) => string; pos: (v: number) => number }
+
+/**
+ * Column, bar, line, area and stock charts: a category axis and one or two value axes. In a
+ * combination chart each series has its own type (areas are drawn first, then columns, then lines)
+ * and axis; only the series of the chart's own type stack. 100 % stacking divides each value by its
+ * category's total (of magnitudes) in that stack; the axis then reads 0–100 % and data labels keep
+ * the values.
+ */
 function layoutAxes(spec: ChartSpec, ops: ChartOp[], left: number, top: number, right: number, bottom: number, fs: number, colors: ChartColors) {
     const horizontal = spec.kind === 'bar';
     const n = spec.categories.length || 1;
-    // Value range: per category sums when stacked (positives and negatives apart), else every value.
-    let lo = 0, hi = 0;
-    if (spec.stacked) {
+    const S = spec.series;
+    const kindOf = S.map(s => seriesKind(spec, s));
+    const axisOf = S.map(s => (onSecondary(spec, s) ? 1 : 0));
+    const stackedOf = S.map((_, i) => !!spec.stacked && kindOf[i] === spec.kind);
+    const dual = axisOf.includes(1) && !horizontal;
+    // 100 %: each stack's total per category, per axis.
+    const totals = [0, 1].map(a => Array.from({ length: n }, (_, c) => S.reduce((t, s, i) => {
+        const v = s.values[c];
+        return stackedOf[i] && axisOf[i] === a && v !== null ? t + Math.abs(v) : t;
+    }, 0)));
+    const shown = (i: number, c: number): number | null => {
+        const v = S[i].values[c];
+        if (v === null || !(spec.percent && stackedOf[i])) return v;
+        const t = totals[axisOf[i]][c];
+        return t ? v / t : 0;
+    };
+    // Each axis's range: stacks by their per-category sums (positives and negatives apart), other
+    // series by their values. Stock prices cover the data, not zero to the data.
+    const range = (a: number): [number, number] => {
+        let lo = 0, hi = 0;
+        if (spec.kind === 'stock') {
+            lo = Infinity; hi = -Infinity;
+            for (const s of S) for (const v of s.values) if (v !== null) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
+            return Number.isFinite(lo) ? autoRange(lo, hi) : [0, 1];
+        }
         for (let c = 0; c < n; c++) {
             let pos = 0, neg = 0;
-            for (const s of spec.series) { const v = s.values[c]; if (v === null) continue; if (v >= 0) pos += v; else neg += v; }
+            S.forEach((_, i) => {
+                if (axisOf[i] !== a) return;
+                const v = shown(i, c);
+                if (v === null) return;
+                if (stackedOf[i]) { if (v >= 0) pos += v; else neg += v; }
+                else { hi = Math.max(hi, v); lo = Math.min(lo, v); }
+            });
             hi = Math.max(hi, pos); lo = Math.min(lo, neg);
         }
-    } else if (spec.kind === 'stock') {
-        // Prices: the axis covers the data, not zero to the data (as Office's automatic axis does).
-        lo = Infinity; hi = -Infinity;
-        for (const s of spec.series) for (const v of s.values) if (v !== null) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
-        [lo, hi] = Number.isFinite(lo) ? autoRange(lo, hi) : [0, 1];
-    } else {
-        for (const s of spec.series) for (const v of s.values) if (v !== null) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
-    }
-    const scale = niceScale(spec.yMin ?? lo, spec.yMax ?? hi);
-    const vmin = spec.yMin ?? scale.min, vmax = spec.yMax ?? scale.max;
-    const ticks: number[] = [];
-    for (let t = scale.min; t <= vmax + scale.step * 1e-6; t += scale.step) if (t >= vmin - scale.step * 1e-6) ticks.push(Math.round(t * 1e9) / 1e9);
+        return [lo, hi];
+    };
+    const pctAxis = (a: number) => !!spec.percent && S.some((_, i) => stackedOf[i] && axisOf[i] === a);
+    const axisFor = (a: number): Omit<ValueAxis, 'pos'> => {
+        const [lo, hi] = range(a);
+        const fixed = a === 0;   // yMin / yMax set the primary axis
+        const scale = niceScale(fixed ? spec.yMin ?? lo : lo, fixed ? spec.yMax ?? hi : hi);
+        const vmin = (fixed ? spec.yMin : undefined) ?? scale.min, vmax = (fixed ? spec.yMax : undefined) ?? scale.max;
+        const pct = pctAxis(a);
+        return { vmin, vmax, ticks: ticksOf(scale, vmin, vmax), fmt: pct ? (v: number) => `${formatValue(Math.round(v * 1000) / 10)}%` : formatValue };
+    };
+    const ax0 = axisFor(0), ax1 = dual ? axisFor(1) : null;
 
-    // Room for the value labels (left, or below for bars) and the category labels.
-    const tickW = Math.max(...ticks.map(t => formatValue(t).length)) * fs * 0.6 + fs * 0.6;
+    // Room for the value labels (left, right for a secondary axis, or below for bars) and the category labels.
+    const widthOf = (ax: Omit<ValueAxis, 'pos'>) => Math.max(...ax.ticks.map(t => ax.fmt(t).length)) * fs * 0.6 + fs * 0.6;
+    const tickW = widthOf(ax0);
     const catW = Math.max(...spec.categories.map(c => c.length), 1) * fs * 0.55 + fs * 0.6;
     const plot = horizontal
         ? { l: left + Math.min(catW, (right - left) * 0.35), t: top, r: right - fs * 0.5, b: bottom - fs * 1.6 }
-        : { l: left + tickW, t: top + fs * 0.5, r: right, b: bottom - fs * 1.6 };
+        : { l: left + tickW, t: top + fs * 0.5, r: right - (ax1 ? widthOf(ax1) : 0), b: bottom - fs * 1.6 };
     const pw = plot.r - plot.l, ph = plot.b - plot.t;
     if (!(pw > 4 && ph > 4)) return;
-    const span = vmax - vmin || 1;
-    // Value → position along the value axis.
-    const vpos = (v: number) => horizontal ? plot.l + ((v - vmin) / span) * pw : plot.b - ((v - vmin) / span) * ph;
-    const zero = vpos(Math.min(Math.max(0, vmin), vmax));
+    const withPos = (ax: Omit<ValueAxis, 'pos'>): ValueAxis => {
+        const span = ax.vmax - ax.vmin || 1;
+        return { ...ax, pos: (v: number) => horizontal ? plot.l + ((v - ax.vmin) / span) * pw : plot.b - ((v - ax.vmin) / span) * ph };
+    };
+    const axes = [withPos(ax0), ...(ax1 ? [withPos(ax1)] : [])];
+    const vpos = (a: number, v: number) => axes[a].pos(v);
+    const zeroOf = (a: number) => vpos(a, Math.min(Math.max(0, axes[a].vmin), axes[a].vmax));
+    const zero = zeroOf(0);
 
-    for (const t of ticks) {
-        const p = vpos(t);
+    for (const t of axes[0].ticks) {
+        const p = vpos(0, t);
         if (horizontal) {
             if (spec.gridlines) ops.push({ op: 'line', points: [[p, plot.t], [p, plot.b]], stroke: colors.grid, width: 1 });
-            ops.push({ op: 'text', x: p, y: plot.b + fs * 0.4, text: formatValue(t), size: fs, align: 'center', baseline: 'top', color: colors.muted });
+            ops.push({ op: 'text', x: p, y: plot.b + fs * 0.4, text: axes[0].fmt(t), size: fs, align: 'center', baseline: 'top', color: colors.muted });
         } else {
             if (spec.gridlines) ops.push({ op: 'line', points: [[plot.l, p], [plot.r, p]], stroke: colors.grid, width: 1 });
-            ops.push({ op: 'text', x: plot.l - fs * 0.4, y: p, text: formatValue(t), size: fs, align: 'right', baseline: 'middle', color: colors.muted });
+            ops.push({ op: 'text', x: plot.l - fs * 0.4, y: p, text: axes[0].fmt(t), size: fs, align: 'right', baseline: 'middle', color: colors.muted });
         }
+    }
+    if (axes[1]) for (const t of axes[1].ticks) {
+        ops.push({ op: 'text', x: plot.r + fs * 0.4, y: vpos(1, t), text: axes[1].fmt(t), size: fs, align: 'left', baseline: 'middle', color: colors.muted });
     }
 
     const band = (horizontal ? ph : pw) / n;
@@ -353,55 +415,80 @@ function layoutAxes(spec: ChartSpec, ops: ChartOp[], left: number, top: number, 
     };
 
     if (spec.kind === 'stock') {
-        layoutStock(spec, ops, n, band, bandStart, vpos, colors);
-    } else if (spec.kind === 'column' || spec.kind === 'bar') {
-        const groupPad = band * 0.2;
-        const k = spec.stacked ? 1 : spec.series.length;
-        const bw = (band - groupPad * 2) / Math.max(1, k);
-        for (let c = 0; c < n; c++) {
-            let pos = 0, neg = 0;
-            spec.series.forEach((s, si) => {
-                const v = s.values[c];
-                if (v === null) return;
-                let a: number, b: number;
-                if (spec.stacked) { const base = v >= 0 ? pos : neg; a = vpos(base); b = vpos(base + v); if (v >= 0) pos += v; else neg += v; }
-                else { a = zero; b = vpos(v); }
-                // Side by side; in a bar chart the first series is the bottom one, as in Office.
-                const slot = spec.stacked ? 0 : horizontal ? k - 1 - si : si;
-                const off = bandStart(c) + groupPad + bw * slot;
-                const fill = seriesColor(spec, si);
-                if (horizontal) ops.push({ op: 'rect', x: Math.min(a, b), y: off, w: Math.abs(b - a), h: bw, fill, series: si });
-                else ops.push({ op: 'rect', x: off, y: Math.min(a, b), w: bw, h: Math.abs(b - a), fill, series: si });
-                if (horizontal) { if (spec.dataLabels) ops.push({ op: 'text', x: Math.max(a, b) + fs * 0.3, y: off + bw / 2, text: formatValue(v), size: fs * 0.9, align: 'left', baseline: 'middle', color: colors.text }); }
-                else label(v, off + bw / 2, spec.stacked ? (a + b) / 2 : Math.min(a, b) - fs * 0.2, spec.stacked);
-            });
-        }
+        layoutStock(spec, ops, n, band, bandStart, v => vpos(0, v), colors);
     } else {
-        // Line and area: a point per category at the band's centre.
-        const xs = spec.categories.map((_, i) => plot.l + band * (i + 0.5));
-        const running = new Array(n).fill(0);
-        spec.series.forEach((s, si) => {
-            const color = seriesColor(spec, si);
-            const base = running.slice();
-            const pts: ([number, number] | null)[] = s.values.map((v, i) => {
+        // Line and area points sit at the band's centre; stacks build on a running total per axis.
+        const xs = spec.categories.map((_, i) => bandStart(i) + band / 2);
+        const running = [new Array(n).fill(0), new Array(n).fill(0)];
+        const pointsOf = (i: number) => {
+            const a = axisOf[i];
+            const base = running[a].slice();
+            const pts: ([number, number] | null)[] = S[i].values.map((_, c) => {
+                const v = shown(i, c);
                 if (v === null) return null;
-                const val = spec.stacked ? running[i] + v : v;
-                if (spec.stacked) running[i] += v;
-                return [xs[i], vpos(val)];
+                const val = stackedOf[i] ? running[a][c] + v : v;
+                if (stackedOf[i]) running[a][c] += v;
+                return [xs[c], vpos(a, val)];
             });
-            if (spec.kind === 'area') {
-                const top = pts.map((p, i) => p ?? [xs[i], vpos(spec.stacked ? running[i] : 0)] as [number, number]);
-                const floor = xs.map((xx, i) => [xx, spec.stacked ? vpos(base[i]) : zero] as [number, number]).reverse();
-                ops.push({ op: 'line', points: [...top, ...floor], stroke: color, width: 1, closed: true, fill: color, series: si });
-            } else {
-                // Gaps break the line.
-                let run: [number, number][] = [];
-                const flush = () => { if (run.length > 1) ops.push({ op: 'line', points: run, stroke: color, width: Math.max(1.5, fs * 0.18), series: si }); run = []; };
-                pts.forEach(p => { if (p) run.push(p); else flush(); });
-                flush();
-                pts.forEach(p => { if (p) ops.push({ op: 'dot', x: p[0], y: p[1], r: Math.max(2, fs * 0.25), fill: color }); });
+            return { pts, base };
+        };
+        // Areas first (behind everything).
+        S.forEach((s, i) => {
+            if (kindOf[i] !== 'area') return;
+            const color = seriesColor(spec, i), a = axisOf[i];
+            const { pts, base } = pointsOf(i);
+            const topEdge = pts.map((p, c) => p ?? [xs[c], vpos(a, stackedOf[i] ? running[a][c] : 0)] as [number, number]);
+            const floor = xs.map((xx, c) => [xx, stackedOf[i] ? vpos(a, base[c]) : zeroOf(a)] as [number, number]).reverse();
+            ops.push({ op: 'line', points: [...topEdge, ...floor], stroke: color, width: 1, closed: true, fill: color, series: i });
+            s.values.forEach((v, c) => { const p = pts[c]; if (v !== null && p) label(v, p[0], p[1] - fs * 0.3); });
+        });
+        // Columns / bars: side by side in the band, a stack taking one slot.
+        const colKind = horizontal ? 'bar' : 'column';
+        const slotKeys: string[] = [];
+        S.forEach((_, i) => { if (kindOf[i] !== colKind) return; const key = stackedOf[i] ? `stack${axisOf[i]}` : `s${i}`; if (!slotKeys.includes(key)) slotKeys.push(key); });
+        if (slotKeys.length) {
+            const groupPad = band * 0.2;
+            const k = slotKeys.length;
+            const bw = (band - groupPad * 2) / k;
+            for (let c = 0; c < n; c++) {
+                const pos = [0, 0], neg = [0, 0];
+                S.forEach((s, si) => {
+                    if (kindOf[si] !== colKind) return;
+                    const v = s.values[c], sv = shown(si, c), ax = axisOf[si];
+                    if (v === null || sv === null) return;
+                    let a: number, b: number;
+                    if (stackedOf[si]) {
+                        const base0 = sv >= 0 ? pos[ax] : neg[ax];
+                        a = vpos(ax, base0); b = vpos(ax, base0 + sv);
+                        if (sv >= 0) pos[ax] += sv; else neg[ax] += sv;
+                    } else { a = zeroOf(ax); b = vpos(ax, sv); }
+                    const idx = slotKeys.indexOf(stackedOf[si] ? `stack${ax}` : `s${si}`);
+                    // Side by side; in a bar chart the first series is the bottom one, as in Office.
+                    const slot = horizontal ? k - 1 - idx : idx;
+                    const off = bandStart(c) + groupPad + bw * slot;
+                    const fill = seriesColor(spec, si);
+                    if (horizontal) ops.push({ op: 'rect', x: Math.min(a, b), y: off, w: Math.abs(b - a), h: bw, fill, series: si });
+                    else ops.push({ op: 'rect', x: off, y: Math.min(a, b), w: bw, h: Math.abs(b - a), fill, series: si });
+                    // A stacked bar's label sits inside its segment (it would run into the next one), as a stacked column's does.
+                    if (horizontal) { if (spec.dataLabels) ops.push(stackedOf[si]
+                        ? { op: 'text', x: (a + b) / 2, y: off + bw / 2, text: formatValue(v), size: fs * 0.9, align: 'center', baseline: 'middle', color: '#ffffff' }
+                        : { op: 'text', x: Math.max(a, b) + fs * 0.3, y: off + bw / 2, text: formatValue(v), size: fs * 0.9, align: 'left', baseline: 'middle', color: colors.text }); }
+                    else label(v, off + bw / 2, stackedOf[si] ? (a + b) / 2 : Math.min(a, b) - fs * 0.2, stackedOf[si]);
+                });
             }
-            s.values.forEach((v, i) => { const p = pts[i]; if (v !== null && p) label(v, p[0], p[1] - fs * 0.3); });
+        }
+        // Lines last, over the columns.
+        S.forEach((s, i) => {
+            if (kindOf[i] !== 'line') return;
+            const color = seriesColor(spec, i);
+            const { pts } = pointsOf(i);
+            // Gaps break the line.
+            let run: [number, number][] = [];
+            const flush = () => { if (run.length > 1) ops.push({ op: 'line', points: run, stroke: color, width: Math.max(1.5, fs * 0.18), series: i }); run = []; };
+            pts.forEach(p => { if (p) run.push(p); else flush(); });
+            flush();
+            pts.forEach(p => { if (p) ops.push({ op: 'dot', x: p[0], y: p[1], r: Math.max(2, fs * 0.25), fill: color }); });
+            s.values.forEach((v, c) => { const p = pts[c]; if (v !== null && p) label(v, p[0], p[1] - fs * 0.3); });
         });
     }
     // Axis lines last, over the bars.

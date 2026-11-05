@@ -24,6 +24,7 @@ import type { Deck, Slide, Item, MediaItem, Paint, Color, Line, TextBody, Paragr
 import { effectOf, sideOf } from './anim-map';
 import { builtinTableStyleXml } from './builtin-table-styles';
 import type { ChartSpec, ChartSeries, ChartKind } from '../chart/chart-layout';
+import { canCombine } from '../chart/chart-layout';
 import { EMU_PER_PX, EMU_PER_PT } from './ooxml';
 import { geometryPathsPx, textRectPx, type GeomDef } from './guides';
 
@@ -1423,17 +1424,27 @@ function chartOf(gd: El | null, level: Level, sc: SlideCtx): ChartSpec | null {
     const plot = elementKids(plotArea).find(k => PLOTS[k.localName]);
     if (!plot) return null;
     const plots = elementKids(plotArea).filter(k => /Chart$/.test(k.localName));
-    // Groups of the same type (two scatter groups on their own axes) are one chart; a group of
-    // another type makes it a combination chart, which comes in as its first type.
-    const same = plots.filter(k => k.localName === plot.localName);
-    if (same.length < plots.length) sc.warnings.push('A combination chart came in as its first chart type only.');
-    let kind = PLOTS[plot.localName];
-    if (kind === 'column' && attr(kid(plot, 'barDir'), 'val') === 'bar') kind = 'bar';
-    if (kind === 'radar' && attr(kid(plot, 'radarStyle'), 'val') === 'filled') kind = 'filledRadar';
+    const kindOfGroup = (g: El): ChartKind | undefined => {
+        let k = PLOTS[g.localName];
+        if (k === 'column' && attr(kid(g, 'barDir'), 'val') === 'bar') k = 'bar';
+        if (k === 'radar' && attr(kid(g, 'radarStyle'), 'val') === 'filled') k = 'filledRadar';
+        return k;
+    };
+    const kind = kindOfGroup(plot)!;
+    // A column, line or area chart combines with groups of those types, each series keeping its
+    // type and value axis (a group on another value axis than the first is on the secondary one).
+    // Any other chart takes groups of its own type (two scatter groups on their own axes are one
+    // chart). Groups that don't fit are left out, and said so.
+    const combo = canCombine(kind);
+    const groups = plots.filter(g => (combo ? canCombine(kindOfGroup(g)) : g.localName === plot.localName));
+    const left = plots.filter(g => !groups.includes(g)).map(g => g.localName.replace(/(3D)?Chart$/, ''));
+    if (left.length) sc.warnings.push(`A combination chart came in without its ${[...new Set(left)].join(' and ')} part.`);
+    const valIds = new Set(kids(plotArea, 'valAx').map(a => attr(kid(a, 'axId'), 'val')));
+    const valAxisOf = (g: El) => kids(g, 'axId').map(a => attr(a, 'val')).find(id => valIds.has(id)) ?? null;
+    const primaryAxis = valAxisOf(groups[0]);
     const xy = kind === 'scatter' || kind === 'bubble';
     const date1904 = attr(kid(root, 'date1904'), 'val') === '1';
     const grouping = attr(kid(plot, 'grouping'), 'val') || '';
-    if (grouping === 'percentStacked') sc.warnings.push('A 100% stacked chart came in as a stacked chart.');
     // A chart resolves scheme colours against its own theme override (a colour scheme copied in
     // from the workbook it was made in), when it has one, and its own colour-map override.
     let ctx = sc.ctx;
@@ -1468,7 +1479,9 @@ function chartOf(gd: El | null, level: Level, sc: SlideCtx): ChartSpec | null {
         }
         return out;
     };
-    const sers = same.flatMap(g => kids(g, 'ser')).slice(0, 64);
+    const entries = groups.flatMap(g => kids(g, 'ser').map(el => ({ el, kind: kindOfGroup(g), secondary: combo && valAxisOf(g) !== primaryAxis })))
+        .slice(0, 64);
+    const sers = entries.map(e => e.el);
     if (!sers.length) return null;
     const numbers = (holder: El | null) => points(holder).map(v => (v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null));
     // Scatter and bubble series name their X values (`c:xVal`) and Y values (`c:yVal`); a series
@@ -1483,7 +1496,9 @@ function chartOf(gd: El | null, level: Level, sc: SlideCtx): ChartSpec | null {
         // A markers-only series (scatter) has no line: its colour is its marker's.
         const color = colorIn(kid(spPr, 'solidFill'), ctx) ?? colorIn(kid(kid(spPr, 'ln'), 'solidFill'), ctx)
             ?? colorIn(kid(path(s, 'marker', 'spPr'), 'solidFill'), ctx);
-        return { name, values, ...(sizes && { sizes }), ...(color && { color: color.hex }) };
+        const own = entries[i].kind;
+        return { name, values, ...(sizes && { sizes }), ...(color && { color: color.hex }),
+            ...(combo && canCombine(own) && own !== kind && { kind: own }), ...(entries[i].secondary && { secondary: true }) };
     });
     if (xy && sers.length > 1) {
         // One X column holds every series' points. Series that share their X values (the usual
@@ -1527,8 +1542,11 @@ function chartOf(gd: El | null, level: Level, sc: SlideCtx): ChartSpec | null {
         ? (findAll(titleEl, 't', 8).map(t => t.textContent ?? '').join('').trim() || (series.length === 1 ? series[0].name : ''))
         : '';
     const legendPos = attr(path(chart, 'legend', 'legendPos'), 'val');
-    // Scatter and bubble charts have two value axes: the range and gridlines are the vertical one's (Y).
-    const valAx = (xy && kids(plotArea, 'valAx').find(a => /^[lr]$/.test(attr(kid(a, 'axPos'), 'val') || ''))) || kid(plotArea, 'valAx');
+    // The range and gridlines are the primary value axis's: the one the chart's first group is
+    // measured on (a combination chart's other axis can come first in the file). Scatter and
+    // bubble charts have two value axes; theirs is the vertical one (Y).
+    const valAx = (xy && kids(plotArea, 'valAx').find(a => /^[lr]$/.test(attr(kid(a, 'axPos'), 'val') || '')))
+        || (primaryAxis !== null && kids(plotArea, 'valAx').find(a => attr(kid(a, 'axId'), 'val') === primaryAxis)) || kid(plotArea, 'valAx');
     const scaling = kid(valAx, 'scaling');
     const lbl = (holder: El | null) => { const d = kid(holder, 'dLbls'); return !!d && (attr(kid(d, 'showVal'), 'val') === '1' || attr(kid(d, 'showPercent'), 'val') === '1'); };
     const max = attr(kid(scaling, 'max'), 'val'), min = attr(kid(scaling, 'min'), 'val');
@@ -1536,6 +1554,7 @@ function chartOf(gd: El | null, level: Level, sc: SlideCtx): ChartSpec | null {
         kind, categories, series,
         ...(title && { title }),
         ...((grouping === 'stacked' || grouping === 'percentStacked') && { stacked: true }),
+        ...(grouping === 'percentStacked' && { percent: true }),
         legend: !kid(chart, 'legend') ? 'none' : legendPos === 'b' ? 'bottom' : legendPos === 't' ? 'top' : 'right',
         ...((lbl(plot) || sers.some(lbl)) && { dataLabels: true }),
         gridlines: !!kid(valAx, 'majorGridlines'),

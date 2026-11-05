@@ -4,7 +4,7 @@ name: Design Studio
 icon: "🎨"
 category: Design
 description: "Canva-style design documents: pages & size presets, slides & presentations (slide master, data charts, slide numbers, transitions, presenting), templates, Magic Resize, brand kit, unified elements search (icons/shapes/photos), text effects, AI assists, version history, offline PWA"
-keywords: "wipe cover uncover split transition push pull barn door data chart chart data column chart bar chart line chart area chart pie chart doughnut chart scatter chart xy chart scatter plot bubble chart radar chart spider chart web chart filled radar stock chart candlestick ohlc high low close insert chart paste from excel google sheets stacked data labels legend gridlines insertChart updateChart getChart openChartData powerpoint chart slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration morph magic move morph transition smart animation duplicate slide move objects slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides date field ${date} footer formula hide slide hidden slide skip slide section sections auto-advance advance after timing self-running kiosk loop until esc setSlideHidden setSlideSection setSlideAdvanceAfter setSlideShowLoop new slide layout layouts title and content two columns section header comparison key numbers timeline cards closing insertSlideWithLayout getSlideLayouts equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view link hyperlink jump to slide button menu agenda quiz interactive presentation non-linear setLink getLink end show alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
+keywords: "wipe cover uncover split transition push pull barn door data chart chart data column chart bar chart line chart area chart pie chart doughnut chart scatter chart xy chart scatter plot bubble chart radar chart spider chart web chart filled radar stock chart candlestick ohlc high low close 100% stacked percent stacked combination chart combo chart column and line secondary axis right axis dual axis insert chart paste from excel google sheets stacked data labels legend gridlines insertChart updateChart getChart openChartData powerpoint chart slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration morph magic move morph transition smart animation duplicate slide move objects slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides date field ${date} footer formula hide slide hidden slide skip slide section sections auto-advance advance after timing self-running kiosk loop until esc setSlideHidden setSlideSection setSlideAdvanceAfter setSlideShowLoop new slide layout layouts title and content two columns section header comparison key numbers timeline cards closing insertSlideWithLayout getSlideLayouts equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view link hyperlink jump to slide button menu agenda quiz interactive presentation non-linear setLink getLink end show alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
 ---
 
 # Design Studio
@@ -190,7 +190,9 @@ chart updates as you go.
 - Numbers can be typed as `1,250` or `12%`. A blank cell (or text that isn't a number) is a gap:
   no bar, a break in the line.
 - Above the grid: **Type**, **Title**, **Legend** (Bottom, Right, Top, None), **Stacked**,
-  **Data labels** and **Gridlines**. Negative values go below the zero line; stacked charts stack
+  **100%**, **Data labels** and **Gridlines**. **100%** (with Stacked) makes every stack the same
+  height, each series its share of the category's total; the axis reads 0–100%, and data labels
+  still show the values. Negative values go below the zero line; stacked charts stack
   positives up and negatives down.
 - A **Pie** or **Doughnut** shows the first series only (the window says so), and leaves out
   negative values.
@@ -207,6 +209,10 @@ chart updates as you go.
   rose, filled when it fell. With three series, a tick marks the close. Its value axis covers the
   prices rather than starting at zero.
 - **Stacked** applies to Column, Bar, Line and Area.
+- **Combination charts.** On a Column, Line or Area chart, each series has a type under its name
+  (**Column**, **Line** or **Area**) and a **Right axis** box: draw sales as columns and the
+  margin as a line, measured on its own scale on the right. Areas are drawn behind, then columns,
+  then lines. Only the series of the chart's own type stack.
 - Close with **✕**, <kbd>Esc</kbd> or a click outside. Everything you changed while it was open is
   **one undo step**.
 
@@ -229,13 +235,18 @@ Y.updateChart(id, { kind: 'column', stacked: true, legend: 'right', dataLabels: 
 Y.insertChart({ kind: 'bubble', categories: ['1', '2.5', '4'],          // X values
   series: [{ name: 'Teams', values: [3, 7, 5], sizes: [10, 40, 20] }] }); // Y, and bubble sizes
 Y.insertChart({ kind: 'scatter', lines: true, smooth: true });          // the sample, joined and smoothed
+Y.insertChart({ kind: 'column', stacked: true, categories: ['Q1', 'Q2'], series: [
+  { name: 'Units', values: [120, 150] },
+  { name: 'Margin', values: [0.12, 0.18], kind: 'line', secondary: true }] });  // a line on the right axis
+Y.insertChart({ kind: 'bar', stacked: true, percent: true });           // 100% stacked bars
 Y.getChart(id);              // → { kind, categories, series, title, stacked, legend, … }
 Y.openChartData(id);         // open the Chart data window
 ```
 
 :::note
-Combination charts, secondary axes, axis titles, trendlines, error bars and per-point colours
-aren't supported yet: pie slices always take the standard palette, in PowerPoint too. A 100% stacked chart from PowerPoint comes in as an ordinary stacked chart.
+Axis titles, trendlines, error bars and per-point colours aren't supported yet: pie slices always
+take the standard palette, in PowerPoint too. A combination chart combines Column, Line and Area
+only (a scatter or stock part of a PowerPoint combination chart is left out, and a message says so).
 :::
 
 ## Design templates & My Templates

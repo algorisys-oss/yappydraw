@@ -1,6 +1,6 @@
 # PPTX import parity plan
 
-Status: **P1–P3 shipped (v0.8.304); P4a done, not yet shipped** (2026-11-05). Next: 100 % stacking and combination charts, then P4b. Branch to use: `feat/pptx-parity`.
+Status: **P1–P3 shipped (v0.8.304); P4a + 100 % stacking + combination charts shipped in v0.8.305** (2026-11-05). Next: P4b (2016 chart types). Branch to use: `feat/pptx-parity`.
 
 ## Goal
 
@@ -174,6 +174,17 @@ the new kinds, X column, Y/Size per bubble series, Lines/Smooth, notes; all five
 27 LibreOffice chart test files (pptx/xlsx/docx, `temp/xy-corpus.ts`) against LibreOffice's own
 rendering, and exports opened in LibreOffice. Not done: secondary axes, trendlines, error bars,
 marker shapes, axis titles.
+
+**100 % stacking and combination charts (2026-11-05).** `ChartSpec.percent`; `ChartSeries.kind`
+('column' | 'line' | 'area') and `secondary`, honoured on column, line and area charts
+(`canCombine`, `seriesKind`, `onSecondary`). `layoutAxes` rewritten around per-series type and
+axis: a range per axis, a right-hand tick column, areas → columns → lines, stacks only for the
+chart's own type, 100 % by each category's total of magnitudes. Read: column/line/area groups
+combine, the primary axis is the first group's (also the range source), other types dropped with
+a warning. Write: a plot group per type and axis, unique series indices, a hidden second `catAx`
+and a right `valAx` (`crosses max`), `percentStacked` + `0%` axis format. Dialog: 100 %, per-series
+type and Right axis. Known gap: LibreOffice's `tdf140489` (area + line + scatter on dates) comes in
+with the scatter part dropped and values that don't match LibreOffice's axis.
 
 ### P5 — Animations: motion paths, by-paragraph, triggers
 

@@ -11859,3 +11859,18 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **`sed -i` under a running Vite dev server can crash it** (the watcher trips on sed's temp
   file), and other dev servers on the machine can exhaust inotify (`ENOSPC`).
   `temp/vite-poll.config.ts` runs Vite with polling for the temp/ scripts.
+
+### 100 % stacking and combination charts (same day, P4 continued)
+
+- **"The" value axis again.** A combination chart's secondary axis can come first in the file
+  (LibreOffice's `tdf140489`), so reading the first `valAx` gave the chart the other series' range
+  and drew it as a solid block. The primary axis is the one the *first plot group* names in its
+  `axId`s; a group whose value axis is a different one is on the secondary axis.
+- **Series indices must stay unique across plot groups.** Writing a group per type and axis, each
+  series keeps its own `idx`/`order` from the whole chart; restarting at 0 per group is a file
+  PowerPoint "repairs".
+- **Combine only what Office combines.** Column, line and area mix (per series, either axis);
+  scatter and stock parts of a combination are dropped with a warning naming them, rather than
+  drawn on a category axis they don't have.
+- **100 % stacking keeps the values for labels.** The layout divides by each category's total of
+  magnitudes for positions only; labels show the data, as Excel's do.

@@ -11744,3 +11744,6 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   chart; the warning is for groups of different types.
 - Covered by `frontend/src/utils/pptx/read.test.ts` ("dates on the category axis read as dates")
   and checked on LibreOffice's chart test files (`temp/xy-corpus.ts`).
+- **#482 Data labels on stacked bar charts** sat past the end of each segment, over the next
+  segment's colour. They are centred inside the segment now, as on stacked columns.
+  (`utils/chart/chart-layout.ts`)

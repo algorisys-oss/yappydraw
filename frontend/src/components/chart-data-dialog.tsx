@@ -2,7 +2,7 @@ import { type Component, Show, For, createSignal, createMemo, createEffect, onCl
 import { Portal } from "solid-js/web";
 import { X, Plus, Trash2 } from "lucide-solid";
 import { store, pushToHistory, replaceChart } from "../store/app-store";
-import { normalizeChart, CHART_KINDS, isRound, isXY, isRadar, canStack, type ChartSpec, type ChartKind, type LegendPos } from "../utils/chart/chart-layout";
+import { normalizeChart, CHART_KINDS, isRound, isXY, isRadar, canStack, canCombine, seriesKind, type ChartSpec, type ChartKind, type LegendPos } from "../utils/chart/chart-layout";
 import { t } from "../i18n";
 import "./chart-data-dialog.css";
 
@@ -56,6 +56,11 @@ export const ChartDataDialog: Component = () => {
     const setSeriesName = (j: number, v: string) => write({ series: spec().series.map((s, k) => (k === j ? { ...s, name: v } : s)) });
     const setValue = (i: number, j: number, v: string) =>
         write({ series: spec().series.map((s, k) => (k === j ? { ...s, values: s.values.map((x, r) => (r === i ? parseCell(v) : x)) } : s)) });
+    /** Combination charts: draw series j as another type (its chart's own type clears the override), or on the right-hand axis. */
+    const setSeriesKind = (j: number, k: 'column' | 'line' | 'area') =>
+        write({ series: spec().series.map((s, n) => (n === j ? { ...s, kind: k === spec().kind ? undefined : k } : s)) });
+    const setSecondary = (j: number, on: boolean) =>
+        write({ series: spec().series.map((s, n) => (n === j ? { ...s, secondary: on || undefined } : s)) });
     const setSize = (i: number, j: number, v: string) =>
         write({ series: spec().series.map((s, k) => (k === j ? { ...s, sizes: spec().categories.map((_, r) => (r === i ? parseCell(v) : s.sizes?.[r] ?? null)) } : s)) });
     /** A bubble series has a second column, its sizes. */
@@ -136,6 +141,7 @@ export const ChartDataDialog: Component = () => {
                             </select>
                         </label>
                         <label class="check"><input type="checkbox" checked={!!spec().stacked} disabled={!canStack(spec().kind)} onChange={(e) => write({ stacked: e.currentTarget.checked })} />{t('chart.stacked')}</label>
+                        <label class="check"><input type="checkbox" checked={!!spec().percent} disabled={!spec().stacked} onChange={(e) => write({ percent: e.currentTarget.checked })} />{t('chart.percent')}</label>
                         <Show when={spec().kind === 'scatter'}>
                             <label class="check"><input type="checkbox" checked={!!spec().lines} onChange={(e) => write({ lines: e.currentTarget.checked })} />{t('chart.lines')}</label>
                             <label class="check"><input type="checkbox" checked={!!spec().smooth} disabled={!spec().lines} onChange={(e) => write({ smooth: e.currentTarget.checked })} />{t('chart.smooth')}</label>
@@ -168,6 +174,14 @@ export const ChartDataDialog: Component = () => {
                                                 <input aria-label={t('chart.seriesName')} value={s.name} onInput={(e) => setSeriesName(j(), e.currentTarget.value)} onPaste={(e) => pasteAt(-1, j() * (bubble() ? 2 : 1), e)} />
                                                 <button class="chart-data-icon" title={t('chart.removeSeries')} aria-label={t('chart.removeSeries')} disabled={spec().series.length <= 1} onClick={() => removeSeries(j())}><Trash2 size={13} /></button>
                                             </div>
+                                            <Show when={canCombine(spec().kind)}>
+                                                <div class="chart-data-series-opts">
+                                                    <select aria-label={`${s.name} · ${t('chart.seriesType')}`} value={seriesKind(spec(), s)} onChange={(e) => setSeriesKind(j(), e.currentTarget.value as 'column' | 'line' | 'area')}>
+                                                        <For each={['column', 'line', 'area'] as const}>{(k) => <option value={k}>{kindLabel(k)}</option>}</For>
+                                                    </select>
+                                                    <label class="check"><input type="checkbox" checked={!!s.secondary} onChange={(e) => setSecondary(j(), e.currentTarget.checked)} />{t('chart.secondaryAxis')}</label>
+                                                </div>
+                                            </Show>
                                         </th>
                                     )}</For>
                                     <th class="add"><button class="chart-data-add" onClick={addSeries}><Plus size={14} /> {t('chart.addSeries')}</button></th>

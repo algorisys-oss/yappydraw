@@ -156,3 +156,49 @@ describe("scatter, bubble, radar and stock", () => {
         }
     });
 });
+
+describe("100% stacked and combination charts", () => {
+    const box = [0, 0, 600, 400] as const;
+    it("100% stacking makes every column the same height, split by share", () => {
+        const spec = { kind: 'column' as const, stacked: true, percent: true, legend: 'none' as const, categories: ['a', 'b'],
+            series: [{ name: 's1', values: [1, 30] }, { name: 's2', values: [3, 10] }] };
+        const ops = layoutChart(spec, ...box) as any[];
+        const bars = ops.filter(o => o.op === 'rect');
+        const a = bars.filter(b => b.x === bars[0].x), b = bars.filter(b => b.x !== bars[0].x);
+        const h = (xs: any[]) => xs.reduce((t, r) => t + r.h, 0);
+        expect(h(a)).toBeCloseTo(h(b), 6);                       // both columns are 100%
+        expect(a[0].h / h(a)).toBeCloseTo(0.25, 6);              // 1 of 4
+        expect(b[0].h / h(b)).toBeCloseTo(0.75, 6);              // 30 of 40
+        expect(ops.filter(o => o.op === 'text').map(o => o.text)).toEqual(expect.arrayContaining(['100%', '0%']));
+        expect(normalizeChart({ kind: 'column', percent: true }).percent).toBeUndefined();   // only with stacking
+    });
+    it("a series can be a line over columns", () => {
+        const spec = { kind: 'column' as const, legend: 'none' as const, categories: ['a', 'b', 'c'],
+            series: [{ name: 'sales', values: [1, 2, 3] }, { name: 'trend', values: [2, 2, 2], kind: 'line' as const }] };
+        const ops = layoutChart(spec, ...box) as any[];
+        expect(ops.filter(o => o.op === 'rect' && o.series === 0).length).toBe(3);
+        expect(ops.filter(o => o.op === 'rect' && o.series === 1).length).toBe(0);
+        const line = ops.find(o => o.op === 'line' && o.series === 1);
+        expect(line.points.length).toBe(3);
+        // The line's points sit over the middle of each column's band, and the one column slot is the full group.
+        const bar = ops.find(o => o.op === 'rect' && o.series === 0);
+        expect(line.points[0][0]).toBeCloseTo(bar.x + bar.w / 2, 6);
+    });
+    it("a series on the secondary axis is scaled to its own range, labelled on the right", () => {
+        const spec = { kind: 'column' as const, legend: 'none' as const, categories: ['a', 'b'],
+            series: [{ name: 'units', values: [10, 20] }, { name: 'rate', values: [0.1, 0.2], kind: 'line' as const, secondary: true }] };
+        const ops = layoutChart(spec, ...box) as any[];
+        const bar = ops.filter(o => o.op === 'rect' && o.series === 0)[1];         // 20 units
+        const pt = ops.find(o => o.op === 'line' && o.series === 1).points[1];      // 0.2
+        // On its own axis 0.2 is as high as 20 is on the primary one: both are the top of their range.
+        expect(pt[1]).toBeCloseTo(bar.y, 0);
+        const right = ops.filter(o => o.op === 'text' && o.align === 'left' && o.text === '0.2');
+        expect(right.length).toBe(1);
+    });
+    it("normalize keeps series kinds and axes only where they apply", () => {
+        const s = normalizeChart({ kind: 'line', series: [{ name: 'a', values: [1], kind: 'column', secondary: true }, { name: 'b', values: [1], kind: 'pie' as any }] });
+        expect([s.series[0].kind, s.series[0].secondary, s.series[1].kind]).toEqual(['column', true, undefined]);
+        const p = normalizeChart({ kind: 'pie', series: [{ name: 'a', values: [1], kind: 'line', secondary: true }] });
+        expect([p.series[0].kind, p.series[0].secondary]).toEqual([undefined, undefined]);
+    });
+});
