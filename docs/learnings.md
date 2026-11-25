@@ -2,6 +2,37 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## VS Code extension: the website build in a webview (Nov 25 2026)
+
+- **A webview is the website at the wrong URL.** The page lives at
+  `vscode-webview://<id>/index.html?id=<uuid>&…`, and three things read that URL as if it were
+  yappydraw.com: the path router (`/index.html` is not a route), relative assets (resolve to
+  nothing) and the menu, which reads `?id=` as "fetch this drawing from the server" (a 401 on
+  every open). A `<base href>` fixes the assets; the router and the `?id=` read need explicit
+  guards. Before reusing a web build in a new host, grep for every `location.*` and
+  `URLSearchParams` read.
+- **A `<base>` on another origin breaks relative `pushState`.** `history.pushState(null, '',
+  '/help/')` resolves against the document base, which is now a different origin, so it throws
+  a SecurityError. Resolve against `location.href` explicitly; on the website that is the same
+  URL, so nothing changes there.
+- **Module-load reads happen before the entry file runs.** `navigation.ts` reads
+  `location.pathname` into a signal when it is imported, which is before any line of
+  `index.tsx`. The URL fix-up has to run in that module, not in the entry.
+- **A webview cannot download.** `<a download>` does nothing and `showSaveFilePicker` is
+  refused in its frame, so every export failed silently. `saveBlob` now goes to the host's
+  Save dialog, and a patched `HTMLAnchorElement.prototype.click` catches the eight other
+  `<a download>` call sites, plus any added later.
+- **Let the editor own undo.** VS Code's webview preload `preventDefault`s Ctrl+Z, but the
+  editor's capture-phase listener still runs first. Reporting edits with VS Code undo
+  callbacks would undo twice; plain content-change events mark the tab dirty and leave
+  history to Yappy.
+- **A document carries its own theme.** `loadDocument` applies `globalSettings.theme` from
+  the file, so a host theme set before the load is overwritten. Apply it after.
+- **Test in the real host, not a mock of it.** Every bug above showed up only in a real VS Code
+  driven over CDP (`temp/vsc/roundtrip.mjs`: a portable VS Code with `--no-sandbox`, an
+  isolated profile, `chromium.connectOverCDP`). Playwright's `_electron.launch` does not start
+  VS Code, and the snap build will not run outside its sandbox.
+
 ## TIFF pictures and embedded-object previews (Nov 5 2026)
 
 - **A decoder test needs an encoder you didn't write.** The TIFF decoder was checked against

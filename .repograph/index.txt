@@ -1675,7 +1675,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 6518 | Theme:4 PaintChannel:20 ShowAction:42 SvgExportOptions:48 MandalaRing:55 DoodleKind:59 DoodleLayer:59 DoodleParams:59 DoodleRole:59 DoodleSpec:59 FrameRegion:83 FrameRegionInfo:83 as:83 HarmonyType:95 PlayOptions:100 PlaySpec:100 PlayTargets:100 TexPart:102 AxesOptions:109 AxesSpec:109 PlotFn:109 VectorFieldOptions:109 VectorFn:109 DrawOp:111 TinyflyShape:115 DimensionMeasure:123 ElementOptions:204 normalizeElementType:465 plotRuns:496 addTinyflyClip:512 createTinyflyShape:535 DoodleOptions:562 normalizeDoodleSubpaths:573 doodleLayers:588 doodleRoleStyle:601 doodleKeyOf:622 doodleMembers:628 ElementType:879 Window:6507
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1765 | Component:1 App:119 moves:161 onPenMove:162 hidePen:166 handleKeyUp:205 handleKeyDown:215 along:677 as:944 the:995 handleFullscreenChange:1119 handleBeforeUnload:1128 handlePaste:1132 of:1246 isInternalPanelDrag:1249 handleGlobalDragEnter:1252 handleGlobalDragOver:1266 showDropFallbackPrompt:1284 cleanup:1314 outsideClick:1342 isImageFile:1354 first:1355 must:1368 extractDropData:1370 processExtractedDrop:1425 handleGlobalDrop:1555 handleDocumentDrop:1601
+frontend/src/app.tsx | typescript | 1774 | Component:1 App:120 moves:164 onPenMove:165 hidePen:169 handleKeyUp:212 handleKeyDown:222 along:686 as:953 the:1004 handleFullscreenChange:1128 handleBeforeUnload:1137 handlePaste:1141 of:1255 isInternalPanelDrag:1258 handleGlobalDragEnter:1261 handleGlobalDragOver:1275 showDropFallbackPrompt:1293 cleanup:1323 outsideClick:1351 isImageFile:1363 first:1364 must:1377 extractDropData:1379 processExtractedDrop:1434 handleGlobalDrop:1564 handleDocumentDrop:1610
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1818,7 +1818,7 @@ frontend/src/components/math-number-input.tsx | typescript | 111 | Component:1 d
 frontend/src/components/measure-overlay.css | - | 83 |
 frontend/src/components/measure-overlay.tsx | typescript | 128 | MeasureOverlay:16 toWorld:21 onDown:23 onMove:30 onUp:40 onKey:45 seg:54 metrics:69 unit:77 distLabel:79
 frontend/src/components/menu.css | - | 448 |
-frontend/src/components/menu.tsx | typescript | 1705 | Component:1 SaveIntent:97 handleSaveRequest:99 isUnnamedDrawing:117 quickSaveToGallery:122 proceed:144 Menu:159 handleUnsavedCancel:197 handleUnsavedDiscard:202 handleUnsavedSave:209 onPaletteEscape:226 performSave:237 is:288 handleLoad:335 handleResetView:355 loadTemplateAction:360 handleTemplateSelect:400 handleOpenJson:409 handleLoadJsonText:469 handleExportHtml:485 handleExportExcalidraw:501 handleExportRocket:522 handleDeployToRocket:555 handleResize:604 hooks:1386
+frontend/src/components/menu.tsx | typescript | 1708 | Component:1 SaveIntent:98 handleSaveRequest:100 isUnnamedDrawing:118 quickSaveToGallery:123 proceed:145 Menu:160 handleUnsavedCancel:198 handleUnsavedDiscard:203 handleUnsavedSave:210 onPaletteEscape:227 performSave:238 is:289 handleLoad:336 handleResetView:356 loadTemplateAction:361 handleTemplateSelect:401 handleOpenJson:410 handleLoadJsonText:470 handleExportHtml:486 handleExportExcalidraw:502 handleExportRocket:523 handleDeployToRocket:556 handleResize:605 hooks:1389
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 127 | Component:1 MindmapToolGroup:17 handler:25 getActiveMindmapTool:36 handleToolClick:50 as:58 as:63 handleRightClick:70 toggleMenu:75 as:77 activeTool:82 isActive:83
@@ -2065,11 +2065,12 @@ frontend/src/help-docs/features/qr-code.md | - | 124 |
 frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
+frontend/src/help-docs/features/vscode.md | - | 64 |
 frontend/src/help-docs/features/workspace.md | - | 1206 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
-frontend/src/help-docs/help-page.tsx | typescript | 335 | Component:6 ShapeDoc:48 markdownDoc:71 shapeFromPath:211 HelpPage:216 navigateToShape:228 filteredShapes:233 currentDoc:244 handleBackToApp:246
+frontend/src/help-docs/help-page.tsx | typescript | 338 | Component:6 ShapeDoc:49 markdownDoc:72 shapeFromPath:214 HelpPage:219 navigateToShape:231 filteredShapes:236 currentDoc:247 handleBackToApp:249
 frontend/src/help-docs/markdown.test.ts | typescript | 299 | the:4 render:20 and:102
 frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMeta:34 RenderedDoc:60
 frontend/src/help-docs/shapes/basic-shapes.md | - | 297 |
@@ -2105,7 +2106,7 @@ frontend/src/i18n/locales/ja.ts | typescript | 1670 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
-frontend/src/index.tsx | typescript | 248 | Router:57 route:59 handleHashChange:62 isEmbedRoute:117 isHelpRoute:118 isExamplesRoute:119 LoadingFallback:121 RouteError:152 dismissSplash:216
+frontend/src/index.tsx | typescript | 249 | Router:57 route:59 handleHashChange:62 isEmbedRoute:118 isHelpRoute:119 isExamplesRoute:120 LoadingFallback:122 RouteError:153 dismissSplash:217
 frontend/src/lcms-wasm.d.ts | typescript | 17 | instantiate:5
 frontend/src/library/comic/cast-style.test.ts | typescript | 71 |
 frontend/src/library/comic/cast-style.ts | typescript | 96 | CastStyle:23 CastHairOptions:57 assignCastHair:70 scriptCast:90
@@ -2140,7 +2141,7 @@ frontend/src/library/stick-figures/props.ts | typescript | 48 | pdoc:11 PropDef:
 frontend/src/library/stick-figures/registry.ts | typescript | 63 | StickVariant:21 filterStickAssets:37 searchStickAssets:54
 frontend/src/library/stick-figures/scenes.ts | typescript | 67 | sdoc:9 SceneDef:13
 frontend/src/library/stick-figures/types.ts | typescript | 49 | StickCategory:12 StickCategoryInfo:22 StickAsset:30
-frontend/src/navigation.ts | typescript | 94 | RouteKey:18
+frontend/src/navigation.ts | typescript | 103 | RouteKey:18
 frontend/src/player.tsx | typescript | 20 |
 frontend/src/prerender/meta.ts | typescript | 195 | RouteKey:15 PageMeta:18
 frontend/src/prerender/page.ts | typescript | 183 | NavItem:30 PageInput:38
@@ -2200,7 +2201,7 @@ frontend/src/shapes/renderers/wireframe-renderer.ts | typescript | 125 | Wirefra
 frontend/src/shapes/shape-registry.ts | typescript | 16 | ShapeRegistry:4
 frontend/src/storage/active-drawing.ts | typescript | 33 | readActive:20 setActiveDrawingId:27
 frontend/src/storage/asset-library.ts | typescript | 170 | AssetMeta:26 downscaleDataUrl:54 newId:80 readIndex:87 writeIndex:94 listAssets:99 saveAsset:107 getAssetElements:139 renameAsset:151 deleteAsset:161 countAssets:168
-frontend/src/storage/auto-save.ts | typescript | 250 | initAutoSave:47 forceAutoSave:91 clearAutoSave:102 loadAutoSave:115 AutoSaveMeta:163 scheduleAutoSave:175 buildCurrentDocument:181 performAutoSave:185 handleStorageEvent:241
+frontend/src/storage/auto-save.ts | typescript | 258 | documentEditSignature:52 watchDocumentEdits:67 initAutoSave:71 forceAutoSave:99 clearAutoSave:110 loadAutoSave:123 AutoSaveMeta:171 scheduleAutoSave:183 buildCurrentDocument:189 performAutoSave:193 handleStorageEvent:249
 frontend/src/storage/cloud/compression.ts | typescript | 27 | compressDocument:14 decompressToDocument:23
 frontend/src/storage/cloud/index.ts | typescript | 60 | initCloudStorage:22
 frontend/src/storage/cloud/provider-registry.ts | typescript | 42 | ProviderRegistry:11
@@ -2568,7 +2569,7 @@ frontend/src/utils/rough-cache.ts | typescript | 335 | CacheEntry:10 generateDra
 frontend/src/utils/routing.test.ts | typescript | 285 | Seg:7 node:10 elbow:15 crosses:146
 frontend/src/utils/routing.ts | typescript | 416 | Seg:15
 frontend/src/utils/safe-storage.ts | typescript | 48 | readJson:16 readJsonArray:35 writeJson:41
-frontend/src/utils/save-file.ts | typescript | 84 | SaveOpts:17
+frontend/src/utils/save-file.ts | typescript | 89 | SaveOpts:19
 frontend/src/utils/scribble.test.ts | typescript | 59 | inside:9 segments:23
 frontend/src/utils/scribble.ts | typescript | 80 | Pt:12 scribbleStrokes:14
 frontend/src/utils/select-tool-path-nodes.test.ts | typescript | 104 | recordingCtx:22
@@ -2702,6 +2703,10 @@ frontend/src/vendor/tinyfly/types/serialization/json.d.ts | typescript | 29 | se
 frontend/src/vendor/tinyfly/types/text/index.d.ts | typescript | 2 |
 frontend/src/vendor/tinyfly/types/text/text-value.d.ts | typescript | 16 | charactersFor:11
 frontend/src/vendor/tinyfly/types/types.d.ts | typescript | 331 | AnimatableValue:6 EasingFunction:8 BuiltInEasingType:10 CubicBezierPoints:12 CubicBezierEasing:14 EasingType:20 isCubicBezierEasing:22 Track:33 StaggerFrom:63 StaggerConfig:68 PlaybackState:77 PlaybackDirection:79 TimelineConfig:81 TimelineDefinition:94 AnimationState:105 Interpolator:118 MotionPathConfig:120 MotionPathTrack:136 MotionPathPoint:157 TextMode:166 TextChars:168 TextConfig:173 TextTrack:200 isTextTrack:214 SpringTrack:255 InertiaConfig:278 InertiaTrack:299 isInertiaTrack:312
+frontend/src/vscode/protocol.ts | typescript | 39 | ThemeKind:11 HostMessage:14 WebviewMessage:24
+frontend/src/vscode/vscode-bridge.ts | typescript | 90 | applyTheme:24 handleLoad:29 handleGetBytes:58 onMessage:68 initVSCode:81
+frontend/src/vscode/vscode-host.test.ts | typescript | 58 |
+frontend/src/vscode/vscode-host.ts | typescript | 115 | VSCodeApi:9{postMessage:10} isVSCode:18 vscodeApi:23 prepareVSCodeBoot:39 openExternal:55 listenForSaveResults:69 saveViaHost:82 installDownloadInterceptor:100
 frontend/src/wasm/assemblyscript/asconfig.json | - | 24 |
 frontend/src/wasm/assemblyscript/assembly/batch-renderer.ts | typescript | 434 | writePoint:55 randomSeeded:62 batchViewportCull:82 getVisibleIndex:126 computeRegularPolygon:136 computeShapeAt:151 batchComputeShapePaths:378 getBatchShapePointX:413 getBatchShapePointY:419 getBatchShapeOffset:425 getBatchShapeCount:431
 frontend/src/wasm/assemblyscript/assembly/geometry.ts | typescript | 250 | isPointInPolygon:7 distanceToSegment:30 cubicBezier:65 cubicBezierAngle:72 rotatePoint:90 isPointInEllipse:104 isPointNearEllipseStroke:125 isPointOnPolyline:147 getBezierPoints:171 isPointOnBezier:193 getOrganicBranchPolygon:210

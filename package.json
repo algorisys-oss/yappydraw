@@ -17,7 +17,7 @@
     "build:memory": "node scripts/build-memory.mjs",
     "build:stroke-fonts": "node scripts/build-stroke-fonts.mjs",
     "build:lastmod": "node scripts/build-lastmod.mjs",
-    "test": "bun test frontend scripts",
+    "test": "bun test frontend scripts vscode",
     "i18n:lint": "node scripts/i18n-lint.mjs",
     "i18n:translate": "node scripts/i18n-translate.mjs",
     "repograph:install": "npm install --no-save --no-audit --no-fund github:algorisys-oss/repograph",
@@ -29,7 +29,9 @@
     "build:player": "NODE_OPTIONS=--max-old-space-size=2048 node scripts/embed-player.js",
     "build:sdk": "node --max-old-space-size=1536 node_modules/vite/bin/vite.js build -c vite.sdk.config.ts",
     "verify:sdk": "node scripts/verify-sdk.mjs",
-    "publish:npm": "bash scripts/publish-npm.sh"
+    "publish:npm": "bash scripts/publish-npm.sh",
+    "build:vscode": "node vscode/build.mjs",
+    "package:vscode": "node vscode/build.mjs --package"
   },
   "dependencies": {
     "@solid-primitives/i18n": "^2.2.1",

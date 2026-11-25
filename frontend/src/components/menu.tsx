@@ -1,4 +1,5 @@
 import { type Component, createSignal, onMount, onCleanup, Show, lazy, Suspense, createEffect } from "solid-js";
+import { isVSCode } from '../vscode/vscode-host';
 import { saveBlob, canPickSaveLocation } from '../utils/save-file';
 import { showToast } from "./toast";
 import { storage } from "../storage/file-system-storage";
@@ -609,7 +610,9 @@ const Menu: Component = () => {
         });
 
         const params = new URLSearchParams(window.location.search);
-        const id = params.get('id');
+        // Not in VS Code: its webview URL carries its own `?id=<webview uuid>`, which this would
+        // read as a workspace drawing to fetch (a 401 from /api/drawings on every open).
+        const id = isVSCode() ? null : params.get('id');
         if (id) {
             setDrawingId(id);
             handleLoad(id);
