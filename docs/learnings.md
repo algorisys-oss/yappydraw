@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Editable images: a drawing inside an SVG or PNG (Nov 25 2026)
+
+- **Carry the file, not a new format.** The payload in a `.yappy.svg` / `.yappy.png` is the
+  `.yappy` file itself (gzip JSON, base64). Reading it back is the same `decodeDocumentBytes`
+  every other open path uses, so version checks and migrations apply with no new code.
+- **Put it where viewers already look away.** SVG: `<metadata>` before `</svg>`. PNG: a
+  `tEXt` chunk before `IEND`. Re-embedding must replace the old payload, or every save makes
+  the file bigger. The unit tests check that, and the CRC of every chunk.
+- **Refuse what you can't round-trip.** A plain PNG renamed `.yappy.png` opens with an error
+  and an empty canvas; the file is not touched unless the user draws and saves. Treating it
+  as an empty drawing silently would let one Ctrl+S overwrite a real image.
+- **Claiming a file pattern means competing for it.** VS Code's core image viewer is also a
+  default editor for `*.png`, so `*.yappy.png` raised "multiple default editors". A
+  `configurationDefaults` entry for `workbench.editorAssociations` settles it without a prompt.
+- **Test the host off-screen.** The VS Code test windows opened on the user's desktop, and
+  killing them raised "The window terminated unexpectedly" dialogs, which were reported back
+  as an error. Run them under `env -u WAYLAND_DISPLAY xvfb-run -a` and close through
+  `window.close()`.
+
 ## VS Code extension: the website build in a webview (Nov 25 2026)
 
 - **A webview is the website at the wrong URL.** The page lives at

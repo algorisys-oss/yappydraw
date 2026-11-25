@@ -10,6 +10,7 @@ import { store, loadDocument, resetToNewDocument, setStore, setTheme } from '../
 import { buildSlideDocument, gzipString, decodeDocumentBytes } from '../utils/document-io';
 import { watchDocumentEdits } from '../storage/auto-save';
 import { showToast } from '../components/toast';
+import { editableFormat, extractScene, type EditableFormat } from '../utils/embedded-scene';
 import { isVSCode, vscodeApi, installDownloadInterceptor } from './vscode-host';
 import type { HostMessage, ThemeKind, WebviewMessage } from './protocol';
 
@@ -17,6 +18,8 @@ const post = (m: WebviewMessage) => vscodeApi()?.postMessage(m);
 
 /** Name stored in the document's metadata: the file name without its extension. */
 let fileBaseName = 'Untitled';
+/** What the open file is: a `.yappy` drawing, or an editable `.yappy.svg` / `.yappy.png` image. */
+let format: EditableFormat = 'yappy';
 
 /** True while a `load` is being applied, so the store churn it causes is not reported as an edit. */
 let loading = false;
@@ -28,15 +31,22 @@ function applyTheme(theme: ThemeKind): void {
 
 async function handleLoad(bytes: number[], fileName: string, theme: ThemeKind): Promise<void> {
     fileBaseName = fileName.replace(/\.(yappy(\.(svg|png))?|json)$/i, '') || 'Untitled';
+    format = editableFormat(fileName) ?? 'yappy';
     loading = true;
     try {
-        if (bytes.length === 0) {
+        let docBytes: Uint8Array = new Uint8Array(bytes);
+        if (format !== 'yappy' && docBytes.length > 0) {
+            const scene = extractScene(docBytes);
+            if (!scene) throw new Error(`it is a plain ${format.toUpperCase()} image with no YappyDraw drawing inside. Saving here would replace the image with a new drawing.`);
+            docBytes = scene;
+        }
+        if (docBytes.length === 0) {
             // An empty file (just created, or `touch`ed): start a fresh drawing and let the
             // welcome screen offer the document types.
             resetToNewDocument('infinite');
             setStore('welcomeDismissed', false);
         } else {
-            const doc = await decodeDocumentBytes(new Uint8Array(bytes));
+            const doc = await decodeDocumentBytes(docBytes);
             loadDocument(doc);
             setStore('welcomeDismissed', true);
         }
@@ -57,8 +67,14 @@ async function handleLoad(bytes: number[], fileName: string, theme: ThemeKind): 
 
 async function handleGetBytes(requestId: number): Promise<void> {
     try {
-        const doc = buildSlideDocument(fileBaseName);
-        const bytes = await gzipString(JSON.stringify(doc));
+        let bytes: Uint8Array;
+        if (format === 'yappy') {
+            bytes = await gzipString(JSON.stringify(buildSlideDocument(fileBaseName)));
+        } else {
+            // Lazy: the exporter is a large chunk a plain .yappy file never needs.
+            const { renderEditableImage } = await import('../utils/editable-image');
+            bytes = await renderEditableImage(format, fileBaseName);
+        }
         post({ type: 'bytes', requestId, bytes: Array.from(bytes) });
     } catch (e) {
         post({ type: 'bytesError', requestId, message: e instanceof Error ? e.message : String(e) });

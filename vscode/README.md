@@ -8,6 +8,9 @@ Your drawings live in your repository, next to the code they describe.
 
 - **Opens `.yappy` files** in the full YappyDraw editor: shapes, connectors, sketch and
   architectural styles, slides, layers, the element library and the command palette (Ctrl+K).
+- **Editable images.** `.yappy.svg` and `.yappy.png` files are ordinary images that GitHub,
+  Markdown and browsers display, with the whole drawing stored inside. Put
+  `![Architecture](docs/architecture.yappy.svg)` in a README, and click the file to edit it.
 - **Saves like any other file.** Ctrl+S writes the `.yappy` file. The tab shows unsaved
   changes, Revert works, and VS Code keeps unsaved drawings across restarts.
 - **Works offline.** The editor is bundled inside the extension. Nothing loads from the
@@ -21,9 +24,10 @@ Your drawings live in your repository, next to the code they describe.
 ## Getting started
 
 - **New drawing:** run **YappyDraw: New Drawing** from the Command Palette, or use
-  **File ▸ New File…** and choose YappyDraw. VS Code asks where to save it the first time you
+  **File ▸ New File…** and choose YappyDraw. Pick **Drawing**, **Editable SVG** or
+  **Editable PNG**. VS Code asks where to save it the first time you
   press Ctrl+S.
-- **Existing drawing:** click any `.yappy` file in the Explorer.
+- **Existing drawing:** click any `.yappy`, `.yappy.svg` or `.yappy.png` file in the Explorer.
 
 ## Keyboard
 

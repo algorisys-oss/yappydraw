@@ -1,7 +1,7 @@
 {
   "name": "yappydraw",
   "displayName": "YappyDraw",
-  "description": "Draw diagrams, flowcharts, mind maps, wireframes and slides inside VS Code. Opens and saves .yappy files with the full YappyDraw editor, offline.",
+  "description": "Draw diagrams, flowcharts, mind maps, wireframes and slides inside VS Code. Edits .yappy files, and .yappy.svg / .yappy.png images that show on GitHub and stay editable. Offline.",
   "version": "0.8.306",
   "publisher": "algorisys",
   "license": "AGPL-3.0-only",
@@ -41,6 +41,12 @@
         "selector": [
           {
             "filenamePattern": "*.yappy"
+          },
+          {
+            "filenamePattern": "*.yappy.svg"
+          },
+          {
+            "filenamePattern": "*.yappy.png"
           }
         ],
         "priority": "default"
@@ -59,6 +65,12 @@
           "command": "yappy.newDrawing"
         }
       ]
+    },
+    "configurationDefaults": {
+      "workbench.editorAssociations": {
+        "*.yappy.svg": "yappy.editor",
+        "*.yappy.png": "yappy.editor"
+      }
     }
   },
   "scripts": {
