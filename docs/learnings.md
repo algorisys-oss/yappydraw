@@ -11982,3 +11982,9 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **To prove a glob override is safe, compare outputs.** "It builds" is not proof: the #465
   override built cleanly and matched 0 files. For `vsce`, compare `npx vsce ls | sort` before
   and after. Both gave 1876 files.
+- **A folder the mirror strips is a folder no scanner watches (#486).** `backend/mcp` had high
+  advisories that nobody had raised, because Dependabot and Hostinger see only the mirror. Run
+  `npm audit` there yourself.
+- **`bun install` does not upgrade bun.lock to match `npm audit fix`.** It keeps any locked
+  version that still fits the range. Raise the floor in `package.json`, or regenerate the lock,
+  and then grep `bun.lock` for the versions.

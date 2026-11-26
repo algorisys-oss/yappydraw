@@ -2,8 +2,8 @@
 # columns: path | lang | lines | symbols(name:line; Owner{m:line ...} groups methods)
 
 backend/mcp/README.md | - | 135 |
-backend/mcp/bun.lock | - | 263 |
-backend/mcp/package-lock.json | - | 1702 |
+backend/mcp/bun.lock | - | 264 |
+backend/mcp/package-lock.json | - | 1711 |
 backend/mcp/package.json | - | 18 |
 backend/mcp/src/config.ts | typescript | 15 |
 backend/mcp/src/index.ts | typescript | 26 |
