@@ -11988,3 +11988,8 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **`bun install` does not upgrade bun.lock to match `npm audit fix`.** It keeps any locked
   version that still fits the range. Raise the floor in `package.json`, or regenerate the lock,
   and then grep `bun.lock` for the versions.
+- **A tool that was always failing showed up only in a before/after comparison (#487).** The
+  #486 round trip ran `diagram_to_rocket_schema` on the old and the new dependencies. It failed
+  on both, so the failure was older than the upgrade. Nobody had noticed, because the feature was
+  not used, and it was removed. When a check fails on the old versions too, it is a finding, not
+  noise. Report it.
