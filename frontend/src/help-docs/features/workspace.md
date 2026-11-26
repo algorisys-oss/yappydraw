@@ -669,8 +669,8 @@ My Drawings lives in this browser's storage — convenient, but not a backup. Fo
 
 **Editable images.** **Load from file** also opens a `.yappy.svg` or `.yappy.png`: an image
 that displays anywhere (GitHub, Markdown, a browser) and carries the whole drawing inside it.
-The VS Code extension saves these, and so does the API
-(` Yappy.exportEditableImage('svg')`). An ordinary SVG or PNG has no drawing inside; to place
+The API saves these
+(` Yappy.exportEditableImage('svg')`), and so will the VS Code extension once it is published. An ordinary SVG or PNG has no drawing inside; to place
 one on the canvas, use the **Insert Image** tool.
 
 The file keeps everything in the drawing, including an animation's timeline, pattern swatches and symmetry settings. A file saved by a **newer version of Yappy** than the one you're running isn't opened as a blank page: you're told to reload the app to update, then open it again.

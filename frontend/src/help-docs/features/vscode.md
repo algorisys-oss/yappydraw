@@ -6,7 +6,7 @@ category: Features
 description: Open and edit .yappy drawings and editable .yappy.svg / .yappy.png images inside VS Code, Cursor and VSCodium with the full editor, offline
 keywords: editable svg editable png .yappy.svg .yappy.png image with drawing inside embedded scene github readme markdown diagram exportEditableImage openEditableImage vscode vs code visual studio code extension plugin cursor vscodium windsurf open vsx marketplace custom editor .yappy file open in editor diagrams in repo docs as code save ctrl+s dirty unsaved revert hot exit backup offline theme light dark export png svg pdf save dialog new drawing file new file vsix install
 seoTitle: "YappyDraw for VS Code — draw diagrams inside your editor"
-seoDescription: "Open and edit .yappy diagrams in VS Code, Cursor and VSCodium with the full YappyDraw editor. Works offline, saves with Ctrl+S, follows your theme."
+seoDescription: "Coming soon: open and edit .yappy diagrams in VS Code, Cursor and VSCodium with the full YappyDraw editor. Works offline, saves with Ctrl+S, follows your theme."
 ---
 
 # VS Code Extension
@@ -17,11 +17,19 @@ leaving the IDE. It also works in Cursor, VSCodium and other editors built on VS
 
 ## Install
 
-- **VS Code:** open the Extensions view (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>), search
-  for **YappyDraw** and click **Install**.
-- **Cursor, VSCodium, Windsurf:** the same search finds it, through the Open VSX registry.
-- **From a file:** if you have a `.vsix`, run **Extensions: Install from VSIX…** from the
-  Command Palette and pick it.
+> **Coming soon.** The extension is not in the VS Code Marketplace or the Open VSX registry
+> yet, so searching the Extensions view will not find it. This page describes how it works
+> so you can plan for it; it will say here when it is published.
+
+- **VS Code:** once it is published, open the Extensions view
+  (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>), search for **YappyDraw** and click
+  **Install**.
+- **Cursor, VSCodium, Windsurf:** the same search will find it, through the Open VSX registry.
+- **From a file:** if you have been given a `.vsix`, run **Extensions: Install from VSIX…**
+  from the Command Palette and pick it. This works today.
+
+Editable `.yappy.svg` and `.yappy.png` images (below) already open on the website, with no
+extension needed.
 
 ## How to
 

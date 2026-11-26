@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Moving the primary repo; help for something not yet published (Nov 26 2026)
+
+- **A public page must not link into a private repo.** Help sent translation feedback to
+  `github.com/rajeshpillai/yappy/issues`, a private repo, so every visitor got a 404. User-facing
+  links go to the public mirror, `algorisys-oss/yappydraw`. Check with
+  `grep -rn "github.com/" frontend/src/help-docs articles` and confirm each owner is public.
+- **Move a repo by pushing its remote refs, not just your branches.** `git push --all` only
+  sends local branches. `git push new 'refs/remotes/old/*:refs/heads/*'` sends every branch the
+  old remote had, but it also creates a branch literally named `HEAD` (from
+  `refs/remotes/old/HEAD`); delete that one afterwards. Before dropping the old remote, check
+  each of its branches is an ancestor of the same branch on the new one.
+- **Help for an unreleased channel has to say so.** P1/P2 of the VS Code extension shipped in
+  the web build before the extension reached any store. The help page told readers to "search
+  the Extensions view and click Install", which would find nothing. When the code ships ahead
+  of its distribution, the Install section says "coming soon" and names what works today.
+
 ## Editable images: a drawing inside an SVG or PNG (Nov 25 2026)
 
 - **Carry the file, not a new format.** The payload in a `.yappy.svg` / `.yappy.png` is the
