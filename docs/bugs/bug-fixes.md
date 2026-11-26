@@ -11801,3 +11801,16 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   results. The advertised JSON Schemas differ only in what zod 4 emits: no
   `additionalProperties: false`, and `propertyNames` on records. Unknown keys were stripped
   before and still are. `tsc --noEmit` is clean and `npm audit` reports 0.
+
+### MCP server: Rocket Backend tools removed (2026-11-26, #487)
+
+- **#487 `diagram_to_rocket_schema` and `rocket_schema_to_dsl` are removed from the MCP server**
+  (`backend/mcp`). YappyDraw does not need them. The `#486` round trip had found that
+  `diagram_to_rocket_schema` returned an error, with both the old and the new dependencies.
+  Removed: both tools, `utils/rocket-bridge.ts` (it dynamically imported the frontend's
+  `dsl/adapters/rocket/rocket-exporter`) and the `yappy://rocket-conventions` resource.
+  `analyze_diagram` stays, because it works on any diagram. It moved from `tools/rocket-tools.ts`
+  to `tools/analyze-tools.ts`. The `yappy://shape-types` text no longer mentions Rocket. The
+  in-app Export to Rocket feature and `Yappy.exportToRocket()` do not change. The server now has
+  5 tools and 2 resources. `tsc` is clean; `temp/mcp-smoke.mjs` and `temp/mcp-roundtrip.mjs` pass.
+  Docs: `backend/mcp/README.md`, `docs/uml-class.md`.
