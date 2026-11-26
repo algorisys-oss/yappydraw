@@ -695,7 +695,7 @@ Two things worth knowing:
 - **The command palette searches in your language, and in English.** Accents and apostrophes are ignored while matching, so on a French keyboard `elements` finds *Éléments* and `d'exportation` finds *Zone d’exportation* — you do not have to type the typographic apostrophe the label uses. Command names in English keep working too, so you can follow an English tutorial in a French interface.
 - **Anything not yet translated stays in English** rather than going blank, string by string. Some panels — Layers among them — are still English in every language while their text is being extracted.
 
-A language is only offered once it is complete, so you will never get a half-translated interface. Translations are our own work rather than a native speaker's review; if a word is wrong in your language, [tell us](https://github.com/rajeshpillai/yappy/issues) — that is the fastest way for it to get fixed.
+A language is only offered once it is complete, so you will never get a half-translated interface. Translations are our own work rather than a native speaker's review; if a word is wrong in your language, [tell us](https://github.com/algorisys-oss/yappydraw/issues) — that is the fastest way for it to get fixed.
 
 ## Accessibility
 
