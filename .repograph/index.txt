@@ -2886,7 +2886,7 @@ tests/blueprint-graph.spec.ts | typescript | 449 | Window:7
 tests/boolean-ops-ux.spec.ts | typescript | 333 | object:18 twoOverlappingRects:19 names:305
 tests/boot-resilience.spec.ts | typescript | 174 | splashVisible:13
 tests/bpmn.spec.ts | typescript | 328 | markers:153
-tests/brand-kit.spec.ts | typescript | 97 | Window:6
+tests/brand-kit.spec.ts | typescript | 98 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
 tests/bundle-lazy-load.spec.ts | typescript | 155 | boot:21
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
@@ -2910,7 +2910,7 @@ tests/cylinder-geometry.spec.ts | typescript | 177 | cyl:12
 tests/dark-theme-pages.spec.ts | typescript | 89 | Window:12
 tests/data-structures.spec.ts | typescript | 189 |
 tests/default-style.spec.ts | typescript | 17 |
-tests/design-extras.spec.ts | typescript | 123 | Window:6
+tests/design-extras.spec.ts | typescript | 120 | Window:6
 tests/design-gap-round3.spec.ts | typescript | 93 | Window:6
 tests/design-mode.spec.ts | typescript | 109 | Window:6
 tests/design-templates.spec.ts | typescript | 148 | Window:6
