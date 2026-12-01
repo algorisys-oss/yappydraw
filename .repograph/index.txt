@@ -1748,7 +1748,7 @@ frontend/src/components/design-size-dialog.css | - | 115 |
 frontend/src/components/design-size-dialog.tsx | typescript | 96 | Component:1 PageSizePreset:4 DesignSizeDialogProps:8 DesignSizeDialog:21 pick:26 pickCustom:31 previewStyle:40
 frontend/src/components/dock/align-panel.tsx | typescript | 61 | Component:6 DockAlignPanel:15 count:16 enough:18
 frontend/src/components/dock/arrange-panel.tsx | typescript | 32 | Component:6 DockArrangePanel:11 sel:12 has:13
-frontend/src/components/dock/comic-panel.tsx | typescript | 235 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:57 opts:65 generate:74 setEmotion:87 setVariant:95 first:138 active:168
+frontend/src/components/dock/comic-panel.tsx | typescript | 238 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:57 opts:65 generate:74 setEmotion:87 setVariant:95 first:138 active:168
 frontend/src/components/dock/dock-container.tsx | typescript | 339 | Component:12 DockZone:17 edgeAt:34 insertIndexAt:43 tabIndexAt:66 dropIndex:86 startPanelDrag:95 move:112 up:134 def:161 st:162 onTitleDown:164 ids:205 width:206 onResize:207 move:210 up:214 active:243 label:244 DockContainer:300 floating:301 onResize:310 st:320
 frontend/src/components/dock/dock.css | - | 306 |
 frontend/src/components/dock/effects-panel.tsx | typescript | 34 | Component:7 DockEffectsPanel:10 sel:11 has:12
@@ -2921,6 +2921,7 @@ tests/design-templates.spec.ts | typescript | 148 | Window:6
 tests/diagram-shape-rendering.spec.ts | typescript | 114 | Window:11 Style:23 draw:26 count:41
 tests/dimension-annotations.spec.ts | typescript | 48 |
 tests/docType-redraw.spec.ts | typescript | 36 | countMagenta:9
+tests/dock-panels-a11y.spec.ts | typescript | 37 | vis:24
 tests/dock-panels-fit.spec.ts | typescript | 60 | open:13 overflowing:26
 tests/doodle-generator.spec.ts | typescript | 293 | boot:15 Y:34 openFromPalette:37 inkOf:76 members:103 snap:123 copyInk:218 inkOf:247 rough:275
 tests/draw-api.spec.ts | typescript | 119 |

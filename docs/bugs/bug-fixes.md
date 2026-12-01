@@ -12093,4 +12093,7 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
     (`propertyLabels.*`).
   - `tests/property-panel-labels.spec.ts` asserts that no visible control is unnamed. Found by
     an audit for unnamed buttons, fields and images in both workspaces.
+  - Comic Studio's three number fields (Figure height, Text size, Panels per row) are each
+    wrapped in a `<label>` with their caption.
+  - `tests/dock-panels-a11y.spec.ts` audits all 21 dock panels (21/21 pass).
 

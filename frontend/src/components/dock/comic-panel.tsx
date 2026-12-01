@@ -192,21 +192,24 @@ const DockComicPanel: Component = () => {
 
             {/* Options */}
             <div style={{ display: 'grid', 'grid-template-columns': '1fr 1fr', gap: '6px' }}>
-                <div>
-                    <label style={label}>Figure height</label>
+                {/* A <label> around caption + field, so the field is named (#506). */}
+                <label style={{ display: 'block' }}>
+                    <span style={label}>Figure height</span>
                     <input type="number" min="80" max="600" step="10" style={field}
                         value={figureHeight()} onInput={e => setFigureHeight(+e.currentTarget.value || 210)} />
-                </div>
-                <div>
-                    <label style={label}>Text size</label>
+                </label>
+                {/* A <label> around caption + field, so the field is named (#506). */}
+                <label style={{ display: 'block' }}>
+                    <span style={label}>Text size</span>
                     <input type="number" min="8" max="40" step="1" style={field}
                         value={fontSize()} onInput={e => setFontSize(+e.currentTarget.value || 16)} />
-                </div>
-                <div>
-                    <label style={label}>Panels per row</label>
+                </label>
+                {/* A <label> around caption + field, so the field is named (#506). */}
+                <label style={{ display: 'block' }}>
+                    <span style={label}>Panels per row</span>
                     <input type="number" min="1" max="6" step="1" style={field}
                         value={columns()} onInput={e => setColumns(Math.max(1, +e.currentTarget.value || 3))} />
-                </div>
+                </label>
                 <div style={{ display: 'flex', 'align-items': 'flex-end', gap: '10px', 'font-size': '11.5px' }}>
                     <label style={{ display: 'inline-flex', 'align-items': 'center', gap: '4px', cursor: 'pointer' }}>
                         <input type="checkbox" checked={frame()} onChange={e => setFrame(e.currentTarget.checked)} /> Border
