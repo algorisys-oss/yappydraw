@@ -11931,3 +11931,14 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   `tests/view-centre.spec.ts` (Pro Vector, 480px dock) covers fit, zoom-to-selection, Ctrl+=
   pivot and a scripted insert: all three tests fail on the old code and pass now.
 
+### Command Palette greyed out commands that appear later as "unknown command" (2026-12-01, #496, `feat/workspace-modes`)
+
+- **#496 Turn on Dev Mode, open the Command Palette, and "Doodle Generator…" was listed but
+  greyed out with "unknown command: insert-doodle". It couldn't be run until a reload.** The
+  palette lists commands live (`getCommands()`), but the runnable registry is built once by
+  `registerPaletteCommands()` at startup, and again on a locale switch. Commands that depend on
+  Dev Mode or the workspace mode, added after startup, were never registered.
+  `doodle-generator.spec.ts` had been red since v0.8.303 because of this.
+- **Fix.** `app.tsx` rebuilds the registry whenever the locale, Dev Mode or the workspace mode
+  changes. `doodle-generator.spec.ts` passes 12/12 (2 failed before).
+

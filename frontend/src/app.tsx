@@ -1,4 +1,4 @@
-import { viewCentreLocal } from "./store/app-store";
+import { viewCentreLocal, isDevMode } from "./store/app-store";
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { isMultiPageDocType } from './types/slide-types';
@@ -119,6 +119,7 @@ import { toggleAnimPlayback } from './utils/animation/anim-playback';
 import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
 import { initCloudStorage } from './storage/cloud';
 import { initWorkspaceMode, WorkspaceSlot, handleWorkspaceKey } from './workspace-modes';
+import { activeWorkspaceMode } from './workspace-modes/session';
 
 
 const App: Component = () => {
@@ -150,7 +151,11 @@ const App: Component = () => {
   // registry. Registration is a few hundred object literals and idempotent, so re-running it
   // is cheaper than making every label a thunk — and the legacy palette already rebuilt its
   // whole list on every keystroke.
-  createEffect(on(currentLocale, () => registerPaletteCommands(), { defer: true }));
+  // Rebuild the runnable registry whenever the palette's command LIST can change: the locale
+  // (labels), Dev Mode and the workspace mode (both add or remove commands). The palette lists
+  // commands live, so without this a command that appears later (Doodle Generator after
+  // turning Dev Mode on) was listed but greyed out as "unknown command" until a reload.
+  createEffect(on([currentLocale, isDevMode, activeWorkspaceMode], () => registerPaletteCommands(), { defer: true }));
 
   onMount(() => {
     // Desktop (Tauri) shell: wire native menu + file Open/Save. No-op on web.
