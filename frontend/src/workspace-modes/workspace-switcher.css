@@ -53,3 +53,50 @@
 .ws-desc { font-size: 11px; color: var(--text-secondary, #6b7280); }
 .ws-sep { height: 1px; margin: 4px 0; background: var(--border-color, #e5e7eb); }
 .ws-reset .ws-label { font-weight: 500; }
+.ws-item:disabled { cursor: not-allowed; opacity: 0.55; }
+.ws-item:disabled:hover { background: transparent; }
+
+/* One-time pointer to the switcher (above it, arrow down to the button). */
+.ws-hint {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    width: 260px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--bg-panel, #fff);
+    color: var(--text-primary, #111827);
+    border: 1px solid var(--accent-color, #3b82f6);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    z-index: 10060;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.ws-hint::after {
+    content: '';
+    position: absolute;
+    right: 18px;
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    background: var(--bg-panel, #fff);
+    border-right: 1px solid var(--accent-color, #3b82f6);
+    border-bottom: 1px solid var(--accent-color, #3b82f6);
+    transform: rotate(45deg);
+}
+.ws-hint-title { font-size: 12.5px; }
+.ws-hint-body { color: var(--text-secondary, #4b5563); }
+.ws-hint-ok {
+    align-self: flex-end;
+    padding: 3px 10px;
+    border: none;
+    border-radius: 4px;
+    background: var(--accent-color, #3b82f6);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}

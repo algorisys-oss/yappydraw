@@ -1711,6 +1711,13 @@ export const de: Dictionary = {
         pointHint: 'Ziehen zum Verschieben · Klick zum Umfärben · Alt+Klick zum Entfernen',
     },
     workspace: {
+        needsWidth: 'Benötigt ein Fenster mit mindestens {{width}} px Breite',
+        fellBack: '{{mode}} benötigt ein breiteres Fenster, daher sind Sie vorerst in Freiform. {{mode}} kommt zurück, sobald das Fenster breit genug ist.',
+        hint: {
+            title: 'Arbeitsbereiche',
+            body: 'Wechseln Sie zwischen Freiform und Pro Vector, einem Layout im Stil von Illustrator mit genauen X/Y/B/H-Feldern und angedockten Bedienfeldern. Jeder Arbeitsbereich behält sein eigenes Layout.',
+            ok: 'Verstanden',
+        },
         switch: 'Arbeitsbereich wechseln',
         reset: 'Layout dieses Arbeitsbereichs zurücksetzen',
         resetHint: 'Bedienfelder und Lineale auf den Ausgangszustand dieses Arbeitsbereichs zurücksetzen',

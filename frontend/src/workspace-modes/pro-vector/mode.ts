@@ -35,6 +35,9 @@ export const proVectorMode: WorkspaceModeDef = {
         zoneWidths: { right: 480 },
     },
     insets: { bottom: PRO_VECTOR_STRIP_H },
+    // Docks (left toolbox + 480px inspectors) leave a 498px canvas at 1024 and under 400 below
+    // 900 — measured. Phones and small tablets get Freeform.
+    minWidth: 1024,
     // The selection controls bar does the floating toolbar's job, docked instead of over the art.
     hides: ['quickToolbar'],
     keymap: proVectorKeymap,

@@ -1737,6 +1737,13 @@ export const en = {
         pointHint: 'Drag to move · click to recolour · Alt+click to remove',
     },
     workspace: {
+        needsWidth: 'Needs a window at least {{width}}px wide',
+        fellBack: '{{mode}} needs a wider window, so you are in Freeform for now. {{mode}} comes back when the window is wide enough.',
+        hint: {
+            title: 'Workspaces',
+            body: 'Switch between Freeform and Pro Vector, an Illustrator-style layout with exact X/Y/W/H fields and docked panels. Each workspace keeps its own panel layout.',
+            ok: 'Got it',
+        },
         switch: 'Switch workspace',
         reset: 'Reset this workspace layout',
         resetHint: 'Put the panels and rulers back to how this workspace starts',

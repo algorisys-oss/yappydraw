@@ -1710,6 +1710,13 @@ export const ja: Dictionary = {
         pointHint: 'ドラッグで移動・クリックで色変更・Alt+クリックで削除',
     },
     workspace: {
+        needsWidth: '幅 {{width}}px 以上のウィンドウが必要です',
+        fellBack: '{{mode}} にはもっと広いウィンドウが必要なため、いまはフリーフォームです。ウィンドウが十分に広くなると {{mode}} に戻ります。',
+        hint: {
+            title: 'ワークスペース',
+            body: 'フリーフォームと Pro Vector を切り替えられます。Pro Vector は正確な X/Y/W/H 欄とドッキングされたパネルを持つ Illustrator 風のレイアウトです。ワークスペースごとにパネル配置が保存されます。',
+            ok: 'OK',
+        },
         switch: 'ワークスペースを切り替え',
         reset: 'このワークスペースのレイアウトをリセット',
         resetHint: 'パネルと定規をこのワークスペースの初期状態に戻す',

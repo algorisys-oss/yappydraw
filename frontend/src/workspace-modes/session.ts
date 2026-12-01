@@ -21,6 +21,42 @@ const LAYOUTS_KEY = 'yappy.workspaceLayouts';
 
 const [active, setActiveSignal] = createSignal<string>(DEFAULT_WORKSPACE_MODE);
 
+/**
+ * The mode the window was too narrow for, while we stand in for it with the default mode.
+ * Set only by `fitWorkspaceToScreen`; any deliberate switch clears it.
+ */
+let suspended: string | null = null;
+
+// ── First-run hint ───────────────────────────────────────────────────────────
+// Kept here, not in the switcher, because the switcher can be re-mounted by the very mode
+// switch that should dismiss it.
+const HINT_KEY = 'yappy:workspaceHint:seen';
+function readHintSeen(): boolean {
+    try { return localStorage.getItem(HINT_KEY) === '1'; } catch { return true; }
+}
+const [hintSeen, setHintSeenSignal] = createSignal(readHintSeen());
+/** Whether the one-time "this is the workspace switcher" hint has been dismissed (reactive). */
+export const workspaceHintSeen = (): boolean => hintSeen();
+/** Dismiss the hint for good. */
+export function dismissWorkspaceHint() {
+    if (hintSeen()) return;
+    setHintSeenSignal(true);
+    try { localStorage.setItem(HINT_KEY, '1'); } catch { /* private mode */ }
+}
+
+/** The window's width, or Infinity where there is no window (unit tests, SSR). */
+function viewportWidth(): number {
+    try {
+        const w = typeof window !== 'undefined' ? window.innerWidth : NaN;
+        return Number.isFinite(w) && w > 0 ? w : Infinity;
+    } catch { return Infinity; }
+}
+
+/** Whether `mode` is usable at this window width (default: the current window). */
+export function workspaceFitsScreen(mode: WorkspaceModeDef | undefined, width = viewportWidth()): boolean {
+    return !mode?.minWidth || width >= mode.minWidth;
+}
+
 /** Make `id` the active mode and install its behaviour hooks (align measure). */
 function setActive(id: string) {
     setActiveSignal(id);
@@ -140,8 +176,20 @@ function applyLayout(l: WorkspaceLayout) {
 export function setWorkspaceMode(id: string): true | string {
     const next = typeof id === 'string' ? getWorkspaceMode(id) : undefined;
     if (!next) return `Unknown workspace mode: ${String(id)}`;
+    if (!workspaceFitsScreen(next)) {
+        return `${next.label} needs a window at least ${next.minWidth}px wide`;
+    }
+    suspended = null;
+    // Choosing a workspace (menu, key or API) means they have found the switcher.
+    if (next.id !== active()) dismissWorkspaceHint();
+    switchTo(next);
+    return true;
+}
+
+/** Capture the current mode's layout, apply `next`'s, and make it active. */
+function switchTo(next: WorkspaceModeDef) {
     const from = active();
-    if (next.id === from) return true;
+    if (next.id === from) return;
 
     const layouts = readLayouts();
     const current = captureLayout();
@@ -153,7 +201,56 @@ export function setWorkspaceMode(id: string): true | string {
     setActive(next.id);
     persistMode(next.id);
     markRoot(next.id);
-    return true;
+}
+
+/**
+ * Keep the active mode usable at this width. Too narrow for it: stand in with the default mode
+ * and remember which one it was. Wide enough again (and nobody switched by hand in between):
+ * bring it back. Returns what happened, so the caller can tell the user.
+ */
+export function fitWorkspaceToScreen(width = viewportWidth()): 'fell-back' | 'restored' | null {
+    const cur = activeWorkspaceModeDef();
+    if (!workspaceFitsScreen(cur, width)) {
+        const fallback = getWorkspaceMode(DEFAULT_WORKSPACE_MODE);
+        if (!fallback || fallback.id === cur.id) return null;
+        suspended = cur.id;
+        switchTo(fallback);
+        return 'fell-back';
+    }
+    if (suspended && active() === DEFAULT_WORKSPACE_MODE) {
+        const back = getWorkspaceMode(suspended);
+        if (back && workspaceFitsScreen(back, width)) {
+            suspended = null;
+            switchTo(back);
+            return 'restored';
+        }
+    }
+    return null;
+}
+
+/** The mode standing by for a wider window, if any. */
+export const suspendedWorkspaceMode = (): string | null => suspended;
+
+let resizeHooked = false;
+/** Re-fit on resize (once per frame), and tell the user when the mode changes under them. */
+function watchScreenWidth() {
+    if (resizeHooked || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    resizeHooked = true;
+    let queued = false;
+    window.addEventListener('resize', () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; announceFit(fitWorkspaceToScreen()); });
+    });
+}
+
+function announceFit(what: 'fell-back' | 'restored' | null, modeId = suspended) {
+    if (what !== 'fell-back') return;
+    const label = getWorkspaceMode(modeId ?? '')?.label;
+    if (!label) return;
+    void Promise.all([import('../components/toast'), import('../i18n')]).then(([toast, i18n]) => {
+        toast.showToast(i18n.t('workspace.fellBack', { mode: label }), 'info', 6000);
+    }).catch(() => { /* no toast is fine */ });
 }
 
 /** Put the active mode back to its default layout and forget what it remembered. */
@@ -176,11 +273,17 @@ export function initWorkspaceMode() {
     if (!getWorkspaceMode(id)) id = DEFAULT_WORKSPACE_MODE;
     setActive(id);
     markRoot(id);
+    // Opened on a screen too narrow for the saved mode (a desktop window left narrow): start in
+    // the default one. The saved mode's layout is kept, and it comes back if the window widens.
+    announceFit(fitWorkspaceToScreen());
+    watchScreenWidth();
 }
 
 /** Test seam: back to a fresh session. */
 export function __resetWorkspaceSessionForTests(opts: { keepStorage?: boolean } = {}) {
     setActive(DEFAULT_WORKSPACE_MODE);
+    suspended = null;
+    setHintSeenSignal(readHintSeen());
     if (!opts.keepStorage) {
         try {
             localStorage.removeItem(MODE_KEY);

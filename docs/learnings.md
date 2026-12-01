@@ -12225,3 +12225,19 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Icon-only buttons need a name of their own.** An ✕ drawn with an SVG has no text, so a
   screen reader says "button". A static scan for `class="…close…"` buttons with no text,
   `aria-label` or `title` found 19, and 22 dialog containers without `role="dialog"`.
+
+## Pro Vector on small screens, and the workspace hint (2026-12-01, v0.8.312)
+
+- **Measure the canvas a layout leaves before choosing a breakpoint.** Pro Vector's docks left
+  498px of canvas at 1024px, 374px at 900 and 274px at 800. That made 1024px the minimum, a
+  number from a measurement instead of a guess.
+- **"Too narrow" should be a pause, not a decision.** A desktop window dragged narrow for a
+  moment must not lose the user's workspace. The session remembers the suspended mode and
+  brings it back when the window widens; a deliberate switch in between cancels that.
+- **Keep a "dismiss once" flag outside the component that shows it.** The hint first lived in
+  the switcher, and a mode switch should dismiss it. But the switch re-mounted the switcher,
+  so the effect watching for it was disposed before it ran: the hint vanished and was never
+  recorded. Keeping the flag in the session, set by `setWorkspaceMode` itself, fixed it.
+- **A control with nothing to offer is clutter on a phone.** In Dev Mode the switcher pushed a
+  phone's status bar 22px over, to offer one workspace. It now hides there unless you are in a
+  non-default mode, so the way back is never hidden.

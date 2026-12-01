@@ -164,6 +164,64 @@ describe("workspace session", () => {
 const key = (code: string, mods: Partial<{ shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }> = {}) =>
     ({ code, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, ...mods });
 
+describe("workspace minimum width", () => {
+    const setWidth = (w: number) => { (global.window as any).innerWidth = w; };
+    const restore = () => setWidth(1280);
+
+    it("Pro Vector needs 1024px; Freeform fits anything", () => {
+        expect(session.workspaceFitsScreen(proVectorMode, 1023)).toBe(false);
+        expect(session.workspaceFitsScreen(proVectorMode, 1024)).toBe(true);
+        expect(session.workspaceFitsScreen(getWorkspaceMode(DEFAULT_WORKSPACE_MODE), 320)).toBe(true);
+    });
+
+    it("refuses Pro Vector in a narrow window, with a reason, and stays put", () => {
+        setWidth(800);
+        try {
+            const r = session.setWorkspaceMode("pro-vector");
+            expect(typeof r).toBe("string");
+            expect(String(r)).toContain("1024");
+            expect(session.activeWorkspaceMode()).toBe(DEFAULT_WORKSPACE_MODE);
+        } finally { restore(); }
+    });
+
+    it("a window that narrows falls back to Freeform, then brings Pro Vector back", () => {
+        session.setWorkspaceMode("pro-vector");
+        const pvDock = JSON.stringify(snapshotDockLayout());
+        expect(session.fitWorkspaceToScreen(800)).toBe("fell-back");
+        expect(session.activeWorkspaceMode()).toBe(DEFAULT_WORKSPACE_MODE);
+        expect(session.suspendedWorkspaceMode()).toBe("pro-vector");
+        expect(session.fitWorkspaceToScreen(900)).toBe(null);
+        expect(session.fitWorkspaceToScreen(1280)).toBe("restored");
+        expect(session.activeWorkspaceMode()).toBe("pro-vector");
+        expect(JSON.stringify(snapshotDockLayout())).toBe(pvDock);
+        expect(session.suspendedWorkspaceMode()).toBe(null);
+    });
+
+    it("a deliberate switch while narrow cancels the comeback", () => {
+        session.setWorkspaceMode("pro-vector");
+        session.fitWorkspaceToScreen(800);
+        session.setWorkspaceMode(DEFAULT_WORKSPACE_MODE);
+        expect(session.suspendedWorkspaceMode()).toBe(null);
+        expect(session.fitWorkspaceToScreen(1280)).toBe(null);
+        expect(session.activeWorkspaceMode()).toBe(DEFAULT_WORKSPACE_MODE);
+    });
+
+    it("init in a narrow window starts in Freeform but keeps Pro Vector's layout for later", () => {
+        session.setWorkspaceMode("pro-vector");
+        const pvDock = JSON.stringify(snapshotDockLayout());
+        session.__resetWorkspaceSessionForTests({ keepStorage: true });
+        // The page reloads showing Pro Vector's persisted dock, as a real reload would.
+        memStore["yappy.workspaceMode"] = "pro-vector";
+        setWidth(700);
+        try {
+            session.initWorkspaceMode();
+            expect(session.activeWorkspaceMode()).toBe(DEFAULT_WORKSPACE_MODE);
+        } finally { restore(); }
+        expect(session.fitWorkspaceToScreen(1280)).toBe("restored");
+        expect(JSON.stringify(snapshotDockLayout())).toBe(pvDock);
+    });
+});
+
 describe("workspace keymap", () => {
     const box = (id: string, x: number) => ({
         id, type: "rectangle", layerId: "layer-1", x, y: 0, width: 100, height: 40,

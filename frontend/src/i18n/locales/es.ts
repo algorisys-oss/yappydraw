@@ -1710,6 +1710,13 @@ export const es: Dictionary = {
         pointHint: 'Arrastra para mover · clic para el color · Alt+clic para quitar',
     },
     workspace: {
+        needsWidth: 'Necesita una ventana de al menos {{width}} px de ancho',
+        fellBack: '{{mode}} necesita una ventana más ancha, así que de momento estás en Libre. {{mode}} vuelve cuando la ventana sea lo bastante ancha.',
+        hint: {
+            title: 'Espacios de trabajo',
+            body: 'Cambia entre Libre y Pro Vector, un diseño al estilo de Illustrator con campos X/Y/An/Al exactos y paneles acoplados. Cada espacio conserva su propia disposición.',
+            ok: 'Entendido',
+        },
         switch: 'Cambiar espacio de trabajo',
         reset: 'Restablecer el diseño de este espacio de trabajo',
         resetHint: 'Devolver los paneles y las reglas a su estado inicial en este espacio de trabajo',
