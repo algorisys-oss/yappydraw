@@ -12217,3 +12217,11 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Hand RoughJS only finite geometry.** Its hachure filler loops forever on NaN or infinity, and
   a freeze is far worse than a missing shape. Guard at the boundary and fix the source too.
 
+- **A visible label beside a control does not name it.** A `<label>` names a field only when
+  it wraps it or points at it with `for=`. The Properties panel drew each label as a sibling,
+  so about 55 controls were read as a bare "slider" or "combo box". An audit that lists every
+  visible field with no `aria-label`, `title`, `aria-labelledby` or associated label finds
+  them in seconds; run it per panel, because panels only render when open.
+- **Icon-only buttons need a name of their own.** An ✕ drawn with an SVG has no text, so a
+  screen reader says "button". A static scan for `class="…close…"` buttons with no text,
+  `aria-label` or `title` found 19, and 22 dialog containers without `role="dialog"`.
