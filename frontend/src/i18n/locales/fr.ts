@@ -1735,6 +1735,17 @@ export const fr: Dictionary = {
             raise: 'Mettre au premier plan',
             lower: 'Mettre à l’arrière-plan',
         },
+        spacing: {
+            title: 'Répartir l’espacement',
+            equalH: 'Écarts égaux en largeur — les deux objets extérieurs restent en place',
+            equalV: 'Écarts égaux en hauteur — les deux objets extérieurs restent en place',
+            gap: 'Écart',
+            gapField: 'Écart entre les objets',
+            gapH: 'Espacer en largeur selon l’écart',
+            gapV: 'Espacer en hauteur selon l’écart',
+            fromKey: 'L’objet clé reste en place ; les autres se rangent à partir de lui.',
+            fromFirst: 'L’objet le plus à gauche ou le plus haut reste en place. Activez Aligner sur l’objet clé pour choisir lequel.',
+        },
         keys: {
             title: 'Touches de cet espace de travail',
             rotateCcw: 'Pivoter de 15° dans le sens antihoraire',

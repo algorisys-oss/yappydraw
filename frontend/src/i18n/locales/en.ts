@@ -1740,6 +1740,17 @@ export const en = {
             raise: 'Raise to top',
             lower: 'Lower to bottom',
         },
+        spacing: {
+            title: 'Distribute spacing',
+            equalH: 'Equal gaps across — the two outer objects stay put',
+            equalV: 'Equal gaps down — the two outer objects stay put',
+            gap: 'Gap',
+            gapField: 'Gap between objects',
+            gapH: 'Space across by the gap',
+            gapV: 'Space down by the gap',
+            fromKey: 'The key object stays put; the rest pack out from it.',
+            fromFirst: 'The leftmost or topmost object stays put. Turn on Align to key to choose which one.',
+        },
         keys: {
             title: 'Keys in this workspace',
             rotateCcw: 'Rotate 15° counter-clockwise',

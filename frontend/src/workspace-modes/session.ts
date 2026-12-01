@@ -12,13 +12,20 @@
 import { createSignal } from "solid-js";
 import { store, toggleRulers } from "../store/app-store";
 import { replaceDockLayout, snapshotDockLayout, type DockLayout, type PanelDockState } from "../store/dock-layout";
+import { setAlignBoxProvider } from "../utils/alignment";
 import { DEFAULT_WORKSPACE_MODE, getWorkspaceMode } from "./registry";
 import type { WorkspaceHideable, WorkspaceInsets, WorkspaceKeyBinding, WorkspaceLayout, WorkspaceModeDef } from "./types";
 
 const MODE_KEY = 'yappy.workspaceMode';
 const LAYOUTS_KEY = 'yappy.workspaceLayouts';
 
-const [active, setActive] = createSignal<string>(DEFAULT_WORKSPACE_MODE);
+const [active, setActiveSignal] = createSignal<string>(DEFAULT_WORKSPACE_MODE);
+
+/** Make `id` the active mode and install its behaviour hooks (align measure). */
+function setActive(id: string) {
+    setActiveSignal(id);
+    setAlignBoxProvider(getWorkspaceMode(id)?.alignBox ?? null);
+}
 
 /** Id of the active mode (reactive). */
 export const activeWorkspaceMode = (): string => active();

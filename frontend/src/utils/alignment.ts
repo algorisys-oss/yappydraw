@@ -34,6 +34,34 @@ export interface AlignCluster {
  * Inside an isolated group ("enter the group"), its members are units in their
  * own right even when all of them are selected, so you can align siblings.
  */
+/** An object's box as align/distribute measure it. */
+export interface AlignBox { x: number; y: number; width: number; height: number }
+export type AlignBoxOf = (el: DrawingElement) => AlignBox;
+
+/** The default measure: the element's stored frame (rotation ignored), as align always used. */
+const frameBox: AlignBoxOf = (el) => ({ x: el.x, y: el.y, width: el.width, height: el.height });
+
+let boxProvider: AlignBoxOf | null = null;
+
+/**
+ * Let a workspace mode change how align/distribute measure objects — Pro Vector measures the
+ * box you see on screen (rotation and drawn outline), the same box its X/Y/W/H bar shows.
+ * `null` restores the stored frame. Moving still shifts `x`/`y`, and a translation moves any
+ * box by the same amount, so only the measuring changes.
+ */
+export const setAlignBoxProvider = (fn: AlignBoxOf | null) => { boxProvider = fn; };
+
+/** The box align/distribute use for `el` right now. A provider that throws or returns junk falls back to the frame. */
+export const alignBoxOf = (el: DrawingElement): AlignBox => {
+    if (boxProvider) {
+        try {
+            const b = boxProvider(el);
+            if (b && [b.x, b.y, b.width, b.height].every(Number.isFinite)) return b;
+        } catch { /* fall through */ }
+    }
+    return frameBox(el);
+};
+
 export const clusterSelection = (
     ids: string[], elements: DrawingElement[], isolatedGroupIds: string[] = [],
 ): AlignCluster[] => {
@@ -75,15 +103,16 @@ export const clusterSelection = (
     for (const el of selectedElements) {
         const key = unitKeyFor(el);
         const existing = byKey.get(key);
+        const b = alignBoxOf(el);
         if (!existing) {
-            byKey.set(key, { key, members: [el], x: el.x, y: el.y, width: el.width, height: el.height });
+            byKey.set(key, { key, members: [el], x: b.x, y: b.y, width: b.width, height: b.height });
             continue;
         }
         existing.members.push(el);
-        const minX = Math.min(existing.x, el.x);
-        const minY = Math.min(existing.y, el.y);
-        const maxX = Math.max(existing.x + existing.width, el.x + el.width);
-        const maxY = Math.max(existing.y + existing.height, el.y + el.height);
+        const minX = Math.min(existing.x, b.x);
+        const minY = Math.min(existing.y, b.y);
+        const maxX = Math.max(existing.x + existing.width, b.x + b.width);
+        const maxY = Math.max(existing.y + existing.height, b.y + b.height);
         existing.x = minX; existing.y = minY;
         existing.width = maxX - minX; existing.height = maxY - minY;
     }
@@ -212,12 +241,19 @@ export const calculateDistribution = (ids: string[], elements: DrawingElement[],
 /**
  * Distribute by SPACING — make the edge-to-edge gaps between adjacent objects
  * equal (unlike `calculateDistribution`, which equalizes centres). With an
- * explicit `gap`, pack the objects from the first with exactly that gap;
- * otherwise spread them so the gaps are equal while keeping the first and last
- * objects in place. Needs ≥ 3 objects (or ≥ 2 when an explicit gap is given).
+ * explicit `gap`, pack the objects with exactly that gap; otherwise spread them
+ * so the gaps are equal while keeping the first and last objects in place.
+ * Needs ≥ 3 objects (or ≥ 2 when an explicit gap is given).
+ *
+ * With a gap, the packing starts from the KEY object when there is one
+ * (Illustrator's "Distribute Spacing" with a key object): the key stays put, the
+ * objects after it pack forward from it and the ones before it pack backward. With
+ * no key it starts from the first object. The order along the axis never changes.
+ * Equal spacing (no gap) keeps both ends fixed whether or not there is a key.
  */
 export const calculateSpacingDistribution = (
     ids: string[], elements: DrawingElement[], type: DistributionType, gap?: number, isolatedGroupIds: string[] = [],
+    keyId?: string,
 ): { id: string, updates: Partial<DrawingElement> }[] => {
     // Groups pack as one unit — see `clusterSelection`.
     const clusters = clusterSelection(ids, elements, isolatedGroupIds);
@@ -234,11 +270,20 @@ export const calculateSpacingDistribution = (
     };
 
     if (gap !== undefined) {
-        // Pack with a fixed gap, starting at the first object's position.
-        let cursor = pos(sorted[0]) + size(sorted[0]) + gap;
-        for (let i = 1; i < sorted.length; i++) {
+        if (!Number.isFinite(gap)) return [];
+        // Pack with a fixed gap outward from the anchor: the key object's unit (a key
+        // inside a group anchors its whole group), else the first object.
+        const k = keyId ? sorted.findIndex(c => c.members.some(el => el.id === keyId)) : -1;
+        const anchor = k >= 0 ? k : 0;
+        let cursor = pos(sorted[anchor]) + size(sorted[anchor]) + gap;
+        for (let i = anchor + 1; i < sorted.length; i++) {
             moveTo(sorted[i], cursor);
             cursor += size(sorted[i]) + gap;
+        }
+        cursor = pos(sorted[anchor]) - gap;
+        for (let i = anchor - 1; i >= 0; i--) {
+            moveTo(sorted[i], cursor - size(sorted[i]));
+            cursor -= size(sorted[i]) + gap;
         }
         return updates;
     }

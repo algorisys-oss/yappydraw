@@ -12101,3 +12101,13 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Generalise the anchor, keep the default.** `scalePatches` grew a `ref` parameter defaulting
   to top-left, so every existing caller and test kept its meaning; the picker only changes what
   is passed.
+- **A shared panel takes a mode's rows through a slot, not an `if (mode === …)`.** The Align dock
+  panel is used in every workspace. Pro Vector's spacing row arrives through `<WorkspaceSlot
+  name="alignPanel"/>`, so Freeform's panel is unchanged and the shell still never names a mode.
+- **Behaviour hooks need installing on every path that sets the mode.** `alignBox` is a function,
+  not chrome, so nothing reactive picks it up. session.ts wraps `setActive` so switching, startup
+  restore and the test reset all install it; the unit test switches there and back.
+- **"Pack from the key" must keep the order.** Packing outward from the key's index in the sorted
+  list (forward and backward) never reorders. An "after the key" test that moved the key past
+  another object failed for that reason, and the code was right: the order follows position.
+

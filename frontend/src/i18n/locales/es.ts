@@ -1713,6 +1713,17 @@ export const es: Dictionary = {
             raise: 'Traer al frente',
             lower: 'Enviar al fondo',
         },
+        spacing: {
+            title: 'Distribuir espaciado',
+            equalH: 'Huecos iguales en horizontal: los dos objetos de los extremos no se mueven',
+            equalV: 'Huecos iguales en vertical: los dos objetos de los extremos no se mueven',
+            gap: 'Hueco',
+            gapField: 'Hueco entre objetos',
+            gapH: 'Espaciar en horizontal con el hueco',
+            gapV: 'Espaciar en vertical con el hueco',
+            fromKey: 'El objeto clave no se mueve; los demás se colocan a partir de él.',
+            fromFirst: 'El objeto más a la izquierda o más arriba no se mueve. Activa Alinear al objeto clave para elegir cuál.',
+        },
         keys: {
             title: 'Teclas de este espacio de trabajo',
             rotateCcw: 'Girar 15° en sentido antihorario',

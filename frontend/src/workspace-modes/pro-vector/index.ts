@@ -6,6 +6,7 @@ import { SelectionControls } from "./selection-controls";
 import { SwatchStrip } from "./swatch-strip";
 import { StatusPaint } from "./status-paint";
 import { ProVectorToolbox } from "./toolbox";
+import { AlignSpacing } from "./align-spacing";
 import type { WorkspaceModeDef } from "../types";
 import "./pro-vector.css";
 
@@ -16,5 +17,6 @@ export const proVector: WorkspaceModeDef = {
         canvasBottom: SwatchStrip,
         statusBar: StatusPaint,
         toolbox: ProVectorToolbox,
+        alignPanel: AlignSpacing,
     },
 };

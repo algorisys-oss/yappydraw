@@ -303,3 +303,15 @@ describe("tabbed dock zones", () => {
         expect(dockLayout.activeTab).toBeUndefined();
     });
 });
+
+describe("align measure follows the mode", () => {
+    it("measures the on-screen box in Pro Vector and the frame again in Freeform", async () => {
+        const { alignBoxOf } = await import("../utils/alignment");
+        const turned = { id: 't', type: 'rectangle', x: 0, y: 0, width: 100, height: 100, angle: Math.PI / 4 } as any;
+        expect(alignBoxOf(turned).width).toBe(100);
+        session.setWorkspaceMode("pro-vector");
+        expect(alignBoxOf(turned).width).toBeCloseTo(100 * Math.SQRT2, 6);
+        session.setWorkspaceMode("freeform");
+        expect(alignBoxOf(turned).width).toBe(100);
+    });
+});

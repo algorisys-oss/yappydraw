@@ -1714,6 +1714,17 @@ export const de: Dictionary = {
             raise: 'In den Vordergrund',
             lower: 'In den Hintergrund',
         },
+        spacing: {
+            title: 'Abstand verteilen',
+            equalH: 'Gleiche Abstände waagerecht — die beiden äußeren Objekte bleiben stehen',
+            equalV: 'Gleiche Abstände senkrecht — die beiden äußeren Objekte bleiben stehen',
+            gap: 'Abstand',
+            gapField: 'Abstand zwischen den Objekten',
+            gapH: 'Waagerecht mit diesem Abstand anordnen',
+            gapV: 'Senkrecht mit diesem Abstand anordnen',
+            fromKey: 'Das Basisobjekt bleibt stehen; die übrigen reihen sich von ihm aus.',
+            fromFirst: 'Das Objekt ganz links bzw. ganz oben bleibt stehen. Mit „An Basisobjekt ausrichten“ wählen Sie, welches.',
+        },
         keys: {
             title: 'Tasten in diesem Arbeitsbereich',
             rotateCcw: 'Um 15° gegen den Uhrzeigersinn drehen',

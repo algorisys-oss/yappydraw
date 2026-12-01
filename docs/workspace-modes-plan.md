@@ -193,6 +193,28 @@ and set that point of the selection's on-screen bounds, and a typed W/H scales a
 about the centre — Illustrator's Transform panel would pivot on the reference point; we keep the
 keyboard and buttons predictable instead.
 
+### Pro Vector — v7 (distribute spacing, align by what you see)
+
+- **Distribute spacing row on the Align tab**, mounted through a new `alignPanel` slot so the
+  shared dock panel never names a mode. It has equal gaps across/down, a **Gap** field (in the
+  document unit; px in `localStorage['yappy.pv.spacingGap']`, default 10) and pack-by-gap
+  across/down.
+- **A set gap packs out from the key object** (`calculateSpacingDistribution(..., keyId)`). The
+  key stays put, later objects pack forward and earlier ones backward, and the order never
+  changes. A key inside a fully selected group anchors the group. With no key, the first object
+  anchors, as before. The store passes the key while Align to key is on, in every workspace:
+  the toggle already promised "the key stays put".
+- **Align/distribute measure via a mode hook.** `WorkspaceModeDef.alignBox`: session installs
+  it with `setAlignBoxProvider` on every switch, and Pro Vector passes `elementBox`.
+  - Freeform has no hook, so it keeps the unrotated frame.
+  - Moving still shifts `x`/`y`; a translation moves any box by the same amount.
+  - A measure that throws or returns non-finite values falls back to the frame.
+- API: `distributeSpacing(type, gap?, keyId?)`.
+- Tests:
+  - `utils/alignment-spacing.test.ts`;
+  - the `session.test.ts` "align measure follows the mode" case;
+  - the workspace spec's "Align tab" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

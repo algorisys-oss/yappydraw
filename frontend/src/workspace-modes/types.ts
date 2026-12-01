@@ -11,6 +11,7 @@
  */
 import type { Component } from "solid-js";
 import type { DockLayout, DockZone } from "../store/dock-layout";
+import type { DrawingElement } from "../types";
 
 /**
  * Places in the shell where a mode can mount its own chrome.
@@ -20,8 +21,9 @@ import type { DockLayout, DockZone } from "../store/dock-layout";
  * - `statusBar`    — inside the status bar, after the tool name
  * - `toolbox`      — the left toolbar's short tool list, in place of Brainstorm's set (the
  *                    toolbar's own toggle still opens every tool; Teaching mode still wins)
+ * - `alignPanel`   — extra rows at the foot of the Align panel, shown while 2+ objects are selected
  */
-export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | 'toolbox';
+export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | 'toolbox' | 'alignPanel';
 
 /** Shell features a mode can switch off while it is active. */
 export type WorkspaceHideable = 'quickToolbar';
@@ -90,4 +92,9 @@ export interface WorkspaceModeDef {
     hides?: WorkspaceHideable[];
     /** Keys that mean something only in this mode. */
     keymap?: WorkspaceKeyBinding[];
+    /**
+     * How Align and Distribute measure an object while this mode is active. Omitted = the
+     * stored frame (Freeform). Must be pure: it runs for every selected object on each click.
+     */
+    alignBox?: (el: DrawingElement) => { x: number; y: number; width: number; height: number };
 }

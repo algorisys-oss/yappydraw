@@ -9161,10 +9161,15 @@ export const distributeSelectedElements = (type: DistributionType) => {
     }
 };
 
-/** Distribute by equal edge-to-edge spacing (or a fixed `gap` px between each). */
-export const distributeSpacing = (type: DistributionType, gap?: number) => {
+/**
+ * Distribute by equal edge-to-edge spacing (or a fixed `gap` px between each). With a gap,
+ * the key object (`keyId`, or the last-selected object while Align to key is on) stays put
+ * and the rest pack outward from it; with no key, the first object stays put.
+ */
+export const distributeSpacing = (type: DistributionType, gap?: number, keyId?: string) => {
     if (store.selection.length < (gap !== undefined ? 2 : 3)) return;
-    const updates = calculateSpacingDistribution(store.selection, store.elements, type, gap, store.isolatedGroupIds);
+    const key = keyId ?? (store.alignToKeyObject ? store.selection[store.selection.length - 1] : undefined);
+    const updates = calculateSpacingDistribution(store.selection, store.elements, type, gap, store.isolatedGroupIds, key);
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',

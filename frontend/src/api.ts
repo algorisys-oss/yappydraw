@@ -5619,8 +5619,14 @@ export const YappyAPI = {
     // Alignment & Distribution
     alignSelectedElements(type: AlignmentType, keyId?: string) { alignSelectedElements(type, keyId); },
     distributeSelectedElements(type: DistributionType) { distributeSelectedElements(type); },
-    /** Distribute by equal edge-to-edge spacing, or a fixed `gap` px between each. */
-    distributeSpacing(type: DistributionType, gap?: number) { distributeSpacing(type, gap); },
+    /**
+     * Distribute by equal edge-to-edge spacing, or a fixed `gap` px between each. With a gap,
+     * the key object stays put and the rest pack outward from it: `keyId`, else the
+     * last-selected object while align-to-key is on, else the first object along the axis.
+     * In the Pro Vector workspace, align and distribute measure the on-screen box (rotation
+     * and drawn outline included), the same box its X/Y/W/H bar shows.
+     */
+    distributeSpacing(type: DistributionType, gap?: number, keyId?: string) { distributeSpacing(type, gap, keyId); },
     /** Toggle align-to-key-object mode (key = last-selected element stays put). */
     toggleAlignToKey(on?: boolean) { toggleAlignToKey(on); },
 

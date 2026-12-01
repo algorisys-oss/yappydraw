@@ -161,3 +161,11 @@
 .pv-ref .pv-ref-dot:hover::after { opacity: 1; }
 .pv-ref .pv-ref-dot.is-on::after { width: 5px; height: 5px; background: #4f46e5; opacity: 1; }
 .pv-ref .pv-ref-dot:focus-visible { outline: 2px solid #4f46e5; outline-offset: -1px; border-radius: 2px; }
+
+/* ── Distribute spacing (Align tab, via the alignPanel slot) ──────────────── */
+.pv-spacing { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-primary); }
+.pv-spacing-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+.pv-spacing-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pv-spacing-btn { width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--bg-secondary); }
+.pv-spacing-unit { font-size: 11px; color: var(--text-secondary); }
+.pv-spacing-hint { margin-top: 4px; font-size: 11px; color: var(--text-secondary); line-height: 1.35; }
