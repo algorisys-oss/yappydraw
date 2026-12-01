@@ -8,7 +8,10 @@
  * `,` `.` Home End for its frame timeline. Shift+, / Shift+. still rotate the VIEW, because a
  * mode key matches its modifiers exactly.
  */
-import { store, bringToFront, sendToBack, moveSelectionZIndex } from "../../store/app-store";
+import {
+    store, bringToFront, sendToBack, moveSelectionZIndex, setElementsVisible, showAllElements,
+    makeClippingMask, releaseClippingMask, makeCompoundPath, releaseCompoundPath, joinPaths,
+} from "../../store/app-store";
 import type { WorkspaceKeyBinding } from "../types";
 import { rotateSelection, scaleSelectionBy, alignSelectedNodes, ROTATE_STEP, SCALE_STEP_PX } from "./actions";
 
@@ -63,5 +66,34 @@ export const proVectorKeymap: WorkspaceKeyBinding[] = [
         // Illustrator's Average (Alt+Ctrl+J): the Node tool's picked anchors to one point.
         code: 'KeyJ', mod: true, alt: true, keys: 'Ctrl+Alt+J', labelKey: 'workspace.keys.average',
         run: () => store.nodeToolActive && store.nodeSelection.length >= 2 && alignSelectedNodes('average'),
+    },
+    // ── Illustrator's Object-menu keys (Ctrl+3/7/8/J are free in Yappy) ──────────
+    {
+        code: 'Digit3', mod: true, keys: 'Ctrl+3', labelKey: 'workspace.keys.hide',
+        run: () => { if (!canTransform()) return false; setElementsVisible(ids(), false); },
+    },
+    {
+        code: 'Digit3', mod: true, alt: true, keys: 'Ctrl+Alt+3', labelKey: 'workspace.keys.showAll',
+        run: () => { if (store.appMode === 'presentation') return false; showAllElements(); },
+    },
+    {
+        code: 'Digit7', mod: true, keys: 'Ctrl+7', labelKey: 'workspace.keys.clipMake',
+        run: () => { if (!canTransform() || store.selection.length < 2) return false; makeClippingMask(); },
+    },
+    {
+        code: 'Digit7', mod: true, alt: true, keys: 'Ctrl+Alt+7', labelKey: 'workspace.keys.clipRelease',
+        run: () => { if (!canTransform()) return false; releaseClippingMask(); },
+    },
+    {
+        code: 'Digit8', mod: true, keys: 'Ctrl+8', labelKey: 'workspace.keys.compoundMake',
+        run: () => { if (!canTransform() || store.selection.length < 2) return false; makeCompoundPath(ids()); },
+    },
+    {
+        code: 'Digit8', mod: true, alt: true, keys: 'Ctrl+Alt+8', labelKey: 'workspace.keys.compoundRelease',
+        run: () => { if (!canTransform()) return false; releaseCompoundPath(ids()); },
+    },
+    {
+        code: 'KeyJ', mod: true, keys: 'Ctrl+J', labelKey: 'workspace.keys.join',
+        run: () => { if (!canTransform() || store.selection.length < 2) return false; joinPaths(ids()); },
     },
 ];

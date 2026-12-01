@@ -1831,6 +1831,13 @@ export const es: Dictionary = {
             raise: 'Subir un nivel',
             lower: 'Bajar un nivel',
             average: 'Promediar los puntos de ancla elegidos en un punto (herramienta Nodo)',
+            hide: 'Ocultar la selección',
+            showAll: 'Mostrar todo',
+            clipMake: 'Crear máscara de recorte (el objeto superior recorta el resto)',
+            clipRelease: 'Liberar máscara de recorte',
+            compoundMake: 'Crear trazado compuesto',
+            compoundRelease: 'Liberar trazado compuesto',
+            join: 'Unir trazados abiertos',
         },
         tools: {
             node: 'Herramienta de nodos — editar los anclajes de un trazado',

@@ -366,6 +366,15 @@ keyboard and buttons predictable instead.
   - `utils/path-offset-lines.test.ts`;
   - the workspace spec's "Path section" test.
 
+### Pro Vector — v16 (Illustrator Object-menu keys)
+
+Ctrl+3 / Ctrl+Alt+3 hide / show all, Ctrl+7 / Ctrl+Alt+7 clipping mask, Ctrl+8 / Ctrl+Alt+8
+compound path, Ctrl+J join. All were free in Yappy's handler (Ctrl+1/2 are zoom; Ctrl+Alt+2 is
+unlock all, already Illustrator's). Each declines without a suitable selection, so the keys stay
+free in Freeform and when they don't apply. Ctrl+Y (Illustrator's Outline view) and Ctrl+R
+(rulers) were left alone: here they are Redo and the browser's reload.
+Test: the workspace spec's "Object-menu keys" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

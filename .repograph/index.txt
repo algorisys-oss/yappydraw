@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1410 |
+frontend/src/help-docs/features/workspace.md | - | 1419 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2098,11 +2098,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1854 |
-frontend/src/i18n/locales/en.ts | typescript | 1886 | Dictionary:1886
-frontend/src/i18n/locales/es.ts | typescript | 1853 |
-frontend/src/i18n/locales/fr.ts | typescript | 1875 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1853 |
+frontend/src/i18n/locales/de.ts | typescript | 1861 |
+frontend/src/i18n/locales/en.ts | typescript | 1893 | Dictionary:1893
+frontend/src/i18n/locales/es.ts | typescript | 1860 |
+frontend/src/i18n/locales/fr.ts | typescript | 1882 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1860 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2740,7 +2740,7 @@ frontend/src/workspace-modes/index.ts | typescript | 25 |
 frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 117 | NodeAlignMode:9 Box:16 EachSpec:16 FramePatch:16 selectedElements:24 currentBounds:29 applyPatches:34 rotateSelection:42 rotateSelection90:48 scaleSelectionBy:54 transformEachSelection:65 setStrokeProperty:87 alignSelectedNodes:101
 frontend/src/workspace-modes/pro-vector/align-spacing.tsx | typescript | 104 | Component:1 MeasurementUnit:11 AlignTarget:18 AlignSpacing:26 unit:27 perPx:31 shown:32 commit:33 target:35 pick:36 minDistribute:41
 frontend/src/workspace-modes/pro-vector/index.ts | typescript | 24 |
-frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 67 | canTransform:16
+frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 99 | canTransform:19
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 45 |
 frontend/src/workspace-modes/pro-vector/node-align.test.ts | typescript | 61 | path:5 world:7
 frontend/src/workspace-modes/pro-vector/node-align.ts | typescript | 93 | NodeAlignMode:11 NodeRef:17 Pt:19 toWorld:22 fromWorld:30 alignNodes:45
@@ -3142,5 +3142,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 834 | Page:1
+tests/workspace-modes.spec.ts | typescript | 870 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

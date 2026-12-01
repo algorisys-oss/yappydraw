@@ -1831,6 +1831,13 @@ export const ja: Dictionary = {
             raise: '1つ前面へ',
             lower: '1つ背面へ',
             average: '選んだアンカーを 1 点に平均（ノードツール）',
+            hide: '選択を隠す',
+            showAll: 'すべてを表示',
+            clipMake: 'クリッピングマスクを作成（最前面のオブジェクトで切り抜く）',
+            clipRelease: 'クリッピングマスクを解除',
+            compoundMake: '複合パスを作成',
+            compoundRelease: '複合パスを解除',
+            join: '開いたパスを連結',
         },
         tools: {
             node: 'ノードツール — パスのアンカーを編集',

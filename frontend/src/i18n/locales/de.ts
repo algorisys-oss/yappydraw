@@ -1832,6 +1832,13 @@ export const de: Dictionary = {
             raise: 'Eine Ebene nach vorne',
             lower: 'Eine Ebene nach hinten',
             average: 'Ausgewählte Ankerpunkte auf einen Punkt mitteln (Knotenwerkzeug)',
+            hide: 'Auswahl ausblenden',
+            showAll: 'Alles einblenden',
+            clipMake: 'Schnittmaske erstellen (oberstes Objekt maskiert den Rest)',
+            clipRelease: 'Schnittmaske zurückwandeln',
+            compoundMake: 'Zusammengesetzten Pfad erstellen',
+            compoundRelease: 'Zusammengesetzten Pfad zurückwandeln',
+            join: 'Offene Pfade zusammenfügen',
         },
         tools: {
             node: 'Knotenwerkzeug — Ankerpunkte eines Pfads bearbeiten',

@@ -1858,6 +1858,13 @@ export const en = {
             raise: 'Raise one step',
             lower: 'Lower one step',
             average: 'Average the picked anchors to one point (Node tool)',
+            hide: 'Hide the selection',
+            showAll: 'Show everything hidden',
+            clipMake: 'Make clipping mask (top object clips the rest)',
+            clipRelease: 'Release clipping mask',
+            compoundMake: 'Make compound path',
+            compoundRelease: 'Release compound path',
+            join: 'Join open paths',
         },
         tools: {
             node: 'Node tool — edit a path’s anchors',

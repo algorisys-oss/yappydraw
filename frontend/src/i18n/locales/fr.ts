@@ -1853,6 +1853,13 @@ export const fr: Dictionary = {
             raise: 'Avancer d’un niveau',
             lower: 'Reculer d’un niveau',
             average: 'Moyenne des points d’ancrage choisis en un seul point (outil Nœud)',
+            hide: 'Masquer la sélection',
+            showAll: 'Tout afficher',
+            clipMake: 'Créer un masque d’écrêtage (l’objet du dessus découpe le reste)',
+            clipRelease: 'Annuler le masque d’écrêtage',
+            compoundMake: 'Créer un tracé transparent',
+            compoundRelease: 'Annuler le tracé transparent',
+            join: 'Joindre les tracés ouverts',
         },
         tools: {
             node: 'Outil nœuds — modifier les points d’ancrage d’un tracé',
