@@ -2078,7 +2078,7 @@ frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMe
 frontend/src/help-docs/shapes/basic-shapes.md | - | 324 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 241 |
-frontend/src/help-docs/shapes/drawing-tools.md | - | 320 |
+frontend/src/help-docs/shapes/drawing-tools.md | - | 319 |
 frontend/src/help-docs/shapes/flowchart.md | - | 153 |
 frontend/src/help-docs/shapes/geometric-shapes.md | - | 178 |
 frontend/src/help-docs/shapes/infrastructure.md | - | 231 |
@@ -2176,7 +2176,7 @@ frontend/src/shapes/renderers/data-metrics-renderer.ts | typescript | 1564 | Pie
 frontend/src/shapes/renderers/data-structure-renderer.ts | typescript | 1066 | DataStructureRenderer:12{renderArchitectural:13 renderSketch:17 renderCommon:21 parseValues:39 getItemAlpha:44 getHighlightState:67 getCellStyle:101 drawRoundedRect:108 drawTitle:121 getColors:137 hexToRgba:160 fillBackground:168 renderArray:218 renderStack:340 renderQueue:472 renderLinkedList:599}
 frontend/src/shapes/renderers/diamond-renderer.ts | typescript | 185 | DiamondRenderer:6{renderArchitectural:7 renderSketch:25 getRadius:74 drawDiamondArch:80 getRoundedDiamondPath:117 definePath:140 executePath:155}
 frontend/src/shapes/renderers/flowchart-renderer.ts | typescript | 145 | FlowchartRenderer:7{renderArchitectural:8 renderSketch:73 getDatabasePath:109 getDatabaseTopPath:120 getDocumentPath:128 definePath:139}
-frontend/src/shapes/renderers/freehand-renderer.ts | typescript | 345 | FreehandRenderer:10{render:15 if:28 RenderPipeline:35 renderSketch:42 renderCommon:46 renderStrokeText:99 smoothPoints:120 renderFineliner:138 renderInkbrush:154 for:164}
+frontend/src/shapes/renderers/freehand-renderer.ts | typescript | 256 | FreehandRenderer:11{render:16 if:29 RenderPipeline:36 renderSketch:43 renderCommon:47 renderStrokeText:100 smoothPoints:121 renderFineliner:139 renderInkbrush:155 renderMarker:219 definePath:225 estimatePathLength:245}
 frontend/src/shapes/renderers/image-renderer.ts | typescript | 174 | ImageRenderer:9{renderArchitectural:10 renderSketch:14 renderPlaceholder:20 renderCommon:59 renderWarped:102 renderWithPixelEffect:113 definePath:171}
 frontend/src/shapes/renderers/infra-renderer.ts | typescript | 263 | InfraRenderer:6{renderArchitectural:7}
 frontend/src/shapes/renderers/path-renderer.ts | typescript | 328 | PathRenderer:11{render:17 RenderPipeline:40 renderSketch:47 renderCommon:51 renderFlow:70 renderer:114 cubicBezier:139 cubicBezierAngle:144 drawOrganicBranch:150 drawCurvedText:234 drawArrowhead:257 definePath:313}
@@ -2403,7 +2403,7 @@ frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
 frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
-frontend/src/utils/export.ts | typescript | 2274 | SvgThemeOptions:37 RichTextSegment:40 ShapeGeometry:41 paintDimensions:91 Bounds:96 ensureExportImages:101 renderElWithEffects:119 renderElUnmasked:132 exportScene:183 pageScene:215 pagedScene:233 buildAppearanceSvgGroup:269 buildUmlClassNode:328 umlArrowheadGlyph:419 connectorPathEl:447 geometryToDs:464 renderPagedDocToCanvas:522 PlatformExportResult:846 SvgExportOptions:984 BuiltExportSvg:1024 effectBounds:1042 rasterImageNode:1054 effectFilter:1080 haloImage:1126 clipPathFor:1149 opacityMaskFor:1179 PdfExportOptions:1954 PptxMode:2162 PageInput:2180 DeckSlide:2181
+frontend/src/utils/export.ts | typescript | 2299 | SvgThemeOptions:39 RichTextSegment:42 ShapeGeometry:43 paintDimensions:93 Bounds:98 ensureExportImages:103 renderElWithEffects:121 renderElUnmasked:134 exportScene:185 pageScene:217 pagedScene:235 buildAppearanceSvgGroup:271 buildUmlClassNode:330 umlArrowheadGlyph:421 connectorPathEl:449 geometryToDs:466 renderPagedDocToCanvas:524 PlatformExportResult:848 SvgExportOptions:986 BuiltExportSvg:1026 effectBounds:1044 rasterImageNode:1056 effectFilter:1082 haloImage:1128 clipPathFor:1151 opacityMaskFor:1181 PdfExportOptions:1979 PptxMode:2187 PageInput:2205 DeckSlide:2206
 frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 hasExtrude:19 isExtrudeTilted:25 extrudeOwnsFront:31 tilted:36 darken:44 lighten:59 insetRing:68 baseColor:80 extrudeGeometry:89 drawBody:106 tracePolys:132 drawImageFront:148 drawFront:171 drawBevelFront:185 renderExtrudeBody:221
 frontend/src/utils/font-axes.test.ts | typescript | 101 | ttfToWoff:12
 frontend/src/utils/font-axes.ts | typescript | 176 | WeightAxis:27 readAxis:30 inflate:47 readFontWeightRange:61 readFontDefaultWeight:70 readFontWidthRange:79 detectWidthRange:86 readFontAxis:93 nameSaysVariableWeight:137 stripVariableMarkers:147 dataUrlToBuffer:155 detectWeightRange:172
@@ -2442,6 +2442,8 @@ frontend/src/utils/image-trace.ts | typescript | 323 | Pt:8 toBinary:12 edgePt:3
 frontend/src/utils/image-warp.ts | typescript | 125 | WarpGrid:9 Pt:11 affineFromTriangles:15 inflate:34 srcRect:43 tessellate:53 drawWarpedImage:74 warpedImageBounds:101 rasterizeWarpedImage:112
 frontend/src/utils/inflate.test.ts | typescript | 215 | boxMask:16 at:23 sum:98 albedo:149 shade:150 lum:154 peak:188 el:204
 frontend/src/utils/inflate.ts | typescript | 423 | hasInflate:39 distanceTransform:54 heightField:97 blurField:120 lightVector:157 ShadeParams:164 shadeHeightField:182 InflateBuffer:244 CacheEntry:246 inflateHash:255 traceGeometry:267 rasterizeInflate:306 clearInflateCache:421
+frontend/src/utils/inkbrush-geometry.test.ts | typescript | 38 | line:4
+frontend/src/utils/inkbrush-geometry.ts | typescript | 95 | InkPoint:13 inkbrushWidths:15 inkbrushPieces:81
 frontend/src/utils/input/palm-rejection.ts | typescript | 53 | isPencilSizedTouch:23 PenActivity:31 isPalmTouch:43
 frontend/src/utils/input/touch-geometry.ts | typescript | 56 | allFingerTouches:13 pickFingerTouches:23 TwoFingerMetrics:35 twoFingerMetrics:46
 frontend/src/utils/layer-blend.test.ts | typescript | 19 |
@@ -2975,6 +2977,7 @@ tests/html-player-check.spec.ts | typescript | 113 | Page:1 Window:7 inkedPixels
 tests/idb-storage.spec.ts | typescript | 97 | Window:6
 tests/image-and-swatches.spec.ts | typescript | 325 | snap:109 snap:158 geom:254
 tests/image-trace.spec.ts | typescript | 89 |
+tests/inkbrush-svg.spec.ts | typescript | 22 |
 tests/input-tablet-batch2.spec.ts | typescript | 81 | touch:70
 tests/isometric-cube.spec.ts | typescript | 34 |
 tests/isometric-flex.spec.ts | typescript | 35 |

@@ -5,7 +5,8 @@ import type { IRenderer } from "../../rendering/IRenderer";
 import { normalizePoints } from "../../utils/render-element";
 import { drawTextAlongPath, textPathOptionsFor, curvedTextColor } from "../../utils/text-on-path";
 import { getFontString } from "../../utils/text-utils";
-import { nibFactor, hasNib } from "../../utils/calligraphy";
+import { hasNib } from "../../utils/calligraphy";
+import { inkbrushWidths } from "../../utils/inkbrush-geometry";
 
 export class FreehandRenderer extends ShapeRenderer {
     /**
@@ -157,102 +158,12 @@ export class FreehandRenderer extends ShapeRenderer {
             renderer.beginPath(); renderer.arc(rawPts[0].x, rawPts[0].y, baseWidth / 2, 0, Math.PI * 2); renderer.fill();
             return;
         }
-
-        // 1. Filter out points that are too close (reduces jitter from slow drawing)
-        const MIN_DIST_SQ = 4;
-        const pts = [rawPts[0]];
-        for (let i = 1; i < rawPts.length; i++) {
-            const dx = rawPts[i].x - pts[pts.length - 1].x;
-            const dy = rawPts[i].y - pts[pts.length - 1].y;
-            if (dx * dx + dy * dy >= MIN_DIST_SQ || i === rawPts.length - 1) {
-                pts.push(rawPts[i]);
-            }
-        }
+        // Steps 1–5 (sample filtering, speed/pressure widths, nib, tapers, smoothing) live in
+        // utils/inkbrush-geometry.ts, shared with the SVG export so both draw the same stroke.
+        const { pts, widths } = inkbrushWidths(rawPts, baseWidth, taperAmount, velocitySensitivity, nib);
         if (pts.length < 2) {
             renderer.beginPath(); renderer.arc(pts[0].x, pts[0].y, baseWidth / 2, 0, Math.PI * 2); renderer.fill();
             return;
-        }
-
-        // 2. Calculate velocities (distances between consecutive points)
-        const velocities: number[] = [0];
-        for (let i = 1; i < pts.length; i++) {
-            const dx = pts[i].x - pts[i - 1].x;
-            const dy = pts[i].y - pts[i - 1].y;
-            velocities.push(Math.sqrt(dx * dx + dy * dy));
-        }
-
-        // 3. Bidirectional EMA for smooth velocities (eliminates width wobble)
-        const velAlpha = 0.3;
-        const smoothedVelocities: number[] = [velocities[0]];
-        for (let i = 1; i < velocities.length; i++) {
-            smoothedVelocities.push(velAlpha * velocities[i] + (1 - velAlpha) * smoothedVelocities[i - 1]);
-        }
-        for (let i = smoothedVelocities.length - 2; i >= 0; i--) {
-            smoothedVelocities[i] = velAlpha * smoothedVelocities[i] + (1 - velAlpha) * smoothedVelocities[i + 1];
-        }
-
-        const maxVelocity = Math.max(...smoothedVelocities, 1);
-
-        // 4. Calculate raw widths. Prefer real input pressure (Apple Pencil
-        // force / pointer pressure) when the stroke carries meaningful
-        // variation; otherwise fall back to velocity-derived width (mouse /
-        // finger record a constant pressure, which we treat as "no pressure").
-        const minWidth = baseWidth * (1 - velocitySensitivity * 0.7);
-        const maxWidth = baseWidth * (1 + velocitySensitivity * 0.5);
-        let hasPressure = false;
-        {
-            let mn = Infinity, mx = -Infinity;
-            for (const pt of pts) {
-                if (typeof pt.p === 'number') {
-                    if (pt.p < mn) mn = pt.p;
-                    if (pt.p > mx) mx = pt.p;
-                }
-            }
-            hasPressure = mx >= 0 && (mx - mn) > 0.05;
-        }
-        const pMinWidth = baseWidth * 0.4;
-        const pMaxWidth = baseWidth * 1.3;
-        const rawWidths: number[] = [];
-
-        for (let i = 0; i < pts.length; i++) {
-            let width: number;
-            if (hasPressure) {
-                const pr = Math.max(0, Math.min(1, pts[i].p ?? 0.5));
-                width = pMinWidth + (pMaxWidth - pMinWidth) * pr;
-            } else {
-                const velocityFactor = smoothedVelocities[i] / maxVelocity;
-                width = maxWidth - (maxWidth - minWidth) * velocityFactor;
-            }
-
-            // Calligraphic nib: thinner where the stroke runs along the nib's edge. The heading
-            // is taken across the neighbours, so one jittery sample doesn't flicker the width.
-            if (nib) {
-                const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-                width *= nibFactor(b.x - a.x, b.y - a.y, nib.angle, nib.roundness);
-            }
-
-            const taperLength = Math.min(pts.length * taperAmount, 20);
-            if (taperLength > 0) {
-                if (i < taperLength) {
-                    width *= (i / taperLength) * 0.9 + 0.1;
-                }
-                if (i > pts.length - taperLength - 1) {
-                    const endPos = pts.length - 1 - i;
-                    width *= (endPos / taperLength) * 0.9 + 0.1;
-                }
-            }
-
-            rawWidths.push(Math.max(width, 0.5));
-        }
-
-        // 5. Smooth widths with bidirectional EMA for gradual transitions
-        const widthAlpha = 0.4;
-        const widths: number[] = [rawWidths[0]];
-        for (let i = 1; i < rawWidths.length; i++) {
-            widths.push(widthAlpha * rawWidths[i] + (1 - widthAlpha) * widths[i - 1]);
-        }
-        for (let i = widths.length - 2; i >= 0; i--) {
-            widths[i] = widthAlpha * widths[i] + (1 - widthAlpha) * widths[i + 1];
         }
 
         // 6. Render as per-segment trapezoids + per-point joint circles. Each

@@ -11888,3 +11888,13 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   centre. Found while building the freeform-gradient overlay from the mesh overlay. The
   freeform spec checks that a point's dot sits on its world position, to within 2px.
 
+### SVG export drew ink-brush strokes at an even width (2026-12-01, #493, `feat/workspace-modes`)
+
+- **#493 An ink-brush stroke exported to SVG as a plain, even-width curve.** The pressure,
+  speed, tapered ends and (since this branch) the calligraphic nib were lost. The canvas
+  renderer computed those widths inline, so the exporter had nothing to share.
+- **Fix.** The width steps moved, unchanged, into `utils/inkbrush-geometry.ts`. The renderer
+  calls it (the canvas output is pixel-identical), and the SVG export emits the same quad per
+  segment and disc per sample. Tests: `utils/inkbrush-geometry.test.ts` and
+  `tests/inkbrush-svg.spec.ts`. The spec checks that the exported radii vary more than threefold.
+

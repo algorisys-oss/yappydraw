@@ -1,4 +1,6 @@
 import { BUILTIN_FONTS_CSS_URL } from "../config/builtin-fonts";
+import { inkbrushWidths, inkbrushPieces } from "./inkbrush-geometry";
+import { hasNib } from "./calligraphy";
 import { displayText } from "./text-thread";
 import { arrowheadSize } from './arrowhead-size';
 import { setJumpScene } from './connector-jumps';
@@ -1489,7 +1491,30 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 // but for now a simple polyline or standard curve is better than nothing.
                 // Or better: use roughjs linearPath or curve
                 const absPoints = points.map(p => [el.x + p.x, el.y + p.y] as [number, number]);
-                node = rc.curve(absPoints, options);
+                if (el.type === 'inkbrush') {
+                    // The ink brush varies its width (pressure, speed, taper, calligraphic nib).
+                    // Export exactly the pieces the canvas fills — a quad per segment and a disc
+                    // per sample, from the shared geometry — instead of an even-width curve.
+                    const pressures = (el as any).pressures as number[] | undefined;
+                    const { pts, widths } = inkbrushWidths(
+                        points.map((p, i) => ({ x: el.x + p.x, y: el.y + p.y, p: pressures?.[i] })),
+                        el.strokeWidth || 2, el.taperAmount, el.velocitySensitivity,
+                        hasNib(el) ? { angle: el.nibAngle, roundness: el.nibRoundness } : undefined);
+                    const { quads, discs } = inkbrushPieces(pts, widths);
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    g.setAttribute('fill', el.strokeColor || '#000000');
+                    const f = (n: number) => String(Math.round(n * 100) / 100);
+                    const d = quads.map(q => `M${q.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')} Z`).join(' ');
+                    if (d) { const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d); g.appendChild(path); }
+                    for (const c of discs) {
+                        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        circle.setAttribute('cx', f(c.x)); circle.setAttribute('cy', f(c.y)); circle.setAttribute('r', f(c.r));
+                        g.appendChild(circle);
+                    }
+                    node = g;
+                } else {
+                    node = rc.curve(absPoints, options);
+                }
             }
         } else if (el.type === 'image' && el.dataURL && el.warp) {
             // Warped image: bake the mesh into a raster and embed that bitmap at the warped

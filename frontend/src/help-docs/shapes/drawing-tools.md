@@ -82,9 +82,8 @@ A calligraphic brush that varies stroke width based on drawing speed. Creates el
 
   Select one or more ink strokes and set the sliders in the **Properties** panel, or script it:
   `Yappy.updateElement(id, { nibRoundness: 15, nibAngle: 45 })`. (The nib is set per stroke,
-  after drawing; the Ink Brush tool's own options don't include it yet.) The width variation is drawn
-  on the canvas, in PNG and in the player. SVG export draws ink strokes at an even width, as it
-  already does for taper and pressure.
+  after drawing; the Ink Brush tool's own options don't include it yet.) The width variation (nib,
+  pressure, speed and tapered ends) is the same on the canvas and in PNG, SVG and the player.
 
 ### Best For
 
