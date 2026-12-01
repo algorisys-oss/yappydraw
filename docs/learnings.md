@@ -12053,3 +12053,13 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   `stopPropagation()` is too late to stop the arrow-key nudge. Widgets that own the arrows must
   be listed in the `isInputFocused` exemption in `app.tsx` (`.dock-tabs` joined the font picker
   there).
+
+### v4 — the toolbox slot
+
+- **The i18n ratchet reads JSX text heuristically.** Chaining a third branch onto a JSX ternary
+  (`cond ? (<A/>) : minimalMode() ? (…)`) made it read `) : minimalMode() ? ( /* … */` as a new
+  user-facing string. Wrapping the existing ternary in `<Show fallback>` left its text unchanged
+  and the count flat. Prefer structure the scanner already knows over `--update`.
+- **"Is this tool active?" is not `selectedTool === x` for modes.** Node, Measure and Artboard
+  are flags layered on the Select tool, so Select must only light up when none of them is on,
+  or two buttons look pressed at once.

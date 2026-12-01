@@ -1711,6 +1711,13 @@ export const ja: Dictionary = {
             raise: '1つ前面へ',
             lower: '1つ背面へ',
         },
+        tools: {
+            node: 'ノードツール — パスのアンカーを編集',
+            pencil: '鉛筆',
+            polygon: '多角形',
+            star: '星',
+            measure: '計測',
+        },
         strip: 'パレット — クリック: 塗り、Shift+クリック: 線',
         noPaint: 'なし',
         status: {

@@ -18,8 +18,10 @@ import type { DockLayout, DockZone } from "../store/dock-layout";
  * - `canvasBottom` — a strip along the bottom of the canvas, above the status bar
  *                    (reserve its height with `insets.bottom`)
  * - `statusBar`    — inside the status bar, after the tool name
+ * - `toolbox`      — the left toolbar's short tool list, in place of Brainstorm's set (the
+ *                    toolbar's own toggle still opens every tool; Teaching mode still wins)
  */
-export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar';
+export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | 'toolbox';
 
 /** Shell features a mode can switch off while it is active. */
 export type WorkspaceHideable = 'quickToolbar';

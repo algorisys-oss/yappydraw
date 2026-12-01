@@ -1934,7 +1934,7 @@ frontend/src/components/toast.tsx | typescript | 55 | ToastType:5 showToast:15 h
 frontend/src/components/tool-options-bar.css | - | 108 |
 frontend/src/components/tool-options-bar.tsx | typescript | 158 | Component:1 ToolOptionsBar:42 nodeCount:43 convertible:44 isFreehand:46 family:58 showToolProps:60
 frontend/src/components/toolbar.css | - | 397 |
-frontend/src/components/toolbar.tsx | typescript | 685 | Component:1 ToolbarToolKey:9 VideoProvider:29 ToolEntry:45 toolTitle:57 Toolbar:118 clampIntoView:125 wrapWidth:160 docked:163 dockWhere:180 dockAction:181 nextDock:182 cycleDock:183 DockIcon:185 onResizeDown:197 teachingMode:210 minimalMode:211 toggleBrainstormMode:213 onPointerDown:219 onPointerMove:232 onPointerUp:246 handleResize:265 handleToolClick:280 handleVideoInsert:290 handleRightClick:338 handleImageUpload:343 type:532 Icon:533
+frontend/src/components/toolbar.tsx | typescript | 691 | Component:1 ToolbarToolKey:9 VideoProvider:30 ToolEntry:46 toolTitle:58 Toolbar:119 clampIntoView:126 wrapWidth:161 docked:164 dockWhere:181 dockAction:182 nextDock:183 cycleDock:184 DockIcon:186 onResizeDown:198 teachingMode:211 minimalMode:212 workspaceToolbox:213 toggleBrainstormMode:215 onPointerDown:221 onPointerMove:234 onPointerUp:248 handleResize:267 handleToolClick:282 handleVideoInsert:292 handleRightClick:340 handleImageUpload:345 type:537 Icon:538
 frontend/src/components/touch-type-overlay.css | - | 58 |
 frontend/src/components/touch-type-overlay.tsx | typescript | 308 | TouchTypeOverlay:30 target:40 active:49 toWorld:50 selArr:51 curT:52 stop:53 twoPts:54 glyphBoxes:58 hitGlyph:94 applyAll:115 bumpScale:116 bumpRot:117 setColorLive:118 snapColor:119 setFont:120 firstSel:121 glyphColor:122 glyphFont:123 onFontFile:127 startGesture:135 onDown:148 onMove:189 onUp:212 onKey:245 selScreens:262 controlPos:263 marqueeRect:264
 frontend/src/components/transform-hud.css | - | 53 |
@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1286 |
+frontend/src/help-docs/features/workspace.md | - | 1291 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2098,11 +2098,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1726 |
-frontend/src/i18n/locales/en.ts | typescript | 1758 | Dictionary:1758
-frontend/src/i18n/locales/es.ts | typescript | 1725 |
-frontend/src/i18n/locales/fr.ts | typescript | 1747 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1725 |
+frontend/src/i18n/locales/de.ts | typescript | 1733 |
+frontend/src/i18n/locales/en.ts | typescript | 1765 | Dictionary:1765
+frontend/src/i18n/locales/es.ts | typescript | 1732 |
+frontend/src/i18n/locales/fr.ts | typescript | 1754 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1732 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2735,7 +2735,7 @@ frontend/src/wasm/feature-flags.ts | typescript | 119 | WasmFeature:4 WasmFlags:
 frontend/src/wasm/vite-plugin-as.ts | typescript | 89 | compileAssemblyScript:14 assemblyScriptPlugin:37
 frontend/src/workspace-modes/index.ts | typescript | 25 |
 frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 53 | Box:11 FramePatch:11 selectedElements:19 currentBounds:24 applyPatches:29 rotateSelection:37 rotateSelection90:43 scaleSelectionBy:49
-frontend/src/workspace-modes/pro-vector/index.ts | typescript | 18 |
+frontend/src/workspace-modes/pro-vector/index.ts | typescript | 20 |
 frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 62 | canTransform:16
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 37 |
 frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 124 |
@@ -2745,10 +2745,11 @@ frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 169 | B
 frontend/src/workspace-modes/pro-vector/status-paint.tsx | typescript | 68 | Component:1 MeasurementUnit:4 StatusPaint:11 chip:12 mixed:13 color:14 selected:30 opacity:32 strokeWidth:38 layerName:49
 frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
+frontend/src/workspace-modes/pro-vector/toolbox.tsx | typescript | 87 | Component:1 ToolboxEntry:21 plain:32 tool:34 mode:41 withKey:52 ProVectorToolbox:71
 frontend/src/workspace-modes/registry.ts | typescript | 36 | registerWorkspaceMode:22 getWorkspaceMode:29 listWorkspaceModes:34
 frontend/src/workspace-modes/session.test.ts | typescript | 305 | freeformLayout:45 strip:155 key:164 box:168 el:172
 frontend/src/workspace-modes/session.ts | typescript | 183 | DockLayout:14 PanelDockState:14 workspaceInsets:34 KeyLike:40 workspaceKeyBinding:43 handleWorkspaceKey:53 readLayouts:61 writeLayouts:71 persistMode:75 markRoot:79 captureLayout:87 isLayout:91 defaultLayoutFor:97 applyLayout:121 setWorkspaceMode:133 resetWorkspaceLayout:153 initWorkspaceMode:166 __resetWorkspaceSessionForTests:175
-frontend/src/workspace-modes/types.ts | typescript | 91 | WorkspaceSlotName:22 WorkspaceHideable:25 WorkspacePanelSpec:28 WorkspaceLayoutSpec:36 WorkspaceLayout:47 WorkspaceKeyBinding:58 WorkspaceInsets:76 WorkspaceModeDef:78
+frontend/src/workspace-modes/types.ts | typescript | 93 | WorkspaceSlotName:24 WorkspaceHideable:27 WorkspacePanelSpec:30 WorkspaceLayoutSpec:38 WorkspaceLayout:49 WorkspaceKeyBinding:60 WorkspaceInsets:78 WorkspaceModeDef:80
 frontend/src/workspace-modes/workspace-labels.ts | typescript | 17 | modeLabel:9 modeDescription:14
 frontend/src/workspace-modes/workspace-slot.tsx | typescript | 20 | Component:1 comp:12
 frontend/src/workspace-modes/workspace-switcher.css | - | 55 |
@@ -3119,5 +3120,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 297 | Page:1
+tests/workspace-modes.spec.ts | typescript | 335 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

@@ -1712,6 +1712,13 @@ export const de: Dictionary = {
             raise: 'Eine Ebene nach vorne',
             lower: 'Eine Ebene nach hinten',
         },
+        tools: {
+            node: 'Knotenwerkzeug — Ankerpunkte eines Pfads bearbeiten',
+            pencil: 'Bleistift',
+            polygon: 'Polygon',
+            star: 'Stern',
+            measure: 'Messen',
+        },
         strip: 'Farbpalette — Klick: Füllung, Umschalt+Klick: Kontur',
         noPaint: 'Keine Farbe',
         status: {

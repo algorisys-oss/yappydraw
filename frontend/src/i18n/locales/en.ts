@@ -1738,6 +1738,13 @@ export const en = {
             raise: 'Raise one step',
             lower: 'Lower one step',
         },
+        tools: {
+            node: 'Node tool — edit a path’s anchors',
+            pencil: 'Pencil',
+            polygon: 'Polygon',
+            star: 'Star',
+            measure: 'Measure',
+        },
         strip: 'Palette — click: fill, Shift+click: stroke',
         noPaint: 'No paint',
         status: {

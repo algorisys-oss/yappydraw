@@ -1733,6 +1733,13 @@ export const fr: Dictionary = {
             raise: 'Avancer d’un niveau',
             lower: 'Reculer d’un niveau',
         },
+        tools: {
+            node: 'Outil nœuds — modifier les points d’ancrage d’un tracé',
+            pencil: 'Crayon',
+            polygon: 'Polygone',
+            star: 'Étoile',
+            measure: 'Mesurer',
+        },
         strip: 'Palette — clic : fond, Maj+clic : contour',
         noPaint: 'Aucune couleur',
         status: {

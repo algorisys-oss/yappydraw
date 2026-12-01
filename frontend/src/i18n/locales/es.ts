@@ -1711,6 +1711,13 @@ export const es: Dictionary = {
             raise: 'Subir un nivel',
             lower: 'Bajar un nivel',
         },
+        tools: {
+            node: 'Herramienta de nodos — editar los anclajes de un trazado',
+            pencil: 'Lápiz',
+            polygon: 'Polígono',
+            star: 'Estrella',
+            measure: 'Medir',
+        },
         strip: 'Paleta — clic: relleno, Mayús+clic: trazo',
         noPaint: 'Sin color',
         status: {

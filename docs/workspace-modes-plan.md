@@ -150,8 +150,17 @@ API: `getWorkspaceKeys()`, `setDockTabs(zone, on)`, `isDockTabbed(zone)`.
   at 340px so four tab names fit.
 - **Status bar:** stroke width of the selection (or the next shape) in the measurement unit.
 
+### Pro Vector — v4 (toolbox)
+
+A new `toolbox` slot: a mode can supply the left toolbar's short tool list in place of
+Brainstorm's set. The toolbar's own toggle still opens every tool group, and Teaching mode
+still pins its own set (it wins over a workspace). Pro Vector's toolbox: Select, Node, Pen,
+Pencil, Line, Rectangle, Ellipse, Polygon, Star, Text, Eraser, Measure, Crop, Artboard. Node,
+Measure and Artboard are modes on Select, so each entry carries its own `active`/`run` pair
+rather than being a bare `ToolType`.
+
 Still out of scope: a commands bar (the shell top bar already carries those commands),
-per-mode tool sets, drag-to-reorder tabs within a strip.
+drag-to-reorder tabs within a strip.
 
 ### Bug found on the way
 
