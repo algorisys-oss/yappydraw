@@ -3904,10 +3904,11 @@ export const resetToNewDocument = (docType: DocType = 'slides', pageSize?: { wid
         if (firstSlide) {
             const { x: sx, y: sy } = firstSlide.spatialPosition;
             const { width: sW, height: sH } = firstSlide.dimensions;
+            const area = canvasArea(); // the drawing area, not the window (#495)
             setStore('viewState', {
                 scale: 1,
-                panX: (window.innerWidth - sW) / 2 - sx,
-                panY: (window.innerHeight - sH) / 2 - sy
+                panX: (area.width - sW) / 2 - sx,
+                panY: (area.height - sH) / 2 - sy
             });
         } else {
             setStore('viewState', { scale: 1, panX: 0, panY: 0 });
