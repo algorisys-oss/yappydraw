@@ -1,3 +1,4 @@
+import { viewCentreLocal } from "../store/app-store";
 import { autoLayout } from './auto-layout';
 import { listWorkspaceModes, DEFAULT_WORKSPACE_MODE, activeWorkspaceMode, setWorkspaceMode, type WorkspaceModeDef } from "../workspace-modes";
 import { modeLabel } from "../workspace-modes/workspace-labels";
@@ -511,14 +512,14 @@ export const getCommands = (): Command[] => {
         { id: 'view-zoom-in', label: t('commands.view-zoom-in'), category: 'View', action: () => {
             const s = store.viewState;
             const newScale = Math.min(s.scale * 1.1, 10);
-            const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const { x: cx, y: cy } = viewCentreLocal();
             const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
             setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
         }, shortcut: 'Ctrl+=' },
         { id: 'view-zoom-out', label: t('commands.view-zoom-out'), category: 'View', action: () => {
             const s = store.viewState;
             const newScale = Math.max(s.scale * 0.9, 0.1);
-            const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const { x: cx, y: cy } = viewCentreLocal();
             const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
             setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
         }, shortcut: 'Ctrl+-' },

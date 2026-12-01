@@ -1,3 +1,4 @@
+import { viewCentreWorld } from "./store/app-store";
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
@@ -3516,9 +3517,9 @@ export const YappyAPI = {
      * 'horizontal-right', 'vertical-down', etc. Returns the central node's id.
      */
     createMindMap(opts?: { x?: number; y?: number; title?: string; direction?: LayoutDirection; branches?: { label: string; children?: string[] }[] }) {
-        const vs = store.viewState;
-        const cx = opts?.x ?? (vs ? (window.innerWidth / 2 - vs.panX) / vs.scale : 400);
-        const cy = opts?.y ?? (vs ? (window.innerHeight / 2 - vs.panY) / vs.scale : 300);
+        const vc = viewCentreWorld();
+        const cx = opts?.x ?? vc.x;
+        const cy = opts?.y ?? vc.y;
         const direction = opts?.direction ?? 'balanced';
         const branches = opts?.branches ?? [
             { label: 'Idea 1' },

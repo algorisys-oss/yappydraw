@@ -1,3 +1,4 @@
+import { viewCentreLocal } from "../store/app-store";
 import { type Component, Show, For, createSignal } from "solid-js";
 import { isMultiPageDocType } from '../types/slide-types';
 import { t, plural } from '../i18n';
@@ -5,7 +6,6 @@ import { store, setViewState, undo, redo, togglePresentationMode, resetRotation,
 import { drawingId } from "./menu";
 import { Plus, Minus, Undo2, Redo2, Play, FlipHorizontal, FlipVertical, Crosshair, PaintBucket, X } from "lucide-solid";
 import { screenToWorld } from "../utils/viewport-transforms";
-import { canvasCenterClient } from "../utils/dock-layout";
 import pkg from '../../../package.json';
 import WhatsNewDialog, { hasUnseenWhatsNew, openWhatsNew } from "./whats-new-dialog";
 import { updateWaiting, applyPwaUpdate } from "../utils/pwa";
@@ -112,7 +112,9 @@ const StatusBar: Component = () => {
     const zoomToCenter = (newScale: number) => {
         // Zoom about the middle of the DRAWING AREA. With a docked toolbar the window
         // centre sits off-centre in the canvas, so zooming would drift sideways.
-        const c = canvasCenterClient();
+        // Canvas-local centre: the view transform is canvas-local, so the client centre
+        // (canvasCenterClient) would double-count the left/top dock and drift the zoom.
+        const c = viewCentreLocal();
         const centerX = c.x;
         const centerY = c.y;
         const { x: worldX, y: worldY } = screenToWorld(centerX, centerY, store.viewState);

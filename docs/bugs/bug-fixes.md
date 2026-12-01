@@ -11911,3 +11911,23 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   `path-editor-overlay` render inside the canvas container, where canvas-local is right, and
   were left alone. `tests/floating-bars-placement.spec.ts` fails on the old code and passes now.
 
+### "The middle of the screen" meant the window, not the drawing area (2026-12-01, #495, `feat/workspace-modes`)
+
+- **#495 Fit, Zoom to Selection, zooming and inserts all used `window.innerWidth/2`.** With
+  docks taking real space (Pro Vector's right dock is 480px, a third of a laptop screen), this
+  showed up in several places:
+  - Fit (Ctrl+1) and Zoom to Selection (Ctrl+2) fitted to the window and left part of the
+    drawing under the panel.
+  - Ctrl+= / Ctrl+− and the command palette's zoom pivoted on the wrong point, so the view
+    drifted sideways. The status bar's zoom fed a client-space centre into canvas-local maths,
+    the double-count `canvasCenterWorld` already warned about.
+  - Panel and script inserts landed off-centre, some under the panel: mind map, symbols,
+    generated vector shapes, animation nulls, camera keys, the perspective grid and pasted
+    images.
+  - The view centring for slide zoom, Scroll back and centring on a group was off the same way.
+- **Fix.** `canvasArea()`, `viewCentreLocal()` and `viewCentreWorld()` in `app-store` measure
+  the canvas element itself, which is the space the view transform lives in. Every site above
+  uses them, and `currentViewport()`'s rotation pivot is fixed too.
+  `tests/view-centre.spec.ts` (Pro Vector, 480px dock) covers fit, zoom-to-selection, Ctrl+=
+  pivot and a scripted insert: all three tests fail on the old code and pass now.
+

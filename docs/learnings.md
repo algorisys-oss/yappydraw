@@ -12190,4 +12190,9 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   overlay) led to a grep for `worldToScreen` in components, which found three more shell-mounted
   bars off by the dock (#494). Two others were correct because they render inside the canvas.
   For each hit, check which coordinate space its container is in before changing it.
+- **`window.innerWidth / 2` is a smell in this codebase.** The view transform is canvas-local,
+  and the canvas is the window minus the docks. A grep for it found about 15 sites, each a small
+  offset in Freeform and a large one under Pro Vector's 480px dock. Use `canvasArea()`,
+  `viewCentreLocal()` or `viewCentreWorld()` for the view, and overlay-transform for window-space
+  overlays.
 

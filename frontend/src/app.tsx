@@ -1,3 +1,4 @@
+import { viewCentreLocal } from "./store/app-store";
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { isMultiPageDocType } from './types/slide-types';
@@ -404,7 +405,7 @@ const App: Component = () => {
           e.preventDefault();
           const s = store.viewState;
           const newScale = Math.min(s.scale * 1.1, 10);
-          const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          const { x: cx, y: cy } = viewCentreLocal(); // the drawing area's centre, canvas-local
           const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
           setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
           return;
@@ -412,7 +413,7 @@ const App: Component = () => {
           e.preventDefault();
           const s = store.viewState;
           const newScale = Math.max(s.scale * 0.9, 0.1);
-          const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          const { x: cx, y: cy } = viewCentreLocal(); // the drawing area's centre, canvas-local
           const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
           setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
           return;

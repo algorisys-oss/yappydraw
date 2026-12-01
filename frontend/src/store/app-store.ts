@@ -2184,19 +2184,23 @@ export const resetRotation = () => {
 };
 
 /**
- * The full viewport transform incl. the rotation pivot, for DOM overlays that
- * position themselves with worldToScreen(). The canvas is full-window, so the
- * pivot is the window centre (matches canvas.tsx's canvasRef.width/2 pivot).
+ * The full viewport transform incl. the rotation pivot, in CANVAS-LOCAL px, for DOM that sits
+ * inside the canvas container and positions itself with worldToScreen(). The pivot is the
+ * drawing area's centre (canvas.tsx rotates about canvasRef.width/2). It is NOT window space:
+ * anything `position: fixed` to the window must use overlay-transform's worldToWindow (#494).
  * Reads store.viewState fields so callers stay reactive.
  */
-export const currentViewport = () => ({
-    scale: store.viewState.scale,
-    panX: store.viewState.panX,
-    panY: store.viewState.panY,
-    rotation: store.viewState.rotation,
-    centerX: window.innerWidth / 2,
-    centerY: window.innerHeight / 2,
-});
+export const currentViewport = () => {
+    const c = viewCentreLocal();
+    return {
+        scale: store.viewState.scale,
+        panX: store.viewState.panX,
+        panY: store.viewState.panY,
+        rotation: store.viewState.rotation,
+        centerX: c.x,
+        centerY: c.y,
+    };
+};
 
 let pendingCursorPos: { x: number; y: number } | null = null;
 let cursorRafId: number | null = null;
@@ -3058,8 +3062,7 @@ export const insertChart = (spec?: Partial<ChartSpec>, box?: { x: number; y: num
             const w = slide.dimensions.width * 0.6, h = Math.min(slide.dimensions.height * 0.6, w * 0.6);
             b = { x: slide.spatialPosition.x + (slide.dimensions.width - w) / 2, y: slide.spatialPosition.y + (slide.dimensions.height - h) / 2, width: w, height: h };
         } else {
-            const { scale, panX, panY } = store.viewState;
-            const cx = (window.innerWidth / 2 - panX) / scale, cy = (window.innerHeight / 2 - panY) / scale;
+            const { x: cx, y: cy } = viewCentreWorld();
             b = { x: cx - 300, y: cy - 180, width: 600, height: 360 };
         }
     }
@@ -5552,6 +5555,36 @@ export const toggleTheme = () => {
     setTheme(next);
 };
 
+/**
+ * The drawing area's size in CANVAS-LOCAL px — what the view transform (`panX/panY/scale`) is
+ * defined in. Not the window: docks take real space (a 480px Pro Vector dock is a third of a
+ * laptop screen), so anything that centres or fits "on screen" with `window.innerWidth` puts its
+ * result partly under a panel. Measured from the canvas element itself; the window is only the
+ * fallback before it exists (and in tests).
+ */
+export const canvasArea = (): { width: number; height: number } => {
+    if (typeof document !== 'undefined') {
+        const c = document.querySelector('.canvas-drop-zone canvas') as HTMLCanvasElement | null;
+        const r = c?.getBoundingClientRect();
+        if (r && r.width > 0 && r.height > 0) return { width: r.width, height: r.height };
+    }
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return { width: w, height: h };
+};
+/** Centre of the drawing area in canvas-local px — the pivot for zoom-about-centre and view centring. */
+export const viewCentreLocal = (): { x: number; y: number } => {
+    const a = canvasArea();
+    return { x: a.width / 2, y: a.height / 2 };
+};
+/** World point at the centre of the drawing area — "where the user is looking", for inserts. */
+export const viewCentreWorld = (): { x: number; y: number } => {
+    const c = viewCentreLocal();
+    const { scale, panX, panY } = store.viewState;
+    const s = scale || 1;
+    return { x: (c.x - (panX || 0)) / s, y: (c.y - (panY || 0)) / s };
+};
+
 /** Fit the view to the whole drawing, or to `ids` when given (e.g. one mind-map branch). */
 export const zoomToFit = (ids?: readonly string[]) => {
     const subject = ids
@@ -5579,8 +5612,7 @@ export const zoomToFit = (ids?: readonly string[]) => {
         // Just center on the point
         const cx = minX;
         const cy = minY;
-        const screenCX = window.innerWidth / 2;
-        const screenCY = window.innerHeight / 2;
+        const { x: screenCX, y: screenCY } = viewCentreLocal();
         setStore("viewState", {
             scale: 1,
             panX: -cx + screenCX,
@@ -5590,8 +5622,7 @@ export const zoomToFit = (ids?: readonly string[]) => {
     }
 
     const margin = 50;
-    const screenW = window.innerWidth;
-    const screenH = window.innerHeight;
+    const { width: screenW, height: screenH } = canvasArea();
 
     // Calculate scale to fit
     const scaleX = (screenW - margin * 2) / contentW;
@@ -5632,15 +5663,13 @@ export const zoomToSelection = () => {
     const contentH = maxY - minY;
 
     if (contentW === 0 && contentH === 0) {
-        const screenCX = window.innerWidth / 2;
-        const screenCY = window.innerHeight / 2;
+        const { x: screenCX, y: screenCY } = viewCentreLocal();
         setStore("viewState", { scale: 1, panX: -minX + screenCX, panY: -minY + screenCY });
         return;
     }
 
     const margin = 80;
-    const screenW = window.innerWidth;
-    const screenH = window.innerHeight;
+    const { width: screenW, height: screenH } = canvasArea();
     const scaleX = (screenW - margin * 2) / contentW;
     const scaleY = (screenH - margin * 2) / contentH;
     let newScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.1), 5);
@@ -6721,10 +6750,11 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
                         });
                         const cx = (minX + maxX) / 2;
                         const cy = (minY + maxY) / 2;
+                        const vc = viewCentreLocal();
                         setStore('viewState', {
                             scale: 1,
-                            panX: window.innerWidth / 2 - cx,
-                            panY: window.innerHeight / 2 - cy,
+                            panX: vc.x - cx,
+                            panY: vc.y - cy,
                         });
                     }
                 }
@@ -8075,11 +8105,10 @@ export const togglePuppetWarp = (active?: boolean) => setStore('puppetWarpActive
 /** A fresh grid centred on the current viewport. */
 const seedPerspectiveGrid = (): PerspectiveGrid => {
     const vs = store.viewState;
-    const cx = (window.innerWidth / 2 - (vs.panX || 0)) / (vs.scale || 1);
-    const cy = (window.innerHeight / 2 - (vs.panY || 0)) / (vs.scale || 1);
+    const { x: cx, y: cy } = viewCentreWorld();
     // Narrow enough that both vanishing points land inside the canvas rather than under
     // the toolbars, where their drag handles would be unreachable.
-    const span = Math.max(240, window.innerWidth * 0.36) / (vs.scale || 1);
+    const span = Math.max(240, canvasArea().width * 0.36) / (vs.scale || 1);
     return {
         horizonY: cy - span * 0.15,
         leftVPx: cx - span,
