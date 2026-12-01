@@ -1678,6 +1678,11 @@ export const es: Dictionary = {
         close: 'Cerrar',
         pathfinderEmpty: 'Selecciona dos o más formas con área para combinarlas.',
     },
+    threads: {
+        thread: 'Enlazar texto (de un marco al siguiente)',
+        unthread: 'Quitar el enlace después de este marco',
+        overset: 'Texto desbordado: sigue más allá del último marco',
+    },
     freeform: {
         title: 'Degradado de forma libre',
         color: 'Color del punto',

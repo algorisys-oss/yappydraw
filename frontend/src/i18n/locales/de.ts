@@ -1679,6 +1679,11 @@ export const de: Dictionary = {
         close: 'Schließen',
         pathfinderEmpty: 'Wähle zwei oder mehr Formen mit Fläche aus, um sie zu kombinieren.',
     },
+    threads: {
+        thread: 'Text verketten (von einem Rahmen in den nächsten)',
+        unthread: 'Verkettung nach diesem Rahmen aufheben',
+        overset: 'Übersatztext: er geht über den letzten Rahmen hinaus',
+    },
     freeform: {
         title: 'Freihand-Verlauf',
         color: 'Punktfarbe',

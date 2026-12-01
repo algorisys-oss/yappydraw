@@ -1700,6 +1700,11 @@ export const fr: Dictionary = {
         close: 'Fermer',
         pathfinderEmpty: 'Sélectionnez au moins deux formes avec une surface pour les combiner.',
     },
+    threads: {
+        thread: 'Chaîner le texte (d’un bloc au suivant)',
+        unthread: 'Supprimer le chaînage après ce bloc',
+        overset: 'Texte en excès : il dépasse le dernier bloc',
+    },
     freeform: {
         title: 'Dégradé de forme libre',
         color: 'Couleur du point',

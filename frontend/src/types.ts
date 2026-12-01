@@ -713,6 +713,14 @@ export interface DrawingElement {
     elbowRadius?: number;
     constrained?: boolean; // Keep proportions
     autoResize?: boolean; // Auto-resize based on text
+    /** Threaded text: the next text frame the story flows into (see utils/text-thread.ts). */
+    threadNext?: string;
+    /** Threaded text: the frame this one continues from. The story lives in the first frame's `text`. */
+    threadPrev?: string;
+    /** Threaded text, DERIVED: the part of the story this frame shows. Drawn instead of `text`. */
+    threadText?: string;
+    /** Threaded text, DERIVED: set on the last frame when the story does not fit (Illustrator's red +). */
+    threadOverset?: boolean;
     /** Alternative text, read aloud by screen readers and written to PowerPoint, SVG and HTML exports. */
     altText?: string;
     /** Purely decorative: screen readers skip it, and the accessibility check doesn't ask for alt text. */

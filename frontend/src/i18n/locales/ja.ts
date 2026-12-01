@@ -1678,6 +1678,11 @@ export const ja: Dictionary = {
         close: '閉じる',
         pathfinderEmpty: '面を持つ図形を2つ以上選択すると結合できます。',
     },
+    threads: {
+        thread: 'テキストをスレッド（フレームからフレームへ流し込む）',
+        unthread: 'このフレームの後のスレッドを解除',
+        overset: 'テキストがあふれています：最後のフレームの先に続いています',
+    },
     freeform: {
         title: 'フリーグラデーション',
         color: 'ポイントの色',

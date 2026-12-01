@@ -1705,6 +1705,11 @@ export const en = {
         close: 'Close it',
         pathfinderEmpty: 'Select two or more shapes with area to combine them.',
     },
+    threads: {
+        thread: 'Thread text (flow from one frame into the next)',
+        unthread: 'Remove threading after this frame',
+        overset: 'Text is overset: it continues past the last frame',
+    },
     freeform: {
         title: 'Freeform gradient',
         color: 'Point colour',

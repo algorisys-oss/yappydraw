@@ -199,6 +199,7 @@ import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWork
 import { refPointId, setRefPointId } from "./workspace-modes/pro-vector/ref-point";
 import { previewBounds, setPreviewBounds } from "./workspace-modes/pro-vector/preview-bounds";
 import { transformEachSelection, alignSelectedNodes } from "./workspace-modes/pro-vector/actions";
+import { linkTextThread, unlinkTextThread, threadSelectedText, threadChains } from "./store/text-threads";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -2790,6 +2791,19 @@ export const YappyAPI = {
     removeFreeformPoint(id: string, index: number) { return removeFreeformPoint(id, index); },
     /** Back to a solid fill. */
     clearFreeformGradient(ids?: string[]) { clearFreeformGradient(ids ?? [...store.selection]); },
+    /**
+     * Threaded text (Illustrator's threaded area type): the story in text frame `fromId` flows
+     * on into `toId` when it does not fit. The story is the first frame's text, in its style;
+     * any text `toId` had joins the end. Returns true, or a reason it couldn't.
+     * `threadText(a, b)`
+     */
+    threadText(fromId: string, toId: string): true | string { return linkTextThread(fromId, toId); },
+    /** Thread the selected text frames in selection order. */
+    threadSelectedText(): boolean { return threadSelectedText(); },
+    /** Break the thread after frame `id`; each part keeps the text it shows. */
+    unthreadText(id: string): boolean { return unlinkTextThread(id); },
+    /** The threaded stories: each is the list of frame ids, first frame first. */
+    getTextThreads(): string[][] { return threadChains().map(c => c.map(e => e.id)); },
     /** Show or hide the freeform points on the canvas for editing. */
     toggleFreeformEdit(active?: boolean) { toggleFreeformEdit(active); },
 

@@ -194,6 +194,33 @@ text box grows taller to hold its text instead).
 Yappy.setTextFit(id, 'shrink');           // or 'none'; also an option: { textFit: 'shrink' }
 ```
 
+### Threaded text (one story through several boxes)
+
+To flow text from one box into the next, as in Illustrator's threaded area type, Inkscape's
+flowed text or a magazine column, select two or more text boxes in reading order. Then
+right-click → **Thread text**. The story starts in the first box; whatever does not fit carries
+on into the second, then the third.
+- **Resize** any box, or **edit** the story, and the text reflows through all of them.
+- **Double-click any box** in the thread to edit the story. The editor opens on the first box,
+  with the whole story.
+- The **first box's style** (font, size, colour, alignment, spacing) is the story's style. The
+  other boxes take it.
+- Text that doesn't fit in the last box is **overset**: the selected last box shows a small red
+  **+**. Make a box bigger, or add one: thread the last box to a new box.
+- Delete a box in the middle and the text flows straight into the next one.
+- Right-click a box → **Remove threading after this frame** splits the thread there. Each part
+  keeps the text it was showing.
+
+Plain text boxes thread; rich text and vertical type keep their own layout. PNG, SVG, PDF,
+PowerPoint and exported presentations show each box's own part of the story.
+
+```
+Yappy.threadText(firstId, secondId);   // true, or a reason it couldn't
+Yappy.threadSelectedText();            // the selection, in order
+Yappy.getTextThreads();                // [[firstId, secondId, …], …]
+Yappy.unthreadText(firstId);           // split after firstId
+```
+
 ## Keyboard Shortcuts
 
 :::shortcuts

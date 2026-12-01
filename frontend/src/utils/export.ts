@@ -1,4 +1,5 @@
 import { BUILTIN_FONTS_CSS_URL } from "../config/builtin-fonts";
+import { displayText } from "./text-thread";
 import { arrowheadSize } from './arrowhead-size';
 import { setJumpScene } from './connector-jumps';
 import { setLabelScene, connectorLabelPlacement, estimateLabelSize } from './connector-labels';
@@ -1364,7 +1365,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             } else {
                 node = curveD ? connectorPathEl(el, curveD) : rc.line(startX, startY, endX, endY, options);
             }
-        } else if ((el.type === 'text' || el.type === 'richtext') && (el.text || (el.richText && el.richText.length > 0))) {
+        } else if ((el.type === 'text' || el.type === 'richtext') && (displayText(el) || (el.richText && el.richText.length > 0))) {
             const textGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             // Horizontal scale: lay out in the unscaled width, then stretch the lines about the
             // box's left edge (inner <g>, so the outer node's rotate/flip transform still applies).
@@ -1434,7 +1435,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 const measureRenderer = getMeasurementRenderer();
                 measureRenderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch);
                 const availableWidth = Math.max(lw - padding * 2, 20);
-                const paragraphs = el.text!.split('\n');
+                const paragraphs = displayText(el).split('\n'); // a threaded frame's own share
                 const lines: string[] = [];
                 paragraphs.forEach(para => {
                     if (para === '') lines.push('');

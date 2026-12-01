@@ -31,6 +31,7 @@ import { SymmetryOverlay } from './components/symmetry-overlay';
 import { NodeToolOverlay } from './components/node-tool-overlay';
 import { MeshOverlay } from './components/mesh-overlay';
 import { FreeformOverlay } from './components/freeform-overlay';
+import { initTextThreadSync } from './store/text-threads';
 import { ArtboardOverlay } from './components/artboard-overlay';
 import { MeasureOverlay } from './components/measure-overlay';
 import { BooleanOpsToolbar, runBooleanOp, canRunBooleanOp } from './components/boolean-ops-toolbar';
@@ -123,6 +124,7 @@ const App: Component = () => {
   // Restore the workspace mode (Freeform / Pro Vector / …) from the last session. Before the
   // first render, so the chrome mounts in the right mode instead of flashing Freeform.
   initWorkspaceMode();
+  initTextThreadSync();
   // Removed showHelp state as it is now in Menu.tsx
 
   // ── App-drawn pen cursor ──

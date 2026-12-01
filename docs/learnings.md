@@ -12181,4 +12181,9 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   `canvasOrigin()` re-measures on resize and dock changes, but not when the canvas merely moves
   while the page boots. Browser tests must wait for the canvas to settle (rect left > 0) before
   turning on an overlay.
+- **Store a derived field rather than give every renderer the whole document.** Threaded text
+  needs to know about other frames. render-element has a dozen callers (canvas, SVG, PPTX,
+  minimap, player, timelapse…). A reactive sync that writes each frame's own share
+  (`threadText`) keeps every one of them unchanged except for reading `displayText(el)`, and
+  saved files carry the shares for the player.
 

@@ -198,6 +198,26 @@ function drawElementOverlays(
             }
             ctx.closePath();
             ctx.stroke();
+
+            // Threaded text that does not fit: Illustrator's red "+" (overset) at the frame's
+            // bottom-right, inside the box, turned with it.
+            if (el.type === 'text' && el.threadOverset) {
+                const s = 10 / scale;
+                const at = rotatePoint(hX + hW - s * 0.8, hY + hH - s * 0.8, hcx, hcy, hAngle);
+                ctx.save();
+                ctx.translate(at.x, at.y);
+                if (hAngle) ctx.rotate(hAngle);
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#e03131';
+                ctx.lineWidth = 1.5 / scale;
+                ctx.fillRect(-s / 2, -s / 2, s, s);
+                ctx.strokeRect(-s / 2, -s / 2, s, s);
+                ctx.beginPath();
+                ctx.moveTo(-s * 0.3, 0); ctx.lineTo(s * 0.3, 0);
+                ctx.moveTo(0, -s * 0.3); ctx.lineTo(0, s * 0.3);
+                ctx.stroke();
+                ctx.restore();
+            }
         } else if (el.type === 'organicBranch' && el.points && el.points.length >= 2 && el.controlPoints && el.controlPoints.length >= 2) {
             // Draw curved selection outline for organicBranch
             const pts = normalizePoints(el.points);

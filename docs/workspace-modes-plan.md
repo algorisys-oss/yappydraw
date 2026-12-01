@@ -409,6 +409,33 @@ Test: the workspace spec's "Object-menu keys" test.
   - `tests/freeform-gradient.spec.ts` (pixels in both styles, overlay placement/drag/remove,
     SVG export).
 
+### Parity — threaded text
+
+- **Model.** The story is the first frame's `text`. `threadNext`/`threadPrev` link the frames.
+  Each frame stores a DERIVED `threadText` (its share) and `threadOverset`. The renderer, SVG
+  and PPTX draw `displayText(el)`, so no drawing path needs cross-element access and the player
+  reads the saved shares.
+- **Layout** (`utils/text-thread.ts` `flowThread`). It is the renderer's own wrap and padding.
+  Frame capacity is ⌊(h − 8 − fontSize)/lineHeight⌋ + 1. A cut paragraph continues in the next
+  frame, re-wrapped at that frame's width.
+- **Store** (`store/text-threads.ts`).
+  - Link, unlink and thread-the-selection; `threadChains` closes over deleted frames and cuts
+    cycles.
+  - `initTextThreadSync` watches the threaded frames and reflows on a microtask, writing only
+    derived fields.
+  - Follow-on frames take the first frame's typography. Threaded frames are fixed, top-aligned
+    and never shrink.
+- **UI.**
+  - Context menu: Thread text, and Remove threading after this frame.
+  - Double-click any frame to edit the story in the first frame.
+  - Red overset "+" on the selected last frame.
+- API: `threadText`, `threadSelectedText`, `unthreadText`, `getTextThreads`.
+- Tests:
+  - `utils/text-thread.test.ts`;
+  - `store/text-threads.test.ts`;
+  - `tests/text-threads.spec.ts`: flow order, reflow, overset, unthread, delete, editing
+    redirect, SVG.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line
