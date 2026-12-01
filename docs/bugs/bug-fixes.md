@@ -12001,3 +12001,17 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - `tests/dock-panels-fit.spec.ts`: all four tests fail on the old code. Found by a sweep that
     opens all 21 dock panels at 340px and 280px.
 
+### Symbols / Stick Figures and Graphic Styles / Game Script restyled each other (2026-12-01, #500, `feat/workspace-modes`)
+
+- **#500 Two pairs of features shared global class names.** Whichever stylesheet loaded last
+  decided how both looked:
+  - Symbols and Stick Figures share `.sp-grid`, `.sp-thumb`, `.sp-empty` and `.sp-icon-btn`.
+    Symbols draws 56×56 thumbnails in two columns; Stick Figures draws full-width 74px cards.
+  - Graphic Styles and the Game Script dialog share `.gs-title` and `.gs-actions`, with
+    different spacing.
+- **Fix.** Each side's rules for those classes are scoped under its own root: `.sf-panel` (a new
+  `display: contents` wrapper), `.symbols-panel-body`, `.gstyles-panel-body` and `.gs-overlay`.
+  With both panels open, each now keeps its own sizes. Found by a script listing every class
+  defined top-level in more than one stylesheet (27 in all). The rest are page-separated (help
+  vs examples) or deliberately shared.
+

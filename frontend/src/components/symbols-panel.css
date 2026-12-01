@@ -1,3 +1,4 @@
+/* #500: .sp-grid/.sp-thumb/.sp-empty/.sp-icon-btn are also the Stick Figures panel's classes; scoped under .symbols-panel-body so the two panels stop restyling each other. */
 .symbols-panel {
     position: absolute;
     left: 0;
@@ -44,7 +45,7 @@
     gap: 4px;
 }
 
-.sp-icon-btn {
+.symbols-panel-body .sp-icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -57,12 +58,12 @@
     cursor: pointer;
 }
 
-.sp-icon-btn:hover:not(:disabled) {
+.symbols-panel-body .sp-icon-btn:hover:not(:disabled) {
     background: var(--bg-hover);
     color: var(--text-primary);
 }
 
-.sp-icon-btn:disabled {
+.symbols-panel-body .sp-icon-btn:disabled {
     opacity: 0.4;
     cursor: default;
 }
@@ -77,7 +78,7 @@
     flex: 1;
 }
 
-.sp-empty {
+.symbols-panel-body .sp-empty {
     text-align: center;
     color: var(--text-secondary);
     font-size: 12px;
@@ -85,12 +86,12 @@
     padding: 24px 12px;
 }
 
-.sp-empty svg {
+.symbols-panel-body .sp-empty svg {
     vertical-align: middle;
     display: inline-block;
 }
 
-.sp-grid {
+.symbols-panel-body .sp-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
@@ -106,7 +107,7 @@
     background: var(--bg-secondary);
 }
 
-.sp-thumb {
+.symbols-panel-body .sp-thumb {
     position: relative;
     width: 56px;
     height: 56px;
@@ -119,7 +120,7 @@
     justify-content: center;
 }
 
-.sp-thumb:hover {
+.symbols-panel-body .sp-thumb:hover {
     border-color: var(--primary-color, #3b82f6);
 }
 
@@ -243,7 +244,7 @@
     height: 13px;
 }
 
-.sp-icon-btn svg {
+.symbols-panel-body .sp-icon-btn svg {
     flex: 0 0 auto;
     width: 15px;
     height: 15px;

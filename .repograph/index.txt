@@ -1787,13 +1787,13 @@ frontend/src/components/game-mode-bar.css | - | 48 |
 frontend/src/components/game-mode-bar.tsx | typescript | 65 | Component:12 GameView:18 anyEditorOpen:21 currentView:25 play:32 exportGame:40 GameModeBar:55
 frontend/src/components/game-overlay.css | - | 110 |
 frontend/src/components/game-overlay.tsx | typescript | 115 | Component:11 GameButton:19 GameOverlay:23 padVisible:28 ended:32 toWorld:34 onDown:36 onMove:41 onUp:45
-frontend/src/components/game-script-dialog.css | - | 139 |
+frontend/src/components/game-script-dialog.css | - | 140 |
 frontend/src/components/game-script-dialog.tsx | typescript | 137 | Component:12 GameScriptDialog:41 isCode:43 generated:45 close:51 eject:55 applyTemplate:63 save:69 play:71
 frontend/src/components/game-view-switcher.css | - | 36 |
 frontend/src/components/game-view-switcher.tsx | typescript | 39 | Component:12 GameView:17 show:19
 frontend/src/components/google-fonts-dialog.css | - | 110 |
 frontend/src/components/google-fonts-dialog.tsx | typescript | 133 | Component:1 GoogleFontsDialogProps:7 GoogleFontsDialog:21 onKey:35 pick:55 handleListKeys:62 previewLink:78
-frontend/src/components/graphic-styles-panel.css | - | 87 |
+frontend/src/components/graphic-styles-panel.css | - | 88 |
 frontend/src/components/graphic-styles-panel.tsx | typescript | 88 | Component:1 draw:17 GraphicStylesPanel:43 startRename:47 commitRename:48
 frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:17 GridSettingsSection:31 g:32 unit:33 inUnit:34 setSpacing:36 setAngle:40
 frontend/src/components/group-isolation-banner.css | - | 51 |
@@ -1904,8 +1904,8 @@ frontend/src/components/status-bar.tsx | typescript | 415 | Component:2 Hint:20 
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 78 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
-frontend/src/components/stick-figure-panel.css | - | 231 |
-frontend/src/components/stick-figure-panel.tsx | typescript | 391 | Component:1 StickAsset:16 ActiveCat:21 ActiveVariant:22 clipThumb:25 StickFigurePanel:37 byId:42 dropCentered:60 previewSvg:63 onGridKey:70 setOutline:83 setAccent:84 setHair:86 addToSymbols:89 dropAnimated:99 bakeSelected:100 writeSeq:104 addStep:105 editStep:106 removeStep:107 setSpeed:111 setLap:115 walkPath:124
+frontend/src/components/stick-figure-panel.css | - | 232 |
+frontend/src/components/stick-figure-panel.tsx | typescript | 392 | Component:1 StickAsset:16 ActiveCat:21 ActiveVariant:22 clipThumb:25 StickFigurePanel:37 byId:42 dropCentered:60 previewSvg:63 onGridKey:70 setOutline:83 setAccent:84 setHair:86 addToSymbols:89 dropAnimated:99 bakeSelected:100 writeSeq:104 addStep:105 editStep:106 removeStep:107 setSpeed:111 setLap:115 walkPath:124
 frontend/src/components/support-dialog.css | - | 151 |
 frontend/src/components/support-dialog.tsx | typescript | 83 | Component:13 openSupport:22 closeSupport:25 SupportDialog:27 onKey:28
 frontend/src/components/swatch-print-editor.tsx | typescript | 149 | Component:1 AsyncTask:7 swatch:23 loadEngine:24 screenRgb:34 setChannel:67 run:73 apply:79 clear:88
@@ -1917,7 +1917,7 @@ frontend/src/components/symbol-sprayer-overlay.css | - | 43 |
 frontend/src/components/symbol-sprayer-overlay.tsx | typescript | 78 | SymbolSprayerOverlay:11 active:17 toWorld:18 addPoint:20 onDown:28 onMove:34 onUp:39 onKey:52 dots:61 cur:62 rScreen:63
 frontend/src/components/symbolism-overlay.css | - | 25 |
 frontend/src/components/symbolism-overlay.tsx | typescript | 76 | SymbolismOverlay:17 active:23 toWorld:24 onDown:26 onMove:33 onUp:41 onKey:47 cur:57 scale:58
-frontend/src/components/symbols-panel.css | - | 358 |
+frontend/src/components/symbols-panel.css | - | 359 |
 frontend/src/components/symbols-panel.tsx | typescript | 348 | Component:2 AssetMeta:10 instanceCount:22 draw:29 AssetLibrarySection:70 refresh:76 saveSelection:83 insert:92 startRename:99 commitRename:100 remove:107 SymbolsPanel:189 place:193 startRename:200 commitRename:201 redefine:206 remove:211
 frontend/src/components/symmetry-overlay.tsx | typescript | 146 | SymmetryOverlay:14 onMove:20 onUp:25 active:41 cx:43 cy:44 reach:51
 frontend/src/components/technical-tool-group.tsx | typescript | 134 | Component:1 TechnicalToolGroup:28 handler:36 getActiveTool:46 handleToolClick:55 as:63 as:69 handleRightClick:77 toggleMenu:82 activeTool:89 isActive:90

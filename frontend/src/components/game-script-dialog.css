@@ -1,3 +1,4 @@
+/* #500: .gs-title/.gs-actions are also the Graphic Styles panel's classes; scoped under .gs-overlay. */
 .gs-overlay {
     position: fixed;
     inset: 0;
@@ -28,8 +29,8 @@
     padding: 12px 16px;
     border-bottom: 1px solid var(--border-color);
 }
-.gs-title { display: flex; align-items: center; gap: 8px; }
-.gs-title h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.gs-overlay .gs-title { display: flex; align-items: center; gap: 8px; }
+.gs-overlay .gs-title h2 { margin: 0; font-size: 15px; font-weight: 600; }
 .gs-close { border: none; background: transparent; cursor: pointer; color: var(--text-secondary); padding: 6px; }
 .gs-close:hover { color: var(--text-primary); }
 
@@ -95,7 +96,7 @@
     margin-top: 10px;
 }
 .gs-hint { font-size: 11px; color: var(--text-secondary); }
-.gs-actions { display: flex; gap: 10px; }
+.gs-overlay .gs-actions { display: flex; gap: 10px; }
 .gs-save {
     padding: 10px 20px;
     border: 1px solid var(--border-color);
@@ -122,7 +123,7 @@
 .gs-play:hover { background: #15803d; }
 
 /* Code view: header switcher + eject banner (visual → code). */
-.gs-title { display: flex; align-items: center; gap: 10px; }
+.gs-overlay .gs-title { display: flex; align-items: center; gap: 10px; }
 .gs-banner {
     display: flex; align-items: center; gap: 8px;
     margin: 0 0 10px; padding: 8px 12px;
