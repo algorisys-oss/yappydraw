@@ -6,6 +6,9 @@
     bottom: 0;
     left: 0;
     width: 100%;
+    /* Padding inside the 100%: without this the bar was 8px wider than the window and its
+       last section always stuck out past the right edge. */
+    box-sizing: border-box;
     height: 28px;
     background: var(--bg-panel, white);
     border-top: 1px solid var(--border-color, #e5e7eb);
@@ -35,6 +38,17 @@
 
 .status-spacer {
     flex: 1;
+}
+
+/* The shortcut hints are tips, not controls: on a narrower window they give way first (clipped
+   with a soft fade) instead of pushing the version and the About / Privacy / Terms links off
+   the right edge, which they did anywhere from 769px to ~1250px. */
+.status-hints {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
 .status-label {
@@ -177,6 +191,19 @@
     background: var(--btn-hover, #f3f4f6);
     border: 1px solid var(--border-color, #e5e7eb);
     border-radius: 3px;
+}
+
+/* Small laptops: the cursor coordinates and the document name go first, so the version,
+   About / Privacy / Terms / Refunds / Contact and Support stay on screen. (The hints and Pro
+   Vector's paint readout already shrink on their own.) */
+@media (max-width: 1200px) {
+    .status-coords,
+    .status-doc-name {
+        display: none;
+    }
+    .status-section {
+        padding: 0 5px;
+    }
 }
 
 /* Mobile: compact status bar */

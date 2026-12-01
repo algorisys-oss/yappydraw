@@ -1899,7 +1899,7 @@ frontend/src/components/speaker-notes-panel.css | - | 58 |
 frontend/src/components/speaker-notes-panel.tsx | typescript | 67 | Component:1 SpeakerNotesPanel:16 storeNotes:23 onInput:31
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
-frontend/src/components/status-bar.css | - | 292 |
+frontend/src/components/status-bar.css | - | 319 |
 frontend/src/components/status-bar.tsx | typescript | 415 | Component:2 Hint:20 isMindmapNode:31 getContextHints:38 ToolLabelKey:98 isToolLabelKey:99 StatusBar:101 handleZoomIn:104 handleZoomOut:109 zoomToCenter:114 resetZoom:128 rotationDeg:133 toolLabel:135
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 76 |
@@ -2762,7 +2762,7 @@ frontend/src/workspace-modes/pro-vector/outline.test.ts | typescript | 67 | clos
 frontend/src/workspace-modes/pro-vector/outline.ts | typescript | 353 | Pt:23 cubicTurns:29 cubicExtremes:55 OutlineSeg:64 OutlineRun:70 runsFromPolylineData:86 outlineRuns:110 Rect:181 Mat:187 BoxAcc:209{add:211 result:216} turnedOutlineBox:224 runsBox:229 StrokeCap:246 StrokeJoin:247 startTangent:258 endTangent:263 addStrokedRun:281 frameRun:335 turnedStrokeBox:345
 frontend/src/workspace-modes/pro-vector/path-panel.tsx | typescript | 93 | Component:1 MeasurementUnit:7 PathPanel:23 ids:28 paths:29 convertible:30 pathish:31 openPaths:32 compound:33 hasText:34 unit:36 perPx:40 btn:42
 frontend/src/workspace-modes/pro-vector/preview-bounds.ts | typescript | 23 | setPreviewBounds:19
-frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 234 |
+frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 243 |
 frontend/src/workspace-modes/pro-vector/ref-point-picker.tsx | typescript | 27 | Component:1
 frontend/src/workspace-modes/pro-vector/ref-point.ts | typescript | 30 | RefPointId:8 setRefPointId:25
 frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 244 | Component:1 MeasurementUnit:10 SelectionControls:29 ratioOn:42 visible:43 unit:45 perPx:49 show:50 toPx:51 ref:54 setPos:56 setSize:64 rotate:76 setAngle:81 ids:88 field:90 relayout:149 watch:176 onDoc:179
@@ -3101,6 +3101,7 @@ tests/social-export.spec.ts | typescript | 133 | Page:1 Window:6 exportAndSample
 tests/solid-block.spec.ts | typescript | 38 |
 tests/spacing-guides.spec.ts | typescript | 106 | w2v:16
 tests/speaker-notes.spec.ts | typescript | 74 | Window:10
+tests/status-bar-fits.spec.ts | typescript | 31 |
 tests/stick-anim-demo-check.spec.ts | typescript | 46 | Window:6
 tests/stick-animation-speed.spec.ts | typescript | 140 | Window:10 Region:20
 tests/stick-face.spec.ts | typescript | 628 | Window:13

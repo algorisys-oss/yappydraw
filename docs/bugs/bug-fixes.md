@@ -11964,3 +11964,19 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - Cold load is now **840 kB** gzip, down from 925 on v0.8.310. What's new (210 entries), About,
     Create Outlines (`text-outlines.spec.ts`) and the Pro Vector chrome were re-checked.
 
+### The status bar ran off the right edge on laptop widths (2026-12-01, #498, `feat/workspace-modes`)
+
+- **#498 From 769px to about 1250px wide, the status bar pushed its right end off screen.** The
+  version number was clipped, and the About / Privacy / Terms / Refunds / Contact links and
+  Support could not be reached. At 768px and below a mobile rule hid them deliberately; above
+  that, three things went wrong:
+  1. the shortcut hints (`Ctrl+D Duplicate …`, about 360px) could not shrink;
+  2. the bar was 8px wider than the window, its padding sitting outside `width: 100%`;
+  3. Pro Vector's paint readout added more.
+- **Fix.**
+  - The bar uses `box-sizing: border-box`.
+  - The hints and the paint readout shrink, clipped with a soft fade.
+  - Below 1200px the cursor coordinates and the document name hide, and section padding tightens.
+  - `tests/status-bar-fits.spec.ts` covers Freeform and Pro Vector at 1024 / 1152 / 1280 / 1440
+    and finds nothing overflowing. Found by a narrow-window screenshot sweep.
+

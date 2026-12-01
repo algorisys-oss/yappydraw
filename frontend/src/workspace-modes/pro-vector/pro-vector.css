@@ -111,7 +111,16 @@
 }
 
 /* ── Status-bar paint readout ───────────────────────────────────────────── */
-.pv-status { gap: 8px; }
+/* A readout, not controls: on a narrow window it gives way (clipped, soft fade) before the
+   version and the About / Privacy / Terms links are pushed off the right edge. */
+.pv-status {
+    gap: 8px;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
 .pv-paint { display: inline-flex; align-items: center; gap: 3px; }
 .pv-paint-label { font-size: 10px; }
 .pv-chip {
