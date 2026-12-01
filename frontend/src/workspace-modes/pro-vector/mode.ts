@@ -9,6 +9,7 @@
 import type { WorkspaceModeDef } from "../types";
 import { proVectorKeymap } from "./keymap";
 import { elementBox } from "./selection-math";
+import { previewBounds } from "./preview-bounds";
 
 /** Height of the palette strip under the canvas. Must match `.pv-swatch-strip` in pro-vector.css. */
 export const PRO_VECTOR_STRIP_H = 26;
@@ -36,6 +37,7 @@ export const proVectorMode: WorkspaceModeDef = {
     hides: ['quickToolbar'],
     keymap: proVectorKeymap,
     // Align and distribute measure what you see — the same box as the X/Y/W/H bar — so a
-    // rotated square aligns by its visible corner and a diagonal line by its drawn ends.
-    alignBox: (el) => elementBox(el as any),
+    // rotated square aligns by its visible corner and a diagonal line by its drawn ends. With
+    // preview bounds on, that box includes the stroke, as the bar's does.
+    alignBox: (el) => elementBox(el as any, { stroke: previewBounds() }),
 };

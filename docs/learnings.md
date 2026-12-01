@@ -12110,4 +12110,17 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **"Pack from the key" must keep the order.** Packing outward from the key's index in the sorted
   list (forward and backward) never reorders. An "after the key" test that moved the key past
   another object failed for that reason, and the code was right: the order follows position.
+- **A stroke's box is not "the box grown by half the width".** That is exact only for round
+  joins and caps. The offset curve is parallel to the centreline, so the smooth extremes are the
+  centreline's turning points ± r. The rest is corners and ends: a butt cap adds nothing along
+  the line, a miter adds its tip. Hand-worked cases (a 45° rect with each join type, a butt line
+  turned 45°) pin every branch in stroke-bounds.test.ts.
+- **Read what the renderer really does before modelling it.** The obvious canvas defaults (butt,
+  miter) are wrong here. render-pipeline.ts strokes architectural shapes with the element's own
+  cap and join, round by default, and the sketch pass forces round. The bounds follow that, not
+  the canvas API's defaults.
+- **Typed sizes with preview bounds: subtract, don't re-anchor.** A resize keeps the stroke
+  width, so each side's reach is constant. Scaling the outline to (typed − stroke) about the
+  outline's reference point therefore keeps the stroked box's reference point still. No
+  post-move or second undo step is needed.
 

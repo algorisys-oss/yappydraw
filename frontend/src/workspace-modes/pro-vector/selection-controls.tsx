@@ -1,7 +1,7 @@
 import { Show, createMemo, createSignal, type Component } from "solid-js";
 import {
     RotateCcw, RotateCw, FlipHorizontal2, FlipVertical2, Lock, Unlock,
-    ArrowUpToLine, ArrowDownToLine,
+    ArrowUpToLine, ArrowDownToLine, SquareSquare,
 } from "lucide-solid";
 import {
     store, moveSelectedElements, updateGlobalSettings, bringToFront, sendToBack,
@@ -12,6 +12,7 @@ import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
 import { selectionBounds, scalePatches, hasFreeRotation, refPointAt } from "./selection-math";
 import { currentRefPoint } from "./ref-point";
+import { previewBounds, setPreviewBounds } from "./preview-bounds";
 import RefPointPicker from "./ref-point-picker";
 import { applyPatches, rotateSelection90 } from "./actions";
 
@@ -31,7 +32,10 @@ export const SelectionControls: Component = () => {
         const ids = new Set(store.selection);
         return store.elements.filter(e => ids.has(e.id));
     });
-    const bounds = createMemo(() => selectionBounds(selected() as any));
+    /** What the bar shows: the outline, or with preview bounds on, the stroke's outer edge. */
+    const bounds = createMemo(() => selectionBounds(selected() as any, { stroke: previewBounds() }));
+    /** The outline alone — what a resize scales. */
+    const geometric = createMemo(() => selectionBounds(selected() as any));
     /** A freely turned object can only resize in proportion (see scalePatches), so the lock shows as on. */
     const forcedRatio = createMemo(() => hasFreeRotation(selected() as any));
     const ratioOn = () => lockRatio() || forcedRatio();
@@ -57,9 +61,15 @@ export const SelectionControls: Component = () => {
     };
 
     const setSize = (axis: 'width' | 'height', v: number) => {
-        const b = bounds();
-        if (!b || !Number.isFinite(v) || v <= 0) return;
-        applyPatches(scalePatches(selected() as any, b, { [axis]: toPx(v) }, lockRatio(), currentRefPoint()));
+        const b = bounds(), g = geometric();
+        if (!b || !g || !Number.isFinite(v) || v <= 0) return;
+        // Strokes keep their width when a shape is resized, so with preview bounds the outline
+        // is scaled to the typed size less the stroke it carries. Scaling about the reference
+        // point of the outline keeps the same point of the stroked box still (the stroke's
+        // reach on each side does not change). A size smaller than the stroke alone is refused.
+        const target = toPx(v) - (b[axis] - g[axis]);
+        if (!(target > 0)) return;
+        applyPatches(scalePatches(selected() as any, g, { [axis]: target }, lockRatio(), currentRefPoint()));
     };
 
     const rotate = (dir: 1 | -1) => { rotateSelection90(dir); };
@@ -109,6 +119,14 @@ export const SelectionControls: Component = () => {
                 >
                     {UNITS.map(u => <option value={u}>{u}</option>)}
                 </select>
+                <button
+                    class="pv-icon"
+                    classList={{ 'is-on': previewBounds() }}
+                    aria-pressed={previewBounds()}
+                    data-testid="pv-preview-bounds"
+                    title={previewBounds() ? t('workspace.selection.previewBoundsOn') : t('workspace.selection.previewBoundsOff')}
+                    onClick={() => setPreviewBounds(!previewBounds())}
+                ><SquareSquare size={14} /></button>
 
                 <span class="pv-sep" />
                 <button class="pv-icon" title={t('workspace.selection.rotateCcw')} onClick={() => rotate(-1)}><RotateCcw size={14} /></button>

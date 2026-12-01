@@ -215,7 +215,36 @@ keyboard and buttons predictable instead.
   - the `session.test.ts` "align measure follows the mode" case;
   - the workspace spec's "Align tab" test.
 
-### Bug found on the way
+### Pro Vector — v8 (preview bounds)
+
+- **Toggle.** A button after the unit select switches the bar to preview bounds (Illustrator's
+  "Use Preview Bounds"). It is stored in `localStorage['yappy.pv.previewBounds']`. API:
+  `setWorkspacePreviewBounds`/`getWorkspacePreviewBounds`. Pro Vector's `alignBox` follows it.
+- **The box is exact, not padded** (`turnedStrokeBox` in outline.ts).
+  - The stroke edge is the centreline offset by r. The offset curve is parallel to the
+    centreline, so its upright extremes sit at the centreline's turning points, ± r on that
+    axis only.
+  - Corners and ends are added as their real shapes:
+    - round join or cap: a disc;
+    - bevel join: the two edge points;
+    - miter join: the tip at r / cos(α/2), bevelled past canvas's limit of 10;
+    - butt cap: the two edge points;
+    - square cap: the edge points pushed out by r.
+  - To give corners and ends a place, outline.ts now returns **runs** (connected segments,
+    open or closed) instead of loose pieces. A frame shape strokes as its 4-corner closed run;
+    an ellipse is padded by r (exact for a smooth curve).
+- **Which cap and join.** Sketch style always strokes round. Architectural style uses
+  `strokeLineCap`/`strokeLineJoin`, round by default, as render-pipeline.ts does.
+- **Reach** (`strokeReach`) follows `effectiveStrokeAlign`: centre is sw/2, outside is sw,
+  inside is 0. It is 0 for an invisible stroke and for text, where `strokeColor` is the text
+  colour.
+- **Resize.** The outline is scaled to (typed − stroke), about the reference point of the
+  OUTLINE box. The stroke's reach per side is constant, so the same point of the stroked box
+  stays still (worked through in the code comment).
+- Tests:
+  - `pro-vector/stroke-bounds.test.ts`;
+  - the `session.test.ts` "preview bounds reach align" case;
+  - the workspace spec's "preview bounds" test.
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line
 (negative `width`) mirrored it. Fixed to preserve the element's direction (affects the

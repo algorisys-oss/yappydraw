@@ -1706,7 +1706,7 @@ export const fr: Dictionary = {
         resetHint: 'Remettre les panneaux et les règles dans l’état initial de cet espace de travail',
         modes: {
             freeform: { label: 'Libre', description: 'Le canevas Yappy habituel — barre flottante, votre propre disposition des panneaux' },
-            'pro-vector': { label: 'Vecteur Pro', description: 'Travail vectoriel précis — barre X/Y/L/H, inspecteurs ancrés, palette, règles' },
+            'pro-vector': { label: 'Vecteur Pro', description: 'Travail vectoriel précis — barre X/Y/W/H, inspecteurs ancrés, palette, règles' },
         },
         selection: {
             x: 'Position X',
@@ -1728,6 +1728,8 @@ export const fr: Dictionary = {
                 br: 'En bas à droite',
             },
             unit: 'Unité de mesure',
+            previewBoundsOff: 'X/Y/W/H mesurent le contour. Cliquez pour compter aussi le trait (limites d’aperçu)',
+            previewBoundsOn: 'X/Y/W/H incluent le trait (limites d’aperçu). Cliquez pour ne mesurer que le contour',
             rotateCcw: 'Pivoter de 90° dans le sens antihoraire',
             rotateCw: 'Pivoter de 90° dans le sens horaire',
             flipH: 'Retourner horizontalement',

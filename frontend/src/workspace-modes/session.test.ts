@@ -315,3 +315,20 @@ describe("align measure follows the mode", () => {
         expect(alignBoxOf(turned).width).toBe(100);
     });
 });
+
+describe("preview bounds reach align", () => {
+    it("Pro Vector's align measure counts the stroke only while preview bounds are on", async () => {
+        const { alignBoxOf } = await import("../utils/alignment");
+        const { setPreviewBounds } = await import("./pro-vector/preview-bounds");
+        const r = { id: 'r', type: 'rectangle', x: 0, y: 0, width: 100, height: 50, angle: 0, strokeColor: '#000', strokeWidth: 10 } as any;
+        session.setWorkspaceMode("pro-vector");
+        expect(alignBoxOf(r).width).toBe(100);
+        setPreviewBounds(true);
+        try {
+            expect(alignBoxOf(r)).toEqual({ x: -5, y: -5, width: 110, height: 60 });
+            expect(memStore['yappy.pv.previewBounds']).toBe('1');
+            session.setWorkspaceMode("freeform");
+            expect(alignBoxOf(r).width).toBe(100); // Freeform never counts it
+        } finally { setPreviewBounds(false); }
+    });
+});

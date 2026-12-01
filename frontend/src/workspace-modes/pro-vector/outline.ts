@@ -57,11 +57,24 @@ export function cubicExtremes(p0: Pt, p1: Pt, p2: Pt, p3: Pt): Pt[] {
     return out;
 }
 
-/** One drawn piece: a straight run through points, or a cubic. World coords, unrotated. */
-export type OutlinePiece = { kind: 'poly'; pts: Pt[] } | { kind: 'cubic'; p: [Pt, Pt, Pt, Pt] };
+/** One drawn segment, in world coordinates before the element's rotation. */
+export type OutlineSeg = { kind: 'line'; a: Pt; b: Pt } | { kind: 'cubic'; p: [Pt, Pt, Pt, Pt] };
 
-/** The element's drawn geometry as pieces, or null to fall back to the frame. */
-export function outlinePieces(el: any): OutlinePiece[] | null {
+/**
+ * A connected stretch of outline: segments end to end, from `start`. Open runs have two ends
+ * (where caps go); closed runs join back to `start`. No segments = a single dot.
+ */
+export interface OutlineRun { start: Pt; segs: OutlineSeg[]; closed: boolean }
+
+const polyRun = (pts: Pt[], closed: boolean): OutlineRun => {
+    const segs: OutlineSeg[] = [];
+    for (let i = 0; i + 1 < pts.length; i++) segs.push({ kind: 'line', a: pts[i], b: pts[i + 1] });
+    if (closed && pts.length > 2) segs.push({ kind: 'line', a: pts[pts.length - 1], b: pts[0] });
+    return { start: pts[0], segs, closed: closed && pts.length > 2 };
+};
+
+/** The element's drawn geometry as runs, or null to fall back to the frame. */
+export function outlineRuns(el: any): OutlineRun[] | null {
     if (!el || el.warp || el.turntable) return null;
     const ox = el.x, oy = el.y;
 
@@ -74,65 +87,205 @@ export function outlinePieces(el: any): OutlinePiece[] | null {
                 ? [{ x: g.start.x + (2 / 3) * (g.cp1.x - g.start.x), y: g.start.y + (2 / 3) * (g.cp1.y - g.start.y) },
                    { x: g.end.x + (2 / 3) * (g.cp1.x - g.end.x), y: g.end.y + (2 / 3) * (g.cp1.y - g.end.y) }]
                 : [g.cp1, g.cp2];
-            return [{ kind: 'cubic', p: [g.start, c1, c2, g.end] }];
+            return [{ start: g.start, segs: [{ kind: 'cubic', p: [g.start, c1, c2, g.end] }], closed: false }];
         }
         // Elbow: its vertices (rounded bends only cut corners, so stay inside). Straight: the chord.
-        return [{ kind: 'poly', pts: g.points ?? [g.start, g.end] }];
+        return [polyRun(g.points ?? [g.start, g.end], false)];
     }
 
     if (FREEHAND.has(el.type)) {
         const pts = normalizePoints(el.points);
-        return pts.length ? [{ kind: 'poly', pts: pts.map(p => ({ x: ox + p.x, y: oy + p.y })) }] : null;
+        return pts.length ? [polyRun(pts.map(p => ({ x: ox + p.x, y: oy + p.y })), false)] : null;
     }
 
     if (el.type === 'path') {
         const subs = getPathSubpaths(el);
         if (!subs.length) return null;
-        const pieces: OutlinePiece[] = [];
+        const runs: OutlineRun[] = [];
         for (const sp of subs) {
             const anchors: PathAnchor[] = hasLiveCorners(sp.anchors) ? filletAnchors(sp.anchors, sp.closed) : sp.anchors;
             const n = anchors.length;
+            if (!n) continue;
             const at = (a: PathAnchor): Pt => ({ x: ox + a.x, y: oy + a.y });
-            const segs = sp.closed && n > 2 ? n : n - 1;
-            for (let i = 0; i < segs; i++) {
+            const closed = sp.closed && n > 2;
+            const segCount = closed ? n : n - 1;
+            const segs: OutlineSeg[] = [];
+            for (let i = 0; i < segCount; i++) {
                 const from = anchors[i], to = anchors[(i + 1) % n];
                 const curved = from.outX !== undefined || from.outY !== undefined || to.inX !== undefined || to.inY !== undefined;
-                if (!curved) { pieces.push({ kind: 'poly', pts: [at(from), at(to)] }); continue; }
-                pieces.push({ kind: 'cubic', p: [
+                if (!curved) { segs.push({ kind: 'line', a: at(from), b: at(to) }); continue; }
+                segs.push({ kind: 'cubic', p: [
                     at(from),
                     { x: ox + from.x + (from.outX ?? 0), y: oy + from.y + (from.outY ?? 0) },
                     { x: ox + to.x + (to.inX ?? 0), y: oy + to.y + (to.inY ?? 0) },
                     at(to),
                 ] });
             }
+            runs.push({ start: at(anchors[0]), segs, closed });
         }
-        return pieces.length ? pieces : null;
+        return runs.length ? runs : null;
     }
 
     return null;
 }
 
-/**
- * The box of the element's drawn outline after turning it by `angle` about `centre`, or null
- * when the element has no outline better than its frame (see `outlinePieces`).
- */
-export function turnedOutlineBox(el: any, centre: Pt, angle: number): { x0: number; y0: number; x1: number; y1: number } | null {
-    const pieces = outlinePieces(el);
-    if (!pieces) return null;
+/** @deprecated name kept for callers and tests: the runs, or null. */
+export const outlinePieces = outlineRuns;
+
+type Rect = { x0: number; y0: number; x1: number; y1: number };
+
+const turner = (centre: Pt, angle: number) => {
     const cos = Math.cos(angle), sin = Math.sin(angle);
-    const turn = (p: Pt): Pt => {
+    return (p: Pt): Pt => {
         const dx = p.x - centre.x, dy = p.y - centre.y;
         return { x: centre.x + dx * cos - dy * sin, y: centre.y + dx * sin + dy * cos };
     };
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    const add = (p: Pt) => {
-        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
-        x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
-    };
-    for (const piece of pieces) {
-        if (piece.kind === 'poly') piece.pts.forEach(p => add(turn(p)));
-        // Turning is affine, so the turned control polygon describes the turned curve exactly.
-        else cubicExtremes(turn(piece.p[0]), turn(piece.p[1]), turn(piece.p[2]), turn(piece.p[3])).forEach(add);
+};
+
+const turnSeg = (s: OutlineSeg, turn: (p: Pt) => Pt): OutlineSeg =>
+    s.kind === 'line' ? { kind: 'line', a: turn(s.a), b: turn(s.b) } : { kind: 'cubic', p: s.p.map(turn) as [Pt, Pt, Pt, Pt] };
+
+const turnRun = (r: OutlineRun, turn: (p: Pt) => Pt): OutlineRun =>
+    ({ start: turn(r.start), segs: r.segs.map(s => turnSeg(s, turn)), closed: r.closed });
+
+/** Grows to hold every finite point given. */
+class BoxAcc {
+    x0 = Infinity; y0 = Infinity; x1 = -Infinity; y1 = -Infinity;
+    add(x: number, y: number) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x;
+        if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y;
     }
-    return Number.isFinite(x0) ? { x0, y0, x1, y1 } : null;
+    result(): Rect | null { return Number.isFinite(this.x0) ? { x0: this.x0, y0: this.y0, x1: this.x1, y1: this.y1 } : null; }
+}
+
+/**
+ * The box of the element's drawn outline after turning it by `angle` about `centre`, or null
+ * when the element has no outline better than its frame (see `outlineRuns`).
+ */
+export function turnedOutlineBox(el: any, centre: Pt, angle: number): Rect | null {
+    const runs = outlineRuns(el);
+    if (!runs) return null;
+    const turn = turner(centre, angle);
+    const box = new BoxAcc();
+    for (const run of runs.map(r => turnRun(r, turn))) {
+        box.add(run.start.x, run.start.y);
+        for (const s of run.segs) {
+            // Turning is affine, so the turned control polygon describes the turned curve exactly.
+            if (s.kind === 'line') { box.add(s.a.x, s.a.y); box.add(s.b.x, s.b.y); }
+            else cubicExtremes(...s.p).forEach(p => box.add(p.x, p.y));
+        }
+    }
+    return box.result();
+}
+
+// ── Stroked bounds ("preview bounds") ─────────────────────────────────────────
+
+export type StrokeCap = 'butt' | 'round' | 'square';
+export type StrokeJoin = 'round' | 'bevel' | 'miter';
+
+/** Canvas's default miter limit: past it a miter join is drawn bevelled. */
+const MITER_LIMIT = 10;
+
+const unit = (x: number, y: number): Pt | null => {
+    const l = Math.hypot(x, y);
+    return l > 1e-12 ? { x: x / l, y: y / l } : null;
+};
+
+/** Direction a segment leaves its start / arrives at its end (unit), or null if it has no length. */
+function startTangent(s: OutlineSeg): Pt | null {
+    if (s.kind === 'line') return unit(s.b.x - s.a.x, s.b.y - s.a.y);
+    const [p0, p1, p2, p3] = s.p;
+    return unit(p1.x - p0.x, p1.y - p0.y) ?? unit(p2.x - p0.x, p2.y - p0.y) ?? unit(p3.x - p0.x, p3.y - p0.y);
+}
+function endTangent(s: OutlineSeg): Pt | null {
+    if (s.kind === 'line') return unit(s.b.x - s.a.x, s.b.y - s.a.y);
+    const [p0, p1, p2, p3] = s.p;
+    return unit(p3.x - p2.x, p3.y - p2.y) ?? unit(p3.x - p1.x, p3.y - p1.y) ?? unit(p3.x - p0.x, p3.y - p0.y);
+}
+const segEnd = (s: OutlineSeg): Pt => s.kind === 'line' ? s.b : s.p[3];
+
+/**
+ * Add the stroked extent of one run (already turned) at half-width `r`.
+ *
+ * The stroke's edge is the centreline pushed out by `r` along its normal, and that offset
+ * curve is parallel to the centreline, so its upright extremes sit where the CENTRELINE's do:
+ * at a turning point on x the stroke reaches exactly x ± r (and on y, y ± r). The rest of the
+ * box comes from the corners — joins between segments and caps at the two open ends — which
+ * are added as the shapes they are: a round one is a disc of radius r, a bevel its two edge
+ * points, a miter its tip (inside the limit), a butt cap its two edge points, a square cap
+ * those pushed out by r. Exact for the default round caps and joins and for the others.
+ */
+function addStrokedRun(box: BoxAcc, run: OutlineRun, r: number, cap: StrokeCap, join: StrokeJoin) {
+    const disc = (p: Pt) => { box.add(p.x - r, p.y - r); box.add(p.x + r, p.y + r); };
+    const edges = (p: Pt, d: Pt) => { box.add(p.x - d.y * r, p.y + d.x * r); box.add(p.x + d.y * r, p.y - d.x * r); };
+
+    if (!run.segs.length) { if (cap !== 'butt') disc(run.start); else box.add(run.start.x, run.start.y); return; }
+
+    // Smooth extremes inside each segment (a straight segment has none).
+    for (const s of run.segs) {
+        if (s.kind !== 'cubic') continue;
+        const [p0, p1, p2, p3] = s.p;
+        for (const t of cubicTurns(p0.x, p1.x, p2.x, p3.x)) {
+            const x = cubicAt(p0.x, p1.x, p2.x, p3.x, t), y = cubicAt(p0.y, p1.y, p2.y, p3.y, t);
+            box.add(x - r, y); box.add(x + r, y);
+        }
+        for (const t of cubicTurns(p0.y, p1.y, p2.y, p3.y)) {
+            const x = cubicAt(p0.x, p1.x, p2.x, p3.x, t), y = cubicAt(p0.y, p1.y, p2.y, p3.y, t);
+            box.add(x, y - r); box.add(x, y + r);
+        }
+    }
+
+    const joinAt = (v: Pt, d1: Pt | null, d2: Pt | null) => {
+        box.add(v.x, v.y);
+        if (!d1 || !d2 || join === 'round') { disc(v); return; }
+        edges(v, d1); edges(v, d2);
+        if (join !== 'miter') return;
+        // Normals of the two sides; the miter tip lies along their bisector at r / cos(α/2).
+        const mx = -d1.y - d2.y, my = d1.x + d2.x;
+        const ml = Math.hypot(mx, my);
+        if (ml < 1e-9) return;                    // a full U-turn: drawn bevelled
+        const ratio = 2 / ml;                     // miter length / stroke width
+        if (ratio > MITER_LIMIT) return;          // past the limit: bevelled
+        const k = (2 * r) / (ml * ml);            // (r / cos) along the unit bisector = 2r/|m| · m/|m|
+        box.add(v.x + mx * k, v.y + my * k); box.add(v.x - mx * k, v.y - my * k);
+    };
+
+    const capAt = (v: Pt, out: Pt | null) => {
+        box.add(v.x, v.y);
+        if (!out || cap === 'round') { disc(v); return; }
+        if (cap === 'butt') { edges(v, out); return; }
+        edges({ x: v.x + out.x * r, y: v.y + out.y * r }, out);
+    };
+
+    const segs = run.segs;
+    for (let i = 0; i + 1 < segs.length; i++) joinAt(segEnd(segs[i]), endTangent(segs[i]), startTangent(segs[i + 1]));
+    if (run.closed) {
+        joinAt(run.start, endTangent(segs[segs.length - 1]), startTangent(segs[0]));
+    } else {
+        const t0 = startTangent(segs[0]), t1 = endTangent(segs[segs.length - 1]);
+        capAt(run.start, t0 && { x: -t0.x, y: -t0.y });
+        capAt(segEnd(segs[segs.length - 1]), t1);
+    }
+}
+
+/** The four corners of a (possibly negative-size) frame, in drawing order. */
+export function frameRun(el: { x: number; y: number; width: number; height: number }): OutlineRun {
+    const x0 = el.x, y0 = el.y, x1 = el.x + el.width, y1 = el.y + el.height;
+    return polyRun([{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], true);
+}
+
+/**
+ * Box of the STROKED outline (half-width `r`) after turning by `angle` about `centre`. `runs`
+ * defaults to the element's drawn outline; pass `frameRun(el)` for a frame-shaped element.
+ * Null when there is nothing to box.
+ */
+export function turnedStrokeBox(
+    runs: OutlineRun[] | null, centre: Pt, angle: number, r: number, cap: StrokeCap, join: StrokeJoin,
+): Rect | null {
+    if (!runs) return null;
+    const turn = turner(centre, angle);
+    const box = new BoxAcc();
+    for (const run of runs) addStrokedRun(box, turnRun(run, turn), Math.max(0, r), cap, join);
+    return box.result();
 }

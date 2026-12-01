@@ -196,6 +196,7 @@ import { parseDSL as dslParse, renderDiagram, adapterRegistry, exportToRocket as
 import type { RenderOptions, RenderResult } from "./dsl";
 import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWorkspaceModes, resetWorkspaceLayout } from "./workspace-modes";
 import { refPointId, setRefPointId } from "./workspace-modes/pro-vector/ref-point";
+import { previewBounds, setPreviewBounds } from "./workspace-modes/pro-vector/preview-bounds";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -3864,6 +3865,16 @@ export const YappyAPI = {
     setWorkspaceReferencePoint(id: string): boolean { return setRefPointId(id); },
     /** The reference point set by `setWorkspaceReferencePoint` (or the bar's 3×3 picker). */
     getWorkspaceReferencePoint(): string { return refPointId(); },
+    /**
+     * Pro Vector's preview bounds: `true` makes the bar's X/Y/W/H and its Align/Distribute count
+     * the stroke (its outer edge, caps and corners as drawn); `false` (the default) measures the
+     * outline only. A typed W/H then sets the stroked size; the stroke keeps its width. A
+     * preference kept in this browser, not in the drawing.
+     * `setWorkspacePreviewBounds(true)`
+     */
+    setWorkspacePreviewBounds(on: boolean): void { setPreviewBounds(!!on); },
+    /** Whether preview bounds are on (see `setWorkspacePreviewBounds`). */
+    getWorkspacePreviewBounds(): boolean { return previewBounds(); },
     /**
      * Show a dock zone's panels as tabs (one at a time, full height) or as the usual stack.
      * Pro Vector starts with the right zone tabbed. Remembered per workspace.

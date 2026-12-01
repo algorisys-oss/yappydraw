@@ -1733,6 +1733,8 @@ export const en = {
                 br: 'Bottom right',
             },
             unit: 'Measurement unit',
+            previewBoundsOff: 'X/Y/W/H measure the outline. Click to count the stroke too (preview bounds)',
+            previewBoundsOn: 'X/Y/W/H include the stroke (preview bounds). Click to measure the outline only',
             rotateCcw: 'Rotate 90° counter-clockwise',
             rotateCw: 'Rotate 90° clockwise',
             flipH: 'Flip horizontally',

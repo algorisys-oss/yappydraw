@@ -1684,7 +1684,7 @@ export const es: Dictionary = {
         resetHint: 'Devolver los paneles y las reglas a su estado inicial en este espacio de trabajo',
         modes: {
             freeform: { label: 'Libre', description: 'El lienzo de Yappy de siempre — barra flotante, tu propia disposición de paneles' },
-            'pro-vector': { label: 'Vector Pro', description: 'Trabajo vectorial preciso — barra X/Y/An/Al, inspectores acoplados, paleta, reglas' },
+            'pro-vector': { label: 'Vector Pro', description: 'Trabajo vectorial preciso — barra X/Y/W/H, inspectores acoplados, paleta, reglas' },
         },
         selection: {
             x: 'Posición X',
@@ -1706,6 +1706,8 @@ export const es: Dictionary = {
                 br: 'Abajo a la derecha',
             },
             unit: 'Unidad de medida',
+            previewBoundsOff: 'X/Y/W/H miden el contorno. Haz clic para contar también el trazo (límites de previsualización)',
+            previewBoundsOn: 'X/Y/W/H incluyen el trazo (límites de previsualización). Haz clic para medir solo el contorno',
             rotateCcw: 'Girar 90° en sentido antihorario',
             rotateCw: 'Girar 90° en sentido horario',
             flipH: 'Voltear horizontalmente',

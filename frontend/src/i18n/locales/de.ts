@@ -1707,6 +1707,8 @@ export const de: Dictionary = {
                 br: 'Unten rechts',
             },
             unit: 'Maßeinheit',
+            previewBoundsOff: 'X/Y/W/H messen nur den Pfad. Klicken, um die Konturstärke mitzuzählen (Vorschaubegrenzungen)',
+            previewBoundsOn: 'X/Y/W/H schließen die Kontur ein (Vorschaubegrenzungen). Klicken, um nur den Pfad zu messen',
             rotateCcw: '90° gegen den Uhrzeigersinn drehen',
             rotateCw: '90° im Uhrzeigersinn drehen',
             flipH: 'Horizontal spiegeln',

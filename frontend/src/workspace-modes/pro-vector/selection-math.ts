@@ -8,7 +8,7 @@
  * an ellipse exactly, and every other shape by its turned frame. A line drawn right-to-left —
  * negative width — still has a left edge and a positive size.
  */
-import { turnedOutlineBox } from "./outline";
+import { turnedOutlineBox, turnedStrokeBox, outlineRuns, frameRun, type StrokeCap, type StrokeJoin } from "./outline";
 
 export interface Box { x: number; y: number; width: number; height: number }
 
@@ -31,12 +31,60 @@ export function hasFreeRotation(els: Framed[]): boolean {
     return els.some(el => quarterTurns(el.angle) === null);
 }
 
-export function elementBox(el: Framed): Box {
+/** Element types whose `strokeColor` is their text colour, not an outline. */
+const NO_OUTLINE_STROKE = new Set(['text', 'richtext']);
+
+/**
+ * How far the drawn stroke reaches past the outline (px): half the width for a centred stroke,
+ * all of it for an outside stroke, none for an inside one or an invisible stroke. Matches
+ * `effectiveStrokeAlign`: an open shape always strokes centred.
+ */
+export function strokeReach(el: Framed): number {
+    const sw = Number(el.strokeWidth);
+    if (!(sw > 0) || !Number.isFinite(sw)) return 0;
+    const col = el.strokeColor;
+    if (typeof col !== 'string' || !col || col === 'transparent' || col === 'none') return 0;
+    if (NO_OUTLINE_STROKE.has(String(el.type))) return 0;
+    const closed = !OPEN_STROKE.has(String(el.type)) && !(el.type === 'path' && !el.pathClosed);
+    const align = closed ? el.strokeAlign : 'center';
+    return align === 'inside' ? 0 : align === 'outside' ? sw : sw / 2;
+}
+/** Kept in step with stroke-align.ts's OPEN_TYPES. */
+const OPEN_STROKE = new Set(['line', 'arrow', 'connector', 'bezier', 'fineliner', 'inkbrush', 'marker', 'ink', 'laser', 'eraser', 'text', 'richtext', 'image']);
+
+/** The cap and join the renderer strokes with: always round in sketch style, else the element's own (round by default). */
+function strokeShape(el: Framed): { cap: StrokeCap; join: StrokeJoin } {
+    if (el.renderStyle !== 'architectural') return { cap: 'round', join: 'round' };
+    const cap = el.strokeLineCap === 'butt' || el.strokeLineCap === 'square' ? el.strokeLineCap : 'round';
+    const join = el.strokeLineJoin === 'bevel' || el.strokeLineJoin === 'miter' ? el.strokeLineJoin : 'round';
+    return { cap, join };
+}
+
+export interface BoxOptions {
+    /**
+     * Count the stroke (Illustrator's "preview bounds"): the box reaches the stroke's outer edge,
+     * with its caps and corners as drawn. Arrowheads, shadows and other effects still do not count.
+     */
+    stroke?: boolean;
+}
+
+export function elementBox(el: Framed, opts: BoxOptions = {}): Box {
     const w = Math.abs(el.width), h = Math.abs(el.height);
     const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
     const a = el.angle || 0;
     // Snap float dust (cos 90° ≈ 6e-17) so an unturned or quarter-turned box reads exact.
     const clean = (n: number) => Math.abs(n - Math.round(n)) < EPS ? Math.round(n) : n;
+    const r = opts.stroke ? strokeReach(el) : 0;
+    if (r > 0) {
+        const geo = elementBox(el);
+        const { cap, join } = strokeShape(el);
+        // Drawn outline; else a plain frame shape as its four sides. An ellipse (smooth) and
+        // anything a live effect re-shapes are their geometric box grown by r on every side.
+        const runs = outlineRuns(el) ?? (el.type !== 'circle' && !el.warp && !el.turntable ? [frameRun(el)] : null);
+        const s = turnedStrokeBox(runs, { x: cx, y: cy }, a, r, cap, join);
+        const b = s ?? { x0: geo.x - r, y0: geo.y - r, x1: geo.x + geo.width + r, y1: geo.y + geo.height + r };
+        return { x: clean(b.x0), y: clean(b.y0), width: clean(b.x1 - b.x0), height: clean(b.y1 - b.y0) };
+    }
     const drawn = turnedOutlineBox(el, { x: cx, y: cy }, a);
     if (drawn) return { x: clean(drawn.x0), y: clean(drawn.y0), width: clean(drawn.x1 - drawn.x0), height: clean(drawn.y1 - drawn.y0) };
     const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
@@ -54,11 +102,11 @@ export function elementBox(el: Framed): Box {
 }
 
 /** Union of the elements' boxes, or null for an empty selection. */
-export function selectionBounds(els: Framed[]): Box | null {
+export function selectionBounds(els: Framed[], opts: BoxOptions = {}): Box | null {
     if (!els.length) return null;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const el of els) {
-        const b = elementBox(el);
+        const b = elementBox(el, opts);
         if (![b.x, b.y, b.width, b.height].every(Number.isFinite)) continue;
         x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
         x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
