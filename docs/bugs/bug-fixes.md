@@ -12033,3 +12033,17 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   `chart`. The stack, captured by pausing the page through the DevTools protocol, ended in
   RoughJS's `fillPolygons`.
 
+### SVG export broke on curves and dropped line arrowheads (2026-12-01, #502, `feat/workspace-modes`)
+
+- **#502 The SVG exporter handled only `line` and `arrow` as connectors.** The canvas draws all
+  three with the connector renderer, but:
+  - a `bezier` element fell through to the generic shape path. In sketch style RoughJS threw
+    ("Cannot read properties of undefined (reading 'type')") and the whole export failed; in
+    architectural style it wrote `d="M NaN NaN …"`;
+  - arrowheads were drawn only for `arrow` elements, so a line or curve with heads set exported
+    without them.
+- **Fix.** The connector branch covers `bezier`, and heads are drawn whenever a start or end
+  head is set; the legacy default end head stays for `arrow` only.
+  `tests/svg-connectors.spec.ts`: all three tests fail on the old code. Found by a sweep that
+  exports every element type and searches the SVG for NaN.
+

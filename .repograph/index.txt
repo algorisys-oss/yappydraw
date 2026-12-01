@@ -1879,7 +1879,7 @@ frontend/src/components/ruler-overlay.tsx | typescript | 348 | niceStep:17 DragS
 frontend/src/components/save-dialog.css | - | 119 |
 frontend/src/components/save-dialog.tsx | typescript | 82 | Component:1 SaveDialogProps:6 SaveDialog:13 handleSave:29 handleKeyDown:36
 frontend/src/components/scene-timeline.css | - | 86 |
-frontend/src/components/scene-timeline.tsx | typescript | 253 | Component:1 FaceKey:5 clipColor:15 clipName:16 FigTrack:18 keyThumb:21 keyName:25 SceneTimeline:31 reorderStep:47 move:55 up:67 resizeStep:73 move:80 up:85 dragFaceKey:91 move:100 up:110 dur:125 pct:126 play:128 restart:129 seekFromEvent:132 onRulerDown:138 move:141 up:142 selectFigure:147 end:222 ids:223
+frontend/src/components/scene-timeline.tsx | typescript | 255 | Component:1 FaceKey:5 clipColor:15 clipName:16 FigTrack:18 keyThumb:21 keyName:25 SceneTimeline:31 reorderStep:49 move:57 up:69 resizeStep:75 move:82 up:87 dragFaceKey:93 move:102 up:112 dur:127 pct:128 play:130 restart:131 seekFromEvent:134 onRulerDown:140 move:143 up:144 selectFigure:149 end:224 ids:225
 frontend/src/components/scroll-back-button.tsx | typescript | 136 | Component:9 ScrollBackButtonProps:13 ScrollBackButton:17 handleScrollBack:66
 frontend/src/components/settings-dialog.css | - | 350 |
 frontend/src/components/settings-dialog.tsx | typescript | 676 | Component:1 SettingsDialogProps:13 SettingsDialog:48 categories:54 languageOptions:61 handleKeyDown:103 defaults:114 CloudSettingsContent:604 handleSignIn:617 handleSignOut:629
@@ -2405,7 +2405,7 @@ frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
 frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
-frontend/src/utils/export.ts | typescript | 2299 | SvgThemeOptions:39 RichTextSegment:42 ShapeGeometry:43 paintDimensions:93 Bounds:98 ensureExportImages:103 renderElWithEffects:121 renderElUnmasked:134 exportScene:185 pageScene:217 pagedScene:235 buildAppearanceSvgGroup:271 buildUmlClassNode:330 umlArrowheadGlyph:421 connectorPathEl:449 geometryToDs:466 renderPagedDocToCanvas:524 PlatformExportResult:848 SvgExportOptions:986 BuiltExportSvg:1026 effectBounds:1044 rasterImageNode:1056 effectFilter:1082 haloImage:1128 clipPathFor:1151 opacityMaskFor:1181 PdfExportOptions:1979 PptxMode:2187 PageInput:2205 DeckSlide:2206
+frontend/src/utils/export.ts | typescript | 2304 | SvgThemeOptions:39 RichTextSegment:42 ShapeGeometry:43 paintDimensions:93 Bounds:98 ensureExportImages:103 renderElWithEffects:121 renderElUnmasked:134 exportScene:185 pageScene:217 pagedScene:235 buildAppearanceSvgGroup:271 buildUmlClassNode:330 umlArrowheadGlyph:421 connectorPathEl:449 geometryToDs:466 renderPagedDocToCanvas:524 PlatformExportResult:848 SvgExportOptions:986 BuiltExportSvg:1026 effectBounds:1044 rasterImageNode:1056 effectFilter:1082 haloImage:1128 clipPathFor:1151 opacityMaskFor:1181 PdfExportOptions:1984 PptxMode:2192 PageInput:2210 DeckSlide:2211
 frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 hasExtrude:19 isExtrudeTilted:25 extrudeOwnsFront:31 tilted:36 darken:44 lighten:59 insetRing:68 baseColor:80 extrudeGeometry:89 drawBody:106 tracePolys:132 drawImageFront:148 drawFront:171 drawBevelFront:185 renderExtrudeBody:221
 frontend/src/utils/font-axes.test.ts | typescript | 101 | ttfToWoff:12
 frontend/src/utils/font-axes.ts | typescript | 176 | WeightAxis:27 readAxis:30 inflate:47 readFontWeightRange:61 readFontDefaultWeight:70 readFontWidthRange:79 detectWidthRange:86 readFontAxis:93 nameSaysVariableWeight:137 stripVariableMarkers:147 dataUrlToBuffer:155 detectWeightRange:172
@@ -3113,6 +3113,7 @@ tests/stick-rig-smoke.spec.ts | typescript | 92 | Window:6
 tests/storage-failure.spec.ts | typescript | 102 | stubIndexedDB:26
 tests/stroke-gradient-batch3.spec.ts | typescript | 76 |
 tests/stroke-text.spec.ts | typescript | 250 | settle:168 ink:173
+tests/svg-connectors.spec.ts | typescript | 43 | count:34
 tests/svg-element-ids.spec.ts | typescript | 56 |
 tests/svg-export-theme.spec.ts | typescript | 109 |
 tests/svg-import-elements.spec.ts | typescript | 98 | Window:6

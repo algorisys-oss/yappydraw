@@ -1315,16 +1315,21 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 [dcx, el.y + el.height],
                 [el.x, dcy]
             ], options);
-        } else if (el.type === 'line' || el.type === 'arrow') {
+        } else if (el.type === 'line' || el.type === 'arrow' || el.type === 'bezier') {
             // Endpoints come from the shared helper so a rerouted connector (el.points) is
-            // honoured rather than being flattened back onto the bounding box.
+            // honoured rather than being flattened back onto the bounding box. `bezier` is a
+            // connector too (the canvas draws it with the connector renderer); it used to fall
+            // through to the shape path and export as "M NaN NaN …" (#502).
             const geom = connectorGeometry(el);
             const startX = geom.start.x, startY = geom.start.y;
             const endX = geom.end.x, endY = geom.end.y;
 
             const curveD = geom.d;
 
-            if (el.type === 'arrow') {
+            // Heads wherever the canvas draws them: any connector with a start/end head set (a
+            // line or curve with arrowheads exported bare before #502), plus the legacy default
+            // end head on an `arrow` that has none recorded.
+            if (el.type === 'arrow' || el.startArrowhead || el.endArrowhead) {
                 const arrowG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                 arrowG.appendChild(curveD ? connectorPathEl(el, curveD) : rc.line(startX, startY, endX, endY, options));
 
@@ -1353,7 +1358,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     }
                 }
 
-                if (el.endArrowhead || (!el.startArrowhead && !el.endArrowhead)) { // Default to end arrow if none specified for legacy
+                if (el.endArrowhead || (el.type === 'arrow' && !el.startArrowhead && !el.endArrowhead)) { // Default to end arrow if none specified for legacy
                     if (el.endArrowhead && UML_ARROWHEADS.has(el.endArrowhead)) {
                         arrowG.appendChild(umlArrowheadGlyph(endX, endY, angle, endHeadLen, el.endArrowhead, headStroke, headWidth));
                     } else {
