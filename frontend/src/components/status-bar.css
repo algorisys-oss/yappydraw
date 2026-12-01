@@ -197,12 +197,24 @@
    About / Privacy / Terms / Refunds / Contact and Support stay on screen. (The hints and Pro
    Vector's paint readout already shrink on their own.) */
 @media (max-width: 1200px) {
-    .status-coords,
+    /* The whole section, not just its spans: hiding only the spans left an empty padded
+       section with its own divider — a stray double line in the bar. */
+    .status-coords-section,
     .status-doc-name {
         display: none;
     }
     .status-section {
         padding: 0 5px;
+    }
+}
+
+/* Phones: the floating undo/redo above the toolbar (menu.tsx, shown below 700px) replaces the
+   status bar's pair, and the element count goes too, so zoom fits instead of running off the
+   right edge (the bar measured 528px in a 390px screen). */
+@media (max-width: 699px) {
+    .status-undo,
+    .status-count {
+        display: none;
     }
 }
 
@@ -222,7 +234,7 @@
 
     /* Hide non-essential sections on mobile */
     .status-doc-name,
-    .status-coords,
+    .status-coords-section,
     .status-hints,
     .status-attribution {
         display: none;

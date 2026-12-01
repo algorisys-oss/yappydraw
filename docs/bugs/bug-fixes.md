@@ -12066,3 +12066,15 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   `runWithOwner`. The warning is gone, and the storage specs (`idb-storage`, `storage-failure`,
   recovery) pass. Found by wrapping `console.warn` to log the stack of each such warning.
 
+### The status bar ran off phone screens; an empty section left a stray divider (2026-12-01, #505, `feat/workspace-modes`)
+
+- **#505 On a phone the status bar measured 528px in a 390px screen.** Zoom and undo/redo were
+  off the right edge, and the bar scrolled sideways. Separately, the #498 change hid the cursor
+  coordinates' *spans* but left their section: an empty padded box with its own divider, a
+  stray double line in the bar.
+- **Fix.**
+  - Below 700px, where the floating undo/redo above the toolbar already shows (menu.tsx), the
+    bar's own undo/redo and the element count hide.
+  - The coordinates hide as a whole section (`status-coords-section`).
+  - `tests/status-bar-fits.spec.ts` now also covers 390, 412 and 768px wide.
+

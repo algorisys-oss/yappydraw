@@ -167,7 +167,7 @@ const StatusBar: Component = () => {
             <WorkspaceSlot name="statusBar" />
 
             {/* Cursor Position */}
-            <div class="status-section">
+            <div class="status-section status-coords-section">
                 <span class="status-coords">
                     X: {store.cursorPosition.x}
                 </span>
@@ -260,7 +260,7 @@ const StatusBar: Component = () => {
             <WorkspaceSwitcher />
 
             {/* Element Count */}
-            <div class="status-section">
+            <div class="status-section status-count">
                 <span>{plural(store.elements.length, {
                     one: t('statusBarCount.one'),
                     other: t('statusBarCount.other'),
@@ -311,7 +311,7 @@ const StatusBar: Component = () => {
             </Show>
 
             {/* Undo / Redo */}
-            <div class="status-section" style={{ gap: '2px' }}>
+            <div class="status-section status-undo" style={{ gap: '2px' }}>
                 <button
                     class="status-btn"
                     onClick={undo}
