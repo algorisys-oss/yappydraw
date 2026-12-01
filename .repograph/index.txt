@@ -1972,7 +1972,7 @@ frontend/src/config/openbox-presets.ts | typescript | 305 | OpenBoxPreset:8 getO
 frontend/src/config/page-size-presets.ts | typescript | 50 | PageSizePreset:5
 frontend/src/config/properties.ts | typescript | 2287 | PropertyConfig:22
 frontend/src/config/quick-toolbar-config.test.ts | typescript | 61 | keys:10 with:20 and:27 for:34
-frontend/src/config/quick-toolbar-config.ts | typescript | 279 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:259 getQuickPropertiesForType:270
+frontend/src/config/quick-toolbar-config.ts | typescript | 283 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:263 getQuickPropertiesForType:274
 frontend/src/config/support.test.ts | typescript | 91 | ids:18
 frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupportUrl:61 hasFoundersCheckout:127 buildSupportLinks:147 hasSupportLinks:179
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
@@ -2078,7 +2078,7 @@ frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMe
 frontend/src/help-docs/shapes/basic-shapes.md | - | 324 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 241 |
-frontend/src/help-docs/shapes/drawing-tools.md | - | 319 |
+frontend/src/help-docs/shapes/drawing-tools.md | - | 321 |
 frontend/src/help-docs/shapes/flowchart.md | - | 153 |
 frontend/src/help-docs/shapes/geometric-shapes.md | - | 178 |
 frontend/src/help-docs/shapes/infrastructure.md | - | 231 |
@@ -2977,6 +2977,7 @@ tests/html-player-check.spec.ts | typescript | 113 | Page:1 Window:7 inkedPixels
 tests/idb-storage.spec.ts | typescript | 97 | Window:6
 tests/image-and-swatches.spec.ts | typescript | 325 | snap:109 snap:158 geom:254
 tests/image-trace.spec.ts | typescript | 89 |
+tests/inkbrush-nib-tool.spec.ts | typescript | 28 |
 tests/inkbrush-svg.spec.ts | typescript | 22 |
 tests/input-tablet-batch2.spec.ts | typescript | 81 | touch:70
 tests/isometric-cube.spec.ts | typescript | 34 |

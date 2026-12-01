@@ -199,6 +199,10 @@ const drawingProperties: QuickPropertyDef[] = [
     { key: 'strokeColor', controlType: 'color-dot', label: 'Stroke Color' },
     { key: 'strokeWidth', controlType: 'mini-slider', label: 'Stroke Width', min: 1, max: 20, step: 1 },
     { key: 'curvedText', controlType: 'icon-toggle', label: 'Curved Text (follow stroke)', applicableTo: ['fineliner', 'inkbrush', 'marker'] },
+    // Calligraphic nib (utils/calligraphy.ts): 100 = round = off. In the tool's options these set
+    // the next strokes; on a selected stroke they change it.
+    { key: 'nibRoundness', controlType: 'mini-slider', label: 'Nib Roundness (100 = round, off)', min: 0, max: 100, step: 5, applicableTo: ['inkbrush'] },
+    { key: 'nibAngle', controlType: 'mini-slider', label: 'Nib Angle', min: -90, max: 90, step: 5, applicableTo: ['inkbrush'] },
 ];
 
 /** Filter preset options for the quick toolbar dropdown */

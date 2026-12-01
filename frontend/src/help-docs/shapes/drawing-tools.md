@@ -80,9 +80,11 @@ A calligraphic brush that varies stroke width based on drawing speed. Creates el
   The stroke is thin where it runs along the nib's edge and full where it crosses it, so a
   circle drawn with a 45° nib swells and thins like a broad-edged pen.
 
-  Select one or more ink strokes and set the sliders in the **Properties** panel, or script it:
-  `Yappy.updateElement(id, { nibRoundness: 15, nibAngle: 45 })`. (The nib is set per stroke,
-  after drawing; the Ink Brush tool's own options don't include it yet.) The width variation (nib,
+  To draw with a nib, pick the **Ink Brush** and set the two sliders in its tool options bar
+  first. To change strokes you've already drawn, select them and use the sliders in the
+  **Properties** panel or the floating toolbar. Script:
+  `Yappy.updateElement(id, { nibRoundness: 15, nibAngle: 45 })`, or for new strokes
+  `Yappy.updateDefaultStyles({ nibRoundness: 15, nibAngle: 45 })`. The width variation (nib,
   pressure, speed and tapered ends) is the same on the canvas and in PNG, SVG and the player.
 
 ### Best For
