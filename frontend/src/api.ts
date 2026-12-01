@@ -197,7 +197,7 @@ import type { RenderOptions, RenderResult } from "./dsl";
 import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWorkspaceModes, resetWorkspaceLayout } from "./workspace-modes";
 import { refPointId, setRefPointId } from "./workspace-modes/pro-vector/ref-point";
 import { previewBounds, setPreviewBounds } from "./workspace-modes/pro-vector/preview-bounds";
-import { transformEachSelection } from "./workspace-modes/pro-vector/actions";
+import { transformEachSelection, alignSelectedNodes } from "./workspace-modes/pro-vector/actions";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -5900,6 +5900,15 @@ export const YappyAPI = {
     /** Show every anchor of the selected path(s) and edit them directly. The Selection tool
      *  deliberately shows none — anchors belong to this tool (`N`, or double-click a path). */
     toggleNodeTool(active?: boolean) { toggleNodeTool(active); },
+    /**
+     * Average or align the picked anchors (Illustrator's Object ▸ Path ▸ Average, Inkscape's node
+     * align), as one undo step, measured as they appear on screen. `mode`: `'average'` (one
+     * point), `'average-y'` (same Y), `'average-x'` (same X), or `'left' | 'center' | 'right' |
+     * 'top' | 'middle' | 'bottom'`. False with fewer than two anchors or when nothing moved.
+     */
+    alignNodes(mode: 'average' | 'average-x' | 'average-y' | 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'): boolean {
+        return alignSelectedNodes(mode);
+    },
     /** Replace the anchor selection. Refs are `{ id, sub, i }`. */
     setNodeSelection(refs: { id: string; sub: number; i: number }[]) { setNodeSelection(refs); },
     /** Every anchor of every path in the current element selection. */

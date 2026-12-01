@@ -108,7 +108,10 @@ export const NodeToolOverlay = () => {
     const onDown = (e: PointerEvent) => {
         if (!active() || e.button !== 0) return;
         const target = e.target as HTMLElement;
-        if (target.closest('.tool-options-bar')) return; // let the buttons handle themselves
+        // Let the buttons handle themselves: the shell's options bar, and any chrome that acts
+        // on the node selection (`data-keeps-nodes`, e.g. Pro Vector's Average/Align bar) —
+        // a press there is not a click on empty canvas, so it must not clear the anchors.
+        if (target.closest('.tool-options-bar, [data-keeps-nodes]')) return;
 
         // Handles sit on top of anchors — they're what you reach for to bend a curve,
         // and they're often right next to their own anchor.

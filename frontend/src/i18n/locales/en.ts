@@ -1804,6 +1804,19 @@ export const en = {
                 bar: 'Bar',
             },
         },
+        nodes: {
+            average: 'Average',
+            averageY: 'Average across: the anchors share one Y (a horizontal line)',
+            averageX: 'Average down: the anchors share one X (a vertical line)',
+            averageBoth: 'Average to one point (Ctrl+Alt+J)',
+            align: 'Align',
+            left: 'Align anchors to the leftmost',
+            center: 'Align anchors to the horizontal centre',
+            right: 'Align anchors to the rightmost',
+            top: 'Align anchors to the topmost',
+            middle: 'Align anchors to the vertical middle',
+            bottom: 'Align anchors to the bottommost',
+        },
         spacing: {
             title: 'Distribute spacing',
             equalH: 'Equal gaps across — the two outer objects stay put',
@@ -1825,6 +1838,7 @@ export const en = {
             lowerBottom: 'Lower to bottom',
             raise: 'Raise one step',
             lower: 'Lower one step',
+            average: 'Average the picked anchors to one point (Node tool)',
         },
         tools: {
             node: 'Node tool — edit a path’s anchors',

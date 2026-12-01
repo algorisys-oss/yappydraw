@@ -336,6 +336,23 @@ keyboard and buttons predictable instead.
   - `pro-vector/stroke-props.test.ts`;
   - the workspace spec's "Stroke tab" test.
 
+### Pro Vector — v14 (average / align anchors)
+
+- **Maths** (`node-align.ts`, `alignNodes`). It maps the picked anchors to the screen through
+  each path's `elementMatrix`, so rotated, flipped and sheared paths are handled. It then
+  computes the target (average x/y/both, min, max or middle) and maps back to origin-relative
+  anchors. Handles are relative, so they follow their anchor.
+- **Action.** `alignSelectedNodes` is one undo step and refits each frame with
+  `normalizePathElement`.
+- **UI.** A node bar in the toolOptions slot, plus Ctrl+Alt+J (Illustrator's Average) in the
+  keymap. API: `alignNodes(mode)` (`setNodeSelection` already existed).
+- **Found on the way.** The Node tool overlay's capture-phase pointerdown cleared the anchor
+  selection on any press outside `.tool-options-bar`, so a button elsewhere could never act on
+  the picked anchors. Chrome that does can now opt out with `data-keeps-nodes`.
+- Tests:
+  - `pro-vector/node-align.test.ts`;
+  - the workspace spec's "Node tool" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

@@ -12154,4 +12154,12 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   another key's rule (`supportKey`).
 - **Every new dock tab costs width.** At six tabs the 420px dock cut names off ("Str…"), so the
   default is now 480px. Check the tab strip screenshot whenever a tab is added.
+- **A capture-phase "click elsewhere clears it" listener needs an opt-out for new chrome.** The
+  Node tool cleared the anchor selection on every pointerdown outside its own options bar, so a
+  new Average button emptied the selection it was about to act on. The API call worked while the
+  click didn't, and that difference was the clue. `data-keeps-nodes` is now the opt-out.
+- **Run tsc after every api.ts edit, and grep for an existing method before adding one.** I added
+  an import and a method named `setNodeSelection` that api.ts already had. Vite only warned about
+  the duplicate key, but the duplicate import stopped the module loading, and the browser tests
+  timed out waiting for `window.Yappy`.
 

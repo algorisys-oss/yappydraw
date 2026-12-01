@@ -5,7 +5,8 @@
  *
  * Each action is one undo step.
  */
-import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace } from "../../store/app-store";
+import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace, normalizePathElement } from "../../store/app-store";
+import { alignNodes, type NodeAlignMode } from "./node-align";
 import { currentRefPoint } from "./ref-point";
 import { supporting } from "./stroke-props";
 import type { DrawingElement } from "../../types";
@@ -89,6 +90,28 @@ export function setStrokeProperty(key: string, value: unknown): boolean {
     if (!targets.length) return false;
     pushToHistory();
     for (const el of targets) updateElement(el.id, { [key]: value } as Partial<DrawingElement>, false);
+    return true;
+}
+
+/**
+ * Average or align the anchors picked in the Node tool (Illustrator's Object ▸ Path ▸ Average,
+ * Inkscape's node align), as ONE undo step. Each changed path's frame is refitted to its new
+ * anchors. False with fewer than two anchors, or when nothing moved.
+ */
+export function alignSelectedNodes(mode: NodeAlignMode): boolean {
+    if (store.nodeSelection.length < 2) return false;
+    const res = alignNodes(store.elements as any, store.nodeSelection, mode);
+    if (!res.size) return false;
+    pushToHistory();
+    for (const [id, subs] of res) {
+        const single = subs.length === 1;
+        updateElement(id, {
+            pathAnchors: single ? subs[0].anchors : undefined,
+            pathClosed: single ? subs[0].closed : undefined,
+            pathSubpaths: single ? undefined : subs,
+        } as any, false);
+        normalizePathElement(id);
+    }
     return true;
 }
 

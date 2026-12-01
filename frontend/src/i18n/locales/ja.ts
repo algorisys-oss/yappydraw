@@ -1777,6 +1777,19 @@ export const ja: Dictionary = {
                 bar: '棒',
             },
         },
+        nodes: {
+            average: '平均',
+            averageY: '水平方向に平均：アンカーの Y をそろえる',
+            averageX: '垂直方向に平均：アンカーの X をそろえる',
+            averageBoth: '1 点に平均（Ctrl+Alt+J）',
+            align: '整列',
+            left: 'アンカーを左端にそろえる',
+            center: 'アンカーを水平中央にそろえる',
+            right: 'アンカーを右端にそろえる',
+            top: 'アンカーを上端にそろえる',
+            middle: 'アンカーを垂直中央にそろえる',
+            bottom: 'アンカーを下端にそろえる',
+        },
         spacing: {
             title: '間隔を分布',
             equalH: '横方向に等間隔 — 両端のオブジェクトは動きません',
@@ -1798,6 +1811,7 @@ export const ja: Dictionary = {
             lowerBottom: '最背面へ',
             raise: '1つ前面へ',
             lower: '1つ背面へ',
+            average: '選んだアンカーを 1 点に平均（ノードツール）',
         },
         tools: {
             node: 'ノードツール — パスのアンカーを編集',

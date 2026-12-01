@@ -1777,6 +1777,19 @@ export const es: Dictionary = {
                 bar: 'Barra',
             },
         },
+        nodes: {
+            average: 'Promediar',
+            averageY: 'Promedio horizontal: los puntos comparten una Y',
+            averageX: 'Promedio vertical: los puntos comparten una X',
+            averageBoth: 'Promediar en un punto (Ctrl+Alt+J)',
+            align: 'Alinear',
+            left: 'Alinear los puntos al de más a la izquierda',
+            center: 'Alinear los puntos al centro horizontal',
+            right: 'Alinear los puntos al de más a la derecha',
+            top: 'Alinear los puntos al más alto',
+            middle: 'Alinear los puntos al centro vertical',
+            bottom: 'Alinear los puntos al más bajo',
+        },
         spacing: {
             title: 'Distribuir espaciado',
             equalH: 'Huecos iguales en horizontal: los dos objetos de los extremos no se mueven',
@@ -1798,6 +1811,7 @@ export const es: Dictionary = {
             lowerBottom: 'Enviar al fondo',
             raise: 'Subir un nivel',
             lower: 'Bajar un nivel',
+            average: 'Promediar los puntos de ancla elegidos en un punto (herramienta Nodo)',
         },
         tools: {
             node: 'Herramienta de nodos — editar los anclajes de un trazado',

@@ -1799,6 +1799,19 @@ export const fr: Dictionary = {
                 bar: 'Barre',
             },
         },
+        nodes: {
+            average: 'Moyenne',
+            averageY: 'Moyenne horizontale : les points partagent un même Y',
+            averageX: 'Moyenne verticale : les points partagent un même X',
+            averageBoth: 'Moyenne en un seul point (Ctrl+Alt+J)',
+            align: 'Aligner',
+            left: 'Aligner les points sur le plus à gauche',
+            center: 'Aligner les points sur le centre horizontal',
+            right: 'Aligner les points sur le plus à droite',
+            top: 'Aligner les points sur le plus haut',
+            middle: 'Aligner les points sur le milieu vertical',
+            bottom: 'Aligner les points sur le plus bas',
+        },
         spacing: {
             title: 'Répartir l’espacement',
             equalH: 'Écarts égaux en largeur — les deux objets extérieurs restent en place',
@@ -1820,6 +1833,7 @@ export const fr: Dictionary = {
             lowerBottom: 'Mettre à l’arrière-plan',
             raise: 'Avancer d’un niveau',
             lower: 'Reculer d’un niveau',
+            average: 'Moyenne des points d’ancrage choisis en un seul point (outil Nœud)',
         },
         tools: {
             node: 'Outil nœuds — modifier les points d’ancrage d’un tracé',

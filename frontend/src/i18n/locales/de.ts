@@ -1778,6 +1778,19 @@ export const de: Dictionary = {
                 bar: 'Balken',
             },
         },
+        nodes: {
+            average: 'Mitteln',
+            averageY: 'Waagerecht mitteln: die Punkte teilen ein Y',
+            averageX: 'Senkrecht mitteln: die Punkte teilen ein X',
+            averageBoth: 'Auf einen Punkt mitteln (Strg+Alt+J)',
+            align: 'Ausrichten',
+            left: 'Punkte am linken ausrichten',
+            center: 'Punkte an der waagerechten Mitte ausrichten',
+            right: 'Punkte am rechten ausrichten',
+            top: 'Punkte am oberen ausrichten',
+            middle: 'Punkte an der senkrechten Mitte ausrichten',
+            bottom: 'Punkte am unteren ausrichten',
+        },
         spacing: {
             title: 'Abstand verteilen',
             equalH: 'Gleiche Abstände waagerecht — die beiden äußeren Objekte bleiben stehen',
@@ -1799,6 +1812,7 @@ export const de: Dictionary = {
             lowerBottom: 'Ganz nach hinten',
             raise: 'Eine Ebene nach vorne',
             lower: 'Eine Ebene nach hinten',
+            average: 'Ausgewählte Ankerpunkte auf einen Punkt mitteln (Knotenwerkzeug)',
         },
         tools: {
             node: 'Knotenwerkzeug — Ankerpunkte eines Pfads bearbeiten',

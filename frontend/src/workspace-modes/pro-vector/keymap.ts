@@ -10,7 +10,7 @@
  */
 import { store, bringToFront, sendToBack, moveSelectionZIndex } from "../../store/app-store";
 import type { WorkspaceKeyBinding } from "../types";
-import { rotateSelection, scaleSelectionBy, ROTATE_STEP, SCALE_STEP_PX } from "./actions";
+import { rotateSelection, scaleSelectionBy, alignSelectedNodes, ROTATE_STEP, SCALE_STEP_PX } from "./actions";
 
 /** Objects are selected and no other mode owns the keyboard right now. */
 function canTransform(): boolean {
@@ -58,5 +58,10 @@ export const proVectorKeymap: WorkspaceKeyBinding[] = [
     {
         code: 'PageDown', keys: 'Page Down', labelKey: 'workspace.keys.lower',
         run: () => { if (!canTransform()) return false; moveSelectionZIndex(ids(), 'backward'); },
+    },
+    {
+        // Illustrator's Average (Alt+Ctrl+J): the Node tool's picked anchors to one point.
+        code: 'KeyJ', mod: true, alt: true, keys: 'Ctrl+Alt+J', labelKey: 'workspace.keys.average',
+        run: () => store.nodeToolActive && store.nodeSelection.length >= 2 && alignSelectedNodes('average'),
     },
 ];

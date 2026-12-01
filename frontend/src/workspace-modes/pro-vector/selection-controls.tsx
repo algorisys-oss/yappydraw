@@ -14,6 +14,7 @@ import { selectionBounds, scalePatches, hasFreeRotation, refPointAt, displayAngl
 import { currentRefPoint } from "./ref-point";
 import { previewBounds, setPreviewBounds } from "./preview-bounds";
 import RefPointPicker from "./ref-point-picker";
+import NodeBar from "./node-bar";
 import { applyPatches, rotateSelection90 } from "./actions";
 
 const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
@@ -96,6 +97,8 @@ export const SelectionControls: Component = () => {
     );
 
     return (
+        <>
+        <NodeBar />
         <Show when={visible()}>
             <div class="pv-selection-controls" data-testid="pv-selection-controls">
                 <RefPointPicker />
@@ -156,6 +159,7 @@ export const SelectionControls: Component = () => {
 
             </div>
         </Show>
+        </>
     );
 };
 
