@@ -27,7 +27,7 @@ import {
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
-    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
+    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, toggleAlignToArtboard, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
     setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
@@ -5628,8 +5628,18 @@ export const YappyAPI = {
     },
 
     // Alignment & Distribution
-    alignSelectedElements(type: AlignmentType, keyId?: string) { alignSelectedElements(type, keyId); },
-    distributeSelectedElements(type: DistributionType) { distributeSelectedElements(type); },
+    /**
+     * Align the selection. `keyId` aligns to that object (it stays put). `artboardId` aligns
+     * inside that artboard, as does `toggleAlignToArtboard(true)` (to the active artboard, or
+     * the one under the selection); against an artboard a single object can be aligned.
+     */
+    alignSelectedElements(type: AlignmentType, keyId?: string, artboardId?: string) { alignSelectedElements(type, keyId, artboardId); },
+    /**
+     * Distribute so the chosen edge of each object is evenly spaced: `'center'` (default),
+     * `'start'` (left/top) or `'end'` (right/bottom). The outer objects stay put; inside an
+     * artboard (`artboardId`, or Align to artboard on) they go flush to its edges.
+     */
+    distributeSelectedElements(type: DistributionType, edge?: 'start' | 'center' | 'end', artboardId?: string) { distributeSelectedElements(type, edge, artboardId); },
     /**
      * Distribute by equal edge-to-edge spacing, or a fixed `gap` px between each. With a gap,
      * the key object stays put and the rest pack outward from it: `keyId`, else the
@@ -5637,9 +5647,14 @@ export const YappyAPI = {
      * In the Pro Vector workspace, align and distribute measure the on-screen box (rotation
      * and drawn outline included), the same box its X/Y/W/H bar shows.
      */
-    distributeSpacing(type: DistributionType, gap?: number, keyId?: string) { distributeSpacing(type, gap, keyId); },
-    /** Toggle align-to-key-object mode (key = last-selected element stays put). */
+    distributeSpacing(type: DistributionType, gap?: number, keyId?: string, artboardId?: string) { distributeSpacing(type, gap, keyId, artboardId); },
+    /** Toggle align-to-key-object mode (key = last-selected element stays put). Turns Align to artboard off. */
     toggleAlignToKey(on?: boolean) { toggleAlignToKey(on); },
+    /**
+     * Toggle Align to artboard (Illustrator's "Align To: Artboard"): align, distribute and equal
+     * spacing work inside the active artboard, or the one under the selection. Turns Align to key off.
+     */
+    toggleAlignToArtboard(on?: boolean) { toggleAlignToArtboard(on); },
 
     // --- Object tree (per-element visibility + display name) ---
     /**

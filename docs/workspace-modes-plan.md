@@ -275,6 +275,27 @@ keyboard and buttons predictable instead.
   about the bar's reference point, as Illustrator's Transform panel does.
 - The 90° buttons and `[` `]` keys still turn about the centre.
 
+### Pro Vector — v11 (Align to; distribute by edges)
+
+- **Store.** `alignToArtboard` is a session flag that excludes `alignToKeyObject`; the toggles
+  clear each other. `artboardForSelection()` picks the active artboard, else the one holding the
+  selection's centre, else the one with the most overlap. No artboard gives a toast and nothing
+  moves.
+- **Maths.**
+  - `calculateAlignment(…, frame)` aligns to a frame, needs only one unit, and overrides the key.
+  - `calculateDistribution(…, {edge, frame})` evens out start/centre/end edges. With a frame,
+    the outer objects go flush to its edges.
+  - `calculateSpacingDistribution(…, frame)` spans the frame. A set gap ignores the frame.
+- **UI** (alignPanel slot):
+  - an "Align to" segmented control (Selection / Key object / Artboard);
+  - four edge-distribute buttons.
+  - The shared panel accepts a single selection while targeting an artboard.
+- API: `toggleAlignToArtboard`; `alignSelectedElements(type, keyId?, artboardId?)`;
+  `distributeSelectedElements(type, edge?, artboardId?)`; `distributeSpacing(…, artboardId?)`.
+- Tests:
+  - `utils/alignment-spacing.test.ts` (edges, frame);
+  - the workspace spec's "Align to artboard" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

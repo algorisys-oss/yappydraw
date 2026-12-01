@@ -440,6 +440,8 @@ interface AppState {
     compoundEdit: { groupId: string; op: BooleanOp; style: Partial<DrawingElement>; original: DrawingElement } | null;
     /** Align to the key (last-selected) object instead of the selection bbox. */
     alignToKeyObject: boolean;
+    /** Align / distribute inside an artboard (Illustrator's "Align To: Artboard"). Excludes alignToKeyObject. */
+    alignToArtboard: boolean;
     /** Group isolation path, outermost → innermost (transient, not persisted).
      *  While non-empty, clicks select individual objects *inside* the innermost
      *  group instead of the whole group — Illustrator's "enter the group". */
@@ -836,6 +838,7 @@ const initialState: AppState = {
     symbolEdit: null,
     compoundEdit: null,
     alignToKeyObject: false,
+    alignToArtboard: false,
     isolatedGroupIds: [],
     spotlightIds: [],
     eyedropper: { active: false, targets: [], mode: 'style' as const },
@@ -6737,9 +6740,59 @@ if (typeof window !== 'undefined' && window.matchMedia) {
     }
 }
 
-import { calculateAlignment, calculateDistribution, calculateSpacingDistribution, type AlignmentType, type DistributionType } from "../utils/alignment";
+import { calculateAlignment, calculateDistribution, calculateSpacingDistribution, alignBoxOf, type AlignmentType, type DistributionType, type DistributionEdge, type AlignBox } from "../utils/alignment";
 
-export const toggleAlignToKey = (on?: boolean) => setStore('alignToKeyObject', v => on ?? !v);
+/** Align to the key object. Turning it on turns Align to artboard off (they are one choice). */
+export const toggleAlignToKey = (on?: boolean) => batch(() => {
+    setStore('alignToKeyObject', v => on ?? !v);
+    if (store.alignToKeyObject) setStore('alignToArtboard', false);
+});
+
+/** Align and distribute inside an artboard (Illustrator's "Align To: Artboard"). Turns Align to key off. */
+export const toggleAlignToArtboard = (on?: boolean) => batch(() => {
+    setStore('alignToArtboard', v => on ?? !v);
+    if (store.alignToArtboard) setStore('alignToKeyObject', false);
+});
+
+/**
+ * The artboard the selection aligns to: the active one; else the one holding the centre of the
+ * selection; else the one it overlaps most. Null when there is no artboard to use.
+ */
+export const artboardForSelection = (): Artboard | null => {
+    const boards = store.artboards;
+    if (!boards.length) return null;
+    const active = store.activeArtboardId ? boards.find(a => a.id === store.activeArtboardId) : undefined;
+    if (active) return active;
+    const ids = new Set(store.selection);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const el of store.elements) {
+        if (!ids.has(el.id)) continue;
+        const b = alignBoxOf(el);
+        x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+    }
+    if (!Number.isFinite(x0)) return null;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const holding = boards.find(a => cx >= a.x && cx <= a.x + a.width && cy >= a.y && cy <= a.y + a.height);
+    if (holding) return holding;
+    let best: Artboard | null = null, bestArea = 0;
+    for (const a of boards) {
+        const w = Math.min(x1, a.x + a.width) - Math.max(x0, a.x), h = Math.min(y1, a.y + a.height) - Math.max(y0, a.y);
+        if (w > 0 && h > 0 && w * h > bestArea) { best = a; bestArea = w * h; }
+    }
+    return best;
+};
+
+/**
+ * The frame to align against when Align to artboard is on: the given artboard id, else
+ * `artboardForSelection()`. `undefined` = not aligning to an artboard; `null` = on, but no
+ * artboard to use (the caller says so and does nothing).
+ */
+const artboardFrame = (artboardId?: string): AlignBox | null | undefined => {
+    if (artboardId === undefined && !store.alignToArtboard) return undefined;
+    const a = artboardId !== undefined ? store.artboards.find(b => b.id === artboardId) : artboardForSelection();
+    return a ? { x: a.x, y: a.y, width: a.width, height: a.height } : null;
+};
+const noArtboard = () => showToast('No artboard to align to — add one, or turn Align to artboard off', 'info');
 
 // ── Object-tree state (per-element visibility + display name) ────────────────
 
@@ -9086,12 +9139,14 @@ export const applyEyedropperFrom = (sourceId: string, colorOnly = false, keepArm
     if (!keepArmed) cancelEyedropper();
 };
 
-export const alignSelectedElements = (type: AlignmentType, keyId?: string) => {
-    if (store.selection.length < 2) return;
+export const alignSelectedElements = (type: AlignmentType, keyId?: string, artboardId?: string) => {
+    const frame = artboardFrame(artboardId);
+    if (frame === null) { noArtboard(); return; }
+    if (store.selection.length < (frame ? 1 : 2)) return;
     // Align-to-key: with the toggle on, the key object is the last-selected
     // element (it stays put; the rest align to it).
     const key = keyId ?? (store.alignToKeyObject ? store.selection[store.selection.length - 1] : undefined);
-    const updates = calculateAlignment(store.selection, store.elements, type, key, store.isolatedGroupIds);
+    const updates = calculateAlignment(store.selection, store.elements, type, key, store.isolatedGroupIds, frame);
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',
@@ -9145,9 +9200,15 @@ export const cycleFillStyle = () => {
     bumpDirtyRevision();
 };
 
-export const distributeSelectedElements = (type: DistributionType) => {
-    if (store.selection.length < 3) return;
-    const updates = calculateDistribution(store.selection, store.elements, type, store.isolatedGroupIds);
+/**
+ * Distribute the selection so the chosen `edge` (default: centres) is evenly spaced. Ends stay
+ * put; with Align to artboard (or `artboardId`) the outer objects go flush to its edges.
+ */
+export const distributeSelectedElements = (type: DistributionType, edge: DistributionEdge = 'center', artboardId?: string) => {
+    const frame = artboardFrame(artboardId);
+    if (frame === null) { noArtboard(); return; }
+    if (store.selection.length < (frame ? 2 : 3)) return;
+    const updates = calculateDistribution(store.selection, store.elements, type, store.isolatedGroupIds, { edge, frame });
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',
@@ -9166,10 +9227,13 @@ export const distributeSelectedElements = (type: DistributionType) => {
  * the key object (`keyId`, or the last-selected object while Align to key is on) stays put
  * and the rest pack outward from it; with no key, the first object stays put.
  */
-export const distributeSpacing = (type: DistributionType, gap?: number, keyId?: string) => {
-    if (store.selection.length < (gap !== undefined ? 2 : 3)) return;
+export const distributeSpacing = (type: DistributionType, gap?: number, keyId?: string, artboardId?: string) => {
+    // A set gap packs from the key (or first) object; only equal spacing uses the artboard.
+    const frame = gap === undefined ? artboardFrame(artboardId) : undefined;
+    if (frame === null) { noArtboard(); return; }
+    if (store.selection.length < (gap !== undefined || frame ? 2 : 3)) return;
     const key = keyId ?? (store.alignToKeyObject ? store.selection[store.selection.length - 1] : undefined);
-    const updates = calculateSpacingDistribution(store.selection, store.elements, type, gap, store.isolatedGroupIds, key);
+    const updates = calculateSpacingDistribution(store.selection, store.elements, type, gap, store.isolatedGroupIds, key, frame);
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',

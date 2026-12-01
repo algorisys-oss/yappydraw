@@ -1716,6 +1716,18 @@ export const es: Dictionary = {
             raise: 'Traer al frente',
             lower: 'Enviar al fondo',
         },
+        alignTo: {
+            title: 'Alinear a',
+            selection: 'Selección',
+            key: 'Objeto clave',
+            artboard: 'Mesa de trabajo',
+            distribute: 'Distribuir objetos',
+            distLeft: 'Espaciar los bordes izquierdos por igual',
+            distRight: 'Espaciar los bordes derechos por igual',
+            distTop: 'Espaciar los bordes superiores por igual',
+            distBottom: 'Espaciar los bordes inferiores por igual',
+            artboardHint: 'Todo se mueve dentro de la mesa de trabajo: los huecos iguales y la distribución llegan hasta sus bordes.',
+        },
         spacing: {
             title: 'Distribuir espaciado',
             equalH: 'Huecos iguales en horizontal: los dos objetos de los extremos no se mueven',
@@ -1725,7 +1737,7 @@ export const es: Dictionary = {
             gapH: 'Espaciar en horizontal con el hueco',
             gapV: 'Espaciar en vertical con el hueco',
             fromKey: 'El objeto clave no se mueve; los demás se colocan a partir de él.',
-            fromFirst: 'El objeto más a la izquierda o más arriba no se mueve. Activa Alinear al objeto clave para elegir cuál.',
+            fromFirst: 'El objeto más a la izquierda o más arriba no se mueve. Elige Objeto clave arriba para decidir cuál.',
         },
         keys: {
             title: 'Teclas de este espacio de trabajo',

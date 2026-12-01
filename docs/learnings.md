@@ -12133,4 +12133,11 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **When appending a doc section with a string replace, keep the anchor in the replacement.**
   The v8 plan edit replaced its anchor heading instead of inserting before it, and the heading
   silently vanished until the next edit went looking for it.
+- **Twice now an align test failed because the order changed, not the code.** Distribution sorts
+  by position at the moment of the click. After an align, every object sits at nearly the same
+  spot, so the order is whatever the align left. Work the expected order out from the previous
+  step's result, not from the order the objects were created in.
+- **A state colour picked for light panels needs a dark-theme value.** The indigo `is-on` text
+  (#4f46e5) fell to poor contrast on the dark dock. `[data-theme="dark"]` gives it #a5b4fc. Check
+  every new toggle style in both themes before committing.
 

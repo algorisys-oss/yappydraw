@@ -14,7 +14,8 @@ import {
 
 const DockAlignPanel: Component = () => {
     const count = () => store.selection.length;
-    const enough = () => count() >= 2;
+    // Against an artboard one object is enough to align.
+    const enough = () => count() >= (store.alignToArtboard ? 1 : 2);
     const cell = {
         display: 'inline-flex', 'align-items': 'center', 'justify-content': 'center',
         width: '100%', height: '30px', cursor: 'pointer', background: 'var(--bg-secondary)',

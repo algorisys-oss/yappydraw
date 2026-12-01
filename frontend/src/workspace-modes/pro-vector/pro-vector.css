@@ -170,3 +170,17 @@
 .pv-spacing-btn { width: 28px; height: 28px; border: 1px solid var(--border-color); background: var(--bg-secondary); }
 .pv-spacing-unit { font-size: 11px; color: var(--text-secondary); }
 .pv-spacing-hint { margin-top: 4px; font-size: 11px; color: var(--text-secondary); line-height: 1.35; }
+.pv-spacing > .pv-spacing-title:not(:first-child) { margin-top: 8px; }
+/* Align to: one choice of three. Reset global button rules (min sizes, rings) like the picker. */
+.pv-seg { display: flex; border: 1px solid var(--border-color); border-radius: 5px; overflow: hidden; }
+.pv-seg .pv-seg-btn {
+    all: unset; box-sizing: border-box; flex: 1; text-align: center; padding: 4px 6px;
+    font-size: 11px; cursor: pointer; color: var(--text-primary); background: var(--bg-secondary);
+}
+.pv-seg .pv-seg-btn + .pv-seg-btn { border-left: 1px solid var(--border-color); }
+.pv-seg .pv-seg-btn:hover { background: var(--btn-hover, rgba(0, 0, 0, 0.06)); }
+.pv-seg .pv-seg-btn.is-on { background: rgba(79, 70, 229, 0.14); color: #4f46e5; font-weight: 600; }
+.pv-seg .pv-seg-btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: -2px; }
+/* The indigo text is too dark on the dark panels. */
+[data-theme="dark"] .pv-seg .pv-seg-btn.is-on,
+[data-theme="dark"] .pv-icon.is-on { color: #a5b4fc; background: rgba(129, 140, 248, 0.22); }

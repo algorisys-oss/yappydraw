@@ -134,18 +134,25 @@ const shiftCluster = (
     }
 };
 
-export const calculateAlignment = (ids: string[], elements: DrawingElement[], type: AlignmentType, keyId?: string, isolatedGroupIds: string[] = []): { id: string, updates: Partial<DrawingElement> }[] => {
+export const calculateAlignment = (
+    ids: string[], elements: DrawingElement[], type: AlignmentType, keyId?: string, isolatedGroupIds: string[] = [],
+    frame?: AlignBox,
+): { id: string, updates: Partial<DrawingElement> }[] => {
     const clusters = clusterSelection(ids, elements, isolatedGroupIds);
     // Two *units* are needed — a lone group is one unit and has nothing to align
     // against, so selecting a single group is now a no-op instead of a scramble.
-    if (clusters.length < 2) return [];
+    // Against an explicit frame (an artboard) one unit is enough.
+    if (clusters.length < (frame ? 1 : 2)) return [];
 
     // The alignment frame is normally the selection's bounding box; with a key
-    // object it's that object's box instead (and the key object never moves).
+    // object it's that object's box instead (and the key object never moves);
+    // with an explicit `frame` (Align to artboard) it is that box, and everything moves.
     // A key inside a group promotes its whole group to the key cluster.
-    const key = keyId ? clusters.find(c => c.members.some(el => el.id === keyId)) : undefined;
+    const key = !frame && keyId ? clusters.find(c => c.members.some(el => el.id === keyId)) : undefined;
     let minX: number, minY: number, maxX: number, maxY: number;
-    if (key) {
+    if (frame) {
+        minX = frame.x; minY = frame.y; maxX = frame.x + frame.width; maxY = frame.y + frame.height;
+    } else if (key) {
         minX = key.x; minY = key.y; maxX = key.x + key.width; maxY = key.y + key.height;
     } else {
         minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
@@ -193,48 +200,43 @@ export const calculateAlignment = (ids: string[], elements: DrawingElement[], ty
     return updates;
 };
 
-export const calculateDistribution = (ids: string[], elements: DrawingElement[], type: DistributionType, isolatedGroupIds: string[] = []): { id: string, updates: Partial<DrawingElement> }[] => {
+/** Which edge of each object distribution evens out: left/top (`start`), centre, or right/bottom (`end`). */
+export type DistributionEdge = 'start' | 'center' | 'end';
+
+/**
+ * Distribute objects so the chosen EDGE (or centre) of each is evenly spaced along the axis —
+ * Illustrator's six Distribute Objects buttons. The two outer objects stay put; with an
+ * explicit `frame` (an artboard) they move flush to its edges instead and the rest spread
+ * between. Order along the axis is by that edge. Needs ≥ 3 units (≥ 2 with a frame).
+ */
+export const calculateDistribution = (
+    ids: string[], elements: DrawingElement[], type: DistributionType, isolatedGroupIds: string[] = [],
+    opts: { edge?: DistributionEdge; frame?: AlignBox } = {},
+): { id: string, updates: Partial<DrawingElement> }[] => {
     // Groups distribute as one unit — see `clusterSelection`.
     const clusters = clusterSelection(ids, elements, isolatedGroupIds);
-    if (clusters.length < 3) return []; // Need at least 3 to distribute between the two ends.
+    const frame = opts.frame;
+    if (clusters.length < (frame ? 2 : 3)) return [];
+    const horizontal = type === 'horizontal';
+    const f = opts.edge === 'start' ? 0 : opts.edge === 'end' ? 1 : 0.5;
+    const pos = (c: AlignCluster) => horizontal ? c.x : c.y;
+    const size = (c: AlignCluster) => horizontal ? c.width : c.height;
+    const edgeOf = (c: AlignCluster) => pos(c) + f * size(c);
 
-    // Sort by position
-    const sorted = [...clusters].sort((a, b) => {
-        if (type === 'horizontal') {
-            return (a.x + a.width / 2) - (b.x + b.width / 2);
-        } else {
-            return (a.y + a.height / 2) - (b.y + b.height / 2);
-        }
-    });
+    const sorted = [...clusters].sort((a, b) => edgeOf(a) - edgeOf(b));
+    const first = sorted[0], last = sorted[sorted.length - 1];
+    // "Distribute horizontally" in Figma/Adobe means equal spacing of the chosen edge, ends fixed.
+    const start = frame ? (horizontal ? frame.x : frame.y) + f * size(first) : edgeOf(first);
+    const end = frame ? (horizontal ? frame.x + frame.width : frame.y + frame.height) - (1 - f) * size(last) : edgeOf(last);
+    const step = (end - start) / (sorted.length - 1);
 
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
-
-    // "Distribute objects horizontally" in Figma/Adobe means "distribute
-    // horizontal centres" — equalize the spacing between centres, ends fixed.
     const updates: { id: string, updates: Partial<DrawingElement> }[] = [];
-
-    if (type === 'horizontal') {
-        const startX = first.x + first.width / 2;
-        const endX = last.x + last.width / 2;
-        const step = (endX - startX) / (sorted.length - 1);
-
-        sorted.forEach((c, index) => {
-            if (index === 0 || index === sorted.length - 1) return; // Don't move ends
-            const targetCenterX = startX + step * index;
-            shiftCluster(c, (targetCenterX - c.width / 2) - c.x, 0, updates);
-        });
-    } else {
-        const startY = first.y + first.height / 2;
-        const endY = last.y + last.height / 2;
-        const step = (endY - startY) / (sorted.length - 1);
-
-        sorted.forEach((c, index) => {
-            if (index === 0 || index === sorted.length - 1) return;
-            const targetCenterY = startY + step * index;
-            shiftCluster(c, 0, (targetCenterY - c.height / 2) - c.y, updates);
-        });
-    }
+    sorted.forEach((c, index) => {
+        if (!frame && (index === 0 || index === sorted.length - 1)) return; // Don't move ends
+        const delta = (start + step * index) - edgeOf(c);
+        if (Math.abs(delta) < 1e-12) return;
+        shiftCluster(c, horizontal ? delta : 0, horizontal ? 0 : delta, updates);
+    });
     return updates;
 };
 
@@ -253,7 +255,7 @@ export const calculateDistribution = (ids: string[], elements: DrawingElement[],
  */
 export const calculateSpacingDistribution = (
     ids: string[], elements: DrawingElement[], type: DistributionType, gap?: number, isolatedGroupIds: string[] = [],
-    keyId?: string,
+    keyId?: string, frame?: AlignBox,
 ): { id: string, updates: Partial<DrawingElement> }[] => {
     // Groups pack as one unit — see `clusterSelection`.
     const clusters = clusterSelection(ids, elements, isolatedGroupIds);
@@ -261,7 +263,7 @@ export const calculateSpacingDistribution = (
     const size = (c: AlignCluster) => (horizontal ? c.width : c.height);
     const pos = (c: AlignCluster) => (horizontal ? c.x : c.y);
     const sorted = [...clusters].sort((a, b) => pos(a) - pos(b));
-    if (sorted.length < (gap !== undefined ? 2 : 3)) return [];
+    if (sorted.length < (gap !== undefined || frame ? 2 : 3)) return [];
 
     const updates: { id: string, updates: Partial<DrawingElement> }[] = [];
     const moveTo = (c: AlignCluster, target: number) => {
@@ -285,6 +287,16 @@ export const calculateSpacingDistribution = (
             moveTo(sorted[i], cursor - size(sorted[i]));
             cursor -= size(sorted[i]) + gap;
         }
+        return updates;
+    }
+
+    if (frame) {
+        // Equal gaps across the frame, the outer objects flush with its edges.
+        const lo = horizontal ? frame.x : frame.y, len = horizontal ? frame.width : frame.height;
+        const total = sorted.reduce((s, c) => s + size(c), 0);
+        const g = (len - total) / (sorted.length - 1);
+        let at = lo;
+        for (const c of sorted) { moveTo(c, at); at += size(c) + g; }
         return updates;
     }
 

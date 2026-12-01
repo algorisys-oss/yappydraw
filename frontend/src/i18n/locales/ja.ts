@@ -1716,6 +1716,18 @@ export const ja: Dictionary = {
             raise: '最前面へ',
             lower: '最背面へ',
         },
+        alignTo: {
+            title: '整列の基準',
+            selection: '選択範囲',
+            key: 'キーオブジェクト',
+            artboard: 'アートボード',
+            distribute: 'オブジェクトの分布',
+            distLeft: '左端を等間隔に',
+            distRight: '右端を等間隔に',
+            distTop: '上端を等間隔に',
+            distBottom: '下端を等間隔に',
+            artboardHint: 'すべてアートボード内で動きます。等間隔と分布はその端まで広がります。',
+        },
         spacing: {
             title: '間隔を分布',
             equalH: '横方向に等間隔 — 両端のオブジェクトは動きません',
@@ -1725,7 +1737,7 @@ export const ja: Dictionary = {
             gapH: 'この間隔で横に並べる',
             gapV: 'この間隔で縦に並べる',
             fromKey: 'キーオブジェクトは動かず、ほかはそこから並びます。',
-            fromFirst: 'いちばん左または上のオブジェクトは動きません。どれを固定するかは「キーオブジェクトに整列」で選べます。',
+            fromFirst: 'いちばん左または上のオブジェクトは動きません。どれを固定するかは上の「キーオブジェクト」で選べます。',
         },
         keys: {
             title: 'このワークスペースのキー',

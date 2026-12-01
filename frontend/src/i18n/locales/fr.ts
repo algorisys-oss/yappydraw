@@ -1738,6 +1738,18 @@ export const fr: Dictionary = {
             raise: 'Mettre au premier plan',
             lower: 'Mettre à l’arrière-plan',
         },
+        alignTo: {
+            title: 'Aligner sur',
+            selection: 'Sélection',
+            key: 'Objet clé',
+            artboard: 'Plan de travail',
+            distribute: 'Répartir les objets',
+            distLeft: 'Répartir les bords gauches',
+            distRight: 'Répartir les bords droits',
+            distTop: 'Répartir les bords supérieurs',
+            distBottom: 'Répartir les bords inférieurs',
+            artboardHint: 'Tout se place dans le plan de travail : les écarts égaux et la répartition vont jusqu’à ses bords.',
+        },
         spacing: {
             title: 'Répartir l’espacement',
             equalH: 'Écarts égaux en largeur — les deux objets extérieurs restent en place',
@@ -1747,7 +1759,7 @@ export const fr: Dictionary = {
             gapH: 'Espacer en largeur selon l’écart',
             gapV: 'Espacer en hauteur selon l’écart',
             fromKey: 'L’objet clé reste en place ; les autres se rangent à partir de lui.',
-            fromFirst: 'L’objet le plus à gauche ou le plus haut reste en place. Activez Aligner sur l’objet clé pour choisir lequel.',
+            fromFirst: 'L’objet le plus à gauche ou le plus haut reste en place. Choisissez Objet clé ci-dessus pour décider lequel.',
         },
         keys: {
             title: 'Touches de cet espace de travail',

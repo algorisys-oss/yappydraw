@@ -1743,6 +1743,18 @@ export const en = {
             raise: 'Raise to top',
             lower: 'Lower to bottom',
         },
+        alignTo: {
+            title: 'Align to',
+            selection: 'Selection',
+            key: 'Key object',
+            artboard: 'Artboard',
+            distribute: 'Distribute objects',
+            distLeft: 'Space the left edges evenly',
+            distRight: 'Space the right edges evenly',
+            distTop: 'Space the top edges evenly',
+            distBottom: 'Space the bottom edges evenly',
+            artboardHint: 'Everything moves inside the artboard: equal gaps and distribution reach its edges.',
+        },
         spacing: {
             title: 'Distribute spacing',
             equalH: 'Equal gaps across — the two outer objects stay put',
@@ -1752,7 +1764,7 @@ export const en = {
             gapH: 'Space across by the gap',
             gapV: 'Space down by the gap',
             fromKey: 'The key object stays put; the rest pack out from it.',
-            fromFirst: 'The leftmost or topmost object stays put. Turn on Align to key to choose which one.',
+            fromFirst: 'The leftmost or topmost object stays put. Choose Key object above to pick which one.',
         },
         keys: {
             title: 'Keys in this workspace',

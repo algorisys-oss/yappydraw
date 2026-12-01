@@ -1717,6 +1717,18 @@ export const de: Dictionary = {
             raise: 'In den Vordergrund',
             lower: 'In den Hintergrund',
         },
+        alignTo: {
+            title: 'Ausrichten an',
+            selection: 'Auswahl',
+            key: 'Basisobjekt',
+            artboard: 'Zeichenfläche',
+            distribute: 'Objekte verteilen',
+            distLeft: 'Linke Kanten gleichmäßig verteilen',
+            distRight: 'Rechte Kanten gleichmäßig verteilen',
+            distTop: 'Obere Kanten gleichmäßig verteilen',
+            distBottom: 'Untere Kanten gleichmäßig verteilen',
+            artboardHint: 'Alles bewegt sich innerhalb der Zeichenfläche: gleiche Abstände und Verteilung reichen bis an ihre Ränder.',
+        },
         spacing: {
             title: 'Abstand verteilen',
             equalH: 'Gleiche Abstände waagerecht — die beiden äußeren Objekte bleiben stehen',
@@ -1726,7 +1738,7 @@ export const de: Dictionary = {
             gapH: 'Waagerecht mit diesem Abstand anordnen',
             gapV: 'Senkrecht mit diesem Abstand anordnen',
             fromKey: 'Das Basisobjekt bleibt stehen; die übrigen reihen sich von ihm aus.',
-            fromFirst: 'Das Objekt ganz links bzw. ganz oben bleibt stehen. Mit „An Basisobjekt ausrichten“ wählen Sie, welches.',
+            fromFirst: 'Das Objekt ganz links bzw. ganz oben bleibt stehen. Wählen Sie oben „Basisobjekt“, um es selbst zu bestimmen.',
         },
         keys: {
             title: 'Tasten in diesem Arbeitsbereich',
