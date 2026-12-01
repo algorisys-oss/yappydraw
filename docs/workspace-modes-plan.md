@@ -176,6 +176,13 @@ frame can't hold, so any free-angle element forces the resize to be proportional
 shows held on, `aria-disabled`). Grow/shrink and rotation pivot on the visual bounds' centre.
 The Properties panel keeps the raw frame + angle.
 
+Point-based elements are boxed by their drawn outline (`pro-vector/outline.ts`): connectors via
+the renderer's `connectorGeometry` (a cubic boxed at its derivative roots, after turning the
+control polygon), freehand by its points, `path` by anchors + handles with live-corner fillets.
+Warp/Turntable fall back to the frame. Resizes map the FRAME centre (not the box centre) through
+the selection's scale, which is exact because the scale commutes with the turn. Found on the
+way: #489, typed X/Y/W/H left a curve's absolute `controlPoints` behind.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

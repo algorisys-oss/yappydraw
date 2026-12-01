@@ -12080,3 +12080,14 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   rather than `100.00000000000001`.
 - **`disabled` hides the tooltip that explains why.** The forced lock uses `aria-disabled` and
   ignores clicks, so hovering still says why it can't be turned off.
+- **Box what is drawn, and reuse the renderer's geometry to do it.** A turned diagonal line's
+  frame boxes to 141×141 while the line is 0 wide. `outline.ts` takes connectors from
+  `connectorGeometry` (the one derivation the canvas, export and arrowheads share), so the box
+  can't disagree with the stroke. A cubic's box is its end points plus the roots of B'(t) per
+  axis; turn the control polygon FIRST, because turning moves the extremes.
+- **Map the frame centre, not the box centre.** Once the box is the drawn outline, it is no
+  longer centred on the frame. A page-axis scale that commutes with the turn maps every point
+  the same way, so map the frame centre and scale the frame; the outline follows exactly.
+- **Absolute and relative coordinates in one element is a trap.** `points` are origin-relative,
+  `controlPoints` absolute. Every transform path has to handle both; the mouse drag did, the
+  typed-value paths didn't (#489). Grep for the absolute field when adding a transform.

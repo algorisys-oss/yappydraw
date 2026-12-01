@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1298 |
+frontend/src/help-docs/features/workspace.md | - | 1300 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2226,7 +2226,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12178 | LayoutDirection:26 OutlineNode:26 BooleanOp:30 Poly:30 ShapeFace:30 DistortKind:31 DistortParams:31 AssetMeta:53 WarpPreset:61 LayoutGridSpec:66 LayoutText:67 SlideLayoutId:67 ChartSpec:69 SymmetryMode:74 SymmetryOp:74 StrokeTextOptions:78 PathPoint:82 Theme:84 ResolvedTheme:85 loadPerspectiveGrid:137 DefaultToolChoice:167 PointerStyle:275 PaintChannel:292 AppState:294 HistorySnapshot:982 HistoryEntry:1011 withCommandHistory:1194 BP:2669 LayoutGuideTarget:6426 AlignmentType:6738 DistributionType:6738 TextPathOpts:7595 CharPatch:7895 CharPatchArg:7898 SelBBox:9188 LastTransform:9684 RegionPathfinderOp:10249 SelectSimilarMatch:10390 buildPathFromPoly:11412 polysOriginMin:11454 syncCompoundOperands:11461 buildCompoundPath:11472 WorldSub:11698 rdpAnchors:11701 normalizeWorldSubs:11729 makePathFromWorldSubs:11744 elementToWorldSubs:11765 startInkCleanupIfNeeded:12117
+frontend/src/store/app-store.ts | typescript | 12189 | LayoutDirection:26 OutlineNode:26 BooleanOp:30 Poly:30 ShapeFace:30 DistortKind:31 DistortParams:31 AssetMeta:53 WarpPreset:61 LayoutGridSpec:66 LayoutText:67 SlideLayoutId:67 ChartSpec:69 SymmetryMode:74 SymmetryOp:74 StrokeTextOptions:78 PathPoint:82 Theme:84 ResolvedTheme:85 loadPerspectiveGrid:137 DefaultToolChoice:167 PointerStyle:275 PaintChannel:292 AppState:294 HistorySnapshot:982 HistoryEntry:1011 withCommandHistory:1194 BP:2671 LayoutGuideTarget:6428 AlignmentType:6740 DistributionType:6740 TextPathOpts:7597 CharPatch:7897 CharPatchArg:7900 SelBBox:9190 LastTransform:9695 RegionPathfinderOp:10260 SelectSimilarMatch:10401 buildPathFromPoly:11423 polysOriginMin:11465 syncCompoundOperands:11472 buildCompoundPath:11483 WorldSub:11709 rdpAnchors:11712 normalizeWorldSubs:11740 makePathFromWorldSubs:11755 elementToWorldSubs:11776 startInkCleanupIfNeeded:12128
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
@@ -2237,7 +2237,7 @@ frontend/src/store/layer-order.test.ts | typescript | 64 | L:12
 frontend/src/store/layer-order.ts | typescript | 60 | normalizedLayers:12 subtreeCopyOrders:23 keepContentsSurvivor:36 plain:42 topmostSelectedLayers:48 hasSelectedAncestor:51
 frontend/src/store/layer-reorder.test.ts | typescript | 181 | does:28 stack:55 names:62 orders:63 paintOrder:65 was:70 ids:165
 frontend/src/store/path-corner-radius.test.ts | typescript | 116 | squarePath:21 radii:34
-frontend/src/store/set-element-transform.test.ts | typescript | 74 | el:26
+frontend/src/store/set-element-transform.test.ts | typescript | 114 | el:26 curve:83
 frontend/src/store/teaching-mode.test.ts | typescript | 136 |
 frontend/src/templates/data/animations.test.ts | typescript | 108 | validate:10
 frontend/src/templates/data/animations.ts | typescript | 269 | any:26 as:26 buildBouncingBallDoc:62 buildRocketLaunchDoc:109 buildYappyIntroDoc:177
@@ -2738,10 +2738,12 @@ frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 53 | Box:11 Fr
 frontend/src/workspace-modes/pro-vector/index.ts | typescript | 20 |
 frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 62 | canTransform:16
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 37 |
+frontend/src/workspace-modes/pro-vector/outline.test.ts | typescript | 67 | close:5 diag:8
+frontend/src/workspace-modes/pro-vector/outline.ts | typescript | 138 | Pt:20 cubicTurns:26 cubicExtremes:52 OutlinePiece:61 outlinePieces:64 turnedOutlineBox:119
 frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 126 |
 frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 121 | Component:1 MeasurementUnit:10 SelectionControls:24 ratioOn:34 visible:35 unit:37 perPx:41 show:42 toPx:43 setPos:45 setSize:53 rotate:59 ids:61 field:63
 frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 264 | rect:8 apply:192 close:194
-frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 207 | Box:12 Framed:14 quarterTurns:21 hasFreeRotation:28 elementBox:32 selectionBounds:53 FramePatch:66 scalePatches:78 framePatch:109 scaleAboutCentrePatches:124 stepScaleFactor:141 rotate90Patches:154 rotatePatches:178 commonNumber:198 formatWidth:205
+frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 213 | Box:13 Framed:16 quarterTurns:23 hasFreeRotation:30 elementBox:34 selectionBounds:57 FramePatch:70 scalePatches:82 framePatch:115 scaleAboutCentrePatches:130 stepScaleFactor:147 rotate90Patches:160 rotatePatches:184 commonNumber:204 formatWidth:211
 frontend/src/workspace-modes/pro-vector/status-paint.tsx | typescript | 68 | Component:1 MeasurementUnit:4 StatusPaint:11 chip:12 mixed:13 color:14 selected:30 opacity:32 strokeWidth:38 layerName:49
 frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
@@ -3120,5 +3122,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 415 | Page:1
+tests/workspace-modes.spec.ts | typescript | 453 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

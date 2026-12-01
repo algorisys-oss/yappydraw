@@ -64,7 +64,9 @@ the way dedicated vector editors are laid out:
   and press <kbd>Enter</kbd>; arithmetic works (`*2`, `+10`). With several objects selected the
   numbers are the selection's overall bounds and the edit moves or scales them together, as one
   object. The numbers are the box you **see**: a rotated object reports the upright box around
-  it (an ellipse exactly, other shapes by their turned outline), not counting stroke or effects.
+  it, not counting stroke, arrowheads or effects. Lines, arrows, curves, pencil strokes and
+  paths are boxed by what is drawn (a curve by the curve, not its handles); an ellipse exactly;
+  other shapes by their turned outline.
   The Properties panel's Transform group still shows the object's own unrotated X/Y/W/H and its
   angle. The **lock** keeps the width/height ratio. A selection containing an object turned by
   anything other than a multiple of 90° always resizes in proportion — stretching it along the
@@ -133,9 +135,9 @@ Scripted: `Yappy.setWorkspaceMode('pro-vector')` (returns `true`, or a reason it
 (tabs or stack for a dock zone) and `Yappy.isDockTabbed('right')`.
 :::
 
-**Known limitations.** For a rotated line, pencil stroke or other point-based shape, X/Y/W/H box
-its turned frame (the outline the canvas selection draws), which can be a little larger than the
-stroke itself. At narrow window widths the selection bar scrolls sideways rather than wrapping.
+**Known limitations.** An object with an envelope warp or a live Turntable is boxed by its turned
+frame, which can be a little larger than what is drawn. At narrow window widths the selection bar
+scrolls sideways rather than wrapping.
 
 ## Fill & Stroke
 

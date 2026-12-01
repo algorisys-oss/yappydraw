@@ -11825,3 +11825,14 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Fix.** `setElementTransform` treats a typed size as a magnitude and keeps the sign the
   element already has (still clamped to at least 1px). `store/set-element-transform.test.ts`
   failed 3 of 4 before the change and passes after.
+
+### Typing X/Y/W/H left a curve's bend behind (2026-12-01, #489, `feat/workspace-modes`)
+
+- **#489 Moving or resizing a curved line or arrow by typing** (the Properties panel's Transform
+  group, Pro Vector's X/Y/W/H bar) moved the line but not its bend, so the curve warped. A
+  bezier connector's `controlPoints` are absolute world coordinates, unlike its origin-relative
+  `points`. A mouse drag already moved them; `setElementTransform` and `moveSelectedElements`
+  did not.
+- **Fix.** Both map `controlPoints` through the same move and scale about the element's origin.
+  Four cases in `store/set-element-transform.test.ts` failed before the change and pass after;
+  `tests/workspace-modes.spec.ts` checks it in the browser.

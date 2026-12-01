@@ -2133,7 +2133,9 @@ export const moveSelectedElements = (dx: number, dy: number, recordHistory = fal
 
     setStore("elements", (el) => store.selection.includes(el.id), (el) => ({
         x: el.x + dx,
-        y: el.y + dy
+        y: el.y + dy,
+        // A curve's control points are absolute; they move with it, as a mouse drag does (#489).
+        ...(el.controlPoints ? { controlPoints: el.controlPoints.map(cp => ({ x: cp.x + dx, y: cp.y + dy })) } : {}),
     }));
     // Remember as the replayable transform for Transform Again (Ctrl+Shift+D).
     recordTransform({ dx, dy });
@@ -9658,6 +9660,15 @@ export const setElementTransform = (
             if (el.eraseStrokes) updates.eraseStrokes = scaleEraseStrokes(el.eraseStrokes as any, scaleX, scaleY) as any;
             if ((el.type === 'text' || el.type === 'richtext') && el.fontSize) updates.fontSize = Math.max(8, el.fontSize * scaleY);
         }
+    }
+
+    // A curve's control points are ABSOLUTE, unlike its origin-relative points: map them
+    // through the same move + scale about the element's origin, or the bend stays behind (#489).
+    if (el.controlPoints?.length && (updates.x !== undefined || updates.y !== undefined || updates.width !== undefined || updates.height !== undefined)) {
+        const nx = updates.x ?? el.x, ny = updates.y ?? el.y;
+        const sx = el.width === 0 ? 1 : (updates.width ?? el.width) / el.width;
+        const sy = el.height === 0 ? 1 : (updates.height ?? el.height) / el.height;
+        updates.controlPoints = el.controlPoints.map(cp => ({ x: nx + (cp.x - el.x) * sx, y: ny + (cp.y - el.y) * sy }));
     }
 
     if (Object.keys(updates).length === 0) return;

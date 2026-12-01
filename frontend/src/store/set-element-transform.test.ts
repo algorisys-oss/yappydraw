@@ -21,7 +21,7 @@ global.document = {
     documentElement: { setAttribute: () => { }, classList: { add: () => { }, remove: () => { } } },
 } as any;
 
-const { store, setStore, setElementTransform } = await import("./app-store");
+const { store, setStore, setElementTransform, moveSelectedElements } = await import("./app-store");
 
 const el = (id: string) => store.elements.find(e => e.id === id)!;
 
@@ -70,5 +70,45 @@ describe("setElementTransform", () => {
         expect(el("box").width).toBe(1);
         setElementTransform("rtl", { width: 0.2 });
         expect(el("rtl").width).toBe(-1);
+    });
+});
+
+/**
+ * #489: a curved connector's control points are ABSOLUTE (world) coordinates, unlike its
+ * origin-relative `points`. Typing X/Y/W/H — Properties' Transform group, Pro Vector's bar —
+ * moved and scaled the line but left its bend where it was, so the curve warped. Dragging with
+ * the mouse already carried them along.
+ */
+describe("a curved connector's control points follow typed transforms (#489)", () => {
+    const curve = () => setStore("elements", [{
+        id: "c", type: "arrow", curveType: "bezier", layerId: "layer-1", x: 100, y: 100, width: 200, height: 100,
+        angle: 0, seed: 3, points: [0, 0, 200, 100], controlPoints: [{ x: 150, y: 50 }, { x: 250, y: 150 }],
+        strokeColor: "#000", backgroundColor: "transparent",
+    }] as any);
+
+    it("X/Y move the bend with the line", () => {
+        curve();
+        setElementTransform("c", { x: 130, y: 80 });
+        expect(el("c").controlPoints).toEqual([{ x: 180, y: 30 }, { x: 280, y: 130 }]);
+    });
+
+    it("W/H scale the bend about the line's origin", () => {
+        curve();
+        setElementTransform("c", { width: 400, height: 50 });
+        expect(el("c").controlPoints).toEqual([{ x: 200, y: 75 }, { x: 400, y: 125 }]);
+    });
+
+    it("moving and sizing in one patch lands the bend relative to the new origin", () => {
+        curve();
+        setElementTransform("c", { x: 0, y: 0, width: 100 });
+        expect(el("c").controlPoints).toEqual([{ x: 25, y: -50 }, { x: 75, y: 50 }]);
+    });
+
+    it("moveSelectedElements carries the bend too", () => {
+        curve();
+        setStore("selection", ["c"]);
+        moveSelectedElements(10, -20);
+        expect(el("c").controlPoints).toEqual([{ x: 160, y: 30 }, { x: 260, y: 130 }]);
+        setStore("selection", []);
     });
 });

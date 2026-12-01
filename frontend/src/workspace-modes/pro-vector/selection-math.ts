@@ -1,17 +1,19 @@
 /**
  * Selection geometry for the Pro Vector controls bar — pure, so it is tested without a DOM.
  *
- * Boxes are GEOMETRIC bounds as seen on screen: an element's frame turned by its `angle`
- * (about the frame's centre, like the renderer), then boxed. Stroke and effects do not count —
+ * Boxes are GEOMETRIC bounds as seen on screen: the element turned by its `angle` (about the
+ * frame's centre, like the renderer), then boxed. Stroke and effects do not count —
  * Illustrator's default ("geometric bounds"), and it keeps X/Y/W/H steady when a stroke changes.
- * An ellipse is boxed exactly; every other shape by its turned frame, which is also what the
- * canvas selection box outlines. A line drawn right-to-left — negative width — still has a left
- * edge and a positive size.
+ * Lines, arrows, curves, pencil strokes and paths are boxed by their drawn outline (outline.ts),
+ * an ellipse exactly, and every other shape by its turned frame. A line drawn right-to-left —
+ * negative width — still has a left edge and a positive size.
  */
+import { turnedOutlineBox } from "./outline";
 
 export interface Box { x: number; y: number; width: number; height: number }
 
-interface Framed { id: string; type?: string; x: number; y: number; width: number; height: number; angle?: number }
+/** An element as far as these helpers care; point-based fields are read by outline.ts. */
+interface Framed { id: string; type?: string; x: number; y: number; width: number; height: number; angle?: number; [k: string]: unknown }
 
 const TAU = Math.PI * 2;
 const wrap = (a: number) => ((a % TAU) + TAU) % TAU;
@@ -33,6 +35,10 @@ export function elementBox(el: Framed): Box {
     const w = Math.abs(el.width), h = Math.abs(el.height);
     const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
     const a = el.angle || 0;
+    // Snap float dust (cos 90° ≈ 6e-17) so an unturned or quarter-turned box reads exact.
+    const clean = (n: number) => Math.abs(n - Math.round(n)) < EPS ? Math.round(n) : n;
+    const drawn = turnedOutlineBox(el, { x: cx, y: cy }, a);
+    if (drawn) return { x: clean(drawn.x0), y: clean(drawn.y0), width: clean(drawn.x1 - drawn.x0), height: clean(drawn.y1 - drawn.y0) };
     const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
     let hw: number, hh: number;
     if (el.type === 'circle') {
@@ -44,8 +50,6 @@ export function elementBox(el: Framed): Box {
         hw = (w * c + h * s) / 2;
         hh = (w * s + h * c) / 2;
     }
-    // Snap float dust (cos 90° ≈ 6e-17) so an unturned or quarter-turned box reads exact.
-    const clean = (n: number) => Math.abs(n - Math.round(n)) < EPS ? Math.round(n) : n;
     return { x: clean(cx - hw), y: clean(cy - hh), width: clean(hw * 2), height: clean(hh * 2) };
 }
 
@@ -86,11 +90,13 @@ export function scalePatches(
     const fx = sx ?? 1, fy = sy ?? 1;
 
     return els.map((el) => {
-        const b = elementBox(el);
-        // The element's on-screen box moves and scales with the selection's; its centre is
-        // the frame's centre, since turning is about that centre.
-        const cx = bounds.x + (b.x + b.width / 2 - bounds.x) * fx;
-        const cy = bounds.y + (b.y + b.height / 2 - bounds.y) * fy;
+        // Every point of the element maps through the page-axis scale about the bounds'
+        // top-left. That scale is uniform, or (for a quarter turn) lines up with the frame's
+        // sides, so it commutes with the turn: the frame CENTRE maps the same way, and scaling
+        // the frame scales the drawn outline with it. (Not the box centre: a line's or a
+        // path's drawn box need not be centred on its frame.)
+        const cx = bounds.x + (el.x + el.width / 2 - bounds.x) * fx;
+        const cy = bounds.y + (el.y + el.height / 2 - bounds.y) * fy;
         const swap = quarterTurns(el.angle) === 1 || quarterTurns(el.angle) === 3;
         const w = Math.abs(el.width) * (swap ? fy : fx);
         const h = Math.abs(el.height) * (swap ? fx : fy);
