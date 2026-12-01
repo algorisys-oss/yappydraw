@@ -1,5 +1,5 @@
 import { viewCentreLocal, isDevMode } from "./store/app-store";
-import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on } from 'solid-js';
+import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { isMultiPageDocType } from './types/slide-types';
 import { isPanelOpen } from './store/dock-layout';
@@ -212,7 +212,11 @@ const App: Component = () => {
     // IndexedDB), then start the watchers
     // VS Code: skipped. The editor tab's file is the document, and every webview shares one
     // storage origin, so a restored autosave would paste one file's drawing into another.
-    if (!isVSCode()) loadAutoSave().finally(() => initAutoSave());
+    // initAutoSave creates effects; run it under App's owner. Called bare from the promise
+    // callback, after onMount had returned, they had no owner: never disposed, and Solid
+    // warned "computations created outside a createRoot" on every boot.
+    const owner = getOwner();
+    if (!isVSCode()) loadAutoSave().finally(() => runWithOwner(owner, () => initAutoSave()));
 
     // Cloud storage: register providers and restore config
     initCloudStorage();

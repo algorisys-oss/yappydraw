@@ -12056,3 +12056,13 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Fix.** The timeline lists only figures that carry rig data. `tests/bare-elements.spec.ts`.
   Found by the element-type sweep.
 
+### Auto-save's watchers had no owner (2026-12-01, #504, `feat/workspace-modes`)
+
+- **#504 Every boot logged "computations created outside a `createRoot` or `render` will never
+  be disposed" twice.** `initAutoSave()` creates two effects, and `App` called it from
+  `loadAutoSave().finally(…)`. That callback runs after `onMount` has returned, so the effects
+  had no reactive owner and were never disposed.
+- **Fix.** `App` captures its owner (`getOwner()`) in `onMount` and runs `initAutoSave` with
+  `runWithOwner`. The warning is gone, and the storage specs (`idb-storage`, `storage-failure`,
+  recovery) pass. Found by wrapping `console.warn` to log the stack of each such warning.
+
