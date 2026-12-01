@@ -17,7 +17,7 @@ import { getImageFilterPreset } from "../config/image-filter-presets";
 // `defaultElementStyles` instead of an element) — see components/quick-controls.tsx.
 import { QuickControl } from "./quick-controls";
 import { plainTextToSpans, spansToPlainText } from "../utils/rich-text-utils";
-import { worldToScreen } from "../utils/viewport-transforms";
+import { worldToWindow } from "../utils/overlay-transform";
 import { dockInsets } from "../utils/dock-layout";
 import "./quick-toolbar.css";
 
@@ -213,7 +213,7 @@ const ToolbarContainer: Component<{
 
                     if (props.isExpanded()) {
                         const toolbarWidth = containerRef?.offsetWidth ?? 300;
-                        const base = worldToScreen(elX + elW / 2, 0, store.viewState).x - toolbarWidth / 2;
+                        const base = worldToWindow(elX + elW / 2, 0).x - toolbarWidth / 2;
 
                         // Collision avoidance with the right dock (Properties and friends).
                         // Reads the live dock inset rather than a hard-coded 280: the user can
@@ -230,7 +230,7 @@ const ToolbarContainer: Component<{
                     }
                     // Collapsed: position at top-right of element (avoid rotate handle at center)
                     const iconSize = 32;
-                    const base = worldToScreen(elX + elW, 0, store.viewState).x + 8;
+                    const base = worldToWindow(elX + elW, 0).x + 8;
                     return Math.min(Math.max(base, 10), window.innerWidth - iconSize - 10);
                 };
 
@@ -240,7 +240,7 @@ const ToolbarContainer: Component<{
                     const elY = frozen ? frozen.y : baseState ? baseState.y : el().y;
                     const toolbarHeight = props.isExpanded() ? 50 : 32;
                     const margin = props.isExpanded() ? 20 : 12;
-                    const calculated = worldToScreen(0, elY, store.viewState).y - toolbarHeight - margin;
+                    const calculated = worldToWindow(0, elY).y - toolbarHeight - margin;
                     return Math.max(calculated, 60);
                 };
 

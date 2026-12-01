@@ -12186,4 +12186,8 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   minimap, player, timelapse…). A reactive sync that writes each frame's own share
   (`threadText`) keeps every one of them unchanged except for reading `displayText(el)`, and
   saved files carry the shares for the player.
+- **Grep for the whole family when one instance of a coordinate bug turns up.** #492 (mesh
+  overlay) led to a grep for `worldToScreen` in components, which found three more shell-mounted
+  bars off by the dock (#494). Two others were correct because they render inside the canvas.
+  For each hit, check which coordinate space its container is in before changing it.
 

@@ -6,7 +6,7 @@
  */
 
 import { type Component, Show, createSignal, createMemo, createEffect, onCleanup, For } from 'solid-js';
-import { store, currentViewport } from '../store/app-store';
+import { store } from '../store/app-store';
 import { setActiveDsOpsElement } from '../store/app-store';
 import {
     executeDsOperation, executeDsSortSearch, getOperationsForType,
@@ -14,7 +14,7 @@ import {
     getDsAnimationSpeed, setDsAnimationSpeed,
     type DsOperation,
 } from '../utils/ds-operations';
-import { worldToScreen } from "../utils/viewport-transforms";
+import { worldToWindow } from "../utils/overlay-transform";
 
 const DsOpsPanel: Component = () => {
     const [inputValue, setInputValue] = createSignal('');
@@ -67,7 +67,7 @@ const DsOpsPanel: Component = () => {
     const panelPosition = createMemo(() => {
         const el = element();
         if (!el) return { x: 0, y: 0 };
-        const _p = worldToScreen(el.x + el.width / 2, el.y + el.height, currentViewport());
+        const _p = worldToWindow(el.x + el.width / 2, el.y + el.height);
         const screenX = _p.x;
         const screenY = _p.y + 12;
         const panelWidth = 320;

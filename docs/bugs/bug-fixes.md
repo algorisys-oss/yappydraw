@@ -11898,3 +11898,16 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   segment and disc per sample. Tests: `utils/inkbrush-geometry.test.ts` and
   `tests/inkbrush-svg.spec.ts`. The spec checks that the exported radii vary more than threefold.
 
+### The quick toolbar and the Pathfinder strip sat off their selection (2026-12-01, #494, `feat/workspace-modes`)
+
+- **#494 The floating quick toolbar (collapsed, beside a selected object) sat about 46px left
+  and 52px up of the object's corner. The floating Pathfinder strip was off-centre over the
+  selection by about the same amount.** Both are window-space (`position: fixed`) layers, but
+  they placed themselves with `viewport-transforms` in canvas-local px. `currentViewport()`
+  still assumes "the canvas is full-window", which stopped being true when the docks arrived.
+  The presentation-mode data-structure ops panel had the same mistake. This is the same family
+  as #492 and the Node tool's earlier fix.
+- **Fix.** All three use `overlay-transform` (`worldToWindow`). `video-overlay` and
+  `path-editor-overlay` render inside the canvas container, where canvas-local is right, and
+  were left alone. `tests/floating-bars-placement.spec.ts` fails on the old code and passes now.
+

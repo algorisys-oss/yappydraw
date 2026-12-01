@@ -2942,6 +2942,7 @@ tests/feedback-friction.spec.ts | typescript | 143 | boot:11
 tests/fill-stroke-control.spec.ts | typescript | 135 |
 tests/flappy.spec.ts | typescript | 36 | Window:3
 tests/flare.spec.ts | typescript | 15 |
+tests/floating-bars-placement.spec.ts | typescript | 39 | onScreen:19
 tests/flowchart.spec.ts | typescript | 67 |
 tests/font-metrics.spec.ts | typescript | 146 | primary:41 boot:46 quote:58 measure:83 quote:88 measure:116
 tests/font-picker-check.spec.ts | typescript | 183 | Window:6

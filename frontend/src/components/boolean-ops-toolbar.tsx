@@ -25,8 +25,8 @@
  * discovers; here it is a visible toggle that remembers your choice.
  */
 import { type Component, Show, For, createMemo, createSignal } from 'solid-js';
-import { store, applyPathfinder, applyPathfinderRegion, makeCompoundShape, currentViewport } from '../store/app-store';
-import { worldToScreen } from '../utils/viewport-transforms';
+import { store, applyPathfinder, applyPathfinderRegion, makeCompoundShape } from '../store/app-store';
+import { worldToWindow } from '../utils/overlay-transform';
 import { elementToMultiPolygon } from '../utils/path-boolean';
 import './boolean-ops-toolbar.css';
 
@@ -287,8 +287,8 @@ export const BooleanOpsToolbar: Component = () => {
     const pos = createMemo(() => {
         const b = bounds();
         if (!b) return null;
-        const topMid = worldToScreen((b.minX + b.maxX) / 2, b.minY, currentViewport());
-        const bottomMid = worldToScreen((b.minX + b.maxX) / 2, b.maxY, currentViewport());
+        const topMid = worldToWindow((b.minX + b.maxX) / 2, b.minY);
+        const bottomMid = worldToWindow((b.minX + b.maxX) / 2, b.maxY);
         // Prefer above the selection; flip below when there isn't room, so the strip
         // never sits under the main toolbar at the top of the window.
         let top = topMid.y - GAP - TOOLBAR_H;
