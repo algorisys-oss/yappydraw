@@ -1672,9 +1672,9 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6558 | Theme:4 PaintChannel:20 ShowAction:42 SvgExportOptions:48 MandalaRing:56 DoodleKind:60 DoodleLayer:60 DoodleParams:60 DoodleRole:60 DoodleSpec:60 FrameRegion:84 FrameRegionInfo:84 as:84 HarmonyType:96 PlayOptions:101 PlaySpec:101 PlayTargets:101 TexPart:103 AxesOptions:110 AxesSpec:110 PlotFn:110 VectorFieldOptions:110 VectorFn:110 DrawOp:112 TinyflyShape:116 DimensionMeasure:124 ElementOptions:205 normalizeElementType:466 plotRuns:497 addTinyflyClip:513 createTinyflyShape:536 DoodleOptions:563 normalizeDoodleSubpaths:574 doodleLayers:589 doodleRoleStyle:602 doodleKeyOf:623 doodleMembers:629 ElementType:880 Window:6547
+frontend/src/api.ts | typescript | 6596 | Theme:4 PaintChannel:20 ShowAction:42 SvgExportOptions:48 MandalaRing:56 DoodleKind:60 DoodleLayer:60 DoodleParams:60 DoodleRole:60 DoodleSpec:60 FrameRegion:84 FrameRegionInfo:84 as:84 HarmonyType:96 PlayOptions:101 PlaySpec:101 PlayTargets:101 TexPart:103 AxesOptions:110 AxesSpec:110 PlotFn:110 VectorFieldOptions:110 VectorFn:110 DrawOp:112 TinyflyShape:116 DimensionMeasure:124 ElementOptions:206 normalizeElementType:467 plotRuns:498 addTinyflyClip:514 createTinyflyShape:537 DoodleOptions:564 normalizeDoodleSubpaths:575 doodleLayers:590 doodleRoleStyle:603 doodleKeyOf:624 doodleMembers:630 ElementType:881 Window:6585
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1774 | Component:1 App:120 moves:164 onPenMove:165 hidePen:169 handleKeyUp:212 handleKeyDown:222 along:686 as:953 the:1004 handleFullscreenChange:1128 handleBeforeUnload:1137 handlePaste:1141 of:1255 isInternalPanelDrag:1258 handleGlobalDragEnter:1261 handleGlobalDragOver:1275 showDropFallbackPrompt:1293 cleanup:1323 outsideClick:1351 isImageFile:1363 first:1364 must:1377 extractDropData:1379 processExtractedDrop:1434 handleGlobalDrop:1564 handleDocumentDrop:1610
+frontend/src/app.tsx | typescript | 1789 | Component:1 App:121 moves:168 onPenMove:169 hidePen:173 handleKeyUp:216 handleKeyDown:226 along:699 as:966 the:1017 handleFullscreenChange:1141 handleBeforeUnload:1150 handlePaste:1154 of:1268 isInternalPanelDrag:1271 handleGlobalDragEnter:1274 handleGlobalDragOver:1288 showDropFallbackPrompt:1306 cleanup:1336 outsideClick:1364 isImageFile:1376 first:1377 must:1390 extractDropData:1392 processExtractedDrop:1447 handleGlobalDrop:1577 handleDocumentDrop:1623
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1714,7 +1714,7 @@ frontend/src/components/blob-brush-overlay.tsx | typescript | 73 | BlobBrushOver
 frontend/src/components/blueprint-graph.css | - | 152 |
 frontend/src/components/blueprint-graph.tsx | typescript | 515 | Component:16 BPNode:26 pinOutY:41 pinColor:42 pinLabel:43 dataOutY:64 execInY:66 dataInY:68 execInLabel:70 BlueprintGraph:72 isSprite:82 nodeById:92 posOf:93 srcPinY:95 writeNodes:102 writeEdges:103 patchNode:104 deleteNode:105 connect:110 connectData:116 addNode:122 onWheel:148 onSurfaceDown:159 toSurface:164 onSurfaceMove:169 onSurfaceUp:174 startWire:180 resolveWire:185 startNodeDrag:209 moveNodeDrag:216 endNodeDrag:221 setEventKind:228 patchTrigger:229 setActKind:230 patchAction:231 patchCond:232 setSeqCount:234 play:240 onKey:248 from:310 isData:311 x1:312 y1:313 x2:314 y2:315 a:323
 frontend/src/components/boolean-ops-toolbar.css | - | 134 |
-frontend/src/components/boolean-ops-toolbar.tsx | typescript | 310 | Component:27 BoolOp:33 RegionOp:34 list:37 names:39 hasCombinableArea:49 combinableIds:92 runRegionOp:99 readKeepEditable:169 setKeepEditable:173 runBooleanOp:180 canRunBooleanOp:194 BooleanOpsToolbar:204
+frontend/src/components/boolean-ops-toolbar.tsx | typescript | 326 | Component:27 BoolOp:33 RegionOp:34 list:37 names:39 hasCombinableArea:49 combinableIds:92 runRegionOp:99 readKeepEditable:174 setKeepEditable:178 runBooleanOp:185 canRunBooleanOp:199 PathfinderControls:209 BooleanOpsToolbar:261
 frontend/src/components/bpmn-tool-group.tsx | typescript | 241 | Component:1 BpmnToolGroup:138 handler:146 getActiveTool:156 handleToolClick:165 as:173 as:179 handleRightClick:187 toggleMenu:192 activeTool:199 isActive:200
 frontend/src/components/brand-kit-panel.css | - | 88 |
 frontend/src/components/brand-kit-panel.tsx | typescript | 171 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
@@ -1749,10 +1749,11 @@ frontend/src/components/design-size-dialog.tsx | typescript | 96 | Component:1 P
 frontend/src/components/dock/align-panel.tsx | typescript | 57 | Component:6 DockAlignPanel:14 count:15 enough:16
 frontend/src/components/dock/arrange-panel.tsx | typescript | 32 | Component:6 DockArrangePanel:11 sel:12 has:13
 frontend/src/components/dock/comic-panel.tsx | typescript | 234 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:56 opts:64 generate:73 setEmotion:86 setVariant:94 first:137 active:167
-frontend/src/components/dock/dock-container.tsx | typescript | 211 | Component:12 DockZone:17 edgeAt:33 insertIndexAt:42 def:57 st:58 onTitleDown:60 move:78 up:91 ids:147 width:148 onResize:149 move:152 up:156 DockContainer:172 floating:173 onResize:182 st:192
-frontend/src/components/dock/dock.css | - | 213 |
+frontend/src/components/dock/dock-container.tsx | typescript | 297 | Component:12 DockZone:17 edgeAt:34 insertIndexAt:43 startPanelDrag:62 move:79 up:92 def:119 st:120 onTitleDown:122 ids:163 width:164 onResize:165 move:168 up:172 active:201 label:202 DockContainer:258 floating:259 onResize:268 st:278
+frontend/src/components/dock/dock.css | - | 306 |
 frontend/src/components/dock/effects-panel.tsx | typescript | 34 | Component:7 DockEffectsPanel:10 sel:11 has:12
-frontend/src/components/dock/panel-registry.ts | typescript | 58 | PanelDef:29 panelDef:56
+frontend/src/components/dock/panel-registry.ts | typescript | 62 | PanelDef:30 panelDef:60
+frontend/src/components/dock/pathfinder-panel.tsx | typescript | 20 | Component:7 DockPathfinderPanel:12
 frontend/src/components/doodle-dialog.tsx | typescript | 406 | DoodleKind:23 Settings:31 freshSettings:50 selectedDoodleId:68 defaultRegion:82 openDoodleDialog:97 scheduleApply:120 applySettings:138 change:143 flushPending:148 closeDialog:160 makeVariations:182 thumbPaint:196 DoodleDialog:206 pickKind:234 setParam:238 Knob:246 v:247 ColourField:279 value:280 none:281
 frontend/src/components/drawings-gallery-dialog.css | - | 140 |
 frontend/src/components/drawings-gallery-dialog.tsx | typescript | 201 | Component:1 DrawingMeta:6 timeAgo:16 DrawingsGalleryDialog:24 isOpen:25 close:26 refresh:38 refreshHint:46 handleOpen:56 handleSaveCurrent:62 handleNewDrawing:77 startRename:90 commitRename:94 handleDuplicate:100 handleDelete:106
@@ -1796,7 +1797,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 492 | HotkeyKey:5 ShortcutEntry:9 ShortcutCategory:15 LocalizedCategory:21 parseKeys:280 Props:299 HelpDialog:304 handleKeyDown:345
+frontend/src/components/help-dialog.tsx | typescript | 505 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:282 Props:301 HelpDialog:306 handleKeyDown:358
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -1817,7 +1818,7 @@ frontend/src/components/math-number-input.tsx | typescript | 111 | Component:1 d
 frontend/src/components/measure-overlay.css | - | 83 |
 frontend/src/components/measure-overlay.tsx | typescript | 128 | MeasureOverlay:16 toWorld:21 onDown:23 onMove:30 onUp:40 onKey:45 seg:54 metrics:69 unit:77 distLabel:79
 frontend/src/components/menu.css | - | 448 |
-frontend/src/components/menu.tsx | typescript | 1728 | Component:1 SaveIntent:98 handleSaveRequest:100 isUnnamedDrawing:118 quickSaveToGallery:123 proceed:145 Menu:160 handleUnsavedCancel:198 handleUnsavedDiscard:203 handleUnsavedSave:210 onPaletteEscape:227 performSave:238 is:289 handleLoad:336 handleResetView:356 loadTemplateAction:361 handleTemplateSelect:401 handleOpenJson:410 handleLoadJsonText:490 handleExportHtml:506 handleExportExcalidraw:522 handleExportRocket:543 handleDeployToRocket:576 handleResize:625 hooks:1409
+frontend/src/components/menu.tsx | typescript | 1732 | Component:1 SaveIntent:99 handleSaveRequest:101 isUnnamedDrawing:119 quickSaveToGallery:124 proceed:146 Menu:161 handleUnsavedCancel:199 handleUnsavedDiscard:204 handleUnsavedSave:211 onPaletteEscape:228 performSave:239 is:290 handleLoad:337 handleResetView:357 loadTemplateAction:362 handleTemplateSelect:402 handleOpenJson:411 handleLoadJsonText:491 handleExportHtml:507 handleExportExcalidraw:523 handleExportRocket:544 handleDeployToRocket:577 handleResize:626 hooks:1413
 frontend/src/components/mesh-overlay.css | - | 47 |
 frontend/src/components/mesh-overlay.tsx | typescript | 178 | MeshOverlay:16 target:20 apply:38 normToScreen:51 screenToNorm:59 at:87 onNodeDown:105 onMove:110 openColorPicker:118 onUp:125
 frontend/src/components/mindmap-tool-group.tsx | typescript | 127 | Component:1 MindmapToolGroup:17 handler:25 getActiveMindmapTool:36 handleToolClick:50 as:58 as:63 handleRightClick:70 toggleMenu:75 as:77 activeTool:82 isActive:83
@@ -1860,7 +1861,7 @@ frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 583 | Component:16 QuickPropertyDef:22 getIcon:66 stop:124 handleDocClick:166 isTransparent:183 handleDocClick:234 activeOption:250 isActive:291 toggle:300 an:324 clamp:336 beginEdit:338 commit:343 a:366 is:386 handleDocClick:413 activeLabel:429 categories:433 toggleOpen:505 isOpen:506 isDisabled:537
 frontend/src/components/quick-toolbar.css | - | 546 |
-frontend/src/components/quick-toolbar.tsx | typescript | 366 | Component:7 QuickPropertyDef:13 QuickToolbar:25 selectedElement:29 handler:118 handlePropertyChange:132 handlePropertyStart:183 release:190 x:205 y:234
+frontend/src/components/quick-toolbar.tsx | typescript | 369 | Component:7 QuickPropertyDef:14 QuickToolbar:26 selectedElement:30 handler:121 handlePropertyChange:135 handlePropertyStart:186 release:193 x:208 y:237
 frontend/src/components/recolor-panel.css | - | 61 |
 frontend/src/components/recolor-panel.tsx | typescript | 89 | Component:1 RecolorPanel:15 swatches:22 beginEdit:24 pickLive:30 endEdit:37 valHex:38
 frontend/src/components/recording-overlay.css | - | 100 |
@@ -1897,7 +1898,7 @@ frontend/src/components/speaker-notes-panel.tsx | typescript | 67 | Component:1 
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
 frontend/src/components/status-bar.css | - | 292 |
-frontend/src/components/status-bar.tsx | typescript | 403 | Component:1 Hint:16 isMindmapNode:27 getContextHints:34 ToolLabelKey:94 isToolLabelKey:95 StatusBar:97 handleZoomIn:100 handleZoomOut:105 zoomToCenter:110 resetZoom:122 rotationDeg:127 toolLabel:129
+frontend/src/components/status-bar.tsx | typescript | 411 | Component:1 Hint:18 isMindmapNode:29 getContextHints:36 ToolLabelKey:96 isToolLabelKey:97 StatusBar:99 handleZoomIn:102 handleZoomOut:107 zoomToCenter:112 resetZoom:124 rotationDeg:129 toolLabel:131
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 76 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
@@ -2056,7 +2057,7 @@ frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
-frontend/src/help-docs/features/illustrator-tools.md | - | 593 |
+frontend/src/help-docs/features/illustrator-tools.md | - | 602 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 361 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 332 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
@@ -2065,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1212 |
+frontend/src/help-docs/features/workspace.md | - | 1286 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2097,11 +2098,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1671 |
-frontend/src/i18n/locales/en.ts | typescript | 1703 | Dictionary:1703
-frontend/src/i18n/locales/es.ts | typescript | 1670 |
-frontend/src/i18n/locales/fr.ts | typescript | 1692 | de:120
-frontend/src/i18n/locales/ja.ts | typescript | 1670 |
+frontend/src/i18n/locales/de.ts | typescript | 1726 |
+frontend/src/i18n/locales/en.ts | typescript | 1758 | Dictionary:1758
+frontend/src/i18n/locales/es.ts | typescript | 1725 |
+frontend/src/i18n/locales/fr.ts | typescript | 1747 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1725 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2225,10 +2226,10 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12170 | LayoutDirection:26 OutlineNode:26 BooleanOp:30 Poly:30 ShapeFace:30 DistortKind:31 DistortParams:31 AssetMeta:53 WarpPreset:61 LayoutGridSpec:66 LayoutText:67 SlideLayoutId:67 ChartSpec:69 SymmetryMode:74 SymmetryOp:74 StrokeTextOptions:78 PathPoint:82 Theme:84 ResolvedTheme:85 loadPerspectiveGrid:137 DefaultToolChoice:167 PointerStyle:275 PaintChannel:292 AppState:294 HistorySnapshot:982 HistoryEntry:1011 withCommandHistory:1194 BP:2669 LayoutGuideTarget:6426 AlignmentType:6738 DistributionType:6738 TextPathOpts:7595 CharPatch:7895 CharPatchArg:7898 SelBBox:9188 LastTransform:9676 RegionPathfinderOp:10241 SelectSimilarMatch:10382 buildPathFromPoly:11404 polysOriginMin:11446 syncCompoundOperands:11453 buildCompoundPath:11464 WorldSub:11690 rdpAnchors:11693 normalizeWorldSubs:11721 makePathFromWorldSubs:11736 elementToWorldSubs:11757 startInkCleanupIfNeeded:12109
+frontend/src/store/app-store.ts | typescript | 12178 | LayoutDirection:26 OutlineNode:26 BooleanOp:30 Poly:30 ShapeFace:30 DistortKind:31 DistortParams:31 AssetMeta:53 WarpPreset:61 LayoutGridSpec:66 LayoutText:67 SlideLayoutId:67 ChartSpec:69 SymmetryMode:74 SymmetryOp:74 StrokeTextOptions:78 PathPoint:82 Theme:84 ResolvedTheme:85 loadPerspectiveGrid:137 DefaultToolChoice:167 PointerStyle:275 PaintChannel:292 AppState:294 HistorySnapshot:982 HistoryEntry:1011 withCommandHistory:1194 BP:2669 LayoutGuideTarget:6426 AlignmentType:6738 DistributionType:6738 TextPathOpts:7595 CharPatch:7895 CharPatchArg:7898 SelBBox:9188 LastTransform:9684 RegionPathfinderOp:10249 SelectSimilarMatch:10390 buildPathFromPoly:11412 polysOriginMin:11454 syncCompoundOperands:11461 buildCompoundPath:11472 WorldSub:11698 rdpAnchors:11701 normalizeWorldSubs:11729 makePathFromWorldSubs:11744 elementToWorldSubs:11765 startInkCleanupIfNeeded:12117
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
-frontend/src/store/dock-layout.ts | typescript | 211 | DockZone:9 PanelDockState:11 DockLayout:20 load:29 persist:40 panelState:44 isPanelOpen:47 togglePanel:60 hidePanel:71 setPanelOpen:81 dockPanel:88 dockPanelAt:98
+frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
 frontend/src/store/effect-preview.test.ts | typescript | 98 | stubNode:14 rect:40 snapshot:46
 frontend/src/store/fill-stroke-paint.test.ts | typescript | 187 | the:11 el:45 seed:51
 frontend/src/store/history-depth.test.ts | typescript | 83 |
@@ -2236,6 +2237,7 @@ frontend/src/store/layer-order.test.ts | typescript | 64 | L:12
 frontend/src/store/layer-order.ts | typescript | 60 | normalizedLayers:12 subtreeCopyOrders:23 keepContentsSurvivor:36 plain:42 topmostSelectedLayers:48 hasSelectedAncestor:51
 frontend/src/store/layer-reorder.test.ts | typescript | 181 | does:28 stack:55 names:62 orders:63 paintOrder:65 was:70 ids:165
 frontend/src/store/path-corner-radius.test.ts | typescript | 116 | squarePath:21 radii:34
+frontend/src/store/set-element-transform.test.ts | typescript | 74 | el:26
 frontend/src/store/teaching-mode.test.ts | typescript | 136 |
 frontend/src/templates/data/animations.test.ts | typescript | 108 | validate:10
 frontend/src/templates/data/animations.ts | typescript | 269 | any:26 as:26 buildBouncingBallDoc:62 buildRocketLaunchDoc:109 buildYappyIntroDoc:177
@@ -2342,7 +2344,7 @@ frontend/src/utils/color-management.test.ts | typescript | 122 | ColorEngine:5
 frontend/src/utils/color-management.ts | typescript | 215 | PrintProfileId:19 PrintProfileInfo:21 Cmyk:51 Rgb:53 ColorEngine:55{rgbToCmyk:59 cmykToRgb:60 proof:62 imageToCmyk:67 proofLut:73} Lcms:77 createColorEngine:83 parseRgb:162 loadColorEngine:196
 frontend/src/utils/color-utils.test.ts | typescript | 107 |
 frontend/src/utils/color-utils.ts | typescript | 227 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82 gammaEncode:92 gammaDecode:99
-frontend/src/utils/command-registry.ts | typescript | 637 | ShapeKey:44 Command:54
+frontend/src/utils/command-registry.ts | typescript | 657 | WorkspaceModeDef:2 ShapeKey:46 Command:56
 frontend/src/utils/connector-geometry.test.ts | typescript | 305 | deg:4 sameAngle:6 arrow:13 bind:60 departure:68 arrivalAway:69
 frontend/src/utils/connector-geometry.ts | typescript | 400 | JumpPoint:30 Pt:32 ConnectorGeometry:34 polylineMidpoint:68 outwardAngle:102 dedupe:112 connectorGeometry:126 AnchorEdge:220 anchorEdge:249 defaultControlPoints:282 ElbowCommand:330 runWithJumps:342 elbowPathCommands:359 elbowCommandsToPath:387 synthesiseElbow:396
 frontend/src/utils/connector-jumps.test.ts | typescript | 88 | conn:7
@@ -2368,7 +2370,7 @@ frontend/src/utils/dimension-geometry.test.ts | typescript | 93 | DimensionAnnot
 frontend/src/utils/dimension-geometry.ts | typescript | 111 | MeasurementUnit:16 DimensionMeasure:18 DimensionAnnotation:20 DimBox:30 Pt:32 DimensionGeometry:34 dimensionGeometry:55 dimensionLabel:107
 frontend/src/utils/dimension-renderer.ts | typescript | 115 | DimBox:9 DimensionAnnotation:9 Pt:9 effectiveBox:15 arrowhead:26 renderDimensions:37
 frontend/src/utils/dimension-svg.ts | typescript | 84 | DimensionAnnotation:10 Pt:10 arrowhead:28 appendDimensionSvg:36
-frontend/src/utils/dock-layout.ts | typescript | 225 | toolbarInset:54 isPhoneWidth:76 statusBarHeight:81 Insets:86 Rect:87 dockInsets:90 canvasViewport:149 canvasCenterClient:166 canvasCenterWorld:185 publishDockVars:201
+frontend/src/utils/dock-layout.ts | typescript | 235 | toolbarInset:55 isPhoneWidth:77 statusBarHeight:82 Insets:87 Rect:88 dockInsets:91 canvasViewport:159 canvasCenterClient:176 canvasCenterWorld:195 publishDockVars:211
 frontend/src/utils/document-io.test.ts | typescript | 159 | fullDoc:44 tooNew:111 walk:142
 frontend/src/utils/document-io.ts | typescript | 88 | buildSlideDocument:22 normalizeDocument:67 gzipString:72 gunzipBytes:78 decodeDocumentBytes:84
 frontend/src/utils/doodles/curves.ts | typescript | 150 | Pt:11 smoothThrough:20
@@ -2731,6 +2733,26 @@ frontend/src/wasm/bridge/snapping-bridge.ts | typescript | 108 | wasmGetSnapping
 frontend/src/wasm/bridge/wasm-loader.ts | typescript | 136 | WasmFeature:4 WasmExports:7{add:11 __new:18 __pin:19 __unpin:20 __collect:21} getWasmExports:28 loadWasmModule:37 doLoad:45 detectAvailableFeatures:97
 frontend/src/wasm/feature-flags.ts | typescript | 119 | WasmFeature:4 WasmFlags:13 isWasmEnabled:38 isWasmAvailable:43 enableWasm:48 enableFeature:53 disableFeature:58 disableWasm:63 getWasmFlags:68 applyOverrides:74
 frontend/src/wasm/vite-plugin-as.ts | typescript | 89 | compileAssemblyScript:14 assemblyScriptPlugin:37
+frontend/src/workspace-modes/index.ts | typescript | 25 |
+frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 53 | Box:11 FramePatch:11 selectedElements:19 currentBounds:24 applyPatches:29 rotateSelection:37 rotateSelection90:43 scaleSelectionBy:49
+frontend/src/workspace-modes/pro-vector/index.ts | typescript | 18 |
+frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 62 | canTransform:16
+frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 37 |
+frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 124 |
+frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 116 | Component:1 MeasurementUnit:10 SelectionControls:24 visible:32 unit:34 perPx:38 show:39 toPx:40 setPos:42 setSize:50 rotate:56 ids:58 field:60
+frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 189 | rect:8
+frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 169 | Box:9 Framed:11 elementBox:13 selectionBounds:23 FramePatch:36 scalePatches:46 framePatch:71 scaleAboutCentrePatches:85 stepScaleFactor:100 rotate90Patches:116 rotatePatches:140 commonNumber:160 formatWidth:167
+frontend/src/workspace-modes/pro-vector/status-paint.tsx | typescript | 68 | Component:1 MeasurementUnit:4 StatusPaint:11 chip:12 mixed:13 color:14 selected:30 opacity:32 strokeWidth:38 layerName:49
+frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
+frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
+frontend/src/workspace-modes/registry.ts | typescript | 36 | registerWorkspaceMode:22 getWorkspaceMode:29 listWorkspaceModes:34
+frontend/src/workspace-modes/session.test.ts | typescript | 305 | freeformLayout:45 strip:155 key:164 box:168 el:172
+frontend/src/workspace-modes/session.ts | typescript | 183 | DockLayout:14 PanelDockState:14 workspaceInsets:34 KeyLike:40 workspaceKeyBinding:43 handleWorkspaceKey:53 readLayouts:61 writeLayouts:71 persistMode:75 markRoot:79 captureLayout:87 isLayout:91 defaultLayoutFor:97 applyLayout:121 setWorkspaceMode:133 resetWorkspaceLayout:153 initWorkspaceMode:166 __resetWorkspaceSessionForTests:175
+frontend/src/workspace-modes/types.ts | typescript | 91 | WorkspaceSlotName:22 WorkspaceHideable:25 WorkspacePanelSpec:28 WorkspaceLayoutSpec:36 WorkspaceLayout:47 WorkspaceKeyBinding:58 WorkspaceInsets:76 WorkspaceModeDef:78
+frontend/src/workspace-modes/workspace-labels.ts | typescript | 17 | modeLabel:9 modeDescription:14
+frontend/src/workspace-modes/workspace-slot.tsx | typescript | 20 | Component:1 comp:12
+frontend/src/workspace-modes/workspace-switcher.css | - | 55 |
+frontend/src/workspace-modes/workspace-switcher.tsx | typescript | 91 | Component:1 WorkspaceSwitcher:15 visible:19 onDocDown:21 onKey:24 pick:36
 renderers/raylib/rust/.cargo/config.toml | - | 3 |
 renderers/raylib/rust/Cargo.lock | - | 408 |
 renderers/raylib/rust/Cargo.toml | - | 10 |
@@ -3097,4 +3119,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
+tests/workspace-modes.spec.ts | typescript | 297 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

@@ -9637,8 +9637,16 @@ export const setElementTransform = (
         (patch.width !== undefined && Number.isFinite(patch.width)) ||
         (patch.height !== undefined && Number.isFinite(patch.height));
     if (wantsResize) {
-        const newW = patch.width !== undefined && Number.isFinite(patch.width) ? Math.max(1, patch.width) : el.width;
-        const newH = patch.height !== undefined && Number.isFinite(patch.height) ? Math.max(1, patch.height) : el.height;
+        // A size is a magnitude; the element's sign is its DIRECTION. A line drawn
+        // right-to-left has a negative width, and W fields show (and send back) |width|.
+        // Taking the typed value as-is made the scale factor negative and mirrored the line
+        // about its start point. Keep the sign the element already has.
+        const sized = (want: number | undefined, cur: number) =>
+            want !== undefined && Number.isFinite(want)
+                ? (cur < 0 ? -1 : 1) * Math.max(1, Math.abs(want))
+                : cur;
+        const newW = sized(patch.width, el.width);
+        const newH = sized(patch.height, el.height);
         const scaleX = el.width === 0 ? 1 : newW / el.width;
         const scaleY = el.height === 0 ? 1 : newH / el.height;
         updates.width = newW;

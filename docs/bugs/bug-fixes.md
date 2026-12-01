@@ -11814,3 +11814,14 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   in-app Export to Rocket feature and `Yappy.exportToRocket()` do not change. The server now has
   5 tools and 2 resources. `tsc` is clean; `temp/mcp-smoke.mjs` and `temp/mcp-roundtrip.mjs` pass.
   Docs: `backend/mcp/README.md`, `docs/uml-class.md`.
+
+### Typing a width mirrored a right-to-left line (2026-12-01, #488, `feat/workspace-modes`)
+
+- **#488 A W (or H) typed for a line drawn right-to-left (or bottom-to-top) flipped it** to the
+  other side of its start point. Such an element has a negative `width`; the Transform fields
+  show and send back the magnitude, and `setElementTransform` scaled by `newW / el.width`, a
+  negative factor, so the points mirrored. Found while building the Pro Vector selection bar,
+  which edits through the same function; the Properties panel's Transform group had the bug too.
+- **Fix.** `setElementTransform` treats a typed size as a magnitude and keeps the sign the
+  element already has (still clamped to at least 1px). `store/set-element-transform.test.ts`
+  failed 3 of 4 before the change and passes after.
