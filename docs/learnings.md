@@ -12091,3 +12091,7 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Absolute and relative coordinates in one element is a trap.** `points` are origin-relative,
   `controlPoints` absolute. Every transform path has to handle both; the mouse drag did, the
   typed-value paths didn't (#489). Grep for the absolute field when adding a transform.
+- **A handle has three code paths — draw, hit-test, drag — and they must share one frame.**
+  #490 had all three combinations: drawn turned + hit unturned, hit turned + dragged unturned.
+  Each looked fine in its own file. The test that catches it drags the handle from where it is
+  DRAWN and checks the stored geometry, plus a pixel check that the ring is on the drawn end.

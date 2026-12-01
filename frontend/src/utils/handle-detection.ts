@@ -460,7 +460,8 @@ export function getHandleAtPosition(
             }
         }
 
-        // Check Control Points for Bezier/SmartElbow
+        // Check Control Points for Bezier/SmartElbow — in the element's unrotated frame, like
+        // every handle above: a turned curve draws its bend (and its handles) turned (#490).
         if ((el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') && el.controlPoints) {
             if (el.controlPoints.length === 1) {
                 const cp = el.controlPoints[0];
@@ -477,13 +478,13 @@ export function getHandleAtPosition(
                 const curveX = 0.25 * start.x + 0.5 * cp.x + 0.25 * end.x;
                 const curveY = 0.25 * start.y + 0.5 * cp.y + 0.25 * end.y;
 
-                if (Math.abs(x - curveX) <= handleSize / 2 && Math.abs(y - curveY) <= handleSize / 2) {
+                if (Math.abs(local.x - curveX) <= handleSize / 2 && Math.abs(local.y - curveY) <= handleSize / 2) {
                     return { id: el.id, handle: `control-0` };
                 }
             } else {
                 for (let i = 0; i < el.controlPoints.length; i++) {
                     const cp = el.controlPoints[i];
-                    if (Math.abs(x - cp.x) <= handleSize / 2 && Math.abs(y - cp.y) <= handleSize / 2) {
+                    if (Math.abs(local.x - cp.x) <= handleSize / 2 && Math.abs(local.y - cp.y) <= handleSize / 2) {
                         return { id: el.id, handle: `control-${i}` };
                     }
                 }
@@ -498,7 +499,7 @@ export function getHandleAtPosition(
             for (let pi = 1; pi < pts.length - 1; pi++) {
                 const px = el.x + pts[pi].x;
                 const py = el.y + pts[pi].y;
-                if (Math.abs(x - px) <= handleSize / 2 && Math.abs(y - py) <= handleSize / 2) {
+                if (Math.abs(local.x - px) <= handleSize / 2 && Math.abs(local.y - py) <= handleSize / 2) {
                     return { id: el.id, handle: `polypoint-${pi}` };
                 }
             }
@@ -515,12 +516,12 @@ export function getHandleAtPosition(
                 const isVert = Math.abs(p1x - p2x) < 1;
                 if (isHoriz) {
                     const minSX = Math.min(p1x, p2x), maxSX = Math.max(p1x, p2x);
-                    if (maxSX - minSX > 5 / scale && x >= minSX && x <= maxSX && Math.abs(y - p1y) <= segmentHitDist) {
+                    if (maxSX - minSX > 5 / scale && local.x >= minSX && local.x <= maxSX && Math.abs(local.y - p1y) <= segmentHitDist) {
                         return { id: el.id, handle: `segment-${si}` };
                     }
                 } else if (isVert) {
                     const minSY = Math.min(p1y, p2y), maxSY = Math.max(p1y, p2y);
-                    if (maxSY - minSY > 5 / scale && y >= minSY && y <= maxSY && Math.abs(x - p1x) <= segmentHitDist) {
+                    if (maxSY - minSY > 5 / scale && local.y >= minSY && local.y <= maxSY && Math.abs(local.x - p1x) <= segmentHitDist) {
                         return { id: el.id, handle: `segment-${si}` };
                     }
                 }

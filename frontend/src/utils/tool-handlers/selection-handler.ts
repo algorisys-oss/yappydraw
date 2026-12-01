@@ -1612,12 +1612,23 @@ function handleResize(
     });
     const { x: newX, y: newY, width: newWidth, height: newHeight } = resized;
 
+    // Bends, waypoints and control handles are stored in the element's UNROTATED frame and
+    // hit-tested there, so the drag gets the pointer in that frame too — else a turned curve's
+    // bend runs off at the element's angle to the pointer (#490).
+    const own = () => {
+        const cur = store.elements.find(e => e.id === id) ?? el; // live: a waypoint drag reshapes the frame
+        const a = cur.angle || 0;
+        if (!a) return { x, y };
+        const cx = cur.x + cur.width / 2, cy = cur.y + cur.height / 2;
+        const dx = x - cx, dy = y - cy, c = Math.cos(-a), s = Math.sin(-a);
+        return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+    };
     if (pState.draggingHandle && pState.draggingHandle.startsWith('segment-')) {
-        handleSegmentDrag(x, y, id, pState, e, signals);
+        const p = own(); handleSegmentDrag(p.x, p.y, id, pState, e, signals);
     } else if (pState.draggingHandle && pState.draggingHandle.startsWith('polypoint-')) {
-        handlePolypointDrag(x, y, id, pState, e, signals);
+        const p = own(); handlePolypointDrag(p.x, p.y, id, pState, e, signals);
     } else if (pState.draggingHandle && pState.draggingHandle.startsWith('control-')) {
-        handleControlPointDrag(x, y, id, pState, helpers);
+        const p = own(); handleControlPointDrag(p.x, p.y, id, pState, helpers);
     } else if (pState.draggingHandle && pState.draggingHandle.startsWith('path-')) {
         // Clock-Method constrain: Shift, the Procreate second-finger contact, or the
         // on-screen pen-constrain toggle snaps handles to 45°/90° while editing.

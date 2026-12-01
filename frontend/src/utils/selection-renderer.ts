@@ -236,7 +236,11 @@ function drawElementOverlays(
             ctx.lineWidth = 2 / scale;
 
             if (el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') {
-                // Line/Arrow/Bezier/OrganicBranch Specific Handles (Start and End only)
+                // Line/Arrow/Bezier/OrganicBranch Specific Handles (Start and End only).
+                // Its points are stored unrotated; draw the handles in the turned frame so they
+                // sit on the drawn ends, where handle-detection hit-tests them (#490).
+                ctx.save();
+                if (hAngle) { ctx.translate(hcx, hcy); ctx.rotate(hAngle); ctx.translate(-hcx, -hcy); }
                 let startX = hX;
                 let startY = hY;
                 let endX = hX + hW;
@@ -302,6 +306,7 @@ function drawElementOverlays(
                     ctx.fillStyle = '#ffffff';
                     ctx.strokeStyle = '#3b82f6';
                 }
+                ctx.restore();
 
             } else {
                 // Standard Box Handles - compute positions in local space then rotate
@@ -660,6 +665,9 @@ function drawElementOverlays(
     if (isSelected) {
         if ((el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') && el.controlPoints && selectedTool === 'selection') {
             const cpSize = 10 / scale;
+            // The renderer turns the curve about its frame centre; turn its handles with it (#490).
+            ctx.save();
+            if (el.angle) { const cx = el.x + el.width / 2, cy = el.y + el.height / 2; ctx.translate(cx, cy); ctx.rotate(el.angle); ctx.translate(-cx, -cy); }
             if (el.controlPoints.length === 1) {
                 const cp = el.controlPoints[0];
                 let start = { x: el.x, y: el.y };
@@ -694,6 +702,7 @@ function drawElementOverlays(
                     ctx.stroke();
                 });
             }
+            ctx.restore();
         }
 
         // --- Editable vector path: anchors are the NODE TOOL's business, not Select's ---

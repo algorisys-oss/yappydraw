@@ -11836,3 +11836,19 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Fix.** Both map `controlPoints` through the same move and scale about the element's origin.
   Four cases in `store/set-element-transform.test.ts` failed before the change and pass after;
   `tests/workspace-modes.spec.ts` checks it in the browser.
+
+### A rotated line's handles sat where it would be unrotated (2026-12-01, #490, `feat/workspace-modes`)
+
+- **#490 Select a rotated line, arrow or curve and its handles floated off it.** The renderer
+  turns the line about its frame centre, but `selection-renderer` drew the end handles, the
+  elbow bend/segment handles and the curve's control handles unturned. Hit-testing was mixed:
+  end handles already un-rotated the pointer (so grabbing the visible end worked), control and
+  elbow handles did not, and their drags used the raw pointer. Grabbing a bend where it was
+  drawn moved the whole line; grabbing the empty spot bent the curve at the line's angle to the
+  pointer. Shape control handles (cube, cylinder…) were drawn and hit-tested turned but dragged
+  unturned too.
+- **Fix.** The handles are drawn in the element's turned frame; control, waypoint and segment
+  handles are hit-tested with the pointer in the element's unrotated frame; and those drags get
+  the pointer in that frame (`handleResize`'s dispatch, from the live element). Found while
+  checking Pro Vector's rotated bounds. `tests/rotated-line-handles.spec.ts`: 3 of 4 fail
+  without the fix (the end-drag case already worked and guards it), all pass with it.

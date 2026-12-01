@@ -2417,7 +2417,7 @@ frontend/src/utils/grid-lattice.ts | typescript | 185 | GridStyle:20 gridFamilyA
 frontend/src/utils/group-utils.ts | typescript | 130 | unitGroupId:18 nextIsolationGroup:35 isInIsolatedGroup:46 getGroupBoundingBox:55 isPointInGroupBounds:91 getGroupsSortedByPriority:105
 frontend/src/utils/guide-snapping.test.ts | typescript | 38 | v:5 h:6
 frontend/src/utils/guide-snapping.ts | typescript | 56 | GuideSnapResult:11 snapBoxToGuides:24
-frontend/src/utils/handle-detection.ts | typescript | 596 | unrotatePoint:21 getPathHandleAtPosition:34 getSelectionBoundingBox:72 getDeleteHandlePosition:105 getHandleAtPosition:145 TEXT_MOVE_ELIGIBLE:591
+frontend/src/utils/handle-detection.ts | typescript | 597 | unrotatePoint:21 getPathHandleAtPosition:34 getSelectionBoundingBox:72 getDeleteHandlePosition:105 getHandleAtPosition:145 TEXT_MOVE_ELIGIBLE:592
 frontend/src/utils/hard-refresh.ts | typescript | 44 | hardRefresh:16
 frontend/src/utils/hierarchy.ts | typescript | 68 | getDescendants:44 isDescendantOf:65
 frontend/src/utils/hit-testing.ts | typescript | 438 | unrotatePoint:29 unshearPoint:37 hitTestElement:63 hitTestGeometry:102 hitTestPathElement:358 isPointInEraseHole:390
@@ -2578,7 +2578,7 @@ frontend/src/utils/scribble.test.ts | typescript | 59 | inside:9 segments:23
 frontend/src/utils/scribble.ts | typescript | 80 | Pt:12 scribbleStrokes:14
 frontend/src/utils/select-tool-path-nodes.test.ts | typescript | 104 | recordingCtx:22
 frontend/src/utils/selection-overlay-state.test.ts | typescript | 91 | statefulCtx:18
-frontend/src/utils/selection-renderer.ts | typescript | 1093 | isLabelDraggable:25 drawDeleteHandle:38 ElementOverlayOptions:61 renderPathAnchors:88 renderElementOverlays:144 drawElementOverlays:158
+frontend/src/utils/selection-renderer.ts | typescript | 1102 | isLabelDraggable:25 drawDeleteHandle:38 ElementOverlayOptions:61 renderPathAnchors:88 renderElementOverlays:144 drawElementOverlays:158
 frontend/src/utils/shape-box-fit.test.ts | typescript | 351 | Add:30 arcPoint:34 sampleArc:45 samplePath:101 drawnExtent:149 elementTypes:253
 frontend/src/utils/shape-geometry-fixes.test.ts | typescript | 209 | shape:14 arcs:34 numbersIn:49 drawnExtent:99 add:104
 frontend/src/utils/shape-geometry-path-memo.test.ts | typescript | 51 | anchors:11 el:14
@@ -2645,7 +2645,7 @@ frontend/src/utils/tool-handlers/pen-parity.test.ts | typescript | 183 | stubNod
 frontend/src/utils/tool-handlers/pen-path-handler.ts | typescript | 617 | snap:47 constrainHandleVec:58 placeAnchor:83 writePenElement:107 penDropIfOrphaned:154 resetPen:160 firstAnchorWorld:177 penConstructionHit:187 PenResumeTarget:207 canResume:224 findPenResumeTarget:238 reverseAnchors:254 penResume:269 penOnDown:297 penOnMove:462 penOnUp:559 penFinalize:572 penUndo:604
 frontend/src/utils/tool-handlers/perspective-snap-draw.test.ts | typescript | 299 | stubNode:25 offRay:57 live:60 cage:159 worldAnchors:249 endDrag:253
 frontend/src/utils/tool-handlers/polyline-handler.ts | typescript | 209 | polylineOnDown:17 polylineOnMove:93 polylineOnUp:148 polylineFinalize:154 polylineUndo:191
-frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 3122 | SnappingGuide:26 getMeasureRenderer:58 captureInitialPositions:68 scaleEraseStrokes:96 scalePathAnchors:119 scalePathSubpaths:132 cloneSubpaths:137 captureMoveSet:145 initMoveState:167 selectionOnDown:182 selectionOnMove:962 handleResize:1399 isTextCornerHandle:1641 textCornerScaleUpdates:1651 handleControlPointDrag:1673 handlePerspectiveBlockControl:1772 handlePolypointDrag:1841 EditSub:1895 editableSubpaths:1898 writeEditableSubpaths:1914 handlePathNodeDrag:1943 convertPathAnchor:1994 deletePathAnchor:2023 findClosestPathSegment:2040 canInsertPathAnchor:2075 insertPathAnchorAt:2083 snapDraggedCoordinate:2130 handleSegmentDrag:2137 finishElbowEdit:2193 commitElbowPoints:2214 applyResize:2223 handle3DViewAngle:2439 handleMove:2485 selectionOnUp:2726 any:2891 as:2891
+frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 3133 | SnappingGuide:26 getMeasureRenderer:58 captureInitialPositions:68 scaleEraseStrokes:96 scalePathAnchors:119 scalePathSubpaths:132 cloneSubpaths:137 captureMoveSet:145 initMoveState:167 selectionOnDown:182 selectionOnMove:962 handleResize:1399 isTextCornerHandle:1652 textCornerScaleUpdates:1662 handleControlPointDrag:1684 handlePerspectiveBlockControl:1783 handlePolypointDrag:1852 EditSub:1906 editableSubpaths:1909 writeEditableSubpaths:1925 handlePathNodeDrag:1954 convertPathAnchor:2005 deletePathAnchor:2034 findClosestPathSegment:2051 canInsertPathAnchor:2086 insertPathAnchorAt:2094 snapDraggedCoordinate:2141 handleSegmentDrag:2148 finishElbowEdit:2204 commitElbowPoints:2225 applyResize:2234 handle3DViewAngle:2450 handleMove:2496 selectionOnUp:2737 any:2902 as:2902
 frontend/src/utils/tool-handlers/selection-marquee.test.ts | typescript | 196 | stubNode:38 el:68 makeSignals:74 makeHelpers:100 upEvent:115 marqueeOverEverything:121 lassoOverEverything:180
 frontend/src/utils/tool-handlers/text-editing-handler.ts | typescript | 534 | TableEditingCell:24 EditingPropertyType:33 TextEditingContext:35 commitText:56 commitRichText:200 handleDoubleClick:263
 frontend/src/utils/transform-effect.ts | typescript | 93 | effectiveCopies:21 hasTransformEffect:27 transformCopy:41 transformEffectRenderCopies:83
@@ -3034,6 +3034,7 @@ tests/review-fixes.spec.ts | typescript | 79 | st:3
 tests/review-sep17-canvas.spec.ts | typescript | 132 | Page:1 Window:9
 tests/rich-text-lists.spec.ts | typescript | 191 | inkBands:16 toScreen:23 item:108 markerX:160 textX:161
 tests/rocket-workflow-export.spec.ts | typescript | 228 |
+tests/rotated-line-handles.spec.ts | typescript | 140 | Page:1
 tests/rough-element-cache.spec.ts | typescript | 155 | boot:14 frames:30 step:31 countGenerations:35 regionSum:61 probe:119
 tests/rounded-rect-flatten.spec.ts | typescript | 77 | rect:18 cornerGap:22
 tests/save-whole-document.spec.ts | typescript | 73 | Page:1
