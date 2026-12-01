@@ -1678,6 +1678,10 @@ export const es: Dictionary = {
         close: 'Cerrar',
         pathfinderEmpty: 'Selecciona dos o más formas con área para combinarlas.',
     },
+    propertyLabels: {
+        feather: 'Desvanecer',
+        layer: 'Capa',
+    },
     threads: {
         thread: 'Enlazar texto (de un marco al siguiente)',
         unthread: 'Quitar el enlace después de este marco',

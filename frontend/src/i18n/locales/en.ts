@@ -1705,6 +1705,10 @@ export const en = {
         close: 'Close it',
         pathfinderEmpty: 'Select two or more shapes with area to combine them.',
     },
+    propertyLabels: {
+        feather: 'Feather',
+        layer: 'Layer',
+    },
     threads: {
         thread: 'Thread text (flow from one frame into the next)',
         unthread: 'Remove threading after this frame',

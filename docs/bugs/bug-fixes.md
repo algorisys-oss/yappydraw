@@ -12078,3 +12078,19 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - The coordinates hide as a whole section (`status-coords-section`).
   - `tests/status-bar-fits.spec.ts` now also covers 390, 412 and 768px wide.
 
+### Properties panel controls had no accessible names (2026-12-01, #506, `feat/workspace-modes`)
+
+- **#506 About 55 controls in the Properties panel had no accessible name** for a selected
+  rectangle: sliders, their number fields, selects, checkboxes, text and colour fields. Each
+  visible `<label>` is a sibling of its control, not a wrapper or `for=` target, so a screen
+  reader announced a bare "slider" or "combo box". The Glow & Feather slider and the Layer
+  select (hand-built rows) had the same problem.
+- **Fix.**
+  - Each generic property control is rendered inside a `display: contents` wrapper. After
+    render, `nameControls()` gives any unnamed field the property's label; a slider's companion
+    number field gets "<label> value".
+  - Feather and Layer use `aria-labelledby` to their visible labels, which are now translated
+    (`propertyLabels.*`).
+  - `tests/property-panel-labels.spec.ts` asserts that no visible control is unnamed. Found by
+    an audit for unnamed buttons, fields and images in both workspaces.
+

@@ -1858,7 +1858,7 @@ frontend/src/components/presentation-controls.tsx | typescript | 292 | Component
 frontend/src/components/presenter-view.tsx | typescript | 233 | isPresenterViewOpen:27 closePresenterView:29 slidePicture:38 pad:49 hms:50 PresenterView:55 nextIndex:68 drawPictures:69 sizeNotes:96 notes:102 isLast:103 clock:104 openPresenterView:187 cleanup:219
 frontend/src/components/print-preview.css | - | 10 |
 frontend/src/components/property-panel.css | - | 814 |
-frontend/src/components/property-panel.tsx | typescript | 3136 | Component:1 PropertyConfig:44 isMixed:72 templates:95 handleClickOutside:97 handlePresent:152 StickFaceActions:254 calls:268 SlideActions:344 handlePreviewTransition:345 AlignmentControls:361 gapVal:363 el:409 r2:410 apply:411 applyAngle:415 num:421 any:453 el:463 hasStroke:464 preview:465 set:466 el:509 eligible:510 hasStroke:511 current:512 ribbon:515 hasOptions:566 activePaletteId:571 activePalette:572 paletteSwatches:574 swatches:576 ap:676 fills:677 strokes:678 commit:679 editFill:685 editStroke:686 move:687 patValue:702 onPatChange:703 sg:750 stops:751 setSG:752 editStop:753 mesh:781 ids:782 row:801 col:802 pat:837 ids:838 transparentBg:842 isCustom:843 isTexture:846 el:944 id:945 set:946 snap:947 feather:948 glowOn:949 glowBlur:950 glowColor:951 warp:988 ids:989 bend:991 preset:992 reapply:993 bendLive:1002 bendCommit:1006 ex:1040 ids:1041 Row:1045 ids:1080 inf:1081 Row:1085 TurntableEditor:1131 els:1132 capable:1133 ids:1134 isGroup:1135 +72 more
+frontend/src/components/property-panel.tsx | typescript | 3158 | Component:1 PropertyConfig:44 isMixed:72 templates:95 handleClickOutside:97 handlePresent:152 StickFaceActions:254 calls:268 SlideActions:344 handlePreviewTransition:345 nameControls:366 AlignmentControls:378 gapVal:380 el:426 r2:427 apply:428 applyAngle:432 num:438 any:470 el:480 hasStroke:481 preview:482 set:483 el:526 eligible:527 hasStroke:528 current:529 ribbon:532 hasOptions:583 activePaletteId:588 activePalette:589 paletteSwatches:591 swatches:593 ap:693 fills:694 strokes:695 commit:696 editFill:702 editStroke:703 move:704 patValue:719 onPatChange:720 sg:767 stops:768 setSG:769 editStop:770 mesh:798 ids:799 row:818 col:819 pat:854 ids:855 transparentBg:859 isCustom:860 isTexture:863 el:962 id:963 set:964 snap:965 feather:966 glowOn:967 glowBlur:968 glowColor:969 warp:1006 ids:1007 bend:1009 preset:1010 reapply:1011 bendLive:1020 bendCommit:1024 ex:1058 ids:1059 Row:1063 ids:1098 inf:1099 Row:1103 TurntableEditor:1149 els:1150 capable:1151 ids:1152 +73 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 583 | Component:16 QuickPropertyDef:22 getIcon:66 stop:124 handleDocClick:166 isTransparent:183 handleDocClick:234 activeOption:250 isActive:291 toggle:300 an:324 clamp:336 beginEdit:338 commit:343 a:366 is:386 handleDocClick:413 activeLabel:429 categories:433 toggleOpen:505 isOpen:506 isDisabled:537
@@ -2101,11 +2101,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1880 |
-frontend/src/i18n/locales/en.ts | typescript | 1912 | Dictionary:1912
-frontend/src/i18n/locales/es.ts | typescript | 1879 |
-frontend/src/i18n/locales/fr.ts | typescript | 1901 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1879 |
+frontend/src/i18n/locales/de.ts | typescript | 1884 |
+frontend/src/i18n/locales/en.ts | typescript | 1916 | Dictionary:1916
+frontend/src/i18n/locales/es.ts | typescript | 1883 |
+frontend/src/i18n/locales/fr.ts | typescript | 1905 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1883 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -3058,6 +3058,7 @@ tests/productivity-features.spec.ts | typescript | 116 |
 tests/propeak-1.spec.ts | typescript | 281 | sleep:51 setCur:68 ease:70 moveToClient:71 moveTo:75 clickFx:76 findBtn:85 cue:92 ensureTool:105 place:112 think:115 estW:119 tctr:120 line:124 typeAt:126 swoosh:133 at:134 refURL:155
 tests/propeak-2.spec.ts | typescript | 233 | two:6 sleep:49 setCur:66 ease:68 moveToClient:69 moveTo:73 clickFx:74 findBtn:83 cue:93 ensureTool:105 place:112 think:115 estW:116 tctr:117 centre:121 pR:137
 tests/propeak-variations.spec.ts | typescript | 196 | sleep:46 setCur:52 ease:53 moveToClient:54 moveTo:55 clickFx:56 cue:61 estW:72 text:73 pathC:74
+tests/property-panel-labels.spec.ts | typescript | 31 |
 tests/puppet-warp.spec.ts | typescript | 29 |
 tests/qr-code.spec.ts | typescript | 243 | Page:1 Window:6 renderModules:22
 tests/quick-toolbar-fontsize.spec.ts | typescript | 35 |

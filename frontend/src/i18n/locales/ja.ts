@@ -1678,6 +1678,10 @@ export const ja: Dictionary = {
         close: '閉じる',
         pathfinderEmpty: '面を持つ図形を2つ以上選択すると結合できます。',
     },
+    propertyLabels: {
+        feather: 'ぼかし',
+        layer: 'レイヤー',
+    },
     threads: {
         thread: 'テキストをスレッド（フレームからフレームへ流し込む）',
         unthread: 'このフレームの後のスレッドを解除',

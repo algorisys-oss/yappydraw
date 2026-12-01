@@ -1679,6 +1679,10 @@ export const de: Dictionary = {
         close: 'Schließen',
         pathfinderEmpty: 'Wähle zwei oder mehr Formen mit Fläche aus, um sie zu kombinieren.',
     },
+    propertyLabels: {
+        feather: 'Weiche Kante',
+        layer: 'Ebene',
+    },
     threads: {
         thread: 'Text verketten (von einem Rahmen in den nächsten)',
         unthread: 'Verkettung nach diesem Rahmen aufheben',
