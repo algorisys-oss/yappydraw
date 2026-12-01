@@ -32,7 +32,8 @@ import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type 
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString, measureContainerText, containerTextAvailableWidth, inscribedTextFactor, getMeasurementRenderer } from "../utils/text-utils";
 import { shapeToPath, shapeDecorationSubpaths } from "../utils/shape-to-path";
-import { textElementToOutline, FontOutlineUnavailableError } from "../utils/text-to-outlines";
+// text-to-outlines pulls in opentype.js (~170 kB); loaded on demand by convertTextToOutlines.
+import type { textElementToOutline } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
 import { closestPointOnSubpaths, cutSubpathAt } from "../utils/path-cut";
@@ -11430,6 +11431,8 @@ const applyWarpGrid = (ids: string[], rows: number, cols: number, mode: 'toggle'
 export const convertTextToOutlines = async (ids: string[]): Promise<string[]> => {
     const texts = store.elements.filter(e => ids.includes(e.id) && e.type === 'text');
     if (texts.length === 0) { showToast('Select a text element to outline', 'info'); return []; }
+    // On demand: the font parser is only needed here, so it stays off the cold-load path.
+    const { textElementToOutline: toOutline, FontOutlineUnavailableError } = await import("../utils/text-to-outlines");
 
     const results: { srcId: string; res: Awaited<ReturnType<typeof textElementToOutline>> }[] = [];
     // Why an element couldn't be outlined is almost always "that font has no file we can
@@ -11438,7 +11441,7 @@ export const convertTextToOutlines = async (ids: string[]): Promise<string[]> =>
     const reasons: string[] = [];
     for (const el of texts) {
         try {
-            const res = await textElementToOutline(el);
+            const res = await toOutline(el);
             if (res) results.push({ srcId: el.id, res });
         } catch (e) {
             console.error('[outline] failed for', el.id, e);

@@ -1,5 +1,5 @@
 import { viewCentreLocal } from "../store/app-store";
-import { type Component, Show, For, createSignal } from "solid-js";
+import { type Component, Show, For, createSignal, lazy } from "solid-js";
 import { isMultiPageDocType } from '../types/slide-types';
 import { t, plural } from '../i18n';
 import { store, setViewState, undo, redo, togglePresentationMode, resetRotation, pageNoun, toggleSymmetryAxis, toggleSymmetryEditing, setSymmetryMode, updateGlobalSettings } from "../store/app-store";
@@ -7,7 +7,9 @@ import { drawingId } from "./menu";
 import { Plus, Minus, Undo2, Redo2, Play, FlipHorizontal, FlipVertical, Crosshair, PaintBucket, X } from "lucide-solid";
 import { screenToWorld } from "../utils/viewport-transforms";
 import pkg from '../../../package.json';
-import WhatsNewDialog, { hasUnseenWhatsNew, openWhatsNew } from "./whats-new-dialog";
+import { hasUnseenWhatsNew, openWhatsNew, isWhatsNewOpen } from "./whats-new-state";
+// The dialog carries the whole release history; load it only when it opens.
+const WhatsNewDialog = lazy(() => import("./whats-new-dialog"));
 import { updateWaiting, applyPwaUpdate } from "../utils/pwa";
 import { openAbout } from "./about-dialog";
 import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
@@ -372,7 +374,7 @@ const StatusBar: Component = () => {
                     </Show>
                 </button>
             </div>
-            <WhatsNewDialog />
+            <Show when={isWhatsNewOpen()}><WhatsNewDialog /></Show>
 
             {/* Legal */}
             <div class="status-section status-attribution">

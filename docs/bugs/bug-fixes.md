@@ -11942,3 +11942,21 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Fix.** `app.tsx` rebuilds the registry whenever the locale, Dev Mode or the workspace mode
   changes. `doodle-generator.spec.ts` passes 12/12 (2 failed before).
 
+### Cold load over its budget: 925 kB on v0.8.310, 952 kB with this branch (2026-12-01, #497, `feat/workspace-modes`)
+
+- **#497 `bundle-lazy-load.spec.ts` (budget: under 900 kB gzip of eager JS) was failing on the
+  v0.8.310 release build at 925 kB.** This branch first added 27 kB on top. Source-map
+  attribution of the eager chunks showed where it went:
+  - the whole "What's new" release history (`data/whats-new.ts`, ~143 kB raw), pulled in
+    because the status bar imported the dialog to check a version string;
+  - opentype.js (~169 kB raw), pulled in by the store's static import of `text-to-outlines`,
+    which is only used by Create Outlines;
+  - Pro Vector's chrome, drawn only while that workspace is active.
+- **Fix.**
+  - The What's-new open/seen state moved to `components/whats-new-state.ts`; the dialog and its
+    data load when it opens.
+  - `convertTextToOutlines` imports `text-to-outlines` on demand.
+  - Pro Vector's slot components are `lazy()`.
+  - Cold load is now **840 kB** gzip, down from 925 on v0.8.310. What's new (210 entries), About,
+    Create Outlines (`text-outlines.spec.ts`) and the Pro Vector chrome were re-checked.
+

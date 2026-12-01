@@ -1900,7 +1900,7 @@ frontend/src/components/speaker-notes-panel.tsx | typescript | 67 | Component:1 
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
 frontend/src/components/status-bar.css | - | 292 |
-frontend/src/components/status-bar.tsx | typescript | 413 | Component:2 Hint:18 isMindmapNode:29 getContextHints:36 ToolLabelKey:96 isToolLabelKey:97 StatusBar:99 handleZoomIn:102 handleZoomOut:107 zoomToCenter:112 resetZoom:126 rotationDeg:131 toolLabel:133
+frontend/src/components/status-bar.tsx | typescript | 415 | Component:2 Hint:20 isMindmapNode:31 getContextHints:38 ToolLabelKey:98 isToolLabelKey:99 StatusBar:101 handleZoomIn:104 handleZoomOut:109 zoomToCenter:114 resetZoom:128 rotationDeg:133 toolLabel:135
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 76 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
@@ -1956,7 +1956,8 @@ frontend/src/components/video-url-dialog.css | - | 183 |
 frontend/src/components/video-url-dialog.tsx | typescript | 137 | Component:1 VideoProvider:4 VideoUrlDialogProps:8 VideoUrlDialog:15 handleSubmit:57 handleKeyDown:63
 frontend/src/components/welcome-screen.tsx | typescript | 168 | Component:1 DrawingMeta:4 WelcomeFeatureKey:6 WelcomeScreen:13 isVisible:14 handler:28 openRecent:38 features:53
 frontend/src/components/whats-new-dialog.css | - | 142 |
-frontend/src/components/whats-new-dialog.tsx | typescript | 106 | Component:7 openWhatsNew:21 closeWhatsNew:22 lastSeenVersion:24 markWhatsNewSeen:27 hasUnseenWhatsNew:35 WhatsNewDialog:41 onKey:48
+frontend/src/components/whats-new-dialog.tsx | typescript | 85 | Component:7 WhatsNewDialog:20 onKey:27
+frontend/src/components/whats-new-state.ts | typescript | 34 | openWhatsNew:16 closeWhatsNew:17 lastSeenVersion:19 markWhatsNewSeen:22 hasUnseenWhatsNew:30
 frontend/src/components/width-tool-overlay.css | - | 39 |
 frontend/src/components/width-tool-overlay.tsx | typescript | 92 | WidthToolOverlay:14 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:44 onUp:45 onKey:62 guide:71
 frontend/src/components/wireframe-tool-group.tsx | typescript | 260 | Component:1 UIShapeCategory:6 as:68 WireframeToolGroup:85 handler:93 getActiveTool:103 handleToolClick:116 handleRightClick:138 toggleMenu:143 activeTool:150 isActive:151 as:211
@@ -2228,7 +2229,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12378 | LayoutDirection:26 OutlineNode:26 BooleanOp:30 Poly:30 ShapeFace:30 DistortKind:31 DistortParams:31 AssetMeta:54 WarpPreset:62 LayoutGridSpec:67 LayoutText:68 SlideLayoutId:68 ChartSpec:70 SymmetryMode:75 SymmetryOp:75 StrokeTextOptions:79 PathPoint:83 Theme:85 ResolvedTheme:86 loadPerspectiveGrid:138 DefaultToolChoice:168 PointerStyle:276 PaintChannel:293 AppState:295 HistorySnapshot:989 HistoryEntry:1018 withCommandHistory:1201 BP:2682 LayoutGuideTarget:6539 AlignBox:6852 AlignmentType:6852 DistributionEdge:6852 DistributionType:6852 TextPathOpts:7759 CharPatch:8059 CharPatchArg:8062 SelBBox:9367 LastTransform:9884 RegionPathfinderOp:10449 SelectSimilarMatch:10590 buildPathFromPoly:11612 polysOriginMin:11654 syncCompoundOperands:11661 buildCompoundPath:11672 WorldSub:11898 rdpAnchors:11901 normalizeWorldSubs:11929 makePathFromWorldSubs:11944 elementToWorldSubs:11965 startInkCleanupIfNeeded:12317
+frontend/src/store/app-store.ts | typescript | 12381 | LayoutDirection:26 OutlineNode:26 BooleanOp:30 Poly:30 ShapeFace:30 DistortKind:31 DistortParams:31 AssetMeta:55 WarpPreset:63 LayoutGridSpec:68 LayoutText:69 SlideLayoutId:69 ChartSpec:71 SymmetryMode:76 SymmetryOp:76 StrokeTextOptions:80 PathPoint:84 Theme:86 ResolvedTheme:87 loadPerspectiveGrid:139 DefaultToolChoice:169 PointerStyle:277 PaintChannel:294 AppState:296 HistorySnapshot:990 HistoryEntry:1019 withCommandHistory:1202 BP:2683 LayoutGuideTarget:6540 AlignBox:6853 AlignmentType:6853 DistributionEdge:6853 DistributionType:6853 TextPathOpts:7760 CharPatch:8060 CharPatchArg:8063 SelBBox:9368 LastTransform:9885 RegionPathfinderOp:10450 SelectSimilarMatch:10591 buildPathFromPoly:11615 polysOriginMin:11657 syncCompoundOperands:11664 buildCompoundPath:11675 WorldSub:11901 rdpAnchors:11904 normalizeWorldSubs:11932 makePathFromWorldSubs:11947 elementToWorldSubs:11968 startInkCleanupIfNeeded:12320
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
@@ -2751,7 +2752,7 @@ frontend/src/wasm/vite-plugin-as.ts | typescript | 89 | compileAssemblyScript:14
 frontend/src/workspace-modes/index.ts | typescript | 25 |
 frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 117 | NodeAlignMode:9 Box:16 EachSpec:16 FramePatch:16 selectedElements:24 currentBounds:29 applyPatches:34 rotateSelection:42 rotateSelection90:48 scaleSelectionBy:54 transformEachSelection:65 setStrokeProperty:87 alignSelectedNodes:101
 frontend/src/workspace-modes/pro-vector/align-spacing.tsx | typescript | 104 | Component:1 MeasurementUnit:11 AlignTarget:18 AlignSpacing:26 unit:27 perPx:31 shown:32 commit:33 target:35 pick:36 minDistribute:41
-frontend/src/workspace-modes/pro-vector/index.ts | typescript | 24 |
+frontend/src/workspace-modes/pro-vector/index.ts | typescript | 31 |
 frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 99 | canTransform:19
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 45 |
 frontend/src/workspace-modes/pro-vector/node-align.test.ts | typescript | 61 | path:5 world:7

@@ -3953,7 +3953,7 @@ export const YappyAPI = {
     /** Start (or replay) the first-visit onboarding tour. */
     startTour() { void import('./components/onboarding-tour').then(m => m.startTour()); },
     /** Open the "What's new" popup (recent user-facing changes). */
-    showWhatsNew() { void import('./components/whats-new-dialog').then(m => m.openWhatsNew()); },
+    showWhatsNew() { void import('./components/whats-new-state').then(m => m.openWhatsNew()); },
 
     /**
      * Is a newly deployed build installed and waiting to be applied?

@@ -12201,4 +12201,10 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Check a new chrome control at the narrowest common screen (1280px).** Each control added to
   the Pro Vector bar was checked at 1440px and looked fine. At 1280px half the bar had silently
   scrolled out of reach.
+- **Find what is on the cold path from source maps before guessing.** One script summing eager
+  bytes per source file showed that three static imports (a changelog, a font parser and a
+  workspace's chrome) cost about 110 kB gzip. None were needed at startup. A "small" feature
+  import is rarely the problem; a big dependency behind a tiny convenience import usually is.
+- **The bundle budget spec reads `dist/`.** It is skipped where there is no build (the `dev`
+  worktree) and stale where there is an old one. Rebuild before believing its number.
 
