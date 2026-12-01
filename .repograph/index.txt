@@ -1863,7 +1863,7 @@ frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 583 | Component:16 QuickPropertyDef:22 getIcon:66 stop:124 handleDocClick:166 isTransparent:183 handleDocClick:234 activeOption:250 isActive:291 toggle:300 an:324 clamp:336 beginEdit:338 commit:343 a:366 is:386 handleDocClick:413 activeLabel:429 categories:433 toggleOpen:505 isOpen:506 isDisabled:537
 frontend/src/components/quick-toolbar.css | - | 546 |
-frontend/src/components/quick-toolbar.tsx | typescript | 369 | Component:7 QuickPropertyDef:14 QuickToolbar:26 selectedElement:30 handler:121 handlePropertyChange:135 handlePropertyStart:186 release:193 x:208 y:237
+frontend/src/components/quick-toolbar.tsx | typescript | 372 | Component:7 QuickPropertyDef:14 QuickToolbar:26 selectedElement:30 handler:121 handlePropertyChange:135 handlePropertyStart:186 release:193 x:208 y:239
 frontend/src/components/recolor-panel.css | - | 61 |
 frontend/src/components/recolor-panel.tsx | typescript | 89 | Component:1 RecolorPanel:15 swatches:22 beginEdit:24 pickLive:30 endEdit:37 valHex:38
 frontend/src/components/recording-overlay.css | - | 100 |
@@ -2943,7 +2943,7 @@ tests/feedback-friction.spec.ts | typescript | 143 | boot:11
 tests/fill-stroke-control.spec.ts | typescript | 135 |
 tests/flappy.spec.ts | typescript | 36 | Window:3
 tests/flare.spec.ts | typescript | 15 |
-tests/floating-bars-placement.spec.ts | typescript | 39 | onScreen:19
+tests/floating-bars-placement.spec.ts | typescript | 41 | onScreen:19
 tests/flowchart.spec.ts | typescript | 67 |
 tests/font-metrics.spec.ts | typescript | 146 | primary:41 boot:46 quote:58 measure:83 quote:88 measure:116
 tests/font-picker-check.spec.ts | typescript | 183 | Window:6

@@ -11910,6 +11910,10 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Fix.** All three use `overlay-transform` (`worldToWindow`). `video-overlay` and
   `path-editor-overlay` render inside the canvas container, where canvas-local is right, and
   were left alone. `tests/floating-bars-placement.spec.ts` fails on the old code and passes now.
+- **Follow-up.** Once correctly placed at the corner + 8px, the collapsed toolbar button sat
+  exactly on the canvas's quick-delete ⊗ (centred 20px out from the corner). It hid the ⊗ and
+  took its clicks; the old 46×52px error had kept the two apart by accident. The button now sits
+  beside the ⊗ (corner + 34px, centred on it). The placement spec checks that it is clear of the ⊗.
 
 ### "The middle of the screen" meant the window, not the drawing area (2026-12-01, #495, `feat/workspace-modes`)
 

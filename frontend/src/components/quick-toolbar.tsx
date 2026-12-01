@@ -228,9 +228,11 @@ const ToolbarContainer: Component<{
                         }
                         return Math.max(base, 10);
                     }
-                    // Collapsed: position at top-right of element (avoid rotate handle at center)
+                    // Collapsed: beside the quick-delete ⊗, which the canvas draws centred 20px out
+                    // from the top-right corner (radius 9, getDeleteHandlePosition). At +8 the icon
+                    // sat right on top of it and hid it; +34 puts the two side by side in a row.
                     const iconSize = 32;
-                    const base = worldToWindow(elX + elW, 0).x + 8;
+                    const base = worldToWindow(elX + elW, 0).x + 34;
                     return Math.min(Math.max(base, 10), window.innerWidth - iconSize - 10);
                 };
 
@@ -239,7 +241,8 @@ const ToolbarContainer: Component<{
                     const baseState = getElementPreviewBaseState(el().id);
                     const elY = frozen ? frozen.y : baseState ? baseState.y : el().y;
                     const toolbarHeight = props.isExpanded() ? 50 : 32;
-                    const margin = props.isExpanded() ? 20 : 12;
+                    // Collapsed: vertically centred on the ⊗ (20px above the top edge).
+                    const margin = props.isExpanded() ? 20 : 20 - toolbarHeight / 2;
                     const calculated = worldToWindow(0, elY).y - toolbarHeight - margin;
                     return Math.max(calculated, 60);
                 };
