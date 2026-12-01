@@ -2877,6 +2877,7 @@ tests/artboard-fit-selection.spec.ts | typescript | 97 |
 tests/artboard-overlay.spec.ts | typescript | 57 |
 tests/artboard-tool-type-on-path.spec.ts | typescript | 145 | Page:1
 tests/artboards.spec.ts | typescript | 28 |
+tests/bare-elements.spec.ts | typescript | 20 |
 tests/behaviors-builder.spec.ts | typescript | 339 | Window:6 buildPong:19
 tests/behaviors-header-fit.spec.ts | typescript | 31 | Window:4
 tests/behaviors-panel-overlap.spec.ts | typescript | 26 | Window:2

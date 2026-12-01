@@ -12047,3 +12047,12 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   `tests/svg-connectors.spec.ts`: all three tests fail on the old code. Found by a sweep that
   exports every element type and searches the SVG for NaN.
 
+### A bare stick figure crashed the scene timeline (2026-12-01, #503, `feat/workspace-modes`)
+
+- **#503 `Yappy.createElement('stickRig', …)` without rig data threw "Cannot read properties of
+  undefined (reading 'sequence')" in `scene-timeline.tsx`.** The timeline read `e.stickRig!`
+  for every `stickRig` element. Its route error boundary caught the error, but the timeline
+  stopped working.
+- **Fix.** The timeline lists only figures that carry rig data. `tests/bare-elements.spec.ts`.
+  Found by the element-type sweep.
+
