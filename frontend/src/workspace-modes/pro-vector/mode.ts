@@ -22,6 +22,7 @@ export const proVectorMode: WorkspaceModeDef = {
         panels: [
             { id: 'properties', zone: 'right' },
             { id: 'layers', zone: 'right' },
+            { id: 'pvStroke', zone: 'right' },
             { id: 'align', zone: 'right' },
             { id: 'pathfinder', zone: 'right' },
             { id: 'transformEach', zone: 'right' },
@@ -30,8 +31,8 @@ export const proVectorMode: WorkspaceModeDef = {
         // One inspector at a time, full height, the way pro editors dock theirs. The tab strip
         // has a button to stack them instead.
         tabbedZones: ['right'],
-        // Room for the five tabs without cutting their names off.
-        zoneWidths: { right: 420 },
+        // Room for the six tabs without cutting their names off.
+        zoneWidths: { right: 480 },
     },
     insets: { bottom: PRO_VECTOR_STRIP_H },
     // The selection controls bar does the floating toolbar's job, docked instead of over the art.

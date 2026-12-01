@@ -253,7 +253,7 @@ describe("tabbed dock zones", () => {
     it("Pro Vector starts with its right zone as tabs, Properties showing", () => {
         session.setWorkspaceMode("pro-vector");
         expect(isZoneTabbed("right")).toBe(true);
-        expect(dockLayout.rightWidth).toBe(420);
+        expect(dockLayout.rightWidth).toBe(480);
         // The left zone keeps Freeform's width.
         expect(dockLayout.leftWidth).toBe(260);
         expect(activeTabId("right")).toBe("properties");

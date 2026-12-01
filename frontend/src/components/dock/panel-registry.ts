@@ -13,6 +13,7 @@ import DockPathfinderPanel from "./pathfinder-panel";
 // Pro Vector's Transform Each tab. Docked only by that workspace's layout (no menu entry), so it
 // stays behind the same Dev Mode gate as the workspace.
 const TransformEachPanel = lazy(() => import("../../workspace-modes/pro-vector/transform-each-panel"));
+const ProVectorStrokePanel = lazy(() => import("../../workspace-modes/pro-vector/stroke-panel"));
 
 // Migrated existing panels (Phase D) — registered body-only; chrome comes from PanelChrome.
 const HistoryPanel = lazy(() => import("../history-panel"));
@@ -44,6 +45,7 @@ export const PANEL_REGISTRY: PanelDef[] = [
     { id: 'arrange', title: 'Arrange', component: DockArrangePanel },
     { id: 'pathfinder', title: 'Pathfinder', component: DockPathfinderPanel },
     { id: 'transformEach', title: 'Transform Each', tabTitle: 'Transform', component: TransformEachPanel },
+    { id: 'pvStroke', title: 'Stroke', component: ProVectorStrokePanel },
     { id: 'history', title: 'History', component: HistoryPanel },
     { id: 'swatches', title: 'Swatches', component: SwatchesPanel },
     { id: 'graphicStyles', title: 'Graphic Styles', component: GraphicStylesPanel },

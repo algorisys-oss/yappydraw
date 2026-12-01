@@ -319,6 +319,23 @@ keyboard and buttons predictable instead.
   - `pro-vector/transform-each.test.ts`;
   - the workspace spec's "Transform Each tab" test.
 
+### Pro Vector — v13 (Stroke tab)
+
+- **Dock panel `pvStroke`** (tab "Stroke", after Layers). It has Weight, Cap, Corner, Align,
+  Style, Dashes and Arrowheads.
+- **Which objects a control applies to** comes from `stroke-props.ts`, which reads the same
+  `properties` config (`applicableTo` plus `visibleWhen`) as the Properties panel, so the two
+  agree.
+  - `sharedValue` compares only supporting objects and returns `'mixed'` when they differ.
+  - A value with no config of its own (`strokeDashArray`) borrows another key's support
+    (`strokeStyle`); a test caught that gap.
+- **Writes.** `setStrokeProperty` is one undo step and writes only to supporting objects that
+  would change. The dash pattern goes through the store's `setStrokeDash`.
+- The right zone now starts at 480px for six tabs.
+- Tests:
+  - `pro-vector/stroke-props.test.ts`;
+  - the workspace spec's "Stroke tab" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

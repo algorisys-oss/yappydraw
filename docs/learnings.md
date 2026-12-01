@@ -12147,4 +12147,11 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A component used twice needs distinct test ids.** The reference-point picker appears in the
   bar and in the Transform tab. Without a prefix, `getByTestId('pv-ref-mm')` would hit two
   elements and the earlier spec would fail in strict mode.
+- **Reuse the applicability config, and test a value that has none.** The Stroke tab reads the
+  Properties panel's `applicableTo`/`visibleWhen`, so it agrees with that panel. But
+  `strokeDashArray` has no config entry, so "supported by nothing" made the dash field silently
+  blank. The unit test for array values found it. Values without their own config borrow
+  another key's rule (`supportKey`).
+- **Every new dock tab costs width.** At six tabs the 420px dock cut names off ("Str…"), so the
+  default is now 480px. Check the tab strip screenshot whenever a tab is added.
 

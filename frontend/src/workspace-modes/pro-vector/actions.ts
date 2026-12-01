@@ -7,6 +7,8 @@
  */
 import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace } from "../../store/app-store";
 import { currentRefPoint } from "./ref-point";
+import { supporting } from "./stroke-props";
+import type { DrawingElement } from "../../types";
 import { previewBounds } from "./preview-bounds";
 import {
     selectionBounds, rotatePatches, rotate90Patches, scaleAboutCentrePatches, stepScaleFactor,
@@ -75,5 +77,18 @@ export function transformEachSelection(spec: EachSpec, opts: { copy?: boolean; r
         if (Object.keys(flips).length) updateElement(p.id, flips as any, false);
     }
     return patches.length > 0;
+}
+
+/**
+ * Set one stroke property on every selected object that supports it (see stroke-props.ts), as
+ * ONE undo step. False when no selected object supports it or nothing would change.
+ */
+export function setStrokeProperty(key: string, value: unknown): boolean {
+    const targets = supporting(selectedElements() as DrawingElement[], key)
+        .filter(el => JSON.stringify((el as any)[key] ?? null) !== JSON.stringify(value ?? null));
+    if (!targets.length) return false;
+    pushToHistory();
+    for (const el of targets) updateElement(el.id, { [key]: value } as Partial<DrawingElement>, false);
+    return true;
 }
 

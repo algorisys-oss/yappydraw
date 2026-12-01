@@ -202,3 +202,12 @@
 }
 .pv-each .pv-each-btn:disabled { opacity: 0.45; cursor: default; }
 .pv-each .pv-each-btn.is-primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+
+/* ── Stroke (dock tab) ───────────────────────────────────────────────────── */
+.pv-stroke .pv-seg { margin-bottom: 2px; }
+.pv-stroke .pv-stroke-dash { margin-top: 6px; display: flex; }
+.pv-stroke .pv-stroke-dash input {
+    flex: 1; min-width: 0; height: 24px; padding: 0 6px; font-size: 12px;
+    border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input, var(--bg-panel)); color: var(--text-primary);
+}
+.pv-stroke .pv-stroke-arrow { width: 110px; }
