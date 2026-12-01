@@ -1,6 +1,7 @@
 import { type Component, Show, createMemo, For, createSignal, createEffect, Index, batch, onCleanup } from "solid-js";
 import { bumpDirtyRevision } from "../store/app-store";
-import { store, moveMindmapNode, setFocusBranch, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setStrokeDash, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement, setSymmetryMode, setRadialCount, setSymmetryAngleDeg, toggleSymmetryEditing, mirrorAcrossSymmetry, setSymmetryRings, setSymmetryRingSpacing, setWidthProfilePreset, getWidthProfilePreset, canTakeWidthProfile, setCurvedText, textPathObjectOf } from "../store/app-store";
+import FreeformGradientEditor from "./freeform-gradient-editor";
+import { store, moveMindmapNode, setFocusBranch, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setStrokeDash, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyFreeformGradient, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement, setSymmetryMode, setRadialCount, setSymmetryAngleDeg, toggleSymmetryEditing, mirrorAcrossSymmetry, setSymmetryRings, setSymmetryRingSpacing, setWidthProfilePreset, getWidthProfilePreset, canTakeWidthProfile, setCurvedText, textPathObjectOf } from "../store/app-store";
 import { resolveDash, parseDashInput, dashToString } from "../utils/stroke-dash";
 import { saveMindmapOutline } from "../utils/mindmap-outline";
 import { MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS } from "../utils/symmetry";
@@ -1685,6 +1686,13 @@ const PropertyPanel: Component = () => {
             if (ids.length) { applyMeshGradient(ids); return; }
         }
 
+        // Selecting the 'freeform' fill type seeds four colour points from the current fill.
+        if (key === 'fillStyle' && value === 'freeform') {
+            const ids = target.type === 'element' ? [targetId || target.data.id!].filter(Boolean) as string[]
+                : target.type === 'multi' ? multiIds() : [];
+            if (ids.length) { applyFreeformGradient(ids); return; }
+        }
+
         // Selecting the 'pattern' fill type seeds a default pattern motif.
         if (key === 'fillStyle' && value === 'pattern') {
             const ids = target.type === 'element' ? [targetId || target.data.id!].filter(Boolean) as string[]
@@ -3004,6 +3012,11 @@ const PropertyPanel: Component = () => {
                                 {/* Gradient-mesh node editor (self-gating: only when a mesh fill is set) */}
                                 <Show when={isElement() && targetData()}>
                                     <MeshEditor el={() => targetData()} />
+                                </Show>
+
+                                {/* Freeform-gradient points (self-gating: only when a freeform fill is set) */}
+                                <Show when={isElement() && targetData()}>
+                                    <FreeformGradientEditor el={() => targetData() as any} />
                                 </Show>
 
                                 {/* Vector pattern editor (self-gating: only when a pattern fill is set) */}

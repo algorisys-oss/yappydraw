@@ -133,7 +133,12 @@ export interface PathSubpath {
 }
 
 export type AppMode = 'design' | 'presentation' | 'prototype' | 'embed';
-export type FillStyle = 'hachure' | 'solid' | 'cross-hatch' | 'zigzag' | 'dots' | 'dashed' | 'zigzag-line' | 'linear' | 'radial' | 'conic' | 'image' | 'mesh' | 'pattern';
+export type FillStyle = 'hachure' | 'solid' | 'cross-hatch' | 'zigzag' | 'dots' | 'dashed' | 'zigzag-line' | 'linear' | 'radial' | 'conic' | 'image' | 'mesh' | 'pattern' | 'freeform';
+
+/** One colour point of a freeform gradient, in the element's box (0..1). `spread` scales its reach (default 1). */
+export interface FreeformPoint { x: number; y: number; color: string; spread?: number }
+/** Freeform gradient (fillStyle 'freeform'): colour points blended across the shape. See utils/freeform-gradient.ts. */
+export interface FreeformGradient { points: FreeformPoint[] }
 
 /** Pattern-fill motifs (active when fillStyle === 'pattern'). The built-ins are
  *  procedural; 'custom' tiles a captured raster of selected artwork (see `tile`). */
@@ -960,6 +965,8 @@ export interface DrawingElement {
     backgroundOpacity?: number;        // 0-1, opacity of the fill image (default 1)
 
     // Gradient mesh fill (active when fillStyle === 'mesh') — see MeshGradient
+    /** Freeform gradient points (used when fillStyle === 'freeform'). */
+    freeformGradient?: FreeformGradient;
     meshGradient?: MeshGradient;
 
     // Vector pattern fill (active when fillStyle === 'pattern') — see PatternFill

@@ -14,6 +14,7 @@ import {
     setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
+    applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
     applyPatternFill, setPatternFill, clearPatternFill, createPatternFromSelection, addTextureOverlay,
     addPatternSwatchFromSelection, savePatternSwatchFromElement, applyPatternSwatch, updatePatternSwatch, renamePatternSwatch, deletePatternSwatch,
@@ -2771,6 +2772,26 @@ export const YappyAPI = {
     setAppearance(appearance: any, ids?: string[]) { setAppearance(ids ?? store.selection, appearance); },
     /** Remove the appearance stack (back to base fill/stroke). */
     clearAppearance(ids?: string[]) { clearAppearance(ids ?? store.selection); },
+    /**
+     * Freeform gradient (Illustrator's Freeform Gradient, points mode): colour points anywhere
+     * in the shape, blended smoothly. Points are in the element's box, 0..1; `spread` (default 1)
+     * scales how far a point's colour reaches. With no gradient, four points are seeded from
+     * the element's fill. Sets fillStyle 'freeform'.
+     * `applyFreeformGradient({ points: [{ x: 0.2, y: 0.3, color: '#ff6b6b' }, { x: 0.8, y: 0.7, color: '#4dabf7' }] })`
+     */
+    applyFreeformGradient(gradient?: { points: { x: number; y: number; color: string; spread?: number }[] }, ids?: string[]) {
+        applyFreeformGradient(ids ?? [...store.selection], gradient);
+    },
+    /** Change one freeform point of element `id` (`x`, `y`, `color`, `spread`). False if there is no such point. */
+    setFreeformPoint(id: string, index: number, patch: { x?: number; y?: number; color?: string; spread?: number }) { return setFreeformPoint(id, index, patch); },
+    /** Add a freeform point (default: the centre, in the colour already there). Returns its index, or -1. */
+    addFreeformPoint(id: string, point?: { x?: number; y?: number; color?: string; spread?: number }) { return addFreeformPoint(id, point); },
+    /** Remove a freeform point (the last one stays). */
+    removeFreeformPoint(id: string, index: number) { return removeFreeformPoint(id, index); },
+    /** Back to a solid fill. */
+    clearFreeformGradient(ids?: string[]) { clearFreeformGradient(ids ?? [...store.selection]); },
+    /** Show or hide the freeform points on the canvas for editing. */
+    toggleFreeformEdit(active?: boolean) { toggleFreeformEdit(active); },
 
     /** Gradient mesh: apply an rows×cols coloured-node mesh fill (seeded from the
      *  element's fill colour). Renders in both sketch and architectural styles. */

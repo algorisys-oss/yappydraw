@@ -40,13 +40,14 @@ import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
-import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
+import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, FreeformGradient, FreeformPoint, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
 import { applyTurntable } from "../utils/turntable";
 import type { PerspectiveGrid, PerspectiveGuide } from "../utils/perspective-snap";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
 import { extrudeGeometry } from "../utils/extrude";
 import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-follow";
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
+import { defaultFreeform, isValidFreeform, cleanPoint, freeformColorAt, MAX_FREEFORM_POINTS } from "../utils/freeform-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
 import { DEFAULT_INFLATE, clearInflateCache } from "../utils/inflate";
 import { captureElementsToDataURL } from "../utils/pattern-capture";
@@ -430,6 +431,8 @@ interface AppState {
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
     meshEditActive: boolean;
+    /** Freeform-gradient points shown on the canvas for editing (transient). */
+    freeformEditActive: boolean;
     /** Artboard currently selected on-canvas for move/resize/delete (transient, not persisted). */
     activeArtboardId: string | null;
     /** Active symbol edit-in-place session (transient, not persisted).
@@ -834,6 +837,7 @@ const initialState: AppState = {
     symbolismMode: 'sizer',
     showHistoryPanel: false,
     meshEditActive: false,
+    freeformEditActive: false,
     activeArtboardId: null,
     symbolEdit: null,
     compoundEdit: null,
@@ -5359,6 +5363,78 @@ export const clearMeshGradient = (ids: string[]) => {
     setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ fillStyle: 'solid' as const, meshGradient: undefined }));
     bumpDirtyRevision();
 };
+
+// ── Freeform gradient (Illustrator's Freeform Gradient, points mode) ───────────────
+
+/**
+ * Give elements a freeform-gradient fill: `gradient`, or four points seeded from each
+ * element's own fill colour. Sets fillStyle 'freeform'. One undo step.
+ */
+export const applyFreeformGradient = (ids: string[], gradient?: FreeformGradient) => {
+    if (ids.length === 0) { showToast('Freeform gradient: select an object', 'info'); return; }
+    if (gradient && !isValidFreeform(gradient)) { showToast('Freeform gradient: needs 1–32 points', 'info'); return; }
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
+        fillStyle: 'freeform' as const,
+        freeformGradient: gradient
+            ? { points: gradient.points.map(cleanPoint) }
+            : defaultFreeform((e.backgroundColor && e.backgroundColor !== 'transparent') ? e.backgroundColor : '#3b82f6'),
+    }));
+    bumpDirtyRevision();
+};
+
+/** Change one point (position, colour, spread). `history: false` for the moves of a drag. */
+export const setFreeformPoint = (id: string, index: number, patch: Partial<FreeformPoint>, history = true): boolean => {
+    const el = store.elements.find(e => e.id === id);
+    const pts = el?.freeformGradient?.points;
+    if (!pts || !pts[index]) return false;
+    if (history) pushToHistory();
+    const next = pts.map((p, i) => i === index ? cleanPoint({ ...p, ...patch }) : p);
+    setStore('elements', (e: DrawingElement) => e.id === id, { freeformGradient: { points: next } } as any);
+    bumpDirtyRevision();
+    return true;
+};
+
+/**
+ * Add a point (default: the centre, in the colour the blend already has there, so adding one
+ * changes nothing until you move or recolour it). Returns its index, or -1.
+ */
+export const addFreeformPoint = (id: string, point?: Partial<FreeformPoint>): number => {
+    const el = store.elements.find(e => e.id === id);
+    const g = el?.freeformGradient;
+    if (!g || g.points.length >= MAX_FREEFORM_POINTS) return -1;
+    const x = point?.x ?? 0.5, y = point?.y ?? 0.5;
+    const aspect = Math.abs(el!.width) / Math.max(1e-9, Math.abs(el!.height));
+    const c = freeformColorAt(g, x, y, aspect);
+    pushToHistory();
+    const next = [...g.points, cleanPoint({ x, y, color: point?.color ?? rgbToHex(c.r, c.g, c.b), spread: point?.spread })];
+    setStore('elements', (e: DrawingElement) => e.id === id, { freeformGradient: { points: next } } as any);
+    bumpDirtyRevision();
+    return next.length - 1;
+};
+
+/** Remove a point. The last point stays (a gradient needs one). */
+export const removeFreeformPoint = (id: string, index: number): boolean => {
+    const el = store.elements.find(e => e.id === id);
+    const pts = el?.freeformGradient?.points;
+    if (!pts || !pts[index] || pts.length <= 1) return false;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => e.id === id, { freeformGradient: { points: pts.filter((_, i) => i !== index) } } as any);
+    bumpDirtyRevision();
+    return true;
+};
+
+/** Back to a solid fill. */
+export const clearFreeformGradient = (ids: string[]) => {
+    if (ids.length === 0) return;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ fillStyle: 'solid' as const, freeformGradient: undefined }));
+    if (store.freeformEditActive) setStore('freeformEditActive', false);
+    bumpDirtyRevision();
+};
+
+/** Show (or hide) the freeform-gradient points on the canvas for the selected object. */
+export const toggleFreeformEdit = (active?: boolean) => setStore('freeformEditActive', v => active ?? !v);
 
 /**
  * Image Trace — vectorize a selected image into an editable `path` element (threshold trace

@@ -389,6 +389,26 @@ Test: the workspace spec's "Object-menu keys" test.
   tool's default options yet: those read `quick-toolbar-config`.
 - Tests: `utils/calligraphy.test.ts`; visual check in both styles (temp/nib.png).
 
+### Parity — freeform gradient
+
+- **Data.** `fillStyle: 'freeform'` plus `freeformGradient.points` (box-normalised 0..1, colour,
+  optional `spread`, up to 32 points).
+- **Maths.** `utils/freeform-gradient.ts`: Shepard power-2 blend in the box's real proportions,
+  exact at each point.
+- **Rendering and export.** It is rasterised like the mesh (render-pipeline `applyFreeformFill`,
+  svg-paint pattern image, PPTX picture), so both styles, PNG, SVG, PPTX and the player match.
+- **Editing.**
+  - Store actions: apply/set/add/remove/clear, plus `freeformEditActive`.
+  - Properties editor: `components/freeform-gradient-editor.tsx`, i18n'd.
+  - Canvas overlay: `components/freeform-overlay.tsx` (drag, click to recolour, Alt+click to
+    remove), through the element's render matrix.
+- **Found on the way: #492.** The mesh overlay's dots were offset by the dock (canvas-local vs
+  window space).
+- Tests:
+  - `utils/freeform-gradient.test.ts`;
+  - `tests/freeform-gradient.spec.ts` (pixels in both styles, overlay placement/drag/remove,
+    SVG export).
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

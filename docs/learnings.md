@@ -12174,4 +12174,11 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   panel. A tool's default options (the tool options bar, the quick toolbar) come from
   `quick-toolbar-config`. Adding a property to one does not put it in the other, so check which
   one a sentence in the help means before writing it.
+- **Copying a component copies its bugs.** The freeform overlay was modelled on the mesh
+  overlay, and inherited its canvas-local vs window-space offset, a bug the Node tool had
+  already fixed and documented. Before copying an overlay, check it uses `overlay-transform`.
+- **Overlays measured in the first moments after load can freeze at the wrong origin.**
+  `canvasOrigin()` re-measures on resize and dock changes, but not when the canvas merely moves
+  while the page boots. Browser tests must wait for the canvas to settle (rect left > 0) before
+  turning on an overlay.
 

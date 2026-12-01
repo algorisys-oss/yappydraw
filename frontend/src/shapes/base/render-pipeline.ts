@@ -12,6 +12,7 @@ import { drawTextAlongPath, getElementTextPath, isClosedShapeForText, textPathOp
 import { buildFilterString } from "../../utils/image-filter-utils";
 import { getImage } from "../../utils/image-cache";
 import { rasterizeMesh } from "../../utils/mesh-gradient";
+import { rasterizeFreeform } from "../../utils/freeform-gradient";
 import { rasterizePatternBuffer } from "../../utils/pattern-fill";
 import { hasInflate, rasterizeInflate } from "../../utils/inflate";
 import { fillBufferRect } from "../../utils/geometry-extent";
@@ -271,7 +272,7 @@ export class RenderPipeline {
 
         // Suppress RoughJS fill if complex fill (gradient/dots/image) is active
         // Also use 'solid' fillStyle for RoughJS since it doesn't understand gradient types
-        const isComplexFill = ['linear', 'radial', 'conic', 'dots', 'image', 'mesh', 'pattern'].includes(el.fillStyle as string);
+        const isComplexFill = ['linear', 'radial', 'conic', 'dots', 'image', 'mesh', 'pattern', 'freeform'].includes(el.fillStyle as string);
         if (isComplexFill) {
             fill = undefined;
         }
@@ -335,6 +336,7 @@ export class RenderPipeline {
         const useDots = fillStyle === 'dots';
         const useImage = fillStyle === 'image' && !!el.backgroundImage;
         const useMesh = fillStyle === 'mesh' && !!el.meshGradient;
+        const useFreeform = fillStyle === 'freeform' && !!el.freeformGradient;
         const usePattern = fillStyle === 'pattern' && !!el.patternFill;
         const useInflate = hasInflate(el);
         // Clean, shape-clipped hatch lines for the sketchy fill styles — used in BOTH
@@ -345,7 +347,7 @@ export class RenderPipeline {
         const useHatch = HATCH_FILL_STYLES.includes(fillStyle as string)
             && !!el.backgroundColor && el.backgroundColor !== 'transparent';
 
-        if (!useGradient && !useDots && !useImage && !useMesh && !usePattern && !useHatch && !useInflate) return;
+        if (!useGradient && !useDots && !useImage && !useMesh && !useFreeform && !usePattern && !useHatch && !useInflate) return;
 
         renderer.save();
         renderer.translate(cx, cy);
@@ -373,6 +375,12 @@ export class RenderPipeline {
 
         if (useMesh) {
             this.applyMeshFill(renderer, el);
+            renderer.restore();
+            return;
+        }
+
+        if (useFreeform) {
+            this.applyFreeformFill(renderer, el);
             renderer.restore();
             return;
         }
@@ -563,6 +571,35 @@ export class RenderPipeline {
         const opacity = el.backgroundOpacity ?? 1;
         if (opacity !== 1) renderer.globalAlpha = renderer.globalAlpha * opacity;
         renderer.drawImage(buf, rect.x, rect.y, rect.w, rect.h);
+        renderer.restore();
+    }
+
+    /**
+     * Paints a freeform-gradient fill (fillStyle === 'freeform') clipped to the shape — the same
+     * strategy as the mesh: a small rasterised buffer over the element's box, drawn clipped, so
+     * both render styles share it. Runs in a space already translated to the shape's centre.
+     */
+    private static applyFreeformFill(renderer: IRenderer, el: DrawingElement) {
+        const g = el.freeformGradient;
+        const w = Math.abs(el.width), h = Math.abs(el.height);
+        if (!g || !(w > 0) || !(h > 0)) return;
+        const geometry = getShapeGeometry(el);
+        if (!geometry) return;
+        // Over the element's box (points are placed in it); capped — the blend is smooth.
+        const scale = Math.min(1, 160 / Math.max(w, h));
+        const buf = rasterizeFreeform(g, Math.max(2, w * scale), Math.max(2, h * scale));
+        if (!buf) return;
+        renderer.save();
+        if (geometry.type === 'path') {
+            renderer.clipPath(geometry.path);
+        } else {
+            renderer.beginPath();
+            this.renderGeometry(renderer, geometry);
+            renderer.clip();
+        }
+        const opacity = el.backgroundOpacity ?? 1;
+        if (opacity !== 1) renderer.globalAlpha = renderer.globalAlpha * opacity;
+        renderer.drawImage(buf, -w / 2, -h / 2, w, h);
         renderer.restore();
     }
 

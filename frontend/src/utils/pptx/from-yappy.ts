@@ -373,7 +373,7 @@ function needsRaster(el: DrawingElement): boolean {
     if (hasExtrude(el) || hasRevolve(el) || hasInflate(el) || hasTransformEffect(el)) return true;
     if (el.appearance && ((el.appearance.fills?.length ?? 0) + (el.appearance.strokes?.length ?? 0)) > 0) return true;
     const fs = el.fillStyle as string;
-    if (fs === 'image' || fs === 'mesh' || fs === 'pattern' || el.backgroundImage) return true;
+    if (fs === 'image' || fs === 'mesh' || fs === 'freeform' || fs === 'pattern' || el.backgroundImage) return true;
     if (el.curvedText) return true;
     if ((el.type === 'text' || el.type === 'richtext') && (el.verticalText || (e.charTransforms?.length ?? 0) > 0)) return true;
     if (el.type === 'image') {

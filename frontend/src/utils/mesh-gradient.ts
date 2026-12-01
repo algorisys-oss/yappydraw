@@ -15,7 +15,7 @@
 import type { MeshGradient } from '../types';
 export type { MeshGradient };
 
-interface RGB { r: number; g: number; b: number; }
+export interface RGB { r: number; g: number; b: number; }
 
 /** Parse a #rgb / #rrggbb hex string to RGB (0–255). Falls back to mid-grey. */
 export function parseHex(hex: string): RGB {

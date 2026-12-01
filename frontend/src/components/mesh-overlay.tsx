@@ -1,6 +1,6 @@
 import { Show, For, createMemo, createSignal, onMount, onCleanup } from 'solid-js';
 import { store, setMeshNodeColor, setMeshNodePosition, toggleMeshEdit, pushToHistory } from '../store/app-store';
-import { worldToScreen, screenToWorld } from '../utils/viewport-transforms';
+import { worldToWindow, windowToWorld } from '../utils/overlay-transform';
 import { meshIndex, meshNodePos } from '../utils/mesh-gradient';
 import './mesh-overlay.css';
 
@@ -53,13 +53,13 @@ export const MeshOverlay = () => {
         const lx = (nx - 0.5) * t.width, ly = (ny - 0.5) * t.height;
         const wx = t.cx + (t.M.a * lx + t.M.c * ly);
         const wy = t.cy + (t.M.b * lx + t.M.d * ly);
-        return worldToScreen(wx, wy, store.viewState as any);
+        return worldToWindow(wx, wy);
     };
 
     const screenToNorm = (sx: number, sy: number) => {
         const t = ctx();
         if (!t || !t.Minv) return null;
-        const w = screenToWorld(sx, sy, store.viewState as any);
+        const w = windowToWorld(sx, sy);
         const dx = w.x - t.cx, dy = w.y - t.cy;
         const lx = t.Minv.a * dx + t.Minv.c * dy;
         const ly = t.Minv.b * dx + t.Minv.d * dy;

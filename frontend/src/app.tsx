@@ -30,6 +30,7 @@ import { canvasCenterClient } from './utils/dock-layout';
 import { SymmetryOverlay } from './components/symmetry-overlay';
 import { NodeToolOverlay } from './components/node-tool-overlay';
 import { MeshOverlay } from './components/mesh-overlay';
+import { FreeformOverlay } from './components/freeform-overlay';
 import { ArtboardOverlay } from './components/artboard-overlay';
 import { MeasureOverlay } from './components/measure-overlay';
 import { BooleanOpsToolbar, runBooleanOp, canRunBooleanOp } from './components/boolean-ops-toolbar';
@@ -1716,6 +1717,7 @@ const App: Component = () => {
         <SymmetryOverlay />
         <NodeToolOverlay />
         <MeshOverlay />
+        <FreeformOverlay />
         <ArtboardOverlay />
         <MeasureOverlay />
         <BooleanOpsToolbar />

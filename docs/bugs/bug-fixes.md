@@ -11877,3 +11877,14 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   now. The workspace spec's "Path section" test outlines a line in the browser. Found while
   adding Pro Vector's Path section.
 
+### Gradient-mesh nodes sat away from the shape on the canvas (2026-12-01, #492, `feat/workspace-modes`)
+
+- **#492 With "Edit on canvas" on, the mesh's node dots were drawn about 46px left and 52px up
+  from the nodes they belong to, and had to be grabbed at that offset.** `mesh-overlay` is
+  `position: fixed`, so it is in window space. It converted with `viewport-transforms`, which
+  works in canvas-local px. The Node tool had the same bug and was fixed by `overlay-transform`
+  (`worldToWindow` / `windowToWorld`). The mesh overlay was missed.
+- **Fix.** The mesh overlay uses `overlay-transform`, which also gives it the view-rotation
+  centre. Found while building the freeform-gradient overlay from the mesh overlay. The
+  freeform spec checks that a point's dot sits on its world position, to within 2px.
+
