@@ -2890,7 +2890,7 @@ tests/brand-kit.spec.ts | typescript | 98 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
 tests/bundle-lazy-load.spec.ts | typescript | 155 | boot:21
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
-tests/canva-next.spec.ts | typescript | 273 | Window:6
+tests/canva-next.spec.ts | typescript | 275 | Window:6
 tests/charts.spec.ts | typescript | 188 | Window:9
 tests/clipping-mask.spec.ts | typescript | 70 |
 tests/code-block.spec.ts | typescript | 164 | hello:36 App:129
