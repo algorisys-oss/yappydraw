@@ -5563,11 +5563,13 @@ export const toggleTheme = () => {
  * fallback before it exists (and in tests).
  */
 export const canvasArea = (): { width: number; height: number } => {
-    if (typeof document !== 'undefined') {
-        const c = document.querySelector('.canvas-drop-zone canvas') as HTMLCanvasElement | null;
+    try {
+        // Guarded: tests and early boot can have no DOM, or a stub without querySelector.
+        const c = typeof document !== 'undefined' && typeof document.querySelector === 'function'
+            ? document.querySelector('.canvas-drop-zone canvas') as HTMLCanvasElement | null : null;
         const r = c?.getBoundingClientRect();
         if (r && r.width > 0 && r.height > 0) return { width: r.width, height: r.height };
-    }
+    } catch { /* fall back to the window */ }
     const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const h = typeof window !== 'undefined' ? window.innerHeight : 800;
     return { width: w, height: h };
