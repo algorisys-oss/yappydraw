@@ -49,6 +49,7 @@ It exports the **current page**. For an Instagram carousel, export each page in 
 ```
 const Y = window.Yappy;
 Y.getSocialTargets();                              // platforms the current page fits
+Y.openExportDialog();                              // open the Export dialog (false closes it)
 await Y.exportForPlatform('instagram-story');      // save it
 const r = await Y.exportForPlatform('youtube-thumbnail', { download: false, pageIndex: 0 });
 // r → { ok: true, width: 1280, height: 720, bytes, quality, overBudget, fileName, blob }
@@ -382,7 +383,7 @@ await Y.exportPageToPng(0, 2);           // export page 1 at 2×
 
 | Area | Methods |
 | --- | --- |
-| Documents & pages | `newDesign(size?)`, `getPageSizePresets()`, `addSlide()`, `setPageSize(w,h)`, `magicResize(size)`, `exportPageToPng(i?, scale?)`, `getSocialTargets(i?)`, `listSocialTargets()`, `exportForPlatform(presetId, opts?)`, `detachBackgroundImage(i?)` |
+| Documents & pages | `newDesign(size?)`, `getPageSizePresets()`, `addSlide()`, `setPageSize(w,h)`, `magicResize(size)`, `exportPageToPng(i?, scale?)`, `getSocialTargets(i?)`, `listSocialTargets()`, `exportForPlatform(presetId, opts?)`, `openExportDialog(open?)`, `detachBackgroundImage(i?)` |
 | Templates | `getTemplates(cat?)`, `searchTemplates(q)`, `applyTemplate(id)`, `saveAsTemplate(name, desc?)`, `deleteUserTemplate(id)` |
 | Brand kit & fonts | `createBrandKit(opts?)`, `applyBrandKit(id, opts?)`, `applyFontPairing(id)` |
 | Elements & photos | `toggleElementsPanel(show?)`, `importSvg(text, opts?)`, `searchStockPhotos(q)`, `insertStockPhoto(photo)` |

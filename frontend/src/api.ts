@@ -1,4 +1,4 @@
-import { viewCentreWorld } from "./store/app-store";
+import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
@@ -2442,6 +2442,12 @@ export const YappyAPI = {
         return store.elements.filter(e => e.locked).map(e => e.id);
     },
 
+    /**
+     * Open (or close) the Export dialog, as File ▸ Export does. For a page sized for a social
+     * platform it offers one-click exports for that platform.
+     * `openExportDialog()`
+     */
+    openExportDialog(open = true) { setIsExportOpen(!!open); },
     /**
      * Serialize the drawing (or selection) to an SVG string. Also triggers a download.
      *
