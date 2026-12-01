@@ -1749,7 +1749,7 @@ frontend/src/components/design-size-dialog.tsx | typescript | 96 | Component:1 P
 frontend/src/components/dock/align-panel.tsx | typescript | 57 | Component:6 DockAlignPanel:14 count:15 enough:16
 frontend/src/components/dock/arrange-panel.tsx | typescript | 32 | Component:6 DockArrangePanel:11 sel:12 has:13
 frontend/src/components/dock/comic-panel.tsx | typescript | 234 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:56 opts:64 generate:73 setEmotion:86 setVariant:94 first:137 active:167
-frontend/src/components/dock/dock-container.tsx | typescript | 297 | Component:12 DockZone:17 edgeAt:34 insertIndexAt:43 startPanelDrag:62 move:79 up:92 def:119 st:120 onTitleDown:122 ids:163 width:164 onResize:165 move:168 up:172 active:201 label:202 DockContainer:258 floating:259 onResize:268 st:278
+frontend/src/components/dock/dock-container.tsx | typescript | 339 | Component:12 DockZone:17 edgeAt:34 insertIndexAt:43 tabIndexAt:66 dropIndex:86 startPanelDrag:95 move:112 up:134 def:161 st:162 onTitleDown:164 ids:205 width:206 onResize:207 move:210 up:214 active:243 label:244 DockContainer:300 floating:301 onResize:310 st:320
 frontend/src/components/dock/dock.css | - | 306 |
 frontend/src/components/dock/effects-panel.tsx | typescript | 34 | Component:7 DockEffectsPanel:10 sel:11 has:12
 frontend/src/components/dock/panel-registry.ts | typescript | 62 | PanelDef:30 panelDef:60
@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1291 |
+frontend/src/help-docs/features/workspace.md | - | 1292 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -3120,5 +3120,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 335 | Page:1
+tests/workspace-modes.spec.ts | typescript | 379 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

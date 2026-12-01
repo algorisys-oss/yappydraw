@@ -59,7 +59,40 @@ function insertIndexAt(zone: DockZone, clientY: number, draggedId: string): numb
  * out into a floating one once the pointer has moved a few px (so a plain click on a tab still
  * just selects it); release near an edge docks it there.
  */
-function startPanelDrag(e: PointerEvent, id: string, floating: boolean) {
+/**
+ * Insert index in a TABBED zone's strip for a pointer at `clientX` (by each tab's midpoint),
+ * or null when the pointer is not over the strip's band — then the panel goes to the end.
+ */
+function tabIndexAt(zone: DockZone, clientX: number, clientY: number, draggedId: string): number | null {
+    const strip = document.querySelector(`.dock-zone-${zone} .dock-tabs`) as HTMLElement | null;
+    if (!strip) return null;
+    const r = strip.getBoundingClientRect();
+    if (clientY < r.top - TAB_BAND || clientY > r.bottom + TAB_BAND || clientX < r.left || clientX > r.right) return null;
+    const tabs = Array.from(strip.querySelectorAll('.dock-tab[data-tab-id]'))
+        .filter((n) => (n as HTMLElement).dataset.tabId !== draggedId) as HTMLElement[];
+    let idx = 0;
+    for (const el of tabs) {
+        const b = el.getBoundingClientRect();
+        if (clientX > b.left + b.width / 2) idx++;
+        else break;
+    }
+    return idx;
+}
+
+/** How far (px) above/below a tab strip a tab drag may stray and still reorder, not tear out. */
+const TAB_BAND = 14;
+
+/** Where a released panel lands in `zone`: by tab position in a tabbed zone, by stack position otherwise. */
+function dropIndex(zone: DockZone, ev: PointerEvent, id: string): number {
+    if (isZoneTabbed(zone)) return tabIndexAt(zone, ev.clientX, ev.clientY, id) ?? dockedPanels(zone).filter(x => x !== id).length;
+    return insertIndexAt(zone, ev.clientY, id);
+}
+
+/**
+ * `tabOf`: the drag started on this panel's tab in a tabbed zone. Sliding along the strip
+ * reorders the tabs; only leaving the strip tears the panel out.
+ */
+function startPanelDrag(e: PointerEvent, id: string, floating: boolean, tabOf?: DockZone) {
     if (e.button !== 0) return;
     e.preventDefault();
     // Capture the pointer on the title bar. Without it a fast drag that outruns the
@@ -78,6 +111,15 @@ function startPanelDrag(e: PointerEvent, id: string, floating: boolean) {
 
     const move = (ev: PointerEvent) => {
         const movedFar = Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 4;
+        if (!floated && tabOf && movedFar) {
+            const idx = tabIndexAt(tabOf, ev.clientX, ev.clientY, id);
+            if (idx !== null) {
+                // Still on the strip: reorder in place. `idx` counts the OTHER tabs to the
+                // left, which is exactly this tab's final position.
+                if (dockedPanels(tabOf).indexOf(id) !== idx) dockPanelAt(id, tabOf, idx);
+                return;
+            }
+        }
         if (!floated && startedDocked && movedFar) {
             // Tear the docked panel out into a floating one that follows the cursor.
             floatPanel(id, ev.clientX - grabDX, ev.clientY - grabDY);
@@ -96,7 +138,7 @@ function startPanelDrag(e: PointerEvent, id: string, floating: boolean) {
         try { titleEl.releasePointerCapture(ev.pointerId); } catch { /* already gone */ }
         const zone = floated ? edgeAt(ev.clientX) : null;
         // Dock at the slot under the cursor so dragging over a populated zone reorders it.
-        if (zone) dockPanelAt(id, zone, insertIndexAt(zone, ev.clientY, id));
+        if (zone) dockPanelAt(id, zone, dropIndex(zone, ev, id));
         setDragId(null);
         setDropZone(null);
     };
@@ -209,7 +251,7 @@ const DockZoneColumn: Component<{ zone: 'left' | 'right' }> = (props) => {
                                     title={panelDef(id)?.title}
                                     onPointerDown={(e) => {
                                         if ((e.target as HTMLElement).closest('.dock-tab-close')) return;
-                                        startPanelDrag(e, id, false);
+                                        startPanelDrag(e, id, false, props.zone);
                                     }}
                                     onClick={() => setActiveTab(props.zone, id)}
                                     onKeyDown={(e) => {

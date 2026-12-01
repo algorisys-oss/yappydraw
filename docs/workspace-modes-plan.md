@@ -159,8 +159,11 @@ Pencil, Line, Rectangle, Ellipse, Polygon, Star, Text, Eraser, Measure, Crop, Ar
 Measure and Artboard are modes on Select, so each entry carries its own `active`/`run` pair
 rather than being a bare `ToolType`.
 
-Still out of scope: a commands bar (the shell top bar already carries those commands),
-drag-to-reorder tabs within a strip.
+**Tab reorder.** Sliding a tab along its strip reorders it live (`dockPanelAt`); only leaving
+the strip's band (±14px) tears the panel out. A panel dropped on a tabbed zone lands by tab
+position when released over the strip, at the end otherwise.
+
+Still out of scope: a commands bar (the shell top bar already carries those commands).
 
 ### Bug found on the way
 
