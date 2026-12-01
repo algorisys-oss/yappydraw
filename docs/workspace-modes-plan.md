@@ -353,6 +353,19 @@ keyboard and buttons predictable instead.
   - `pro-vector/node-align.test.ts`;
   - the workspace spec's "Node tool" test.
 
+### Pro Vector — v15 (Path commands)
+
+- **Path section.** `PathPanel`, through a new `pathfinderPanel` slot in the docked Pathfinder.
+  A seventh tab would have cut the tab names off at 480px.
+- **Commands.** Offset by a typed distance (session value, document unit), Outline Stroke,
+  Simplify, Smooth, Join, Make/Release Compound, Convert to Path and Create Outlines. Each
+  follows the right-click menu's applicability rules and calls the same store command.
+- **Fixed on the way: #491.** Outline Stroke and Offset Path did nothing on point-less lines,
+  closed open strokes, ignored rotation, and hid a polygon-clipping crash (see bug-fixes.md).
+- Tests:
+  - `utils/path-offset-lines.test.ts`;
+  - the workspace spec's "Path section" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

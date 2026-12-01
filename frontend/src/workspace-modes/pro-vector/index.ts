@@ -7,6 +7,7 @@ import { SwatchStrip } from "./swatch-strip";
 import { StatusPaint } from "./status-paint";
 import { ProVectorToolbox } from "./toolbox";
 import { AlignSpacing } from "./align-spacing";
+import { PathPanel } from "./path-panel";
 import type { WorkspaceModeDef } from "../types";
 import "./pro-vector.css";
 
@@ -18,5 +19,6 @@ export const proVector: WorkspaceModeDef = {
         statusBar: StatusPaint,
         toolbox: ProVectorToolbox,
         alignPanel: AlignSpacing,
+        pathfinderPanel: PathPanel,
     },
 };

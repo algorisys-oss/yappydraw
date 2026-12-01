@@ -22,8 +22,9 @@ import type { DrawingElement } from "../types";
  * - `toolbox`      — the left toolbar's short tool list, in place of Brainstorm's set (the
  *                    toolbar's own toggle still opens every tool; Teaching mode still wins)
  * - `alignPanel`   — extra rows at the foot of the Align panel, shown while 2+ objects are selected
+ * - `pathfinderPanel` — an extra section at the foot of the docked Pathfinder panel
  */
-export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | 'toolbox' | 'alignPanel';
+export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | 'toolbox' | 'alignPanel' | 'pathfinderPanel';
 
 /** Shell features a mode can switch off while it is active. */
 export type WorkspaceHideable = 'quickToolbar';

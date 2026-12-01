@@ -11852,3 +11852,28 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   the pointer in that frame (`handleResize`'s dispatch, from the live element). Found while
   checking Pro Vector's rotated bounds. `tests/rotated-line-handles.spec.ts`: 3 of 4 fail
   without the fix (the end-drag case already worked and guards it), all pass with it.
+
+### Outline Stroke and Offset Path did nothing on lines; turned shapes came out upright (2026-12-01, #491, `feat/workspace-modes`)
+
+- **#491 Outline Stroke / Offset Path silently failed or misplaced their result in four ways.**
+  All four came from `samplePathPolyline` and `computeOutlineStroke` in `utils/path-offset.ts`.
+  1. A line stored without `points` sampled to nothing. That covers every line, arrow, curve
+     and elbow made through the API. The commands showed "nothing to outline" or did nothing.
+  2. Open strokes were sampled as closed. A bent line's outline grew a phantom chord from its
+     end back to its start.
+  3. The element's rotate/flip/shear was ignored, so a turned shape's offset came out upright.
+  4. polygon-clipping threw "Unable to complete output ring" when a cap disc's float-dust
+     sample (y = 6e-16) met a segment edge at y = 0. The catch hid it as an empty result, so
+     every right-angled line failed to outline.
+- **Fix.**
+  - Lines, arrows and curves are sampled from `connectorGeometry` and are open. Pencil strokes
+    are open unless closed or filled.
+  - Samples go through the renderer's transform. `utils/element-matrix.ts` was moved out of
+    Pro Vector for this.
+  - Coordinates are snapped to 1e-6 before the union.
+  - Offsetting an open path now outlines it at that distance (Illustrator's behaviour) instead
+    of doing nothing.
+- **Tests.** In `utils/path-offset-lines.test.ts`, all five cases fail on the old code and pass
+  now. The workspace spec's "Path section" test outlines a line in the browser. Found while
+  adding Pro Vector's Path section.
+

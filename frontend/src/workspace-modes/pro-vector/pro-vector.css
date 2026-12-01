@@ -211,3 +211,10 @@
     border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-input, var(--bg-panel)); color: var(--text-primary);
 }
 .pv-stroke .pv-stroke-arrow { width: 110px; }
+
+/* ── Path (dock tab) ─────────────────────────────────────────────────────── */
+.pv-path-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.pv-path .pv-each-row .pv-each-btn { margin-left: auto; }
+.pv-path { border-top: 1px solid var(--border-color); margin-top: 8px; }
+.pv-path-heading { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+

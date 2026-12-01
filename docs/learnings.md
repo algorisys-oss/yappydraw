@@ -12162,4 +12162,12 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   an import and a method named `setNodeSelection` that api.ts already had. Vite only warned about
   the duplicate key, but the duplicate import stopped the module loading, and the browser tests
   timed out waiting for `window.Yappy`.
+- **`catch { return [] }` around a geometry library turns crashes into "nothing happened".**
+  polygon-clipping threw on float dust at a right angle, and Outline Stroke reported "nothing to
+  outline" for every L-shaped line. When a command silently does nothing, rerun the call
+  without the catch first. Snap coordinates before unions.
+- **A new caller is a fresh test of old code.** Wiring an existing command (Outline Stroke) into
+  a new panel, with a plain API-made line as the test object, exposed four bugs the right-click
+  path had hidden. Test new entry points with the simplest objects the API makes, not only with
+  what the drawing tools make.
 

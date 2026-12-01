@@ -9,6 +9,7 @@
  * negative width — still has a left edge and a positive size.
  */
 import { runsBox, turnedStrokeBox, outlineRuns, frameRun, type Mat, type StrokeCap, type StrokeJoin } from "./outline";
+import { elementMatrix } from "../../utils/element-matrix";
 
 export interface Box { x: number; y: number; width: number; height: number }
 
@@ -72,23 +73,8 @@ export interface BoxOptions {
     stroke?: boolean;
 }
 
-/**
- * The renderer's own linear map about the frame centre (render-pipeline.ts):
- * rotate · flip · shear · renderScale.
- */
-export function elementMatrix(el: Framed): Mat {
-    const ang = Number(el.angle) || 0;
-    const cos = Math.cos(ang), sin = Math.sin(ang);
-    const fx = el.flipX ? -1 : 1, fy = el.flipY ? -1 : 1;
-    const shx = Number(el.shearX) || 0, shy = Number(el.shearY) || 0;
-    const rs = typeof el.renderScale === 'number' && Number.isFinite(el.renderScale) && el.renderScale > 0 ? el.renderScale : 1;
-    // R · F = [cos·fx, sin·fx, −sin·fy, cos·fy] (canvas a,b,c,d); then · Sh = [1, shy, shx, 1]; then · rs.
-    const a0 = cos * fx, b0 = sin * fx, c0 = -sin * fy, d0 = cos * fy;
-    return {
-        a: (a0 + c0 * shy) * rs, b: (b0 + d0 * shy) * rs,
-        c: (a0 * shx + c0) * rs, d: (b0 * shx + d0) * rs,
-    };
-}
+/** The renderer's own linear map about the frame centre — see utils/element-matrix.ts. */
+export { elementMatrix };
 
 /** True when `m` keeps shapes (a rotation and/or flip times one scale), so offsets stay round. Returns that scale, or 0. */
 function conformalScale(m: Mat): number {
