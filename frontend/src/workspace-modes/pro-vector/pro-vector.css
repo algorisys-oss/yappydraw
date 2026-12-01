@@ -124,3 +124,40 @@
 .pv-chip.is-stroke.is-none { border-width: 1px; }
 .pv-chip.is-mixed { background: repeating-linear-gradient(45deg, #bbb 0 2px, #fff 2px 4px); }
 .pv-status-item { font-variant-numeric: tabular-nums; }
+
+/* ── Reference-point picker (3×3, start of the selection bar) ─────────────── */
+.pv-ref {
+    display: grid;
+    grid-template-columns: repeat(3, 7px);
+    grid-template-rows: repeat(3, 7px);
+    gap: 0;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    box-sizing: border-box;
+    padding: 0;
+    place-content: center;
+}
+/* Reset the global button rules (padding, min sizes, rings); the dot is drawn by ::after. */
+.pv-ref .pv-ref-dot {
+    all: unset;
+    width: 7px;
+    height: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.pv-ref .pv-ref-dot::after {
+    content: "";
+    width: 3px;
+    height: 3px;
+    border-radius: 1px;
+    background: var(--text-secondary);
+    opacity: 0.55;
+}
+.pv-ref .pv-ref-dot:hover::after { opacity: 1; }
+.pv-ref .pv-ref-dot.is-on::after { width: 5px; height: 5px; background: #4f46e5; opacity: 1; }
+.pv-ref .pv-ref-dot:focus-visible { outline: 2px solid #4f46e5; outline-offset: -1px; border-radius: 2px; }

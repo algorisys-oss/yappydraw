@@ -183,6 +183,16 @@ Warp/Turntable fall back to the frame. Resizes map the FRAME centre (not the box
 the selection's scale, which is exact because the scale commutes with the turn. Found on the
 way: #489, typed X/Y/W/H left a curve's absolute `controlPoints` behind.
 
+### Pro Vector — v6 (reference point)
+
+A 3×3 picker at the start of the selection bar (Illustrator's Transform-panel proxy): X/Y read
+and set that point of the selection's on-screen bounds, and a typed W/H scales about it
+(`scalePatches(…, ref)`). Default top-left = the v1 behaviour. A browser preference
+(`localStorage['yappy.pv.refPoint']`), not document state; API
+`setWorkspaceReferencePoint`/`getWorkspaceReferencePoint`. Rotation (buttons and `[` `]`) stays
+about the centre — Illustrator's Transform panel would pivot on the reference point; we keep the
+keyboard and buttons predictable instead.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

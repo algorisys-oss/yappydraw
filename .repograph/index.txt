@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6596 | Theme:4 PaintChannel:20 ShowAction:42 SvgExportOptions:48 MandalaRing:56 DoodleKind:60 DoodleLayer:60 DoodleParams:60 DoodleRole:60 DoodleSpec:60 FrameRegion:84 FrameRegionInfo:84 as:84 HarmonyType:96 PlayOptions:101 PlaySpec:101 PlayTargets:101 TexPart:103 AxesOptions:110 AxesSpec:110 PlotFn:110 VectorFieldOptions:110 VectorFn:110 DrawOp:112 TinyflyShape:116 DimensionMeasure:124 ElementOptions:206 normalizeElementType:467 plotRuns:498 addTinyflyClip:514 createTinyflyShape:537 DoodleOptions:564 normalizeDoodleSubpaths:575 doodleLayers:590 doodleRoleStyle:603 doodleKeyOf:624 doodleMembers:630 ElementType:881 Window:6585
+frontend/src/api.ts | typescript | 6607 | Theme:4 PaintChannel:20 ShowAction:42 SvgExportOptions:48 MandalaRing:56 DoodleKind:60 DoodleLayer:60 DoodleParams:60 DoodleRole:60 DoodleSpec:60 FrameRegion:84 FrameRegionInfo:84 as:84 HarmonyType:96 PlayOptions:101 PlaySpec:101 PlayTargets:101 TexPart:103 AxesOptions:110 AxesSpec:110 PlotFn:110 VectorFieldOptions:110 VectorFn:110 DrawOp:112 TinyflyShape:116 DimensionMeasure:124 ElementOptions:207 normalizeElementType:468 plotRuns:499 addTinyflyClip:515 createTinyflyShape:538 DoodleOptions:565 normalizeDoodleSubpaths:576 doodleLayers:591 doodleRoleStyle:604 doodleKeyOf:625 doodleMembers:631 ElementType:882 Window:6596
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1789 | Component:1 App:121 moves:168 onPenMove:169 hidePen:173 handleKeyUp:216 handleKeyDown:226 along:699 as:966 the:1017 handleFullscreenChange:1141 handleBeforeUnload:1150 handlePaste:1154 of:1268 isInternalPanelDrag:1271 handleGlobalDragEnter:1274 handleGlobalDragOver:1288 showDropFallbackPrompt:1306 cleanup:1336 outsideClick:1364 isImageFile:1376 first:1377 must:1390 extractDropData:1392 processExtractedDrop:1447 handleGlobalDrop:1577 handleDocumentDrop:1623
 frontend/src/assets/solid.svg | - | 1 |
@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1300 |
+frontend/src/help-docs/features/workspace.md | - | 1308 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2098,11 +2098,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1734 |
-frontend/src/i18n/locales/en.ts | typescript | 1766 | Dictionary:1766
-frontend/src/i18n/locales/es.ts | typescript | 1733 |
-frontend/src/i18n/locales/fr.ts | typescript | 1755 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1733 |
+frontend/src/i18n/locales/de.ts | typescript | 1746 |
+frontend/src/i18n/locales/en.ts | typescript | 1778 | Dictionary:1778
+frontend/src/i18n/locales/es.ts | typescript | 1745 |
+frontend/src/i18n/locales/fr.ts | typescript | 1767 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1745 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2740,10 +2740,12 @@ frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 62 | canTransfo
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 37 |
 frontend/src/workspace-modes/pro-vector/outline.test.ts | typescript | 67 | close:5 diag:8
 frontend/src/workspace-modes/pro-vector/outline.ts | typescript | 138 | Pt:20 cubicTurns:26 cubicExtremes:52 OutlinePiece:61 outlinePieces:64 turnedOutlineBox:119
-frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 126 |
-frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 121 | Component:1 MeasurementUnit:10 SelectionControls:24 ratioOn:34 visible:35 unit:37 perPx:41 show:42 toPx:43 setPos:45 setSize:53 rotate:59 ids:61 field:63
-frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 264 | rect:8 apply:192 close:194
-frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 213 | Box:13 Framed:16 quarterTurns:23 hasFreeRotation:30 elementBox:34 selectionBounds:57 FramePatch:70 scalePatches:82 framePatch:115 scaleAboutCentrePatches:130 stepScaleFactor:147 rotate90Patches:160 rotatePatches:184 commonNumber:204 formatWidth:211
+frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 163 |
+frontend/src/workspace-modes/pro-vector/ref-point-picker.tsx | typescript | 27 | Component:1 RefPointPicker:10
+frontend/src/workspace-modes/pro-vector/ref-point.ts | typescript | 30 | RefPointId:8 setRefPointId:25
+frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 128 | Component:1 MeasurementUnit:10 SelectionControls:27 ratioOn:37 visible:38 unit:40 perPx:44 show:45 toPx:46 ref:49 setPos:51 setSize:59 rotate:65 ids:67 field:69
+frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 298 | rect:8 apply:192 close:194
+frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 237 | Box:13 Framed:16 quarterTurns:23 hasFreeRotation:30 elementBox:34 selectionBounds:57 RefPoint:75 RefPointId:78 refPointOf:80 refPointAt:88 FramePatch:92 scalePatches:104 framePatch:139 scaleAboutCentrePatches:154 stepScaleFactor:171 rotate90Patches:184 rotatePatches:208 commonNumber:228 formatWidth:235
 frontend/src/workspace-modes/pro-vector/status-paint.tsx | typescript | 68 | Component:1 MeasurementUnit:4 StatusPaint:11 chip:12 mixed:13 color:14 selected:30 opacity:32 strokeWidth:38 layerName:49
 frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
@@ -3123,5 +3125,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 453 | Page:1
+tests/workspace-modes.spec.ts | typescript | 489 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

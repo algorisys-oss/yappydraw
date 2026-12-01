@@ -10,14 +10,17 @@ import { flipSelected } from "../../utils/object-context-actions";
 import { pxToUnit, type MeasurementUnit } from "../../utils/units";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
-import { selectionBounds, scalePatches, hasFreeRotation } from "./selection-math";
+import { selectionBounds, scalePatches, hasFreeRotation, refPointAt } from "./selection-math";
+import { currentRefPoint } from "./ref-point";
+import RefPointPicker from "./ref-point-picker";
 import { applyPatches, rotateSelection90 } from "./actions";
 
 const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 
 /**
  * Pro Vector's selection controls — the top bar's contextual middle while something is
- * selected: X / Y / W / H of the selection's on-screen box (rotation included) in the document's measurement unit, lock ratio,
+ * selected: a reference-point picker, then X / Y (of that point) / W / H of the selection's on-screen
+ * box (rotation included) in the document's measurement unit, lock ratio,
  * quarter turns, flips and stacking. Edits act on the selection as a whole (its
  * bounds), the way one object would move; each committed edit is one undo step.
  */
@@ -42,10 +45,13 @@ export const SelectionControls: Component = () => {
     const show = (px: number) => Math.round(pxToUnit(px, unit()) * 100) / 100;
     const toPx = (v: number) => v / perPx();
 
+    /** The reference point of the selection — what X/Y show and set. */
+    const ref = () => { const b = bounds(); return b ? refPointAt(b, currentRefPoint()) : { x: 0, y: 0 }; };
+
     const setPos = (axis: 'x' | 'y', v: number) => {
         const b = bounds();
         if (!b || !Number.isFinite(v)) return;
-        const d = toPx(v) - b[axis];
+        const d = toPx(v) - ref()[axis];
         if (Math.abs(d) < 1e-9) return;
         moveSelectedElements(axis === 'x' ? d : 0, axis === 'y' ? d : 0, true);
     };
@@ -53,7 +59,7 @@ export const SelectionControls: Component = () => {
     const setSize = (axis: 'width' | 'height', v: number) => {
         const b = bounds();
         if (!b || !Number.isFinite(v) || v <= 0) return;
-        applyPatches(scalePatches(selected() as any, b, { [axis]: toPx(v) }, lockRatio()));
+        applyPatches(scalePatches(selected() as any, b, { [axis]: toPx(v) }, lockRatio(), currentRefPoint()));
     };
 
     const rotate = (dir: 1 | -1) => { rotateSelection90(dir); };
@@ -72,8 +78,9 @@ export const SelectionControls: Component = () => {
     return (
         <Show when={visible()}>
             <div class="pv-selection-controls" data-testid="pv-selection-controls">
-                {field('X', t('workspace.selection.x'), () => show(bounds()!.x), v => setPos('x', v), 'pv-x')}
-                {field('Y', t('workspace.selection.y'), () => show(bounds()!.y), v => setPos('y', v), 'pv-y')}
+                <RefPointPicker />
+                {field('X', t('workspace.selection.x'), () => show(ref().x), v => setPos('x', v), 'pv-x')}
+                {field('Y', t('workspace.selection.y'), () => show(ref().y), v => setPos('y', v), 'pv-y')}
                 {field('W', t('workspace.selection.width'), () => show(bounds()!.width), v => setSize('width', v), 'pv-w')}
                 <button
                     class="pv-icon"

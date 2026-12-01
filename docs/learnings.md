@@ -12095,3 +12095,9 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   #490 had all three combinations: drawn turned + hit unturned, hit turned + dragged unturned.
   Each looked fine in its own file. The test that catches it drags the handle from where it is
   DRAWN and checks the stored geometry, plus a pixel check that the ring is on the drawn end.
+- **A picker made of buttons fights the global button CSS.** The 3×3 reference-point dots use
+  `all: unset` and draw the dot with `::after`, or the app's `button` padding/min-size/ring rules
+  blow a 24px grid up. Same family as the dock tabs' `button.active` ring (v2).
+- **Generalise the anchor, keep the default.** `scalePatches` grew a `ref` parameter defaulting
+  to top-left, so every existing caller and test kept its meaning; the picker only changes what
+  is passed.

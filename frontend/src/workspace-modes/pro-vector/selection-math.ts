@@ -67,10 +67,32 @@ export function selectionBounds(els: Framed[]): Box | null {
     return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
+/**
+ * A reference point on a box, as fractions of its size: (0,0) top-left, (0.5,0.5) centre,
+ * (1,1) bottom-right — the 3×3 picker in the selection bar. X/Y read and set this point, and a
+ * typed W/H keeps it fixed.
+ */
+export interface RefPoint { fx: 0 | 0.5 | 1; fy: 0 | 0.5 | 1 }
+
+export const REF_POINTS = ['tl', 'tm', 'tr', 'ml', 'mm', 'mr', 'bl', 'bm', 'br'] as const;
+export type RefPointId = typeof REF_POINTS[number];
+
+export function refPointOf(id: string | null | undefined): RefPoint {
+    const i = REF_POINTS.indexOf(id as RefPointId);
+    if (i < 0) return { fx: 0, fy: 0 };
+    const f = [0, 0.5, 1] as const;
+    return { fx: f[i % 3], fy: f[Math.floor(i / 3)] };
+}
+
+/** Where the reference point of `b` is. */
+export function refPointAt(b: Box, ref: RefPoint): { x: number; y: number } {
+    return { x: b.x + b.width * ref.fx, y: b.y + b.height * ref.fy };
+}
+
 export interface FramePatch { id: string; patch: { x?: number; y?: number; width?: number; height?: number; angle?: number } }
 
 /**
- * Patches that resize the whole selection to `newW` × `newH`, anchored at its top-left —
+ * Patches that resize the whole selection to `newW` × `newH`, anchored at `ref` (top-left by default) —
  * every element scales and moves with it, as one object would. Either size may be omitted;
  * with `lockRatio` the omitted one follows the given one.
  *
@@ -81,6 +103,7 @@ export interface FramePatch { id: string; patch: { x?: number; y?: number; width
  */
 export function scalePatches(
     els: Framed[], bounds: Box, size: { width?: number; height?: number }, lockRatio = false,
+    ref: RefPoint = { fx: 0, fy: 0 },
 ): FramePatch[] {
     const valid = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
     let sx = valid(size.width) && bounds.width > 0 ? size.width / bounds.width : undefined;
@@ -88,15 +111,16 @@ export function scalePatches(
     if (lockRatio || hasFreeRotation(els)) { sx = sx ?? sy; sy = sy ?? sx; }
     if (sx === undefined && sy === undefined) return [];
     const fx = sx ?? 1, fy = sy ?? 1;
+    const { x: ax, y: ay } = refPointAt(bounds, ref);
 
     return els.map((el) => {
-        // Every point of the element maps through the page-axis scale about the bounds'
-        // top-left. That scale is uniform, or (for a quarter turn) lines up with the frame's
+        // Every point of the element maps through the page-axis scale about the reference
+        // point (top-left by default), which therefore stays put. That scale is uniform, or (for a quarter turn) lines up with the frame's
         // sides, so it commutes with the turn: the frame CENTRE maps the same way, and scaling
         // the frame scales the drawn outline with it. (Not the box centre: a line's or a
         // path's drawn box need not be centred on its frame.)
-        const cx = bounds.x + (el.x + el.width / 2 - bounds.x) * fx;
-        const cy = bounds.y + (el.y + el.height / 2 - bounds.y) * fy;
+        const cx = ax + (el.x + el.width / 2 - ax) * fx;
+        const cy = ay + (el.y + el.height / 2 - ay) * fy;
         const swap = quarterTurns(el.angle) === 1 || quarterTurns(el.angle) === 3;
         const w = Math.abs(el.width) * (swap ? fy : fx);
         const h = Math.abs(el.height) * (swap ? fx : fy);

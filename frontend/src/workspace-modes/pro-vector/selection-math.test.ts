@@ -1,7 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import {
     elementBox, selectionBounds, scalePatches, rotate90Patches, rotatePatches, scaleAboutCentrePatches, stepScaleFactor,
-    commonNumber, formatWidth, quarterTurns, hasFreeRotation,
+    commonNumber, formatWidth, quarterTurns, hasFreeRotation, refPointOf, refPointAt,
 } from "./selection-math";
 import { hslToHex, stripSwatches } from "./swatches";
 
@@ -260,5 +260,39 @@ describe("turned elements — bounds are what the screen shows", () => {
     it("hasFreeRotation ignores quarter turns", () => {
         expect(hasFreeRotation([rect("a", 0, 0, 1, 1, Math.PI)])).toBe(false);
         expect(hasFreeRotation([rect("a", 0, 0, 1, 1, 0.2)])).toBe(true);
+    });
+});
+
+describe("reference point", () => {
+    it("maps the nine ids to fractions, and anything else to top-left", () => {
+        expect(refPointOf("tl")).toEqual({ fx: 0, fy: 0 });
+        expect(refPointOf("mm")).toEqual({ fx: 0.5, fy: 0.5 });
+        expect(refPointOf("br")).toEqual({ fx: 1, fy: 1 });
+        expect(refPointOf("tr")).toEqual({ fx: 1, fy: 0 });
+        expect(refPointOf("bl")).toEqual({ fx: 0, fy: 1 });
+        expect(refPointOf("nonsense")).toEqual({ fx: 0, fy: 0 });
+        expect(refPointOf(null)).toEqual({ fx: 0, fy: 0 });
+    });
+
+    it("reads the point on the box", () => {
+        const b = { x: 10, y: 20, width: 100, height: 50 };
+        expect(refPointAt(b, refPointOf("mm"))).toEqual({ x: 60, y: 45 });
+        expect(refPointAt(b, refPointOf("br"))).toEqual({ x: 110, y: 70 });
+    });
+
+    it("a resize keeps the reference point fixed — centre, and bottom-right", () => {
+        const els = [rect("a", 0, 0, 100, 50), rect("b", 150, 50, 50, 50)];
+        const b = selectionBounds(els)!; // 0,0 200×100
+        for (const id of ["mm", "br", "tm"] as const) {
+            const ref = refPointOf(id);
+            const ps = scalePatches(els, b, { width: 400 }, true, ref);
+            const moved = els.map((el, i) => ({ ...el, ...ps[i].patch }));
+            const nb = selectionBounds(moved)!;
+            expect(nb.width).toBeCloseTo(400, 9);
+            expect(nb.height).toBeCloseTo(200, 9);
+            const before = refPointAt(b, ref), after = refPointAt(nb, ref);
+            expect(after.x).toBeCloseTo(before.x, 9);
+            expect(after.y).toBeCloseTo(before.y, 9);
+        }
     });
 });

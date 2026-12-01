@@ -195,6 +195,7 @@ import { updateWaiting, applyPwaUpdate } from "./utils/pwa";
 import { parseDSL as dslParse, renderDiagram, adapterRegistry, exportToRocket as rocketExport, rocketSchemaToDSL as rocketToDSL } from "./dsl";
 import type { RenderOptions, RenderResult } from "./dsl";
 import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWorkspaceModes, resetWorkspaceLayout } from "./workspace-modes";
+import { refPointId, setRefPointId } from "./workspace-modes/pro-vector/ref-point";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -3853,6 +3854,16 @@ export const YappyAPI = {
     getWorkspaceKeys(): { keys: string; labelKey: string }[] {
         return (activeWorkspaceModeDef().keymap ?? []).map(b => ({ keys: b.keys, labelKey: b.labelKey }));
     },
+    /**
+     * Pro Vector's reference point: which point of the selection the bar's X/Y read and set,
+     * and which stays fixed when W/H are typed. One of `'tl' 'tm' 'tr' 'ml' 'mm' 'mr' 'bl' 'bm'
+     * 'br'` (top-left … bottom-right; `'mm'` = centre). Default `'tl'`. A preference kept in this
+     * browser, not in the drawing. Returns `false` for an unknown id.
+     * `setWorkspaceReferencePoint('mm')`
+     */
+    setWorkspaceReferencePoint(id: string): boolean { return setRefPointId(id); },
+    /** The reference point set by `setWorkspaceReferencePoint` (or the bar's 3×3 picker). */
+    getWorkspaceReferencePoint(): string { return refPointId(); },
     /**
      * Show a dock zone's panels as tabs (one at a time, full height) or as the usual stack.
      * Pro Vector starts with the right zone tabbed. Remembered per workspace.
