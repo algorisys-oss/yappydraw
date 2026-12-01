@@ -10,14 +10,14 @@ import { flipSelected } from "../../utils/object-context-actions";
 import { pxToUnit, type MeasurementUnit } from "../../utils/units";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
-import { selectionBounds, scalePatches } from "./selection-math";
+import { selectionBounds, scalePatches, hasFreeRotation } from "./selection-math";
 import { applyPatches, rotateSelection90 } from "./actions";
 
 const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 
 /**
  * Pro Vector's selection controls — the top bar's contextual middle while something is
- * selected: X / Y / W / H of the selection in the document's measurement unit, lock ratio,
+ * selected: X / Y / W / H of the selection's on-screen box (rotation included) in the document's measurement unit, lock ratio,
  * quarter turns, flips and stacking. Edits act on the selection as a whole (its
  * bounds), the way one object would move; each committed edit is one undo step.
  */
@@ -29,6 +29,9 @@ export const SelectionControls: Component = () => {
         return store.elements.filter(e => ids.has(e.id));
     });
     const bounds = createMemo(() => selectionBounds(selected() as any));
+    /** A freely turned object can only resize in proportion (see scalePatches), so the lock shows as on. */
+    const forcedRatio = createMemo(() => hasFreeRotation(selected() as any));
+    const ratioOn = () => lockRatio() || forcedRatio();
     const visible = () => !store.nodeToolActive && store.selectedTool === 'selection' && !!bounds();
 
     const unit = (): MeasurementUnit => {
@@ -74,12 +77,14 @@ export const SelectionControls: Component = () => {
                 {field('W', t('workspace.selection.width'), () => show(bounds()!.width), v => setSize('width', v), 'pv-w')}
                 <button
                     class="pv-icon"
-                    classList={{ 'is-on': lockRatio() }}
-                    aria-pressed={lockRatio()}
-                    title={t('workspace.selection.lockRatio')}
-                    onClick={() => setLockRatio(!lockRatio())}
+                    classList={{ 'is-on': ratioOn() }}
+                    aria-pressed={ratioOn()}
+                    aria-disabled={forcedRatio()}
+                    data-testid="pv-lock-ratio"
+                    title={forcedRatio() ? t('workspace.selection.lockRatioRotated') : t('workspace.selection.lockRatio')}
+                    onClick={() => { if (!forcedRatio()) setLockRatio(!lockRatio()); }}
                 >
-                    <Show when={lockRatio()} fallback={<Unlock size={14} />}><Lock size={14} /></Show>
+                    <Show when={ratioOn()} fallback={<Unlock size={14} />}><Lock size={14} /></Show>
                 </button>
                 {field('H', t('workspace.selection.height'), () => show(bounds()!.height), v => setSize('height', v), 'pv-h')}
                 <select

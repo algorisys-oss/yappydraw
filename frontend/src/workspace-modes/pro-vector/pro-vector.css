@@ -66,6 +66,8 @@
 .pv-icon:hover:not(:disabled) { background: var(--btn-hover, rgba(0, 0, 0, 0.06)); }
 .pv-icon.is-on { background: rgba(79, 70, 229, 0.14); color: #4f46e5; }
 .pv-icon:disabled { opacity: 0.35; cursor: default; }
+/* On, but held there: a freely rotated object only resizes in proportion. */
+.pv-icon.is-on[aria-disabled="true"] { opacity: 0.6; cursor: help; }
 .pv-sep { width: 1px; height: 18px; margin: 0 2px; background: var(--border-color); flex: none; }
 
 /* ── Palette strip (under the canvas, between the side docks) ─────────────── */

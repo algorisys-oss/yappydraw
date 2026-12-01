@@ -1692,6 +1692,7 @@ export const ja: Dictionary = {
             width: '幅',
             height: '高さ',
             lockRatio: '縦横比を固定',
+            lockRatioRotated: '回転したオブジェクトは比率を保って拡大縮小されます — ページ方向に伸ばすと歪むためです',
             unit: '単位',
             rotateCcw: '反時計回りに 90° 回転',
             rotateCw: '時計回りに 90° 回転',

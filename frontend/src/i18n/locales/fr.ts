@@ -1714,6 +1714,7 @@ export const fr: Dictionary = {
             width: 'Largeur',
             height: 'Hauteur',
             lockRatio: 'Verrouiller le rapport largeur/hauteur',
+            lockRatioRotated: 'Les objets pivotés sont redimensionnés en proportion — les étirer le long de la page les déformerait',
             unit: 'Unité de mesure',
             rotateCcw: 'Pivoter de 90° dans le sens antihoraire',
             rotateCw: 'Pivoter de 90° dans le sens horaire',

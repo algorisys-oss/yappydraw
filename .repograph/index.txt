@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1292 |
+frontend/src/help-docs/features/workspace.md | - | 1298 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2098,11 +2098,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1733 |
-frontend/src/i18n/locales/en.ts | typescript | 1765 | Dictionary:1765
-frontend/src/i18n/locales/es.ts | typescript | 1732 |
-frontend/src/i18n/locales/fr.ts | typescript | 1754 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1732 |
+frontend/src/i18n/locales/de.ts | typescript | 1734 |
+frontend/src/i18n/locales/en.ts | typescript | 1766 | Dictionary:1766
+frontend/src/i18n/locales/es.ts | typescript | 1733 |
+frontend/src/i18n/locales/fr.ts | typescript | 1755 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1733 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2738,10 +2738,10 @@ frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 53 | Box:11 Fr
 frontend/src/workspace-modes/pro-vector/index.ts | typescript | 20 |
 frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 62 | canTransform:16
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 37 |
-frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 124 |
-frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 116 | Component:1 MeasurementUnit:10 SelectionControls:24 visible:32 unit:34 perPx:38 show:39 toPx:40 setPos:42 setSize:50 rotate:56 ids:58 field:60
-frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 189 | rect:8
-frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 169 | Box:9 Framed:11 elementBox:13 selectionBounds:23 FramePatch:36 scalePatches:46 framePatch:71 scaleAboutCentrePatches:85 stepScaleFactor:100 rotate90Patches:116 rotatePatches:140 commonNumber:160 formatWidth:167
+frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 126 |
+frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 121 | Component:1 MeasurementUnit:10 SelectionControls:24 ratioOn:34 visible:35 unit:37 perPx:41 show:42 toPx:43 setPos:45 setSize:53 rotate:59 ids:61 field:63
+frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 264 | rect:8 apply:192 close:194
+frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 207 | Box:12 Framed:14 quarterTurns:21 hasFreeRotation:28 elementBox:32 selectionBounds:53 FramePatch:66 scalePatches:78 framePatch:109 scaleAboutCentrePatches:124 stepScaleFactor:141 rotate90Patches:154 rotatePatches:178 commonNumber:198 formatWidth:205
 frontend/src/workspace-modes/pro-vector/status-paint.tsx | typescript | 68 | Component:1 MeasurementUnit:4 StatusPaint:11 chip:12 mixed:13 color:14 selected:30 opacity:32 strokeWidth:38 layerName:49
 frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
@@ -3120,5 +3120,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 379 | Page:1
+tests/workspace-modes.spec.ts | typescript | 415 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

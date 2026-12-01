@@ -1693,6 +1693,7 @@ export const de: Dictionary = {
             width: 'Breite',
             height: 'Höhe',
             lockRatio: 'Seitenverhältnis sperren',
+            lockRatioRotated: 'Gedrehte Objekte werden proportional skaliert — ein Strecken entlang der Seite würde sie verzerren',
             unit: 'Maßeinheit',
             rotateCcw: '90° gegen den Uhrzeigersinn drehen',
             rotateCw: '90° im Uhrzeigersinn drehen',

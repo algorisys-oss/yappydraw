@@ -165,6 +165,17 @@ position when released over the strip, at the end otherwise.
 
 Still out of scope: a commands bar (the shell top bar already carries those commands).
 
+### Pro Vector — v5 (rotated objects)
+
+X/Y/W/H now read the selection's on-screen geometric bounds: each frame turned by its `angle`
+about its centre, then boxed (an ellipse analytically); stroke and effects excluded, as
+Illustrator's default "geometric bounds". Resizing works on centres: each element's box centre
+maps through the selection's scale, and its own frame scales with the sides swapped for odd
+quarter turns. A free angle cannot take a non-uniform page-axis scale without skew, which a
+frame can't hold, so any free-angle element forces the resize to be proportional (the lock
+shows held on, `aria-disabled`). Grow/shrink and rotation pivot on the visual bounds' centre.
+The Properties panel keeps the raw frame + angle.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

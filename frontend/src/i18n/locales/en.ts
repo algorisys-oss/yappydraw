@@ -1719,6 +1719,7 @@ export const en = {
             width: 'Width',
             height: 'Height',
             lockRatio: 'Lock the width/height ratio',
+            lockRatioRotated: 'Rotated objects resize in proportion — stretching one along the page would skew it',
             unit: 'Measurement unit',
             rotateCcw: 'Rotate 90° counter-clockwise',
             rotateCw: 'Rotate 90° clockwise',

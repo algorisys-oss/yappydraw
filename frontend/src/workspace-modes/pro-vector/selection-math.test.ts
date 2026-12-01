@@ -1,7 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import {
     elementBox, selectionBounds, scalePatches, rotate90Patches, rotatePatches, scaleAboutCentrePatches, stepScaleFactor,
-    commonNumber, formatWidth,
+    commonNumber, formatWidth, quarterTurns, hasFreeRotation,
 } from "./selection-math";
 import { hslToHex, stripSwatches } from "./swatches";
 
@@ -185,5 +185,80 @@ describe("status readout helpers", () => {
     it("formatWidth trims to two decimals", () => {
         expect(formatWidth(2)).toBe("2");
         expect(formatWidth(0.7559055)).toBe("0.76");
+    });
+});
+
+describe("turned elements — bounds are what the screen shows", () => {
+    const apply = (el: ReturnType<typeof rect>, p: { x?: number; y?: number; width?: number; height?: number; angle?: number }) =>
+        ({ ...el, ...p, width: p.width !== undefined ? Math.sign(el.width || 1) * p.width : el.width, height: p.height !== undefined ? Math.sign(el.height || 1) * p.height : el.height });
+    const close = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => {
+        for (const k of ['x', 'y', 'width', 'height'] as const) expect(a[k]).toBeCloseTo(b[k], 6);
+    };
+
+    it("quarterTurns recognises whole quarter turns only", () => {
+        expect(quarterTurns(0)).toBe(0);
+        expect(quarterTurns(Math.PI / 2)).toBe(1);
+        expect(quarterTurns(-Math.PI / 2)).toBe(3);
+        expect(quarterTurns(Math.PI * 4)).toBe(0);
+        expect(quarterTurns(Math.PI / 4)).toBeNull();
+    });
+
+    it("a quarter-turned rectangle swaps its width and height about its centre", () => {
+        // 100×40 at (0,0): centre (50,20). Turned 90° it spans 40 wide, 100 tall.
+        expect(elementBox(rect("r", 0, 0, 100, 40, Math.PI / 2))).toEqual({ x: 30, y: -30, width: 40, height: 100 });
+    });
+
+    it("a 45° square grows to its diagonal", () => {
+        const b = elementBox(rect("r", 0, 0, 100, 100, Math.PI / 4));
+        close(b, { x: 50 - 50 * Math.SQRT2, y: 50 - 50 * Math.SQRT2, width: 100 * Math.SQRT2, height: 100 * Math.SQRT2 });
+    });
+
+    it("a turned ellipse is boxed exactly, not by its frame", () => {
+        const b = elementBox({ id: "e", type: "circle", x: 0, y: 0, width: 200, height: 100, angle: Math.PI / 2 });
+        close(b, { x: 50, y: -50, width: 100, height: 200 });
+        const d = elementBox({ id: "e", type: "circle", x: 0, y: 0, width: 100, height: 100, angle: 0.7 });
+        close(d, { x: 0, y: 0, width: 100, height: 100 }); // a circle turns into itself
+    });
+
+    it("a flat line turned 30° has a height", () => {
+        const b = elementBox(rect("l", 0, 0, 100, 0, Math.PI / 6));
+        expect(b.height).toBeCloseTo(50, 6);
+        expect(b.width).toBeCloseTo(100 * Math.cos(Math.PI / 6), 6);
+    });
+
+    it("typing W for a freely turned element scales it in proportion and meets the width exactly", () => {
+        const el = rect("r", 0, 0, 100, 50, Math.PI / 6);
+        const b = selectionBounds([el])!;
+        const [p] = scalePatches([el], b, { width: b.width * 2 });
+        expect(p.patch.width).toBeCloseTo(200, 6);
+        expect(p.patch.height).toBeCloseTo(100, 6);
+        const nb = elementBox(apply(el, p.patch));
+        close(nb, { x: b.x, y: b.y, width: b.width * 2, height: b.height * 2 });
+    });
+
+    it("a quarter-turned element stretches along the page axis, with its sides swapped", () => {
+        const el = rect("r", 0, 0, 100, 40, Math.PI / 2); // on screen 40 wide × 100 tall
+        const b = selectionBounds([el])!;
+        const [p] = scalePatches([el], b, { width: 80 });
+        expect(p.patch.height).toBeCloseTo(80, 6); // its own height runs across the page
+        expect(p.patch.width).toBeCloseTo(100, 6);
+        close(elementBox(apply(el, p.patch)), { x: b.x, y: b.y, width: 80, height: 100 });
+    });
+
+    it("grow/shrink keeps a turned element's angle and the selection's centre", () => {
+        const els = [rect("a", 0, 0, 100, 50, 0.5), rect("b", 200, 100, 60, 60, 1.1)];
+        const b = selectionBounds(els)!;
+        const ps = scaleAboutCentrePatches(els, b, 1.5);
+        const moved = els.map((el, i) => apply(el, ps[i].patch));
+        const nb = selectionBounds(moved)!;
+        expect(nb.x + nb.width / 2).toBeCloseTo(b.x + b.width / 2, 6);
+        expect(nb.y + nb.height / 2).toBeCloseTo(b.y + b.height / 2, 6);
+        expect(nb.width).toBeCloseTo(b.width * 1.5, 6);
+        expect(ps.every(p => p.patch.angle === undefined)).toBe(true);
+    });
+
+    it("hasFreeRotation ignores quarter turns", () => {
+        expect(hasFreeRotation([rect("a", 0, 0, 1, 1, Math.PI)])).toBe(false);
+        expect(hasFreeRotation([rect("a", 0, 0, 1, 1, 0.2)])).toBe(true);
     });
 });

@@ -12063,3 +12063,20 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **"Is this tool active?" is not `selectedTool === x` for modes.** Node, Measure and Artboard
   are flags layered on the Select tool, so Select must only light up when none of them is on,
   or two buttons look pressed at once.
+
+### Workspace modes v5 — X/Y/W/H for rotated objects
+
+- **Resize by centres, not corners, once rotation is in play.** A turned element's frame and
+  its on-screen box share only a centre. Mapping that centre through the selection's scale,
+  and scaling the frame itself, keeps the math exact for any angle. Corner-anchored math
+  (the v1 `left`/`top` patch) only worked because v1 ignored rotation.
+- **Know what a frame can't express.** Stretching a 30°-turned rectangle along the page's
+  x axis is a skew, and an element is x/y/w/h + angle — there is no skew to store. So a free
+  angle forces proportional resize. Show that in the UI (lock held on, explained in the tooltip)
+  rather than silently ignoring half of what was typed.
+- **Quarter turns are special, not free.** 90°/270° swap which frame side runs along the page,
+  so a non-uniform resize is still exact with the factors swapped. Detect them with a
+  tolerance (`quarterTurns`), and snap float dust (cos 90° ≈ 6e-17) so the bar shows `100`
+  rather than `100.00000000000001`.
+- **`disabled` hides the tooltip that explains why.** The forced lock uses `aria-disabled` and
+  ignores clicks, so hovering still says why it can't be turned off.
