@@ -1706,6 +1706,7 @@ export const es: Dictionary = {
                 br: 'Abajo a la derecha',
             },
             unit: 'Unidad de medida',
+            angle: 'Ángulo de rotación (grados, sentido antihorario). Gira alrededor del punto de referencia',
             previewBoundsOff: 'X/Y/W/H miden el contorno. Haz clic para contar también el trazo (límites de previsualización)',
             previewBoundsOn: 'X/Y/W/H incluyen el trazo (límites de previsualización). Haz clic para medir solo el contorno',
             rotateCcw: 'Girar 90° en sentido antihorario',

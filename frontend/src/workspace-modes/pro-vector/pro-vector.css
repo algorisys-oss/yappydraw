@@ -20,6 +20,7 @@
 /* Size the WRAPPER: math-number-input.css makes the input 100% of it (and that rule is more
    specific than anything scoped here), so the wrapper's width is the field's width. */
 .pv-field-input .mni-wrap { flex: none; width: 58px; }
+.pv-field-input.pv-angle .mni-wrap { width: 50px; }
 .pv-field-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); min-width: 10px; }
 .pv-field-input input {
     height: 24px;

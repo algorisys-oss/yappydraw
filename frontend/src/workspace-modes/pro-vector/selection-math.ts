@@ -293,9 +293,9 @@ export function rotate90Patches(els: Framed[], bounds: Box, dir: 1 | -1): FrameP
  * (positive = clockwise on screen). Same model as `rotate90Patches`, for any angle — the
  * keyboard's 15° steps. Each element turns about its own centre, which orbits the selection's.
  */
-export function rotatePatches(els: Framed[], bounds: Box, angle: number): FramePatch[] {
+export function rotatePatches(els: Framed[], bounds: Box, angle: number, pivot?: { x: number; y: number }): FramePatch[] {
     if (!Number.isFinite(angle)) return [];
-    const px = bounds.x + bounds.width / 2, py = bounds.y + bounds.height / 2;
+    const px = pivot?.x ?? bounds.x + bounds.width / 2, py = pivot?.y ?? bounds.y + bounds.height / 2;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     return els.map((el) => {
         const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
@@ -307,6 +307,34 @@ export function rotatePatches(els: Framed[], bounds: Box, angle: number): FrameP
             patch: { x: nx - el.width / 2, y: ny - el.height / 2, angle: wrap((el.angle || 0) + angle) },
         };
     });
+}
+
+/**
+ * The selection's angle as the bar shows it: degrees, counter-clockwise positive (Illustrator's
+ * and Inkscape's convention; Yappy stores radians, clockwise on screen), in (−180, 180], with
+ * float dust rounded away. Null when the items are not all turned the same way.
+ */
+export function displayAngle(els: Framed[]): number | null {
+    if (!els.length) return null;
+    const deg = (el: Framed) => {
+        let d = -((Number(el.angle) || 0) * 180 / Math.PI) % 360;
+        if (d <= -180) d += 360;
+        if (d > 180) d -= 360;
+        d = Math.round(d * 1e6) / 1e6;
+        return d === -0 ? 0 : d;
+    };
+    const first = deg(els[0]);
+    return els.every(el => Math.abs(deg(el) - first) < 1e-6 || Math.abs(Math.abs(deg(el) - first) - 360) < 1e-6) ? first : null;
+}
+
+/**
+ * The stored-angle turn (radians, clockwise on screen) that takes the selection from its shown
+ * angle to `typedDeg`. With mixed angles (`shown` null) the typed value is a relative turn.
+ */
+export function angleDelta(shown: number | null, typedDeg: number): number | null {
+    if (!Number.isFinite(typedDeg)) return null;
+    const d = typedDeg - (shown ?? 0);
+    return -d * Math.PI / 180;
 }
 
 /**

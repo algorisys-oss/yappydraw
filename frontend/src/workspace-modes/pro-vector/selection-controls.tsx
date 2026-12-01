@@ -10,7 +10,7 @@ import { flipSelected } from "../../utils/object-context-actions";
 import { pxToUnit, type MeasurementUnit } from "../../utils/units";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
-import { selectionBounds, scalePatches, hasFreeRotation, refPointAt } from "./selection-math";
+import { selectionBounds, scalePatches, hasFreeRotation, refPointAt, displayAngle, angleDelta, rotatePatches } from "./selection-math";
 import { currentRefPoint } from "./ref-point";
 import { previewBounds, setPreviewBounds } from "./preview-bounds";
 import RefPointPicker from "./ref-point-picker";
@@ -74,6 +74,16 @@ export const SelectionControls: Component = () => {
 
     const rotate = (dir: 1 | -1) => { rotateSelection90(dir); };
 
+    /** Shown angle (null = mixed). */
+    const angle = createMemo(() => displayAngle(selected() as any));
+    /** A typed angle turns the selection about the reference point, as Illustrator's Transform panel does. */
+    const setAngle = (v: number) => {
+        const b = bounds();
+        const d = angleDelta(angle(), v);
+        if (!b || d === null || Math.abs(d) < 1e-12) return;
+        applyPatches(rotatePatches(selected() as any, b, d, ref()));
+    };
+
     const ids = () => [...store.selection];
 
     const field = (label: string, title: string, get: () => number, set: (v: number) => void, testId: string) => (
@@ -104,6 +114,12 @@ export const SelectionControls: Component = () => {
                     <Show when={ratioOn()} fallback={<Unlock size={14} />}><Lock size={14} /></Show>
                 </button>
                 {field('H', t('workspace.selection.height'), () => show(bounds()!.height), v => setSize('height', v), 'pv-h')}
+                <label class="pv-field" title={t('workspace.selection.angle')}>
+                    <span class="pv-field-label">∠</span>
+                    <span class="pv-field-input pv-angle" data-testid="pv-angle">
+                        <MathNumberInput value={angle() ?? undefined} onCommit={setAngle} step={1} title={t('workspace.selection.angle')} live={false} />
+                    </span>
+                </label>
                 <select
                     class="pv-unit"
                     data-testid="pv-unit"

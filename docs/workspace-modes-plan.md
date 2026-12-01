@@ -266,6 +266,15 @@ keyboard and buttons predictable instead.
   commute with it.
 - Tests: `pro-vector/transform-bounds.test.ts`.
 
+### Pro Vector — v10 (angle field)
+
+- **∠ field after H.** It shows `displayAngle`: counter-clockwise degrees in (−180, 180], or
+  blank when the selected objects are turned different ways.
+- **Typing an angle.** `angleDelta` turns from the shown angle to the typed one; with mixed
+  angles the typed value is a relative turn. The turn goes through `rotatePatches(…, pivot)`
+  about the bar's reference point, as Illustrator's Transform panel does.
+- The 90° buttons and `[` `]` keys still turn about the centre.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

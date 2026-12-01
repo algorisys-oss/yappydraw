@@ -1706,6 +1706,7 @@ export const ja: Dictionary = {
                 br: '右下',
             },
             unit: '単位',
+            angle: '回転角度（度、反時計回り）。基準点を中心に回転します',
             previewBoundsOff: 'X/Y/W/H は輪郭を測ります。クリックすると線幅も含めます（プレビュー境界）',
             previewBoundsOn: 'X/Y/W/H は線幅を含みます（プレビュー境界）。クリックすると輪郭だけを測ります',
             rotateCcw: '反時計回りに 90° 回転',

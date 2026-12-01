@@ -1,7 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import {
     elementBox, selectionBounds, scalePatches, rotate90Patches, rotatePatches, scaleAboutCentrePatches, stepScaleFactor,
-    commonNumber, formatWidth, quarterTurns, hasFreeRotation, refPointOf, refPointAt,
+    commonNumber, formatWidth, quarterTurns, hasFreeRotation, refPointOf, refPointAt, displayAngle, angleDelta,
 } from "./selection-math";
 import { hslToHex, stripSwatches } from "./swatches";
 
@@ -294,5 +294,36 @@ describe("reference point", () => {
             expect(after.x).toBeCloseTo(before.x, 9);
             expect(after.y).toBeCloseTo(before.y, 9);
         }
+    });
+});
+
+describe("the angle field", () => {
+    const at = (deg: number) => ({ id: "a", x: 0, y: 0, width: 100, height: 50, angle: deg * Math.PI / 180 });
+
+    it("shows counter-clockwise degrees in (−180, 180]", () => {
+        expect(displayAngle([at(0)])).toBe(0);
+        expect(displayAngle([at(30)])).toBe(-30);      // stored clockwise
+        expect(displayAngle([at(-45)])).toBe(45);
+        expect(displayAngle([at(180)])).toBe(180);
+        expect(displayAngle([at(270)])).toBe(90);
+        expect(displayAngle([at(90), at(90)])).toBe(-90);
+        expect(displayAngle([at(10), at(20)])).toBeNull(); // mixed
+        expect(displayAngle([])).toBeNull();
+    });
+
+    it("turns from the shown angle to the typed one; mixed is relative", () => {
+        expect(angleDelta(0, 30)).toBeCloseTo(-Math.PI / 6, 12);  // 30° ccw = −30° stored
+        expect(angleDelta(45, 45)).toBe(-0);
+        expect(angleDelta(null, 15)).toBeCloseTo(-Math.PI / 12, 12);
+        expect(angleDelta(0, NaN)).toBeNull();
+    });
+
+    it("turns about a given pivot", () => {
+        const el = { id: "p", x: 100, y: 0, width: 20, height: 20, angle: 0 };
+        const [p] = rotatePatches([el], { x: 100, y: 0, width: 20, height: 20 }, Math.PI / 2, { x: 100, y: 0 });
+        // Centre (110,10) about (100,0) by 90° clockwise → (90,10); frame x = 80.
+        expect(p.patch.x).toBeCloseTo(80, 9);
+        expect(p.patch.y).toBeCloseTo(0, 9);
+        expect(p.patch.angle).toBeCloseTo(Math.PI / 2, 12);
     });
 });
