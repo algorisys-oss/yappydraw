@@ -11,12 +11,13 @@
  */
 import { type Component, For, Show, Suspense, createSignal, onMount, onCleanup } from "solid-js";
 import { Dynamic } from "solid-js/web";
-import { X, ChevronDown, ChevronUp, PanelRight, PanelLeft, PictureInPicture2 } from "lucide-solid";
+import { X, ChevronDown, ChevronUp, PanelRight, PanelLeft, PictureInPicture2, Rows3, PanelsTopLeft } from "lucide-solid";
 import {
     dockLayout, panelState, dockedPanels, hidePanel, dockPanel, dockPanelAt, floatPanel, setFloatPos, toggleCollapse, setZoneWidth,
-    clampFloatingPanels, type DockZone,
+    clampFloatingPanels, isZoneTabbed, canZoneTab, setZoneTabbed, activeTabId, setActiveTab, type DockZone,
 } from "../../store/dock-layout";
 import { panelDef } from "./panel-registry";
+import { t } from "../../i18n";
 import "./dock.css";
 
 /** How close (px) to an edge the pointer must come for that edge to become a drop target. */
@@ -53,66 +54,80 @@ function insertIndexAt(zone: DockZone, clientY: number, draggedId: string): numb
     return idx;
 }
 
-const PanelChrome: Component<{ id: string; floating?: boolean }> = (props) => {
+/**
+ * Drag a panel by its handle — its title bar, or its tab in a tabbed zone. A docked panel tears
+ * out into a floating one once the pointer has moved a few px (so a plain click on a tab still
+ * just selects it); release near an edge docks it there.
+ */
+function startPanelDrag(e: PointerEvent, id: string, floating: boolean) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    // Capture the pointer on the title bar. Without it a fast drag that outruns the
+    // panel — or one that crosses the canvas — hands the pointer stream to whatever is
+    // underneath, and the panel stops following: the drag "doesn't work" intermittently,
+    // which is exactly how a movable panel gets reported as fixed. Paired with
+    // `touch-action: none` in dock.css, which is what stops a touch drag from scrolling
+    // the dock zone instead.
+    const titleEl = e.currentTarget as HTMLElement;
+    try { titleEl.setPointerCapture(e.pointerId); } catch { /* not fatal */ }
+    const startedDocked = !floating;
+    // Offset of the pointer within the title bar, so the panel doesn't jump under the cursor.
+    const grabDX = 30, grabDY = 12;
+    let floated = floating;
+    const start = { x: e.clientX, y: e.clientY };
+
+    const move = (ev: PointerEvent) => {
+        const movedFar = Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 4;
+        if (!floated && startedDocked && movedFar) {
+            // Tear the docked panel out into a floating one that follows the cursor.
+            floatPanel(id, ev.clientX - grabDX, ev.clientY - grabDY);
+            floated = true;
+            setDragId(id);
+        }
+        if (floated) {
+            setFloatPos(id, ev.clientX - grabDX, ev.clientY - grabDY);
+            setDropZone(edgeAt(ev.clientX));
+        }
+    };
+    const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        try { titleEl.releasePointerCapture(ev.pointerId); } catch { /* already gone */ }
+        const zone = floated ? edgeAt(ev.clientX) : null;
+        // Dock at the slot under the cursor so dragging over a populated zone reorders it.
+        if (zone) dockPanelAt(id, zone, insertIndexAt(zone, ev.clientY, id));
+        setDragId(null);
+        setDropZone(null);
+    };
+
+    // A floating panel is draggable immediately; a docked one only after it tears out (movedFar).
+    if (floating) { setDragId(id); }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    // A cancelled pointer (the OS taking over, a touch turning into a system gesture)
+    // never fires pointerup, and without this the listeners — and `dragId` — leaked, so
+    // the panel kept following the cursor with no button held.
+    window.addEventListener('pointercancel', up);
+}
+
+/**
+ * `tabbed`: the panel is the showing tab of a tabbed zone. It fills the zone and has no title
+ * bar — its tab names it and is its drag handle, and the tab strip carries its buttons.
+ */
+const PanelChrome: Component<{ id: string; floating?: boolean; tabbed?: boolean }> = (props) => {
     const def = () => panelDef(props.id);
     const st = () => panelState(props.id);
 
     const onTitleDown = (e: PointerEvent) => {
-        if (e.button !== 0) return;
         if ((e.target as HTMLElement).closest('button')) return; // let action buttons work
-        e.preventDefault();
-        // Capture the pointer on the title bar. Without it a fast drag that outruns the
-        // panel — or one that crosses the canvas — hands the pointer stream to whatever is
-        // underneath, and the panel stops following: the drag "doesn't work" intermittently,
-        // which is exactly how a movable panel gets reported as fixed. Paired with
-        // `touch-action: none` in dock.css, which is what stops a touch drag from scrolling
-        // the dock zone instead.
-        const titleEl = e.currentTarget as HTMLElement;
-        try { titleEl.setPointerCapture(e.pointerId); } catch { /* not fatal */ }
-        const startedDocked = !props.floating;
-        // Offset of the pointer within the title bar, so the panel doesn't jump under the cursor.
-        const grabDX = 30, grabDY = 12;
-        let floated = props.floating === true;
-        const start = { x: e.clientX, y: e.clientY };
-
-        const move = (ev: PointerEvent) => {
-            const movedFar = Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 4;
-            if (!floated && startedDocked && movedFar) {
-                // Tear the docked panel out into a floating one that follows the cursor.
-                floatPanel(props.id, ev.clientX - grabDX, ev.clientY - grabDY);
-                floated = true;
-                setDragId(props.id);
-            }
-            if (floated) {
-                setFloatPos(props.id, ev.clientX - grabDX, ev.clientY - grabDY);
-                setDropZone(edgeAt(ev.clientX));
-            }
-        };
-        const up = (ev: PointerEvent) => {
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerup', up);
-            window.removeEventListener('pointercancel', up);
-            try { titleEl.releasePointerCapture(ev.pointerId); } catch { /* already gone */ }
-            const zone = floated ? edgeAt(ev.clientX) : null;
-            // Dock at the slot under the cursor so dragging over a populated zone reorders it.
-            if (zone) dockPanelAt(props.id, zone, insertIndexAt(zone, ev.clientY, props.id));
-            setDragId(null);
-            setDropZone(null);
-        };
-
-        // A floating panel is draggable immediately; a docked one only after it tears out (movedFar).
-        if (props.floating) { setDragId(props.id); }
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', up);
-        // A cancelled pointer (the OS taking over, a touch turning into a system gesture)
-        // never fires pointerup, and without this the listeners — and `dragId` — leaked, so
-        // the panel kept following the cursor with no button held.
-        window.addEventListener('pointercancel', up);
+        startPanelDrag(e, props.id, props.floating === true);
     };
 
     return (
         <Show when={def()}>
-            <div class="dock-panel" classList={{ dragging: dragId() === props.id }} data-panel-id={props.id}>
+            <div class="dock-panel" classList={{ dragging: dragId() === props.id, 'is-tab': !!props.tabbed }} data-panel-id={props.id}>
+                <Show when={!props.tabbed}>
                 <div class="dock-panel-title draggable" onPointerDown={onTitleDown}
                     title="Drag to move this panel — release near the left or right edge to dock it">
                     <span class="dock-panel-name">{def()!.title}</span>
@@ -126,7 +141,8 @@ const PanelChrome: Component<{ id: string; floating?: boolean }> = (props) => {
                         <button title="Close" onClick={() => hidePanel(props.id)}><X size={13} /></button>
                     </div>
                 </div>
-                <Show when={!st().collapsed}>
+                </Show>
+                <Show when={props.tabbed || !st().collapsed}>
                     {/* Per-panel Suspense: panel bodies are lazy()-loaded. Without a boundary here,
                         a panel's first-open suspension bubbled up to app.tsx's single shared
                         <Suspense fallback={null}>, which blanked the ENTIRE chrome (toolbar, dock,
@@ -159,10 +175,80 @@ const DockZoneColumn: Component<{ zone: 'left' | 'right' }> = (props) => {
     };
     return (
         <Show when={ids().length}>
-            <div class={`dock-zone dock-zone-${props.zone}`} style={{ width: `${width()}px` }}>
-                <div class="dock-zone-scroll">
-                    <For each={ids()}>{(id) => <PanelChrome id={id} />}</For>
-                </div>
+            <div class={`dock-zone dock-zone-${props.zone}`} classList={{ 'is-tabbed': isZoneTabbed(props.zone) }}
+                style={{ width: `${width()}px` }}>
+                <Show when={isZoneTabbed(props.zone)} fallback={
+                    <>
+                        {/* Only a zone that was tabbed (or that a workspace mode set up with tabs)
+                            offers the way back; the classic stacked dock is unchanged. */}
+                        <Show when={canZoneTab(props.zone)}>
+                            <div class="dock-zone-bar">
+                                <span class="dock-zone-bar-fill" />
+                                <button class="dock-tabs-toggle" data-testid={`dock-tabs-on-${props.zone}`}
+                                    title={t('dockTabs.showAsTabs')} aria-label={t('dockTabs.showAsTabs')}
+                                    onClick={() => setZoneTabbed(props.zone, true)}>
+                                    <PanelsTopLeft size={13} />
+                                </button>
+                            </div>
+                        </Show>
+                        <div class="dock-zone-scroll">
+                            <For each={ids()}>{(id) => <PanelChrome id={id} />}</For>
+                        </div>
+                    </>
+                }>
+                    <div class="dock-tabs" role="tablist" aria-label={t('dockTabs.tabs')} data-testid={`dock-tabs-${props.zone}`}>
+                        <For each={ids()}>{(id) => {
+                            const active = () => activeTabId(props.zone) === id;
+                            const label = () => panelDef(id)?.tabTitle ?? panelDef(id)?.title ?? id;
+                            return (
+                                // A div, not a button: the showing tab holds its own Close button,
+                                // and a button may not contain another one.
+                                <div class="dock-tab" role="tab" tabIndex={active() ? 0 : -1} data-tab-id={id}
+                                    aria-selected={active()}
+                                    classList={{ 'is-active': active() }}
+                                    title={panelDef(id)?.title}
+                                    onPointerDown={(e) => {
+                                        if ((e.target as HTMLElement).closest('.dock-tab-close')) return;
+                                        startPanelDrag(e, id, false);
+                                    }}
+                                    onClick={() => setActiveTab(props.zone, id)}
+                                    onKeyDown={(e) => {
+                                        const ids2 = ids();
+                                        const i = ids2.indexOf(id);
+                                        let next: string | undefined;
+                                        if (e.key === 'ArrowRight') next = ids2[(i + 1) % ids2.length];
+                                        else if (e.key === 'ArrowLeft') next = ids2[(i - 1 + ids2.length) % ids2.length];
+                                        else if (e.key === 'Enter' || e.key === ' ') next = id;
+                                        if (!next) return;
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setActiveTab(props.zone, next);
+                                        const el = (e.currentTarget.parentElement as HTMLElement | null)
+                                            ?.querySelector(`[data-tab-id="${next}"]`) as HTMLElement | null;
+                                        el?.focus();
+                                    }}>
+                                    <span class="dock-tab-label">{label()}</span>
+                                    <Show when={active()}>
+                                        <button class="dock-tab-close" data-testid={`dock-tab-close-${props.zone}`}
+                                            title={t('dockTabs.close')} aria-label={t('dockTabs.close')}
+                                            onClick={(e) => { e.stopPropagation(); hidePanel(id); }}>
+                                            <X size={11} />
+                                        </button>
+                                    </Show>
+                                </div>
+                            );
+                        }}</For>
+                        <span class="dock-zone-bar-fill" />
+                        <button class="dock-tabs-toggle" data-testid={`dock-tabs-off-${props.zone}`}
+                            title={t('dockTabs.stack')} aria-label={t('dockTabs.stack')}
+                            onClick={() => setZoneTabbed(props.zone, false)}>
+                            <Rows3 size={13} />
+                        </button>
+                    </div>
+                    <div class="dock-zone-scroll dock-zone-tabbody" role="tabpanel">
+                        <Show when={activeTabId(props.zone)} keyed>{(id) => <PanelChrome id={id} tabbed />}</Show>
+                    </div>
+                </Show>
                 <div class={`dock-zone-resize dock-zone-resize-${props.zone}`} onPointerDown={onResize} title="Drag to resize" />
             </div>
         </Show>

@@ -21,6 +21,14 @@ export interface DockLayout {
     panels: Record<string, PanelDockState>;
     leftWidth: number;
     rightWidth: number;
+    /**
+     * Zones shown as TABS (one panel at a time, a tab strip on top) instead of a stack.
+     * `undefined` = stacked and never tabbed (the classic dock, no tabs toggle shown);
+     * `false` = stacked by choice, with a button to go back to tabs.
+     */
+    tabbed?: Partial<Record<DockZone, boolean>>;
+    /** The tab showing in each tabbed zone. Falls back to the zone's first panel. */
+    activeTab?: Partial<Record<DockZone, string>>;
 }
 
 const KEY = 'yappy.dockLayout';
@@ -91,6 +99,7 @@ export function dockPanel(id: string, zone: DockZone, order?: number) {
         mode: 'docked' as const, zone,
         order: order ?? p?.order ?? Object.keys(dockLayout.panels).length,
     }));
+    showIfTabbed(zone, id);
     persist();
 }
 
@@ -105,6 +114,7 @@ export function dockPanelAt(id: string, zone: DockZone, index: number) {
             mode: 'docked' as const, zone, order: i,
         }));
     });
+    showIfTabbed(zone, id);
     persist();
 }
 
@@ -189,9 +199,80 @@ export function setZoneWidth(zone: DockZone, w: number) {
     persist();
 }
 
-export function resetDockLayout() {
-    setDockLayout({ panels: {}, leftWidth: 280, rightWidth: 300 });
+/** A deep copy of the whole layout — what a workspace mode remembers when you leave it. */
+export function snapshotDockLayout(): DockLayout {
+    return JSON.parse(JSON.stringify(dockLayout));
+}
+
+/**
+ * Replace the whole layout at once (entering a workspace mode). Garbage in — a hand-edited
+ * or truncated saved layout — falls back to the defaults rather than throwing.
+ */
+export function replaceDockLayout(next: DockLayout) {
+    const ok = next && typeof next === 'object' && next.panels && typeof next.panels === 'object';
+    const width = (w: unknown, d: number) => (typeof w === 'number' && Number.isFinite(w) ? w : d);
+    // Replace `panels` outright: setStore MERGES objects, so a plain set would keep every
+    // panel the new layout doesn't mention in whatever state it had.
+    setDockLayout('panels', ok ? JSON.parse(JSON.stringify(next.panels)) : {});
+    for (const id of Object.keys(dockLayout.panels)) {
+        if (!ok || !(id in next.panels)) setDockLayout('panels', id, undefined as any);
+    }
+    setDockLayout('leftWidth', width(ok ? next.leftWidth : undefined, DEFAULTS.leftWidth));
+    setDockLayout('rightWidth', width(ok ? next.rightWidth : undefined, DEFAULTS.rightWidth));
+    // Whole-value sets (a function setter replaces rather than merges), and only well-formed
+    // entries: a layout saved before tabs existed simply has none.
+    setDockLayout('tabbed', () => zoneMap(ok ? next.tabbed : undefined, (v) => typeof v === 'boolean'));
+    setDockLayout('activeTab', () => zoneMap(ok ? next.activeTab : undefined, (v) => typeof v === 'string'));
     persist();
+}
+
+/** Copy the left/right entries of a per-zone map that pass `keep`; undefined when none do. */
+function zoneMap<T>(m: unknown, keep: (v: unknown) => boolean): Partial<Record<DockZone, T>> | undefined {
+    if (!m || typeof m !== 'object') return undefined;
+    const out: Partial<Record<DockZone, T>> = {};
+    for (const z of ['left', 'right'] as DockZone[]) {
+        const v = (m as any)[z];
+        if (keep(v)) out[z] = v;
+    }
+    return Object.keys(out).length ? out : undefined;
+}
+
+export function resetDockLayout() {
+    setDockLayout({ panels: {}, leftWidth: 280, rightWidth: 300, tabbed: undefined, activeTab: undefined });
+    persist();
+}
+
+// ── Tabbed zones ─────────────────────────────────────────────────────────────
+
+export function isZoneTabbed(zone: DockZone): boolean {
+    return dockLayout.tabbed?.[zone] === true;
+}
+
+/** Stacked, but was tabbed (or a workspace offers tabs) — so the "Show as tabs" button shows. */
+export function canZoneTab(zone: DockZone): boolean {
+    return dockLayout.tabbed?.[zone] !== undefined;
+}
+
+export function setZoneTabbed(zone: DockZone, on: boolean) {
+    setDockLayout('tabbed', (t) => ({ ...(t || {}), [zone]: on }));
+    persist();
+}
+
+/** The panel showing in a tabbed zone: the chosen tab while it is still docked there, else the first. */
+export function activeTabId(zone: DockZone): string | undefined {
+    const ids = dockedPanels(zone);
+    const want = dockLayout.activeTab?.[zone];
+    return want && ids.includes(want) ? want : ids[0];
+}
+
+export function setActiveTab(zone: DockZone, id: string) {
+    setDockLayout('activeTab', (t) => ({ ...(t || {}), [zone]: id }));
+    persist();
+}
+
+/** A panel docked into a tabbed zone comes to the front — you just put it there to use it. */
+function showIfTabbed(zone: DockZone, id: string) {
+    if (isZoneTabbed(zone)) setDockLayout('activeTab', (t) => ({ ...(t || {}), [zone]: id }));
 }
 
 /** Ordered ids of the panels currently docked in a zone. */

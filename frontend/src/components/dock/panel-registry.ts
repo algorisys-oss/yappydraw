@@ -9,6 +9,7 @@ import DockEffectsPanel from "./effects-panel";
 import DockAlignPanel from "./align-panel";
 import DockArrangePanel from "./arrange-panel";
 import DockComicPanel from "./comic-panel";
+import DockPathfinderPanel from "./pathfinder-panel";
 
 // Migrated existing panels (Phase D) — registered body-only; chrome comes from PanelChrome.
 const HistoryPanel = lazy(() => import("../history-panel"));
@@ -29,13 +30,16 @@ const PropertyPanel = lazy(() => import("../property-panel"));
 export interface PanelDef {
     id: string;
     title: string;
+    /** Shorter name for its tab in a tabbed dock zone, where width is tight. Defaults to `title`. */
+    tabTitle?: string;
     component: Component;
 }
 
 export const PANEL_REGISTRY: PanelDef[] = [
     { id: 'effects', title: 'Effects', component: DockEffectsPanel },
-    { id: 'align', title: 'Align & Distribute', component: DockAlignPanel },
+    { id: 'align', title: 'Align & Distribute', tabTitle: 'Align', component: DockAlignPanel },
     { id: 'arrange', title: 'Arrange', component: DockArrangePanel },
+    { id: 'pathfinder', title: 'Pathfinder', component: DockPathfinderPanel },
     { id: 'history', title: 'History', component: HistoryPanel },
     { id: 'swatches', title: 'Swatches', component: SwatchesPanel },
     { id: 'graphicStyles', title: 'Graphic Styles', component: GraphicStylesPanel },

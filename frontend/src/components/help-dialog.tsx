@@ -5,6 +5,8 @@ import { startTour } from "./onboarding-tour";
 import { t, type HotkeyKey, type HotkeyCategoryKey } from "../i18n";
 import { pathFor } from "../routes";
 import { navigate } from "../navigation";
+import { activeWorkspaceModeDef } from "../workspace-modes";
+import { modeLabel } from "../workspace-modes/workspace-labels";
 
 interface ShortcutEntry {
     /** Dictionary key under `hotkeys.` — the description is translated, the combo is not. */
@@ -316,11 +318,22 @@ export default function HelpDialog(props: Props) {
      * and never updated. Reading `t` inside a memo is what makes the dialog
      * re-render when the language changes.
      */
-    const localized = createMemo<LocalizedCategory[]>(() =>
-        SHORTCUT_DATA.map(cat => ({
+    const localized = createMemo<LocalizedCategory[]>(() => {
+        const cats = SHORTCUT_DATA.map(cat => ({
             title: t(`hotkeyCategory.${cat.titleKey}`),
             shortcuts: cat.shortcuts.map(sc => ({ label: t(`hotkeys.${sc.key}`), keys: sc.keys })),
-        })));
+        }));
+        // The active workspace mode's own keys (Pro Vector's [ ] , . …) — listed only while
+        // that workspace is active, because that is the only time they do anything.
+        const mode = activeWorkspaceModeDef();
+        if (mode.keymap?.length) {
+            cats.unshift({
+                title: `${t('workspace.keys.title')} — ${modeLabel(mode)}`,
+                shortcuts: mode.keymap.map(b => ({ label: t(b.labelKey as any), keys: b.keys })),
+            });
+        }
+        return cats;
+    });
 
     const filtered = createMemo(() => {
         const q = query().trim().toLowerCase();

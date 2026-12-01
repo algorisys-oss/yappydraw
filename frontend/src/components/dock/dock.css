@@ -211,3 +211,96 @@
     /* Drag-to-dock drop hints are meaningless in the phone bottom-sheet fallback. */
     .dock-drop-hint { display: none; }
 }
+
+/* ── Tabbed zones ────────────────────────────────────────────────────────────
+   One panel at a time under a tab strip (workspace modes such as Pro Vector set this up;
+   the strip's last button stacks the panels again). A stacked zone that can go back to tabs
+   shows just that button in a slim bar. */
+.dock-tabs,
+.dock-zone-bar {
+    display: flex;
+    align-items: stretch;
+    flex: none;
+    min-height: 28px;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: var(--bg-secondary, #f8fafc);
+    overflow: hidden;
+}
+.dock-zone-bar { min-height: 24px; }
+.dock-zone-bar-fill { flex: 1; }
+.dock-tab {
+    /* Tabs give way (ellipsis) before the stack button does. */
+    flex: 0 1 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 44px;
+    max-width: 140px;
+    padding: 0 8px;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    border-right: 1px solid var(--border-color, #e2e8f0);
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.dock-tab:hover { color: var(--text-primary, #0f172a); background: var(--btn-hover, rgba(0, 0, 0, 0.04)); }
+.dock-tab.is-active {
+    color: var(--text-primary, #0f172a);
+    background: var(--bg-primary, #fff);
+    border-bottom-color: var(--primary-color, #3b82f6);
+    font-weight: 600;
+}
+.dock-tabs-toggle {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+    cursor: pointer;
+}
+.dock-tabs-toggle:hover { color: var(--text-primary, #0f172a); background: var(--btn-hover, rgba(0, 0, 0, 0.06)); }
+/* The showing tab fills the zone; its own body scrolls. */
+.dock-zone-tabbody { overflow: hidden; }
+.dock-panel.is-tab { flex: 1; min-height: 0; border-bottom: none; }
+.dock-panel.is-tab .dock-panel-body { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
+.dock-tab { touch-action: none; }
+.dock-tab:focus { outline: none; }
+.dock-tab:focus-visible { outline: 2px solid var(--primary-color, #3b82f6); outline-offset: -2px; }
+.dock-tabs-toggle:focus { outline: none; }
+.dock-tabs-toggle:focus-visible { outline: 2px solid var(--primary-color, #3b82f6); outline-offset: -2px; }
+
+/* Docked Pathfinder: the strip's controls, given the panel's width. */
+.dock-pathfinder { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.dock-pathfinder .bool-ops-row { justify-content: space-between; }
+.dock-pathfinder .bool-op-btn { flex: 1; }
+.dock-pathfinder-empty { opacity: 0.6; font-size: 12px; padding: 4px; }
+.dock-tab-label { overflow: hidden; text-overflow: ellipsis; }
+.dock-tab-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-right: -4px;
+    padding: 0;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text-secondary, #64748b);
+    cursor: pointer;
+}
+.dock-tab-close:hover { color: var(--text-primary, #0f172a); background: var(--btn-hover, rgba(0, 0, 0, 0.08)); }
+.dock-tab-close:focus { outline: none; }
+.dock-tab-close:focus-visible { outline: 2px solid var(--primary-color, #3b82f6); }

@@ -10,6 +10,8 @@ import pkg from '../../../package.json';
 import WhatsNewDialog, { hasUnseenWhatsNew, openWhatsNew } from "./whats-new-dialog";
 import { updateWaiting, applyPwaUpdate } from "../utils/pwa";
 import { openAbout } from "./about-dialog";
+import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
+import { WorkspaceSwitcher } from "../workspace-modes/workspace-switcher";
 import "./status-bar.css";
 
 /** Contextual modifier hint: key combo + action description */
@@ -157,6 +159,9 @@ const StatusBar: Component = () => {
                 <span class="status-tool-name">{toolLabel()}</span>
             </div>
 
+            {/* The active workspace mode's own readout (Pro Vector: fill/stroke, opacity, layer). */}
+            <WorkspaceSlot name="statusBar" />
+
             {/* Cursor Position */}
             <div class="status-section">
                 <span class="status-coords">
@@ -246,6 +251,9 @@ const StatusBar: Component = () => {
 
             {/* Spacer */}
             <div class="status-spacer" />
+
+            {/* Workspace mode switcher (Freeform / Pro Vector / …). */}
+            <WorkspaceSwitcher />
 
             {/* Element Count */}
             <div class="status-section">

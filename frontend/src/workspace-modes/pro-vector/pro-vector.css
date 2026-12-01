@@ -1,0 +1,124 @@
+/* Pro Vector workspace chrome. Everything is scoped to its own `pv-` classes; the shell's
+   styles are untouched, so leaving the mode leaves no trace. */
+
+/* ── Selection controls (top bar, centre slot) ───────────────────────────── */
+.pv-selection-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--text-primary);
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.pv-selection-controls::-webkit-scrollbar { height: 0; }
+
+.pv-field { display: flex; align-items: center; gap: 3px; flex: none; }
+.pv-field-input { display: inline-flex; flex: none; }
+/* Size the WRAPPER: math-number-input.css makes the input 100% of it (and that rule is more
+   specific than anything scoped here), so the wrapper's width is the field's width. */
+.pv-field-input .mni-wrap { flex: none; width: 58px; }
+.pv-field-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); min-width: 10px; }
+.pv-field-input input {
+    height: 24px;
+    padding: 0 18px 0 5px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--bg-input, var(--bg-panel));
+    color: var(--text-primary);
+}
+.pv-field-input .mni-wrap > input[type="text"] { padding: 0 15px 0 4px; }
+.pv-field-input input:focus { outline: 2px solid #4f46e5; outline-offset: -1px; }
+
+.pv-unit {
+    flex: none;
+    width: 50px;
+    /* property-panel.css has a bare global `select { min-width: 120px }`. */
+    min-width: 0;
+    height: 24px;
+    padding: 0 4px;
+    line-height: 22px;
+    font-size: 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--bg-input, var(--bg-panel));
+    color: var(--text-primary);
+}
+
+.pv-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    flex: none;
+}
+.pv-icon:hover:not(:disabled) { background: var(--btn-hover, rgba(0, 0, 0, 0.06)); }
+.pv-icon.is-on { background: rgba(79, 70, 229, 0.14); color: #4f46e5; }
+.pv-icon:disabled { opacity: 0.35; cursor: default; }
+.pv-sep { width: 1px; height: 18px; margin: 0 2px; background: var(--border-color); flex: none; }
+
+/* ── Palette strip (under the canvas, between the side docks) ─────────────── */
+/* Height must match PRO_VECTOR_STRIP_H in pro-vector/mode.ts — dockInsets() reserves it. */
+.pv-swatch-strip {
+    position: fixed;
+    left: var(--dock-left, 0px);
+    right: var(--dock-right, 0px);
+    /* --dock-bottom already includes this strip, so sit directly on top of everything else
+       that reserves the bottom edge (status bar, speaker notes, a bottom-docked toolbar). */
+    bottom: calc(var(--dock-bottom, 54px) - 26px);
+    height: 26px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 3px 6px;
+    background: var(--bg-panel, #fff);
+    border-top: 1px solid var(--border-color, #e5e7eb);
+    overflow-x: auto;
+    scrollbar-width: thin;
+    z-index: 99;
+}
+.pv-swatch {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 2px;
+    cursor: pointer;
+}
+.pv-strip-sep { flex: none; width: 1px; height: 16px; margin: 0 5px; background: var(--border-color, #e5e7eb); }
+.pv-swatch:hover { transform: scale(1.15); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); position: relative; z-index: 1; }
+.pv-swatch.is-none,
+.pv-chip.is-none {
+    background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #e03131 calc(50% - 1px), #e03131 calc(50% + 1px), transparent calc(50% + 1px)),
+        #fff;
+}
+
+/* ── Status-bar paint readout ───────────────────────────────────────────── */
+.pv-status { gap: 8px; }
+.pv-paint { display: inline-flex; align-items: center; gap: 3px; }
+.pv-paint-label { font-size: 10px; }
+.pv-chip {
+    display: inline-block;
+    width: 14px;
+    height: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 2px;
+}
+.pv-chip.is-stroke { background: transparent; border-width: 3px; }
+.pv-chip.is-stroke.is-none { border-width: 1px; }
+.pv-chip.is-mixed { background: repeating-linear-gradient(45deg, #bbb 0 2px, #fff 2px 4px); }
+.pv-status-item { font-variant-numeric: tabular-nums; }

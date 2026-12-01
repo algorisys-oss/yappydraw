@@ -7,6 +7,7 @@
 import { type Component, Show, For, createSignal, createMemo, createEffect, onCleanup } from "solid-js";
 import { store, updateElement, pushToHistory, applyMindmapStyling, setCurvedText, textPathObjectOf } from "../store/app-store";
 import { TEXT_PROPERTY_KEYS } from "../config/properties";
+import { workspaceHides } from "../workspace-modes/session";
 import { getElementPreviewBaseState, isElementAnimating } from "../utils/animation/element-animator";
 import { replaceImageOn } from "../utils/image-actions";
 import { Palette, SlidersHorizontal, Image as ImageIcon, Type } from "lucide-solid";
@@ -46,6 +47,8 @@ export const QuickToolbar: Component = () => {
         // Hide in presentation/zen modes
         if (store.appMode === 'presentation') return false;
         if (store.zenMode) return false;
+        // A workspace mode with its own docked controls (Pro Vector) suppresses it.
+        if (workspaceHides('quickToolbar')) return false;
 
         // Hide while the canvas is rotated: the toolbar's placement logic assumes
         // an axis-aligned screen bbox, which doesn't hold under view rotation.

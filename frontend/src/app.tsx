@@ -115,9 +115,13 @@ import { createSymbol, simplifyPath } from './store/app-store';
 import { toggleAnimPlayback } from './utils/animation/anim-playback';
 import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
 import { initCloudStorage } from './storage/cloud';
+import { initWorkspaceMode, WorkspaceSlot, handleWorkspaceKey } from './workspace-modes';
 
 
 const App: Component = () => {
+  // Restore the workspace mode (Freeform / Pro Vector / …) from the last session. Before the
+  // first render, so the chrome mounts in the right mode instead of flashing Freeform.
+  initWorkspaceMode();
   // Removed showHelp state as it is now in Menu.tsx
 
   // ── App-drawn pen cursor ──
@@ -438,10 +442,19 @@ const App: Component = () => {
         target.tagName === 'TEXTAREA' ||
         target.tagName === 'SELECT' ||
         target.isContentEditable ||
-        !!target.closest?.('.fp-trigger, .fp-popup, .gf-modal, [role="dialog"]');
+        // `.dock-tabs`: a focused dock tab switches tabs with the arrow keys (Pro Vector's tabbed dock).
+        !!target.closest?.('.fp-trigger, .fp-popup, .gf-modal, [role="dialog"], .dock-tabs');
 
       if (isInputFocused) {
         // Let the browser handle standard text editing shortcuts (Ctrl+A, C, V, Z, etc.)
+        return;
+      }
+
+      // The active workspace mode's own keys (Pro Vector's [ ] , . Home End …). Each declines
+      // when it doesn't apply, and matches modifiers exactly, so the keys below keep their
+      // meaning everywhere else. Freeform has none.
+      if (handleWorkspaceKey(e)) {
+        e.preventDefault();
         return;
       }
 
@@ -1669,6 +1682,8 @@ const App: Component = () => {
             <AnimationModeBar />
             <AnimationTimeline />
             <StatusBar />
+            {/* The active workspace mode's strip under the canvas (Pro Vector's palette). */}
+            <WorkspaceSlot name="canvasBottom" />
           </Show>
           <Show when={store.zenMode}>
             <button

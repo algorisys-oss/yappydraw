@@ -1,0 +1,116 @@
+import { Show, createMemo, createSignal, type Component } from "solid-js";
+import {
+    RotateCcw, RotateCw, FlipHorizontal2, FlipVertical2, Lock, Unlock,
+    ArrowUpToLine, ArrowDownToLine,
+} from "lucide-solid";
+import {
+    store, moveSelectedElements, updateGlobalSettings, bringToFront, sendToBack,
+} from "../../store/app-store";
+import { flipSelected } from "../../utils/object-context-actions";
+import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import MathNumberInput from "../../components/math-number-input";
+import { t } from "../../i18n";
+import { selectionBounds, scalePatches } from "./selection-math";
+import { applyPatches, rotateSelection90 } from "./actions";
+
+const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
+
+/**
+ * Pro Vector's selection controls — the top bar's contextual middle while something is
+ * selected: X / Y / W / H of the selection in the document's measurement unit, lock ratio,
+ * quarter turns, flips and stacking. Edits act on the selection as a whole (its
+ * bounds), the way one object would move; each committed edit is one undo step.
+ */
+export const SelectionControls: Component = () => {
+    const [lockRatio, setLockRatio] = createSignal(false);
+
+    const selected = createMemo(() => {
+        const ids = new Set(store.selection);
+        return store.elements.filter(e => ids.has(e.id));
+    });
+    const bounds = createMemo(() => selectionBounds(selected() as any));
+    const visible = () => !store.nodeToolActive && store.selectedTool === 'selection' && !!bounds();
+
+    const unit = (): MeasurementUnit => {
+        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
+        return u && UNITS.includes(u) ? u : 'px';
+    };
+    const perPx = () => pxToUnit(1, unit());
+    const show = (px: number) => Math.round(pxToUnit(px, unit()) * 100) / 100;
+    const toPx = (v: number) => v / perPx();
+
+    const setPos = (axis: 'x' | 'y', v: number) => {
+        const b = bounds();
+        if (!b || !Number.isFinite(v)) return;
+        const d = toPx(v) - b[axis];
+        if (Math.abs(d) < 1e-9) return;
+        moveSelectedElements(axis === 'x' ? d : 0, axis === 'y' ? d : 0, true);
+    };
+
+    const setSize = (axis: 'width' | 'height', v: number) => {
+        const b = bounds();
+        if (!b || !Number.isFinite(v) || v <= 0) return;
+        applyPatches(scalePatches(selected() as any, b, { [axis]: toPx(v) }, lockRatio()));
+    };
+
+    const rotate = (dir: 1 | -1) => { rotateSelection90(dir); };
+
+    const ids = () => [...store.selection];
+
+    const field = (label: string, title: string, get: () => number, set: (v: number) => void, testId: string) => (
+        <label class="pv-field" title={title}>
+            <span class="pv-field-label">{label}</span>
+            <span class="pv-field-input" data-testid={testId}>
+                <MathNumberInput value={get()} onCommit={set} step={1} title={title} live={false} />
+            </span>
+        </label>
+    );
+
+    return (
+        <Show when={visible()}>
+            <div class="pv-selection-controls" data-testid="pv-selection-controls">
+                {field('X', t('workspace.selection.x'), () => show(bounds()!.x), v => setPos('x', v), 'pv-x')}
+                {field('Y', t('workspace.selection.y'), () => show(bounds()!.y), v => setPos('y', v), 'pv-y')}
+                {field('W', t('workspace.selection.width'), () => show(bounds()!.width), v => setSize('width', v), 'pv-w')}
+                <button
+                    class="pv-icon"
+                    classList={{ 'is-on': lockRatio() }}
+                    aria-pressed={lockRatio()}
+                    title={t('workspace.selection.lockRatio')}
+                    onClick={() => setLockRatio(!lockRatio())}
+                >
+                    <Show when={lockRatio()} fallback={<Unlock size={14} />}><Lock size={14} /></Show>
+                </button>
+                {field('H', t('workspace.selection.height'), () => show(bounds()!.height), v => setSize('height', v), 'pv-h')}
+                <select
+                    class="pv-unit"
+                    data-testid="pv-unit"
+                    title={t('workspace.selection.unit')}
+                    value={unit()}
+                    onChange={(e) => {
+                        // Same as Settings ▸ Measurement Units, which this mirrors: the store
+                        // value plus its own localStorage key, so it survives a reload.
+                        const u = e.currentTarget.value as MeasurementUnit;
+                        updateGlobalSettings({ measurementUnit: u });
+                        try { localStorage.setItem('measurementUnit', u); } catch { /* ignore */ }
+                    }}
+                >
+                    {UNITS.map(u => <option value={u}>{u}</option>)}
+                </select>
+
+                <span class="pv-sep" />
+                <button class="pv-icon" title={t('workspace.selection.rotateCcw')} onClick={() => rotate(-1)}><RotateCcw size={14} /></button>
+                <button class="pv-icon" title={t('workspace.selection.rotateCw')} onClick={() => rotate(1)}><RotateCw size={14} /></button>
+                <button class="pv-icon" title={t('workspace.selection.flipH')} onClick={() => flipSelected('horizontal')}><FlipHorizontal2 size={14} /></button>
+                <button class="pv-icon" title={t('workspace.selection.flipV')} onClick={() => flipSelected('vertical')}><FlipVertical2 size={14} /></button>
+
+                <span class="pv-sep" />
+                <button class="pv-icon" title={t('workspace.selection.raise')} onClick={() => bringToFront(ids())}><ArrowUpToLine size={14} /></button>
+                <button class="pv-icon" title={t('workspace.selection.lower')} onClick={() => sendToBack(ids())}><ArrowDownToLine size={14} /></button>
+
+            </div>
+        </Show>
+    );
+};
+
+export default SelectionControls;

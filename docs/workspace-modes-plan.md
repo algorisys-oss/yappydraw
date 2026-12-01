@@ -1,0 +1,171 @@
+# Workspace modes — plan
+
+Branch `feat/workspace-modes` (cut from `dev` @ v0.8.310, 2026-12-01).
+
+## Goal
+
+Yappy keeps working exactly as it does today — free-flow, floating smart toolbar, every
+feature — and gains a switch to a **Pro Vector** workspace whose chrome is organised the way
+professional vector editors are (Inkscape / Illustrator genre). The `.yappy` file format does
+not change: a workspace is how *you* see the app, never a property of the drawing.
+
+The switch is a **reusable module** (`frontend/src/workspace-modes/`): a workspace is one
+definition object registered in a registry, so future modes (Diagram, Slides-first, Kiosk, …)
+are a new folder plus one `registerWorkspaceMode()` call, with no edits to the shell.
+
+## Clean-room study (what was observed, and how)
+
+The request was to run `storytold/craft-anything` in clean-room mode against the Inkscape
+installed on this machine (snap, 1.4.4). Installed v0.6.1 (prebuilt tarball, checksum
+verified) at `~/opensource/craft-anything/`; `doctor` reports healthy. Its window-capture
+tools (`native-window-capture`, `runtime-ui-read`, `runtime-ui-walkthrough-record`) are
+**Windows/macOS only** — on Linux it answers "Picturing a program's window works on Windows
+and macOS, not on this system yet. Add pictures of the original yourself." So the capture was
+done by hand under Xvfb (`temp/inkscape-study/shoot.sh`, screenshots alongside), which keeps to
+the clean-room rule: only what the running app shows on screen, no Inkscape source or files.
+
+Observed workspace anatomy (genre conventions, not a copy of any one app's look):
+
+| Region | What it does |
+|---|---|
+| Menu bar | File / Edit / View / Layer / Object / Path / Text / … |
+| Commands bar | document actions (new, open, save, undo, zoom, …) |
+| **Tool controls bar** | changes with the tool; for Select: X / Y / W / H with units, lock ratio, rotate 90°, flip, raise/lower |
+| Toolbox | one vertical column on the left |
+| Rulers | top and left, always on |
+| Canvas | the page, centred |
+| **Docked dialogs** | right side, tabbed: Fill & Stroke, Layers, Align & Distribute, … |
+| **Palette strip** | full-width swatch row above the status bar; click = fill, Shift+click = stroke |
+| **Status bar** | fill/stroke indicator of the selection, opacity, current layer, message, cursor X/Y, zoom, rotation |
+
+Yappy already has the left toolbox, rulers, a dock system with Properties/Layers/Align panels,
+a contextual tool-options bar, cursor X/Y, zoom and rotation. What it lacks is a **selection
+controls bar**, a **palette strip**, a **paint/opacity/layer status readout**, and a way to
+switch between whole layouts. Those are what this branch builds.
+
+## Design
+
+### Module (`frontend/src/workspace-modes/`)
+
+- `types.ts` — `WorkspaceModeDef`: `id`, `label`, `description`, optional `layout` (dock
+  panels + rulers to start with), `chrome` (components per shell slot), `insets` (space a mode's
+  chrome reserves), `hides` (shell features to suppress, e.g. the floating quick toolbar).
+- `registry.ts` — `registerWorkspaceMode`, `getWorkspaceMode`, `listWorkspaceModes`. The
+  default `freeform` mode is registered here. Imports no components, so it runs under `bun test`.
+- `session.ts` — the active mode (a signal), `setWorkspaceMode`, `resetWorkspaceLayout`,
+  `initWorkspaceMode`, `workspaceHides`, `workspaceInsets`. **Each mode remembers its own
+  layout**: switching away captures the current dock layout + rulers into
+  `localStorage['yappy.workspaceLayouts'][mode]`; switching in restores that mode's saved
+  layout, or builds its default the first time. So tweaks you make inside Pro Vector stick,
+  and going back to Freeform gives you exactly the layout you left.
+- `workspace-slot.tsx` — `<WorkspaceSlot name="…"/>` renders the active mode's component for
+  a slot; nothing when the mode has none.
+- `workspace-switcher.tsx` — status-bar button + popover, driven by the registry.
+- `pro-vector/` — the first non-default mode: definition, selection controls bar, palette
+  strip, status paint readout, CSS.
+- `index.ts` — registers the built-in modes.
+
+### Shell wiring (the only edits outside the module)
+
+| File | Change |
+|---|---|
+| `components/menu.tsx` | `<WorkspaceSlot name="toolOptions"/>` beside `<ToolOptionsBar/>` |
+| `app.tsx` | `<WorkspaceSlot name="canvasBottom"/>` in the non-Zen chrome; `initWorkspaceMode()` |
+| `components/status-bar.tsx` | `<WorkspaceSlot name="statusBar"/>` + `<WorkspaceSwitcher/>` |
+| `components/quick-toolbar.tsx` | `workspaceHides('quickToolbar')` |
+| `utils/dock-layout.ts` | fold `workspaceInsets()` into `dockInsets()` |
+| `store/dock-layout.ts` | `snapshotDockLayout()` / `replaceDockLayout()` |
+| `utils/command-registry.ts` | one palette command per registered mode |
+| `api.ts` | `setWorkspaceMode` / `getWorkspaceMode` / `listWorkspaceModes` |
+
+### Decisions
+
+- **Not in `globalSettings`.** `globalSettings` is serialised into every saved document
+  (`buildSlideDocument`), so a mode stored there would change the file and let a file switch
+  your workspace. The mode lives in `localStorage['yappy.workspaceMode']`, and a test pins that
+  the saved document is byte-identical in either mode.
+- **A mode never writes a `globalSettings` field either** (the quick toolbar is suppressed via
+  `hides`, not by flipping `showQuickToolbar`, which is a document field).
+- **Dev Mode gating.** Entry points (status-bar switcher, palette commands) show when Dev Mode
+  is on — or when a non-default mode is active, so you can always get back. The API works
+  regardless.
+- **Naming.** "Pro Vector", not a product name.
+
+### Pro Vector — v1 scope
+
+1. Layout default: Properties, Layers, Align & Distribute docked right (Align collapsed);
+   rulers on; floating quick toolbar suppressed (the selection controls bar replaces it).
+2. Selection controls bar (top bar, Select tool, ≥1 selected): X, Y, W, H of the selection's
+   bounds in the measurement unit (px / mm / in, switchable in the bar), lock ratio, rotate
+   90° ⟲/⟳, flip ⇋/⇵, raise to top / lower to bottom, math in fields.
+   Multi-selection edits act on the bounds as a whole.
+3. Palette strip under the canvas: none + the active palette's swatches; click = fill,
+   Shift+click = stroke, applied to the selection or to the next shape's defaults.
+4. Status readout: fill/stroke swatches of the selection, opacity, active layer.
+
+Out of scope for v1 (candidates later): mode-specific keymaps, tabbed dock zones, a
+commands bar, per-mode tool sets.
+
+### Pro Vector — v2 (keys + tabbed docks)
+
+**Mode keymaps (module).** `WorkspaceModeDef.keymap` is a list of `WorkspaceKeyBinding`
+(`code`, exact `shift`/`alt`/`mod`, display `keys`, `labelKey`, `run`). `handleWorkspaceKey(e)`
+runs in `app.tsx`'s keydown handler right after the "typing in a field" guard and before every
+shell key. Two rules keep the shell intact:
+- **Modifiers match exactly**, so binding `[` never captures Alt+[ (layer order), Ctrl+[
+  (z-order) or Shift+, (view rotation).
+- **A binding may decline** (`run` returns `false`) and the shell's meaning runs instead —
+  Home with nothing selected still goes to the first slide.
+The active mode's keys are listed at the top of Help's shortcuts while it is active.
+
+Pro Vector keys (selection required; not during presentation, node editing, crop or compound
+edit): `[` `]` rotate 15° about the selection centre; `,` `.` shrink/grow the larger side by
+2px about the centre; Home/End raise to top / lower to bottom; Page Up/Down one step. In an
+animation document `,` `.` Home End stay with the frame timeline. Shared with the bar through
+`pro-vector/actions.ts`, so a button and its key do the same thing.
+
+**Tabbed dock zones (dock store, generic).** `DockLayout.tabbed[zone]` and
+`DockLayout.activeTab[zone]`. `undefined` = classic stack with no toggle (Freeform is
+unchanged); `true` = tabs; `false` = stacked by choice, with a button back to tabs. A
+workspace asks for tabs with `layout.tabbedZones`; Pro Vector tabs its right zone. In a tabbed
+zone the showing panel has no title bar: its tab is the drag handle (tear out after 4px, so a
+click still selects), and the strip carries dock-to-other-side, close, and stack. Panels can
+give a shorter `tabTitle` (Align & Distribute → Align). Docking a panel into a tabbed zone
+brings its tab to the front. Saved per workspace like the rest of the layout.
+
+API: `getWorkspaceKeys()`, `setDockTabs(zone, on)`, `isDockTabbed(zone)`.
+
+### Pro Vector — v3 (Pathfinder tab, tab polish, stroke width)
+
+- **Docked Pathfinder panel** (`components/dock/pathfinder-panel.tsx`, id `pathfinder`). The
+  floating strip's buttons were extracted into `PathfinderControls`, which both the strip and
+  the panel render, so they can't drift apart. Works in any workspace (Command Palette →
+  "Panel: Pathfinder"); Pro Vector docks it as its fourth right-hand tab. SVG mask ids in the
+  op icons are now unique per instance (two copies can be on screen).
+- **Tabs:** the showing tab carries its own ✕ (a tab is a `div role="tab"`, since a button may
+  not contain one); ← / → move between tabs, and `.dock-tabs` is exempt from canvas hotkeys so
+  the arrows don't nudge the selection. The "move to the other side" button was dropped from
+  the strip (drag the tab, or stack and use the title bar).
+- **`layout.zoneWidths`** lets a mode set its starting dock width; Pro Vector's right dock starts
+  at 340px so four tab names fit.
+- **Status bar:** stroke width of the selection (or the next shape) in the measurement unit.
+
+Still out of scope: a commands bar (the shell top bar already carries those commands),
+per-mode tool sets, drag-to-reorder tabs within a strip.
+
+### Bug found on the way
+
+`setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line
+(negative `width`) mirrored it. Fixed to preserve the element's direction (affects the
+Properties panel's Transform group too). Test: `store/set-element-transform.test.ts`.
+
+## Verification
+
+- `workspace-modes/session.test.ts` — registry, switching, per-mode layout memory, reset,
+  unknown ids, persistence, saved document unchanged.
+- `store/set-element-transform.test.ts` — direction preserved.
+- `tests/workspace-modes.spec.ts` — switch via the API, selection bar edits W in mm, palette
+  strip paints fill/stroke, switching back restores the Freeform layout; tabs (switch, drag a
+  tab out and back, stack, reload, Freeform has none); the Pro Vector keys and their Help list.
+- `session.test.ts` also covers the keymap (exact modifiers, declining, animation, presentation)
+  and tabbed zones (defaults, fallback tab, docking focus, per-mode memory, reset, bad data).

@@ -181,7 +181,7 @@ import {
     copyStyle, pasteStyle, flipSelected, unlockAllElements, pasteYappyElements
 } from "./utils/object-context-actions";
 import { listAssets, getAssetElements, renameAsset, deleteAsset } from "./storage/asset-library";
-import { isPanelOpen } from "./store/dock-layout";
+import { isPanelOpen, setZoneTabbed, isZoneTabbed } from "./store/dock-layout";
 import { generateId } from "./utils/id-generator";
 import { detectVideoProvider, getEmbedURL, getPosterURL } from "./utils/video-utils";
 import { forceAutoSave, clearAutoSave } from "./storage/auto-save";
@@ -194,6 +194,7 @@ import { getUIShapeDef } from "./config/ui-shape-defs";
 import { updateWaiting, applyPwaUpdate } from "./utils/pwa";
 import { parseDSL as dslParse, renderDiagram, adapterRegistry, exportToRocket as rocketExport, rocketSchemaToDSL as rocketToDSL } from "./dsl";
 import type { RenderOptions, RenderResult } from "./dsl";
+import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWorkspaceModes, resetWorkspaceLayout } from "./workspace-modes";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -3826,6 +3827,43 @@ export const YappyAPI = {
     /** Open the Rows & Columns dialog. */
     openLayoutGuidesDialog() { openLayoutGuidesDialog(); },
     toggleZenMode(visible?: boolean) { toggleZenMode(visible); },
+    /**
+     * Workspace modes — a whole-app layout: `'freeform'` (the everyday Yappy canvas) or
+     * `'pro-vector'` (X/Y/W/H selection bar, Properties/Layers/Align/Pathfinder as tabs in the right dock,
+     * palette strip, rulers, transform keys — see `getWorkspaceKeys`). A workspace is how you see the app, never part of the drawing: switching does
+     * not change the document. Each mode remembers its own panel layout.
+     * Returns `true`, or a string saying why it couldn't (an unknown id).
+     * `setWorkspaceMode('pro-vector')`
+     */
+    setWorkspaceMode(id: string): true | string { return setWorkspaceMode(id); },
+    /** Id of the active workspace mode — `'freeform'` unless you switched. */
+    getWorkspaceMode(): string { return activeWorkspaceMode(); },
+    /** Every registered workspace mode: `[{ id, label, description }]`, Freeform first. */
+    listWorkspaceModes(): { id: string; label: string; description: string }[] {
+        return listWorkspaceModes().map(m => ({ id: m.id, label: m.label, description: m.description }));
+    },
+    /** Put the active workspace's panels and rulers back to how that workspace starts. */
+    resetWorkspaceLayout() { resetWorkspaceLayout(); },
+    /**
+     * Keys the active workspace adds, as `[{ keys, labelKey }]` — empty in Freeform. Pro Vector:
+     * `[` / `]` rotate the selection 15°, `,` / `.` shrink / grow it by 2px about its centre,
+     * Home / End raise to top / lower to bottom, Page Up / Page Down one step. Each applies only
+     * with something selected (and `,` `.` Home End leave an animation timeline alone).
+     */
+    getWorkspaceKeys(): { keys: string; labelKey: string }[] {
+        return (activeWorkspaceModeDef().keymap ?? []).map(b => ({ keys: b.keys, labelKey: b.labelKey }));
+    },
+    /**
+     * Show a dock zone's panels as tabs (one at a time, full height) or as the usual stack.
+     * Pro Vector starts with the right zone tabbed. Remembered per workspace.
+     * `setDockTabs('right', false)`
+     */
+    setDockTabs(zone: 'left' | 'right', on: boolean) {
+        if (zone !== 'left' && zone !== 'right') return;
+        setZoneTabbed(zone, !!on);
+    },
+    /** Whether a dock zone currently shows its panels as tabs. */
+    isDockTabbed(zone: 'left' | 'right'): boolean { return isZoneTabbed(zone); },
     /** Start (or replay) the first-visit onboarding tour. */
     startTour() { void import('./components/onboarding-tour').then(m => m.startTour()); },
     /** Open the "What's new" popup (recent user-facing changes). */

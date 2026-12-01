@@ -11993,3 +11993,63 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   on both, so the failure was older than the upgrade. Nobody had noticed, because the feature was
   not used, and it was removed. When a check fails on the old versions too, it is a finding, not
   noise. Report it.
+
+## Workspace modes: a layout is a module, not a branch in the shell (2026-12-01, `feat/workspace-modes`)
+
+- **A mode is one definition object.** `workspace-modes/` holds a registry and a session; the
+  shell only renders `<WorkspaceSlot name="…"/>` and asks `workspaceHides()` /
+  `workspaceInsets()`. Pro Vector is the first non-default mode, and adding another touches no
+  shell file. Keep the registry and session free of component imports so they run under
+  `bun test` — Pro Vector's definition is split into `mode.ts` (data) and `index.ts` (chrome).
+- **`globalSettings` is not a preference store.** `buildSlideDocument` copies the whole object
+  into every saved file, so anything put there travels with drawings and can be set by a file
+  someone sends you. App-level state (the workspace) lives in its own localStorage key, and a
+  test pins that the saved document is identical in every mode.
+- **Each mode remembers its own layout.** Capture on leave, restore on enter, build the default
+  only on the first visit. "Apply the mode's layout on every switch" would throw away whatever
+  the user arranged; "restore one global snapshot" breaks as soon as there are three modes.
+- **Solid's `setStore(path, object)` merges.** Replacing a record of panels needs the stale keys
+  set to `undefined` explicitly, or panels from the previous layout survive the switch. A
+  deliberately broken `replaceDockLayout` turned exactly one session test red.
+- **Shared CSS leaks.** A bare `select { min-width: 120px }` in property-panel.css and the
+  `.mni-wrap > input[type=text] { width: 100% }` rule both beat scoped rules. Size the
+  number-input's wrapper, not the input, and reset `min-width` on any new `<select>`. Measure
+  computed widths in a script (`temp/ws-measure.mjs`) instead of guessing from screenshots.
+- **craft-anything (v0.6.1) cannot picture a desktop window on Linux** — its window and UI-tree
+  tools are Windows/macOS only, and it says so. Clean-room capture by hand works under Xvfb, but
+  the snap Inkscape needs `DISABLE_WAYLAND=1` (and `WAYLAND_DISPLAY` unset): snap's launcher
+  otherwise points it back at the real Wayland session, and the window opens on the user's
+  desktop instead of the virtual display.
+
+### v2 — mode keymaps and tabbed docks
+
+- **A mode key must be able to say "not me".** Bindings return `false` to decline, and the
+  shell's key then runs as before. Without that, Pro Vector's Home (raise to top) would have
+  swallowed Home = first slide even with nothing selected. Match modifiers **exactly**: a
+  binding for `[` that ignored Alt would have broken Alt+[ (layer order), and one for `.` that
+  ignored Shift would have broken Shift+. (view rotation). A mutation that dropped the Shift
+  comparison turned one test red.
+- **`setElementTransform` clamps sizes to ≥ 1.** Sending `height: 0` for a flat horizontal line
+  makes it 1px tall. Leave a zero size out of the patch instead.
+- **App-wide button styles leak into new button-based UI.** `button.active` (border + colour),
+  `button { border-radius: 8px }` and `button:focus { outline: 4px auto }` all landed on the dock
+  tabs and drew a rounded ring around the selected one. Use the component's own state class
+  (`is-active`) and set radius/shadow/outline explicitly.
+- **A drag guard written for a title bar blocks other handles.** `startPanelDrag` ignored any
+  press on a `<button>` (so the title bar's action buttons work); a tab IS a button, so tabs
+  could not be dragged. The guard belongs to the title bar's handler, not to the drag.
+- **Flex-shrink truncates proportionally, not longest-first.** Three tabs in a 300px dock came
+  out as "Pro…", "La…", "Align & D…". A short `tabTitle` per panel ("Align") plus fewer strip
+  buttons fixed it. Screenshots at the real default width caught it; tests did not.
+
+### v3 — a second home for an existing control
+
+- **Extract, don't copy.** The docked Pathfinder panel renders the floating strip's own
+  `PathfinderControls`; a copied panel would have drifted the first time someone added an op.
+- **Duplicate SVG ids break silently.** The op icons used fixed mask ids (`bool-union-minus`);
+  with two copies of the controls in the DOM, `url(#id)` resolves to the first, so icons in a
+  hidden copy could blank the visible one. Give each instance its own id.
+- **The global keydown listener runs in the capture phase**, so a widget's own `onKeyDown` with
+  `stopPropagation()` is too late to stop the arrow-key nudge. Widgets that own the arrows must
+  be listed in the `isInputFocused` exemption in `app.tsx` (`.dock-tabs` joined the font picker
+  there).
