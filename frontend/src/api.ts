@@ -197,6 +197,7 @@ import type { RenderOptions, RenderResult } from "./dsl";
 import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWorkspaceModes, resetWorkspaceLayout } from "./workspace-modes";
 import { refPointId, setRefPointId } from "./workspace-modes/pro-vector/ref-point";
 import { previewBounds, setPreviewBounds } from "./workspace-modes/pro-vector/preview-bounds";
+import { transformEachSelection } from "./workspace-modes/pro-vector/actions";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -3875,6 +3876,23 @@ export const YappyAPI = {
     setWorkspacePreviewBounds(on: boolean): void { setPreviewBounds(!!on); },
     /** Whether preview bounds are on (see `setWorkspacePreviewBounds`). */
     getWorkspacePreviewBounds(): boolean { return previewBounds(); },
+    /**
+     * Transform Each: scale (%), move (px), turn (degrees, counter-clockwise) and flip EVERY
+     * selected object about its own reference point (`setWorkspaceReferencePoint`), not about the
+     * selection. Scaling follows each object's own sides. `copy` transforms duplicates;
+     * `random` varies each value per object between no change and the value given. One undo
+     * step; false when nothing changed.
+     * `transformEach({ scaleX: 50, scaleY: 50, angle: 15 }, { copy: true })`
+     */
+    transformEach(
+        spec: { scaleX?: number; scaleY?: number; moveX?: number; moveY?: number; angle?: number; flipHorizontal?: boolean; flipVertical?: boolean },
+        opts: { copy?: boolean; random?: boolean } = {},
+    ): boolean {
+        return transformEachSelection({
+            scaleX: spec.scaleX ?? 100, scaleY: spec.scaleY ?? 100, moveX: spec.moveX ?? 0, moveY: spec.moveY ?? 0,
+            angle: spec.angle ?? 0, reflectX: !!spec.flipHorizontal, reflectY: !!spec.flipVertical,
+        }, { copy: !!opts.copy, random: !!opts.random });
+    },
     /**
      * Show a dock zone's panels as tabs (one at a time, full height) or as the usual stack.
      * Pro Vector starts with the right zone tabbed. Remembered per workspace.

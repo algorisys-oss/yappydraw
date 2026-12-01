@@ -9314,6 +9314,18 @@ const cloneSelection = (ids: string[], mutate: (clone: DrawingElement, src: Draw
     return clones.map(c => c.id);
 };
 
+/**
+ * Duplicate the selection exactly in place (group-aware, like Ctrl+D without the offset) and
+ * select the copies. No history entry: the caller records one for the whole operation.
+ * Returns the copies' ids.
+ */
+export const cloneSelectionInPlace = (): string[] => {
+    const ids = cloneSelection([...store.selection], c => c);
+    if (ids.length) setStore('selection', ids);
+    bumpDirtyRevision();
+    return ids;
+};
+
 /** Apply a rigid rotation of `theta` about (cx,cy) to a clone, given the source's geometry. */
 const placeRotated = (clone: DrawingElement, src: DrawingElement, cx: number, cy: number, theta: number, rotateSelf: boolean): DrawingElement => {
     const ecx = src.x + src.width / 2, ecy = src.y + src.height / 2;

@@ -12140,4 +12140,11 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A state colour picked for light panels needs a dark-theme value.** The indigo `is-on` text
   (#4f46e5) fell to poor contrast on the dark dock. `[data-theme="dark"]` gives it #a5b4fc. Check
   every new toggle style in both themes before committing.
+- **Test a transform by following material points, not by re-deriving its fields.** Transform
+  Each's angle/flip bookkeeping for reflections is easy to get subtly wrong. Its test takes frame
+  corners of a sheared, turned, flipped object and checks they land at P + L·(W − P) after a
+  combined spec. Hand-picked field values would only restate the code.
+- **A component used twice needs distinct test ids.** The reference-point picker appears in the
+  bar and in the Transform tab. Without a prefix, `getByTestId('pv-ref-mm')` would hit two
+  elements and the earlier spec would fail in strict mode.
 

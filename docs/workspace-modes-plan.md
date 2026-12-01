@@ -296,6 +296,29 @@ keyboard and buttons predictable instead.
   - `utils/alignment-spacing.test.ts` (edges, frame);
   - the workspace spec's "Align to artboard" test.
 
+### Pro Vector — v12 (Transform Each)
+
+- **The maths** (`transformEachPatches`). Per object, L = Rot(δ) · Reflect · (M·diag(sx,sy)·M⁻¹)
+  about the object's own pivot P, which is the reference point on its own box. Then:
+  - the frame centre goes to P + L·(C − P) + the move;
+  - the size goes to |w|·sx × |h|·sy;
+  - a reflection mirrors the angle and toggles the matching flip:
+    diag(−1,1)·Rot(θ) = Rot(−θ)·diag(−1,1).
+
+  It is exact for every element, sheared and flipped ones included. A test follows material
+  frame points through a combined spec. Random scales each value between no change and the
+  given value.
+- **Action and UI.**
+  - `transformEachSelection` is one undo step; Copy uses the new `cloneSelectionInPlace`.
+  - The dock panel `transformEach` (tab "Transform") reuses the ref-point picker, which gained a
+    test-id prefix so two pickers don't collide.
+  - The panel is docked only by Pro Vector's layout (no menu entry), so it stays behind the gate.
+  - The right zone now starts at 420px for five tabs.
+- API: `transformEach(spec, {copy, random})`.
+- Tests:
+  - `pro-vector/transform-each.test.ts`;
+  - the workspace spec's "Transform Each tab" test.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

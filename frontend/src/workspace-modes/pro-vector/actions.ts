@@ -5,10 +5,12 @@
  *
  * Each action is one undo step.
  */
-import { store, pushToHistory, setElementTransform } from "../../store/app-store";
+import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace } from "../../store/app-store";
+import { currentRefPoint } from "./ref-point";
+import { previewBounds } from "./preview-bounds";
 import {
     selectionBounds, rotatePatches, rotate90Patches, scaleAboutCentrePatches, stepScaleFactor,
-    type Box, type FramePatch,
+    transformEachPatches, type Box, type FramePatch, type EachSpec,
 } from "./selection-math";
 
 /** The keyboard's rotation step: 15°. */
@@ -51,3 +53,27 @@ export function scaleSelectionBy(stepPx: number): boolean {
     const f = b ? stepScaleFactor(b, stepPx) : null;
     return !!b && f !== null && applyPatches(scaleAboutCentrePatches(selectedElements() as any, b, f));
 }
+
+/**
+ * Transform Each on the selection, as ONE undo step: every object about its own reference point
+ * (the bar's 3×3 choice). `copy` transforms duplicates and leaves the originals; `random` varies
+ * each value per object between no change and the value given. False when nothing changed.
+ */
+export function transformEachSelection(spec: EachSpec, opts: { copy?: boolean; random?: boolean; rand?: () => number } = {}): boolean {
+    if (!store.selection.length) return false;
+    const rand = opts.rand ?? (opts.random ? Math.random : undefined);
+    // Work out the patches first, so nothing (not even a copy) happens when they are invalid.
+    if (!transformEachPatches(selectedElements() as any, spec, currentRefPoint()).length) return false;
+    pushToHistory();
+    if (opts.copy && !cloneSelectionInPlace().length) return false;
+    const patches = transformEachPatches(selectedElements() as any, spec, currentRefPoint(), { rand, stroke: previewBounds() });
+    for (const p of patches) {
+        setElementTransform(p.id, p.patch);
+        const flips: { flipX?: boolean; flipY?: boolean } = {};
+        if (p.flipX !== undefined) flips.flipX = p.flipX;
+        if (p.flipY !== undefined) flips.flipY = p.flipY;
+        if (Object.keys(flips).length) updateElement(p.id, flips as any, false);
+    }
+    return patches.length > 0;
+}
+

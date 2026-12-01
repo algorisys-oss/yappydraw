@@ -351,3 +351,88 @@ export function commonNumber(values: (number | undefined)[], fallback: number): 
 export function formatWidth(n: number): string {
     return String(Math.round(n * 100) / 100);
 }
+
+// ── Transform Each ────────────────────────────────────────────────────────────
+
+/** What Transform Each does to every object. Sizes in %, moves in px, angle in ccw degrees. */
+export interface EachSpec {
+    scaleX: number;    // % along the object's own width (100 = unchanged)
+    scaleY: number;    // % along its own height
+    moveX: number;     // px right
+    moveY: number;     // px down
+    angle: number;     // degrees, counter-clockwise (the bar's convention)
+    reflectX: boolean; // mirror across a vertical line (left ↔ right)
+    reflectY: boolean; // mirror across a horizontal line (top ↔ bottom)
+}
+
+export interface EachPatch extends FramePatch { flipX?: boolean; flipY?: boolean }
+
+type M2 = { a: number; b: number; c: number; d: number };
+const mul = (p: M2, q: M2): M2 => ({ a: p.a * q.a + p.c * q.b, b: p.b * q.a + p.d * q.b, c: p.a * q.c + p.c * q.d, d: p.b * q.c + p.d * q.d });
+const inv = (m: M2): M2 | null => {
+    const det = m.a * m.d - m.b * m.c;
+    return Math.abs(det) < 1e-12 ? null : { a: m.d / det, b: -m.b / det, c: -m.c / det, d: m.a / det };
+};
+const apply2 = (m: M2, x: number, y: number) => ({ x: m.a * x + m.c * y, y: m.b * x + m.d * y });
+
+/**
+ * Transform Each — Illustrator's Object ▸ Transform ▸ Transform Each, Inkscape's Transform
+ * dialog with "apply to each object separately". Every object is scaled, reflected, turned and
+ * moved about ITS OWN reference point (`ref` on its own box), not about the selection's.
+ *
+ * Scaling acts along the object's own sides, so a turned object grows without skewing. The
+ * operations compose into one linear map L about the object's pivot P: the frame centre goes to
+ * P + L·(C − P) (+ the move), the frame's size is multiplied by the scale, and reflection
+ * becomes a flip plus a mirrored angle — all of which an element's frame can hold exactly.
+ *
+ * `rand` (Illustrator's Random) takes each value per object somewhere between "no change" and
+ * the value given; omit it for exact values. Objects with nothing to do get no patch.
+ */
+export function transformEachPatches(
+    els: Framed[], spec: EachSpec, ref: RefPoint = { fx: 0.5, fy: 0.5 }, opts: { rand?: () => number; stroke?: boolean } = {},
+): EachPatch[] {
+    const fin = (n: number, d: number) => Number.isFinite(n) ? n : d;
+    const out: EachPatch[] = [];
+    for (const el of els) {
+        const r = opts.rand;
+        const k = (v: number, none: number) => r ? none + (v - none) * Math.min(1, Math.max(0, r())) : v;
+        const sx = k(fin(spec.scaleX, 100), 100) / 100, sy = k(fin(spec.scaleY, 100), 100) / 100;
+        if (!(sx > 0) || !(sy > 0)) continue;
+        const mx = k(fin(spec.moveX, 0), 0), my = k(fin(spec.moveY, 0), 0);
+        const deg = k(fin(spec.angle, 0), 0);
+        const delta = -deg * Math.PI / 180; // stored angles turn clockwise on screen
+
+        const M = elementMatrix(el);
+        const Minv = inv(M);
+        if (!Minv) continue;
+        // Scale along the object's own axes, seen in page space: M · diag(sx, sy) · M⁻¹.
+        let L = mul(mul(M, { a: sx, b: 0, c: 0, d: sy }), Minv);
+        // Reflect in page space, then turn.
+        if (spec.reflectX) L = mul({ a: -1, b: 0, c: 0, d: 1 }, L);
+        if (spec.reflectY) L = mul({ a: 1, b: 0, c: 0, d: -1 }, L);
+        L = mul({ a: Math.cos(delta), b: Math.sin(delta), c: -Math.sin(delta), d: Math.cos(delta) }, L);
+
+        const box = elementBox(el, { stroke: !!opts.stroke });
+        const P = refPointAt(box, ref);
+        const C = { x: el.x + el.width / 2, y: el.y + el.height / 2 };
+        const v = apply2(L, C.x - P.x, C.y - P.y);
+        const cx = P.x + v.x + mx, cy = P.y + v.y + my;
+
+        // New angle and flips: a reflection R·M = M' needs angle −θ and the matching flip
+        // toggled (diag(±1)·Rot(θ) = Rot(−θ)·diag(±1)); then the turn adds delta.
+        let angle = el.angle || 0;
+        let flipX = !!el.flipX, flipY = !!el.flipY;
+        if (spec.reflectX) { angle = -angle; flipX = !flipX; }
+        if (spec.reflectY) { angle = -angle; flipY = !flipY; }
+        angle = wrap(angle + delta);
+
+        const patch: EachPatch = {
+            id: el.id,
+            patch: { ...framePatch(el, cx, cy, Math.abs(el.width) * sx, Math.abs(el.height) * sy), angle },
+        };
+        if (flipX !== !!el.flipX) patch.flipX = flipX;
+        if (flipY !== !!el.flipY) patch.flipY = flipY;
+        out.push(patch);
+    }
+    return out;
+}
