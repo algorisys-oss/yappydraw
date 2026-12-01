@@ -106,6 +106,9 @@ export class ChartRenderer extends ShapeRenderer {
         if (typeof base.bowing === 'number') rough.bowing = base.bowing;
         const family = resolveFontFamily(el.fontFamily || 'hand-drawn');
         for (const o of this.ops(context)) {
+            // RoughJS's hachure fill never ends on a NaN or infinite shape — one bad op froze the
+            // whole page (#501). layoutChart keeps its numbers finite; this is the backstop.
+            if (!isFiniteOp(o)) continue;
             switch (o.op) {
                 case 'rect':
                     // An outlined box (a stock chart's open-close bar) is solid, so a hollow one stays hollow.
@@ -135,3 +138,13 @@ export class ChartRenderer extends ShapeRenderer {
         renderer.rect(el.x, el.y, el.width, el.height);
     }
 }
+
+/** Every number in the op (and every point) is finite. */
+function isFiniteOp(o: ChartOp): boolean {
+    for (const [k, v] of Object.entries(o)) {
+        if (typeof v === 'number' && !Number.isFinite(v)) return false;
+        if (k === 'points' && Array.isArray(v) && v.some((p: any) => !Number.isFinite(p?.[0]) || !Number.isFinite(p?.[1]))) return false;
+    }
+    return true;
+}
+

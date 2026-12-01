@@ -2166,7 +2166,7 @@ frontend/src/shapes/base/sketch-corners.test.ts | typescript | 101 | element:21 
 frontend/src/shapes/base/types.ts | typescript | 17 | RenderContext:5 RenderStyle:17
 frontend/src/shapes/register-shapes.ts | typescript | 155 | registerShapes:38
 frontend/src/shapes/renderers/bpmn-renderer.ts | typescript | 1344 | BpmnRenderer:9{renderArchitectural:10 renderSketch:226 definePath:337 applyNonInterruptingDash:345 getIconColor:352 renderEventIcon:357 renderGatewayMarker:521 renderTaskMarker:583 renderLoopMarker:706 renderSubProcessMarker:785 getPoolLabelWidth:813 getLaneLabelWidth:816 getPoolLabelHeight:819 getLaneLabelHeight:822 computeLaneSizes:829 renderPoolArchitectural:852 renderPoolHorizontalArch:886 renderPoolVerticalArch:992 renderPoolSketch:1094 renderPoolHorizontalSketch:1119 renderPoolVerticalSketch:1213 drawGear:1304 roundRect:1326 getRoundRectPath:1341}
-frontend/src/shapes/renderers/chart-renderer.ts | typescript | 137 | ChartColors:10 ChartOp:10 wedgePath:17 ChartRenderer:30{ops:31 background:36 text:45 renderArchitectural:55 renderSketch:98 definePath:134}
+frontend/src/shapes/renderers/chart-renderer.ts | typescript | 150 | ChartColors:10 ChartOp:10 wedgePath:17 ChartRenderer:30{ops:31 background:36 text:45 renderArchitectural:55 renderSketch:98 definePath:137} isFiniteOp:143
 frontend/src/shapes/renderers/circle-renderer.ts | typescript | 74 | CircleRenderer:6{renderArchitectural:7 renderSketch:23 drawCircleArch:40 definePath:59 estimatePathLength:67}
 frontend/src/shapes/renderers/cloud-infra-renderer.ts | typescript | 472 | CloudInfraRenderer:7{renderArchitectural:8 renderSketch:270 roundRect:416 roundRectPath:431 getHexPath:437 getShieldPath:451 definePath:466}
 frontend/src/shapes/renderers/code-block-renderer.ts | typescript | 179 | CodeBlockRenderer:7{renderArchitectural:8 renderSketch:12 renderCommon:16 definePath:176}
@@ -2339,6 +2339,7 @@ frontend/src/utils/build-order.ts | typescript | 26 | BuildStepRef:9 buildOrder:
 frontend/src/utils/calligraphy.test.ts | typescript | 29 |
 frontend/src/utils/calligraphy.ts | typescript | 23 | nibFactor:10
 frontend/src/utils/canvas-renderer.ts | typescript | 1534 | omScratch:37 adjScratch:48 renderAdjustmentLayer:62 ensureLumFilter:99 renderOpacityMasked:112 elementWorldAABB:147 ViewportBounds:166 RenderElementsParams:175 SelectionOverlayParams:198 ConnectionAnchorParams:224 computeViewportBounds:236 cullElementsForAnimation:251 decayLaserTrail:304 renderWorkspaceBackground:321 renderSlideBackground:339 renderSlideBoundaries:460 isColorDark:545 renderCanvasTexture:560 renderGrid:658 toOutlineElement:805 drawBleedAndCropMarks:828 renderLayersAndElements:859 renderSelectionOverlays:1241 renderTableColumnDropIndicator:1345 renderTableCellSelection:1389 renderConnectionAnchors:1434 renderLaserTrail:1493
+frontend/src/utils/chart/chart-layout-finite.test.ts | typescript | 31 | nonFinite:9
 frontend/src/utils/chart/chart-layout.test.ts | typescript | 204 | dots:76 h:168
 frontend/src/utils/chart/chart-layout.ts | typescript | 627 | ChartKind:8 LegendPos:9 ChartSeries:11 ChartSpec:24 xValue:65 defaultChartSpec:73 normalizeChart:103 autoRange:141 ticksOf:149 smoothPoints:159 niceScale:177 formatValue:190 ChartOp:199 ChartColors:208 layoutChart:212 layoutRound:282 layoutStock:505 layoutXY:530 layoutRadar:588
 frontend/src/utils/chart/chartex-layout.test.ts | typescript | 110 | rects:5
@@ -2892,6 +2893,7 @@ tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
 tests/bundle-lazy-load.spec.ts | typescript | 155 | boot:21
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
 tests/canva-next.spec.ts | typescript | 275 | Window:6
+tests/chart-empty-no-freeze.spec.ts | typescript | 28 |
 tests/charts.spec.ts | typescript | 188 | Window:9
 tests/clipping-mask.spec.ts | typescript | 70 |
 tests/code-block.spec.ts | typescript | 164 | hello:36 App:129

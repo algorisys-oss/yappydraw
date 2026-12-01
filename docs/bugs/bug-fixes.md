@@ -12015,3 +12015,21 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   defined top-level in more than one stylesheet (27 in all). The rest are page-separated (help
   vs examples) or deliberately shared.
 
+### A chart with no data froze the whole page (2026-12-01, #501, `feat/workspace-modes`)
+
+- **#501 A chart with no data froze the page.** `Yappy.createElement('chart', …)`, or any chart
+  whose series are shorter than its categories, laid out a column at NaN. In sketch style,
+  RoughJS's hachure fill never finishes on a NaN rectangle, so the main thread spun forever and
+  every later action, even Clear, hung. `layoutChart` lays out one slot when there are no
+  categories (`n = categories.length || 1`) and read `values[0]` as `undefined`. The
+  `v === null` checks let `undefined` through into the value scale.
+- **Fix.**
+  - Every indexed value read in `chart-layout.ts` treats a missing entry as no value (`?? null`).
+  - The chart renderer's sketch loop skips any op with a non-finite number as a backstop.
+  - `utils/chart/chart-layout-finite.test.ts` covers all 11 kinds with empty, partial,
+    all-null and single-value data at two sizes: 66 cases, all finite.
+  - `tests/chart-empty-no-freeze.spec.ts` checks both render styles stay responsive.
+- **How it was found.** A sweep that creates every element type froze on the next type after
+  `chart`. The stack, captured by pausing the page through the DevTools protocol, ended in
+  RoughJS's `fillPolygons`.
+

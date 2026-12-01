@@ -12211,4 +12211,9 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   one file and "behaviors panel" in another, and whichever stylesheet loaded last won. Scope a
   feature's stylesheet under its root class. A sweep that opens every panel at a narrow width
   finds what screenshots of one panel at a time do not.
+- **When a page hangs, pause it and read the stack.** Attach a CDP session before triggering the
+  hang, then `Debugger.pause`. The paused event's call frames name the loop. Here it was RoughJS
+  filling a NaN rectangle, three layers away from the chart code that produced the NaN.
+- **Hand RoughJS only finite geometry.** Its hachure filler loops forever on NaN or infinity, and
+  a freeze is far worse than a missing shape. Guard at the boundary and fix the source too.
 
