@@ -1711,7 +1711,7 @@ frontend/src/components/behaviors-panel.css | - | 158 |
 frontend/src/components/behaviors-panel.tsx | typescript | 290 | Component:11 Behavior:18 BehaviorsPanel:25 spriteBehaviors:43 sceneBehaviors:44 writeSprite:46 writeScene:47 isScene:48 list:49 write:50 gameVars:53 scan:58 undefinedVars:71 addVar:73 removeVar:77 patchVarInitial:78 renameVar:80 fix:83 ensureName:93 cloneBehaviors:103 addBehavior:106 updateBehavior:111 removeBehavior:112 moveBehavior:113 duplicateBehavior:118 copyAll:122 pasteAll:123 duplicateAction:124 moveAction:125 setTrigger:130 patchTrigger:131 addAction:132 toggleCondition:133 patchCondition:134 setAction:135 patchAction:136 removeAction:137 play:139 availableActions:145 RuleList:147
 frontend/src/components/blob-brush-overlay.css | - | 24 |
 frontend/src/components/blob-brush-overlay.tsx | typescript | 73 | BlobBrushOverlay:11 active:17 toWorld:18 onDown:20 onMove:26 onUp:31 onKey:43 scale:53 strokeScreen:54 cur:55
-frontend/src/components/blueprint-graph.css | - | 152 |
+frontend/src/components/blueprint-graph.css | - | 154 |
 frontend/src/components/blueprint-graph.tsx | typescript | 515 | Component:16 BPNode:26 pinOutY:41 pinColor:42 pinLabel:43 dataOutY:64 execInY:66 dataInY:68 execInLabel:70 BlueprintGraph:72 isSprite:82 nodeById:92 posOf:93 srcPinY:95 writeNodes:102 writeEdges:103 patchNode:104 deleteNode:105 connect:110 connectData:116 addNode:122 onWheel:148 onSurfaceDown:159 toSurface:164 onSurfaceMove:169 onSurfaceUp:174 startWire:180 resolveWire:185 startNodeDrag:209 moveNodeDrag:216 endNodeDrag:221 setEventKind:228 patchTrigger:229 setActKind:230 patchAction:231 patchCond:232 setSeqCount:234 play:240 onKey:248 from:310 isData:311 x1:312 y1:313 x2:314 y2:315 a:323
 frontend/src/components/boolean-ops-toolbar.css | - | 134 |
 frontend/src/components/boolean-ops-toolbar.tsx | typescript | 326 | Component:27 BoolOp:33 RegionOp:34 list:37 names:39 hasCombinableArea:49 combinableIds:92 runRegionOp:99 readKeepEditable:174 setKeepEditable:178 runBooleanOp:185 canRunBooleanOp:199 PathfinderControls:209 BooleanOpsToolbar:261
@@ -1748,7 +1748,7 @@ frontend/src/components/design-size-dialog.css | - | 115 |
 frontend/src/components/design-size-dialog.tsx | typescript | 96 | Component:1 PageSizePreset:4 DesignSizeDialogProps:8 DesignSizeDialog:21 pick:26 pickCustom:31 previewStyle:40
 frontend/src/components/dock/align-panel.tsx | typescript | 61 | Component:6 DockAlignPanel:15 count:16 enough:18
 frontend/src/components/dock/arrange-panel.tsx | typescript | 32 | Component:6 DockArrangePanel:11 sel:12 has:13
-frontend/src/components/dock/comic-panel.tsx | typescript | 234 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:56 opts:64 generate:73 setEmotion:86 setVariant:94 first:137 active:167
+frontend/src/components/dock/comic-panel.tsx | typescript | 235 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:57 opts:65 generate:74 setEmotion:87 setVariant:95 first:138 active:168
 frontend/src/components/dock/dock-container.tsx | typescript | 339 | Component:12 DockZone:17 edgeAt:34 insertIndexAt:43 tabIndexAt:66 dropIndex:86 startPanelDrag:95 move:112 up:134 def:161 st:162 onTitleDown:164 ids:205 width:206 onResize:207 move:210 up:214 active:243 label:244 DockContainer:300 floating:301 onResize:310 st:320
 frontend/src/components/dock/dock.css | - | 306 |
 frontend/src/components/dock/effects-panel.tsx | typescript | 34 | Component:7 DockEffectsPanel:10 sel:11 has:12
@@ -1902,9 +1902,9 @@ frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePa
 frontend/src/components/status-bar.css | - | 319 |
 frontend/src/components/status-bar.tsx | typescript | 415 | Component:2 Hint:20 isMindmapNode:31 getContextHints:38 ToolLabelKey:98 isToolLabelKey:99 StatusBar:101 handleZoomIn:104 handleZoomOut:109 zoomToCenter:114 resetZoom:128 rotationDeg:133 toolLabel:135
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
-frontend/src/components/stick-face-controls.css | - | 76 |
+frontend/src/components/stick-face-controls.css | - | 78 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
-frontend/src/components/stick-figure-panel.css | - | 230 |
+frontend/src/components/stick-figure-panel.css | - | 231 |
 frontend/src/components/stick-figure-panel.tsx | typescript | 391 | Component:1 StickAsset:16 ActiveCat:21 ActiveVariant:22 clipThumb:25 StickFigurePanel:37 byId:42 dropCentered:60 previewSvg:63 onGridKey:70 setOutline:83 setAccent:84 setHair:86 addToSymbols:89 dropAnimated:99 bakeSelected:100 writeSeq:104 addStep:105 editStep:106 removeStep:107 setSpeed:111 setLap:115 walkPath:124
 frontend/src/components/support-dialog.css | - | 151 |
 frontend/src/components/support-dialog.tsx | typescript | 83 | Component:13 openSupport:22 closeSupport:25 SupportDialog:27 onKey:28
@@ -2918,6 +2918,7 @@ tests/design-templates.spec.ts | typescript | 148 | Window:6
 tests/diagram-shape-rendering.spec.ts | typescript | 114 | Window:11 Style:23 draw:26 count:41
 tests/dimension-annotations.spec.ts | typescript | 48 |
 tests/docType-redraw.spec.ts | typescript | 36 | countMagenta:9
+tests/dock-panels-fit.spec.ts | typescript | 60 | open:13 overflowing:26
 tests/doodle-generator.spec.ts | typescript | 293 | boot:15 Y:34 openFromPalette:37 inkOf:76 members:103 snap:123 copyInk:218 inkOf:247 rough:275
 tests/draw-api.spec.ts | typescript | 119 |
 tests/draw-in-sketch-trace.spec.ts | typescript | 151 | boot:17 sampleInk:24 inkPixels:47 setup:57 afterRepaint:77 setProgress:81 clearProgress:92 of:101

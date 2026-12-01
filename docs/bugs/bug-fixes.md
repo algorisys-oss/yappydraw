@@ -11980,3 +11980,24 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - `tests/status-bar-fits.spec.ts` covers Freeform and Pro Vector at 1024 / 1152 / 1280 / 1440
     and finds nothing overflowing. Found by a narrow-window screenshot sweep.
 
+### Behaviors' toolbar hidden under its own empty-state box; panels cut off in a narrow dock (2026-12-01, #499, `feat/workspace-modes`)
+
+- **#499 Behaviors.** The Blueprint graph's stylesheet was unscoped and used generic names
+  (`.bp-empty`, `.bp-title`, `.bp-del`, `.bp-if`, `.bp-add`), which the Behaviors panel uses too.
+  The graph's `.bp-empty` is `position: absolute`. Once that stylesheet loaded, the panel's
+  "No rules yet" box floated over its own first row and hid the Simple / Graph / Blueprint / Code
+  switcher and **Play**. Separately, the Name field could not shrink and pushed the copy button
+  off the panel.
+- **Other panels in a 280px dock.**
+  - Stick Figures: three fixed figure columns, and six face columns whose `1fr` minimum was the
+    thumbnail's own width, ran past the edge.
+  - Comic Studio: its 100%-wide fields plus padding ran 6px past the edge.
+- **Fix.**
+  - Every Blueprint graph rule is scoped under `.bp-overlay`. The graph is pixel-identical before
+    and after.
+  - The Name input gets `min-width: 0`.
+  - The figure grid is `auto-fill`; the face grid is `minmax(0, 1fr)`.
+  - Comic Studio's fields use `border-box`.
+  - `tests/dock-panels-fit.spec.ts`: all four tests fail on the old code. Found by a sweep that
+    opens all 21 dock panels at 340px and 280px.
+

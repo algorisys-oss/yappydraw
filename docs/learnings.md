@@ -12207,4 +12207,8 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   import is rarely the problem; a big dependency behind a tiny convenience import usually is.
 - **The bundle budget spec reads `dist/`.** It is skipped where there is no build (the `dev`
   worktree) and stale where there is an old one. Rebuild before believing its number.
+- **Global CSS with generic class names collides across features.** `.bp-*` meant "blueprint" in
+  one file and "behaviors panel" in another, and whichever stylesheet loaded last won. Scope a
+  feature's stylesheet under its root class. A sweep that opens every panel at a narrow width
+  finds what screenshots of one panel at a time do not.
 

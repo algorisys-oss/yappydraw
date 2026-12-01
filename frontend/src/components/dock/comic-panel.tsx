@@ -49,7 +49,8 @@ const DockComicPanel: Component = () => {
         display: 'block', 'font-size': '11px', opacity: '0.75', 'margin-bottom': '3px',
     } as any;
     const field = {
-        width: '100%', padding: '5px 6px', 'font-size': '12px',
+        // border-box: 100% width plus padding and border ran 6px past the panel edge.
+        width: '100%', 'box-sizing': 'border-box', padding: '5px 6px', 'font-size': '12px',
         background: 'var(--bg-secondary)', color: 'var(--text-primary, inherit)',
         border: '1px solid var(--border-color)', 'border-radius': '5px',
     } as any;
