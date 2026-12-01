@@ -1719,7 +1719,7 @@ export const en = {
             width: 'Width',
             height: 'Height',
             lockRatio: 'Lock the width/height ratio',
-            lockRatioRotated: 'Rotated objects resize in proportion — stretching one along the page would skew it',
+            lockRatioRotated: 'Rotated or slanted objects resize in proportion — stretching one along the page would skew it',
             ref: {
                 title: 'Reference point',
                 tl: 'Top left',

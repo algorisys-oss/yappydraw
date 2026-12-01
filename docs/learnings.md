@@ -12123,4 +12123,14 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   width, so each side's reach is constant. Scaling the outline to (typed − stroke) about the
   outline's reference point therefore keeps the stroked box's reference point still. No
   post-move or second undo step is needed.
+- **Copy the renderer's transform, not the part you remember.** `elementBox` rotated only, while
+  render-pipeline.ts applies rotate · flip · shear · renderScale. Each missing factor was a wrong
+  box in some case nobody had tried (a flipped curve, a sheared rectangle). The fix is one matrix
+  built in the renderer's order, used everywhere.
+- **Box live effects from the renderer's own output.** The warp's sampled outline
+  (`getShapeGeometry`) and Turntable's turned subpaths (`applyTurntable`) are what gets drawn.
+  Reading them gives exact boxes without a second model of either effect.
+- **When appending a doc section with a string replace, keep the anchor in the replacement.**
+  The v8 plan edit replaced its anchor heading instead of inserting before it, and the heading
+  silently vanished until the next edit went looking for it.
 

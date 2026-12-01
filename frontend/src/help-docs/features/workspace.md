@@ -66,10 +66,12 @@ the way dedicated vector editors are laid out:
   object. The numbers are the box you **see**: a rotated object reports the upright box around
   it, not counting stroke, arrowheads or effects. Lines, arrows, curves, pencil strokes and
   paths are boxed by what is drawn (a curve by the curve, not its handles); an ellipse exactly;
-  other shapes by their turned outline.
+  other shapes by their turned outline. Flips, slants (shear) and live effects that redraw the
+  outline count too: an **envelope warp** is boxed by the warped shape, a live **Turntable** by
+  the turned path.
   The Properties panel's Transform group still shows the object's own unrotated X/Y/W/H and its
-  angle. The **lock** keeps the width/height ratio. A selection containing an object turned by
-  anything other than a multiple of 90° always resizes in proportion — stretching it along the
+  angle. The **lock** keeps the width/height ratio. A selection containing a slanted object, or
+  one turned by anything other than a multiple of 90°, always resizes in proportion — stretching it along the
   page would skew it — so the lock shows as held on; the size you type is met exactly and the
   other follows.
   The small **3×3 grid** at the start of the bar is the **reference point**: click a dot to pick
@@ -168,9 +170,12 @@ point: `'tl'` `'tm'` `'tr'` `'ml'` `'mm'` `'mr'` `'bl'` `'bm'` `'br'`), and
 `Yappy.setWorkspacePreviewBounds(true)` / `Yappy.getWorkspacePreviewBounds()` (count the stroke).
 :::
 
-**Known limitations.** An object with an envelope warp or a live Turntable is boxed by its turned
-frame, which can be a little larger than what is drawn. At narrow window widths the selection bar
-scrolls sideways rather than wrapping.
+**Known limitations.**
+- With preview bounds on, a **slanted** object's stroke is counted as if its ends and corners
+  were round. A butt end or a mitred corner on a slanted object can read slightly larger than
+  what is drawn.
+- Sketch style's hand-drawn wobble is not counted.
+- At narrow window widths the selection bar scrolls sideways rather than wrapping.
 
 ## Fill & Stroke
 

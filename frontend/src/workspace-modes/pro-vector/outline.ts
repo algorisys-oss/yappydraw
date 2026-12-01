@@ -7,14 +7,17 @@
  * extremes), in world coordinates BEFORE the element's rotation — the caller turns them about
  * the frame centre, as the renderer does.
  *
- * Null means "no better outline than the frame" — every other shape, and anything a live
- * effect re-shapes at render time (envelope warp, turntable), where the frame stays the
- * honest answer. Stroke width and line-jump bumps are not counted (geometric bounds).
+ * Null means "no better outline than the frame" — every other unwarped shape. A live envelope
+ * warp is read from the same sampled outline the renderer draws (`getShapeGeometry`), and a
+ * live Turntable from the same turned subpaths (`applyTurntable`). Line-jump bumps are not
+ * counted; the stroke only by `turnedStrokeBox`.
  */
 import { normalizePoints } from "../../utils/points";
 import { connectorGeometry } from "../../utils/connector-geometry";
 import { getPathSubpaths } from "../../utils/math/path-utils";
 import { filletAnchors, hasLiveCorners } from "../../utils/path-corners";
+import { applyTurntable } from "../../utils/turntable";
+import { getShapeGeometry } from "../../utils/shape-geometry";
 import type { PathAnchor } from "../../types";
 
 export interface Pt { x: number; y: number }
@@ -73,10 +76,50 @@ const polyRun = (pts: Pt[], closed: boolean): OutlineRun => {
     return { start: pts[0], segs, closed: closed && pts.length > 2 };
 };
 
+/** Types the renderer never warps (glyphs have no outline to bend), so their frame stands. */
+const UNWARPED = new Set(['text', 'richtext']);
+
+/**
+ * Runs from a warped geometry's `d`. warpGeometry emits only M / L / Z, in the centred frame;
+ * `cx`,`cy` put it back in world coordinates (before the element's own transform).
+ */
+function runsFromPolylineData(d: string, cx: number, cy: number): OutlineRun[] {
+    const runs: OutlineRun[] = [];
+    let pts: Pt[] = [], closed = false;
+    const flush = () => { if (pts.length) runs.push(polyRun(pts, closed)); pts = []; closed = false; };
+    const tok = d.match(/[MLZmlz]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g) ?? [];
+    let cmd = '';
+    for (let i = 0; i < tok.length; i++) {
+        const t = tok[i];
+        if (/^[MLZmlz]$/.test(t)) {
+            cmd = t.toUpperCase();
+            if (cmd === 'M') flush();
+            if (cmd === 'Z') { closed = true; flush(); }
+            continue;
+        }
+        const x = Number(t), y = Number(tok[i + 1]);
+        i++;
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        if (cmd === 'M' || cmd === 'L') pts.push({ x: cx + x, y: cy + y });
+    }
+    flush();
+    return runs;
+}
+
 /** The element's drawn geometry as runs, or null to fall back to the frame. */
 export function outlineRuns(el: any): OutlineRun[] | null {
-    if (!el || el.warp || el.turntable) return null;
+    if (!el) return null;
     const ox = el.x, oy = el.y;
+
+    if (el.warp) {
+        if (UNWARPED.has(el.type)) return null;
+        let geo: any = null;
+        try { geo = getShapeGeometry(el); } catch { geo = null; }
+        // Only a `path` result means the warp applied (the renderer checks the same thing).
+        if (!geo || geo.type !== 'path' || typeof geo.path !== 'string') return null;
+        const runs = runsFromPolylineData(geo.path, ox + el.width / 2, oy + el.height / 2);
+        return runs.length ? runs : null;
+    }
 
     if (CONNECTOR.has(el.type)) {
         const g = connectorGeometry(el);
@@ -99,7 +142,10 @@ export function outlineRuns(el: any): OutlineRun[] | null {
     }
 
     if (el.type === 'path') {
-        const subs = getPathSubpaths(el);
+        // A live Turntable draws its turned subpaths instead of the stored ones.
+        let turned: ReturnType<typeof applyTurntable> = null;
+        try { turned = el.turntable ? applyTurntable(el) : null; } catch { turned = null; }
+        const subs = turned ?? getPathSubpaths(el);
         if (!subs.length) return null;
         const runs: OutlineRun[] = [];
         for (const sp of subs) {
@@ -134,11 +180,22 @@ export const outlinePieces = outlineRuns;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
-const turner = (centre: Pt, angle: number) => {
-    const cos = Math.cos(angle), sin = Math.sin(angle);
+/**
+ * A 2×2 linear map in canvas order: x' = a·x + c·y, y' = b·x + d·y. Applied about an element's
+ * frame centre, the way the renderer applies rotate · flip · shear · scale.
+ */
+export interface Mat { a: number; b: number; c: number; d: number }
+
+/** `angle` (radians) as a Mat, or a Mat as is. */
+const asMat = (m: Mat | number): Mat => typeof m === 'number'
+    ? { a: Math.cos(m), b: Math.sin(m), c: -Math.sin(m), d: Math.cos(m) }
+    : m;
+
+const turner = (centre: Pt, m: Mat | number) => {
+    const { a, b, c, d } = asMat(m);
     return (p: Pt): Pt => {
         const dx = p.x - centre.x, dy = p.y - centre.y;
-        return { x: centre.x + dx * cos - dy * sin, y: centre.y + dx * sin + dy * cos };
+        return { x: centre.x + a * dx + c * dy, y: centre.y + b * dx + d * dy };
     };
 };
 
@@ -160,13 +217,18 @@ class BoxAcc {
 }
 
 /**
- * The box of the element's drawn outline after turning it by `angle` about `centre`, or null
- * when the element has no outline better than its frame (see `outlineRuns`).
+ * The box of the element's drawn outline after mapping it about `centre` by `m` (an angle in
+ * radians, or the full matrix), or null when the element has no outline better than its frame
+ * (see `outlineRuns`).
  */
-export function turnedOutlineBox(el: any, centre: Pt, angle: number): Rect | null {
-    const runs = outlineRuns(el);
+export function turnedOutlineBox(el: any, centre: Pt, m: Mat | number): Rect | null {
+    return runsBox(outlineRuns(el), centre, m);
+}
+
+/** Box of `runs` mapped about `centre` by `m`; null for no runs. */
+export function runsBox(runs: OutlineRun[] | null, centre: Pt, m: Mat | number): Rect | null {
     if (!runs) return null;
-    const turn = turner(centre, angle);
+    const turn = turner(centre, m);
     const box = new BoxAcc();
     for (const run of runs.map(r => turnRun(r, turn))) {
         box.add(run.start.x, run.start.y);
@@ -276,15 +338,15 @@ export function frameRun(el: { x: number; y: number; width: number; height: numb
 }
 
 /**
- * Box of the STROKED outline (half-width `r`) after turning by `angle` about `centre`. `runs`
- * defaults to the element's drawn outline; pass `frameRun(el)` for a frame-shaped element.
- * Null when there is nothing to box.
+ * Box of the STROKED outline (half-width `r`, in world units) after mapping by `m` about
+ * `centre`. Exact when `m` keeps shapes (rotation, flip, uniform scale): the caller passes `r`
+ * already scaled. Pass `frameRun(el)` for a frame-shaped element. Null when there is nothing to box.
  */
 export function turnedStrokeBox(
-    runs: OutlineRun[] | null, centre: Pt, angle: number, r: number, cap: StrokeCap, join: StrokeJoin,
+    runs: OutlineRun[] | null, centre: Pt, m: Mat | number, r: number, cap: StrokeCap, join: StrokeJoin,
 ): Rect | null {
     if (!runs) return null;
-    const turn = turner(centre, angle);
+    const turn = turner(centre, m);
     const box = new BoxAcc();
     for (const run of runs) addStrokedRun(box, turnRun(run, turn), Math.max(0, r), cap, join);
     return box.result();

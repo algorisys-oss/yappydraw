@@ -2066,7 +2066,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1341 |
+frontend/src/help-docs/features/workspace.md | - | 1346 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2741,20 +2741,21 @@ frontend/src/workspace-modes/pro-vector/index.ts | typescript | 22 |
 frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 62 | canTransform:16
 frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 43 |
 frontend/src/workspace-modes/pro-vector/outline.test.ts | typescript | 67 | close:5 diag:8
-frontend/src/workspace-modes/pro-vector/outline.ts | typescript | 291 | Pt:20 cubicTurns:26 cubicExtremes:52 OutlineSeg:61 OutlineRun:67 outlineRuns:77 Rect:135 BoxAcc:152{add:154 result:159} turnedOutlineBox:166 StrokeCap:184 StrokeJoin:185 startTangent:196 endTangent:201 addStrokedRun:219 frameRun:273 turnedStrokeBox:283
+frontend/src/workspace-modes/pro-vector/outline.ts | typescript | 353 | Pt:23 cubicTurns:29 cubicExtremes:55 OutlineSeg:64 OutlineRun:70 runsFromPolylineData:86 outlineRuns:110 Rect:181 Mat:187 BoxAcc:209{add:211 result:216} turnedOutlineBox:224 runsBox:229 StrokeCap:246 StrokeJoin:247 startTangent:258 endTangent:263 addStrokedRun:281 frameRun:335 turnedStrokeBox:345
 frontend/src/workspace-modes/pro-vector/preview-bounds.ts | typescript | 23 | setPreviewBounds:19
 frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 171 |
 frontend/src/workspace-modes/pro-vector/ref-point-picker.tsx | typescript | 27 | Component:1 RefPointPicker:10
 frontend/src/workspace-modes/pro-vector/ref-point.ts | typescript | 30 | RefPointId:8 setRefPointId:25
 frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 146 | Component:1 MeasurementUnit:10 SelectionControls:28 ratioOn:41 visible:42 unit:44 perPx:48 show:49 toPx:50 ref:53 setPos:55 setSize:63 rotate:75 ids:77 field:79
 frontend/src/workspace-modes/pro-vector/selection-math.test.ts | typescript | 298 | rect:8 apply:192 close:194
-frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 285 | StrokeCap:11 StrokeJoin:11 Box:13 Framed:16 quarterTurns:23 hasFreeRotation:30 strokeReach:42 strokeShape:56 BoxOptions:63 elementBox:71 selectionBounds:105 RefPoint:123 RefPointId:126 refPointOf:128 refPointAt:136 FramePatch:140 scalePatches:152 framePatch:187 scaleAboutCentrePatches:202 stepScaleFactor:219 rotate90Patches:232 rotatePatches:256 commonNumber:276 formatWidth:283
+frontend/src/workspace-modes/pro-vector/selection-math.ts | typescript | 325 | Mat:11 StrokeCap:11 StrokeJoin:11 Box:13 Framed:16 quarterTurns:23 hasFreeRotation:34 strokeReach:46 strokeShape:60 BoxOptions:67 elementMatrix:79 conformalScale:94 elementBox:100 selectionBounds:145 RefPoint:163 RefPointId:166 refPointOf:168 refPointAt:176 FramePatch:180 scalePatches:192 framePatch:227 scaleAboutCentrePatches:242 stepScaleFactor:259 rotate90Patches:272 rotatePatches:296 commonNumber:316 formatWidth:323
 frontend/src/workspace-modes/pro-vector/spacing-gap.ts | typescript | 28 | setSpacingGap:23
 frontend/src/workspace-modes/pro-vector/status-paint.tsx | typescript | 68 | Component:1 MeasurementUnit:4 StatusPaint:11 chip:12 mixed:13 color:14 selected:30 opacity:32 strokeWidth:38 layerName:49
 frontend/src/workspace-modes/pro-vector/stroke-bounds.test.ts | typescript | 124 | close:12 rect:16 hline:17
 frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
 frontend/src/workspace-modes/pro-vector/toolbox.tsx | typescript | 87 | Component:1 ToolboxEntry:21 plain:32 tool:34 mode:41 withKey:52 ProVectorToolbox:71
+frontend/src/workspace-modes/pro-vector/transform-bounds.test.ts | typescript | 92 | close:10 rect:13
 frontend/src/workspace-modes/registry.ts | typescript | 36 | registerWorkspaceMode:22 getWorkspaceMode:29 listWorkspaceModes:34
 frontend/src/workspace-modes/session.test.ts | typescript | 334 | freeformLayout:45 strip:155 key:164 box:168 el:172
 frontend/src/workspace-modes/session.ts | typescript | 190 | DockLayout:14 PanelDockState:14 setActive:25 workspaceInsets:41 KeyLike:47 workspaceKeyBinding:50 handleWorkspaceKey:60 readLayouts:68 writeLayouts:78 persistMode:82 markRoot:86 captureLayout:94 isLayout:98 defaultLayoutFor:104 applyLayout:128 setWorkspaceMode:140 resetWorkspaceLayout:160 initWorkspaceMode:173 __resetWorkspaceSessionForTests:182
@@ -3130,5 +3131,5 @@ tests/vector-tools-panel.spec.ts | typescript | 174 | count:45 world:156
 tests/vertical-type.spec.ts | typescript | 25 | resizes:4 snap:10
 tests/width-profiles.spec.ts | typescript | 209 | boot:12
 tests/width-tool.spec.ts | typescript | 26 |
-tests/workspace-modes.spec.ts | typescript | 597 | Page:1
+tests/workspace-modes.spec.ts | typescript | 625 | Page:1
 tests/z-order-alignment.spec.ts | typescript | 235 |

@@ -246,6 +246,28 @@ keyboard and buttons predictable instead.
   - the `session.test.ts` "preview bounds reach align" case;
   - the workspace spec's "preview bounds" test.
 
+### Pro Vector — v9 (the renderer's whole transform; warp and Turntable)
+
+- **The full matrix.** `elementBox` maps through `elementMatrix(el)`, which is rotate · flip ·
+  shear · renderScale about the frame centre, exactly as render-pipeline.ts applies it. Before
+  this it only rotated, so a flipped curve was boxed bowing the wrong way and a sheared shape by
+  its unsheared frame.
+  - Frame shapes are boxed as their 4 mapped corners.
+  - An ellipse uses the image-of-an-ellipse half extents √((a·rx)² + (c·ry)²).
+- **Envelope warp.** outline.ts reads `getShapeGeometry(el)`, the same sampled M/L/Z polyline
+  the renderer draws, and turns it into runs. Text never warps; a cage with no usable grid falls
+  back to the frame.
+- **Turntable.** A path's runs come from `applyTurntable(el)` when it is live.
+- **Stroke under the matrix.** A shape-keeping map (rotation/flip × one scale) keeps the exact
+  cap/join logic with r scaled. A shear pads by the mapped disc: r·√(a²+c²) across and
+  r·√(b²+d²) down. That is exact for round caps and joins, and generous for butt or miter
+  under shear (documented).
+- **Proportional resize.** `hasFreeRotation` now includes shear: a page-axis stretch does not
+  commute with it.
+- Tests: `pro-vector/transform-bounds.test.ts`.
+
+### Bug found on the way
+
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line
 (negative `width`) mirrored it. Fixed to preserve the element's direction (affects the
 Properties panel's Transform group too). Test: `store/set-element-transform.test.ts`.

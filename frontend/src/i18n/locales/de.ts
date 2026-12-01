@@ -1693,7 +1693,7 @@ export const de: Dictionary = {
             width: 'Breite',
             height: 'Höhe',
             lockRatio: 'Seitenverhältnis sperren',
-            lockRatioRotated: 'Gedrehte Objekte werden proportional skaliert — ein Strecken entlang der Seite würde sie verzerren',
+            lockRatioRotated: 'Gedrehte oder geneigte Objekte werden proportional skaliert — ein Strecken entlang der Seite würde sie verzerren',
             ref: {
                 title: 'Bezugspunkt',
                 tl: 'Oben links',

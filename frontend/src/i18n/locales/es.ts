@@ -1692,7 +1692,7 @@ export const es: Dictionary = {
             width: 'Ancho',
             height: 'Alto',
             lockRatio: 'Bloquear la proporción ancho/alto',
-            lockRatioRotated: 'Los objetos girados se escalan en proporción: estirarlos a lo largo de la página los deformaría',
+            lockRatioRotated: 'Los objetos girados o inclinados se escalan en proporción: estirarlos a lo largo de la página los deformaría',
             ref: {
                 title: 'Punto de referencia',
                 tl: 'Arriba a la izquierda',

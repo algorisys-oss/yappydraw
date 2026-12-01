@@ -8,7 +8,7 @@
  * an ellipse exactly, and every other shape by its turned frame. A line drawn right-to-left —
  * negative width — still has a left edge and a positive size.
  */
-import { turnedOutlineBox, turnedStrokeBox, outlineRuns, frameRun, type StrokeCap, type StrokeJoin } from "./outline";
+import { runsBox, turnedStrokeBox, outlineRuns, frameRun, type Mat, type StrokeCap, type StrokeJoin } from "./outline";
 
 export interface Box { x: number; y: number; width: number; height: number }
 
@@ -26,9 +26,13 @@ export function quarterTurns(angle: number | undefined): 0 | 1 | 2 | 3 | null {
     return Math.abs(a - q * Math.PI / 2) < 1e-6 ? ((q % 4) as 0 | 1 | 2 | 3) : null;
 }
 
-/** True when some element is turned by an angle that is not a whole number of quarter turns. */
+/**
+ * True when some element can only resize in proportion: it is turned by an angle that is not a
+ * whole number of quarter turns, or it is slanted (sheared). Stretching such an element along
+ * the page's axes would skew it in a way its frame cannot hold.
+ */
 export function hasFreeRotation(els: Framed[]): boolean {
-    return els.some(el => quarterTurns(el.angle) === null);
+    return els.some(el => quarterTurns(el.angle) === null || !!Number(el.shearX) || !!Number(el.shearY));
 }
 
 /** Element types whose `strokeColor` is their text colour, not an outline. */
@@ -68,37 +72,73 @@ export interface BoxOptions {
     stroke?: boolean;
 }
 
+/**
+ * The renderer's own linear map about the frame centre (render-pipeline.ts):
+ * rotate · flip · shear · renderScale.
+ */
+export function elementMatrix(el: Framed): Mat {
+    const ang = Number(el.angle) || 0;
+    const cos = Math.cos(ang), sin = Math.sin(ang);
+    const fx = el.flipX ? -1 : 1, fy = el.flipY ? -1 : 1;
+    const shx = Number(el.shearX) || 0, shy = Number(el.shearY) || 0;
+    const rs = typeof el.renderScale === 'number' && Number.isFinite(el.renderScale) && el.renderScale > 0 ? el.renderScale : 1;
+    // R · F = [cos·fx, sin·fx, −sin·fy, cos·fy] (canvas a,b,c,d); then · Sh = [1, shy, shx, 1]; then · rs.
+    const a0 = cos * fx, b0 = sin * fx, c0 = -sin * fy, d0 = cos * fy;
+    return {
+        a: (a0 + c0 * shy) * rs, b: (b0 + d0 * shy) * rs,
+        c: (a0 * shx + c0) * rs, d: (b0 * shx + d0) * rs,
+    };
+}
+
+/** True when `m` keeps shapes (a rotation and/or flip times one scale), so offsets stay round. Returns that scale, or 0. */
+function conformalScale(m: Mat): number {
+    const sx = Math.hypot(m.a, m.b), sy = Math.hypot(m.c, m.d);
+    const tol = 1e-9 * Math.max(1, sx, sy);
+    return Math.abs(sx - sy) < tol && Math.abs(m.a * m.c + m.b * m.d) < tol ? sx : 0;
+}
+
 export function elementBox(el: Framed, opts: BoxOptions = {}): Box {
     const w = Math.abs(el.width), h = Math.abs(el.height);
-    const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
-    const a = el.angle || 0;
+    const centre = { x: el.x + el.width / 2, y: el.y + el.height / 2 };
+    const m = elementMatrix(el);
     // Snap float dust (cos 90° ≈ 6e-17) so an unturned or quarter-turned box reads exact.
     const clean = (n: number) => Math.abs(n - Math.round(n)) < EPS ? Math.round(n) : n;
-    const r = opts.stroke ? strokeReach(el) : 0;
-    if (r > 0) {
-        const geo = elementBox(el);
-        const { cap, join } = strokeShape(el);
-        // Drawn outline; else a plain frame shape as its four sides. An ellipse (smooth) and
-        // anything a live effect re-shapes are their geometric box grown by r on every side.
-        const runs = outlineRuns(el) ?? (el.type !== 'circle' && !el.warp && !el.turntable ? [frameRun(el)] : null);
-        const s = turnedStrokeBox(runs, { x: cx, y: cy }, a, r, cap, join);
-        const b = s ?? { x0: geo.x - r, y0: geo.y - r, x1: geo.x + geo.width + r, y1: geo.y + geo.height + r };
-        return { x: clean(b.x0), y: clean(b.y0), width: clean(b.x1 - b.x0), height: clean(b.y1 - b.y0) };
-    }
-    const drawn = turnedOutlineBox(el, { x: cx, y: cy }, a);
-    if (drawn) return { x: clean(drawn.x0), y: clean(drawn.y0), width: clean(drawn.x1 - drawn.x0), height: clean(drawn.y1 - drawn.y0) };
-    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
-    let hw: number, hh: number;
-    if (el.type === 'circle') {
-        // Exact box of a turned ellipse with semi-axes rx, ry.
-        const rx = w / 2, ry = h / 2;
-        hw = Math.sqrt((rx * c) ** 2 + (ry * s) ** 2);
-        hh = Math.sqrt((rx * s) ** 2 + (ry * c) ** 2);
+    const out = (b: { x0: number; y0: number; x1: number; y1: number }): Box =>
+        ({ x: clean(b.x0), y: clean(b.y0), width: clean(b.x1 - b.x0), height: clean(b.y1 - b.y0) });
+
+    // Drawn outline (lines, curves, strokes, paths, Turntable, anything warped); else an
+    // ellipse exactly; else the frame's four corners.
+    const runs = outlineRuns(el);
+    const isEllipse = !runs && el.type === 'circle';
+    const shape = runs ?? (isEllipse ? null : [frameRun(el)]);
+    let geo: { x0: number; y0: number; x1: number; y1: number };
+    if (shape) {
+        geo = runsBox(shape, centre, m) ?? { x0: centre.x, y0: centre.y, x1: centre.x, y1: centre.y };
     } else {
-        hw = (w * c + h * s) / 2;
-        hh = (w * s + h * c) / 2;
+        // The image of an ellipse under a linear map is an ellipse; its half extents are
+        // √((a·rx)² + (c·ry)²) across and √((b·rx)² + (d·ry)²) down.
+        const rx = w / 2, ry = h / 2;
+        const hw = Math.hypot(m.a * rx, m.c * ry), hh = Math.hypot(m.b * rx, m.d * ry);
+        geo = { x0: centre.x - hw, y0: centre.y - hh, x1: centre.x + hw, y1: centre.y + hh };
     }
-    return { x: clean(cx - hw), y: clean(cy - hh), width: clean(hw * 2), height: clean(hh * 2) };
+
+    const r = opts.stroke ? strokeReach(el) : 0;
+    if (!(r > 0)) return out(geo);
+
+    const k = conformalScale(m);
+    if (k > 0 && shape) {
+        // The stroke is drawn in the element's frame and mapped with it; a shape-keeping map
+        // scales its half-width by k and leaves caps and corners their shape.
+        const { cap, join } = strokeShape(el);
+        const s = turnedStrokeBox(shape, centre, m, r * k, cap, join);
+        if (s) return out(s);
+    }
+    // An ellipse (smooth: the box grows by the reach exactly), or a sheared element: the stroke
+    // is the outline swept by a disc of radius r mapped by m — an ellipse with half extents
+    // r·√(a²+c²) across and r·√(b²+d²) down. Exact for round caps and corners, which sketch
+    // style always draws; a little generous for a butt end or a mitred corner under shear.
+    const px = r * Math.hypot(m.a, m.c), py = r * Math.hypot(m.b, m.d);
+    return out({ x0: geo.x0 - px, y0: geo.y0 - py, x1: geo.x1 + px, y1: geo.y1 + py });
 }
 
 /** Union of the elements' boxes, or null for an empty selection. */
