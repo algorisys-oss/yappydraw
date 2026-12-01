@@ -1754,6 +1754,7 @@ export const en = {
             angle: 'Rotation angle (degrees, counter-clockwise). Turns about the reference point',
             previewBoundsOff: 'X/Y/W/H measure the outline. Click to count the stroke too (preview bounds)',
             previewBoundsOn: 'X/Y/W/H include the stroke (preview bounds). Click to measure the outline only',
+            more: 'More controls',
             rotateCcw: 'Rotate 90° counter-clockwise',
             rotateCw: 'Rotate 90° clockwise',
             flipH: 'Flip horizontally',

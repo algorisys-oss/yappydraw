@@ -235,7 +235,9 @@ point: `'tl'` `'tm'` `'tr'` `'ml'` `'mm'` `'mr'` `'bl'` `'bm'` `'br'`), and
   were round. A butt end or a mitred corner on a slanted object can read slightly larger than
   what is drawn.
 - Sketch style's hand-drawn wobble is not counted.
-- At narrow window widths the selection bar scrolls sideways rather than wrapping.
+- On a narrow screen, the selection bar keeps the reference point, X, Y, W, H and angle in view,
+  with slimmer fields. The rest (unit, preview bounds, rotate, flip, raise/lower) moves into the
+  **⋯** button at its end.
 
 ## Fill & Stroke
 

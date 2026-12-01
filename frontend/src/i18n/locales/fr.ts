@@ -1749,6 +1749,7 @@ export const fr: Dictionary = {
             angle: 'Angle de rotation (degrés, sens antihoraire). Tourne autour du point de référence',
             previewBoundsOff: 'X/Y/W/H mesurent le contour. Cliquez pour compter aussi le trait (limites d’aperçu)',
             previewBoundsOn: 'X/Y/W/H incluent le trait (limites d’aperçu). Cliquez pour ne mesurer que le contour',
+            more: 'Plus de commandes',
             rotateCcw: 'Pivoter de 90° dans le sens antihoraire',
             rotateCw: 'Pivoter de 90° dans le sens horaire',
             flipH: 'Retourner horizontalement',

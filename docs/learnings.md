@@ -12195,4 +12195,10 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   offset in Freeform and a large one under Pro Vector's 480px dock. Use `canvasArea()`,
   `viewCentreLocal()` or `viewCentreWorld()` for the view, and overlay-transform for window-space
   overlays.
+- **A flex child that shrinks to its content can't measure the room it has.** The selection bar
+  hid its groups, got narrower, and so never brought them back. Measure the container slot, less
+  its other children, instead.
+- **Check a new chrome control at the narrowest common screen (1280px).** Each control added to
+  the Pro Vector bar was checked at 1440px and looked fine. At 1280px half the bar had silently
+  scrolled out of reach.
 

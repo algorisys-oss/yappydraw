@@ -1,7 +1,7 @@
-import { Show, createMemo, createSignal, type Component } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type Component, type JSX } from "solid-js";
 import {
     RotateCcw, RotateCw, FlipHorizontal2, FlipVertical2, Lock, Unlock,
-    ArrowUpToLine, ArrowDownToLine, SquareSquare,
+    ArrowUpToLine, ArrowDownToLine, SquareSquare, MoreHorizontal,
 } from "lucide-solid";
 import {
     store, moveSelectedElements, updateGlobalSettings, bringToFront, sendToBack,
@@ -96,11 +96,101 @@ export const SelectionControls: Component = () => {
         </label>
     );
 
+    // ── Groups after the core fields. When the top bar is narrow (a laptop at 1280px leaves the
+    // bar ~400px), they move into the "⋯" menu, last group first, instead of scrolling out of
+    // sight. Their natural widths are measured while shown and remembered for the decision.
+    const groups: (() => JSX.Element)[] = [
+        () => (<>
+            <select
+                class="pv-unit"
+                data-testid="pv-unit"
+                title={t('workspace.selection.unit')}
+                value={unit()}
+                onChange={(e) => {
+                    // Same as Settings ▸ Measurement Units, which this mirrors: the store
+                    // value plus its own localStorage key, so it survives a reload.
+                    const u = e.currentTarget.value as MeasurementUnit;
+                    updateGlobalSettings({ measurementUnit: u });
+                    try { localStorage.setItem('measurementUnit', u); } catch { /* ignore */ }
+                }}
+            >
+                {UNITS.map(u => <option value={u}>{u}</option>)}
+            </select>
+            <button
+                class="pv-icon"
+                classList={{ 'is-on': previewBounds() }}
+                aria-pressed={previewBounds()}
+                data-testid="pv-preview-bounds"
+                title={previewBounds() ? t('workspace.selection.previewBoundsOn') : t('workspace.selection.previewBoundsOff')}
+                onClick={() => setPreviewBounds(!previewBounds())}
+            ><SquareSquare size={14} /></button>
+        </>),
+        () => (<>
+            <button class="pv-icon" data-testid="pv-rotate-ccw" title={t('workspace.selection.rotateCcw')} onClick={() => rotate(-1)}><RotateCcw size={14} /></button>
+            <button class="pv-icon" data-testid="pv-rotate-cw" title={t('workspace.selection.rotateCw')} onClick={() => rotate(1)}><RotateCw size={14} /></button>
+            <button class="pv-icon" data-testid="pv-flip-h" title={t('workspace.selection.flipH')} onClick={() => flipSelected('horizontal')}><FlipHorizontal2 size={14} /></button>
+            <button class="pv-icon" data-testid="pv-flip-v" title={t('workspace.selection.flipV')} onClick={() => flipSelected('vertical')}><FlipVertical2 size={14} /></button>
+        </>),
+        () => (<>
+            <button class="pv-icon" data-testid="pv-raise" title={t('workspace.selection.raise')} onClick={() => bringToFront(ids())}><ArrowUpToLine size={14} /></button>
+            <button class="pv-icon" data-testid="pv-lower" title={t('workspace.selection.lower')} onClick={() => sendToBack(ids())}><ArrowDownToLine size={14} /></button>
+        </>),
+    ];
+    const [shownGroups, setShownGroups] = createSignal(groups.length);
+    const [menuOpen, setMenuOpen] = createSignal(false);
+    /** Narrower number fields, when even the core fields would not fit beside "⋯". */
+    const [tight, setTight] = createSignal(false);
+    let coreNatural = 0;
+    const widths: number[] = [];
+    let barRef: HTMLDivElement | undefined;
+    let coreRef: HTMLDivElement | undefined;
+    const groupRefs: HTMLElement[] = [];
+    const MORE_W = 30, GAP = 4;
+    const relayout = () => {
+        if (!barRef || !coreRef) return;
+        groupRefs.forEach((g, i) => { if (g?.isConnected && g.offsetWidth > 0) widths[i] = g.offsetWidth; });
+        // The bar shrinks to what it shows, so its own width can't say how much room there is.
+        // Ask the slot it sits in, less anything else sharing that slot.
+        const slot = barRef.parentElement;
+        let avail = barRef.clientWidth;
+        if (slot) {
+            const gap = parseFloat(getComputedStyle(slot).columnGap || '0') || 0;
+            const others = [...slot.children].filter(c => c !== barRef && (c as HTMLElement).offsetWidth > 0);
+            avail = slot.clientWidth - others.reduce((s, c) => s + (c as HTMLElement).offsetWidth + gap, 0);
+        }
+        if (!tight()) coreNatural = coreRef.offsetWidth;
+        const needTight = coreNatural + MORE_W + GAP > avail;
+        if (needTight !== tight()) { setTight(needTight); queueMicrotask(relayout); return; }
+        let used = coreRef.offsetWidth;
+        let n = 0;
+        for (let i = 0; i < groups.length; i++) {
+            const w = (widths[i] ?? 80) + GAP;
+            const rest = i < groups.length - 1 ? MORE_W + GAP : 0; // room for "⋯" if more follow
+            if (used + w + rest <= avail) { used += w; n = i + 1; } else break;
+        }
+        if (n !== shownGroups()) setShownGroups(n);
+        if (n === groups.length) setMenuOpen(false);
+    };
+    onMount(() => {
+        const ro = new ResizeObserver(() => relayout());
+        const watch = () => { if (barRef) { ro.observe(barRef); if (barRef.parentElement) ro.observe(barRef.parentElement); } };
+        watch();
+        createEffect(() => { void visible(); queueMicrotask(() => { watch(); relayout(); }); });
+        const onDoc = (e: PointerEvent) => {
+            if (!menuOpen()) return;
+            const tgt = e.target as HTMLElement;
+            if (!tgt.closest('.pv-more-menu') && !tgt.closest('[data-testid="pv-more"]')) setMenuOpen(false);
+        };
+        window.addEventListener('pointerdown', onDoc, true);
+        onCleanup(() => { ro.disconnect(); window.removeEventListener('pointerdown', onDoc, true); });
+    });
+
     return (
         <>
         <NodeBar />
         <Show when={visible()}>
-            <div class="pv-selection-controls" data-testid="pv-selection-controls">
+            <div class="pv-selection-controls" classList={{ 'is-tight': tight() }} data-testid="pv-selection-controls" ref={barRef}>
+                <div class="pv-core" ref={coreRef}>
                 <RefPointPicker />
                 {field('X', t('workspace.selection.x'), () => show(ref().x), v => setPos('x', v), 'pv-x')}
                 {field('Y', t('workspace.selection.y'), () => show(ref().y), v => setPos('y', v), 'pv-y')}
@@ -123,41 +213,29 @@ export const SelectionControls: Component = () => {
                         <MathNumberInput value={angle() ?? undefined} onCommit={setAngle} step={1} title={t('workspace.selection.angle')} live={false} />
                     </span>
                 </label>
-                <select
-                    class="pv-unit"
-                    data-testid="pv-unit"
-                    title={t('workspace.selection.unit')}
-                    value={unit()}
-                    onChange={(e) => {
-                        // Same as Settings ▸ Measurement Units, which this mirrors: the store
-                        // value plus its own localStorage key, so it survives a reload.
-                        const u = e.currentTarget.value as MeasurementUnit;
-                        updateGlobalSettings({ measurementUnit: u });
-                        try { localStorage.setItem('measurementUnit', u); } catch { /* ignore */ }
-                    }}
-                >
-                    {UNITS.map(u => <option value={u}>{u}</option>)}
-                </select>
-                <button
-                    class="pv-icon"
-                    classList={{ 'is-on': previewBounds() }}
-                    aria-pressed={previewBounds()}
-                    data-testid="pv-preview-bounds"
-                    title={previewBounds() ? t('workspace.selection.previewBoundsOn') : t('workspace.selection.previewBoundsOff')}
-                    onClick={() => setPreviewBounds(!previewBounds())}
-                ><SquareSquare size={14} /></button>
-
-                <span class="pv-sep" />
-                <button class="pv-icon" title={t('workspace.selection.rotateCcw')} onClick={() => rotate(-1)}><RotateCcw size={14} /></button>
-                <button class="pv-icon" title={t('workspace.selection.rotateCw')} onClick={() => rotate(1)}><RotateCw size={14} /></button>
-                <button class="pv-icon" title={t('workspace.selection.flipH')} onClick={() => flipSelected('horizontal')}><FlipHorizontal2 size={14} /></button>
-                <button class="pv-icon" title={t('workspace.selection.flipV')} onClick={() => flipSelected('vertical')}><FlipVertical2 size={14} /></button>
-
-                <span class="pv-sep" />
-                <button class="pv-icon" title={t('workspace.selection.raise')} onClick={() => bringToFront(ids())}><ArrowUpToLine size={14} /></button>
-                <button class="pv-icon" title={t('workspace.selection.lower')} onClick={() => sendToBack(ids())}><ArrowDownToLine size={14} /></button>
-
+                </div>
+                <For each={groups}>{(g, i) => (
+                    <Show when={i() < shownGroups()}>
+                        <span class="pv-group" ref={(el) => { groupRefs[i()] = el; }}>
+                            <span class="pv-sep" />
+                            {g()}
+                        </span>
+                    </Show>
+                )}</For>
+                <Show when={shownGroups() < groups.length}>
+                    <button class="pv-icon" classList={{ 'is-on': menuOpen() }} data-testid="pv-more"
+                        aria-expanded={menuOpen()} title={t('workspace.selection.more')}
+                        onClick={() => setMenuOpen(!menuOpen())}><MoreHorizontal size={14} /></button>
+                </Show>
             </div>
+            <Show when={menuOpen() && shownGroups() < groups.length}>
+                <div class="pv-more-menu" data-testid="pv-more-menu" style={(() => {
+                    const r = barRef?.querySelector('[data-testid="pv-more"]')?.getBoundingClientRect();
+                    return r ? { left: `${Math.max(8, r.right - 220)}px`, top: `${r.bottom + 6}px` } : {};
+                })()}>
+                    <For each={groups.slice(shownGroups())}>{(g) => <div class="pv-more-row">{g()}</div>}</For>
+                </div>
+            </Show>
         </Show>
         </>
     );

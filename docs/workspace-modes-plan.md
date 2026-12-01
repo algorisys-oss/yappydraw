@@ -436,6 +436,19 @@ Test: the workspace spec's "Object-menu keys" test.
   - `tests/text-threads.spec.ts`: flow order, reflow, overset, unthread, delete, editing
     redirect, SVG.
 
+### Pro Vector — selection bar overflow
+
+At 1280px the centre slot leaves the bar about 400px against about 690px of controls. Before
+this change the bar scrolled sideways with no scrollbar, which hid the angle field, the unit,
+preview bounds, rotate, flip and raise/lower.
+- **Groups.** The core (reference point, X, Y, W, lock, H, angle) always shows. Three groups
+  follow (unit + preview, rotate + flip, raise/lower) and move into a "⋯" popover, last group
+  first, when they don't fit.
+- **Measuring.** A ResizeObserver watches the bar's SLOT. The bar shrinks to what it shows, so
+  only the slot says how much room there is. Group widths are cached while shown.
+- **Tight mode.** When even the core plus "⋯" overflows, the fields narrow to 48px (angle 40px).
+- Test: the workspace spec's "narrow top bar" test, at 1280 and 1800.
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line
