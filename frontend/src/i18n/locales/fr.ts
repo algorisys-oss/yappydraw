@@ -1732,6 +1732,13 @@ export const fr: Dictionary = {
         pointHint: 'Glisser pour déplacer · clic pour la couleur · Alt+clic pour supprimer',
     },
     workspace: {
+        needsWidth: 'Nécessite une fenêtre d’au moins {{width}} px de large',
+        fellBack: '{{mode}} nécessite une fenêtre plus large : vous êtes dans Libre pour l’instant. {{mode}} revient quand la fenêtre est assez large.',
+        hint: {
+            title: 'Espaces de travail',
+            body: 'Passez de Libre à Pro Vector, une disposition à la Illustrator avec des champs X/Y/L/H exacts et des panneaux ancrés. Chaque espace garde sa propre disposition.',
+            ok: 'Compris',
+        },
         switch: 'Changer d’espace de travail',
         reset: 'Réinitialiser la disposition de cet espace de travail',
         resetHint: 'Remettre les panneaux et les règles dans l’état initial de cet espace de travail',

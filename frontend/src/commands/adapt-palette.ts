@@ -1,4 +1,7 @@
 import { store } from "../store/app-store";
+import { getWorkspaceMode } from "../workspace-modes/registry";
+import { workspaceFitsScreen } from "../workspace-modes/session";
+import { t } from "../i18n";
 import { getCommands, type Command } from "../utils/command-registry";
 import { register, namespacedId, clearRegistry, all, type CommandSpec } from "./registry";
 
@@ -72,6 +75,21 @@ const ENABLED: Record<string, () => true | string> = {
 };
 
 /**
+ * `view-workspace-<id>`: a workspace that needs a wider window than this one says so, instead
+ * of the palette running a switch that silently refuses.
+ */
+const workspaceEnabled = (legacyId: string): (() => true | string) | undefined => {
+    const m = /^view-workspace-(.+)$/.exec(legacyId);
+    if (!m) return undefined;
+    const id = m[1];
+    return () => {
+        const mode = getWorkspaceMode(id);
+        if (!mode || workspaceFitsScreen(mode)) return true;
+        return t('workspace.needsWidth', { width: mode.minWidth ?? 0 });
+    };
+};
+
+/**
  * Per-layer commands (`layer-<uuid>`) are excluded.
  *
  * They are data, not capability: one entry per layer, labelled with the layer's name, with an
@@ -94,7 +112,7 @@ export const specFor = (cmd: Command): CommandSpec<void> => ({
     category: cmd.category,
     shortcut: cmd.shortcut,
     history: takesNoHistory(cmd.id) ? false : `commands.${cmd.id}`,
-    enabled: ENABLED[cmd.id],
+    enabled: ENABLED[cmd.id] ?? workspaceEnabled(cmd.id),
     run: () => cmd.action(),
     aliases: [cmd.id],
 });

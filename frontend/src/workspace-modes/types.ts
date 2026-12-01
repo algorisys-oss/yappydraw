@@ -98,4 +98,10 @@ export interface WorkspaceModeDef {
      * stored frame (Freeform). Must be pure: it runs for every selected object on each click.
      */
     alignBox?: (el: DrawingElement) => { x: number; y: number; width: number; height: number };
+    /**
+     * Narrowest window (CSS px) the mode is usable in. Below it the switcher greys the mode
+     * out, and a window that narrows while the mode is on falls back to the default mode —
+     * and comes back to this one when it widens again. Omit for "any width".
+     */
+    minWidth?: number;
 }

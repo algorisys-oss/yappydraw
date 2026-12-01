@@ -3881,7 +3881,9 @@ export const YappyAPI = {
      * `'pro-vector'` (X/Y/W/H selection bar, Properties/Layers/Align/Pathfinder as tabs in the right dock,
      * palette strip, rulers, transform keys — see `getWorkspaceKeys`). A workspace is how you see the app, never part of the drawing: switching does
      * not change the document. Each mode remembers its own panel layout.
-     * Returns `true`, or a string saying why it couldn't (an unknown id).
+     * Returns `true`, or a string saying why it couldn't: an unknown id, or a window narrower
+     * than the mode's minimum (Pro Vector needs 1024px). Too-narrow modes fall back to Freeform
+     * on their own and come back when the window widens.
      * `setWorkspaceMode('pro-vector')`
      */
     setWorkspaceMode(id: string): true | string { return setWorkspaceMode(id); },
