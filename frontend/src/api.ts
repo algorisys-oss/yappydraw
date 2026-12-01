@@ -360,6 +360,10 @@ interface ElementOptions {
     strokeLineJoin?: 'round' | 'bevel' | 'miter';
     strokeLineCap?: 'butt' | 'round' | 'square';
     strokeAlign?: 'center' | 'inside' | 'outside';
+    /** Ink brush calligraphic nib: angle in degrees (counter-clockwise), used when nibRoundness < 100. */
+    nibAngle?: number;
+    /** Ink brush nib roundness, 0–100 %. 100 (default) = round nib, no calligraphy. */
+    nibRoundness?: number;
 
     // Interactive Behaviors
     spinEnabled?: boolean;

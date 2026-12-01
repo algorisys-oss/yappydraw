@@ -12170,4 +12170,8 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   a new panel, with a plain API-made line as the test object, exposed four bugs the right-click
   path had hidden. Test new entry points with the simplest objects the API makes, not only with
   what the drawing tools make.
+- **Two property configs feed two different UIs.** `config/properties.ts` drives the Properties
+  panel. A tool's default options (the tool options bar, the quick toolbar) come from
+  `quick-toolbar-config`. Adding a property to one does not put it in the other, so check which
+  one a sentence in the help means before writing it.
 

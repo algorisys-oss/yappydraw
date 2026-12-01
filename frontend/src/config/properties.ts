@@ -691,6 +691,31 @@ export const properties: PropertyConfig[] = [
         defaultValue: 0.5
     },
     {
+        // Calligraphic nib (Illustrator's Calligraphic brush, Inkscape's Calligraphy tool).
+        // 100% = round nib = off, so every existing stroke draws as before.
+        key: 'nibRoundness',
+        label: 'Nib Roundness (100% = off)',
+        type: 'slider',
+        min: 0,
+        max: 100,
+        step: 5,
+        group: 'stroke',
+        applicableTo: ['inkbrush'],
+        defaultValue: 100
+    },
+    {
+        key: 'nibAngle',
+        label: 'Nib Angle',
+        type: 'slider',
+        min: -90,
+        max: 90,
+        step: 5,
+        group: 'stroke',
+        applicableTo: ['inkbrush'],
+        defaultValue: 45,
+        visibleWhen: (el) => typeof el.nibRoundness === 'number' && el.nibRoundness < 100
+    },
+    {
         key: 'strokeStyle',
         label: 'Stroke Style',
         type: 'select',

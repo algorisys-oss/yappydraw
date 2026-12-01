@@ -5,6 +5,7 @@ import type { IRenderer } from "../../rendering/IRenderer";
 import { normalizePoints } from "../../utils/render-element";
 import { drawTextAlongPath, textPathOptionsFor, curvedTextColor } from "../../utils/text-on-path";
 import { getFontString } from "../../utils/text-utils";
+import { nibFactor, hasNib } from "../../utils/calligraphy";
 
 export class FreehandRenderer extends ShapeRenderer {
     /**
@@ -79,7 +80,8 @@ export class FreehandRenderer extends ShapeRenderer {
         if (el.type === 'fineliner') {
             this.renderFineliner(renderer, absPoints, el.strokeWidth);
         } else if (el.type === 'inkbrush') {
-            this.renderInkbrush(renderer, absPoints, el.strokeWidth, el.taperAmount, el.velocitySensitivity);
+            this.renderInkbrush(renderer, absPoints, el.strokeWidth, el.taperAmount, el.velocitySensitivity,
+                hasNib(el) ? { angle: el.nibAngle, roundness: el.nibRoundness } : undefined);
         } else if (el.type === 'marker') {
             this.renderMarker(renderer, absPoints, el.strokeWidth, el.opacity, layerOpacity, isDarkMode);
         } else if (el.type === 'ink') {
@@ -149,7 +151,8 @@ export class FreehandRenderer extends ShapeRenderer {
         renderer.stroke();
     }
 
-    private renderInkbrush(renderer: IRenderer, rawPts: any[], baseWidth: number, taperAmount = 0.15, velocitySensitivity = 0.5) {
+    private renderInkbrush(renderer: IRenderer, rawPts: any[], baseWidth: number, taperAmount = 0.15, velocitySensitivity = 0.5,
+        nib?: { angle?: number; roundness?: number }) {
         if (rawPts.length < 2) {
             renderer.beginPath(); renderer.arc(rawPts[0].x, rawPts[0].y, baseWidth / 2, 0, Math.PI * 2); renderer.fill();
             return;
@@ -219,6 +222,13 @@ export class FreehandRenderer extends ShapeRenderer {
             } else {
                 const velocityFactor = smoothedVelocities[i] / maxVelocity;
                 width = maxWidth - (maxWidth - minWidth) * velocityFactor;
+            }
+
+            // Calligraphic nib: thinner where the stroke runs along the nib's edge. The heading
+            // is taken across the neighbours, so one jittery sample doesn't flicker the width.
+            if (nib) {
+                const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+                width *= nibFactor(b.x - a.x, b.y - a.y, nib.angle, nib.roundness);
             }
 
             const taperLength = Math.min(pts.length * taperAmount, 20);

@@ -375,6 +375,20 @@ free in Freeform and when they don't apply. Ctrl+Y (Illustrator's Outline view) 
 (rulers) were left alone: here they are Redo and the browser's reload.
 Test: the workspace spec's "Object-menu keys" test.
 
+### Parity — calligraphic nib (ink brush)
+
+- **Attributes.** `nibAngle` (degrees) and `nibRoundness` (0–100 %). Absent or 100 means a round
+  nib, so existing strokes are unchanged.
+- **Maths.** `utils/calligraphy.ts` `nibFactor` multiplies the ink brush width by
+  roundness + (1 − roundness)·|sin(heading − nib)|, using the heading across neighbouring
+  samples. This is Illustrator's Calligraphic brush (angle, roundness) and Inkscape's
+  Calligraphy tool.
+- **Rendering.** The renderer is shared by both styles. The canvas, PNG and the player draw it;
+  SVG export keeps its even-width approximation, as for taper.
+- **Controls.** Properties-panel sliders; Nib Angle shows once the nib is flattened. Not in the
+  tool's default options yet: those read `quick-toolbar-config`.
+- Tests: `utils/calligraphy.test.ts`; visual check in both styles (temp/nib.png).
+
 ### Bug found on the way
 
 `setElementTransform` scaled by `newW / el.width`, so typing a W for a right-to-left line

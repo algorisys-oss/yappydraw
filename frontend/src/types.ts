@@ -1038,6 +1038,10 @@ export interface DrawingElement {
     // Pen Specific
     smoothing?: number;
     taperAmount?: number;
+    /** Ink brush calligraphic nib angle, degrees (counter-clockwise from horizontal). See utils/calligraphy.ts. */
+    nibAngle?: number;
+    /** Ink brush nib roundness, 0–100 %. 100 (or absent) = a round nib, i.e. no calligraphy. */
+    nibRoundness?: number;
     velocitySensitivity?: number;
     pressures?: number[];  // Per-point input pressure (0-1), aligned 1:1 with points. Apple Pencil force / pointer pressure. Drives variable width on inkbrush.
 
