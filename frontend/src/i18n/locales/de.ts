@@ -388,6 +388,7 @@ export const de: Dictionary = {
 
     /** The command palette's own chrome. */
     commandPalette: {
+        dialogLabel: 'Befehlspalette',
         placeholder: 'Befehl eingeben oder suchen …',
         placeholderShapes: 'Formen und Werkzeuge suchen … (zum Filtern tippen)',
         noResults: 'Keine Befehle gefunden',
@@ -648,6 +649,7 @@ export const de: Dictionary = {
 
     /** The help dialog's own chrome. */
     helpDialog: {
+        close: 'Schließen',
         title: 'Hilfe',
         searchPlaceholder: 'Tastenkürzel suchen …',
         clearSearch: 'Löschen',
@@ -1678,6 +1680,13 @@ export const de: Dictionary = {
         stack: 'Bedienfelder stapeln',
         close: 'Schließen',
         pathfinderEmpty: 'Wähle zwei oder mehr Formen mit Fläche aus, um sie zu kombinieren.',
+    },
+    common: {
+        close: 'Schließen',
+    },
+    exportDialog: {
+        title: 'Exportieren',
+        close: 'Schließen',
     },
     propertyLabels: {
         feather: 'Weiche Kante',

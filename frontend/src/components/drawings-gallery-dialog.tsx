@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, Show, For, createSignal, createEffect } from "solid-js";
 import { Portal } from "solid-js/web";
 import { X, FolderOpen, Plus, Save, Copy, Trash2, Pencil, Check, AlertTriangle } from "lucide-solid";
@@ -114,7 +115,7 @@ const DrawingsGalleryDialog: Component = () => {
         <Show when={isOpen()}>
             <Portal>
                 <div class="dg-overlay" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-                    <div class="dg-modal" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" class="dg-modal" onClick={(e) => e.stopPropagation()}>
                         <div class="dg-header">
                             <div class="dg-title"><FolderOpen size={16} /><h2>My Drawings</h2>
                                 <Show when={items().length > 0}><span class="dg-count">{items().length}</span></Show>
@@ -126,7 +127,7 @@ const DrawingsGalleryDialog: Component = () => {
                                 <button class="dg-btn dg-primary" type="button" onClick={handleNewDrawing} title="Start a new blank drawing">
                                     <Plus size={14} /> New drawing
                                 </button>
-                                <button class="dg-close" type="button" onClick={close}><X size={18} /></button>
+                                <button aria-label={t('common.close')} class="dg-close" type="button" onClick={close}><X size={18} /></button>
                             </div>
                         </div>
 

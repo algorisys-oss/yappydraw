@@ -4,6 +4,7 @@
  * Adapts to current editing mode: contenteditable for rich text, textarea for plain text.
  */
 
+import { t } from '../i18n';
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
 import { X, List, ListOrdered } from "lucide-solid";
 import { resolveFontFamily } from "../utils/text-utils";
@@ -141,7 +142,7 @@ const TextEditorModal: Component<TextEditorModalProps> = (props) => {
                 <div class="text-editor-modal" onClick={(e) => e.stopPropagation()}>
                     <div class="text-editor-modal-header">
                         <h3>Edit Text</h3>
-                        <button class="close-btn" onClick={handleDone}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={handleDone}>
                             <X size={20} />
                         </button>
                     </div>

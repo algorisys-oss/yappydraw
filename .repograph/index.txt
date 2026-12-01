@@ -1689,11 +1689,11 @@ frontend/src/components/accessibility-dialogs.css | - | 159 |
 frontend/src/components/accessibility-dialogs.tsx | typescript | 136 | Component:1 A11yIssue:7 openAltText:20 openAccessibilityCheck:21 documentPages:24 checkDocument:35 useEscape:38 onKey:40 AltTextDialog:45 close:50 save:52 AccessibilityPanel:86 close:89 nameOf:91 where:95 message:96 go:99
 frontend/src/components/advanced-p3-picker.tsx | typescript | 213 | Component:1 OKLCH:2 Props:4 AdvancedP3Picker:11 handleCanvasMouseDown:77 update:79 onMouseMove:92 onMouseUp:93 handleHueMouseDown:101 update:103 onMouseMove:113 onMouseUp:114
 frontend/src/components/ai-prompt-dialog.css | - | 407 |
-frontend/src/components/ai-prompt-dialog.tsx | typescript | 399 | Component:6 GenerateResult:8 AIPromptDialogProps:15 diagram:33 AIPromptDialog:35 hasSketch:50 canGenerate:51 handleKeyDown:56 handleSketchUpload:79 clearSketch:91 handlePaste:99 handleDragOver:114 handleDragLeave:119 handleDrop:124 handleGenerate:131 openSettings:178 openRocketSettings:183 activeProviderLabel:188
+frontend/src/components/ai-prompt-dialog.tsx | typescript | 400 | Component:7 GenerateResult:9 AIPromptDialogProps:16 diagram:34 AIPromptDialog:36 hasSketch:51 canGenerate:52 handleKeyDown:57 handleSketchUpload:80 clearSketch:92 handlePaste:100 handleDragOver:115 handleDragLeave:120 handleDrop:125 handleGenerate:132 openSettings:179 openRocketSettings:184 activeProviderLabel:189
 frontend/src/components/ai-settings-dialog.css | - | 205 |
-frontend/src/components/ai-settings-dialog.tsx | typescript | 195 | Component:5 AIConfig:9 AISettingsDialogProps:18 AISettingsDialog:23 handleKeyDown:33 updateAndSave:44 setProviderKey:50 getProviderKey:63 setProviderModel:68 setProviderImageModel:78 setActiveProvider:88 toggleKeyVisibility:92
+frontend/src/components/ai-settings-dialog.tsx | typescript | 196 | Component:6 AIConfig:10 AISettingsDialogProps:19 AISettingsDialog:24 handleKeyDown:34 updateAndSave:45 setProviderKey:51 getProviderKey:64 setProviderModel:69 setProviderImageModel:79 setActiveProvider:89 toggleKeyVisibility:93
 frontend/src/components/ai-slides-dialog.css | - | 350 |
-frontend/src/components/ai-slides-dialog.tsx | typescript | 278 | Component:5 GeneratePresResult:7 AISlidesDialogProps:12 AISlidesDialog:47 canGenerate:57 handleKeyDown:61 handleGenerate:79 openSettings:113 activeProviderLabel:118
+frontend/src/components/ai-slides-dialog.tsx | typescript | 279 | Component:6 GeneratePresResult:8 AISlidesDialogProps:13 AISlidesDialog:48 canGenerate:58 handleKeyDown:62 handleGenerate:80 openSettings:114 activeProviderLabel:119
 frontend/src/components/animation-mode-bar.css | - | 77 |
 frontend/src/components/animation-mode-bar.tsx | typescript | 64 | Component:8 AnimationModeBar:23 tl:24
 frontend/src/components/animation-panel.tsx | typescript | 1507 | Component:1 StaggerConfig:5 getPresetsForType:68 getKeyframeDefaults:140 per:184 AnimationPanel:193 listTargetIds:211 toggleExpanded:227 addAnimToSelection:241 addPreset:254 addPathAnimation:266 addMorphAnimation:277 addRotateAnimation:287 addAutoSpinAnimation:298 addKeyframeAnimation:309 removeAnimation:322 updateAnimProperty:330 handleReorder:339 handlePlay:347 handleStop:354 handlePlayStagger:359 per:365 done:380 handleApplyStagger:398 handleClearStagger:426 kfAnim:1292 keyframes:1293 updateKeyframe:1295 addKeyframe:1301 removeKeyframe:1312 isColorProp:1319 propStep:1321 propHint:1329
@@ -1727,7 +1727,7 @@ frontend/src/components/choice-dialog.css | - | 34 |
 frontend/src/components/choice-dialog.tsx | typescript | 41 | isOpen:8 cancel:9 ChoiceDialog:12
 frontend/src/components/cloud-infra-tool-group.tsx | typescript | 213 | Component:1 CloudInfraToolGroup:107 handler:115 getActiveTool:125 handleToolClick:134 as:142 as:148 handleRightClick:156 toggleMenu:161 activeTool:168 isActive:169
 frontend/src/components/cloud-storage-dialog.css | - | 475 |
-frontend/src/components/cloud-storage-dialog.tsx | typescript | 476 | CloudDialogMode:19 CloudStorageDialogProps:21 CloudStorageDialog:30 handleKeyDown:47 loadFiles:92 handleSignIn:116 handleSignOut:135 handleSave:145 handleLoad:175 handleDelete:190 handleSearch:203 formatDate:211 formatSize:222
+frontend/src/components/cloud-storage-dialog.tsx | typescript | 477 | CloudDialogMode:20 CloudStorageDialogProps:22 CloudStorageDialog:31 handleKeyDown:48 loadFiles:93 handleSignIn:117 handleSignOut:136 handleSave:146 handleLoad:176 handleDelete:191 handleSearch:204 formatDate:212 formatSize:223
 frontend/src/components/color-drop-hud.tsx | typescript | 29 | Component:1 ColorDropHud:8
 frontend/src/components/color-picker-pro.css | - | 147 |
 frontend/src/components/color-picker-pro.tsx | typescript | 322 | Component:1 clamp01:19 hsvToRgb:20 rgbToHsv:32 hsvToHex:44 hexToRgb:48 Props:55 ColorPickerPro:71 emit:101 setMode2:102 commitRecent:107 drag:115 run:119 up:125 triVerts:144 bary:155 onTriDown:201 run:208 up:227 canvasPick:237 eyedrop:243 applyHex:250
@@ -1745,7 +1745,7 @@ frontend/src/components/cut-overlay.css | - | 55 |
 frontend/src/components/cut-overlay.tsx | typescript | 86 | CutOverlay:14 active:20 toWorld:21 onDown:23 onMove:29 onUp:30 onKey:55 lineScreen:64
 frontend/src/components/data-metrics-tool-group.tsx | typescript | 198 | Component:1 DataMetricsToolGroup:83 handler:91 getActiveTool:101 handleToolClick:110 as:118 as:124 handleRightClick:132 toggleMenu:137 activeTool:144 isActive:145
 frontend/src/components/design-size-dialog.css | - | 115 |
-frontend/src/components/design-size-dialog.tsx | typescript | 96 | Component:1 PageSizePreset:4 DesignSizeDialogProps:8 DesignSizeDialog:21 pick:26 pickCustom:31 previewStyle:40
+frontend/src/components/design-size-dialog.tsx | typescript | 97 | Component:2 PageSizePreset:5 DesignSizeDialogProps:9 DesignSizeDialog:22 pick:27 pickCustom:32 previewStyle:41
 frontend/src/components/dock/align-panel.tsx | typescript | 61 | Component:6 DockAlignPanel:15 count:16 enough:18
 frontend/src/components/dock/arrange-panel.tsx | typescript | 32 | Component:6 DockArrangePanel:11 sel:12 has:13
 frontend/src/components/dock/comic-panel.tsx | typescript | 238 | Component:9 Variant:21 poseLabel:26 DockComicPanel:32 btn:57 opts:65 generate:74 setEmotion:87 setVariant:95 first:138 active:168
@@ -1756,12 +1756,12 @@ frontend/src/components/dock/panel-registry.ts | typescript | 68 | PanelDef:34 p
 frontend/src/components/dock/pathfinder-panel.tsx | typescript | 23 | Component:7 DockPathfinderPanel:13
 frontend/src/components/doodle-dialog.tsx | typescript | 406 | DoodleKind:23 Settings:31 freshSettings:50 selectedDoodleId:68 defaultRegion:82 openDoodleDialog:97 scheduleApply:120 applySettings:138 change:143 flushPending:148 closeDialog:160 makeVariations:182 thumbPaint:196 DoodleDialog:206 pickKind:234 setParam:238 Knob:246 v:247 ColourField:279 value:280 none:281
 frontend/src/components/drawings-gallery-dialog.css | - | 140 |
-frontend/src/components/drawings-gallery-dialog.tsx | typescript | 201 | Component:1 DrawingMeta:6 timeAgo:16 DrawingsGalleryDialog:24 isOpen:25 close:26 refresh:38 refreshHint:46 handleOpen:56 handleSaveCurrent:62 handleNewDrawing:77 startRename:90 commitRename:94 handleDuplicate:100 handleDelete:106
+frontend/src/components/drawings-gallery-dialog.tsx | typescript | 202 | Component:2 DrawingMeta:7 timeAgo:17 DrawingsGalleryDialog:25 isOpen:26 close:27 refresh:39 refreshHint:47 handleOpen:57 handleSaveCurrent:63 handleNewDrawing:78 startRename:91 commitRename:95 handleDuplicate:101 handleDelete:107
 frontend/src/components/drawings-gallery-signal.ts | typescript | 5 |
 frontend/src/components/ds-ops-panel.tsx | typescript | 397 | Component:8 DsOperation:15 DsOpsPanel:19 resetAutoHide:47 handleOperation:79 handleStop:120 handleSpeedChange:125 handleInputKeyDown:131 stopPropagation:153
 frontend/src/components/ds-tool-group.tsx | typescript | 126 | Component:1 DsToolGroup:20 handler:28 getActiveTool:38 handleToolClick:47 as:55 as:61 handleRightClick:69 toggleMenu:74 activeTool:81 isActive:82
 frontend/src/components/dsl-import-dialog.css | - | 241 |
-frontend/src/components/dsl-import-dialog.tsx | typescript | 256 | Component:7 DSLImportDialogProps:17 DSLImportDialog:35 handleKeyDown:45 handleImport:94 canImport:139 nodeCount:144 edgeCount:145
+frontend/src/components/dsl-import-dialog.tsx | typescript | 257 | Component:8 DSLImportDialogProps:18 DSLImportDialog:36 handleKeyDown:46 handleImport:95 canImport:140 nodeCount:145 edgeCount:146
 frontend/src/components/effect-dialog.css | - | 46 |
 frontend/src/components/effect-dialog.tsx | typescript | 181 | Component:1 DistortKind:5 EffectId:10 toEffectId:13 SliderKey:15 SliderSpec:16 Values:27 EffectDialog:37 target:38 diag:44 defaultsFor:50 run:68 finish:96 onKey:102 set:113 switchEffect:114 hasPoints:115 hasSeed:116
 frontend/src/components/elements-panel.css | - | 169 |
@@ -1773,7 +1773,7 @@ frontend/src/components/export-dialog.tsx | typescript | 397 | Component:1 PptxM
 frontend/src/components/eyedropper-hud.css | - | 13 |
 frontend/src/components/eyedropper-hud.tsx | typescript | 40 | EyedropperHud:12 h:13 isColor:14 pos:15
 frontend/src/components/file-open-dialog.css | - | 158 |
-frontend/src/components/file-open-dialog.tsx | typescript | 192 | Component:1 FileOpenDialogProps:8 FileOpenDialog:14 fetchFiles:22 handleDelete:45 handleKeyDown:61 handleMouseMove:97
+frontend/src/components/file-open-dialog.tsx | typescript | 193 | Component:2 FileOpenDialogProps:9 FileOpenDialog:15 fetchFiles:23 handleDelete:46 handleKeyDown:62 handleMouseMove:98
 frontend/src/components/fill-stroke-control.css | - | 209 |
 frontend/src/components/fill-stroke-control.tsx | typescript | 216 | Component:1 PaintChannel:8 FillStrokeControl:32 channel:38 fill:39 stroke:40 active:41 palette:42 away:48 esc:53 popPosition:65 openOn:77 apply:85 pick:87 label:92
 frontend/src/components/focus-branch-banner.tsx | typescript | 60 | FocusBranchBanner:21 node:22 label:23 hidden:28
@@ -1788,11 +1788,11 @@ frontend/src/components/game-mode-bar.tsx | typescript | 65 | Component:12 GameV
 frontend/src/components/game-overlay.css | - | 110 |
 frontend/src/components/game-overlay.tsx | typescript | 115 | Component:11 GameButton:19 GameOverlay:23 padVisible:28 ended:32 toWorld:34 onDown:36 onMove:41 onUp:45
 frontend/src/components/game-script-dialog.css | - | 140 |
-frontend/src/components/game-script-dialog.tsx | typescript | 137 | Component:12 GameScriptDialog:41 isCode:43 generated:45 close:51 eject:55 applyTemplate:63 save:69 play:71
+frontend/src/components/game-script-dialog.tsx | typescript | 138 | Component:13 GameScriptDialog:42 isCode:44 generated:46 close:52 eject:56 applyTemplate:64 save:70 play:72
 frontend/src/components/game-view-switcher.css | - | 36 |
 frontend/src/components/game-view-switcher.tsx | typescript | 39 | Component:12 GameView:17 show:19
 frontend/src/components/google-fonts-dialog.css | - | 110 |
-frontend/src/components/google-fonts-dialog.tsx | typescript | 133 | Component:1 GoogleFontsDialogProps:7 GoogleFontsDialog:21 onKey:35 pick:55 handleListKeys:62 previewLink:78
+frontend/src/components/google-fonts-dialog.tsx | typescript | 134 | Component:2 GoogleFontsDialogProps:8 GoogleFontsDialog:22 onKey:36 pick:56 handleListKeys:63 previewLink:79
 frontend/src/components/graphic-styles-panel.css | - | 88 |
 frontend/src/components/graphic-styles-panel.tsx | typescript | 88 | Component:1 draw:17 GraphicStylesPanel:43 startRename:47 commitRename:48
 frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:17 GridSettingsSection:31 g:32 unit:33 inUnit:34 setSpacing:36 setAngle:40
@@ -1812,7 +1812,7 @@ frontend/src/components/layout-guides-dialog.tsx | typescript | 176 | LayoutGuid
 frontend/src/components/live-paint-overlay.css | - | 27 |
 frontend/src/components/live-paint-overlay.tsx | typescript | 66 | LivePaintOverlay:14 active:25 toWorld:26 onDown:28 onMove:35 onKey:51
 frontend/src/components/load-export-dialog.css | - | 337 |
-frontend/src/components/load-export-dialog.tsx | typescript | 292 | Component:1 LoadExportDialogProps:9 LoadExportDialog:26 handleKeyDown:44 handleLoadJson:60
+frontend/src/components/load-export-dialog.tsx | typescript | 293 | Component:2 LoadExportDialogProps:10 LoadExportDialog:27 handleKeyDown:45 handleLoadJson:61
 frontend/src/components/mandala-dialog.tsx | typescript | 273 | MandalaRing:28 openMandalaDialog:34 viewCentre:47 cloneRings:53 scaleRings:56 MandalaDialog:63 close:87 apply:90 usePreset:107 patchRing:116 addRing:119 removeRing:123
 frontend/src/components/mascot.tsx | typescript | 131 | Component:1 size:14 spin:15 animated:16
 frontend/src/components/math-number-input.css | - | 56 |
@@ -1874,10 +1874,10 @@ frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToo
 frontend/src/components/rich-text-editing-overlay.css | - | 182 |
 frontend/src/components/rich-text-editing-overlay.tsx | typescript | 422 | Component:7 RichTextEditingOverlayProps:21 RichTextEditingOverlay:51 activeTextElement:61 updateActiveFormats:67 syncSpans:79 execFormat:86 applyFontSize:108 handleCommit:122 handleBlur:130 handleDocClick:143 blockMiddle:394
 frontend/src/components/rocket-settings-dialog.css | - | 183 |
-frontend/src/components/rocket-settings-dialog.tsx | typescript | 182 | Component:5 RocketConfig:7 RocketSettingsDialogProps:13 RocketSettingsDialog:18 handleKeyDown:38 handleDone:49 handleTest:59
+frontend/src/components/rocket-settings-dialog.tsx | typescript | 183 | Component:6 RocketConfig:8 RocketSettingsDialogProps:14 RocketSettingsDialog:19 handleKeyDown:39 handleDone:50 handleTest:60
 frontend/src/components/ruler-overlay.tsx | typescript | 348 | niceStep:17 DragState:25 RulerOverlay:47 size:53 theme:56 palette:57 worldToScreenX:65 worldToScreenY:66 screenToWorldX:67 screenToWorldY:68 drawRuler:70 onWindowPointerMove:154 onWindowPointerUp:170 startCreate:183 startMove:196 onWindowPointerDown:219 onKeyDown:224 screen:282 selected:283
 frontend/src/components/save-dialog.css | - | 119 |
-frontend/src/components/save-dialog.tsx | typescript | 82 | Component:1 SaveDialogProps:6 SaveDialog:13 handleSave:29 handleKeyDown:36
+frontend/src/components/save-dialog.tsx | typescript | 83 | Component:2 SaveDialogProps:7 SaveDialog:14 handleSave:30 handleKeyDown:37
 frontend/src/components/scene-timeline.css | - | 86 |
 frontend/src/components/scene-timeline.tsx | typescript | 255 | Component:1 FaceKey:5 clipColor:15 clipName:16 FigTrack:18 keyThumb:21 keyName:25 SceneTimeline:31 reorderStep:49 move:57 up:69 resizeStep:75 move:82 up:87 dragFaceKey:93 move:102 up:112 dur:127 pct:128 play:130 restart:131 seekFromEvent:134 onRulerDown:140 move:143 up:144 selectFigure:149 end:224 ids:225
 frontend/src/components/scroll-back-button.tsx | typescript | 136 | Component:9 ScrollBackButtonProps:13 ScrollBackButton:17 handleScrollBack:66
@@ -1925,14 +1925,14 @@ frontend/src/components/template-browser.css | - | 527 |
 frontend/src/components/template-browser.tsx | typescript | 364 | Component:1 isPresentationTemplate:12 isDesignTemplate:17 isUserTemplate:22 TemplateBrowserProps:29 TemplateBrowser:37 sizeMatch:66 rank:81 handleSelect:87 showBlankCard:95 handleBlank:97 handleSaveCurrent:104 handleDeleteUser:118 designPreviewStyle:132
 frontend/src/components/text-editing-overlay.tsx | typescript | 606 | section:4 Component:8 TextEditingOverlayProps:31 TextEditingOverlay:45 activeTextElement:48 handleTextBlur:54 section:181 fontSpec:325 at:341 sections:358 of:392 blockMiddle:565 into:574
 frontend/src/components/text-editor-modal.css | - | 138 |
-frontend/src/components/text-editor-modal.tsx | typescript | 247 | Component:7 TextEditorModalProps:15 TextEditorModal:32 updateActiveFormats:41 syncSpans:52 execFormat:59 handleDone:66 handleKeyDown:79 handleDocClick:91 getFontStyle:126
+frontend/src/components/text-editor-modal.tsx | typescript | 248 | Component:8 TextEditorModalProps:16 TextEditorModal:33 updateActiveFormats:42 syncSpans:53 execFormat:60 handleDone:67 handleKeyDown:80 handleDocClick:92 getFontStyle:127
 frontend/src/components/text-tool-group.tsx | typescript | 136 | Component:1 TextType:10 TextToolGroup:17 handler:25 getCurrentTextTool:35 isTextToolActive:39 handleSelectText:47 handleRightClick:69 toggleMenu:74
 frontend/src/components/timelapse-overlay.css | - | 75 |
 frontend/src/components/timelapse-overlay.tsx | typescript | 30 | Component:1 TimelapseOverlay:12
 frontend/src/components/timelapse-player.css | - | 165 |
 frontend/src/components/timelapse-player.tsx | typescript | 173 | Component:1 TimelapsePlayer:18 reset:28 load:37 close:87 togglePlay:89 doExport:95
 frontend/src/components/toast.css | - | 120 |
-frontend/src/components/toast.tsx | typescript | 55 | ToastType:5 showToast:15 hideToast:31 Toast:36
+frontend/src/components/toast.tsx | typescript | 56 | ToastType:6 showToast:16 hideToast:32 Toast:37
 frontend/src/components/tool-options-bar.css | - | 108 |
 frontend/src/components/tool-options-bar.tsx | typescript | 158 | Component:1 ToolOptionsBar:42 nodeCount:43 convertible:44 isFreehand:46 family:58 showToolProps:60
 frontend/src/components/toolbar.css | - | 397 |
@@ -1945,15 +1945,15 @@ frontend/src/components/type-on-path-overlay.css | - | 30 |
 frontend/src/components/type-on-path-overlay.tsx | typescript | 113 | into:12 TypeOnPathOverlay:19 active:23 toWorld:27 pick:29 commit:41 onMove:48 onDown:53 onKey:66 box:77
 frontend/src/components/uml-tool-group.tsx | typescript | 137 | Component:1 UmlToolGroup:31 handler:39 getActiveUmlTool:49 handleToolClick:58 as:66 as:72 handleRightClick:80 toggleMenu:85 activeTool:92 isActive:93
 frontend/src/components/unsaved-changes-dialog.css | - | 109 |
-frontend/src/components/unsaved-changes-dialog.tsx | typescript | 55 | Component:1 UnsavedChangesDialogProps:6 UnsavedChangesDialog:13 handleKeyDown:15
+frontend/src/components/unsaved-changes-dialog.tsx | typescript | 56 | Component:2 UnsavedChangesDialogProps:7 UnsavedChangesDialog:14 handleKeyDown:16
 frontend/src/components/vector-tools-panel.css | - | 91 |
 frontend/src/components/vector-tools-panel.tsx | typescript | 192 | Component:2 tool:22 Tool:27 VectorToolsPanel:29 cornerTargets:36 cornerInfo:40 cornerMax:41 cornerScope:43 applyCorner:48 center:54 selTexts:57 modeRun:60
 frontend/src/components/version-history-dialog.css | - | 96 |
-frontend/src/components/version-history-dialog.tsx | typescript | 122 | Component:1 VersionMeta:4 VersionHistoryDialogProps:12 timeAgo:17 VersionHistoryDialog:25 refresh:30 handleSnapshot:37 handleRestore:49 handleDelete:56
+frontend/src/components/version-history-dialog.tsx | typescript | 123 | Component:2 VersionMeta:5 VersionHistoryDialogProps:13 timeAgo:18 VersionHistoryDialog:26 refresh:31 handleSnapshot:38 handleRestore:50 handleDelete:57
 frontend/src/components/video-overlay.css | - | 70 |
 frontend/src/components/video-overlay.tsx | typescript | 223 | Component:1 onDragStart:74 onDragMove:88 onDragEnd:96 toggleLock:103 close:109 VideoOverlay:196 handleKeyDown:198
 frontend/src/components/video-url-dialog.css | - | 183 |
-frontend/src/components/video-url-dialog.tsx | typescript | 137 | Component:1 VideoProvider:4 VideoUrlDialogProps:8 VideoUrlDialog:15 handleSubmit:57 handleKeyDown:63
+frontend/src/components/video-url-dialog.tsx | typescript | 138 | Component:2 VideoProvider:5 VideoUrlDialogProps:9 VideoUrlDialog:16 handleSubmit:58 handleKeyDown:64
 frontend/src/components/welcome-screen.tsx | typescript | 168 | Component:1 DrawingMeta:4 WelcomeFeatureKey:6 WelcomeScreen:13 isVisible:14 handler:28 openRecent:38 features:53
 frontend/src/components/whats-new-dialog.css | - | 142 |
 frontend/src/components/whats-new-dialog.tsx | typescript | 85 | Component:7 WhatsNewDialog:20 onKey:27
@@ -2101,11 +2101,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1884 |
-frontend/src/i18n/locales/en.ts | typescript | 1916 | Dictionary:1916
-frontend/src/i18n/locales/es.ts | typescript | 1883 |
-frontend/src/i18n/locales/fr.ts | typescript | 1905 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1883 |
+frontend/src/i18n/locales/de.ts | typescript | 1893 |
+frontend/src/i18n/locales/en.ts | typescript | 1925 | Dictionary:1925
+frontend/src/i18n/locales/es.ts | typescript | 1892 |
+frontend/src/i18n/locales/fr.ts | typescript | 1914 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1892 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |

@@ -98,7 +98,7 @@ const ArtboardDialog: Component = () => {
         <Show when={open()}>
             <Portal>
                 <div class="dsd-overlay" data-testid="artboard-dialog" onClick={(e) => { if (e.target === e.currentTarget) closeArtboardDialog(); }}>
-                    <div class="dsd-modal abd-modal" onClick={(e) => e.stopPropagation()}
+                    <div role="dialog" aria-modal="true" class="dsd-modal abd-modal" onClick={(e) => e.stopPropagation()}
                         onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); create(); } }}>
                         <div class="dsd-header">
                             <h2>{t('artboardDialog.title')}</h2>

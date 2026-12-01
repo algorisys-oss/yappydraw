@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, Show, For, createSignal, createMemo, createEffect, onCleanup } from "solid-js";
 import { Portal } from "solid-js/web";
 import { X, Search } from "lucide-solid";
@@ -89,10 +90,10 @@ const GoogleFontsDialog: Component<GoogleFontsDialogProps> = (props) => {
             <Portal>
                 {/* Docked to the right, no dimmed backdrop — the canvas stays visible
                     and interactive so font picks preview live on the selection. */}
-                <div class="gf-modal gf-docked" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="gf-modal gf-docked" onClick={(e) => e.stopPropagation()}>
                         <div class="gf-header">
                             <h2>Google Fonts</h2>
-                            <button class="gf-close" type="button" onClick={props.onClose}><X size={18} /></button>
+                            <button aria-label={t('common.close')} class="gf-close" type="button" onClick={props.onClose}><X size={18} /></button>
                         </div>
                         <div class="gf-search">
                             <Search size={14} />

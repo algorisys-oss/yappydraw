@@ -12097,3 +12097,19 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
     wrapped in a `<label>` with their caption.
   - `tests/dock-panels-a11y.spec.ts` audits all 21 dock panels (21/21 pass).
 
+### Dialogs weren't announced as dialogs; their close buttons had no names (2026-12-01, #507, `feat/workspace-modes`)
+
+- **#507 Screen readers met 22 dialogs as plain groups and 19 ✕ close buttons as bare
+  "button".** Affected: Export, Command Palette, Help, Save, Open, Settings, Google Fonts,
+  Version history, Templates, New game / animation, AI dialogs, Cloud storage, Gallery, the
+  toast and more. They lacked `role="dialog"` / `aria-modal`, and the close buttons were
+  icon-only with no `aria-label` or `title`.
+- **Fix.**
+  - Every icon-only close button gets `aria-label={t('common.close')}`, from a new shared key
+    in all five locales.
+  - Every dialog container gets `role="dialog" aria-modal="true"`. Export and Help are also
+    `aria-labelledby` their (now translated) titles, and the palette has an `aria-label`.
+  - The translation baseline tightened by one: the Export title was a hard-coded string.
+  - The 106 dialog-related specs pass; the two that failed under load pass on their own.
+    Found by a static scan for icon-only close buttons and dialog containers without a role.
+

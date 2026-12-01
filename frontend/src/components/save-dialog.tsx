@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, createSignal, Show, createEffect } from "solid-js";
 import { X } from "lucide-solid";
 import { onEscapeKey } from "../utils/use-escape";
@@ -44,10 +45,10 @@ const SaveDialog: Component<SaveDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="save-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="save-modal" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="save-modal" onClick={(e) => e.stopPropagation()}>
                     <div class="save-header">
                         <h2>Save Drawing</h2>
-                        <button class="close-btn" type="button" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="close-btn" type="button" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

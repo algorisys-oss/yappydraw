@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, Show, createSignal, createEffect } from "solid-js";
 import { Portal } from "solid-js/web";
 import { X, Video, Play } from "lucide-solid";
@@ -79,7 +80,7 @@ const VideoUrlDialog: Component<VideoUrlDialogProps> = (props) => {
                 <div class="video-dialog-modal" onClick={(e) => e.stopPropagation()}>
                     <div class="video-dialog-header">
                         <h2><Video size={18} /> Insert Video</h2>
-                        <button class="close-btn" type="button" onClick={props.onCancel}>
+                        <button aria-label={t('common.close')} class="close-btn" type="button" onClick={props.onCancel}>
                             <X size={20} />
                         </button>
                     </div>

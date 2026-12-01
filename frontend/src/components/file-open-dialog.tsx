@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, createSignal, onMount, createEffect, For, Show } from "solid-js";
 import { storage } from "../storage/file-system-storage";
 import { getDocThumbnails, removeDocThumbnail } from "../storage/doc-thumbnails";
@@ -141,10 +142,10 @@ const FileOpenDialog: Component<FileOpenDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="modal-content" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="modal-content" onClick={(e) => e.stopPropagation()}>
                     <div class="modal-header">
                         <h3>Open Drawing</h3>
-                        <button class="close-btn" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

@@ -4,6 +4,7 @@
  * Auto-detects format, shows errors, allows layout override.
  */
 
+import { t } from '../i18n';
 import { type Component, createSignal, createEffect, onCleanup, Show, For } from "solid-js";
 import { X, FileText, AlertTriangle, Check } from "lucide-solid";
 import { parseDSL, detectDSLFormat, renderDiagram } from "../dsl";
@@ -147,14 +148,14 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="dsl-import-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="dsl-import-modal" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="dsl-import-modal" onClick={(e) => e.stopPropagation()}>
                     {/* Header */}
                     <div class="dsl-import-header">
                         <div class="dsl-import-title">
                             <FileText size={18} />
                             <h3>Import Diagram from Text</h3>
                         </div>
-                        <button class="close-btn" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, Show } from "solid-js";
 import { X } from "lucide-solid";
 import { onEscapeKey } from "../utils/use-escape";
@@ -23,10 +24,10 @@ const UnsavedChangesDialog: Component<UnsavedChangesDialogProps> = (props) => {
                 onClick={(e) => { if (e.target === e.currentTarget) props.onCancel(); }}
                 onKeyDown={handleKeyDown}
             >
-                <div class="unsaved-modal" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="unsaved-modal" onClick={(e) => e.stopPropagation()}>
                     <div class="unsaved-header">
                         <h2>Unsaved Changes</h2>
-                        <button class="close-btn" type="button" onClick={props.onCancel}>
+                        <button aria-label={t('common.close')} class="close-btn" type="button" onClick={props.onCancel}>
                             <X size={20} />
                         </button>
                     </div>

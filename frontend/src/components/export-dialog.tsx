@@ -167,10 +167,10 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="export-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="export-modal" onClick={(e) => e.stopPropagation()}>
+                <div class="export-modal" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title" onClick={(e) => e.stopPropagation()}>
                     <div class="export-header">
-                        <h3>Export</h3>
-                        <button class="close-btn" onClick={props.onClose}>
+                        <h3 id="export-dialog-title">{t('exportDialog.title')}</h3>
+                        <button class="close-btn" aria-label={t('exportDialog.close')} title={t('exportDialog.close')} onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

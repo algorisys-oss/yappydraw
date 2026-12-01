@@ -2,6 +2,7 @@
  * AI Slides Dialog — Enter a topic to generate a full slide deck with AI.
  */
 
+import { t } from '../i18n';
 import { type Component, createSignal, createEffect, onCleanup, Show } from "solid-js";
 import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Presentation } from "lucide-solid";
 import { generatePresentation, type GeneratePresResult } from "../ai/slide-generator";
@@ -123,7 +124,7 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="ai-slides-overlay" onClick={(e) => { if (e.target === e.currentTarget && !isGenerating() && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="ai-slides-modal" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="ai-slides-modal" onClick={(e) => e.stopPropagation()}>
                     {/* Header */}
                     <div class="ai-slides-header">
                         <div class="ai-slides-title">
@@ -131,7 +132,7 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
                             <h3>AI Presentation</h3>
                             <span class="ai-slides-provider-badge">{activeProviderLabel()}</span>
                         </div>
-                        <button class="close-btn" onClick={props.onClose} disabled={isGenerating()}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose} disabled={isGenerating()}>
                             <X size={20} />
                         </button>
                     </div>

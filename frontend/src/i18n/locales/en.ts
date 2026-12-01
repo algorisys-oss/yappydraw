@@ -395,6 +395,7 @@ export const en = {
 
     /** The command palette's own chrome. */
     commandPalette: {
+        dialogLabel: 'Command palette',
         placeholder: 'Type a command or search...',
         placeholderShapes: 'Search shapes and tools... (type to filter)',
         noResults: 'No commands found',
@@ -655,6 +656,7 @@ export const en = {
 
     /** The help dialog's own chrome. */
     helpDialog: {
+        close: 'Close',
         title: 'Help',
         searchPlaceholder: 'Search shortcuts…',
         clearSearch: 'Clear',
@@ -1704,6 +1706,13 @@ export const en = {
         stack: 'Stack the panels',
         close: 'Close it',
         pathfinderEmpty: 'Select two or more shapes with area to combine them.',
+    },
+    common: {
+        close: 'Close',
+    },
+    exportDialog: {
+        title: 'Export',
+        close: 'Close',
     },
     propertyLabels: {
         feather: 'Feather',

@@ -2,6 +2,7 @@
  * Rocket Settings Dialog — Configure connection to a Rocket Backend instance.
  */
 
+import { t } from '../i18n';
 import { type Component, createSignal, createEffect, onCleanup, Show } from "solid-js";
 import { X, Eye, EyeOff, Rocket } from "lucide-solid";
 import { loadRocketConfig, saveRocketConfig, rocketLogin, type RocketConfig } from "../ai/rocket-settings";
@@ -84,13 +85,13 @@ const RocketSettingsDialog: Component<RocketSettingsDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="rocket-settings-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) handleDone(); }}>
-                <div class="rocket-settings-modal" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="rocket-settings-modal" onClick={(e) => e.stopPropagation()}>
                     <div class="rocket-settings-header">
                         <div style={{ display: 'flex', 'align-items': 'center', gap: '8px' }}>
                             <Rocket size={18} />
                             <h3>Rocket Settings</h3>
                         </div>
-                        <button class="close-btn" onClick={handleDone}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={handleDone}>
                             <X size={20} />
                         </button>
                     </div>

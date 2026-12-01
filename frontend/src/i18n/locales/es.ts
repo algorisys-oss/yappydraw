@@ -388,6 +388,7 @@ export const es: Dictionary = {
 
     /** The command palette's own chrome. */
     commandPalette: {
+        dialogLabel: 'Paleta de comandos',
         placeholder: 'Escribe un comando o busca...',
         placeholderShapes: 'Buscar formas y herramientas... (escribe para filtrar)',
         noResults: 'No se encontraron comandos',
@@ -648,6 +649,7 @@ export const es: Dictionary = {
 
     /** The help dialog's own chrome. */
     helpDialog: {
+        close: 'Cerrar',
         title: 'Ayuda',
         searchPlaceholder: 'Buscar atajos…',
         clearSearch: 'Borrar',
@@ -1677,6 +1679,13 @@ export const es: Dictionary = {
         stack: 'Apilar los paneles',
         close: 'Cerrar',
         pathfinderEmpty: 'Selecciona dos o más formas con área para combinarlas.',
+    },
+    common: {
+        close: 'Cerrar',
+    },
+    exportDialog: {
+        title: 'Exportar',
+        close: 'Cerrar',
     },
     propertyLabels: {
         feather: 'Desvanecer',

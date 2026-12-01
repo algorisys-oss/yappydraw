@@ -388,6 +388,7 @@ export const ja: Dictionary = {
 
     /** The command palette's own chrome. */
     commandPalette: {
+        dialogLabel: 'コマンドパレット',
         placeholder: 'コマンドを入力するか検索…',
         placeholderShapes: 'シェイプとツールを検索…（入力で絞り込み）',
         noResults: 'コマンドが見つかりません',
@@ -648,6 +649,7 @@ export const ja: Dictionary = {
 
     /** The help dialog's own chrome. */
     helpDialog: {
+        close: '閉じる',
         title: 'ヘルプ',
         searchPlaceholder: 'ショートカットを検索…',
         clearSearch: 'クリア',
@@ -1677,6 +1679,13 @@ export const ja: Dictionary = {
         stack: 'パネルを積み重ねる',
         close: '閉じる',
         pathfinderEmpty: '面を持つ図形を2つ以上選択すると結合できます。',
+    },
+    common: {
+        close: '閉じる',
+    },
+    exportDialog: {
+        title: 'エクスポート',
+        close: '閉じる',
     },
     propertyLabels: {
         feather: 'ぼかし',

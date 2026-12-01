@@ -369,9 +369,9 @@ export default function HelpDialog(props: Props) {
     return (
         <Show when={props.isOpen}>
             <div class="help-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="help-modal-content" onClick={(e) => e.stopPropagation()}>
+                <div class="help-modal-content" role="dialog" aria-modal="true" aria-labelledby="help-dialog-title" onClick={(e) => e.stopPropagation()}>
                     <div class="help-modal-header">
-                        <h2>{t("helpDialog.title")}</h2>
+                        <h2 id="help-dialog-title">{t("helpDialog.title")}</h2>
                         <div class="help-search">
                             <Search size={15} />
                             <input
@@ -386,7 +386,7 @@ export default function HelpDialog(props: Props) {
                                 </button>
                             </Show>
                         </div>
-                        <button class="help-close-btn" onClick={props.onClose}>
+                        <button class="help-close-btn" aria-label={t("helpDialog.close")} title={t("helpDialog.close")} onClick={props.onClose}>
                             <X size={24} />
                         </button>
                     </div>

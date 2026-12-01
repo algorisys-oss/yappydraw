@@ -84,7 +84,7 @@ const MyGamesDialog: Component = () => {
         <Show when={showMyGames()}>
             <Portal>
                 <div class="mg-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowMyGames(false); }}>
-                    <div class="mg-modal" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" class="mg-modal" onClick={(e) => e.stopPropagation()}>
                         <div class="mg-header">
                             <div class="mg-title"><Gamepad2 size={18} /><h2>My Games</h2></div>
                             <button class="mg-close" onClick={() => setShowMyGames(false)}><X size={18} /></button>
