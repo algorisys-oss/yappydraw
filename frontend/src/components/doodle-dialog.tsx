@@ -303,7 +303,7 @@ export const DoodleDialog = () => {
                 position: 'fixed', top: '0', right: '0', bottom: '0', display: 'flex', 'align-items': 'center',
                 'z-index': 20000, padding: '20px', 'pointer-events': 'none',
             }}>
-                <div class="doodle-dialog" style={{
+                <div role="dialog" aria-modal="true" class="doodle-dialog" style={{
                     width: '340px', 'max-height': '92vh', 'overflow-y': 'auto', 'pointer-events': 'auto',
                     background: 'var(--bg-panel, #fff)', color: 'var(--text-primary, #1f2937)',
                     'border-radius': '12px', padding: '16px', 'box-shadow': '0 12px 40px rgba(0,0,0,0.28)',

@@ -32,7 +32,8 @@ import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type 
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString, measureContainerText, containerTextAvailableWidth, inscribedTextFactor, getMeasurementRenderer } from "../utils/text-utils";
 import { shapeToPath, shapeDecorationSubpaths } from "../utils/shape-to-path";
-import { textElementToOutline, FontOutlineUnavailableError } from "../utils/text-to-outlines";
+// text-to-outlines pulls in opentype.js (~170 kB); loaded on demand by convertTextToOutlines.
+import type { textElementToOutline } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
 import { closestPointOnSubpaths, cutSubpathAt } from "../utils/path-cut";
@@ -40,13 +41,14 @@ import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
-import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
+import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, FreeformGradient, FreeformPoint, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
 import { applyTurntable } from "../utils/turntable";
 import type { PerspectiveGrid, PerspectiveGuide } from "../utils/perspective-snap";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
 import { extrudeGeometry } from "../utils/extrude";
 import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-follow";
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
+import { defaultFreeform, isValidFreeform, cleanPoint, freeformColorAt, MAX_FREEFORM_POINTS } from "../utils/freeform-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
 import { DEFAULT_INFLATE, clearInflateCache } from "../utils/inflate";
 import { captureElementsToDataURL } from "../utils/pattern-capture";
@@ -430,6 +432,8 @@ interface AppState {
     showHistoryPanel: boolean;
     /** Gradient-mesh on-canvas node editing mode (transient UI flag, not persisted). */
     meshEditActive: boolean;
+    /** Freeform-gradient points shown on the canvas for editing (transient). */
+    freeformEditActive: boolean;
     /** Artboard currently selected on-canvas for move/resize/delete (transient, not persisted). */
     activeArtboardId: string | null;
     /** Active symbol edit-in-place session (transient, not persisted).
@@ -440,6 +444,8 @@ interface AppState {
     compoundEdit: { groupId: string; op: BooleanOp; style: Partial<DrawingElement>; original: DrawingElement } | null;
     /** Align to the key (last-selected) object instead of the selection bbox. */
     alignToKeyObject: boolean;
+    /** Align / distribute inside an artboard (Illustrator's "Align To: Artboard"). Excludes alignToKeyObject. */
+    alignToArtboard: boolean;
     /** Group isolation path, outermost → innermost (transient, not persisted).
      *  While non-empty, clicks select individual objects *inside* the innermost
      *  group instead of the whole group — Illustrator's "enter the group". */
@@ -832,10 +838,12 @@ const initialState: AppState = {
     symbolismMode: 'sizer',
     showHistoryPanel: false,
     meshEditActive: false,
+    freeformEditActive: false,
     activeArtboardId: null,
     symbolEdit: null,
     compoundEdit: null,
     alignToKeyObject: false,
+    alignToArtboard: false,
     isolatedGroupIds: [],
     spotlightIds: [],
     eyedropper: { active: false, targets: [], mode: 'style' as const },
@@ -2133,7 +2141,9 @@ export const moveSelectedElements = (dx: number, dy: number, recordHistory = fal
 
     setStore("elements", (el) => store.selection.includes(el.id), (el) => ({
         x: el.x + dx,
-        y: el.y + dy
+        y: el.y + dy,
+        // A curve's control points are absolute; they move with it, as a mouse drag does (#489).
+        ...(el.controlPoints ? { controlPoints: el.controlPoints.map(cp => ({ x: cp.x + dx, y: cp.y + dy })) } : {}),
     }));
     // Remember as the replayable transform for Transform Again (Ctrl+Shift+D).
     recordTransform({ dx, dy });
@@ -2175,19 +2185,23 @@ export const resetRotation = () => {
 };
 
 /**
- * The full viewport transform incl. the rotation pivot, for DOM overlays that
- * position themselves with worldToScreen(). The canvas is full-window, so the
- * pivot is the window centre (matches canvas.tsx's canvasRef.width/2 pivot).
+ * The full viewport transform incl. the rotation pivot, in CANVAS-LOCAL px, for DOM that sits
+ * inside the canvas container and positions itself with worldToScreen(). The pivot is the
+ * drawing area's centre (canvas.tsx rotates about canvasRef.width/2). It is NOT window space:
+ * anything `position: fixed` to the window must use overlay-transform's worldToWindow (#494).
  * Reads store.viewState fields so callers stay reactive.
  */
-export const currentViewport = () => ({
-    scale: store.viewState.scale,
-    panX: store.viewState.panX,
-    panY: store.viewState.panY,
-    rotation: store.viewState.rotation,
-    centerX: window.innerWidth / 2,
-    centerY: window.innerHeight / 2,
-});
+export const currentViewport = () => {
+    const c = viewCentreLocal();
+    return {
+        scale: store.viewState.scale,
+        panX: store.viewState.panX,
+        panY: store.viewState.panY,
+        rotation: store.viewState.rotation,
+        centerX: c.x,
+        centerY: c.y,
+    };
+};
 
 let pendingCursorPos: { x: number; y: number } | null = null;
 let cursorRafId: number | null = null;
@@ -3049,8 +3063,7 @@ export const insertChart = (spec?: Partial<ChartSpec>, box?: { x: number; y: num
             const w = slide.dimensions.width * 0.6, h = Math.min(slide.dimensions.height * 0.6, w * 0.6);
             b = { x: slide.spatialPosition.x + (slide.dimensions.width - w) / 2, y: slide.spatialPosition.y + (slide.dimensions.height - h) / 2, width: w, height: h };
         } else {
-            const { scale, panX, panY } = store.viewState;
-            const cx = (window.innerWidth / 2 - panX) / scale, cy = (window.innerHeight / 2 - panY) / scale;
+            const { x: cx, y: cy } = viewCentreWorld();
             b = { x: cx - 300, y: cy - 180, width: 600, height: 360 };
         }
     }
@@ -3892,10 +3905,11 @@ export const resetToNewDocument = (docType: DocType = 'slides', pageSize?: { wid
         if (firstSlide) {
             const { x: sx, y: sy } = firstSlide.spatialPosition;
             const { width: sW, height: sH } = firstSlide.dimensions;
+            const area = canvasArea(); // the drawing area, not the window (#495)
             setStore('viewState', {
                 scale: 1,
-                panX: (window.innerWidth - sW) / 2 - sx,
-                panY: (window.innerHeight - sH) / 2 - sy
+                panX: (area.width - sW) / 2 - sx,
+                panY: (area.height - sH) / 2 - sy
             });
         } else {
             setStore('viewState', { scale: 1, panX: 0, panY: 0 });
@@ -5355,6 +5369,78 @@ export const clearMeshGradient = (ids: string[]) => {
     bumpDirtyRevision();
 };
 
+// ── Freeform gradient (Illustrator's Freeform Gradient, points mode) ───────────────
+
+/**
+ * Give elements a freeform-gradient fill: `gradient`, or four points seeded from each
+ * element's own fill colour. Sets fillStyle 'freeform'. One undo step.
+ */
+export const applyFreeformGradient = (ids: string[], gradient?: FreeformGradient) => {
+    if (ids.length === 0) { showToast('Freeform gradient: select an object', 'info'); return; }
+    if (gradient && !isValidFreeform(gradient)) { showToast('Freeform gradient: needs 1–32 points', 'info'); return; }
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
+        fillStyle: 'freeform' as const,
+        freeformGradient: gradient
+            ? { points: gradient.points.map(cleanPoint) }
+            : defaultFreeform((e.backgroundColor && e.backgroundColor !== 'transparent') ? e.backgroundColor : '#3b82f6'),
+    }));
+    bumpDirtyRevision();
+};
+
+/** Change one point (position, colour, spread). `history: false` for the moves of a drag. */
+export const setFreeformPoint = (id: string, index: number, patch: Partial<FreeformPoint>, history = true): boolean => {
+    const el = store.elements.find(e => e.id === id);
+    const pts = el?.freeformGradient?.points;
+    if (!pts || !pts[index]) return false;
+    if (history) pushToHistory();
+    const next = pts.map((p, i) => i === index ? cleanPoint({ ...p, ...patch }) : p);
+    setStore('elements', (e: DrawingElement) => e.id === id, { freeformGradient: { points: next } } as any);
+    bumpDirtyRevision();
+    return true;
+};
+
+/**
+ * Add a point (default: the centre, in the colour the blend already has there, so adding one
+ * changes nothing until you move or recolour it). Returns its index, or -1.
+ */
+export const addFreeformPoint = (id: string, point?: Partial<FreeformPoint>): number => {
+    const el = store.elements.find(e => e.id === id);
+    const g = el?.freeformGradient;
+    if (!g || g.points.length >= MAX_FREEFORM_POINTS) return -1;
+    const x = point?.x ?? 0.5, y = point?.y ?? 0.5;
+    const aspect = Math.abs(el!.width) / Math.max(1e-9, Math.abs(el!.height));
+    const c = freeformColorAt(g, x, y, aspect);
+    pushToHistory();
+    const next = [...g.points, cleanPoint({ x, y, color: point?.color ?? rgbToHex(c.r, c.g, c.b), spread: point?.spread })];
+    setStore('elements', (e: DrawingElement) => e.id === id, { freeformGradient: { points: next } } as any);
+    bumpDirtyRevision();
+    return next.length - 1;
+};
+
+/** Remove a point. The last point stays (a gradient needs one). */
+export const removeFreeformPoint = (id: string, index: number): boolean => {
+    const el = store.elements.find(e => e.id === id);
+    const pts = el?.freeformGradient?.points;
+    if (!pts || !pts[index] || pts.length <= 1) return false;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => e.id === id, { freeformGradient: { points: pts.filter((_, i) => i !== index) } } as any);
+    bumpDirtyRevision();
+    return true;
+};
+
+/** Back to a solid fill. */
+export const clearFreeformGradient = (ids: string[]) => {
+    if (ids.length === 0) return;
+    pushToHistory();
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), () => ({ fillStyle: 'solid' as const, freeformGradient: undefined }));
+    if (store.freeformEditActive) setStore('freeformEditActive', false);
+    bumpDirtyRevision();
+};
+
+/** Show (or hide) the freeform-gradient points on the canvas for the selected object. */
+export const toggleFreeformEdit = (active?: boolean) => setStore('freeformEditActive', v => active ?? !v);
+
 /**
  * Image Trace — vectorize a selected image into an editable `path` element (threshold trace
  * via marching squares; holes via even-odd). The new path is placed over the image filled
@@ -5471,6 +5557,38 @@ export const toggleTheme = () => {
     setTheme(next);
 };
 
+/**
+ * The drawing area's size in CANVAS-LOCAL px — what the view transform (`panX/panY/scale`) is
+ * defined in. Not the window: docks take real space (a 480px Pro Vector dock is a third of a
+ * laptop screen), so anything that centres or fits "on screen" with `window.innerWidth` puts its
+ * result partly under a panel. Measured from the canvas element itself; the window is only the
+ * fallback before it exists (and in tests).
+ */
+export const canvasArea = (): { width: number; height: number } => {
+    try {
+        // Guarded: tests and early boot can have no DOM, or a stub without querySelector.
+        const c = typeof document !== 'undefined' && typeof document.querySelector === 'function'
+            ? document.querySelector('.canvas-drop-zone canvas') as HTMLCanvasElement | null : null;
+        const r = c?.getBoundingClientRect();
+        if (r && r.width > 0 && r.height > 0) return { width: r.width, height: r.height };
+    } catch { /* fall back to the window */ }
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return { width: w, height: h };
+};
+/** Centre of the drawing area in canvas-local px — the pivot for zoom-about-centre and view centring. */
+export const viewCentreLocal = (): { x: number; y: number } => {
+    const a = canvasArea();
+    return { x: a.width / 2, y: a.height / 2 };
+};
+/** World point at the centre of the drawing area — "where the user is looking", for inserts. */
+export const viewCentreWorld = (): { x: number; y: number } => {
+    const c = viewCentreLocal();
+    const { scale, panX, panY } = store.viewState;
+    const s = scale || 1;
+    return { x: (c.x - (panX || 0)) / s, y: (c.y - (panY || 0)) / s };
+};
+
 /** Fit the view to the whole drawing, or to `ids` when given (e.g. one mind-map branch). */
 export const zoomToFit = (ids?: readonly string[]) => {
     const subject = ids
@@ -5498,8 +5616,7 @@ export const zoomToFit = (ids?: readonly string[]) => {
         // Just center on the point
         const cx = minX;
         const cy = minY;
-        const screenCX = window.innerWidth / 2;
-        const screenCY = window.innerHeight / 2;
+        const { x: screenCX, y: screenCY } = viewCentreLocal();
         setStore("viewState", {
             scale: 1,
             panX: -cx + screenCX,
@@ -5509,8 +5626,7 @@ export const zoomToFit = (ids?: readonly string[]) => {
     }
 
     const margin = 50;
-    const screenW = window.innerWidth;
-    const screenH = window.innerHeight;
+    const { width: screenW, height: screenH } = canvasArea();
 
     // Calculate scale to fit
     const scaleX = (screenW - margin * 2) / contentW;
@@ -5551,15 +5667,13 @@ export const zoomToSelection = () => {
     const contentH = maxY - minY;
 
     if (contentW === 0 && contentH === 0) {
-        const screenCX = window.innerWidth / 2;
-        const screenCY = window.innerHeight / 2;
+        const { x: screenCX, y: screenCY } = viewCentreLocal();
         setStore("viewState", { scale: 1, panX: -minX + screenCX, panY: -minY + screenCY });
         return;
     }
 
     const margin = 80;
-    const screenW = window.innerWidth;
-    const screenH = window.innerHeight;
+    const { width: screenW, height: screenH } = canvasArea();
     const scaleX = (screenW - margin * 2) / contentW;
     const scaleY = (screenH - margin * 2) / contentH;
     let newScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.1), 5);
@@ -6640,10 +6754,11 @@ export const togglePresentationMode = async (visible?: boolean, fromSlide?: numb
                         });
                         const cx = (minX + maxX) / 2;
                         const cy = (minY + maxY) / 2;
+                        const vc = viewCentreLocal();
                         setStore('viewState', {
                             scale: 1,
-                            panX: window.innerWidth / 2 - cx,
-                            panY: window.innerHeight / 2 - cy,
+                            panX: vc.x - cx,
+                            panY: vc.y - cy,
                         });
                     }
                 }
@@ -6735,9 +6850,59 @@ if (typeof window !== 'undefined' && window.matchMedia) {
     }
 }
 
-import { calculateAlignment, calculateDistribution, calculateSpacingDistribution, type AlignmentType, type DistributionType } from "../utils/alignment";
+import { calculateAlignment, calculateDistribution, calculateSpacingDistribution, alignBoxOf, type AlignmentType, type DistributionType, type DistributionEdge, type AlignBox } from "../utils/alignment";
 
-export const toggleAlignToKey = (on?: boolean) => setStore('alignToKeyObject', v => on ?? !v);
+/** Align to the key object. Turning it on turns Align to artboard off (they are one choice). */
+export const toggleAlignToKey = (on?: boolean) => batch(() => {
+    setStore('alignToKeyObject', v => on ?? !v);
+    if (store.alignToKeyObject) setStore('alignToArtboard', false);
+});
+
+/** Align and distribute inside an artboard (Illustrator's "Align To: Artboard"). Turns Align to key off. */
+export const toggleAlignToArtboard = (on?: boolean) => batch(() => {
+    setStore('alignToArtboard', v => on ?? !v);
+    if (store.alignToArtboard) setStore('alignToKeyObject', false);
+});
+
+/**
+ * The artboard the selection aligns to: the active one; else the one holding the centre of the
+ * selection; else the one it overlaps most. Null when there is no artboard to use.
+ */
+export const artboardForSelection = (): Artboard | null => {
+    const boards = store.artboards;
+    if (!boards.length) return null;
+    const active = store.activeArtboardId ? boards.find(a => a.id === store.activeArtboardId) : undefined;
+    if (active) return active;
+    const ids = new Set(store.selection);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const el of store.elements) {
+        if (!ids.has(el.id)) continue;
+        const b = alignBoxOf(el);
+        x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height);
+    }
+    if (!Number.isFinite(x0)) return null;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const holding = boards.find(a => cx >= a.x && cx <= a.x + a.width && cy >= a.y && cy <= a.y + a.height);
+    if (holding) return holding;
+    let best: Artboard | null = null, bestArea = 0;
+    for (const a of boards) {
+        const w = Math.min(x1, a.x + a.width) - Math.max(x0, a.x), h = Math.min(y1, a.y + a.height) - Math.max(y0, a.y);
+        if (w > 0 && h > 0 && w * h > bestArea) { best = a; bestArea = w * h; }
+    }
+    return best;
+};
+
+/**
+ * The frame to align against when Align to artboard is on: the given artboard id, else
+ * `artboardForSelection()`. `undefined` = not aligning to an artboard; `null` = on, but no
+ * artboard to use (the caller says so and does nothing).
+ */
+const artboardFrame = (artboardId?: string): AlignBox | null | undefined => {
+    if (artboardId === undefined && !store.alignToArtboard) return undefined;
+    const a = artboardId !== undefined ? store.artboards.find(b => b.id === artboardId) : artboardForSelection();
+    return a ? { x: a.x, y: a.y, width: a.width, height: a.height } : null;
+};
+const noArtboard = () => showToast('No artboard to align to — add one, or turn Align to artboard off', 'info');
 
 // ── Object-tree state (per-element visibility + display name) ────────────────
 
@@ -7944,11 +8109,10 @@ export const togglePuppetWarp = (active?: boolean) => setStore('puppetWarpActive
 /** A fresh grid centred on the current viewport. */
 const seedPerspectiveGrid = (): PerspectiveGrid => {
     const vs = store.viewState;
-    const cx = (window.innerWidth / 2 - (vs.panX || 0)) / (vs.scale || 1);
-    const cy = (window.innerHeight / 2 - (vs.panY || 0)) / (vs.scale || 1);
+    const { x: cx, y: cy } = viewCentreWorld();
     // Narrow enough that both vanishing points land inside the canvas rather than under
     // the toolbars, where their drag handles would be unreachable.
-    const span = Math.max(240, window.innerWidth * 0.36) / (vs.scale || 1);
+    const span = Math.max(240, canvasArea().width * 0.36) / (vs.scale || 1);
     return {
         horizonY: cy - span * 0.15,
         leftVPx: cx - span,
@@ -9084,12 +9248,14 @@ export const applyEyedropperFrom = (sourceId: string, colorOnly = false, keepArm
     if (!keepArmed) cancelEyedropper();
 };
 
-export const alignSelectedElements = (type: AlignmentType, keyId?: string) => {
-    if (store.selection.length < 2) return;
+export const alignSelectedElements = (type: AlignmentType, keyId?: string, artboardId?: string) => {
+    const frame = artboardFrame(artboardId);
+    if (frame === null) { noArtboard(); return; }
+    if (store.selection.length < (frame ? 1 : 2)) return;
     // Align-to-key: with the toggle on, the key object is the last-selected
     // element (it stays put; the rest align to it).
     const key = keyId ?? (store.alignToKeyObject ? store.selection[store.selection.length - 1] : undefined);
-    const updates = calculateAlignment(store.selection, store.elements, type, key, store.isolatedGroupIds);
+    const updates = calculateAlignment(store.selection, store.elements, type, key, store.isolatedGroupIds, frame);
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',
@@ -9143,9 +9309,15 @@ export const cycleFillStyle = () => {
     bumpDirtyRevision();
 };
 
-export const distributeSelectedElements = (type: DistributionType) => {
-    if (store.selection.length < 3) return;
-    const updates = calculateDistribution(store.selection, store.elements, type, store.isolatedGroupIds);
+/**
+ * Distribute the selection so the chosen `edge` (default: centres) is evenly spaced. Ends stay
+ * put; with Align to artboard (or `artboardId`) the outer objects go flush to its edges.
+ */
+export const distributeSelectedElements = (type: DistributionType, edge: DistributionEdge = 'center', artboardId?: string) => {
+    const frame = artboardFrame(artboardId);
+    if (frame === null) { noArtboard(); return; }
+    if (store.selection.length < (frame ? 2 : 3)) return;
+    const updates = calculateDistribution(store.selection, store.elements, type, store.isolatedGroupIds, { edge, frame });
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',
@@ -9159,10 +9331,18 @@ export const distributeSelectedElements = (type: DistributionType) => {
     }
 };
 
-/** Distribute by equal edge-to-edge spacing (or a fixed `gap` px between each). */
-export const distributeSpacing = (type: DistributionType, gap?: number) => {
-    if (store.selection.length < (gap !== undefined ? 2 : 3)) return;
-    const updates = calculateSpacingDistribution(store.selection, store.elements, type, gap, store.isolatedGroupIds);
+/**
+ * Distribute by equal edge-to-edge spacing (or a fixed `gap` px between each). With a gap,
+ * the key object (`keyId`, or the last-selected object while Align to key is on) stays put
+ * and the rest pack outward from it; with no key, the first object stays put.
+ */
+export const distributeSpacing = (type: DistributionType, gap?: number, keyId?: string, artboardId?: string) => {
+    // A set gap packs from the key (or first) object; only equal spacing uses the artboard.
+    const frame = gap === undefined ? artboardFrame(artboardId) : undefined;
+    if (frame === null) { noArtboard(); return; }
+    if (store.selection.length < (gap !== undefined || frame ? 2 : 3)) return;
+    const key = keyId ?? (store.alignToKeyObject ? store.selection[store.selection.length - 1] : undefined);
+    const updates = calculateSpacingDistribution(store.selection, store.elements, type, gap, store.isolatedGroupIds, key, frame);
     if (updates.length > 0) {
         pushToHistory();
         setStore('elements',
@@ -9241,6 +9421,18 @@ const cloneSelection = (ids: string[], mutate: (clone: DrawingElement, src: Draw
     });
     setStore('elements', els => [...els, ...clones]);
     return clones.map(c => c.id);
+};
+
+/**
+ * Duplicate the selection exactly in place (group-aware, like Ctrl+D without the offset) and
+ * select the copies. No history entry: the caller records one for the whole operation.
+ * Returns the copies' ids.
+ */
+export const cloneSelectionInPlace = (): string[] => {
+    const ids = cloneSelection([...store.selection], c => c);
+    if (ids.length) setStore('selection', ids);
+    bumpDirtyRevision();
+    return ids;
 };
 
 /** Apply a rigid rotation of `theta` about (cx,cy) to a clone, given the source's geometry. */
@@ -9637,8 +9829,16 @@ export const setElementTransform = (
         (patch.width !== undefined && Number.isFinite(patch.width)) ||
         (patch.height !== undefined && Number.isFinite(patch.height));
     if (wantsResize) {
-        const newW = patch.width !== undefined && Number.isFinite(patch.width) ? Math.max(1, patch.width) : el.width;
-        const newH = patch.height !== undefined && Number.isFinite(patch.height) ? Math.max(1, patch.height) : el.height;
+        // A size is a magnitude; the element's sign is its DIRECTION. A line drawn
+        // right-to-left has a negative width, and W fields show (and send back) |width|.
+        // Taking the typed value as-is made the scale factor negative and mirrored the line
+        // about its start point. Keep the sign the element already has.
+        const sized = (want: number | undefined, cur: number) =>
+            want !== undefined && Number.isFinite(want)
+                ? (cur < 0 ? -1 : 1) * Math.max(1, Math.abs(want))
+                : cur;
+        const newW = sized(patch.width, el.width);
+        const newH = sized(patch.height, el.height);
         const scaleX = el.width === 0 ? 1 : newW / el.width;
         const scaleY = el.height === 0 ? 1 : newH / el.height;
         updates.width = newW;
@@ -9650,6 +9850,15 @@ export const setElementTransform = (
             if (el.eraseStrokes) updates.eraseStrokes = scaleEraseStrokes(el.eraseStrokes as any, scaleX, scaleY) as any;
             if ((el.type === 'text' || el.type === 'richtext') && el.fontSize) updates.fontSize = Math.max(8, el.fontSize * scaleY);
         }
+    }
+
+    // A curve's control points are ABSOLUTE, unlike its origin-relative points: map them
+    // through the same move + scale about the element's origin, or the bend stays behind (#489).
+    if (el.controlPoints?.length && (updates.x !== undefined || updates.y !== undefined || updates.width !== undefined || updates.height !== undefined)) {
+        const nx = updates.x ?? el.x, ny = updates.y ?? el.y;
+        const sx = el.width === 0 ? 1 : (updates.width ?? el.width) / el.width;
+        const sy = el.height === 0 ? 1 : (updates.height ?? el.height) / el.height;
+        updates.controlPoints = el.controlPoints.map(cp => ({ x: nx + (cp.x - el.x) * sx, y: ny + (cp.y - el.y) * sy }));
     }
 
     if (Object.keys(updates).length === 0) return;
@@ -11222,6 +11431,8 @@ const applyWarpGrid = (ids: string[], rows: number, cols: number, mode: 'toggle'
 export const convertTextToOutlines = async (ids: string[]): Promise<string[]> => {
     const texts = store.elements.filter(e => ids.includes(e.id) && e.type === 'text');
     if (texts.length === 0) { showToast('Select a text element to outline', 'info'); return []; }
+    // On demand: the font parser is only needed here, so it stays off the cold-load path.
+    const { textElementToOutline: toOutline, FontOutlineUnavailableError } = await import("../utils/text-to-outlines");
 
     const results: { srcId: string; res: Awaited<ReturnType<typeof textElementToOutline>> }[] = [];
     // Why an element couldn't be outlined is almost always "that font has no file we can
@@ -11230,7 +11441,7 @@ export const convertTextToOutlines = async (ids: string[]): Promise<string[]> =>
     const reasons: string[] = [];
     for (const el of texts) {
         try {
-            const res = await textElementToOutline(el);
+            const res = await toOutline(el);
             if (res) results.push({ srcId: el.id, res });
         } catch (e) {
             console.error('[outline] failed for', el.id, e);

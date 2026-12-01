@@ -11993,3 +11993,235 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   on both, so the failure was older than the upgrade. Nobody had noticed, because the feature was
   not used, and it was removed. When a check fails on the old versions too, it is a finding, not
   noise. Report it.
+
+## Workspace modes: a layout is a module, not a branch in the shell (2026-12-01, `feat/workspace-modes`)
+
+- **A mode is one definition object.** `workspace-modes/` holds a registry and a session; the
+  shell only renders `<WorkspaceSlot name="…"/>` and asks `workspaceHides()` /
+  `workspaceInsets()`. Pro Vector is the first non-default mode, and adding another touches no
+  shell file. Keep the registry and session free of component imports so they run under
+  `bun test` — Pro Vector's definition is split into `mode.ts` (data) and `index.ts` (chrome).
+- **`globalSettings` is not a preference store.** `buildSlideDocument` copies the whole object
+  into every saved file, so anything put there travels with drawings and can be set by a file
+  someone sends you. App-level state (the workspace) lives in its own localStorage key, and a
+  test pins that the saved document is identical in every mode.
+- **Each mode remembers its own layout.** Capture on leave, restore on enter, build the default
+  only on the first visit. "Apply the mode's layout on every switch" would throw away whatever
+  the user arranged; "restore one global snapshot" breaks as soon as there are three modes.
+- **Solid's `setStore(path, object)` merges.** Replacing a record of panels needs the stale keys
+  set to `undefined` explicitly, or panels from the previous layout survive the switch. A
+  deliberately broken `replaceDockLayout` turned exactly one session test red.
+- **Shared CSS leaks.** A bare `select { min-width: 120px }` in property-panel.css and the
+  `.mni-wrap > input[type=text] { width: 100% }` rule both beat scoped rules. Size the
+  number-input's wrapper, not the input, and reset `min-width` on any new `<select>`. Measure
+  computed widths in a script (`temp/ws-measure.mjs`) instead of guessing from screenshots.
+- **craft-anything (v0.6.1) cannot picture a desktop window on Linux** — its window and UI-tree
+  tools are Windows/macOS only, and it says so. Clean-room capture by hand works under Xvfb, but
+  the snap Inkscape needs `DISABLE_WAYLAND=1` (and `WAYLAND_DISPLAY` unset): snap's launcher
+  otherwise points it back at the real Wayland session, and the window opens on the user's
+  desktop instead of the virtual display.
+
+### v2 — mode keymaps and tabbed docks
+
+- **A mode key must be able to say "not me".** Bindings return `false` to decline, and the
+  shell's key then runs as before. Without that, Pro Vector's Home (raise to top) would have
+  swallowed Home = first slide even with nothing selected. Match modifiers **exactly**: a
+  binding for `[` that ignored Alt would have broken Alt+[ (layer order), and one for `.` that
+  ignored Shift would have broken Shift+. (view rotation). A mutation that dropped the Shift
+  comparison turned one test red.
+- **`setElementTransform` clamps sizes to ≥ 1.** Sending `height: 0` for a flat horizontal line
+  makes it 1px tall. Leave a zero size out of the patch instead.
+- **App-wide button styles leak into new button-based UI.** `button.active` (border + colour),
+  `button { border-radius: 8px }` and `button:focus { outline: 4px auto }` all landed on the dock
+  tabs and drew a rounded ring around the selected one. Use the component's own state class
+  (`is-active`) and set radius/shadow/outline explicitly.
+- **A drag guard written for a title bar blocks other handles.** `startPanelDrag` ignored any
+  press on a `<button>` (so the title bar's action buttons work); a tab IS a button, so tabs
+  could not be dragged. The guard belongs to the title bar's handler, not to the drag.
+- **Flex-shrink truncates proportionally, not longest-first.** Three tabs in a 300px dock came
+  out as "Pro…", "La…", "Align & D…". A short `tabTitle` per panel ("Align") plus fewer strip
+  buttons fixed it. Screenshots at the real default width caught it; tests did not.
+
+### v3 — a second home for an existing control
+
+- **Extract, don't copy.** The docked Pathfinder panel renders the floating strip's own
+  `PathfinderControls`; a copied panel would have drifted the first time someone added an op.
+- **Duplicate SVG ids break silently.** The op icons used fixed mask ids (`bool-union-minus`);
+  with two copies of the controls in the DOM, `url(#id)` resolves to the first, so icons in a
+  hidden copy could blank the visible one. Give each instance its own id.
+- **The global keydown listener runs in the capture phase**, so a widget's own `onKeyDown` with
+  `stopPropagation()` is too late to stop the arrow-key nudge. Widgets that own the arrows must
+  be listed in the `isInputFocused` exemption in `app.tsx` (`.dock-tabs` joined the font picker
+  there).
+
+### v4 — the toolbox slot
+
+- **The i18n ratchet reads JSX text heuristically.** Chaining a third branch onto a JSX ternary
+  (`cond ? (<A/>) : minimalMode() ? (…)`) made it read `) : minimalMode() ? ( /* … */` as a new
+  user-facing string. Wrapping the existing ternary in `<Show fallback>` left its text unchanged
+  and the count flat. Prefer structure the scanner already knows over `--update`.
+- **"Is this tool active?" is not `selectedTool === x` for modes.** Node, Measure and Artboard
+  are flags layered on the Select tool, so Select must only light up when none of them is on,
+  or two buttons look pressed at once.
+
+### Workspace modes v5 — X/Y/W/H for rotated objects
+
+- **Resize by centres, not corners, once rotation is in play.** A turned element's frame and
+  its on-screen box share only a centre. Mapping that centre through the selection's scale,
+  and scaling the frame itself, keeps the math exact for any angle. Corner-anchored math
+  (the v1 `left`/`top` patch) only worked because v1 ignored rotation.
+- **Know what a frame can't express.** Stretching a 30°-turned rectangle along the page's
+  x axis is a skew, and an element is x/y/w/h + angle — there is no skew to store. So a free
+  angle forces proportional resize. Show that in the UI (lock held on, explained in the tooltip)
+  rather than silently ignoring half of what was typed.
+- **Quarter turns are special, not free.** 90°/270° swap which frame side runs along the page,
+  so a non-uniform resize is still exact with the factors swapped. Detect them with a
+  tolerance (`quarterTurns`), and snap float dust (cos 90° ≈ 6e-17) so the bar shows `100`
+  rather than `100.00000000000001`.
+- **`disabled` hides the tooltip that explains why.** The forced lock uses `aria-disabled` and
+  ignores clicks, so hovering still says why it can't be turned off.
+- **Box what is drawn, and reuse the renderer's geometry to do it.** A turned diagonal line's
+  frame boxes to 141×141 while the line is 0 wide. `outline.ts` takes connectors from
+  `connectorGeometry` (the one derivation the canvas, export and arrowheads share), so the box
+  can't disagree with the stroke. A cubic's box is its end points plus the roots of B'(t) per
+  axis; turn the control polygon FIRST, because turning moves the extremes.
+- **Map the frame centre, not the box centre.** Once the box is the drawn outline, it is no
+  longer centred on the frame. A page-axis scale that commutes with the turn maps every point
+  the same way, so map the frame centre and scale the frame; the outline follows exactly.
+- **Absolute and relative coordinates in one element is a trap.** `points` are origin-relative,
+  `controlPoints` absolute. Every transform path has to handle both; the mouse drag did, the
+  typed-value paths didn't (#489). Grep for the absolute field when adding a transform.
+- **A handle has three code paths — draw, hit-test, drag — and they must share one frame.**
+  #490 had all three combinations: drawn turned + hit unturned, hit turned + dragged unturned.
+  Each looked fine in its own file. The test that catches it drags the handle from where it is
+  DRAWN and checks the stored geometry, plus a pixel check that the ring is on the drawn end.
+- **A picker made of buttons fights the global button CSS.** The 3×3 reference-point dots use
+  `all: unset` and draw the dot with `::after`, or the app's `button` padding/min-size/ring rules
+  blow a 24px grid up. Same family as the dock tabs' `button.active` ring (v2).
+- **Generalise the anchor, keep the default.** `scalePatches` grew a `ref` parameter defaulting
+  to top-left, so every existing caller and test kept its meaning; the picker only changes what
+  is passed.
+- **A shared panel takes a mode's rows through a slot, not an `if (mode === …)`.** The Align dock
+  panel is used in every workspace. Pro Vector's spacing row arrives through `<WorkspaceSlot
+  name="alignPanel"/>`, so Freeform's panel is unchanged and the shell still never names a mode.
+- **Behaviour hooks need installing on every path that sets the mode.** `alignBox` is a function,
+  not chrome, so nothing reactive picks it up. session.ts wraps `setActive` so switching, startup
+  restore and the test reset all install it; the unit test switches there and back.
+- **"Pack from the key" must keep the order.** Packing outward from the key's index in the sorted
+  list (forward and backward) never reorders. An "after the key" test that moved the key past
+  another object failed for that reason, and the code was right: the order follows position.
+- **A stroke's box is not "the box grown by half the width".** That is exact only for round
+  joins and caps. The offset curve is parallel to the centreline, so the smooth extremes are the
+  centreline's turning points ± r. The rest is corners and ends: a butt cap adds nothing along
+  the line, a miter adds its tip. Hand-worked cases (a 45° rect with each join type, a butt line
+  turned 45°) pin every branch in stroke-bounds.test.ts.
+- **Read what the renderer really does before modelling it.** The obvious canvas defaults (butt,
+  miter) are wrong here. render-pipeline.ts strokes architectural shapes with the element's own
+  cap and join, round by default, and the sketch pass forces round. The bounds follow that, not
+  the canvas API's defaults.
+- **Typed sizes with preview bounds: subtract, don't re-anchor.** A resize keeps the stroke
+  width, so each side's reach is constant. Scaling the outline to (typed − stroke) about the
+  outline's reference point therefore keeps the stroked box's reference point still. No
+  post-move or second undo step is needed.
+- **Copy the renderer's transform, not the part you remember.** `elementBox` rotated only, while
+  render-pipeline.ts applies rotate · flip · shear · renderScale. Each missing factor was a wrong
+  box in some case nobody had tried (a flipped curve, a sheared rectangle). The fix is one matrix
+  built in the renderer's order, used everywhere.
+- **Box live effects from the renderer's own output.** The warp's sampled outline
+  (`getShapeGeometry`) and Turntable's turned subpaths (`applyTurntable`) are what gets drawn.
+  Reading them gives exact boxes without a second model of either effect.
+- **When appending a doc section with a string replace, keep the anchor in the replacement.**
+  The v8 plan edit replaced its anchor heading instead of inserting before it, and the heading
+  silently vanished until the next edit went looking for it.
+- **Twice now an align test failed because the order changed, not the code.** Distribution sorts
+  by position at the moment of the click. After an align, every object sits at nearly the same
+  spot, so the order is whatever the align left. Work the expected order out from the previous
+  step's result, not from the order the objects were created in.
+- **A state colour picked for light panels needs a dark-theme value.** The indigo `is-on` text
+  (#4f46e5) fell to poor contrast on the dark dock. `[data-theme="dark"]` gives it #a5b4fc. Check
+  every new toggle style in both themes before committing.
+- **Test a transform by following material points, not by re-deriving its fields.** Transform
+  Each's angle/flip bookkeeping for reflections is easy to get subtly wrong. Its test takes frame
+  corners of a sheared, turned, flipped object and checks they land at P + L·(W − P) after a
+  combined spec. Hand-picked field values would only restate the code.
+- **A component used twice needs distinct test ids.** The reference-point picker appears in the
+  bar and in the Transform tab. Without a prefix, `getByTestId('pv-ref-mm')` would hit two
+  elements and the earlier spec would fail in strict mode.
+- **Reuse the applicability config, and test a value that has none.** The Stroke tab reads the
+  Properties panel's `applicableTo`/`visibleWhen`, so it agrees with that panel. But
+  `strokeDashArray` has no config entry, so "supported by nothing" made the dash field silently
+  blank. The unit test for array values found it. Values without their own config borrow
+  another key's rule (`supportKey`).
+- **Every new dock tab costs width.** At six tabs the 420px dock cut names off ("Str…"), so the
+  default is now 480px. Check the tab strip screenshot whenever a tab is added.
+- **A capture-phase "click elsewhere clears it" listener needs an opt-out for new chrome.** The
+  Node tool cleared the anchor selection on every pointerdown outside its own options bar, so a
+  new Average button emptied the selection it was about to act on. The API call worked while the
+  click didn't, and that difference was the clue. `data-keeps-nodes` is now the opt-out.
+- **Run tsc after every api.ts edit, and grep for an existing method before adding one.** I added
+  an import and a method named `setNodeSelection` that api.ts already had. Vite only warned about
+  the duplicate key, but the duplicate import stopped the module loading, and the browser tests
+  timed out waiting for `window.Yappy`.
+- **`catch { return [] }` around a geometry library turns crashes into "nothing happened".**
+  polygon-clipping threw on float dust at a right angle, and Outline Stroke reported "nothing to
+  outline" for every L-shaped line. When a command silently does nothing, rerun the call
+  without the catch first. Snap coordinates before unions.
+- **A new caller is a fresh test of old code.** Wiring an existing command (Outline Stroke) into
+  a new panel, with a plain API-made line as the test object, exposed four bugs the right-click
+  path had hidden. Test new entry points with the simplest objects the API makes, not only with
+  what the drawing tools make.
+- **Two property configs feed two different UIs.** `config/properties.ts` drives the Properties
+  panel. A tool's default options (the tool options bar, the quick toolbar) come from
+  `quick-toolbar-config`. Adding a property to one does not put it in the other, so check which
+  one a sentence in the help means before writing it.
+- **Copying a component copies its bugs.** The freeform overlay was modelled on the mesh
+  overlay, and inherited its canvas-local vs window-space offset, a bug the Node tool had
+  already fixed and documented. Before copying an overlay, check it uses `overlay-transform`.
+- **Overlays measured in the first moments after load can freeze at the wrong origin.**
+  `canvasOrigin()` re-measures on resize and dock changes, but not when the canvas merely moves
+  while the page boots. Browser tests must wait for the canvas to settle (rect left > 0) before
+  turning on an overlay.
+- **Store a derived field rather than give every renderer the whole document.** Threaded text
+  needs to know about other frames. render-element has a dozen callers (canvas, SVG, PPTX,
+  minimap, player, timelapse…). A reactive sync that writes each frame's own share
+  (`threadText`) keeps every one of them unchanged except for reading `displayText(el)`, and
+  saved files carry the shares for the player.
+- **Grep for the whole family when one instance of a coordinate bug turns up.** #492 (mesh
+  overlay) led to a grep for `worldToScreen` in components, which found three more shell-mounted
+  bars off by the dock (#494). Two others were correct because they render inside the canvas.
+  For each hit, check which coordinate space its container is in before changing it.
+- **`window.innerWidth / 2` is a smell in this codebase.** The view transform is canvas-local,
+  and the canvas is the window minus the docks. A grep for it found about 15 sites, each a small
+  offset in Freeform and a large one under Pro Vector's 480px dock. Use `canvasArea()`,
+  `viewCentreLocal()` or `viewCentreWorld()` for the view, and overlay-transform for window-space
+  overlays.
+- **A flex child that shrinks to its content can't measure the room it has.** The selection bar
+  hid its groups, got narrower, and so never brought them back. Measure the container slot, less
+  its other children, instead.
+- **Check a new chrome control at the narrowest common screen (1280px).** Each control added to
+  the Pro Vector bar was checked at 1440px and looked fine. At 1280px half the bar had silently
+  scrolled out of reach.
+- **Find what is on the cold path from source maps before guessing.** One script summing eager
+  bytes per source file showed that three static imports (a changelog, a font parser and a
+  workspace's chrome) cost about 110 kB gzip. None were needed at startup. A "small" feature
+  import is rarely the problem; a big dependency behind a tiny convenience import usually is.
+- **The bundle budget spec reads `dist/`.** It is skipped where there is no build (the `dev`
+  worktree) and stale where there is an old one. Rebuild before believing its number.
+- **Global CSS with generic class names collides across features.** `.bp-*` meant "blueprint" in
+  one file and "behaviors panel" in another, and whichever stylesheet loaded last won. Scope a
+  feature's stylesheet under its root class. A sweep that opens every panel at a narrow width
+  finds what screenshots of one panel at a time do not.
+- **When a page hangs, pause it and read the stack.** Attach a CDP session before triggering the
+  hang, then `Debugger.pause`. The paused event's call frames name the loop. Here it was RoughJS
+  filling a NaN rectangle, three layers away from the chart code that produced the NaN.
+- **Hand RoughJS only finite geometry.** Its hachure filler loops forever on NaN or infinity, and
+  a freeze is far worse than a missing shape. Guard at the boundary and fix the source too.
+
+- **A visible label beside a control does not name it.** A `<label>` names a field only when
+  it wraps it or points at it with `for=`. The Properties panel drew each label as a sibling,
+  so about 55 controls were read as a bare "slider" or "combo box". An audit that lists every
+  visible field with no `aria-label`, `title`, `aria-labelledby` or associated label finds
+  them in seconds; run it per panel, because panels only render when open.
+- **Icon-only buttons need a name of their own.** An ✕ drawn with an SVG has no text, so a
+  screen reader says "button". A static scan for `class="…close…"` buttons with no text,
+  `aria-label` or `title` found 19, and 22 dialog containers without `role="dialog"`.

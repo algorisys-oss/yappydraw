@@ -15,6 +15,7 @@
  * pixel-exact option.
  */
 import type { DrawingElement, RichTextSpan } from '../../types';
+import { displayText } from "../text-thread";
 import type { Slide as YappySlide, SlideTransition } from '../../types/slide-types';
 import type { Item, Paint, Color, Line, TextBody, Paragraph, TextRun, Geometry, CustomPath, Media, Slide, Transition, ArrowEnd, ShapeItem, ConnectorItem, GroupItem, PathCmd, DeckLink, DeckAnim, TableItem, TableCell, MediaItem } from './deck';
 import { buildOrder } from '../build-order';
@@ -272,7 +273,7 @@ function textElementBody(el: DrawingElement, op: number): TextBody {
     const rich = el.richText && el.richText.length > 0;
     const align = alignOf(el.textAlign, rich ? 'ctr' : 'l');
     return {
-        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(el.text || '', align),
+        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(displayText(el), align),
         anchor: anchorOf(el.verticalAlign), insets: { l: 4, t: 4, r: 4, b: 4 },
         wrap: !el.autoResize, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 20),
@@ -373,7 +374,7 @@ function needsRaster(el: DrawingElement): boolean {
     if (hasExtrude(el) || hasRevolve(el) || hasInflate(el) || hasTransformEffect(el)) return true;
     if (el.appearance && ((el.appearance.fills?.length ?? 0) + (el.appearance.strokes?.length ?? 0)) > 0) return true;
     const fs = el.fillStyle as string;
-    if (fs === 'image' || fs === 'mesh' || fs === 'pattern' || el.backgroundImage) return true;
+    if (fs === 'image' || fs === 'mesh' || fs === 'freeform' || fs === 'pattern' || el.backgroundImage) return true;
     if (el.curvedText) return true;
     if ((el.type === 'text' || el.type === 'richtext') && (el.verticalText || (e.charTransforms?.length ?? 0) > 0)) return true;
     if (el.type === 'image') {
@@ -571,7 +572,7 @@ function freehandItem(el: DrawingElement, c: Conv): Item[] {
 
 function textItem(el: DrawingElement, c: Conv): Item[] {
     const op = (el.opacity ?? 100) / 100;
-    const hasText = el.text || (el.richText && el.richText.length > 0);
+    const hasText = displayText(el) || (el.richText && el.richText.length > 0);
     if (!hasText) return [];
     c.report.native++;
     // The text renderer paints a set background as a flat rect, whatever the fill style says.

@@ -19,12 +19,14 @@
 
 .sf-face-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    /* minmax(0, …): a plain 1fr's minimum is the thumbnail SVG's own width, so six of them ran
+       past a narrow dock. The thumbnails scale to their cell. */
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 3px;
 }
 
 .sf-face-btn {
-    display: flex; align-items: center; justify-content: center;
+    display: flex; align-items: center; justify-content: center; min-width: 0;
     padding: 1px; aspect-ratio: 1;
     border: 1px solid var(--border-color); border-radius: 5px;
     background: transparent; color: var(--text-primary);

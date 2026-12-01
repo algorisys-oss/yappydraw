@@ -3,6 +3,7 @@
  * to generate diagrams with AI.
  */
 
+import { t } from '../i18n';
 import { type Component, createSignal, createEffect, onCleanup, Show, untrack } from "solid-js";
 import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Rocket, ImagePlus, BrainCircuit, Box } from "lucide-solid";
 import { generateDiagram, generateDiagramFromSketch, type GenerateResult } from "../ai/drawing-engine";
@@ -208,7 +209,7 @@ const AIPromptDialog: Component<AIPromptDialogProps> = (props) => {
                             <h3>AI Drawing</h3>
                             <span class="ai-prompt-provider-badge">{activeProviderLabel()}</span>
                         </div>
-                        <button class="close-btn" onClick={props.onClose} disabled={isGenerating()}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose} disabled={isGenerating()}>
                             <X size={20} />
                         </button>
                     </div>

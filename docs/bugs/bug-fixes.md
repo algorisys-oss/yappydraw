@@ -11814,3 +11814,302 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   in-app Export to Rocket feature and `Yappy.exportToRocket()` do not change. The server now has
   5 tools and 2 resources. `tsc` is clean; `temp/mcp-smoke.mjs` and `temp/mcp-roundtrip.mjs` pass.
   Docs: `backend/mcp/README.md`, `docs/uml-class.md`.
+
+### Typing a width mirrored a right-to-left line (2026-12-01, #488, `feat/workspace-modes`)
+
+- **#488 A W (or H) typed for a line drawn right-to-left (or bottom-to-top) flipped it** to the
+  other side of its start point. Such an element has a negative `width`; the Transform fields
+  show and send back the magnitude, and `setElementTransform` scaled by `newW / el.width`, a
+  negative factor, so the points mirrored. Found while building the Pro Vector selection bar,
+  which edits through the same function; the Properties panel's Transform group had the bug too.
+- **Fix.** `setElementTransform` treats a typed size as a magnitude and keeps the sign the
+  element already has (still clamped to at least 1px). `store/set-element-transform.test.ts`
+  failed 3 of 4 before the change and passes after.
+
+### Typing X/Y/W/H left a curve's bend behind (2026-12-01, #489, `feat/workspace-modes`)
+
+- **#489 Moving or resizing a curved line or arrow by typing** (the Properties panel's Transform
+  group, Pro Vector's X/Y/W/H bar) moved the line but not its bend, so the curve warped. A
+  bezier connector's `controlPoints` are absolute world coordinates, unlike its origin-relative
+  `points`. A mouse drag already moved them; `setElementTransform` and `moveSelectedElements`
+  did not.
+- **Fix.** Both map `controlPoints` through the same move and scale about the element's origin.
+  Four cases in `store/set-element-transform.test.ts` failed before the change and pass after;
+  `tests/workspace-modes.spec.ts` checks it in the browser.
+
+### A rotated line's handles sat where it would be unrotated (2026-12-01, #490, `feat/workspace-modes`)
+
+- **#490 Select a rotated line, arrow or curve and its handles floated off it.** The renderer
+  turns the line about its frame centre, but `selection-renderer` drew the end handles, the
+  elbow bend/segment handles and the curve's control handles unturned. Hit-testing was mixed:
+  end handles already un-rotated the pointer (so grabbing the visible end worked), control and
+  elbow handles did not, and their drags used the raw pointer. Grabbing a bend where it was
+  drawn moved the whole line; grabbing the empty spot bent the curve at the line's angle to the
+  pointer. Shape control handles (cube, cylinder…) were drawn and hit-tested turned but dragged
+  unturned too.
+- **Fix.** The handles are drawn in the element's turned frame; control, waypoint and segment
+  handles are hit-tested with the pointer in the element's unrotated frame; and those drags get
+  the pointer in that frame (`handleResize`'s dispatch, from the live element). Found while
+  checking Pro Vector's rotated bounds. `tests/rotated-line-handles.spec.ts`: 3 of 4 fail
+  without the fix (the end-drag case already worked and guards it), all pass with it.
+
+### Outline Stroke and Offset Path did nothing on lines; turned shapes came out upright (2026-12-01, #491, `feat/workspace-modes`)
+
+- **#491 Outline Stroke / Offset Path silently failed or misplaced their result in four ways.**
+  All four came from `samplePathPolyline` and `computeOutlineStroke` in `utils/path-offset.ts`.
+  1. A line stored without `points` sampled to nothing. That covers every line, arrow, curve
+     and elbow made through the API. The commands showed "nothing to outline" or did nothing.
+  2. Open strokes were sampled as closed. A bent line's outline grew a phantom chord from its
+     end back to its start.
+  3. The element's rotate/flip/shear was ignored, so a turned shape's offset came out upright.
+  4. polygon-clipping threw "Unable to complete output ring" when a cap disc's float-dust
+     sample (y = 6e-16) met a segment edge at y = 0. The catch hid it as an empty result, so
+     every right-angled line failed to outline.
+- **Fix.**
+  - Lines, arrows and curves are sampled from `connectorGeometry` and are open. Pencil strokes
+    are open unless closed or filled.
+  - Samples go through the renderer's transform. `utils/element-matrix.ts` was moved out of
+    Pro Vector for this.
+  - Coordinates are snapped to 1e-6 before the union.
+  - Offsetting an open path now outlines it at that distance (Illustrator's behaviour) instead
+    of doing nothing.
+- **Tests.** In `utils/path-offset-lines.test.ts`, all five cases fail on the old code and pass
+  now. The workspace spec's "Path section" test outlines a line in the browser. Found while
+  adding Pro Vector's Path section.
+
+### Gradient-mesh nodes sat away from the shape on the canvas (2026-12-01, #492, `feat/workspace-modes`)
+
+- **#492 With "Edit on canvas" on, the mesh's node dots were drawn about 46px left and 52px up
+  from the nodes they belong to, and had to be grabbed at that offset.** `mesh-overlay` is
+  `position: fixed`, so it is in window space. It converted with `viewport-transforms`, which
+  works in canvas-local px. The Node tool had the same bug and was fixed by `overlay-transform`
+  (`worldToWindow` / `windowToWorld`). The mesh overlay was missed.
+- **Fix.** The mesh overlay uses `overlay-transform`, which also gives it the view-rotation
+  centre. Found while building the freeform-gradient overlay from the mesh overlay. The
+  freeform spec checks that a point's dot sits on its world position, to within 2px.
+
+### SVG export drew ink-brush strokes at an even width (2026-12-01, #493, `feat/workspace-modes`)
+
+- **#493 An ink-brush stroke exported to SVG as a plain, even-width curve.** The pressure,
+  speed, tapered ends and (since this branch) the calligraphic nib were lost. The canvas
+  renderer computed those widths inline, so the exporter had nothing to share.
+- **Fix.** The width steps moved, unchanged, into `utils/inkbrush-geometry.ts`. The renderer
+  calls it (the canvas output is pixel-identical), and the SVG export emits the same quad per
+  segment and disc per sample. Tests: `utils/inkbrush-geometry.test.ts` and
+  `tests/inkbrush-svg.spec.ts`. The spec checks that the exported radii vary more than threefold.
+
+### The quick toolbar and the Pathfinder strip sat off their selection (2026-12-01, #494, `feat/workspace-modes`)
+
+- **#494 The floating quick toolbar (collapsed, beside a selected object) sat about 46px left
+  and 52px up of the object's corner. The floating Pathfinder strip was off-centre over the
+  selection by about the same amount.** Both are window-space (`position: fixed`) layers, but
+  they placed themselves with `viewport-transforms` in canvas-local px. `currentViewport()`
+  still assumes "the canvas is full-window", which stopped being true when the docks arrived.
+  The presentation-mode data-structure ops panel had the same mistake. This is the same family
+  as #492 and the Node tool's earlier fix.
+- **Fix.** All three use `overlay-transform` (`worldToWindow`). `video-overlay` and
+  `path-editor-overlay` render inside the canvas container, where canvas-local is right, and
+  were left alone. `tests/floating-bars-placement.spec.ts` fails on the old code and passes now.
+- **Follow-up.** Once correctly placed at the corner + 8px, the collapsed toolbar button sat
+  exactly on the canvas's quick-delete ⊗ (centred 20px out from the corner). It hid the ⊗ and
+  took its clicks; the old 46×52px error had kept the two apart by accident. The button now sits
+  beside the ⊗ (corner + 34px, centred on it). The placement spec checks that it is clear of the ⊗.
+
+### "The middle of the screen" meant the window, not the drawing area (2026-12-01, #495, `feat/workspace-modes`)
+
+- **#495 Fit, Zoom to Selection, zooming and inserts all used `window.innerWidth/2`.** With
+  docks taking real space (Pro Vector's right dock is 480px, a third of a laptop screen), this
+  showed up in several places:
+  - Fit (Ctrl+1) and Zoom to Selection (Ctrl+2) fitted to the window and left part of the
+    drawing under the panel.
+  - Ctrl+= / Ctrl+− and the command palette's zoom pivoted on the wrong point, so the view
+    drifted sideways. The status bar's zoom fed a client-space centre into canvas-local maths,
+    the double-count `canvasCenterWorld` already warned about.
+  - Panel and script inserts landed off-centre, some under the panel: mind map, symbols,
+    generated vector shapes, animation nulls, camera keys, the perspective grid and pasted
+    images.
+  - The view centring for slide zoom, Scroll back and centring on a group was off the same way.
+- **Fix.** `canvasArea()`, `viewCentreLocal()` and `viewCentreWorld()` in `app-store` measure
+  the canvas element itself, which is the space the view transform lives in. Every site above
+  uses them, and `currentViewport()`'s rotation pivot is fixed too.
+  `tests/view-centre.spec.ts` (Pro Vector, 480px dock) covers fit, zoom-to-selection, Ctrl+=
+  pivot and a scripted insert: all three tests fail on the old code and pass now.
+
+### Command Palette greyed out commands that appear later as "unknown command" (2026-12-01, #496, `feat/workspace-modes`)
+
+- **#496 Turn on Dev Mode, open the Command Palette, and "Doodle Generator…" was listed but
+  greyed out with "unknown command: insert-doodle". It couldn't be run until a reload.** The
+  palette lists commands live (`getCommands()`), but the runnable registry is built once by
+  `registerPaletteCommands()` at startup, and again on a locale switch. Commands that depend on
+  Dev Mode or the workspace mode, added after startup, were never registered.
+  `doodle-generator.spec.ts` had been red since v0.8.303 because of this.
+- **Fix.** `app.tsx` rebuilds the registry whenever the locale, Dev Mode or the workspace mode
+  changes. `doodle-generator.spec.ts` passes 12/12 (2 failed before).
+
+### Cold load over its budget: 925 kB on v0.8.310, 952 kB with this branch (2026-12-01, #497, `feat/workspace-modes`)
+
+- **#497 `bundle-lazy-load.spec.ts` (budget: under 900 kB gzip of eager JS) was failing on the
+  v0.8.310 release build at 925 kB.** This branch first added 27 kB on top. Source-map
+  attribution of the eager chunks showed where it went:
+  - the whole "What's new" release history (`data/whats-new.ts`, ~143 kB raw), pulled in
+    because the status bar imported the dialog to check a version string;
+  - opentype.js (~169 kB raw), pulled in by the store's static import of `text-to-outlines`,
+    which is only used by Create Outlines;
+  - Pro Vector's chrome, drawn only while that workspace is active.
+- **Fix.**
+  - The What's-new open/seen state moved to `components/whats-new-state.ts`; the dialog and its
+    data load when it opens.
+  - `convertTextToOutlines` imports `text-to-outlines` on demand.
+  - Pro Vector's slot components are `lazy()`.
+  - Cold load is now **840 kB** gzip, down from 925 on v0.8.310. What's new (210 entries), About,
+    Create Outlines (`text-outlines.spec.ts`) and the Pro Vector chrome were re-checked.
+
+### The status bar ran off the right edge on laptop widths (2026-12-01, #498, `feat/workspace-modes`)
+
+- **#498 From 769px to about 1250px wide, the status bar pushed its right end off screen.** The
+  version number was clipped, and the About / Privacy / Terms / Refunds / Contact links and
+  Support could not be reached. At 768px and below a mobile rule hid them deliberately; above
+  that, three things went wrong:
+  1. the shortcut hints (`Ctrl+D Duplicate …`, about 360px) could not shrink;
+  2. the bar was 8px wider than the window, its padding sitting outside `width: 100%`;
+  3. Pro Vector's paint readout added more.
+- **Fix.**
+  - The bar uses `box-sizing: border-box`.
+  - The hints and the paint readout shrink, clipped with a soft fade.
+  - Below 1200px the cursor coordinates and the document name hide, and section padding tightens.
+  - `tests/status-bar-fits.spec.ts` covers Freeform and Pro Vector at 1024 / 1152 / 1280 / 1440
+    and finds nothing overflowing. Found by a narrow-window screenshot sweep.
+
+### Behaviors' toolbar hidden under its own empty-state box; panels cut off in a narrow dock (2026-12-01, #499, `feat/workspace-modes`)
+
+- **#499 Behaviors.** The Blueprint graph's stylesheet was unscoped and used generic names
+  (`.bp-empty`, `.bp-title`, `.bp-del`, `.bp-if`, `.bp-add`), which the Behaviors panel uses too.
+  The graph's `.bp-empty` is `position: absolute`. Once that stylesheet loaded, the panel's
+  "No rules yet" box floated over its own first row and hid the Simple / Graph / Blueprint / Code
+  switcher and **Play**. Separately, the Name field could not shrink and pushed the copy button
+  off the panel.
+- **Other panels in a 280px dock.**
+  - Stick Figures: three fixed figure columns, and six face columns whose `1fr` minimum was the
+    thumbnail's own width, ran past the edge.
+  - Comic Studio: its 100%-wide fields plus padding ran 6px past the edge.
+- **Fix.**
+  - Every Blueprint graph rule is scoped under `.bp-overlay`. The graph is pixel-identical before
+    and after.
+  - The Name input gets `min-width: 0`.
+  - The figure grid is `auto-fill`; the face grid is `minmax(0, 1fr)`.
+  - Comic Studio's fields use `border-box`.
+  - `tests/dock-panels-fit.spec.ts`: all four tests fail on the old code. Found by a sweep that
+    opens all 21 dock panels at 340px and 280px.
+
+### Symbols / Stick Figures and Graphic Styles / Game Script restyled each other (2026-12-01, #500, `feat/workspace-modes`)
+
+- **#500 Two pairs of features shared global class names.** Whichever stylesheet loaded last
+  decided how both looked:
+  - Symbols and Stick Figures share `.sp-grid`, `.sp-thumb`, `.sp-empty` and `.sp-icon-btn`.
+    Symbols draws 56×56 thumbnails in two columns; Stick Figures draws full-width 74px cards.
+  - Graphic Styles and the Game Script dialog share `.gs-title` and `.gs-actions`, with
+    different spacing.
+- **Fix.** Each side's rules for those classes are scoped under its own root: `.sf-panel` (a new
+  `display: contents` wrapper), `.symbols-panel-body`, `.gstyles-panel-body` and `.gs-overlay`.
+  With both panels open, each now keeps its own sizes. Found by a script listing every class
+  defined top-level in more than one stylesheet (27 in all). The rest are page-separated (help
+  vs examples) or deliberately shared.
+
+### A chart with no data froze the whole page (2026-12-01, #501, `feat/workspace-modes`)
+
+- **#501 A chart with no data froze the page.** `Yappy.createElement('chart', …)`, or any chart
+  whose series are shorter than its categories, laid out a column at NaN. In sketch style,
+  RoughJS's hachure fill never finishes on a NaN rectangle, so the main thread spun forever and
+  every later action, even Clear, hung. `layoutChart` lays out one slot when there are no
+  categories (`n = categories.length || 1`) and read `values[0]` as `undefined`. The
+  `v === null` checks let `undefined` through into the value scale.
+- **Fix.**
+  - Every indexed value read in `chart-layout.ts` treats a missing entry as no value (`?? null`).
+  - The chart renderer's sketch loop skips any op with a non-finite number as a backstop.
+  - `utils/chart/chart-layout-finite.test.ts` covers all 11 kinds with empty, partial,
+    all-null and single-value data at two sizes: 66 cases, all finite.
+  - `tests/chart-empty-no-freeze.spec.ts` checks both render styles stay responsive.
+- **How it was found.** A sweep that creates every element type froze on the next type after
+  `chart`. The stack, captured by pausing the page through the DevTools protocol, ended in
+  RoughJS's `fillPolygons`.
+
+### SVG export broke on curves and dropped line arrowheads (2026-12-01, #502, `feat/workspace-modes`)
+
+- **#502 The SVG exporter handled only `line` and `arrow` as connectors.** The canvas draws all
+  three with the connector renderer, but:
+  - a `bezier` element fell through to the generic shape path. In sketch style RoughJS threw
+    ("Cannot read properties of undefined (reading 'type')") and the whole export failed; in
+    architectural style it wrote `d="M NaN NaN …"`;
+  - arrowheads were drawn only for `arrow` elements, so a line or curve with heads set exported
+    without them.
+- **Fix.** The connector branch covers `bezier`, and heads are drawn whenever a start or end
+  head is set; the legacy default end head stays for `arrow` only.
+  `tests/svg-connectors.spec.ts`: all three tests fail on the old code. Found by a sweep that
+  exports every element type and searches the SVG for NaN.
+
+### A bare stick figure crashed the scene timeline (2026-12-01, #503, `feat/workspace-modes`)
+
+- **#503 `Yappy.createElement('stickRig', …)` without rig data threw "Cannot read properties of
+  undefined (reading 'sequence')" in `scene-timeline.tsx`.** The timeline read `e.stickRig!`
+  for every `stickRig` element. Its route error boundary caught the error, but the timeline
+  stopped working.
+- **Fix.** The timeline lists only figures that carry rig data. `tests/bare-elements.spec.ts`.
+  Found by the element-type sweep.
+
+### Auto-save's watchers had no owner (2026-12-01, #504, `feat/workspace-modes`)
+
+- **#504 Every boot logged "computations created outside a `createRoot` or `render` will never
+  be disposed" twice.** `initAutoSave()` creates two effects, and `App` called it from
+  `loadAutoSave().finally(…)`. That callback runs after `onMount` has returned, so the effects
+  had no reactive owner and were never disposed.
+- **Fix.** `App` captures its owner (`getOwner()`) in `onMount` and runs `initAutoSave` with
+  `runWithOwner`. The warning is gone, and the storage specs (`idb-storage`, `storage-failure`,
+  recovery) pass. Found by wrapping `console.warn` to log the stack of each such warning.
+
+### The status bar ran off phone screens; an empty section left a stray divider (2026-12-01, #505, `feat/workspace-modes`)
+
+- **#505 On a phone the status bar measured 528px in a 390px screen.** Zoom and undo/redo were
+  off the right edge, and the bar scrolled sideways. Separately, the #498 change hid the cursor
+  coordinates' *spans* but left their section: an empty padded box with its own divider, a
+  stray double line in the bar.
+- **Fix.**
+  - Below 700px, where the floating undo/redo above the toolbar already shows (menu.tsx), the
+    bar's own undo/redo and the element count hide.
+  - The coordinates hide as a whole section (`status-coords-section`).
+  - `tests/status-bar-fits.spec.ts` now also covers 390, 412 and 768px wide.
+
+### Properties panel controls had no accessible names (2026-12-01, #506, `feat/workspace-modes`)
+
+- **#506 About 55 controls in the Properties panel had no accessible name** for a selected
+  rectangle: sliders, their number fields, selects, checkboxes, text and colour fields. Each
+  visible `<label>` is a sibling of its control, not a wrapper or `for=` target, so a screen
+  reader announced a bare "slider" or "combo box". The Glow & Feather slider and the Layer
+  select (hand-built rows) had the same problem.
+- **Fix.**
+  - Each generic property control is rendered inside a `display: contents` wrapper. After
+    render, `nameControls()` gives any unnamed field the property's label; a slider's companion
+    number field gets "<label> value".
+  - Feather and Layer use `aria-labelledby` to their visible labels, which are now translated
+    (`propertyLabels.*`).
+  - `tests/property-panel-labels.spec.ts` asserts that no visible control is unnamed. Found by
+    an audit for unnamed buttons, fields and images in both workspaces.
+  - Comic Studio's three number fields (Figure height, Text size, Panels per row) are each
+    wrapped in a `<label>` with their caption.
+  - `tests/dock-panels-a11y.spec.ts` audits all 21 dock panels (21/21 pass).
+
+### Dialogs weren't announced as dialogs; their close buttons had no names (2026-12-01, #507, `feat/workspace-modes`)
+
+- **#507 Screen readers met 22 dialogs as plain groups and 19 ✕ close buttons as bare
+  "button".** Affected: Export, Command Palette, Help, Save, Open, Settings, Google Fonts,
+  Version history, Templates, New game / animation, AI dialogs, Cloud storage, Gallery, the
+  toast and more. They lacked `role="dialog"` / `aria-modal`, and the close buttons were
+  icon-only with no `aria-label` or `title`.
+- **Fix.**
+  - Every icon-only close button gets `aria-label={t('common.close')}`, from a new shared key
+    in all five locales.
+  - Every dialog container gets `role="dialog" aria-modal="true"`. Export and Help are also
+    `aria-labelledby` their (now translated) titles, and the palette has an `aria-label`.
+  - The translation baseline tightened by one: the Export title was a hard-coded string.
+  - The 106 dialog-related specs pass; the two that failed under load pass on their own.
+    Found by a static scan for icon-only close buttons and dialog containers without a role.
+

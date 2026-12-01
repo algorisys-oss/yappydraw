@@ -1,3 +1,4 @@
+import { viewCentreWorld } from "../store/app-store";
 import { type Component, For, Show, createSignal, onMount, createEffect } from 'solid-js';
 import {
     store, placeInstance, renameSymbol, deleteSymbol,
@@ -5,7 +6,6 @@ import {
     saveSelectionToAssetLibrary, setSymbolRecursive, symbolSelfReferences,
 } from '../store/app-store';
 import { renderElement } from '../utils/render-element';
-import { screenToWorld } from '../utils/viewport-transforms';
 import { pasteYappyElements } from '../utils/object-context-actions';
 import { listAssets, getAssetElements, renameAsset, deleteAsset, type AssetMeta } from '../storage/asset-library';
 import { showToast } from './toast';
@@ -192,7 +192,7 @@ const SymbolsPanel: Component = () => {
 
     const place = (symbolId: string) => {
         // Drop the new instance near the centre of the current viewport.
-        const c = screenToWorld(window.innerWidth / 2, window.innerHeight / 2, store.viewState as any);
+        const c = viewCentreWorld();
         const sym = store.symbols.find(s => s.id === symbolId);
         placeInstance(symbolId, c.x - (sym ? sym.width / 2 : 0), c.y - (sym ? sym.height / 2 : 0));
     };

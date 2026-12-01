@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { createSignal, Show } from "solid-js";
 import { Check, AlertCircle, Info, X, Loader2 } from "lucide-solid";
 import "./toast.css";
@@ -44,7 +45,7 @@ const Toast = () => {
                     <Show when={toast().type === 'loading'}><Loader2 size={18} class="spin" /></Show>
                 </div>
                 <div class="toast-message">{toast().message}</div>
-                <button class="toast-close" onClick={hideToast}>
+                <button aria-label={t('common.close')} class="toast-close" onClick={hideToast}>
                     <X size={14} />
                 </button>
             </div>

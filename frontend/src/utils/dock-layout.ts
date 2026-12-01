@@ -20,6 +20,7 @@
 
 import { store } from '../store/app-store';
 import { layoutInsets } from '../store/dock-layout';
+import { workspaceInsets } from '../workspace-modes/session';
 
 /** Thickness of the docked main toolbar, in CSS px. Matches --dock-size in the CSS. */
 export const TOOLBAR_DOCK_SIZE = 46;
@@ -135,6 +136,15 @@ export function dockInsets(): Insets {
         const panels = layoutInsets();
         out.left += panels.left;
         out.right += panels.right;
+    }
+
+    // The active workspace mode's own chrome (Pro Vector's palette strip under the canvas).
+    // Mounted only where the rest of the chrome is (app.tsx: not Zen, not Presenting), so it
+    // reserves only there. Read through a signal, so the canvas effect that calls dockInsets()
+    // re-lays-out on a mode switch with no extra wiring.
+    if (!chromeless) {
+        const ws = workspaceInsets();
+        out.top += ws.top; out.right += ws.right; out.bottom += ws.bottom; out.left += ws.left;
     }
 
     // The property panel used to be special-cased here with its own fixed 280px right inset.

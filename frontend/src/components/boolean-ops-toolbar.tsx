@@ -25,8 +25,8 @@
  * discovers; here it is a visible toggle that remembers your choice.
  */
 import { type Component, Show, For, createMemo, createSignal } from 'solid-js';
-import { store, applyPathfinder, applyPathfinderRegion, makeCompoundShape, currentViewport } from '../store/app-store';
-import { worldToScreen } from '../utils/viewport-transforms';
+import { store, applyPathfinder, applyPathfinderRegion, makeCompoundShape } from '../store/app-store';
+import { worldToWindow } from '../utils/overlay-transform';
 import { elementToMultiPolygon } from '../utils/path-boolean';
 import './boolean-ops-toolbar.css';
 
@@ -114,8 +114,13 @@ export function runRegionOp(op: RegionOp): void {
 const CIRCLE_A = 'M 1.5 8 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0';
 const CIRCLE_B = 'M 11.5 8 a 6.5 6.5 0 1 0 13 0 a 6.5 6.5 0 1 0 -13 0';
 
+// Each icon instance needs its own mask ids: the strip and the docked Pathfinder panel can both
+// be on screen, and `url(#id)` resolves to the FIRST element with that id — one inside a hidden
+// panel would blank the icons in the visible one.
+let iconSeq = 0;
+
 const OpIcon: Component<{ op: BoolOp }> = (props) => {
-    const uid = `bool-${props.op}`;
+    const uid = `bool-${props.op}-${++iconSeq}`;
     return (
         <svg class="bool-op-icon" viewBox="0 0 26 16" width="26" height="16" aria-hidden="true">
             <defs>
@@ -196,6 +201,58 @@ export function canRunBooleanOp(): boolean {
     return combinableIds().length >= 2;
 }
 
+/**
+ * The Pathfinder buttons themselves — the four shape modes plus "keep editable", and the region
+ * row. Shared by the floating strip above the selection and the docked Pathfinder panel, so the
+ * two can never offer different operations.
+ */
+export const PathfinderControls: Component = () => (
+    <>
+        <div class="bool-ops-row">
+        <For each={OPS}>
+            {({ op, label, hint, keys }) => (
+                <button
+                    class="bool-op-btn"
+                    title={`${label} — ${hint}  (${keys})`}
+                    aria-label={label}
+                    onClick={() => runBooleanOp(op)}
+                >
+                    <OpIcon op={op} />
+                    <span class="bool-op-label">{label}</span>
+                </button>
+            )}
+        </For>
+        <button
+            class={`bool-op-keep ${keepEditable() ? 'on' : ''}`}
+            title={keepEditable()
+                ? 'Keep editable: makes a compound shape — the originals survive and the operation can be changed or released later'
+                : 'Destructive: replaces the selection with one merged path. Click to keep the originals editable instead.'}
+            aria-pressed={keepEditable()}
+            onClick={() => setKeepEditable(v => !v)}
+        >
+            ❖
+        </button>
+        </div>
+
+        {/* Region operations — Illustrator's second Pathfinder row. These split
+            the selection into pieces instead of combining it into one shape. */}
+        <div class="bool-ops-row bool-ops-row-region">
+            <For each={REGION_OPS}>
+                {({ op, label, hint }) => (
+                    <button
+                        class="bool-region-btn"
+                        title={`${label} — ${hint}`}
+                        aria-label={label}
+                        onClick={() => runRegionOp(op)}
+                    >
+                        {label}
+                    </button>
+                )}
+            </For>
+        </div>
+    </>
+);
+
 const TOOLBAR_W = 268;
 const TOOLBAR_H = 74;      // two rows
 const TOP_LIMIT = 84;      // keep clear of the main toolbar
@@ -230,8 +287,8 @@ export const BooleanOpsToolbar: Component = () => {
     const pos = createMemo(() => {
         const b = bounds();
         if (!b) return null;
-        const topMid = worldToScreen((b.minX + b.maxX) / 2, b.minY, currentViewport());
-        const bottomMid = worldToScreen((b.minX + b.maxX) / 2, b.maxY, currentViewport());
+        const topMid = worldToWindow((b.minX + b.maxX) / 2, b.minY);
+        const bottomMid = worldToWindow((b.minX + b.maxX) / 2, b.maxY);
         // Prefer above the selection; flip below when there isn't room, so the strip
         // never sits under the main toolbar at the top of the window.
         let top = topMid.y - GAP - TOOLBAR_H;
@@ -260,48 +317,7 @@ export const BooleanOpsToolbar: Component = () => {
                 // button would deselect everything before the click ever resolved.
                 onPointerDown={e => e.stopPropagation()}
             >
-                <div class="bool-ops-row">
-                <For each={OPS}>
-                    {({ op, label, hint, keys }) => (
-                        <button
-                            class="bool-op-btn"
-                            title={`${label} — ${hint}  (${keys})`}
-                            aria-label={label}
-                            onClick={() => runBooleanOp(op)}
-                        >
-                            <OpIcon op={op} />
-                            <span class="bool-op-label">{label}</span>
-                        </button>
-                    )}
-                </For>
-                <button
-                    class={`bool-op-keep ${keepEditable() ? 'on' : ''}`}
-                    title={keepEditable()
-                        ? 'Keep editable: makes a compound shape — the originals survive and the operation can be changed or released later'
-                        : 'Destructive: replaces the selection with one merged path. Click to keep the originals editable instead.'}
-                    aria-pressed={keepEditable()}
-                    onClick={() => setKeepEditable(v => !v)}
-                >
-                    ❖
-                </button>
-                </div>
-
-                {/* Region operations — Illustrator's second Pathfinder row. These split
-                    the selection into pieces instead of combining it into one shape. */}
-                <div class="bool-ops-row bool-ops-row-region">
-                    <For each={REGION_OPS}>
-                        {({ op, label, hint }) => (
-                            <button
-                                class="bool-region-btn"
-                                title={`${label} — ${hint}`}
-                                aria-label={label}
-                                onClick={() => runRegionOp(op)}
-                            >
-                                {label}
-                            </button>
-                        )}
-                    </For>
-                </div>
+                <PathfinderControls />
             </div>
         </Show>
     );

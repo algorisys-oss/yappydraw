@@ -7,6 +7,7 @@
 import { type Component, Show, For, createSignal, createMemo, createEffect, onCleanup } from "solid-js";
 import { store, updateElement, pushToHistory, applyMindmapStyling, setCurvedText, textPathObjectOf } from "../store/app-store";
 import { TEXT_PROPERTY_KEYS } from "../config/properties";
+import { workspaceHides } from "../workspace-modes/session";
 import { getElementPreviewBaseState, isElementAnimating } from "../utils/animation/element-animator";
 import { replaceImageOn } from "../utils/image-actions";
 import { Palette, SlidersHorizontal, Image as ImageIcon, Type } from "lucide-solid";
@@ -16,7 +17,7 @@ import { getImageFilterPreset } from "../config/image-filter-presets";
 // `defaultElementStyles` instead of an element) — see components/quick-controls.tsx.
 import { QuickControl } from "./quick-controls";
 import { plainTextToSpans, spansToPlainText } from "../utils/rich-text-utils";
-import { worldToScreen } from "../utils/viewport-transforms";
+import { worldToWindow } from "../utils/overlay-transform";
 import { dockInsets } from "../utils/dock-layout";
 import "./quick-toolbar.css";
 
@@ -46,6 +47,8 @@ export const QuickToolbar: Component = () => {
         // Hide in presentation/zen modes
         if (store.appMode === 'presentation') return false;
         if (store.zenMode) return false;
+        // A workspace mode with its own docked controls (Pro Vector) suppresses it.
+        if (workspaceHides('quickToolbar')) return false;
 
         // Hide while the canvas is rotated: the toolbar's placement logic assumes
         // an axis-aligned screen bbox, which doesn't hold under view rotation.
@@ -210,7 +213,7 @@ const ToolbarContainer: Component<{
 
                     if (props.isExpanded()) {
                         const toolbarWidth = containerRef?.offsetWidth ?? 300;
-                        const base = worldToScreen(elX + elW / 2, 0, store.viewState).x - toolbarWidth / 2;
+                        const base = worldToWindow(elX + elW / 2, 0).x - toolbarWidth / 2;
 
                         // Collision avoidance with the right dock (Properties and friends).
                         // Reads the live dock inset rather than a hard-coded 280: the user can
@@ -225,9 +228,11 @@ const ToolbarContainer: Component<{
                         }
                         return Math.max(base, 10);
                     }
-                    // Collapsed: position at top-right of element (avoid rotate handle at center)
+                    // Collapsed: beside the quick-delete ⊗, which the canvas draws centred 20px out
+                    // from the top-right corner (radius 9, getDeleteHandlePosition). At +8 the icon
+                    // sat right on top of it and hid it; +34 puts the two side by side in a row.
                     const iconSize = 32;
-                    const base = worldToScreen(elX + elW, 0, store.viewState).x + 8;
+                    const base = worldToWindow(elX + elW, 0).x + 34;
                     return Math.min(Math.max(base, 10), window.innerWidth - iconSize - 10);
                 };
 
@@ -236,8 +241,9 @@ const ToolbarContainer: Component<{
                     const baseState = getElementPreviewBaseState(el().id);
                     const elY = frozen ? frozen.y : baseState ? baseState.y : el().y;
                     const toolbarHeight = props.isExpanded() ? 50 : 32;
-                    const margin = props.isExpanded() ? 20 : 12;
-                    const calculated = worldToScreen(0, elY, store.viewState).y - toolbarHeight - margin;
+                    // Collapsed: vertically centred on the ⊗ (20px above the top edge).
+                    const margin = props.isExpanded() ? 20 : 20 - toolbarHeight / 2;
+                    const calculated = worldToWindow(0, elY).y - toolbarHeight - margin;
                     return Math.max(calculated, 60);
                 };
 

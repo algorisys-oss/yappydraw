@@ -13,7 +13,7 @@
 import { type Component, Show, createSignal, createEffect, onCleanup } from 'solid-js';
 import { X, Info, ExternalLink, Heart } from 'lucide-solid';
 import { t } from '../i18n';
-import { openWhatsNew } from './whats-new-dialog';
+import { openWhatsNew } from './whats-new-state';
 import pkg from '../../../package.json';
 import './about-dialog.css';
 

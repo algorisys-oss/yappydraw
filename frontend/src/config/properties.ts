@@ -565,6 +565,7 @@ export const properties: PropertyConfig[] = [
             { label: 'Radial Gradient', value: 'radial' },
             { label: 'Conic Gradient', value: 'conic' },
             { label: 'Gradient Mesh', value: 'mesh' },
+            { label: 'Freeform Gradient', value: 'freeform' },
             { label: 'Pattern', value: 'pattern', excludeFrom: ['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable'] },
             { label: 'Image', value: 'image', excludeFrom: ['dsArray', 'dsStack', 'dsQueue', 'dsLinkedList', 'dsBinaryTree', 'dsHashTable', ...IMAGE_FILL_EXCLUDED] }
         ],
@@ -689,6 +690,31 @@ export const properties: PropertyConfig[] = [
         group: 'stroke',
         applicableTo: ['inkbrush'],
         defaultValue: 0.5
+    },
+    {
+        // Calligraphic nib (Illustrator's Calligraphic brush, Inkscape's Calligraphy tool).
+        // 100% = round nib = off, so every existing stroke draws as before.
+        key: 'nibRoundness',
+        label: 'Nib Roundness (100% = off)',
+        type: 'slider',
+        min: 0,
+        max: 100,
+        step: 5,
+        group: 'stroke',
+        applicableTo: ['inkbrush'],
+        defaultValue: 100
+    },
+    {
+        key: 'nibAngle',
+        label: 'Nib Angle',
+        type: 'slider',
+        min: -90,
+        max: 90,
+        step: 5,
+        group: 'stroke',
+        applicableTo: ['inkbrush'],
+        defaultValue: 45,
+        visibleWhen: (el) => typeof el.nibRoundness === 'number' && el.nibRoundness < 100
     },
     {
         key: 'strokeStyle',

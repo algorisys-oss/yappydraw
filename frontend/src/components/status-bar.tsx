@@ -1,15 +1,19 @@
-import { type Component, Show, For, createSignal } from "solid-js";
+import { viewCentreLocal } from "../store/app-store";
+import { type Component, Show, For, createSignal, lazy } from "solid-js";
 import { isMultiPageDocType } from '../types/slide-types';
 import { t, plural } from '../i18n';
 import { store, setViewState, undo, redo, togglePresentationMode, resetRotation, pageNoun, toggleSymmetryAxis, toggleSymmetryEditing, setSymmetryMode, updateGlobalSettings } from "../store/app-store";
 import { drawingId } from "./menu";
 import { Plus, Minus, Undo2, Redo2, Play, FlipHorizontal, FlipVertical, Crosshair, PaintBucket, X } from "lucide-solid";
 import { screenToWorld } from "../utils/viewport-transforms";
-import { canvasCenterClient } from "../utils/dock-layout";
 import pkg from '../../../package.json';
-import WhatsNewDialog, { hasUnseenWhatsNew, openWhatsNew } from "./whats-new-dialog";
+import { hasUnseenWhatsNew, openWhatsNew, isWhatsNewOpen } from "./whats-new-state";
+// The dialog carries the whole release history; load it only when it opens.
+const WhatsNewDialog = lazy(() => import("./whats-new-dialog"));
 import { updateWaiting, applyPwaUpdate } from "../utils/pwa";
 import { openAbout } from "./about-dialog";
+import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
+import { WorkspaceSwitcher } from "../workspace-modes/workspace-switcher";
 import "./status-bar.css";
 
 /** Contextual modifier hint: key combo + action description */
@@ -110,7 +114,9 @@ const StatusBar: Component = () => {
     const zoomToCenter = (newScale: number) => {
         // Zoom about the middle of the DRAWING AREA. With a docked toolbar the window
         // centre sits off-centre in the canvas, so zooming would drift sideways.
-        const c = canvasCenterClient();
+        // Canvas-local centre: the view transform is canvas-local, so the client centre
+        // (canvasCenterClient) would double-count the left/top dock and drift the zoom.
+        const c = viewCentreLocal();
         const centerX = c.x;
         const centerY = c.y;
         const { x: worldX, y: worldY } = screenToWorld(centerX, centerY, store.viewState);
@@ -157,8 +163,11 @@ const StatusBar: Component = () => {
                 <span class="status-tool-name">{toolLabel()}</span>
             </div>
 
+            {/* The active workspace mode's own readout (Pro Vector: fill/stroke, opacity, layer). */}
+            <WorkspaceSlot name="statusBar" />
+
             {/* Cursor Position */}
-            <div class="status-section">
+            <div class="status-section status-coords-section">
                 <span class="status-coords">
                     X: {store.cursorPosition.x}
                 </span>
@@ -247,8 +256,11 @@ const StatusBar: Component = () => {
             {/* Spacer */}
             <div class="status-spacer" />
 
+            {/* Workspace mode switcher (Freeform / Pro Vector / …). */}
+            <WorkspaceSwitcher />
+
             {/* Element Count */}
-            <div class="status-section">
+            <div class="status-section status-count">
                 <span>{plural(store.elements.length, {
                     one: t('statusBarCount.one'),
                     other: t('statusBarCount.other'),
@@ -299,7 +311,7 @@ const StatusBar: Component = () => {
             </Show>
 
             {/* Undo / Redo */}
-            <div class="status-section" style={{ gap: '2px' }}>
+            <div class="status-section status-undo" style={{ gap: '2px' }}>
                 <button
                     class="status-btn"
                     onClick={undo}
@@ -362,7 +374,7 @@ const StatusBar: Component = () => {
                     </Show>
                 </button>
             </div>
-            <WhatsNewDialog />
+            <Show when={isWhatsNewOpen()}><WhatsNewDialog /></Show>
 
             {/* Legal */}
             <div class="status-section status-attribution">

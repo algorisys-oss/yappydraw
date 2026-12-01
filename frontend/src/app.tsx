@@ -1,4 +1,5 @@
-import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on } from 'solid-js';
+import { viewCentreLocal, isDevMode } from "./store/app-store";
+import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { isMultiPageDocType } from './types/slide-types';
 import { isPanelOpen } from './store/dock-layout';
@@ -30,6 +31,8 @@ import { canvasCenterClient } from './utils/dock-layout';
 import { SymmetryOverlay } from './components/symmetry-overlay';
 import { NodeToolOverlay } from './components/node-tool-overlay';
 import { MeshOverlay } from './components/mesh-overlay';
+import { FreeformOverlay } from './components/freeform-overlay';
+import { initTextThreadSync } from './store/text-threads';
 import { ArtboardOverlay } from './components/artboard-overlay';
 import { MeasureOverlay } from './components/measure-overlay';
 import { BooleanOpsToolbar, runBooleanOp, canRunBooleanOp } from './components/boolean-ops-toolbar';
@@ -115,9 +118,15 @@ import { createSymbol, simplifyPath } from './store/app-store';
 import { toggleAnimPlayback } from './utils/animation/anim-playback';
 import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
 import { initCloudStorage } from './storage/cloud';
+import { initWorkspaceMode, WorkspaceSlot, handleWorkspaceKey } from './workspace-modes';
+import { activeWorkspaceMode } from './workspace-modes/session';
 
 
 const App: Component = () => {
+  // Restore the workspace mode (Freeform / Pro Vector / …) from the last session. Before the
+  // first render, so the chrome mounts in the right mode instead of flashing Freeform.
+  initWorkspaceMode();
+  initTextThreadSync();
   // Removed showHelp state as it is now in Menu.tsx
 
   // ── App-drawn pen cursor ──
@@ -142,7 +151,11 @@ const App: Component = () => {
   // registry. Registration is a few hundred object literals and idempotent, so re-running it
   // is cheaper than making every label a thunk — and the legacy palette already rebuilt its
   // whole list on every keystroke.
-  createEffect(on(currentLocale, () => registerPaletteCommands(), { defer: true }));
+  // Rebuild the runnable registry whenever the palette's command LIST can change: the locale
+  // (labels), Dev Mode and the workspace mode (both add or remove commands). The palette lists
+  // commands live, so without this a command that appears later (Doodle Generator after
+  // turning Dev Mode on) was listed but greyed out as "unknown command" until a reload.
+  createEffect(on([currentLocale, isDevMode, activeWorkspaceMode], () => registerPaletteCommands(), { defer: true }));
 
   onMount(() => {
     // Desktop (Tauri) shell: wire native menu + file Open/Save. No-op on web.
@@ -199,7 +212,11 @@ const App: Component = () => {
     // IndexedDB), then start the watchers
     // VS Code: skipped. The editor tab's file is the document, and every webview shares one
     // storage origin, so a restored autosave would paste one file's drawing into another.
-    if (!isVSCode()) loadAutoSave().finally(() => initAutoSave());
+    // initAutoSave creates effects; run it under App's owner. Called bare from the promise
+    // callback, after onMount had returned, they had no owner: never disposed, and Solid
+    // warned "computations created outside a createRoot" on every boot.
+    const owner = getOwner();
+    if (!isVSCode()) loadAutoSave().finally(() => runWithOwner(owner, () => initAutoSave()));
 
     // Cloud storage: register providers and restore config
     initCloudStorage();
@@ -397,7 +414,7 @@ const App: Component = () => {
           e.preventDefault();
           const s = store.viewState;
           const newScale = Math.min(s.scale * 1.1, 10);
-          const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          const { x: cx, y: cy } = viewCentreLocal(); // the drawing area's centre, canvas-local
           const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
           setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
           return;
@@ -405,7 +422,7 @@ const App: Component = () => {
           e.preventDefault();
           const s = store.viewState;
           const newScale = Math.max(s.scale * 0.9, 0.1);
-          const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+          const { x: cx, y: cy } = viewCentreLocal(); // the drawing area's centre, canvas-local
           const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
           setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
           return;
@@ -438,10 +455,19 @@ const App: Component = () => {
         target.tagName === 'TEXTAREA' ||
         target.tagName === 'SELECT' ||
         target.isContentEditable ||
-        !!target.closest?.('.fp-trigger, .fp-popup, .gf-modal, [role="dialog"]');
+        // `.dock-tabs`: a focused dock tab switches tabs with the arrow keys (Pro Vector's tabbed dock).
+        !!target.closest?.('.fp-trigger, .fp-popup, .gf-modal, [role="dialog"], .dock-tabs');
 
       if (isInputFocused) {
         // Let the browser handle standard text editing shortcuts (Ctrl+A, C, V, Z, etc.)
+        return;
+      }
+
+      // The active workspace mode's own keys (Pro Vector's [ ] , . Home End …). Each declines
+      // when it doesn't apply, and matches modifiers exactly, so the keys below keep their
+      // meaning everywhere else. Freeform has none.
+      if (handleWorkspaceKey(e)) {
+        e.preventDefault();
         return;
       }
 
@@ -1669,6 +1695,8 @@ const App: Component = () => {
             <AnimationModeBar />
             <AnimationTimeline />
             <StatusBar />
+            {/* The active workspace mode's strip under the canvas (Pro Vector's palette). */}
+            <WorkspaceSlot name="canvasBottom" />
           </Show>
           <Show when={store.zenMode}>
             <button
@@ -1701,6 +1729,7 @@ const App: Component = () => {
         <SymmetryOverlay />
         <NodeToolOverlay />
         <MeshOverlay />
+        <FreeformOverlay />
         <ArtboardOverlay />
         <MeasureOverlay />
         <BooleanOpsToolbar />

@@ -198,15 +198,20 @@ the shapes or nudge one by a pixel and run it again.
 
 ## Outline Stroke & Offset Path
 
-Both live in the right-click **Path** submenu.
+Both live in the right-click **Path** submenu. In the **Pro Vector** workspace they are also
+under the **Pathfinder** tab's **Path** section, where Offset Path takes a typed distance.
+They work on what you see: a rotated, flipped or slanted object gives a result turned the same way.
 
 ### Outline Stroke
 
-Converts a stroked line or path into a *filled* shape of the stroke itself (thickness = the current stroke width). The original element is replaced; the new path is filled with the old stroke color. Great for giving a brush-like outline real, editable geometry you can then recolor or combine.
+Converts a stroked line, arrow, curve or path into a *filled* shape of the stroke itself (thickness = the current stroke width). The original element is replaced; the new path is filled with the old stroke color. Great for giving a brush-like outline real, editable geometry you can then recolor or combine.
 
 ### Offset Path
 
 Creates a parallel copy of the path, expanded or contracted by a fixed distance, while keeping the original. **Offset Path (+10)** grows the outline outward by 10px; **Offset Path (−10)** shrinks it inward. Handy for concentric outlines, padding, and inset/outset effects.
+
+An **open** path (a line or an unclosed stroke) has no inside. A positive offset gives the closed
+shape that runs that distance around it, as Illustrator does; a negative one gives nothing.
 
 ## Stroke Alignment, Corners & End Caps
 

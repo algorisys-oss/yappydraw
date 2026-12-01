@@ -1,3 +1,4 @@
+import { viewCentreWorld } from "../store/app-store";
 import { type Component, For, Show, createMemo, createEffect, createSignal, onCleanup } from 'solid-js';
 import { store, setStore, toggleKeyframePanel, pushToHistory, updateElement } from '../store/app-store';
 import { evaluateCompositionAt } from '../utils/animation/composition-evaluator';
@@ -260,9 +261,7 @@ const KeyframePanel: Component = () => {
     };
     // Create a null object at the viewport centre (world coords) and select it.
     const addNull = () => {
-        const { scale, panX, panY } = store.viewState;
-        const cx = (window.innerWidth / 2 - panX) / scale;
-        const cy = (window.innerHeight / 2 - panY) / scale;
+        const { x: cx, y: cy } = viewCentreWorld();
         (window as any).Yappy?.createNull(cx, cy);
     };
 

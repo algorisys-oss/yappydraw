@@ -3,6 +3,7 @@
  * Handles animated transitions between slides in presentation mode
  */
 
+import { viewCentreLocal } from "../../store/app-store";
 import { store, setViewState, fitSlideViewState, enterSlide } from '../../store/app-store';
 import { animationEngine, generateAnimationId } from './animation-engine';
 import { lerp, getEasing } from './animation-types';
@@ -312,8 +313,7 @@ class SlideTransitionManager {
             // Compute the slide center in world coordinates so pan stays centered
             const slideCX = context.toSlide.spatialPosition.x + context.toSlide.dimensions.width / 2;
             const slideCY = context.toSlide.spatialPosition.y + context.toSlide.dimensions.height / 2;
-            const screenCX = window.innerWidth / 2;
-            const screenCY = window.innerHeight / 2;
+            const { x: screenCX, y: screenCY } = viewCentreLocal();
 
             // Update active slide index
             enterSlide(context.toIndex);

@@ -30,6 +30,7 @@ import { toggleTimelapse, setTimelapsePlayerOpen } from "../utils/timelapse-mana
 import { ColorPalettePicker, isPalettePinned } from "./p3-color-picker";
 import { draggablePanel } from "../utils/draggable-panel";
 import { ToolOptionsBar } from "./tool-options-bar";
+import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
 import { sequenceAnimator } from "../utils/animation/sequence-animator";
 import { isGlobalPlaying, isGlobalPaused, animationEngine } from "../utils/animation/animation-engine";
 import { clickOutside } from "../utils/click-outside";
@@ -1367,6 +1368,9 @@ const Menu: Component = () => {
                         rather than pushing the view controls off the right edge. */}
                     <div class="topbar-slot topbar-center">
                         <ToolOptionsBar />
+                        {/* The active workspace mode's contextual controls (Pro Vector: the
+                            X/Y/W/H selection bar). Empty in Freeform. */}
+                        <WorkspaceSlot name="toolOptions" />
                     </div>
 
                     <div class="topbar-slot topbar-right">

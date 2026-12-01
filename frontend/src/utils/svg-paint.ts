@@ -7,6 +7,7 @@
 
 import type { DrawingElement, PatternFill } from "../types";
 import { rasterizeMesh } from "./mesh-gradient";
+import { rasterizeFreeform } from "./freeform-gradient";
 import { makePatternTile } from "./pattern-fill";
 import { hasInflate, rasterizeInflate } from "./inflate";
 
@@ -123,11 +124,13 @@ export function svgFillPaint(el: DrawingElement, defs: SVGElement, uid: string):
         return `url(#${id})`;
     }
 
-    // ── Mesh fills (rasterized into a clipped pattern image) ────────────────
-    if (fs === 'mesh' && el.meshGradient) {
+    // ── Mesh and freeform fills (rasterized into a clipped pattern image) ───
+    if ((fs === 'mesh' && el.meshGradient) || (fs === 'freeform' && el.freeformGradient)) {
         const w = Math.abs(el.width), h = Math.abs(el.height);
         const res = (n: number) => Math.max(2, Math.min(256, Math.round(n)));
-        const buf = w > 0 && h > 0 ? rasterizeMesh(el.meshGradient, res(w), res(h)) : null;
+        const buf = !(w > 0 && h > 0) ? null
+            : fs === 'mesh' ? rasterizeMesh(el.meshGradient!, res(w), res(h))
+            : rasterizeFreeform(el.freeformGradient!, res(w), res(h));
         if (buf) {
             const id = `yd-mesh-${uid}`;
             const pat = document.createElementNS(SVGNS, 'pattern');

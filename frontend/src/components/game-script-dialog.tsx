@@ -9,6 +9,7 @@
  *   the source of truth and the blocks are no longer compiled.
  */
 
+import { t } from '../i18n';
 import { type Component, Show, For, createSignal, createEffect } from "solid-js";
 import { Portal } from "solid-js/web";
 import { X, Play, Code, CornerUpRight, Lock } from "lucide-solid";
@@ -80,10 +81,10 @@ const GameScriptDialog: Component = () => {
             <Portal>
                 <div class="gs-overlay" onClick={(e) => { if (e.target === e.currentTarget) close(); }}
                     onKeyDown={(e) => { if (e.key === 'Escape') close(); }}>
-                    <div class="gs-modal" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" class="gs-modal" onClick={(e) => e.stopPropagation()}>
                         <div class="gs-header">
                             <div class="gs-title"><Code size={18} /><h2>Code</h2><GameViewSwitcher current="code" /></div>
-                            <button class="gs-close" type="button" onClick={close}><X size={18} /></button>
+                            <button aria-label={t('common.close')} class="gs-close" type="button" onClick={close}><X size={18} /></button>
                         </div>
 
                         <Show when={!isCode()}>

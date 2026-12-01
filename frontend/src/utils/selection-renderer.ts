@@ -198,6 +198,26 @@ function drawElementOverlays(
             }
             ctx.closePath();
             ctx.stroke();
+
+            // Threaded text that does not fit: Illustrator's red "+" (overset) at the frame's
+            // bottom-right, inside the box, turned with it.
+            if (el.type === 'text' && el.threadOverset) {
+                const s = 10 / scale;
+                const at = rotatePoint(hX + hW - s * 0.8, hY + hH - s * 0.8, hcx, hcy, hAngle);
+                ctx.save();
+                ctx.translate(at.x, at.y);
+                if (hAngle) ctx.rotate(hAngle);
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#e03131';
+                ctx.lineWidth = 1.5 / scale;
+                ctx.fillRect(-s / 2, -s / 2, s, s);
+                ctx.strokeRect(-s / 2, -s / 2, s, s);
+                ctx.beginPath();
+                ctx.moveTo(-s * 0.3, 0); ctx.lineTo(s * 0.3, 0);
+                ctx.moveTo(0, -s * 0.3); ctx.lineTo(0, s * 0.3);
+                ctx.stroke();
+                ctx.restore();
+            }
         } else if (el.type === 'organicBranch' && el.points && el.points.length >= 2 && el.controlPoints && el.controlPoints.length >= 2) {
             // Draw curved selection outline for organicBranch
             const pts = normalizePoints(el.points);
@@ -236,7 +256,11 @@ function drawElementOverlays(
             ctx.lineWidth = 2 / scale;
 
             if (el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') {
-                // Line/Arrow/Bezier/OrganicBranch Specific Handles (Start and End only)
+                // Line/Arrow/Bezier/OrganicBranch Specific Handles (Start and End only).
+                // Its points are stored unrotated; draw the handles in the turned frame so they
+                // sit on the drawn ends, where handle-detection hit-tests them (#490).
+                ctx.save();
+                if (hAngle) { ctx.translate(hcx, hcy); ctx.rotate(hAngle); ctx.translate(-hcx, -hcy); }
                 let startX = hX;
                 let startY = hY;
                 let endX = hX + hW;
@@ -302,6 +326,7 @@ function drawElementOverlays(
                     ctx.fillStyle = '#ffffff';
                     ctx.strokeStyle = '#3b82f6';
                 }
+                ctx.restore();
 
             } else {
                 // Standard Box Handles - compute positions in local space then rotate
@@ -660,6 +685,9 @@ function drawElementOverlays(
     if (isSelected) {
         if ((el.type === 'line' || el.type === 'arrow' || el.type === 'bezier' || el.type === 'organicBranch') && el.controlPoints && selectedTool === 'selection') {
             const cpSize = 10 / scale;
+            // The renderer turns the curve about its frame centre; turn its handles with it (#490).
+            ctx.save();
+            if (el.angle) { const cx = el.x + el.width / 2, cy = el.y + el.height / 2; ctx.translate(cx, cy); ctx.rotate(el.angle); ctx.translate(-cx, -cy); }
             if (el.controlPoints.length === 1) {
                 const cp = el.controlPoints[0];
                 let start = { x: el.x, y: el.y };
@@ -694,6 +722,7 @@ function drawElementOverlays(
                     ctx.stroke();
                 });
             }
+            ctx.restore();
         }
 
         // --- Editable vector path: anchors are the NODE TOOL's business, not Select's ---

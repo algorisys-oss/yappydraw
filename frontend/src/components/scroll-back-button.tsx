@@ -5,6 +5,7 @@
  * Extracted from canvas.tsx.
  */
 
+import { viewCentreLocal } from "../store/app-store";
 import { type Component, createEffect, createSignal, Show } from "solid-js";
 import { isPagedDocType } from '../types/slide-types';
 import { store, setViewState, zoomToFitSlide } from "../store/app-store";
@@ -92,8 +93,7 @@ const ScrollBackButton: Component<ScrollBackButtonProps> = (props) => {
 
         // Center viewport on content center
         const { scale } = store.viewState;
-        const screenCX = window.innerWidth / 2;
-        const screenCY = window.innerHeight / 2;
+        const { x: screenCX, y: screenCY } = viewCentreLocal();
 
         const newPanX = -contentCX * scale + screenCX;
         const newPanY = -contentCY * scale + screenCY;

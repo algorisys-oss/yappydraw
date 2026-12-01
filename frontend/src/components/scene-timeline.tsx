@@ -31,7 +31,9 @@ const keyName = (k: FaceKey): string => {
 const SceneTimeline: Component = () => {
     /** Animated figures on the canvas → track rows. */
     const tracks = createMemo<FigTrack[]>(() => {
-        const figs = store.elements.filter(e => e.type === 'stickRig');
+        // Only figures that carry rig data: a bare `stickRig` element (createElement without a rig)
+        // has none, and reading it threw and took the whole timeline down.
+        const figs = store.elements.filter(e => e.type === 'stickRig' && !!e.stickRig);
         return figs.map((e, i) => {
             const r = e.stickRig!;
             let steps: { clip: string; dur: number }[];

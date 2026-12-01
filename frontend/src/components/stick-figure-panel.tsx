@@ -124,7 +124,8 @@ const StickFigurePanel: Component = () => {
     const walkPath = () => { const c = pathCandidate(); if (c) { attachFigureToPath(c.figureId, c.pathId); showToast('Figure now walks the path', 'success'); } };
 
     return (
-        <>
+        // A root for its stylesheet to scope under (#500); display: contents keeps the layout.
+        <div class="sf-panel" style={{ display: 'contents' }}>
                 <div class="sp-search">
                     <Search size={13} />
                     <input type="text" placeholder="Search figures…" value={query()}
@@ -384,7 +385,7 @@ const StickFigurePanel: Component = () => {
                         </button>
                     </div>
                 </Show>
-        </>
+        </div>
     );
 };
 

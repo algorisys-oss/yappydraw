@@ -3,7 +3,7 @@ id: masks-appearance-trace
 name: Masks, Appearance & Trace
 icon: "✂"
 category: Design
-description: Clipping/opacity masks, appearance stack, gradient mesh, graphic styles, eyedropper, and image trace
+description: Clipping/opacity masks, appearance stack, gradient mesh, freeform gradient, graphic styles, eyedropper, and image trace
 ---
 
 # Masks, Appearance & Image Trace
@@ -225,6 +225,50 @@ Y.setMeshSize(4, 4, [id]);                    // grow the grid (colours preserve
 
 :::tip
 Nodes are laid out on an even grid over the shape's bounding box (positions are derived, so only colours are stored — they survive save/load). `applyMeshGradient(rows, cols)`, ` setMeshSize(rows, cols)`, `setMeshNodeColor(row, col, color)` and ` clearMeshGradient()` all default to the current selection.
+:::
+
+## Freeform Gradient
+
+Place **colour points anywhere** on a shape and they blend smoothly across it. This is
+Illustrator's *Freeform Gradient* in Points mode. A mesh works on a grid of nodes; a freeform
+gradient puts colour exactly where you click, which makes it quicker for soft lighting, skies and
+organic colour washes. Each point's colour is exact at that point. **Spread** sets how far a
+point's colour reaches. The fill is clipped to the shape and looks the same in **Sketch** and
+**Architectural** styles, in PNG, SVG, PowerPoint and exported presentations.
+
+### How to use it
+
+Select a shape and set **Fill → Freeform Gradient** in the Properties panel. Four points are
+seeded from the current fill colour, and a **FREEFORM GRADIENT** editor lists them. Each point has
+a colour swatch, a **Spread** slider and **×** to remove it. **+ Point** adds one in the centre,
+in the colour already there, so nothing changes until you move or recolour it.
+
+Click **Edit on canvas** to show the points on the shape:
+- **drag** a point to move it;
+- **click** it to change its colour;
+- **Alt+click** it to remove it.
+
+The points follow the shape when it is rotated, flipped or slanted.
+
+### Example
+
+```
+const Y = window.Yappy; Y.clear();
+const id = Y.createRectangle(100, 100, 400, 260, {});
+Y.applyFreeformGradient({ points: [
+  { x: 0.15, y: 0.2,  color: '#ff6b6b' },
+  { x: 0.85, y: 0.25, color: '#ffd43b' },
+  { x: 0.5,  y: 0.85, color: '#4dabf7' },
+  { x: 0.5,  y: 0.45, color: '#ffffff', spread: 0.6 },   // a soft highlight
+] }, [id]);
+Y.addFreeformPoint(id, { x: 0.9, y: 0.9, color: '#845ef7' });
+Y.setFreeformPoint(id, 0, { x: 0.1 });
+Y.toggleFreeformEdit(true);   // show the points on the canvas
+```
+
+:::tip
+Positions are fractions of the shape's box (0 to 1), so the gradient scales with the shape. There
+can be up to 32 points. `clearFreeformGradient()` goes back to a solid fill.
 :::
 
 ## Pattern Fills

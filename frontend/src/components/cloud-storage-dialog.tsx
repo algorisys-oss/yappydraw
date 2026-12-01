@@ -6,6 +6,7 @@
  * confirmation. Matches existing YappyDraw dialog patterns.
  */
 
+import { t } from '../i18n';
 import { createSignal, createEffect, onCleanup, Show, For } from 'solid-js';
 import {
     X, Cloud, FileText, Trash2, FolderOpen, Loader2, AlertCircle, LogOut,
@@ -231,7 +232,7 @@ export function CloudStorageDialog(props: CloudStorageDialogProps) {
     return (
         <Show when={props.isOpen}>
             <div class="cloud-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="cloud-dialog" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="cloud-dialog" onClick={(e) => e.stopPropagation()}>
                     {/* Header */}
                     <div class="cloud-header">
                         <div class="cloud-header-left">
@@ -241,7 +242,7 @@ export function CloudStorageDialog(props: CloudStorageDialogProps) {
                                 Google Drive
                             </div>
                         </div>
-                        <button class="cloud-close-btn" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="cloud-close-btn" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

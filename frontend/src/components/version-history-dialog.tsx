@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, Show, For, createSignal, createEffect } from "solid-js";
 import { Portal } from "solid-js/web";
 import { X, History, RotateCcw, Trash2, Camera } from "lucide-solid";
@@ -64,14 +65,14 @@ const VersionHistoryDialog: Component<VersionHistoryDialogProps> = (props) => {
             <Portal>
                 <div class="vh-overlay" onClick={(e) => { if (e.target === e.currentTarget) props.onClose(); }}
                     onKeyDown={(e) => { if (e.key === 'Escape') props.onClose(); }}>
-                    <div class="vh-modal" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" class="vh-modal" onClick={(e) => e.stopPropagation()}>
                         <div class="vh-header">
                             <div class="vh-title"><History size={16} /><h2>Version History</h2></div>
                             <div class="vh-header-actions">
                                 <button class="vh-snapshot" type="button" onClick={handleSnapshot} title="Save a snapshot of the current document now">
                                     <Camera size={14} /> Snapshot now
                                 </button>
-                                <button class="vh-close" type="button" onClick={props.onClose}><X size={18} /></button>
+                                <button aria-label={t('common.close')} class="vh-close" type="button" onClick={props.onClose}><X size={18} /></button>
                             </div>
                         </div>
                         <div class="vh-body">

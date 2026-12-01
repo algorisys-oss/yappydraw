@@ -4,6 +4,7 @@
  * dockable-panel system (Phase C — a second registered panel so the dock is genuinely multi-panel).
  */
 import { type Component, Show, For } from "solid-js";
+import WorkspaceSlot from "../../workspace-modes/workspace-slot";
 import { store, alignSelectedElements, distributeSelectedElements, toggleAlignToKey } from "../../store/app-store";
 import {
     AlignStartVertical, AlignCenterVertical, AlignEndVertical,
@@ -13,7 +14,8 @@ import {
 
 const DockAlignPanel: Component = () => {
     const count = () => store.selection.length;
-    const enough = () => count() >= 2;
+    // Against an artboard one object is enough to align.
+    const enough = () => count() >= (store.alignToArtboard ? 1 : 2);
     const cell = {
         display: 'inline-flex', 'align-items': 'center', 'justify-content': 'center',
         width: '100%', height: '30px', cursor: 'pointer', background: 'var(--bg-secondary)',
@@ -49,6 +51,8 @@ const DockAlignPanel: Component = () => {
                     title="Align to key object — click a selected object to make it the key; it stays put and the rest align to it"
                     onClick={() => toggleAlignToKey()}
                 ><Crosshair size={14} /> Align to key</button>
+                {/* The active workspace mode's extra rows (Pro Vector: Distribute spacing). */}
+                <WorkspaceSlot name="alignPanel" />
             </Show>
         </div>
     );

@@ -1,0 +1,55 @@
+.ws-switcher { position: relative; }
+
+.ws-switcher-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ws-switcher-btn:hover { background: var(--btn-hover, #f3f4f6); color: var(--text-primary, #111827); }
+.ws-switcher-btn[aria-expanded="true"] { background: var(--btn-hover, #f3f4f6); }
+
+.ws-menu {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    right: 0;
+    min-width: 280px;
+    padding: 4px;
+    background: var(--bg-panel, #fff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    z-index: 10060;
+    display: flex;
+    flex-direction: column;
+}
+
+.ws-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-primary, #111827);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    white-space: normal;
+}
+.ws-item:hover, .ws-item:focus-visible { background: var(--btn-hover, #f3f4f6); outline: none; }
+.ws-check { width: 14px; flex: none; display: flex; justify-content: center; padding-top: 1px; }
+.ws-text { display: flex; flex-direction: column; gap: 1px; }
+.ws-label { font-size: 12px; font-weight: 600; }
+.ws-desc { font-size: 11px; color: var(--text-secondary, #6b7280); }
+.ws-sep { height: 1px; margin: 4px 0; background: var(--border-color, #e5e7eb); }
+.ws-reset .ws-label { font-weight: 500; }

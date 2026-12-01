@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, createSignal, Show, createEffect, onCleanup } from "solid-js";
 import {
     X, Upload, Download, FileText, ClipboardPaste,
@@ -76,7 +77,7 @@ const LoadExportDialog: Component<LoadExportDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="load-export-backdrop" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="load-export-dialog" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="load-export-dialog" onClick={(e) => e.stopPropagation()}>
                     <div class="dialog-header">
                         <div class="tabs">
                             <button
@@ -94,7 +95,7 @@ const LoadExportDialog: Component<LoadExportDialogProps> = (props) => {
                                 <span>Export / Save</span>
                             </button>
                         </div>
-                        <button class="close-btn" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

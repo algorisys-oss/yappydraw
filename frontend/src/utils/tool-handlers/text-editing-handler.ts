@@ -1,4 +1,5 @@
 import { openChartData } from '../../components/chart-data-dialog';
+import { threadHeadOf } from "../../store/text-threads";
 import { umlFragmentLayout } from "../uml-fragment-layout";
 import { lineHeightPx } from '../text-line-height';
 /**
@@ -272,11 +273,14 @@ export function handleDoubleClick(e: MouseEvent, ctx: TextEditingContext): void 
     for (const el of store.elements) elementMap.set(el.id, el);
 
     for (let i = store.elements.length - 1; i >= 0; i--) {
-        const el = store.elements[i];
-        if (!ctx.canInteractWithElement(el)) continue;
-        if (!isLayerVisible(el.layerId)) continue;
+        const hit = store.elements[i];
+        if (!ctx.canInteractWithElement(hit)) continue;
+        if (!isLayerVisible(hit.layerId)) continue;
 
-        if (hitTestElement(ctx.applyMasterProjection(el), x, y, threshold, store.elements, elementMap)) {
+        if (hitTestElement(ctx.applyMasterProjection(hit), x, y, threshold, store.elements, elementMap)) {
+            // A follow-on frame of threaded text shows part of a story that lives in the first
+            // frame, so editing it edits the story there (as in Illustrator).
+            const el = hit.type === 'text' && hit.threadPrev ? (threadHeadOf(hit.id) ?? hit) : hit;
 
             // Check for control handles (Star, Burst, Speech Bubble, Isometric Cube, Solid Block, Perspective Block)
             if (['star', 'burst', 'speechBubble', 'isometricCube', 'solidBlock', 'perspectiveBlock', 'openBox'].includes(el.type)) {

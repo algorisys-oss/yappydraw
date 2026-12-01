@@ -4,7 +4,7 @@ name: Workspace & Productivity
 icon: "🛠"
 category: Features
 description: Smart toolbar, align & distribute, rulers & guides, blend, measure tool, history panel, and vector SVG export
-keywords: "accessibility alt text alternative text screen reader decorative mark as decorative contrast wcag check accessibility setAltText checkAccessibility layer blend mode multiply overlay texture layer fill stroke fill and stroke swatch pair no fill no stroke remove stroke remove fill none transparent eyedropper pipette pick colour from image sample colour from reference reference image swap fill stroke Shift+X X key active paint channel colour palette palette popup illustrator fill stroke icon ruler rulers guide guides show rulers hide rulers turn on rulers Alt+R alt r toggle rulers and guides drag guide from ruler delete guide double-click clear all guides convert shapes to guides snap to grid tick marks measurement units origin zero canvas coordinates x y precision layout alignment toolbar dock position dock right dock bottom flyout submenu off screen cut off cannot see expanded tools move panel drag panel movable panel layers panel fixed stuck P3 wide gamut picker does not update properties panel smart toolbar align distribute key object spacing gap transform x y width height rotation stroke dash measure tool blend morph spine history panel undo redo save my drawings settings pen input default tool pointer export png jpg svg pdf pptx powerpoint editable powerpoint slides google slides keynote export to powerpoint exportPPTX editable shapes pictures import powerpoint speaker notes pptx notes pptx charts powerpoint chart import chart emf wmf emf+ metafile windows metafile vector picture tiff tif picture ole embedded object excel object word object equation object visio object preview picture open pptx waterfall chart funnel chart histogram pareto box and whisker treemap sunburst office 2016 chart chartex open powerpoint file drop pptx importPPTX powerpoint video powerpoint audio sound clip media autoplay start automatically loop until stopped mute poster wmv avi table style pattern fill crop to shape potx ppsx smartart bullets numbering wingdings paragraph spacing paragraph alignment mixed alignment centred heading excalidraw grid style square lines dots diagonal 45 degree isometric 30 degree angled grid lattice snap to grid grid size construction angle move to layer move object between layers reorder layers layer order Alt+[ Alt+] setGridStyle gridStyles grid rotation rotate grid grid angle grid origin grid axes axis lines axial line major lines subdivisions grid units mm cm inches grid above objects grid on top grid over artwork layout grid rows and columns gutter margins margins and guides layout guides hide guides show guides Ctrl+; guide snapping snap to guides setGridSpacing setGridRotation setGridOrigin snapPointToGrid addLayoutGuides toggleGuidesVisible support donate donation contribute sponsor razorpay upi github sponsors pay payment tip buy me a coffee showSupport command palette ctrl+k cmd+k quick actions search commands run command command id namespaced id alias disabled greyed why unavailable reason cannot run requires selection Yappy.commands list run aliases historyEntries undoLabel redoLabel scripting api automate agent"
+keywords: "workspace workspaces ctrl+3 hide ctrl+7 clipping mask ctrl+8 compound path ctrl+j join illustrator shortcuts path commands offset path distance outline stroke simplify join compound path create outlines average anchors average points align nodes align anchor points ctrl+alt+j alignNodes stroke panel stroke tab weight cap corner miter bevel butt square cap align stroke dashes arrowheads transform each transformEach scale each rotate each random jitter scatter apply to each object separately align to artboard align to page align to selection distribute left edges distribute right edges distribute top bottom edges toggleAlignToArtboard rotation angle field rotate by degrees counter-clockwise preview bounds use preview bounds include stroke stroke width in bounds visible bounds setWorkspacePreviewBounds getWorkspacePreviewBounds distribute spacing set gap key object spacing equal gaps align by visible bounds reference point anchor point transform origin 3x3 grid proxy setWorkspaceReferencePoint getWorkspaceReferencePoint rotated bounding box rotated object width height visual bounds geometric bounds workspace mode freeform pro vector reorder tabs drag tab toolbox vector toolbox node tool polygon star measure pathfinder panel docked pathfinder stroke width status tabbed dock dock tabs panel tabs stack panels tab strip drag tab rotate 15 degrees bracket keys [ ] scale selection grow shrink comma period home end page up page down raise lower keyboard transform getWorkspaceKeys setDockTabs isDockTabbed pro mode professional mode inkscape illustrator layout switch workspace reset workspace layout palette strip swatch strip shift click stroke selection bar x y w h lock ratio units mm inches rotate 90 flip raise lower setWorkspaceMode getWorkspaceMode listWorkspaceModes resetWorkspaceLayout accessibility alt text alternative text screen reader decorative mark as decorative contrast wcag check accessibility setAltText checkAccessibility layer blend mode multiply overlay texture layer fill stroke fill and stroke swatch pair no fill no stroke remove stroke remove fill none transparent eyedropper pipette pick colour from image sample colour from reference reference image swap fill stroke Shift+X X key active paint channel colour palette palette popup illustrator fill stroke icon ruler rulers guide guides show rulers hide rulers turn on rulers Alt+R alt r toggle rulers and guides drag guide from ruler delete guide double-click clear all guides convert shapes to guides snap to grid tick marks measurement units origin zero canvas coordinates x y precision layout alignment toolbar dock position dock right dock bottom flyout submenu off screen cut off cannot see expanded tools move panel drag panel movable panel layers panel fixed stuck P3 wide gamut picker does not update properties panel smart toolbar align distribute key object spacing gap transform x y width height rotation stroke dash measure tool blend morph spine history panel undo redo save my drawings settings pen input default tool pointer export png jpg svg pdf pptx powerpoint editable powerpoint slides google slides keynote export to powerpoint exportPPTX editable shapes pictures import powerpoint speaker notes pptx notes pptx charts powerpoint chart import chart emf wmf emf+ metafile windows metafile vector picture tiff tif picture ole embedded object excel object word object equation object visio object preview picture open pptx waterfall chart funnel chart histogram pareto box and whisker treemap sunburst office 2016 chart chartex open powerpoint file drop pptx importPPTX powerpoint video powerpoint audio sound clip media autoplay start automatically loop until stopped mute poster wmv avi table style pattern fill crop to shape potx ppsx smartart bullets numbering wingdings paragraph spacing paragraph alignment mixed alignment centred heading excalidraw grid style square lines dots diagonal 45 degree isometric 30 degree angled grid lattice snap to grid grid size construction angle move to layer move object between layers reorder layers layer order Alt+[ Alt+] setGridStyle gridStyles grid rotation rotate grid grid angle grid origin grid axes axis lines axial line major lines subdivisions grid units mm cm inches grid above objects grid on top grid over artwork layout grid rows and columns gutter margins margins and guides layout guides hide guides show guides Ctrl+; guide snapping snap to guides setGridSpacing setGridRotation setGridOrigin snapPointToGrid addLayoutGuides toggleGuidesVisible support donate donation contribute sponsor razorpay upi github sponsors pay payment tip buy me a coffee showSupport command palette ctrl+k cmd+k quick actions search commands run command command id namespaced id alias disabled greyed why unavailable reason cannot run requires selection Yappy.commands list run aliases historyEntries undoLabel redoLabel scripting api automate agent"
 ---
 
 # Workspace & Productivity
@@ -50,6 +50,194 @@ The full row needs about **700px** of width. Below that it collapses into the ha
 Below **600px** wide the position control is hidden and the tools become a single **full-width strip** pinned just above the status bar, with larger touch targets. Swipe the strip **sideways** to reach the tools that don't fit. There is no docking, dragging or wrapping at this size — an edge is too much of the screen to give away — but the strip, the header and the status bar all *reserve* their space, so the canvas between them is entirely yours to draw on. **Undo** and **redo** float just above the strip.
 
 Between **601px** and roughly a tablet width you get the normal docked column plus the compact header — the toolbar keeps its edge and the canvas still starts after it.
+
+## Workspaces — Freeform and Pro Vector
+
+Yappy has more than one **workspace**: a whole arrangement of the app's chrome that you switch
+into. **Freeform** is the everyday Yappy canvas — the floating smart toolbar, your own panel
+layout — and nothing about it changes. **Pro Vector** rearranges the app for precise vector work,
+the way dedicated vector editors are laid out:
+
+- **A selection bar across the top.** With the Select tool and something selected, the middle of
+  the top bar shows the selection's **X**, **Y**, **W** and **H**, in the unit picked beside them
+  (**px**, **mm** or **in** — the same setting as *Settings ▸ Measurement Units*). Type a value
+  and press <kbd>Enter</kbd>; arithmetic works (`*2`, `+10`). With several objects selected the
+  numbers are the selection's overall bounds and the edit moves or scales them together, as one
+  object. The numbers are the box you **see**: a rotated object reports the upright box around
+  it, not counting stroke, arrowheads or effects. Lines, arrows, curves, pencil strokes and
+  paths are boxed by what is drawn (a curve by the curve, not its handles); an ellipse exactly;
+  other shapes by their turned outline. Flips, slants (shear) and live effects that redraw the
+  outline count too: an **envelope warp** is boxed by the warped shape, a live **Turntable** by
+  the turned path.
+  The Properties panel's Transform group still shows the object's own unrotated X/Y/W/H and its
+  angle. The **lock** keeps the width/height ratio. A selection containing a slanted object, or
+  one turned by anything other than a multiple of 90°, always resizes in proportion — stretching it along the
+  page would skew it — so the lock shows as held on; the size you type is met exactly and the
+  other follows.
+  The small **3×3 grid** at the start of the bar is the **reference point**: click a dot to pick
+  which point of the selection **X** and **Y** measure — a corner, the middle of an edge, or the
+  centre. Typing X/Y puts that point there, and typing W/H keeps that point where it is (pick the
+  centre to grow a shape evenly on every side, bottom-right to grow it up and to the left).
+  It starts at top-left and is remembered in this browser; it is not saved in the drawing.
+  The **∠** field after H is the **rotation angle**, in degrees, **counter-clockwise** (the
+  convention of Illustrator and Inkscape). Typing an angle turns the selection to it **about
+  the reference point**: pick the centre to spin it in place. If the selected objects are turned
+  different ways, the field is blank and a typed value turns them all **by** that much. The
+  rotate buttons and keys below always turn about the centre.
+  The **double-square button** after the unit switches on **preview bounds**. X/Y/W/H then
+  count the **stroke**, up to its outer edge, with line ends and corners as they are drawn. A
+  10px stroke centred on a 200px-wide rectangle reads **W 210**. A butt-capped line's ends
+  add nothing, and a mitred corner adds its point.
+  - Typing W/H with preview bounds on sets the **stroked** size. The stroke keeps its width and
+    the outline takes up the rest. A size smaller than the stroke alone is refused.
+  - In Pro Vector, Align and Distribute measure the same box.
+  - Off by default. It is remembered in this browser and is not saved in the drawing.
+  - Arrowheads, shadows and other effects are never counted.
+  Then **rotate 90°** left/right,
+  **flip** horizontally/vertically, and **raise to top** / **lower to bottom**. Each edit is one
+  undo step. It replaces the floating smart toolbar, which Pro Vector hides.
+- **Inspectors docked on the right, as tabs** — **Properties**, **Layers**, **Stroke**, **Align**,
+  **Pathfinder** (Unite / Subtract / Intersect / Exclude and the region operations, docked
+  instead of floating over the art, plus a **Path** section: Offset Path by a typed distance,
+  Outline Stroke, Simplify, Smooth, Join, Make / Release Compound Path, Convert to Path and
+  Create Outlines, each shown when it applies) and **Transform** (Transform Each, below), one
+  at a time at full height. Click a tab to switch, or
+  focus one and use <kbd>←</kbd> / <kbd>→</kbd>. The showing tab has its own **✕** to close it. A
+  tab is also the panel's handle: **slide it along the strip** to reorder the tabs, **drag it
+  off the strip** to float the panel, and drag a panel's title bar back onto the strip to put it
+  between two tabs (anywhere else on the dock adds it at the end). The order is remembered. The button at the end of the strip
+  **stacks the panels** the classic way (one under another, each with its title-bar buttons);
+  a stacked dock then shows a small button to go back to tabs. The dock starts 480px wide so
+  the six tab names fit; drag its inner edge to change that. (If you used Pro Vector before
+  the Stroke and Transform tabs existed, **Reset this workspace layout** adds them.)
+- **Stroke** (tab) is Illustrator's Stroke panel. It sets the selection's stroke **Weight** (in
+  the measurement unit), **Cap** (butt / round / square), **Corner** (miter / round / bevel),
+  **Align stroke** (centre / inside / outside), **Style** (solid / dashed / dotted), your own
+  **Dashes** pattern (e.g. `12 4`) and **Arrowheads**.
+  - A control appears only when some selected object can use it. Caps and arrowheads are for
+    lines and open paths; inside/outside is for closed shapes.
+  - A change goes only to the objects that can use it.
+  - When the objects differ, no option is lit (the weight reads —).
+  - Each change is one undo step.
+  In Pro Vector, **Align** and **Distribute** measure the same box as the selection bar — what
+  you see. A rotated square aligns by its visible corner, and a diagonal line by its drawn ends.
+  In Freeform they measure each object's unrotated frame, as before.
+  The Align tab also has an **Align to** choice and two more rows.
+  - **Align to: Selection / Key object / Artboard.** This is Illustrator's *Align To*.
+    - **Selection** (the default) aligns to the selection's box.
+    - **Key object** keeps one object still; it is the same as the Align to key button.
+    - **Artboard** aligns inside the active artboard (or the one under the selection), so one
+      object on its own can be centred on the artboard. Distribute and equal spacing then reach
+      the artboard's edges.
+  - **Distribute objects** evens out the **left**, **right**, **top** or **bottom** edges, which
+    helps when the objects differ in size. The panel's own distribute buttons even out centres.
+  - **Distribute spacing**:
+  - The first two buttons give the objects **equal gaps** across or down. The two outer objects
+    stay put; this needs three or more objects.
+  - **Gap** is the space you want between objects, in the selection bar's unit. It starts at
+    10px and is remembered in this browser.
+  - The two buttons after **Gap** pack the objects **that far apart**, across or down. This
+    works with two or more objects. Their order along the row never changes.
+  - With **Align to key** on, the key object stays put and the others pack out from it on both
+    sides. With it off, the leftmost (or topmost) object stays put. The line under the row says
+    which.
+- **Transform Each** (the **Transform** tab) scales, moves, turns and flips **every selected
+  object about its own reference point**, not about the selection as a whole. This is
+  Illustrator's *Object ▸ Transform ▸ Transform Each* and Inkscape's Transform dialog with
+  *Apply to each object separately*.
+  - Set **Scale** H/V (%), **Move** H/V (in the measurement unit), **Rotate** (degrees,
+    counter-clockwise), and **Flip ↔** / **Flip ↕**.
+  - The 3×3 grid picks each object's pivot. It is the same reference point as the selection bar.
+  - Scaling follows each object's own sides, so a rotated object grows without slanting.
+  - **Random** varies each value per object, anywhere between no change and the value you
+    entered. Use it to scatter, jitter or vary the size of repeated items.
+  - **Apply** changes the selection; **Copy** transforms duplicates and leaves the originals.
+    Either is one undo step.
+- **Average and align anchors.** With the **Node** tool on and two or more anchors picked, the
+  top bar shows **Average** and **Align**. This is Illustrator's *Object ▸ Path ▸ Average* and
+  Inkscape's node align.
+  - **Average** has three buttons: across (the anchors share one Y, making a horizontal line),
+    down (they share one X), or to one point (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>J</kbd>).
+  - **Align** lines the anchors up on the leftmost, centre, rightmost, top, middle or bottom one.
+  - It works across several paths, measured as you see them, so rotated paths line up on
+    screen. Each anchor's handles move with it. Each click is one undo step.
+- **A vector toolbox on the left.** Select, **Node** (edit a path's anchors), Pen, Pencil, Line,
+  Rectangle, Ellipse, **Polygon**, **Star**, Text, Eraser, **Measure**, Crop and Artboard — the
+  tools vector work uses, one click each, with their usual keys. Node, Measure and Artboard are
+  modes on the Select tool: click once to switch on, again to switch off. It takes the place of
+  the short (Brainstorm) tool list; the toolbar's toggle at the top still opens every tool group.
+- **Rulers on.**
+- **A palette strip under the canvas.** The active palette first, then a grey ramp and a grid
+  of hues. **Click** a swatch to paint the **fill**, **<kbd>Shift</kbd>+click** to paint the
+  **stroke** — on the selection, or as the colour of the next shape when nothing is selected.
+  The red-slashed swatch removes the fill (or, with Shift, the stroke).
+- **A paint readout in the status bar** — the selection's fill and stroke, its stroke width (in
+  the measurement unit), its opacity, and the layer new shapes go to. With nothing selected it
+  shows what the next shape will get.
+
+**Pro Vector keys.** With objects selected (they act on the whole selection, about its centre,
+each as one undo step):
+
+| Key | Does |
+|---|---|
+| <kbd>[</kbd> / <kbd>]</kbd> | Rotate 15° counter-clockwise / clockwise |
+| <kbd>,</kbd> / <kbd>.</kbd> | Shrink / grow by 2px (the larger side), keeping proportions |
+| <kbd>Home</kbd> / <kbd>End</kbd> | Raise to top / lower to bottom |
+| <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Raise / lower one step |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>J</kbd> | Node tool: average the picked anchors to one point |
+| <kbd>Ctrl</kbd>+<kbd>3</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>3</kbd> | Hide the selection / show everything hidden |
+| <kbd>Ctrl</kbd>+<kbd>7</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>7</kbd> | Make / release a clipping mask (the top object clips the rest) |
+| <kbd>Ctrl</kbd>+<kbd>8</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>8</kbd> | Make / release a compound path |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Join open paths |
+
+The last four rows are Illustrator's Object-menu keys. Yappy's own keys that Illustrator users
+already know keep working everywhere: <kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>]</kbd>,
+<kbd>Shift</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>D</kbd>, <kbd>Ctrl</kbd>+<kbd>L</kbd> (simplify),
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> (create outlines) and the rest.
+
+They are listed at the top of the shortcuts in **Help** (<kbd>?</kbd>) while Pro Vector is
+active. With nothing selected the keys keep their usual meaning (<kbd>Home</kbd> still goes to
+the first slide); <kbd>Shift</kbd>+<kbd>,</kbd> / <kbd>Shift</kbd>+<kbd>.</kbd> still rotate the
+*view*, <kbd>Alt</kbd>+<kbd>[</kbd> / <kbd>]</kbd> still reorder layers, and in an animation
+document <kbd>,</kbd> <kbd>.</kbd> <kbd>Home</kbd> <kbd>End</kbd> stay with the frame timeline.
+In Freeform none of these keys do anything new.
+
+**Switching.** Click the workspace name in the status bar (it reads **Freeform** or
+**Pro Vector**) and pick one, or use the Command Palette (*Workspace: Pro Vector*). While
+workspaces are new, the switcher appears when **Dev Mode** is on (*Settings ▸ General*) — and
+always while you are in a workspace other than Freeform, so the way back is never hidden.
+
+**Each workspace remembers its own layout.** Rearrange panels inside Pro Vector and they are
+still there next time; go back to Freeform and you get exactly the layout you left. **Reset
+this workspace layout** (in the same menu) puts the current workspace back to how it starts.
+Your choice of workspace survives a reload.
+
+**Your drawing is untouched.** A workspace is how you see the app, never part of the file: the
+same `.yappy` document is saved in either one, and opening a file never switches workspace.
+
+:::tip
+Scripted: `Yappy.setWorkspaceMode('pro-vector')` (returns `true`, or a reason it couldn't),
+`Yappy.getWorkspaceMode()`, `Yappy.listWorkspaceModes()`, `Yappy.resetWorkspaceLayout()`,
+`Yappy.getWorkspaceKeys()` (the active workspace's extra keys), `Yappy.setDockTabs('right', false)`
+(tabs or stack for a dock zone), `Yappy.isDockTabbed('right')`, and
+`Yappy.setWorkspaceReferencePoint('mm')` / `Yappy.getWorkspaceReferencePoint()` (the reference
+point: `'tl'` `'tm'` `'tr'` `'ml'` `'mm'` `'mr'` `'bl'` `'bm'` `'br'`), and
+`Yappy.distributeSpacing('horizontal', 20, keyId)` (pack 20px apart; `keyId` stays put), and
+`Yappy.setWorkspacePreviewBounds(true)` / `Yappy.getWorkspacePreviewBounds()` (count the stroke),
+`Yappy.transformEach({ scaleX: 50, scaleY: 50, angle: 15 }, { copy: true, random: true })`,
+`Yappy.setNodeSelection([...])` + `Yappy.alignNodes('average')` (or `'average-x'`, `'average-y'`,
+`'left'` … `'bottom'`), `Yappy.toggleAlignToArtboard(true)` and `Yappy.distributeSelectedElements('horizontal', 'start')`
+(even out left edges; `'center'` or `'end'` for the others).
+:::
+
+**Known limitations.**
+- With preview bounds on, a **slanted** object's stroke is counted as if its ends and corners
+  were round. A butt end or a mitred corner on a slanted object can read slightly larger than
+  what is drawn.
+- Sketch style's hand-drawn wobble is not counted.
+- On a narrow screen, the selection bar keeps the reference point, X, Y, W, H and angle in view,
+  with slimmer fields. The rest (unit, preview bounds, rotate, flip, raise/lower) moves into the
+  **⋯** button at its end.
 
 ## Fill & Stroke
 
@@ -178,7 +366,7 @@ With **nothing selected** and the Select tool active, Alt+Enter opens **Canvas p
 
 The panel **never opens by itself**. Picking a drawing tool leaves it exactly as you left it, so a long brainstorming session isn't interrupted by a panel sliding in on every tool switch. Open it deliberately with Alt+Enter, the sliders button, or by **right-clicking a tool group** in the toolbar (which opens the panel on that tool's defaults) — and once it's open it stays docked while you work.
 
-Properties is a **dockable panel** like Layers, History or Swatches, so it is not stuck on the right. **The title bar is the handle** — it carries a grip (⣿) next to the panel's name, and dragging it moves the whole panel, with a finger or pen as well as a mouse. Drag it to the left or right edge to dock it there, drop it anywhere else to float it, drag the zone's inner edge to resize, and use the title-bar buttons to dock left / dock right / float / collapse to the title bar / close. Your arrangement is saved and comes back next time. The resize edge carries a small **grip** — a short vertical bar on the inner edge of the docked column; grab it and drag sideways to set the width (200–560px). The animation timeline has the matching grip on its *top* edge for height. *Duplicate* and *Delete* sit just below the title bar, with the object's properties, because they act on the selection rather than on the panel.
+Properties is a **dockable panel** like Layers, History or Swatches, so it is not stuck on the right. **The title bar is the handle** — it carries a grip (⣿) next to the panel's name, and dragging it moves the whole panel, with a finger or pen as well as a mouse. Drag it to the left or right edge to dock it there, drop it anywhere else to float it, drag the zone's inner edge to resize, and use the title-bar buttons to dock left / dock right / float / collapse to the title bar / close. Your arrangement is saved and comes back next time. The resize edge carries a small **grip** — a short vertical bar on the inner edge of the docked column; grab it and drag sideways to set the width (200–560px). The animation timeline has the matching grip on its *top* edge for height. *Duplicate* and *Delete* sit just below the title bar, with the object's properties, because they act on the selection rather than on the panel. In a dock shown **as tabs** (Pro Vector's right dock), the panel has no title bar of its own: its **tab** is the handle, and the buttons sit at the end of the tab strip — see *Workspaces* above.
 
 ## Smart toolbar
 
@@ -211,9 +399,30 @@ Yappy.toggleAlignToKey(true);
 Yappy.alignSelectedElements('left', keyId);   // keyId stays put
 ```
 
+### Align to an artboard, distribute by edges
+
+`Yappy.toggleAlignToArtboard(true)` makes align and distribute work inside an artboard:
+- the active artboard, or else the one under the selection;
+- or name one: `Yappy.alignSelectedElements('center', undefined, artboardId)`.
+
+A single object can then be aligned, and distributing moves the outer objects flush to the
+artboard's edges. Align to artboard and Align to key exclude each other. In the Pro Vector
+workspace the **Align** tab has buttons for both (*Align to*).
+
+`Yappy.distributeSelectedElements('horizontal', 'start')` evens out **left edges**; `'end'`
+evens out right edges and `'center'` (the default) evens out centres.
+
 ### Distribute spacing
 
 The two **space-around** buttons distribute by *gap*, not centre: they make the edge-to-edge spacing between objects equal (first/last stay put). Type a number in the **gap** box to pack the objects with that exact pixel gap instead.
+
+With a gap and **Align to key** on, the **key object stays put** and the others pack out from it on both sides, keeping their order. Without a key, the first (leftmost or topmost) object stays put. In the Pro Vector workspace the same controls are on the **Align** tab, with the gap in your measurement unit.
+
+```js
+Yappy.distributeSpacing('horizontal');          // equal gaps, ends fixed
+Yappy.distributeSpacing('vertical', 12);        // 12px apart, first object fixed
+Yappy.distributeSpacing('horizontal', 12, id);  // 12px apart, object `id` fixed
+```
 
 :::tip
 Centre distribution equalizes object *centres*; spacing distribution equalizes the *gaps* — use spacing when objects are different sizes and you want even whitespace.
@@ -419,7 +628,7 @@ Rasterizing is one-way — the vectors are gone once you convert (undo aside), s
 
 ## Transform — numeric position, size & rotation
 
-Select a single object → the **Transform** group in the Properties panel shows editable **X**/**Y** (position), **W**/**H** (size), and **∠** (rotation, in degrees). Type a value and press **Enter** (or click away) to apply — each edit is a single undo step, and the fields track the object live as you drag or rotate it on canvas. Resizing rescales the object's geometry (pen points, path anchors, text size) exactly like a handle drag.
+Select a single object → the **Transform** group in the Properties panel shows editable **X**/**Y** (position), **W**/**H** (size), and **∠** (rotation, in degrees). Type a value and press **Enter** (or click away) to apply — each edit is a single undo step, and the fields track the object live as you drag or rotate it on canvas. Resizing rescales the object's geometry (pen points, path anchors, text size) exactly like a handle drag. A line drawn right-to-left (or bottom-to-top) keeps its direction when you type a new width or height — it grows from where it starts, instead of flipping to the other side.
 
 ```
 Yappy.setElementTransform(id, { x: 120, y: 80 });      // move

@@ -1,4 +1,7 @@
+import { viewCentreLocal } from "../store/app-store";
 import { autoLayout } from './auto-layout';
+import { listWorkspaceModes, DEFAULT_WORKSPACE_MODE, activeWorkspaceMode, setWorkspaceMode, type WorkspaceModeDef } from "../workspace-modes";
+import { modeLabel } from "../workspace-modes/workspace-labels";
 import { STROKE_FONTS, loadStrokeFont, layoutStrokeText } from './stroke-fonts';
 import {
     store, setStore, setSelectedTool, toggleGrid, toggleSnapToGrid, toggleZenMode, toggleOutlineView, toggleTrimView,
@@ -300,6 +303,13 @@ const insertStrokeText = async (font: string) => {
     }
 };
 
+/** `commands.view-workspace-<id>` where the dictionary has it; otherwise "Workspace: <label>". */
+const workspaceCommandLabel = (m: WorkspaceModeDef): string => {
+    const key = `commands.view-workspace-${m.id}`;
+    const s = (t as any)(key);
+    return typeof s === 'string' && s && s !== key ? s : `Workspace: ${modeLabel(m)}`;
+};
+
 export const getCommands = (): Command[] => {
     const commands: Command[] = [
         // Tools
@@ -338,6 +348,7 @@ export const getCommands = (): Command[] => {
         { id: 'panel-effects', label: t('commands.panel-effects'), category: 'View', action: () => togglePanel('effects', 'docked') },
         { id: 'panel-align', label: t('commands.panel-align'), category: 'View', action: () => togglePanel('align', 'docked') },
         { id: 'panel-arrange', label: t('commands.panel-arrange'), category: 'View', action: () => togglePanel('arrange', 'docked') },
+        { id: 'panel-pathfinder', label: t('commands.panel-pathfinder'), category: 'View', action: () => togglePanel('pathfinder', 'docked') },
         { id: 'panel-comic', label: t('commands.panel-comic'), category: 'View', action: () => togglePanel('comic', 'docked') },
         { id: 'panel-reset-layout', label: t('commands.panel-reset-layout'), category: 'View', action: () => resetDockLayout() },
         { id: 'effect-3d-extrude', label: t('commands.effect-3d-extrude'), category: 'Actions', action: () => setExtrude([...store.selection], { depth: 32, angle: 135 }) },
@@ -453,6 +464,16 @@ export const getCommands = (): Command[] => {
         { id: 'grid-style-isometric', label: t('commands.grid-style-isometric'), category: 'View', action: () => setGridStyle('isometric') },
         { id: 'view-snap', label: t('commands.view-snap'), category: 'View', action: () => toggleSnapToGrid(), shortcut: 'Shift+;' },
         { id: 'view-zen', label: t('commands.view-zen'), category: 'View', action: () => toggleZenMode(), shortcut: 'Alt+Z' },
+        // One entry per registered workspace mode. Behind Dev Mode while workspaces are new, but
+        // always listed once you're in a non-default mode so the palette can take you back.
+        ...(isDevMode() || activeWorkspaceMode() !== DEFAULT_WORKSPACE_MODE
+            ? listWorkspaceModes().map((m): Command => ({
+                id: `view-workspace-${m.id}`,
+                label: workspaceCommandLabel(m),
+                category: 'View',
+                action: () => { setWorkspaceMode(m.id); },
+            }))
+            : []),
         { id: 'view-outline', label: t('commands.view-outline'), category: 'View', action: () => toggleOutlineView() },
         { id: 'view-trim', label: t('commands.view-trim'), category: 'View', action: () => toggleTrimView() },
         { id: 'view-print-preview', label: t('commands.view-print-preview'), category: 'View', action: () => void togglePrintPreviewWithFeedback() },
@@ -491,14 +512,14 @@ export const getCommands = (): Command[] => {
         { id: 'view-zoom-in', label: t('commands.view-zoom-in'), category: 'View', action: () => {
             const s = store.viewState;
             const newScale = Math.min(s.scale * 1.1, 10);
-            const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const { x: cx, y: cy } = viewCentreLocal();
             const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
             setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
         }, shortcut: 'Ctrl+=' },
         { id: 'view-zoom-out', label: t('commands.view-zoom-out'), category: 'View', action: () => {
             const s = store.viewState;
             const newScale = Math.max(s.scale * 0.9, 0.1);
-            const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const { x: cx, y: cy } = viewCentreLocal();
             const wx = (cx - s.panX) / s.scale, wy = (cy - s.panY) / s.scale;
             setViewState({ scale: newScale, panX: cx - wx * newScale, panY: cy - wy * newScale });
         }, shortcut: 'Ctrl+-' },

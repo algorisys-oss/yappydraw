@@ -1,6 +1,7 @@
-import { type Component, Show, createMemo, For, createSignal, createEffect, Index, batch, onCleanup } from "solid-js";
+import { type Component, Show, createMemo, For, createSignal, createEffect, Index, batch, onCleanup, createUniqueId } from "solid-js";
 import { bumpDirtyRevision } from "../store/app-store";
-import { store, moveMindmapNode, setFocusBranch, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setStrokeDash, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement, setSymmetryMode, setRadialCount, setSymmetryAngleDeg, toggleSymmetryEditing, mirrorAcrossSymmetry, setSymmetryRings, setSymmetryRingSpacing, setWidthProfilePreset, getWidthProfilePreset, canTakeWidthProfile, setCurvedText, textPathObjectOf } from "../store/app-store";
+import FreeformGradientEditor from "./freeform-gradient-editor";
+import { store, moveMindmapNode, setFocusBranch, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setStrokeDash, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyFreeformGradient, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement, setSymmetryMode, setRadialCount, setSymmetryAngleDeg, toggleSymmetryEditing, mirrorAcrossSymmetry, setSymmetryRings, setSymmetryRingSpacing, setWidthProfilePreset, getWidthProfilePreset, canTakeWidthProfile, setCurvedText, textPathObjectOf } from "../store/app-store";
 import { resolveDash, parseDashInput, dashToString } from "../utils/stroke-dash";
 import { saveMindmapOutline } from "../utils/mindmap-outline";
 import { MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS } from "../utils/symmetry";
@@ -356,6 +357,23 @@ const SlideActions: Component = () => {
         </div>
     );
 };
+
+/**
+ * Give every form control inside `root` that has no accessible name the property's label (a
+ * slider's companion number field gets "<label> value"). Runs after render; controls that
+ * already carry aria-label / aria-labelledby / title / an enclosing <label> are left alone.
+ */
+function nameControls(root: HTMLElement, label: string) {
+    if (!root || !label) return;
+    const fields = [...root.querySelectorAll<HTMLElement>('input, select, textarea')]
+        .filter(e => (e as HTMLInputElement).type !== 'hidden');
+    const hasRange = fields.some(e => (e as HTMLInputElement).type === 'range');
+    for (const e of fields) {
+        if (e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || e.closest('label')) continue;
+        const companion = hasRange && (e as HTMLInputElement).type === 'number';
+        e.setAttribute('aria-label', companion ? `${label} value` : label);
+    }
+}
 
 const AlignmentControls: Component = () => {
     const [gap, setGap] = createSignal<string>('');
@@ -940,6 +958,7 @@ const PatternEditor: Component<{ el: () => any }> = (props) => {
  *  colour + radius. `updateElement` writes the element fields directly; history is snapshotted
  *  once on interaction start (like the shared number controls). */
 const GlowFeatherEditor: Component<{ el: () => any }> = (props) => {
+    const featherLabelId = createUniqueId();
     const el = () => props.el();
     const id = () => el()?.id as string | undefined;
     const set = (patch: any) => { const i = id(); if (i) updateElement(i, patch, false); };
@@ -954,8 +973,8 @@ const GlowFeatherEditor: Component<{ el: () => any }> = (props) => {
                 <div class="group-title"><span>GLOW &amp; FEATHER</span></div>
                 {/* Feather (soft edge) */}
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
-                    <span style={{ 'font-size': '11px', 'min-width': '54px' }}>Feather</span>
-                    <input type="range" style={{ flex: '1' }} min={0} max={60} step={1} value={feather()}
+                    <span id={featherLabelId} style={{ 'font-size': '11px', 'min-width': '54px' }}>{t('propertyLabels.feather')}</span>
+                    <input type="range" aria-labelledby={featherLabelId} style={{ flex: '1' }} min={0} max={60} step={1} value={feather()}
                         onMouseDown={snap} onInput={e => set({ featherRadius: parseInt(e.currentTarget.value) })} />
                     <span style={{ 'font-size': '11px', 'min-width': '30px', 'text-align': 'right' }}>{feather()}</span>
                 </div>
@@ -1423,6 +1442,7 @@ const GradientEditor: Component<{ target: any, onChange: (key: string, val: any,
 };
 
 const PropertyPanel: Component = () => {
+    const layerLabelId = createUniqueId();
 
     // Derived state for the active target (selection or defaults)
     const activeTarget = createMemo(() => propertyPanelTarget());
@@ -1683,6 +1703,13 @@ const PropertyPanel: Component = () => {
             const ids = target.type === 'element' ? [targetId || target.data.id!].filter(Boolean) as string[]
                 : target.type === 'multi' ? multiIds() : [];
             if (ids.length) { applyMeshGradient(ids); return; }
+        }
+
+        // Selecting the 'freeform' fill type seeds four colour points from the current fill.
+        if (key === 'fillStyle' && value === 'freeform') {
+            const ids = target.type === 'element' ? [targetId || target.data.id!].filter(Boolean) as string[]
+                : target.type === 'multi' ? multiIds() : [];
+            if (ids.length) { applyFreeformGradient(ids); return; }
         }
 
         // Selecting the 'pattern' fill type seeds a default pattern motif.
@@ -2876,7 +2903,10 @@ const PropertyPanel: Component = () => {
                                                 <For each={groupedProperties()[group]}>
                                                     {(prop) => {
                                                         if (group === 'gradient' && (prop.key === 'gradientStart' || prop.key === 'gradientEnd')) return null;
-                                                        return renderControl(prop);
+                                                        // The visible <label> sits beside the control, not around it, so
+                                                        // screen readers announced bare "slider" / "combo box". Name each
+                                                        // unlabelled control after its property (#506).
+                                                        return <div style={{ display: 'contents' }} ref={(el) => queueMicrotask(() => nameControls(el, prop.label))}>{renderControl(prop)}</div>;
                                                     }}
                                                 </For>
                                                 {/* Appearance stack (extra fills/strokes) sits right under the basic
@@ -3006,6 +3036,11 @@ const PropertyPanel: Component = () => {
                                     <MeshEditor el={() => targetData()} />
                                 </Show>
 
+                                {/* Freeform-gradient points (self-gating: only when a freeform fill is set) */}
+                                <Show when={isElement() && targetData()}>
+                                    <FreeformGradientEditor el={() => targetData() as any} />
+                                </Show>
+
                                 {/* Vector pattern editor (self-gating: only when a pattern fill is set) */}
                                 <Show when={isElement() && targetData()}>
                                     <PatternEditor el={() => targetData()} />
@@ -3049,8 +3084,8 @@ const PropertyPanel: Component = () => {
 
                                         {/* Layer Selection Dropdown */}
                                         <div class="control-row">
-                                            <label>Layer</label>
-                                            <select
+                                            <label id={layerLabelId}>{t('propertyLabels.layer')}</label>
+                                            <select aria-labelledby={layerLabelId}
                                                 value={(() => {
                                                     if (isElement()) {
                                                         return targetData()?.layerId ?? '';

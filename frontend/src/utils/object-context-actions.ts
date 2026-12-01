@@ -1,3 +1,4 @@
+import { viewCentreWorld } from "../store/app-store";
 import {
     store, setStore, pushToHistory,
     deleteElements, updateElement, addElement, setSelectedTool
@@ -50,10 +51,7 @@ export const cutToClipboard = async () => {
 };
 
 // ─── Viewport center helper ──────────────────────────────────────────
-const getViewportCenter = () => ({
-    x: -store.viewState.panX / store.viewState.scale + (window.innerWidth / 2) / store.viewState.scale,
-    y: -store.viewState.panY / store.viewState.scale + (window.innerHeight / 2) / store.viewState.scale,
-});
+const getViewportCenter = () => viewCentreWorld();
 
 // ─── Paste image from blob (used by paste event + context menu) ──────
 export const pasteImageFromBlob = (blob: Blob, offset = { dx: 0, dy: 0 }, position?: { x: number; y: number }): Promise<string | null> => {

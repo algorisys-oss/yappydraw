@@ -1,3 +1,4 @@
+import { viewCentreWorld } from "../store/app-store";
 import { type Component, For, Show, createSignal } from 'solid-js';
 import {
     store,
@@ -50,13 +51,7 @@ const VectorToolsPanel: Component = () => {
     };
 
     // viewport centre in world coords, for inserting generative shapes
-    const center = () => {
-        const vs = store.viewState as any;
-        return {
-            x: (window.innerWidth / 2 - (vs.panX || 0)) / (vs.scale || 1),
-            y: (window.innerHeight / 2 - (vs.panY || 0)) / (vs.scale || 1),
-        };
-    };
+    const center = () => viewCentreWorld();
     // All selected text/richtext elements (so panel text actions apply to the whole selection,
     // not just the first-selected one).
     const selTexts = () => store.elements.filter(el => store.selection.includes(el.id) && (el.type === 'text' || el.type === 'richtext'));

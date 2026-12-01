@@ -1,4 +1,7 @@
 import { BUILTIN_FONTS_CSS_URL } from "../config/builtin-fonts";
+import { inkbrushWidths, inkbrushPieces } from "./inkbrush-geometry";
+import { hasNib } from "./calligraphy";
+import { displayText } from "./text-thread";
 import { arrowheadSize } from './arrowhead-size';
 import { setJumpScene } from './connector-jumps';
 import { setLabelScene, connectorLabelPlacement, estimateLabelSize } from './connector-labels';
@@ -1312,16 +1315,21 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 [dcx, el.y + el.height],
                 [el.x, dcy]
             ], options);
-        } else if (el.type === 'line' || el.type === 'arrow') {
+        } else if (el.type === 'line' || el.type === 'arrow' || el.type === 'bezier') {
             // Endpoints come from the shared helper so a rerouted connector (el.points) is
-            // honoured rather than being flattened back onto the bounding box.
+            // honoured rather than being flattened back onto the bounding box. `bezier` is a
+            // connector too (the canvas draws it with the connector renderer); it used to fall
+            // through to the shape path and export as "M NaN NaN …" (#502).
             const geom = connectorGeometry(el);
             const startX = geom.start.x, startY = geom.start.y;
             const endX = geom.end.x, endY = geom.end.y;
 
             const curveD = geom.d;
 
-            if (el.type === 'arrow') {
+            // Heads wherever the canvas draws them: any connector with a start/end head set (a
+            // line or curve with arrowheads exported bare before #502), plus the legacy default
+            // end head on an `arrow` that has none recorded.
+            if (el.type === 'arrow' || el.startArrowhead || el.endArrowhead) {
                 const arrowG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                 arrowG.appendChild(curveD ? connectorPathEl(el, curveD) : rc.line(startX, startY, endX, endY, options));
 
@@ -1350,7 +1358,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     }
                 }
 
-                if (el.endArrowhead || (!el.startArrowhead && !el.endArrowhead)) { // Default to end arrow if none specified for legacy
+                if (el.endArrowhead || (el.type === 'arrow' && !el.startArrowhead && !el.endArrowhead)) { // Default to end arrow if none specified for legacy
                     if (el.endArrowhead && UML_ARROWHEADS.has(el.endArrowhead)) {
                         arrowG.appendChild(umlArrowheadGlyph(endX, endY, angle, endHeadLen, el.endArrowhead, headStroke, headWidth));
                     } else {
@@ -1364,7 +1372,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             } else {
                 node = curveD ? connectorPathEl(el, curveD) : rc.line(startX, startY, endX, endY, options);
             }
-        } else if ((el.type === 'text' || el.type === 'richtext') && (el.text || (el.richText && el.richText.length > 0))) {
+        } else if ((el.type === 'text' || el.type === 'richtext') && (displayText(el) || (el.richText && el.richText.length > 0))) {
             const textGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             // Horizontal scale: lay out in the unscaled width, then stretch the lines about the
             // box's left edge (inner <g>, so the outer node's rotate/flip transform still applies).
@@ -1434,7 +1442,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 const measureRenderer = getMeasurementRenderer();
                 measureRenderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch);
                 const availableWidth = Math.max(lw - padding * 2, 20);
-                const paragraphs = el.text!.split('\n');
+                const paragraphs = displayText(el).split('\n'); // a threaded frame's own share
                 const lines: string[] = [];
                 paragraphs.forEach(para => {
                     if (para === '') lines.push('');
@@ -1488,7 +1496,30 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 // but for now a simple polyline or standard curve is better than nothing.
                 // Or better: use roughjs linearPath or curve
                 const absPoints = points.map(p => [el.x + p.x, el.y + p.y] as [number, number]);
-                node = rc.curve(absPoints, options);
+                if (el.type === 'inkbrush') {
+                    // The ink brush varies its width (pressure, speed, taper, calligraphic nib).
+                    // Export exactly the pieces the canvas fills — a quad per segment and a disc
+                    // per sample, from the shared geometry — instead of an even-width curve.
+                    const pressures = (el as any).pressures as number[] | undefined;
+                    const { pts, widths } = inkbrushWidths(
+                        points.map((p, i) => ({ x: el.x + p.x, y: el.y + p.y, p: pressures?.[i] })),
+                        el.strokeWidth || 2, el.taperAmount, el.velocitySensitivity,
+                        hasNib(el) ? { angle: el.nibAngle, roundness: el.nibRoundness } : undefined);
+                    const { quads, discs } = inkbrushPieces(pts, widths);
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    g.setAttribute('fill', el.strokeColor || '#000000');
+                    const f = (n: number) => String(Math.round(n * 100) / 100);
+                    const d = quads.map(q => `M${q.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L')} Z`).join(' ');
+                    if (d) { const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d); g.appendChild(path); }
+                    for (const c of discs) {
+                        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                        circle.setAttribute('cx', f(c.x)); circle.setAttribute('cy', f(c.y)); circle.setAttribute('r', f(c.r));
+                        g.appendChild(circle);
+                    }
+                    node = g;
+                } else {
+                    node = rc.curve(absPoints, options);
+                }
             }
         } else if (el.type === 'image' && el.dataURL && el.warp) {
             // Warped image: bake the mesh into a raster and embed that bitmap at the warped

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { type Component, Show, For, createSignal } from "solid-js";
 import { Portal } from "solid-js/web";
 import { X } from "lucide-solid";
@@ -49,10 +50,10 @@ const DesignSizeDialog: Component<DesignSizeDialogProps> = (props) => {
             <Portal>
                 <div class="dsd-overlay" onClick={(e) => { if (e.target === e.currentTarget) props.onClose(); }}
                     onKeyDown={(e) => { if (e.key === 'Escape') props.onClose(); }}>
-                    <div class="dsd-modal" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" class="dsd-modal" onClick={(e) => e.stopPropagation()}>
                         <div class="dsd-header">
                             <h2>{props.title || 'New Design'}</h2>
-                            <button class="dsd-close" type="button" onClick={props.onClose}><X size={18} /></button>
+                            <button aria-label={t('common.close')} class="dsd-close" type="button" onClick={props.onClose}><X size={18} /></button>
                         </div>
                         <div class="dsd-body">
                             <For each={PAGE_PRESET_CATEGORIES}>

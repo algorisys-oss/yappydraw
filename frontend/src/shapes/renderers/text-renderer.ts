@@ -1,4 +1,5 @@
 import { ShapeRenderer } from "../base/shape-renderer";
+import { displayText } from "../../utils/text-thread";
 import { lineHeightPx } from '../../utils/text-line-height';
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
@@ -38,7 +39,7 @@ export class TextRenderer extends ShapeRenderer {
         }
 
         // If no text yet, show a subtle filled area so the drag region is visible
-        if (!el.text && !(el.richText && el.richText.length > 0)) {
+        if (!displayText(el) && !(el.richText && el.richText.length > 0)) {
             if (el.width > 0 && el.height > 0) {
                 renderer.fillStyle = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)';
                 renderer.fillRect(el.x, el.y, el.width, el.height);
@@ -114,7 +115,8 @@ export class TextRenderer extends ShapeRenderer {
         // on explicit newlines (Excalidraw/tldraw "click & type" behaviour). Drag-placed
         // text is a fixed-width box (autoResize false) and wraps as before.
         const availableWidth = Math.max(el.width - padding * 2, 20);
-        const paragraphs = (el.text || '').split('\n');
+        // A threaded frame draws its share of the story (`threadText`), not the whole story.
+        const paragraphs = displayText(el).split('\n');
         const lines: string[] = [];
         if (el.autoResize) {
             paragraphs.forEach(para => lines.push(para));

@@ -5,6 +5,7 @@
  * purpose. Every mutating action pushes ONE history snapshot before applying.
  */
 
+import { viewCentreWorld, canvasArea } from "./app-store";
 import { batch } from 'solid-js';
 import { store, setStore, setAnimTimeline, animTimelineRev, pushToHistory, bumpDirtyRevision, getClipEditStash, addSlide, setActiveSlide, deleteSlide, cloneAnimTimeline, setSelectedTool } from './app-store';
 import { reconcile } from 'solid-js/store';
@@ -613,9 +614,9 @@ export const setCameraKeyFromView = () => {
     const tl = timeline();
     if (!slide || !tl) return;
     const { scale, panX, panY } = store.viewState;
-    const cxWorld = (window.innerWidth / 2 - panX) / scale;
-    const cyWorld = (window.innerHeight / 2 - panY) / scale;
-    const visibleW = window.innerWidth / scale;
+    void panX; void panY;
+    const { x: cxWorld, y: cyWorld } = viewCentreWorld();
+    const visibleW = canvasArea().width / scale;
     setCameraKey({
         x: cxWorld - slide.spatialPosition.x,
         y: cyWorld - slide.spatialPosition.y,

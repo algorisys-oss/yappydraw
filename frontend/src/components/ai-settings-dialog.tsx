@@ -2,6 +2,7 @@
  * AI Settings Dialog — Configure API keys and model selection for AI providers.
  */
 
+import { t } from '../i18n';
 import { type Component, createSignal, createEffect, onCleanup, Show, For } from "solid-js";
 import { X, Eye, EyeOff, Key } from "lucide-solid";
 import {
@@ -96,13 +97,13 @@ const AISettingsDialog: Component<AISettingsDialogProps> = (props) => {
     return (
         <Show when={props.isOpen}>
             <div class="ai-settings-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="ai-settings-modal" onClick={(e) => e.stopPropagation()}>
+                <div role="dialog" aria-modal="true" class="ai-settings-modal" onClick={(e) => e.stopPropagation()}>
                     <div class="ai-settings-header">
                         <div style={{ display: 'flex', 'align-items': 'center', gap: '8px' }}>
                             <Key size={18} />
                             <h3>AI Settings</h3>
                         </div>
-                        <button class="close-btn" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

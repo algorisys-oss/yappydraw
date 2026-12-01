@@ -133,7 +133,7 @@ const SettingsDialog: Component<SettingsDialogProps> = (props) => {
                                 </button>
                             </Show>
                         </div>
-                        <button class="close-btn" onClick={props.onClose}>
+                        <button aria-label={t('common.close')} class="close-btn" onClick={props.onClose}>
                             <X size={20} />
                         </button>
                     </div>

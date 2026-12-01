@@ -72,6 +72,20 @@ A calligraphic brush that varies stroke width based on drawing speed. Creates el
 - **Speed Sensitivity** - Fast strokes are thinner, slow strokes are thicker
 - **Tapered Ends** - Natural stroke start/end tapering
 - **Smooth Curves** - Optimized for flowing, continuous lines
+- **Calligraphic nib** - A flat pen held at an angle, as in Illustrator's Calligraphic brush and
+  Inkscape's Calligraphy tool. Two sliders in the Properties panel set it:
+  - **Nib Roundness**: 100% is a round nib, which means no calligraphy. Lower it to flatten
+    the nib.
+  - **Nib Angle**: the angle the nib is held at; it appears once the nib is flattened.
+  The stroke is thin where it runs along the nib's edge and full where it crosses it, so a
+  circle drawn with a 45° nib swells and thins like a broad-edged pen.
+
+  To draw with a nib, pick the **Ink Brush** and set the two sliders in its tool options bar
+  first. To change strokes you've already drawn, select them and use the sliders in the
+  **Properties** panel or the floating toolbar. Script:
+  `Yappy.updateElement(id, { nibRoundness: 15, nibAngle: 45 })`, or for new strokes
+  `Yappy.updateDefaultStyles({ nibRoundness: 15, nibAngle: 45 })`. The width variation (nib,
+  pressure, speed and tapered ends) is the same on the canvas and in PNG, SVG and the player.
 
 ### Best For
 

@@ -5,6 +5,8 @@ import { startTour } from "./onboarding-tour";
 import { t, type HotkeyKey, type HotkeyCategoryKey } from "../i18n";
 import { pathFor } from "../routes";
 import { navigate } from "../navigation";
+import { activeWorkspaceModeDef } from "../workspace-modes";
+import { modeLabel } from "../workspace-modes/workspace-labels";
 
 interface ShortcutEntry {
     /** Dictionary key under `hotkeys.` — the description is translated, the combo is not. */
@@ -316,11 +318,22 @@ export default function HelpDialog(props: Props) {
      * and never updated. Reading `t` inside a memo is what makes the dialog
      * re-render when the language changes.
      */
-    const localized = createMemo<LocalizedCategory[]>(() =>
-        SHORTCUT_DATA.map(cat => ({
+    const localized = createMemo<LocalizedCategory[]>(() => {
+        const cats = SHORTCUT_DATA.map(cat => ({
             title: t(`hotkeyCategory.${cat.titleKey}`),
             shortcuts: cat.shortcuts.map(sc => ({ label: t(`hotkeys.${sc.key}`), keys: sc.keys })),
-        })));
+        }));
+        // The active workspace mode's own keys (Pro Vector's [ ] , . …) — listed only while
+        // that workspace is active, because that is the only time they do anything.
+        const mode = activeWorkspaceModeDef();
+        if (mode.keymap?.length) {
+            cats.unshift({
+                title: `${t('workspace.keys.title')} — ${modeLabel(mode)}`,
+                shortcuts: mode.keymap.map(b => ({ label: t(b.labelKey as any), keys: b.keys })),
+            });
+        }
+        return cats;
+    });
 
     const filtered = createMemo(() => {
         const q = query().trim().toLowerCase();
@@ -356,9 +369,9 @@ export default function HelpDialog(props: Props) {
     return (
         <Show when={props.isOpen}>
             <div class="help-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget && !window.getSelection()?.toString()) props.onClose(); }}>
-                <div class="help-modal-content" onClick={(e) => e.stopPropagation()}>
+                <div class="help-modal-content" role="dialog" aria-modal="true" aria-labelledby="help-dialog-title" onClick={(e) => e.stopPropagation()}>
                     <div class="help-modal-header">
-                        <h2>{t("helpDialog.title")}</h2>
+                        <h2 id="help-dialog-title">{t("helpDialog.title")}</h2>
                         <div class="help-search">
                             <Search size={15} />
                             <input
@@ -373,7 +386,7 @@ export default function HelpDialog(props: Props) {
                                 </button>
                             </Show>
                         </div>
-                        <button class="help-close-btn" onClick={props.onClose}>
+                        <button class="help-close-btn" aria-label={t("helpDialog.close")} title={t("helpDialog.close")} onClick={props.onClose}>
                             <X size={24} />
                         </button>
                     </div>

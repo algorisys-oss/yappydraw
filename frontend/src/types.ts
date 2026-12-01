@@ -133,7 +133,12 @@ export interface PathSubpath {
 }
 
 export type AppMode = 'design' | 'presentation' | 'prototype' | 'embed';
-export type FillStyle = 'hachure' | 'solid' | 'cross-hatch' | 'zigzag' | 'dots' | 'dashed' | 'zigzag-line' | 'linear' | 'radial' | 'conic' | 'image' | 'mesh' | 'pattern';
+export type FillStyle = 'hachure' | 'solid' | 'cross-hatch' | 'zigzag' | 'dots' | 'dashed' | 'zigzag-line' | 'linear' | 'radial' | 'conic' | 'image' | 'mesh' | 'pattern' | 'freeform';
+
+/** One colour point of a freeform gradient, in the element's box (0..1). `spread` scales its reach (default 1). */
+export interface FreeformPoint { x: number; y: number; color: string; spread?: number }
+/** Freeform gradient (fillStyle 'freeform'): colour points blended across the shape. See utils/freeform-gradient.ts. */
+export interface FreeformGradient { points: FreeformPoint[] }
 
 /** Pattern-fill motifs (active when fillStyle === 'pattern'). The built-ins are
  *  procedural; 'custom' tiles a captured raster of selected artwork (see `tile`). */
@@ -708,6 +713,14 @@ export interface DrawingElement {
     elbowRadius?: number;
     constrained?: boolean; // Keep proportions
     autoResize?: boolean; // Auto-resize based on text
+    /** Threaded text: the next text frame the story flows into (see utils/text-thread.ts). */
+    threadNext?: string;
+    /** Threaded text: the frame this one continues from. The story lives in the first frame's `text`. */
+    threadPrev?: string;
+    /** Threaded text, DERIVED: the part of the story this frame shows. Drawn instead of `text`. */
+    threadText?: string;
+    /** Threaded text, DERIVED: set on the last frame when the story does not fit (Illustrator's red +). */
+    threadOverset?: boolean;
     /** Alternative text, read aloud by screen readers and written to PowerPoint, SVG and HTML exports. */
     altText?: string;
     /** Purely decorative: screen readers skip it, and the accessibility check doesn't ask for alt text. */
@@ -960,6 +973,8 @@ export interface DrawingElement {
     backgroundOpacity?: number;        // 0-1, opacity of the fill image (default 1)
 
     // Gradient mesh fill (active when fillStyle === 'mesh') — see MeshGradient
+    /** Freeform gradient points (used when fillStyle === 'freeform'). */
+    freeformGradient?: FreeformGradient;
     meshGradient?: MeshGradient;
 
     // Vector pattern fill (active when fillStyle === 'pattern') — see PatternFill
@@ -1038,6 +1053,10 @@ export interface DrawingElement {
     // Pen Specific
     smoothing?: number;
     taperAmount?: number;
+    /** Ink brush calligraphic nib angle, degrees (counter-clockwise from horizontal). See utils/calligraphy.ts. */
+    nibAngle?: number;
+    /** Ink brush nib roundness, 0–100 %. 100 (or absent) = a round nib, i.e. no calligraphy. */
+    nibRoundness?: number;
     velocitySensitivity?: number;
     pressures?: number[];  // Per-point input pressure (0-1), aligned 1:1 with points. Apple Pencil force / pointer pressure. Drives variable width on inkbrush.
 

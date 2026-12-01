@@ -1,3 +1,4 @@
+import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
@@ -14,6 +15,7 @@ import {
     setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
+    applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
     applyMeshGradient, setMeshSize, setMeshNodeColor, setMeshNodePosition, resetMeshNodes, setMeshSmooth, clearMeshGradient, toggleMeshEdit,
     applyPatternFill, setPatternFill, clearPatternFill, createPatternFromSelection, addTextureOverlay,
     addPatternSwatchFromSelection, savePatternSwatchFromElement, applyPatternSwatch, updatePatternSwatch, renamePatternSwatch, deletePatternSwatch,
@@ -27,7 +29,7 @@ import {
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
-    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
+    alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, toggleAlignToArtboard, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
     setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
@@ -181,7 +183,7 @@ import {
     copyStyle, pasteStyle, flipSelected, unlockAllElements, pasteYappyElements
 } from "./utils/object-context-actions";
 import { listAssets, getAssetElements, renameAsset, deleteAsset } from "./storage/asset-library";
-import { isPanelOpen } from "./store/dock-layout";
+import { isPanelOpen, setZoneTabbed, isZoneTabbed } from "./store/dock-layout";
 import { generateId } from "./utils/id-generator";
 import { detectVideoProvider, getEmbedURL, getPosterURL } from "./utils/video-utils";
 import { forceAutoSave, clearAutoSave } from "./storage/auto-save";
@@ -194,6 +196,11 @@ import { getUIShapeDef } from "./config/ui-shape-defs";
 import { updateWaiting, applyPwaUpdate } from "./utils/pwa";
 import { parseDSL as dslParse, renderDiagram, adapterRegistry, exportToRocket as rocketExport, rocketSchemaToDSL as rocketToDSL } from "./dsl";
 import type { RenderOptions, RenderResult } from "./dsl";
+import { setWorkspaceMode, activeWorkspaceMode, activeWorkspaceModeDef, listWorkspaceModes, resetWorkspaceLayout } from "./workspace-modes";
+import { refPointId, setRefPointId } from "./workspace-modes/pro-vector/ref-point";
+import { previewBounds, setPreviewBounds } from "./workspace-modes/pro-vector/preview-bounds";
+import { transformEachSelection, alignSelectedNodes } from "./workspace-modes/pro-vector/actions";
+import { linkTextThread, unlinkTextThread, threadSelectedText, threadChains } from "./store/text-threads";
 import type { RocketExportResult } from "./dsl/adapters/rocket/types";
 import {
     defaultColWidths, defaultRowHeights,
@@ -356,6 +363,10 @@ interface ElementOptions {
     strokeLineJoin?: 'round' | 'bevel' | 'miter';
     strokeLineCap?: 'butt' | 'round' | 'square';
     strokeAlign?: 'center' | 'inside' | 'outside';
+    /** Ink brush calligraphic nib: angle in degrees (counter-clockwise), used when nibRoundness < 100. */
+    nibAngle?: number;
+    /** Ink brush nib roundness, 0–100 %. 100 (default) = round nib, no calligraphy. */
+    nibRoundness?: number;
 
     // Interactive Behaviors
     spinEnabled?: boolean;
@@ -2432,6 +2443,12 @@ export const YappyAPI = {
     },
 
     /**
+     * Open (or close) the Export dialog, as File ▸ Export does. For a page sized for a social
+     * platform it offers one-click exports for that platform.
+     * `openExportDialog()`
+     */
+    openExportDialog(open = true) { setIsExportOpen(!!open); },
+    /**
      * Serialize the drawing (or selection) to an SVG string. Also triggers a download.
      *
      * Pass `{ theme: 'variables' }` to export swatch-linked colours as CSS custom
@@ -2763,6 +2780,39 @@ export const YappyAPI = {
     setAppearance(appearance: any, ids?: string[]) { setAppearance(ids ?? store.selection, appearance); },
     /** Remove the appearance stack (back to base fill/stroke). */
     clearAppearance(ids?: string[]) { clearAppearance(ids ?? store.selection); },
+    /**
+     * Freeform gradient (Illustrator's Freeform Gradient, points mode): colour points anywhere
+     * in the shape, blended smoothly. Points are in the element's box, 0..1; `spread` (default 1)
+     * scales how far a point's colour reaches. With no gradient, four points are seeded from
+     * the element's fill. Sets fillStyle 'freeform'.
+     * `applyFreeformGradient({ points: [{ x: 0.2, y: 0.3, color: '#ff6b6b' }, { x: 0.8, y: 0.7, color: '#4dabf7' }] })`
+     */
+    applyFreeformGradient(gradient?: { points: { x: number; y: number; color: string; spread?: number }[] }, ids?: string[]) {
+        applyFreeformGradient(ids ?? [...store.selection], gradient);
+    },
+    /** Change one freeform point of element `id` (`x`, `y`, `color`, `spread`). False if there is no such point. */
+    setFreeformPoint(id: string, index: number, patch: { x?: number; y?: number; color?: string; spread?: number }) { return setFreeformPoint(id, index, patch); },
+    /** Add a freeform point (default: the centre, in the colour already there). Returns its index, or -1. */
+    addFreeformPoint(id: string, point?: { x?: number; y?: number; color?: string; spread?: number }) { return addFreeformPoint(id, point); },
+    /** Remove a freeform point (the last one stays). */
+    removeFreeformPoint(id: string, index: number) { return removeFreeformPoint(id, index); },
+    /** Back to a solid fill. */
+    clearFreeformGradient(ids?: string[]) { clearFreeformGradient(ids ?? [...store.selection]); },
+    /**
+     * Threaded text (Illustrator's threaded area type): the story in text frame `fromId` flows
+     * on into `toId` when it does not fit. The story is the first frame's text, in its style;
+     * any text `toId` had joins the end. Returns true, or a reason it couldn't.
+     * `threadText(a, b)`
+     */
+    threadText(fromId: string, toId: string): true | string { return linkTextThread(fromId, toId); },
+    /** Thread the selected text frames in selection order. */
+    threadSelectedText(): boolean { return threadSelectedText(); },
+    /** Break the thread after frame `id`; each part keeps the text it shows. */
+    unthreadText(id: string): boolean { return unlinkTextThread(id); },
+    /** The threaded stories: each is the list of frame ids, first frame first. */
+    getTextThreads(): string[][] { return threadChains().map(c => c.map(e => e.id)); },
+    /** Show or hide the freeform points on the canvas for editing. */
+    toggleFreeformEdit(active?: boolean) { toggleFreeformEdit(active); },
 
     /** Gradient mesh: apply an rows×cols coloured-node mesh fill (seeded from the
      *  element's fill colour). Renders in both sketch and architectural styles. */
@@ -3473,9 +3523,9 @@ export const YappyAPI = {
      * 'horizontal-right', 'vertical-down', etc. Returns the central node's id.
      */
     createMindMap(opts?: { x?: number; y?: number; title?: string; direction?: LayoutDirection; branches?: { label: string; children?: string[] }[] }) {
-        const vs = store.viewState;
-        const cx = opts?.x ?? (vs ? (window.innerWidth / 2 - vs.panX) / vs.scale : 400);
-        const cy = opts?.y ?? (vs ? (window.innerHeight / 2 - vs.panY) / vs.scale : 300);
+        const vc = viewCentreWorld();
+        const cx = opts?.x ?? vc.x;
+        const cy = opts?.y ?? vc.y;
         const direction = opts?.direction ?? 'balanced';
         const branches = opts?.branches ?? [
             { label: 'Idea 1' },
@@ -3826,10 +3876,84 @@ export const YappyAPI = {
     /** Open the Rows & Columns dialog. */
     openLayoutGuidesDialog() { openLayoutGuidesDialog(); },
     toggleZenMode(visible?: boolean) { toggleZenMode(visible); },
+    /**
+     * Workspace modes — a whole-app layout: `'freeform'` (the everyday Yappy canvas) or
+     * `'pro-vector'` (X/Y/W/H selection bar, Properties/Layers/Align/Pathfinder as tabs in the right dock,
+     * palette strip, rulers, transform keys — see `getWorkspaceKeys`). A workspace is how you see the app, never part of the drawing: switching does
+     * not change the document. Each mode remembers its own panel layout.
+     * Returns `true`, or a string saying why it couldn't (an unknown id).
+     * `setWorkspaceMode('pro-vector')`
+     */
+    setWorkspaceMode(id: string): true | string { return setWorkspaceMode(id); },
+    /** Id of the active workspace mode — `'freeform'` unless you switched. */
+    getWorkspaceMode(): string { return activeWorkspaceMode(); },
+    /** Every registered workspace mode: `[{ id, label, description }]`, Freeform first. */
+    listWorkspaceModes(): { id: string; label: string; description: string }[] {
+        return listWorkspaceModes().map(m => ({ id: m.id, label: m.label, description: m.description }));
+    },
+    /** Put the active workspace's panels and rulers back to how that workspace starts. */
+    resetWorkspaceLayout() { resetWorkspaceLayout(); },
+    /**
+     * Keys the active workspace adds, as `[{ keys, labelKey }]` — empty in Freeform. Pro Vector:
+     * `[` / `]` rotate the selection 15°, `,` / `.` shrink / grow it by 2px about its centre,
+     * Home / End raise to top / lower to bottom, Page Up / Page Down one step. Each applies only
+     * with something selected (and `,` `.` Home End leave an animation timeline alone).
+     */
+    getWorkspaceKeys(): { keys: string; labelKey: string }[] {
+        return (activeWorkspaceModeDef().keymap ?? []).map(b => ({ keys: b.keys, labelKey: b.labelKey }));
+    },
+    /**
+     * Pro Vector's reference point: which point of the selection the bar's X/Y read and set,
+     * and which stays fixed when W/H are typed. One of `'tl' 'tm' 'tr' 'ml' 'mm' 'mr' 'bl' 'bm'
+     * 'br'` (top-left … bottom-right; `'mm'` = centre). Default `'tl'`. A preference kept in this
+     * browser, not in the drawing. Returns `false` for an unknown id.
+     * `setWorkspaceReferencePoint('mm')`
+     */
+    setWorkspaceReferencePoint(id: string): boolean { return setRefPointId(id); },
+    /** The reference point set by `setWorkspaceReferencePoint` (or the bar's 3×3 picker). */
+    getWorkspaceReferencePoint(): string { return refPointId(); },
+    /**
+     * Pro Vector's preview bounds: `true` makes the bar's X/Y/W/H and its Align/Distribute count
+     * the stroke (its outer edge, caps and corners as drawn); `false` (the default) measures the
+     * outline only. A typed W/H then sets the stroked size; the stroke keeps its width. A
+     * preference kept in this browser, not in the drawing.
+     * `setWorkspacePreviewBounds(true)`
+     */
+    setWorkspacePreviewBounds(on: boolean): void { setPreviewBounds(!!on); },
+    /** Whether preview bounds are on (see `setWorkspacePreviewBounds`). */
+    getWorkspacePreviewBounds(): boolean { return previewBounds(); },
+    /**
+     * Transform Each: scale (%), move (px), turn (degrees, counter-clockwise) and flip EVERY
+     * selected object about its own reference point (`setWorkspaceReferencePoint`), not about the
+     * selection. Scaling follows each object's own sides. `copy` transforms duplicates;
+     * `random` varies each value per object between no change and the value given. One undo
+     * step; false when nothing changed.
+     * `transformEach({ scaleX: 50, scaleY: 50, angle: 15 }, { copy: true })`
+     */
+    transformEach(
+        spec: { scaleX?: number; scaleY?: number; moveX?: number; moveY?: number; angle?: number; flipHorizontal?: boolean; flipVertical?: boolean },
+        opts: { copy?: boolean; random?: boolean } = {},
+    ): boolean {
+        return transformEachSelection({
+            scaleX: spec.scaleX ?? 100, scaleY: spec.scaleY ?? 100, moveX: spec.moveX ?? 0, moveY: spec.moveY ?? 0,
+            angle: spec.angle ?? 0, reflectX: !!spec.flipHorizontal, reflectY: !!spec.flipVertical,
+        }, { copy: !!opts.copy, random: !!opts.random });
+    },
+    /**
+     * Show a dock zone's panels as tabs (one at a time, full height) or as the usual stack.
+     * Pro Vector starts with the right zone tabbed. Remembered per workspace.
+     * `setDockTabs('right', false)`
+     */
+    setDockTabs(zone: 'left' | 'right', on: boolean) {
+        if (zone !== 'left' && zone !== 'right') return;
+        setZoneTabbed(zone, !!on);
+    },
+    /** Whether a dock zone currently shows its panels as tabs. */
+    isDockTabbed(zone: 'left' | 'right'): boolean { return isZoneTabbed(zone); },
     /** Start (or replay) the first-visit onboarding tour. */
     startTour() { void import('./components/onboarding-tour').then(m => m.startTour()); },
     /** Open the "What's new" popup (recent user-facing changes). */
-    showWhatsNew() { void import('./components/whats-new-dialog').then(m => m.openWhatsNew()); },
+    showWhatsNew() { void import('./components/whats-new-state').then(m => m.openWhatsNew()); },
 
     /**
      * Is a newly deployed build installed and waiting to be applied?
@@ -5568,12 +5692,33 @@ export const YappyAPI = {
     },
 
     // Alignment & Distribution
-    alignSelectedElements(type: AlignmentType, keyId?: string) { alignSelectedElements(type, keyId); },
-    distributeSelectedElements(type: DistributionType) { distributeSelectedElements(type); },
-    /** Distribute by equal edge-to-edge spacing, or a fixed `gap` px between each. */
-    distributeSpacing(type: DistributionType, gap?: number) { distributeSpacing(type, gap); },
-    /** Toggle align-to-key-object mode (key = last-selected element stays put). */
+    /**
+     * Align the selection. `keyId` aligns to that object (it stays put). `artboardId` aligns
+     * inside that artboard, as does `toggleAlignToArtboard(true)` (to the active artboard, or
+     * the one under the selection); against an artboard a single object can be aligned.
+     */
+    alignSelectedElements(type: AlignmentType, keyId?: string, artboardId?: string) { alignSelectedElements(type, keyId, artboardId); },
+    /**
+     * Distribute so the chosen edge of each object is evenly spaced: `'center'` (default),
+     * `'start'` (left/top) or `'end'` (right/bottom). The outer objects stay put; inside an
+     * artboard (`artboardId`, or Align to artboard on) they go flush to its edges.
+     */
+    distributeSelectedElements(type: DistributionType, edge?: 'start' | 'center' | 'end', artboardId?: string) { distributeSelectedElements(type, edge, artboardId); },
+    /**
+     * Distribute by equal edge-to-edge spacing, or a fixed `gap` px between each. With a gap,
+     * the key object stays put and the rest pack outward from it: `keyId`, else the
+     * last-selected object while align-to-key is on, else the first object along the axis.
+     * In the Pro Vector workspace, align and distribute measure the on-screen box (rotation
+     * and drawn outline included), the same box its X/Y/W/H bar shows.
+     */
+    distributeSpacing(type: DistributionType, gap?: number, keyId?: string, artboardId?: string) { distributeSpacing(type, gap, keyId, artboardId); },
+    /** Toggle align-to-key-object mode (key = last-selected element stays put). Turns Align to artboard off. */
     toggleAlignToKey(on?: boolean) { toggleAlignToKey(on); },
+    /**
+     * Toggle Align to artboard (Illustrator's "Align To: Artboard"): align, distribute and equal
+     * spacing work inside the active artboard, or the one under the selection. Turns Align to key off.
+     */
+    toggleAlignToArtboard(on?: boolean) { toggleAlignToArtboard(on); },
 
     // --- Object tree (per-element visibility + display name) ---
     /**
@@ -5801,6 +5946,15 @@ export const YappyAPI = {
     /** Show every anchor of the selected path(s) and edit them directly. The Selection tool
      *  deliberately shows none — anchors belong to this tool (`N`, or double-click a path). */
     toggleNodeTool(active?: boolean) { toggleNodeTool(active); },
+    /**
+     * Average or align the picked anchors (Illustrator's Object ▸ Path ▸ Average, Inkscape's node
+     * align), as one undo step, measured as they appear on screen. `mode`: `'average'` (one
+     * point), `'average-y'` (same Y), `'average-x'` (same X), or `'left' | 'center' | 'right' |
+     * 'top' | 'middle' | 'bottom'`. False with fewer than two anchors or when nothing moved.
+     */
+    alignNodes(mode: 'average' | 'average-x' | 'average-y' | 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'): boolean {
+        return alignSelectedNodes(mode);
+    },
     /** Replace the anchor selection. Refs are `{ id, sub, i }`. */
     setNodeSelection(refs: { id: string; sub: number; i: number }[]) { setNodeSelection(refs); },
     /** Every anchor of every path in the current element selection. */

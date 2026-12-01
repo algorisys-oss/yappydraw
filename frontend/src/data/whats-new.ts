@@ -13,6 +13,13 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.311', date: '2026-12-01', items: [
+        'Freeform gradient: put colour points anywhere on a shape and they blend smoothly across it. Select a shape and set Fill → Freeform Gradient in the Properties panel.',
+        'Threaded text: select two or more text boxes in reading order and right-click → Thread text. One story flows through them and reflows when you edit or resize.',
+        'Ink brush: a calligraphic nib. Lower Nib Roundness and set Nib Angle for strokes that go thin and thick like a flat pen.',
+        'Fixed: an empty chart could freeze the whole app; SVG export of curved lines works and keeps their arrowheads; the status bar fits laptop and phone screens; fit and zoom centre on the drawing area.',
+        'Screen readers now announce the Properties panel controls, dialogs and close buttons by name.',
+    ] },
     { version: '0.8.307', date: '2026-11-26', items: [
         'Editable images: a .yappy.svg or .yappy.png shows as a normal picture on GitHub, in Markdown or in a browser, and still holds your whole drawing. Open one with Export / Save… → Load → Load from file and keep editing. Scripts can make them with Yappy.exportEditableImage().',
         'Coming soon: a YappyDraw extension for VS Code, Cursor and VSCodium, so you can edit diagrams next to your code. See Help ▸ VS Code Extension.',

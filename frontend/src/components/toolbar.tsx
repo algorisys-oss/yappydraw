@@ -7,6 +7,7 @@ import { MousePointer2, Eraser, Image as ImageIcon, Video, Zap, Highlighter, Las
 import { isPanelOpen } from "../store/dock-layout";
 import { isPhoneWidth } from "../utils/dock-layout";
 import { t, type ToolbarToolKey, type DockPositionKey, type DockActionKey } from "../i18n";
+import { activeWorkspaceModeDef, WorkspaceSlot } from "../workspace-modes";
 
 const BRUSH_TOOLS: ToolType[] = ['fineliner', 'inkbrush', 'marker'];
 import PenToolGroup from "./pen-tool-group";
@@ -209,6 +210,7 @@ const Toolbar: Component = () => {
     // which is left untouched underneath so it returns when the mode is switched off.
     const teachingMode = () => !!store.globalSettings.teachingMode;
     const minimalMode = () => teachingMode() || brainstormMode();
+    const workspaceToolbox = () => minimalMode() && !teachingMode() && !!activeWorkspaceModeDef().chrome?.toolbox;
 
     const toggleBrainstormMode = () => {
         const next = !brainstormMode();
@@ -520,6 +522,9 @@ const Toolbar: Component = () => {
                 stroke off are as basic in Brainstorm/Teaching mode as in the full tool set. */}
             <FillStrokeControl />
 
+            {/* A workspace's own short tool list (Pro Vector's toolbox) takes Brainstorm's place;
+                Teaching mode still pins its own set. */}
+            <Show when={!workspaceToolbox()} fallback={<WorkspaceSlot name="toolbox" />}>
             {minimalMode() ? (
                 /* ── Brainstorm / Teaching Mode: flat minimal toolbar ── */
                 <For each={teachingMode() ? teachingTools : brainstormTools}>
@@ -661,6 +666,7 @@ const Toolbar: Component = () => {
                     </Show>
                 </>
             )}
+            </Show>
 
             <VideoUrlDialog
                 isOpen={showVideoDialog()}

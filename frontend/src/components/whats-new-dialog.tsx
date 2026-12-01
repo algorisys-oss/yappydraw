@@ -4,7 +4,7 @@
  * the old version-button action (hard-refresh to the latest build) as a button so
  * that affordance isn't lost.
  */
-import { type Component, Show, For, createSignal, createEffect, onCleanup } from 'solid-js';
+import { type Component, Show, For, createEffect, onCleanup } from 'solid-js';
 import { X, Sparkles, RotateCw } from 'lucide-solid';
 import { WHATS_NEW } from '../data/whats-new';
 import { hardRefresh } from '../utils/hard-refresh';
@@ -12,31 +12,10 @@ import { showToast } from './toast';
 import pkg from '../../../package.json';
 import './whats-new-dialog.css';
 
-const SEEN_KEY = 'yappy:whatsnew:seen';
-
-// Module-level open state so the popup can be triggered from anywhere (status-bar
-// version button, `window.Yappy.showWhatsNew()`).
-const [whatsNewOpen, setWhatsNewOpen] = createSignal(false);
-export const isWhatsNewOpen = whatsNewOpen;
-export function openWhatsNew(): void { setWhatsNewOpen(true); }
-export function closeWhatsNew(): void { setWhatsNewOpen(false); }
-
-export function lastSeenVersion(): string | null {
-    try { return localStorage.getItem(SEEN_KEY); } catch { return null; }
-}
-export function markWhatsNewSeen(version: string): void {
-    try { localStorage.setItem(SEEN_KEY, version); } catch { /* ignore */ }
-}
-/**
- * True when the newest entry differs from what the user last saw — used to show a
- * "new" dot on the version. On a brand-new client (no record) we silently mark the
- * current version seen so first-time users aren't nudged (the tour covers them).
- */
-export function hasUnseenWhatsNew(currentVersion: string): boolean {
-    const seen = lastSeenVersion();
-    if (seen === null) { markWhatsNewSeen(currentVersion); return false; }
-    return seen !== currentVersion;
-}
+// Open state and the seen record live in whats-new-state.ts so the status bar can use them
+// without loading this file (and its ~140 kB of release history) at startup.
+import { whatsNewOpen, closeWhatsNew, markWhatsNewSeen } from './whats-new-state';
+export { isWhatsNewOpen, openWhatsNew, closeWhatsNew, lastSeenVersion, markWhatsNewSeen, hasUnseenWhatsNew } from './whats-new-state';
 
 const WhatsNewDialog: Component = () => {
     const version = pkg.version;

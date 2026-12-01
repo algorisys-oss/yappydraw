@@ -323,11 +323,11 @@ function layoutAxes(spec: ChartSpec, ops: ChartOp[], left: number, top: number, 
     const dual = axisOf.includes(1) && !horizontal;
     // 100 %: each stack's total per category, per axis.
     const totals = [0, 1].map(a => Array.from({ length: n }, (_, c) => S.reduce((t, s, i) => {
-        const v = s.values[c];
+        const v = s.values[c] ?? null; // past the end (an empty chart still lays out one slot) = no value
         return stackedOf[i] && axisOf[i] === a && v !== null ? t + Math.abs(v) : t;
     }, 0)));
     const shown = (i: number, c: number): number | null => {
-        const v = S[i].values[c];
+        const v = S[i].values[c] ?? null;
         if (v === null || !(spec.percent && stackedOf[i])) return v;
         const t = totals[axisOf[i]][c];
         return t ? v / t : 0;
@@ -454,7 +454,7 @@ function layoutAxes(spec: ChartSpec, ops: ChartOp[], left: number, top: number, 
                 const pos = [0, 0], neg = [0, 0];
                 S.forEach((s, si) => {
                     if (kindOf[si] !== colKind) return;
-                    const v = s.values[c], sv = shown(si, c), ax = axisOf[si];
+                    const v = s.values[c] ?? null, sv = shown(si, c), ax = axisOf[si];
                     if (v === null || sv === null) return;
                     let a: number, b: number;
                     if (stackedOf[si]) {
@@ -506,11 +506,11 @@ function layoutStock(spec: ChartSpec, ops: ChartOp[], n: number, band: number, b
     const ink = colors.text;
     const k = spec.series.length;
     for (let c = 0; c < n; c++) {
-        const vals = spec.series.map(s => s.values[c]).filter((v): v is number => v !== null);
+        const vals = spec.series.map(s => s.values[c] ?? null).filter((v): v is number => v !== null);
         if (vals.length < 2) continue;
         const x = bandStart(c) + band / 2;
         ops.push({ op: 'line', points: [[x, vpos(Math.max(...vals))], [x, vpos(Math.min(...vals))]], stroke: ink, width: 1, stock: true });
-        const open = spec.series[0].values[c], close = spec.series[k - 1].values[c];
+        const open = spec.series[0].values[c] ?? null, close = spec.series[k - 1].values[c] ?? null;
         if (k >= 4 && open !== null && close !== null) {
             const w = band * 0.4, y0 = vpos(Math.max(open, close)), y1 = vpos(Math.min(open, close));
             // A rise is hollow (the paper's colour), a fall filled with ink, in either theme.
@@ -620,7 +620,7 @@ function layoutRadar(spec: ChartSpec, ops: ChartOp[], left: number, top: number,
         ops.push({ op: 'line', points: pts, stroke: color, width: filled ? 1 : Math.max(1.5, fs * 0.18), closed: true, ...(filled && { fill: color }), series: si });
         if (!filled) pts.forEach(([px, py]) => ops.push({ op: 'dot', x: px, y: py, r: Math.max(2, fs * 0.22), fill: color, series: si }));
         if (spec.dataLabels) pts.forEach(([px, py], i) => {
-            const v = s.values[i];
+            const v = s.values[i] ?? null;
             if (v !== null) ops.push({ op: 'text', x: px, y: py - fs * 0.3, text: formatValue(v), size: fs * 0.9, align: 'center', baseline: 'bottom', color: colors.text });
         });
     });

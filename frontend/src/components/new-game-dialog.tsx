@@ -61,7 +61,7 @@ const NewGameDialog: Component = () => {
         <Show when={showNewGame()}>
             <Portal>
                 <div class="ng-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowNewGame(false); }}>
-                    <div class="ng-modal" onClick={(e) => e.stopPropagation()}>
+                    <div role="dialog" aria-modal="true" class="ng-modal" onClick={(e) => e.stopPropagation()}>
                         <div class="ng-header">
                             <h2>New Game</h2>
                             <button class="ng-close" onClick={() => setShowNewGame(false)}><X size={18} /></button>

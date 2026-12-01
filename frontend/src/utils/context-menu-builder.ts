@@ -5,6 +5,7 @@
  */
 
 import type { DrawingElement, TableCellSelection } from '../types';
+import { canThread, threadSelectedText, unlinkTextThread } from "../store/text-threads";
 import { isPagedDocType } from '../types/slide-types';
 import type { MenuItem } from '../components/context-menu';
 import { filterTeachingMenu } from './teaching-menu-filter';
@@ -474,6 +475,19 @@ function buildContextMenuItems(
             { label: 'Select all', shortcut: 'Ctrl+A', onClick: selectAll },
             { separator: true }
         );
+
+        // Threaded text: thread 2+ selected text frames; break the thread after a threaded one.
+        {
+            const sel = store.selection.map(id => store.elements.find(x => x.id === id));
+            const threadable = sel.filter(e => canThread(e)).length;
+            const threaded = sel.length === 1 && !!sel[0]?.threadNext;
+            if (threadable >= 2 || threaded) {
+                const textOps: MenuItem[] = [];
+                if (threadable >= 2) textOps.push({ label: t('threads.thread'), icon: '⛓', onClick: () => { threadSelectedText(); } });
+                if (threaded) textOps.push({ label: t('threads.unthread'), icon: '✂', onClick: () => { unlinkTextThread(sel[0]!.id); } });
+                items.push(...textOps, { separator: true });
+            }
+        }
 
         // Convert to editable vector path (shown when a selected shape can be converted).
         const convertible = store.selection.some(id => {
