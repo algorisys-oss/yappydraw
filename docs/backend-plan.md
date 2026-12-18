@@ -1,6 +1,7 @@
 # Backend plan: collaboration server (Rust + Axum)
 
-Status: **draft, nothing built.** Written 2026-12-18.
+Status: **TODO, on hold. Nothing built.** Written 2026-12-18. The client design debt in
+`docs/design-debt.md` is revisited first; this plan is picked up after that.
 
 Related docs:
 - `docs/collaboration-plan.md`: business and licence decisions (D1–D3). It wins on any conflict.
@@ -12,7 +13,7 @@ machine before any hosting decision.
 ## 1. Scope
 
 **In scope:**
-- Accounts and sign-in (Google, plus a dev-only login).
+- Accounts with **email and password** sign-in, email verification and password reset.
 - Shared documents: create one from a local drawing, store its snapshots and change log.
 - View-only share links.
 - Real-time rooms: presence (cursors, selection, viewport) and co-editing.
@@ -20,7 +21,8 @@ machine before any hosting decision.
 **Not in scope yet:**
 - Billing and subscriptions. Only an entitlement hook exists (section 9).
 - A document dashboard, teams, workspaces and roles beyond owner/editor/viewer.
-- Email/password login, and GitHub login (see open questions).
+- Google, GitHub and other sign-in providers. They come after email/password, and the
+  data model leaves room for them (`identities`, section 5).
 - Production hosting. Section 12 gives an outline only.
 
 **Starting point:** there is no production backend today. `backend/server/index.ts` is a
@@ -61,21 +63,23 @@ yappydraw-server/
         http/                REST handlers (auth, me, docs, links, healthz)
         ws/                  upgrade, connection task, message codec
         rooms/               room actor, registry, compaction
-        auth/                OAuth, JWT, refresh tokens, dev login
+        auth/                passwords, email tokens, JWT, refresh tokens (OAuth later)
+        mail/                Mailer trait + SMTP implementation
         db/                  sqlx queries
         assets/              AssetStore trait + local-disk implementation
         entitlement.rs       EntitlementPolicy trait
   migrations/                sqlx migrations
-  docker-compose.yml         Postgres for local development
+  docker-compose.yml         Postgres + Mailpit (local mail catcher) for development
   .env.example
   tests/                     integration tests (multi-peer WS client)
 ```
 
 **Stack:**
-- Rust stable (1.100 on the dev machine), `tokio`, `axum` (HTTP + built-in WebSocket),
+- Rust stable (1.100 on the dev machine), `uuid` (with the `v7` feature) for every id, `tokio`, `axum` (HTTP + built-in WebSocket),
   `tower-http` (CORS, tracing, body limits), `sqlx` (Postgres, compile-time-checked
   queries, migrations), `serde` / `serde_json`, `schemars`, `tracing`, `flate2` for
-  snapshot compression, plus an OAuth client and a JWT crate.
+  snapshot compression, `argon2` for password hashing, `lettre` for sending email over SMTP,
+  and a JWT crate.
 - **Versions are pinned when the project is scaffolded, checked against crates.io at that
   time.** This doc deliberately names no versions. Axum's API has changed between minor
   releases, so examples are written against the version actually pinned.
@@ -106,16 +110,41 @@ One tokio process.
 
 ## 5. Data model (Postgres)
 
+**Postgres is the only database** (decided 2026-12-18). There is no SQLite mode, for us or
+for self-hosters.
+
+**Identifiers are UUIDv7** (decided 2026-12-18). UUIDv7 puts a millisecond timestamp in the
+high bits, so ids sort by creation time. That keeps B-tree inserts at the end of the index
+instead of scattered across it, and makes `ORDER BY id` a creation-time order without an
+extra column. Rules:
+- Every surrogate key is a `uuid` column holding a v7 value: users, identities, refresh
+  tokens, email tokens, documents, share links, and the client and peer ids in the protocol.
+- **The server generates them** (the `uuid` crate with its `v7` feature). The application
+  does not depend on a database default, so it works on any supported Postgres version. A
+  column default of `uuidv7()` is only a fallback, and only if the Docker image is
+  Postgres 18 or later.
+- They are sent over the wire as the standard 36-character string.
+- **They are not secrets.** A v7 id reveals when it was created and is partly predictable,
+  so it is never used as a bearer credential. Share-link and refresh tokens are separate
+  random values (256 bits from the OS RNG), stored only as hashes. The link's id (v7) and its
+  token are different columns.
+- **Exceptions:** `doc_changes.seq` stays a per-document `bigint`, because ordering inside a
+  room must be gap-free and assigned by the room, not by clock time. Assets are keyed by their
+  SHA-256 hash.
+
+
 | Table | Columns (main) | Notes |
 |---|---|---|
-| `users` | `id uuid`, `display_name`, `avatar_url`, `created_at` | |
-| `identities` | `provider`, `subject`, `user_id`, `email` | Unique `(provider, subject)`. One user can have several identities later. |
-| `refresh_tokens` | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, `replaced_by` | Only the hash is stored. Rotated on every use. Reuse of a rotated token revokes the whole chain. |
-| `documents` | `id uuid`, `owner_id`, `title`, `format_version`, `head_seq bigint`, `created_at`, `updated_at` | `format_version` is the client's `SlideDocument` version (5 once P0 ships). |
+| `users` | `id uuid` (v7), `email`, `email_verified_at`, `display_name`, `avatar_url`, `created_at` | `email` is stored lower-cased with a unique index. |
+| `password_credentials` | `user_id` (PK), `password_hash`, `updated_at` | Argon2id PHC string (it carries its own salt and parameters). Kept apart from `users` so a user can later exist with only a Google identity. |
+| `email_tokens` | `id uuid` (v7), `user_id`, `purpose` (`verify`/`reset`), `token_hash`, `expires_at`, `used_at` | Single use. Only the hash is stored. |
+| `identities` | `id uuid` (v7), `provider`, `subject`, `user_id`, `email` | Unique `(provider, subject)`. **Later**, for Google/GitHub. One user can have several identities. Not created in B1. |
+| `refresh_tokens` | `id uuid` (v7), `user_id`, `token_hash`, `expires_at`, `revoked_at`, `replaced_by` | Only the hash is stored. Rotated on every use. Reuse of a rotated token revokes the whole chain. |
+| `documents` | `id uuid` (v7), `owner_id`, `title`, `format_version`, `head_seq bigint`, `created_at`, `updated_at` | `format_version` is the client's `SlideDocument` version (5 once P0 ships). |
 | `doc_members` | `doc_id`, `user_id`, `role` (`owner`/`editor`/`viewer`) | |
-| `doc_changes` | `doc_id`, `seq bigint`, `user_id`, `client_id`, `records jsonb`, `created_at` | Primary key `(doc_id, seq)`. Append-only. Pruned after a snapshot covers it, keeping a short tail. |
+| `doc_changes` | `doc_id`, `seq bigint`, `user_id`, `client_id uuid`, `records jsonb`, `created_at` | Primary key `(doc_id, seq)`. Append-only. Pruned after a snapshot covers it, keeping a short tail. |
 | `doc_snapshots` | `doc_id`, `seq`, `body bytea` (gzip JSON), `created_at` | The latest few are kept. |
-| `share_links` | `id`, `doc_id`, `token_hash`, `role` (`viewer` only, for now), `expires_at`, `revoked_at` | |
+| `share_links` | `id uuid` (v7), `doc_id`, `token_hash`, `role` (`viewer` only, for now), `expires_at`, `revoked_at` | |
 | `assets` | `hash` (SHA-256), `size`, `mime`, `created_at`; `doc_assets(doc_id, hash)` | Content-addressed, deduplicated across documents. |
 
 **Record envelope** (the only part the server reads):
@@ -127,7 +156,8 @@ One tokio process.
 
 `data` is stored and forwarded untouched. Validation covers: a known `collection` name, an
 `id` length limit, `version` as a positive integer, and a per-record size limit (default
-256 KB, since images are assets and not inline data).
+256 KB, since images are assets and not inline data). Record ids come from the client's
+document. The server treats them as opaque strings and does not require them to be UUIDs.
 
 **Assets:** an `AssetStore` trait with `put(hash, bytes)` / `get(hash)`. Local disk under
 `ASSET_DIR` is the first implementation. An S3-compatible store comes later. Uploads are
@@ -174,21 +204,52 @@ with a short burst allowance; the `welcome` snapshot is sent gzip-compressed if 
 
 ## 8. Accounts and authentication
 
-**Google sign-in (OAuth 2.0 code flow + PKCE, run by the server):**
-1. The client opens a popup to `GET /auth/google/start`. The server creates `state` and the
-   PKCE verifier, keeps them in a short-lived signed cookie on the API host, and redirects to
-   Google.
-2. Google redirects to `GET /auth/google/callback`. The server checks `state`, exchanges the
-   code, reads the ID token's `sub` and email, and finds or creates the user.
-3. The server returns a tiny page that `postMessage`s the tokens to the opener window, with
-   the target origin set to the configured client origin, and closes. This is the same popup
-   pattern the client already uses for Google Drive
-   (`storage/cloud/providers/google-drive-auth.ts` with `frontend/public/oauth-callback.html`).
-   It avoids cross-site cookies between yappydraw.com and the API host, which browsers
-   increasingly block.
+**Email and password first** (decided 2026-12-18). Google, GitHub and other providers come
+later, as extra rows in `identities` linked to the same user.
 
-Requested scopes are `openid email profile` only. Drive access stays a separate,
-client-side permission.
+**Sign-up:** `POST /auth/signup {email, password, displayName}`.
+- The email is trimmed and lower-cased. The password must be 12–128 characters. There are no
+  composition rules ("one digit, one symbol"); a long password is what matters. Optionally,
+  reject passwords found in a breached-password list. That is an open question.
+- The password is hashed with **Argon2id**, with parameters set in config and stored in the
+  PHC string, so they can be raised later and old hashes still verify. Hashing runs in
+  `spawn_blocking`, so it never stalls the async runtime.
+- The server sends a verification email with a single-use link. The token is 256 random
+  bits, stored only as a hash, and expires in 24 hours.
+- **No account enumeration:** if the email is already registered, the response is the same
+  ("check your email"), and that address gets a "you already have an account" email
+  instead.
+
+**Sign-in:** `POST /auth/login {email, password}` returns an access token and a refresh token
+in the JSON body. A wrong email and a wrong password give the same error and take about the
+same time: a missing user is checked against a dummy hash. Repeated failures are slowed by
+per-IP and per-account rate limits with backoff, not by a hard lockout that an attacker
+could use to lock someone out.
+
+**Email verification:** `POST /auth/verify {token}` marks the email verified. An unverified
+user can sign in, but cannot create shared documents, invite people or make share links.
+Those actions send mail or expose content, so they wait for verification. `POST
+/auth/verify/resend` is rate-limited.
+
+**Password reset:** `POST /auth/password/forgot {email}` always answers the same way, and
+sends a reset link (30-minute, single-use token) only if the account exists.
+`POST /auth/password/reset {token, password}` sets the new password, **revokes every refresh
+token** for the user, and closes their open WebSocket connections.
+
+**Change password:** `POST /auth/password/change {current, new}`, signed in. It also revokes
+all other sessions.
+
+**Email delivery:** a `Mailer` trait with an SMTP implementation (`lettre`). Locally,
+`docker compose` runs **Mailpit**, which catches every message and shows it in a web UI on
+`localhost:8025`, so sign-up and reset work end to end with no real mail account. The
+production provider is chosen with hosting.
+
+**Later providers (not in B1):** Google first, using the OAuth code flow with PKCE run by
+the server. A popup returns the tokens to the opener with `postMessage`, the same pattern
+the client uses for Drive (`storage/cloud/providers/google-drive-auth.ts` with
+`frontend/public/oauth-callback.html`). A Google identity whose verified email matches an
+existing account is linked to it only after the user signs in with their password, never
+automatically.
 
 **Tokens:**
 - **Access token:** a signed JWT, valid for 15 minutes, with claims `sub` (user id), `name`
@@ -199,10 +260,6 @@ client-side permission.
   token revokes the whole chain (a sign of theft).
 - A connection whose access token expires stays open. The token is checked at `hello`, and
   role changes are pushed by the server.
-
-**Dev login:** `DEV_AUTH=1` enables `GET /auth/dev?name=Asha`, which signs in a local user
-with no Google account, so two browsers can test together. **The server refuses to start if
-`DEV_AUTH=1` and `PUBLIC_URL` is not a localhost URL.**
 
 ## 9. Entitlement
 
@@ -225,8 +282,10 @@ trait EntitlementPolicy {
 | Method & path | Auth | Purpose |
 |---|---|---|
 | `GET /healthz` | none | Liveness, plus a database check. |
-| `GET /auth/google/start`, `GET /auth/google/callback` | none | Sign-in (section 8). |
-| `GET /auth/dev?name=` | none, dev only | Dev login. |
+| `POST /auth/signup`, `POST /auth/login` | none | Create an account, sign in (section 8). |
+| `POST /auth/verify`, `POST /auth/verify/resend` | none / access | Email verification. |
+| `POST /auth/password/forgot`, `POST /auth/password/reset` | none | Password reset by email. |
+| `POST /auth/password/change` | access | Change password; revokes other sessions. |
 | `POST /auth/refresh` | refresh token | New access + refresh token. |
 | `POST /auth/logout` | refresh token | Revoke the chain. |
 | `GET /me` | access | Profile and plan. |
@@ -259,12 +318,14 @@ token is exchanged for a short-lived viewer token, so it never travels in WS mes
 | Variable | Default | Notes |
 |---|---|---|
 | `BIND` | `127.0.0.1:8787` | |
-| `PUBLIC_URL` | `http://localhost:8787` | Used for OAuth redirects. |
+| `PUBLIC_URL` | `http://localhost:8787` | The API's own address. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated. Production adds `https://yappydraw.com`. |
 | `DATABASE_URL` | `postgres://yappy:yappy@localhost:5432/yappy` | |
 | `JWT_SECRET` | none, required | |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | none | Google sign-in is disabled if unset. |
-| `DEV_AUTH` | `0` | Localhost only (section 8). |
+| `APP_URL` | `http://localhost:5173` | Where verification and reset links point (the client handles them). |
+| `SMTP_URL` | `smtp://localhost:1025` | Mailpit locally. |
+| `MAIL_FROM` | `YappyDraw <no-reply@localhost>` | |
+| `ARGON2_MEMORY_KIB`, `ARGON2_ITERATIONS` | set at B1 | Tuned so one hash takes roughly 100–300 ms on the target machine. |
 | `ENTITLEMENT` | `off` | |
 | `ASSET_DIR` | `./data/assets` | |
 | `SNAPSHOT_EVERY`, `ROOM_IDLE_SECS`, `MAX_FRAME_BYTES`, `MAX_PEERS` | 500, 120, 1048576, 50 | |
@@ -276,8 +337,8 @@ Postgres, so Postgres runs in Docker.
 
 ```bash
 cd ../yappydraw-server
-cp .env.example .env               # set JWT_SECRET; DEV_AUTH=1 for local testing
-docker compose up -d db            # Postgres on localhost:5432
+cp .env.example .env               # set JWT_SECRET
+docker compose up -d               # Postgres on :5432, Mailpit on :1025 (UI on :8025)
 cargo install sqlx-cli --no-default-features --features postgres   # once
 sqlx migrate run
 cargo run -p server                # http://localhost:8787
@@ -289,11 +350,10 @@ Client, in this repo:
 VITE_COLLAB_URL=http://localhost:8787 npm run dev
 ```
 
-For Google sign-in locally, create an OAuth client in Google Cloud with the redirect URI
-`http://localhost:8787/auth/google/callback`. Until then, use dev login.
+Verification and reset emails appear in Mailpit at `http://localhost:8025`.
 
 **Two-person test:** open `localhost:5173` in a normal window and in a private window (or
-in two browsers), sign in with dev login under two names, share from one and join from the
+in two browsers), sign up two accounts (verify both through Mailpit), share from one and join from the
 other.
 
 **Production, later (outline only):** one VPS running the same `docker-compose` (server +
@@ -304,10 +364,12 @@ measuring storage and connections per active user locally.
 ## 14. Testing
 
 - **Unit:** the room actor (ordering, last-arrival-wins, viewer rejection, compaction
-  trigger, idle exit), envelope validation, token rotation and reuse detection.
+  trigger, idle exit), envelope validation, token rotation and reuse detection, password
+  hashing and verification, email-token expiry and single use.
 - **Integration (`tests/`):** against the compose Postgres, using a Rust WebSocket test
   client that simulates 2–3 peers: join, concurrent edits, disconnect, rejoin from `lastSeq`,
-  rejoin past compaction (snapshot path), view-only link cannot write, and a server restart
+  rejoin past compaction (snapshot path), view-only link cannot write, sign-up → verify →
+  login, reset revokes sessions, no enumeration on signup/login/forgot, and a server restart
   that loses nothing acked.
 - **Client end-to-end** (in this repo, once P3 exists): a Playwright spec with two browser
   contexts editing one document must end identical on both, and undo in one must never
@@ -319,7 +381,8 @@ measuring storage and connections per active user locally.
 | Milestone | Delivers | Pairs with | Exit criteria |
 |---|---|---|---|
 | **B0 Skeleton** | Workspace, config, tracing, `/healthz`, compose Postgres, first migration. | — | `cargo run` + `curl /healthz` reports `ok` with the DB check. Clean clippy. |
-| **B1 Accounts** | Dev login, Google login, JWT + refresh rotation, `/me`. | — | Sign in both ways from the local client. Refresh rotation and reuse revocation have tests. |
+| **B1 Accounts** | Email/password sign-up and sign-in, verification, reset, change password, Mailpit, JWT + refresh rotation, `/me`. | — | Sign up, verify, sign in, reset and change password from the local client, with mail via Mailpit. Rotation, reuse revocation and enumeration resistance have tests. |
+| **B1b Other providers** (later) | Google, then GitHub, linked through `identities`. | — | Linking to an existing account requires its password. |
 | **B2 Documents + view links** | `POST /docs`, snapshots, assets, view-only links, a read-only room. | Client P1 | A link opens in a clean browser without an account. Revoking it ends access. |
 | **B3 Presence** | Room actor, registry, `hello`/`welcome`, presence relay. | Client P2 | Two browsers see each other's cursor and selection. Tab close removes the peer. |
 | **B4 Co-editing** | `changes`/`ack`/`broadcast`, durability, compaction, rejoin, limits. | Client P3 | The integration suite in section 14 passes, including restart-without-loss. |
@@ -329,12 +392,13 @@ with B0–B1.
 
 ## 16. Open questions
 
-1. **Postgres or SQLite for self-hosters?** A single-binary SQLite mode makes self-hosting
-   trivial, but sqlx queries differ between the two. Start with Postgres only. Revisit if
-   self-hosters ask for it.
+1. **Element ids:** should the client also move element ids to UUIDv7 (see
+   `collaboration-technical-plan.md` §3.3), or keep readable ids with a client tag?
 2. **Which JWT crate?** Choose at B1 after checking current maintenance.
 3. **API hostname:** `api.yappydraw.com` on a VPS, or a path behind the same host. The static
    site is on Hostinger, so a separate host is likely.
-4. **GitHub sign-in in B1, or later?**
+4. **Breached-password check** at sign-up: an offline list bundled with the server, or none?
+   (An online lookup would send password hash prefixes to a third party.)
 5. **Terms of the server source grant to founders (D3)** must be written before the first
    invite, which is before B4 ships to anyone.
+6. **Production email provider** (SMTP relay), chosen with hosting.
