@@ -12198,3 +12198,18 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   (`splitElementByLine`, `subtractFromElement`): the shape's curves are exact, a knife cut is a
   straight edge between the exact crossings, and the Eraser's swath is marked as a stand-in
   outline (`Seg.fit`), so its edge is fitted with smooth curves.
+
+### Outline Stroke and Offset Path: polygons, always-round joins, and multi-contour paths read as open (2026-12-21, #516, `feat/exact-offset`)
+
+- **#516** Both commands sampled the outline at 80 uniform points and returned a polygon of
+  corner anchors. Outline Stroke always drew round joins and caps whatever the stroke's own
+  settings; Offset Path trimmed an inward offset's self-intersections with a single union, and
+  read a path with several subpaths as open (there was no `pathClosed`), so offsetting a shape
+  with a hole outlined its lines instead.
+- **Fix.** The outline comes from the exact source segments (`strokeContours`), the stroke
+  region is built from pieces that tile (one trapezoid per flattened edge with shared
+  cross-sections, join pieces only at real corners, caps at open ends) and follows
+  `strokeLineJoin` / `strokeLineCap`. Offset Path is the fill grown by (or minus) a mitred band
+  of width 2|d|, which handles holes and pinch-offs. Results are fitted with smooth curves,
+  breaking at real corners. Zero-area slivers are dropped. An earlier version unioned
+  overlapping quads and wedges; polygon-clipping threw on their near-collinear shared edges.

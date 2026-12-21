@@ -59,7 +59,7 @@ import { captureElementsToDataURL } from "../utils/pattern-capture";
 import { saveAsset, downscaleDataUrl, type AssetMeta } from "../storage/asset-library";
 import { isSolidColor, shiftHexHue, adjustHexLightness, adjustHexSaturation } from "../utils/color-adjust";
 import { getStyleSnapshot, remapElementBindings } from "../utils/object-context-actions";
-import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
+import { computeOutlineStroke, computeOffsetPath, polyToFittedSubpaths } from "../utils/path-offset";
 import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from "../utils/geometry-scale";
 import { mirrorGeometry } from "../utils/geometry-mirror";
 import { keepRotatedGeometryFixed } from "../utils/rotated-bbox";
@@ -11755,7 +11755,7 @@ export const createStrokeText = async (
     return { ids, parts, groupId, missingChars: layout.missingChars };
 };
 
-function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false, trace?: Trace): DrawingElement | null {
+function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false, trace?: Trace | { fit: number }): DrawingElement | null {
     // Three ways to turn a result polygon into anchors:
     //   smoothEps > 0 → smooth EVERY vertex via Catmull-Rom (Blob Brush, where the input is a
     //                   hand-drawn stroke and there are no corners worth keeping).
@@ -11764,7 +11764,10 @@ function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps
     //   otherwise     → plain corner anchors, the literal polygon.
     //   trace         → the exact source curves, recovered from the trace's back data
     //                   (`rebuildPoly`); falls back to the literal polygon if nothing comes back.
-    const norm = trace ? (rebuildPoly(poly, trace) ?? polyToPathSubpaths(poly))
+    //   { fit }       → smooth curves fitted within `fit`, corners kept (Outline Stroke and
+    //                   Offset Path, whose true outlines are not Béziers at all).
+    const norm = trace && 'fit' in trace ? (polyToFittedSubpaths(poly, trace.fit) ?? polyToPathSubpaths(poly))
+        : trace ? (rebuildPoly(poly, trace) ?? polyToPathSubpaths(poly))
         : (smoothEps && smoothEps > 0) ? polyToSmoothSubpaths(poly, smoothEps)
         : refit ? polyToRefitSubpaths(poly)
         : polyToPathSubpaths(poly);
@@ -11991,6 +11994,9 @@ export const exitCompoundEdit = (save = true): void => {
  * (Minkowski sum of the centerline with a disk of strokeWidth/2). The result is filled
  * with the original stroke color and has no stroke. Returns the new ids.
  */
+/** How closely Outline Stroke / Offset Path fit their curves: a quarter unit, finer for thin ones. */
+const fitToleranceFor = (r: number) => Math.min(0.25, Math.max(0.02, r * 0.05));
+
 export const outlineStroke = (ids: string[]): string[] => {
     const targets = store.elements.filter(e => ids.includes(e.id));
     const created: DrawingElement[] = [];
@@ -12000,12 +12006,13 @@ export const outlineStroke = (ids: string[]): string[] => {
         const polys = computeOutlineStroke(el);
         if (polys.length === 0) continue;
         replaceIds.add(el.id);
+        const fit = fitToleranceFor(Math.max(0.5, (el.strokeWidth || 1) / 2));
         for (const poly of polys) {
             const path = buildPathFromPoly(poly, {
                 backgroundColor: el.strokeColor, fillStyle: 'solid',
                 strokeColor: 'transparent', strokeWidth: 0,
                 renderStyle: el.renderStyle, opacity: el.opacity, layerId: el.layerId,
-            }, undefined, batchIds);
+            }, undefined, batchIds, false, { fit });
             if (path) created.push(path);
         }
     }
@@ -12027,12 +12034,13 @@ export const offsetPath = (ids: string[], distance: number): string[] => {
     const batchIds = new Set<string>();
     for (const el of targets) {
         const polys = computeOffsetPath(el, distance);
+        const fit = fitToleranceFor(Math.abs(distance));
         for (const poly of polys) {
             const path = buildPathFromPoly(poly, {
                 backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
                 strokeColor: el.strokeColor, strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle,
                 renderStyle: el.renderStyle, opacity: el.opacity, layerId: el.layerId,
-            }, undefined, batchIds);
+            }, undefined, batchIds, false, { fit });
             if (path) created.push(path);
         }
     }

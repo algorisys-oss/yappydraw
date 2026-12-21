@@ -112,7 +112,7 @@ function polygonContour(pts: Pt[], A: Affine): Seg[] {
 }
 
 /** One contour's parsed commands as segments, closed back to its start. */
-function commandContour(cmds: PathCommand[], A: Affine): Seg[] {
+function commandContour(cmds: PathCommand[], A: Affine, close = true): Seg[] {
     const segs: Seg[] = [];
     const first = A(cmds[0].start);
     for (const c of cmds) {
@@ -131,13 +131,33 @@ function commandContour(cmds: PathCommand[], A: Affine): Seg[] {
         }
     }
     // Close the contour (an area operation treats every contour as closed).
-    if (segs.length) {
+    if (segs.length && close) {
         const last = segs[segs.length - 1].p3;
         if (!same(last, first)) segs.push(lineSeg(last, first, 0, 0));
         else segs[segs.length - 1] = { ...segs[segs.length - 1], p3: first };
     }
     // Drop zero-length curves (a `C` whose points all coincide).
     return segs.filter(s => !(same(s.p0, s.p3) && same(s.p0, s.p1) && same(s.p0, s.p2)));
+}
+
+/**
+ * Path data as contours that say whether they are closed (a `Z`), for stroke outlining —
+ * where an open contour must not grow a closing segment. Mapped through `A`.
+ */
+export function pathContoursWithClosure(path: string, A: Affine): { segs: Seg[]; closed: boolean }[] {
+    const cmds = PathUtils.parsePath(path);
+    const byContour = new Map<number, PathCommand[]>();
+    for (const c of cmds) {
+        const list = byContour.get(c.subpath);
+        if (list) list.push(c); else byContour.set(c.subpath, [c]);
+    }
+    const out: { segs: Seg[]; closed: boolean }[] = [];
+    for (const list of byContour.values()) {
+        const closed = list.some(c => c.type === 'Z');
+        const segs = closed ? commandContour(list, A) : commandContour(list, A, false);
+        if (segs.length) out.push({ segs, closed });
+    }
+    return out;
 }
 
 /** `el`'s outline as source contours, as drawn. */

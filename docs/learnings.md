@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Stroke regions that tile, not overlap (Dec 21 2026)
+
+- **Build a stroke region from pieces that share edges exactly.** A union of per-edge quads plus a
+  wedge triangle at every flattened vertex made polygon-clipping throw ("Unable to find segment
+  in SweepLine tree") on a plain circle: hundreds of nearly collinear, nearly coincident edges.
+  One trapezoid per edge, whose ends use the mitred vertex normal, tiles the band with shared
+  cross-sections and no wedges; joins are only needed at real corners.
+- **Offset = fill ± band** (VectorCraft's `offset_path`): growing is fill ∪ stroke(2|d|),
+  shrinking is fill − stroke(2|d|). Holes, concave corners and an inset that splits a shape in
+  two all fall out of the boolean, with no self-intersection trimming.
+- **Don't infer closed-ness from serialized path data.** A multi-subpath element's path string
+  carried no `Z`; the subpaths' own `closed` flags are the truth.
+
 ## Exact booleans on top of a polygon clipper (Dec 21 2026)
 
 - **Keep the polygon clipper for topology and recover the curves from back data.** This is

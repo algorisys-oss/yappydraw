@@ -210,11 +210,11 @@ They work on what you see: a rotated, flipped or slanted object gives a result t
 
 ### Outline Stroke
 
-Converts a stroked line, arrow, curve or path into a *filled* shape of the stroke itself (thickness = the current stroke width). The original element is replaced; the new path is filled with the old stroke color. Great for giving a brush-like outline real, editable geometry you can then recolor or combine.
+Converts a stroked line, arrow, curve or path into a *filled* shape of the stroke itself (thickness = the current stroke width). The original element is replaced; the new path is filled with the old stroke color. Great for giving a brush-like outline real, editable geometry you can then recolor or combine. The outline follows the stroke's own **Corners** and **End caps** settings (below): a mitred corner stays sharp, a butt end stops flush, a round one is rounded. The result is smooth curves with sharp points only at real corners, not a dense polygon.
 
 ### Offset Path
 
-Creates a parallel copy of the path, expanded or contracted by a fixed distance, while keeping the original. **Offset Path (+10)** grows the outline outward by 10px; **Offset Path (−10)** shrinks it inward. Handy for concentric outlines, padding, and inset/outset effects.
+Creates a parallel copy of the path, expanded or contracted by a fixed distance, while keeping the original. **Offset Path (+10)** grows the outline outward by 10px; **Offset Path (−10)** shrinks it inward. Handy for concentric outlines, padding, and inset/outset effects. Corners are mitred, as in Illustrator, and curves stay smooth curves. An inset that pinches a shape in two gives two pieces, and a shape's holes are offset too (a hole shrinks as the outline grows).
 
 An **open** path (a line or an unclosed stroke) has no inside. A positive offset gives the closed
 shape that runs that distance around it, as Illustrator does; a negative one gives nothing.

@@ -3683,9 +3683,15 @@ export const YappyAPI = {
      * the returned element for a deliberately hand-drawn wordmark.
      */
     convertTextToOutlines(ids: string[]) { return convertTextToOutlines(ids); },
-    /** Outline Stroke: replace each element with a filled path of its stroke outline. Returns new ids. */
+    /**
+     * Outline Stroke: replace each element with a filled path of its stroke outline, using the
+     * element's own `strokeLineJoin` / `strokeLineCap` (round by default). Returns new ids.
+     */
     outlineStroke(ids: string[]) { return outlineStroke(ids); },
-    /** Offset Path: add a parallel path offset by `distance` (outward +, inward −). Returns new ids. */
+    /**
+     * Offset Path: add a parallel path offset by `distance` (outward +, inward −), mitred corners,
+     * fitted to smooth curves; holes are offset too. Returns new ids.
+     */
     offsetPath(ids: string[], distance: number) { return offsetPath(ids, distance); },
     /**
      * Simplify: refit a path with as few curves as keep it within `tolerance` (world units) of
