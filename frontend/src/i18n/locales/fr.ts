@@ -526,6 +526,9 @@ export const fr: Dictionary = {
         'editor-fitArtboardToSelection': 'Ajuster le plan de travail à la sélection',
         'editor-simplifyPath': 'Simplifier le tracé (convertit automatiquement formes et contours)',
         'editor-smoothPath': 'Lisser le tracé',
+        'editor-reversePath': 'Inverser le sens du tracé',
+        'editor-nodeCutAtAnchors': 'Couper le tracé aux points d’ancrage sélectionnés',
+        'editor-nodeJoinAnchors': 'Joindre deux points d’extrémité sélectionnés (ferme un tracé ou en joint deux)',
         'editor-autoLayout': 'Mise en page automatique de la sélection (de haut en bas)',
         'editor-lockUnlockSelected': 'Verrouiller / déverrouiller la sélection',
         'editor-unlockAllObjects': 'Tout déverrouiller (les objets verrouillés ne peuvent pas être sélectionnés)',
@@ -1717,6 +1720,13 @@ export const fr: Dictionary = {
         thread: 'Chaîner le texte (d’un bloc au suivant)',
         unthread: 'Supprimer le chaînage après ce bloc',
         overset: 'Texte en excès : il dépasse le dernier bloc',
+    },
+    pathCommands: {
+        reverse: 'Inverser le sens du tracé',
+        cutAtAnchors: 'Couper le tracé aux points sélectionnés',
+        joinAnchors: 'Joindre les points sélectionnés',
+        tolerance: 'Tolérance',
+        toleranceHint: 'Écart maximal entre le tracé simplifié et l’original. Plus grand : moins de points. 0 : automatique.',
     },
     cutTool: {
         hint: 'Cutter / Ciseaux — tracez une ligne pour trancher · cliquez sur un tracé pour le scinder (s’aimante aux points d’ancrage)',

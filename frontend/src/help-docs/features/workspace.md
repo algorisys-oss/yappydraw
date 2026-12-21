@@ -99,8 +99,9 @@ the way dedicated vector editors are laid out:
 - **Inspectors docked on the right, as tabs** — **Properties**, **Layers**, **Stroke**, **Align**,
   **Pathfinder** (Unite / Subtract / Intersect / Exclude and the region operations, docked
   instead of floating over the art, plus a **Path** section: Offset Path by a typed distance,
-  Outline Stroke, Simplify, Smooth, Join, Make / Release Compound Path, Convert to Path and
-  Create Outlines, each shown when it applies) and **Transform** (Transform Each, below), one
+  Outline Stroke, Simplify (with a **Tolerance** field: larger means fewer anchors, 0 means
+  automatic), Smooth, Join, Reverse Path Direction, Make / Release Compound Path, Convert to
+  Path and Create Outlines, each shown when it applies) and **Transform** (Transform Each, below), one
   at a time at full height. Click a tab to switch, or
   focus one and use <kbd>←</kbd> / <kbd>→</kbd>. The showing tab has its own **✕** to close it. A
   tab is also the panel's handle: **slide it along the strip** to reorder the tabs, **drag it
@@ -161,6 +162,10 @@ the way dedicated vector editors are laid out:
   - **Align** lines the anchors up on the leftmost, centre, rightmost, top, middle or bottom one.
   - It works across several paths, measured as you see them, so rotated paths line up on
     screen. Each anchor's handles move with it. Each click is one undo step.
+  - With one or more anchors picked, the bar also has a **scissors** button: *Cut Path at
+    Selected Anchors* (<kbd>Shift</kbd>+<kbd>B</kbd>). With exactly two end anchors picked, a
+    **link** button joins them (<kbd>Shift</kbd>+<kbd>J</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd>).
+    These keys work in the Node tool in every workspace.
 - **A vector toolbox on the left.** Select, **Node** (edit a path's anchors), Pen, Pencil, Line,
   Rectangle, Ellipse, **Polygon**, **Star**, Text, Eraser, **Knife / Scissors**, **Width**,
   **Shape Builder** (<kbd>Shift+M</kbd>), **Measure**, Crop and Artboard — the tools vector work
@@ -189,7 +194,7 @@ each as one undo step):
 | <kbd>Ctrl</kbd>+<kbd>3</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>3</kbd> | Hide the selection / show everything hidden |
 | <kbd>Ctrl</kbd>+<kbd>7</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>7</kbd> | Make / release a clipping mask (the top object clips the rest) |
 | <kbd>Ctrl</kbd>+<kbd>8</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>8</kbd> | Make / release a compound path |
-| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Join open paths |
+| <kbd>Ctrl</kbd>+<kbd>J</kbd> | Join open paths; in the Node tool with two end anchors picked, join those two |
 
 The last four rows are Illustrator's Object-menu keys. Yappy's own keys that Illustrator users
 already know keep working everywhere: <kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>]</kbd>,

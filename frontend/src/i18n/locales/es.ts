@@ -511,6 +511,9 @@ export const es: Dictionary = {
         'editor-fitArtboardToSelection': 'Ajustar mesa de trabajo a la selección',
         'editor-simplifyPath': 'Simplificar trazado (convierte formas/trazos automáticamente)',
         'editor-smoothPath': 'Suavizar trazado',
+        'editor-reversePath': 'Invertir dirección del trazado',
+        'editor-nodeCutAtAnchors': 'Cortar el trazado en los anclajes seleccionados',
+        'editor-nodeJoinAnchors': 'Unir dos anclajes finales seleccionados (cierra un trazado o une dos)',
         'editor-autoLayout': 'Diseño automático de la selección (de arriba abajo)',
         'editor-lockUnlockSelected': 'Bloquear / desbloquear lo seleccionado',
         'editor-unlockAllObjects': 'Desbloquear todos los objetos (los bloqueados no se pueden seleccionar)',
@@ -1695,6 +1698,13 @@ export const es: Dictionary = {
         thread: 'Enlazar texto (de un marco al siguiente)',
         unthread: 'Quitar el enlace después de este marco',
         overset: 'Texto desbordado: sigue más allá del último marco',
+    },
+    pathCommands: {
+        reverse: 'Invertir dirección del trazado',
+        cutAtAnchors: 'Cortar trazado en los anclajes seleccionados',
+        joinAnchors: 'Unir anclajes seleccionados',
+        tolerance: 'Tolerancia',
+        toleranceHint: 'Cuánto puede alejarse el trazado simplificado del original. Mayor: menos anclajes. 0: automático.',
     },
     cutTool: {
         hint: 'Cuchillo / Tijeras — arrastra una línea para cortar · haz clic en un trazado para dividirlo (se ajusta a los anclajes)',

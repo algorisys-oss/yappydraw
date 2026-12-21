@@ -511,6 +511,9 @@ export const ja: Dictionary = {
         'editor-fitArtboardToSelection': 'アートボードを選択範囲に合わせる',
         'editor-simplifyPath': 'パスを単純化（シェイプ／線は自動で変換）',
         'editor-smoothPath': 'パスをなめらかに',
+        'editor-reversePath': 'パスの方向を反転',
+        'editor-nodeCutAtAnchors': '選択したアンカーでパスを切断',
+        'editor-nodeJoinAnchors': '選択した2つの端点を連結（パスを閉じる、または2つを連結）',
         'editor-autoLayout': '選択範囲を自動レイアウト（上から下）',
         'editor-lockUnlockSelected': '選択項目をロック／ロック解除',
         'editor-unlockAllObjects': 'すべてのオブジェクトのロックを解除（ロック中は選択できません）',
@@ -1695,6 +1698,13 @@ export const ja: Dictionary = {
         thread: 'テキストをスレッド（フレームからフレームへ流し込む）',
         unthread: 'このフレームの後のスレッドを解除',
         overset: 'テキストがあふれています：最後のフレームの先に続いています',
+    },
+    pathCommands: {
+        reverse: 'パスの方向を反転',
+        cutAtAnchors: '選択したアンカーでパスを切断',
+        joinAnchors: '選択したアンカーを連結',
+        tolerance: '許容値',
+        toleranceHint: '単純化したパスが元のパスから離れてよい距離。大きいほどアンカーが減ります。0で自動。',
     },
     cutTool: {
         hint: 'ナイフ / はさみ — 線をドラッグして切断 · パスをクリックして分割（アンカーにスナップ）',

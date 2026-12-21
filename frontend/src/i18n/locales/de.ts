@@ -511,6 +511,9 @@ export const de: Dictionary = {
         'editor-fitArtboardToSelection': 'Zeichenfläche an Auswahl anpassen',
         'editor-simplifyPath': 'Pfad vereinfachen (wandelt Formen/Konturen automatisch um)',
         'editor-smoothPath': 'Pfad glätten',
+        'editor-reversePath': 'Pfadrichtung umkehren',
+        'editor-nodeCutAtAnchors': 'Pfad an den ausgewählten Ankerpunkten schneiden',
+        'editor-nodeJoinAnchors': 'Zwei ausgewählte Endpunkte verbinden (schließt einen Pfad oder verbindet zwei)',
         'editor-autoLayout': 'Auswahl automatisch anordnen (oben nach unten)',
         'editor-lockUnlockSelected': 'Auswahl sperren / entsperren',
         'editor-unlockAllObjects': 'Alle Objekte entsperren (gesperrte lassen sich nicht auswählen)',
@@ -1696,6 +1699,13 @@ export const de: Dictionary = {
         thread: 'Text verketten (von einem Rahmen in den nächsten)',
         unthread: 'Verkettung nach diesem Rahmen aufheben',
         overset: 'Übersatztext: er geht über den letzten Rahmen hinaus',
+    },
+    pathCommands: {
+        reverse: 'Pfadrichtung umkehren',
+        cutAtAnchors: 'Pfad an ausgewählten Ankerpunkten schneiden',
+        joinAnchors: 'Ausgewählte Ankerpunkte verbinden',
+        tolerance: 'Toleranz',
+        toleranceHint: 'Wie weit der vereinfachte Pfad vom Original abweichen darf. Größer: weniger Ankerpunkte. 0: automatisch.',
     },
     cutTool: {
         hint: 'Messer / Schere — Linie ziehen zum Zerschneiden · Pfad anklicken zum Teilen (rastet an Ankerpunkten ein)',

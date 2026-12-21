@@ -12,7 +12,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
@@ -3682,8 +3682,12 @@ export const YappyAPI = {
     outlineStroke(ids: string[]) { return outlineStroke(ids); },
     /** Offset Path: add a parallel path offset by `distance` (outward +, inward −). Returns new ids. */
     offsetPath(ids: string[], distance: number) { return offsetPath(ids, distance); },
-    /** Simplify: reduce a path's anchor count (Ramer–Douglas–Peucker). Returns affected ids. */
-    simplifyPath(ids: string[]) { return simplifyPath(ids); },
+    /**
+     * Simplify: refit a path with as few curves as keep it within `tolerance` (world units) of
+     * the original. Corners stay sharp and straight runs straight. Without a tolerance it scales
+     * with the path (1.2% of its diagonal, at least 1.2). Returns affected ids.
+     */
+    simplifyPath(ids: string[], opts: { tolerance?: number } = {}) { return simplifyPath(ids, opts); },
     /** Smooth a path's janky curves (Laplacian; keeps anchor count). strength 0..1. */
     smoothPath(ids?: string[], strength = 0.5, iterations = 2) { return smoothPath(ids ?? [...store.selection], strength, iterations); },
     /**
@@ -3759,6 +3763,24 @@ export const YappyAPI = {
     releaseCompoundPath(ids: string[]) { return releaseCompoundPath(ids); },
     /** Join: connect selected open paths into one by chaining nearest endpoints. Returns new id. */
     joinPaths(ids: string[]) { return joinPaths(ids); },
+    /**
+     * Reverse Path Direction: the shape stays, the anchor order flips. Arrowheads and a width
+     * profile stay on the same physical end; text on the path follows the new direction.
+     */
+    reversePath(ids: string[]) { return reversePathDirection(ids); },
+    /**
+     * Cut Path at Selected Anchor Points. `nodes` are `{ id, sub, i }` anchor refs (default: the
+     * Node tool's selection). A closed subpath opens at the first and is divided at the rest; an
+     * open one is cut at its interior anchors. A compound path stays one compound path.
+     * Returns the new ids.
+     */
+    cutPathAtAnchors(nodes?: { id: string; sub: number; i: number }[]) { return cutPathAtSelectedAnchors(nodes); },
+    /**
+     * Join two END anchors (`{ id, sub, i }` refs; default: the Node tool's selection). The two
+     * ends of one path close it; ends of two paths make one. Ends that meet merge; otherwise a
+     * straight segment joins them. Returns the new id.
+     */
+    joinAnchors(nodes?: { id: string; sub: number; i: number }[]) { return joinSelectedAnchors(nodes); },
 
     // Repeat & symmetry (operate on the current selection)
     /** Radial repeat: `count` copies around the selection centre. `radius` pushes them into a ring; `faceCenter` orients each outward. */

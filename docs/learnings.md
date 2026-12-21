@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Anchor commands; listeners that run before yours (Dec 21 2026)
+
+- **Look before you write a file.** A new Simplify module was written to `utils/curve-fit.ts`,
+  which already held the Curvature tool's fitter. The write tool said "updated" rather than
+  "created", which was the only sign. It was restored from git before anything used it. Check
+  `ls`/`git ls-files` for the path before creating a file with a generic name.
+- **Two capture listeners on `window` run in the order they were added.** The app's global
+  handler is registered at startup, before any tool overlay mounts, so it sees every key first.
+  It read Shift+B as B (Bezier tool) and left the Node tool before the Node tool's own Shift+B
+  ran. The fix is one predicate (`nodeToolKeyCommand`) that both listeners call, so the global
+  one steps aside for exactly the keys the mode owns.
+- **Simplify is curve fitting, not point dropping.** Douglas–Peucker on anchors measures the
+  wrong distance (to a chord) for a result that is drawn as curves. Fit cubics to samples of the
+  drawn path, split at real corners, and the tolerance means what the user thinks it means.
+- **The context menu opens submenus on click.** A Playwright `hover()` on "Path" shows nothing.
+
 ## Cutting paths where they are drawn (Dec 21 2026)
 
 - **Find the cut on the drawn copy, make it on the stored one.** Rotation, flip, slant and

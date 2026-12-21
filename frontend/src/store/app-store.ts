@@ -36,7 +36,9 @@ import type { textElementToOutline } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
 import { closestPointOnSubpaths, cutSubpathAt, mapSubpaths, pickCutLocation, lineCrossingsOnSubpaths, eraseFromOpenSubpath, type CutLocation, type CutSubpath } from "../utils/path-cut";
-import { elementMatrix, toDrawn } from "../utils/element-matrix";
+import { elementMatrix, toDrawn, fromDrawn } from "../utils/element-matrix";
+import { reverseSubpath, reversedIndex, cutSubpathAtAnchors, joinEnds, closeSubpath, endOf } from "../utils/path-edit";
+import { simplifySubpath } from "../utils/path-simplify";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
@@ -11966,34 +11968,6 @@ export const offsetPath = (ids: string[], distance: number): string[] => {
 
 type WorldSub = { anchors: PathAnchor[]; closed: boolean };
 
-/** Ramer–Douglas–Peucker on a closed/open anchor ring (positions only). */
-function rdpAnchors(anchors: PathAnchor[], eps: number): PathAnchor[] {
-    if (anchors.length < 3) return anchors;
-    const d2 = (p: PathAnchor, a: PathAnchor, b: PathAnchor) => {
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const len = dx * dx + dy * dy;
-        if (len === 0) return Math.hypot(p.x - a.x, p.y - a.y);
-        let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len;
-        t = Math.max(0, Math.min(1, t));
-        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-    };
-    const simplify = (pts: PathAnchor[]): PathAnchor[] => {
-        if (pts.length < 3) return pts;
-        let maxD = 0, idx = 0;
-        for (let i = 1; i < pts.length - 1; i++) {
-            const dist = d2(pts[i], pts[0], pts[pts.length - 1]);
-            if (dist > maxD) { maxD = dist; idx = i; }
-        }
-        if (maxD > eps) {
-            const left = simplify(pts.slice(0, idx + 1));
-            const right = simplify(pts.slice(idx));
-            return left.slice(0, -1).concat(right);
-        }
-        return [pts[0], pts[pts.length - 1]];
-    };
-    return simplify(anchors);
-}
-
 /** Normalize a set of world-space subpaths to their shared bbox (origin-relative). */
 function normalizeWorldSubs(subs: WorldSub[]): { subpaths: PathSubpath[]; x: number; y: number; width: number; height: number } | null {
     const kept = subs.filter(s => s.anchors.length >= 2);
@@ -12041,10 +12015,16 @@ function elementToWorldSubs(el: DrawingElement): WorldSub[] {
 }
 
 /**
- * Simplify: reduce the anchor count of each subpath via Ramer–Douglas–Peucker, keeping
- * the shape within a small tolerance. Useful after booleans/outline produce dense corners.
+ * Simplify: refit each subpath with as few curves as keep it within `tolerance` of the
+ * original (world units; default scales with the path, 1.2% of its diagonal, at least 1.2).
+ * Real corners stay sharp and straight runs stay straight (`simplifySubpath`). Useful after
+ * booleans/outline produce dense corners, and on pencil strokes.
+ *
+ * This used to be Douglas–Peucker on the anchor positions, which judged each dropped anchor
+ * against a straight chord while the survivors kept their old handles, so on a curved path
+ * the result could wander well outside the tolerance.
  */
-export const simplifyPath = (ids: string[]): string[] => {
+export const simplifyPath = (ids: string[], opts: { tolerance?: number } = {}): string[] => {
     // A pencil/fineliner stroke is a points element, not a `path`, so Simplify used to
     // silently no-op on the thing people most want to simplify. Convert anything
     // convertible in place first (one history entry for the whole op) — this matches
@@ -12061,8 +12041,15 @@ export const simplifyPath = (ids: string[]): string[] => {
     if (targets.length === 0) { showToast('Simplify: select a path or shape', 'info'); return []; }
     setStore('elements', list => list.map(el => {
         if (!targets.find(t => t.id === el.id)) return el;
-        const eps = Math.max(1.2, Math.hypot(el.width, el.height) * 0.012);
-        const subs = getPathSubpaths(el).map(sp => ({ closed: sp.closed, anchors: rdpAnchors(sp.anchors.map(a => ({ ...a })), eps) }));
+        const eps = opts.tolerance !== undefined && opts.tolerance > 0
+            ? opts.tolerance
+            : Math.max(1.2, Math.hypot(el.width, el.height) * 0.012);
+        // Live corners are filleted at draw time from the raw corner; a refit would move the
+        // corner itself, so a subpath that carries any is left alone.
+        const subs = getPathSubpaths(el).map(sp => ({
+            closed: sp.closed,
+            anchors: sp.anchors.some(a => a.cornerRadius) ? sp.anchors.map(a => ({ ...a })) : simplifySubpath(sp.anchors, sp.closed, eps),
+        }));
         // Re-normalize in the element's own frame (origin unchanged → just replace anchors).
         const single = subs.length === 1;
         const before = getPathSubpaths(el).reduce((n, s) => n + s.anchors.length, 0);
@@ -12293,6 +12280,172 @@ export const joinPaths = (ids: string[]): string[] => {
     setStore('selection', [path.id]);
     showToast(closed ? 'Joined paths (closed)' : 'Joined paths', 'success');
     return [path.id];
+};
+
+// ── Anchor-level path commands: Cut at Anchors, Join Anchors, Reverse ────────────────────
+
+type NodeRefLite = { id: string; sub: number; i: number };
+
+/**
+ * A path's subpaths exactly as the Node tool indexes them (`editableSubpaths`): unlike
+ * `getPathSubpaths`, a degenerate subpath is NOT dropped, so `sub` numbers line up with the
+ * node selection.
+ */
+const nodeSubpaths = (el: DrawingElement): CutSubpath[] => {
+    if (el.pathSubpaths && el.pathSubpaths.length) return el.pathSubpaths.map(sp => ({ closed: sp.closed, anchors: sp.anchors }));
+    if (el.pathAnchors && el.pathAnchors.length) return [{ closed: el.pathClosed ?? false, anchors: el.pathAnchors }];
+    return [];
+};
+
+/**
+ * Cut Path at Selected Anchor Points — Illustrator's Object ▸ Path command. Every selected
+ * anchor becomes a cut: a closed subpath opens at the first and is divided at the rest, an
+ * open one is divided at each selected interior anchor (its ends divide nothing). A single
+ * path becomes one path per piece; a compound path stays one compound path, as with the
+ * Scissors, so its holes survive. One undo step.
+ */
+export const cutPathAtSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection): string[] => {
+    const byEl = new Map<string, NodeRefLite[]>();
+    for (const n of nodes) { const l = byEl.get(n.id); if (l) l.push(n); else byEl.set(n.id, [n]); }
+    const consumed: string[] = [];
+    const created: DrawingElement[] = [];
+    const batchIds = new Set<string>();
+    for (const [id, refs] of byEl) {
+        const el = store.elements.find(e => e.id === id);
+        if (!el || el.locked || el.type !== 'path') continue;
+        const subs = nodeSubpaths(el);
+        let changed = false;
+        const out: CutSubpath[][] = subs.map((sp, si) => {
+            const idx = refs.filter(r => r.sub === si).map(r => r.i);
+            const pieces = idx.length ? cutSubpathAtAnchors(sp.anchors, sp.closed, idx) : null;
+            if (!pieces) return [sp];
+            changed = true;
+            return pieces.map(anchors => ({ anchors, closed: false }));
+        });
+        if (!changed) continue;
+        consumed.push(id);
+        if (subs.length > 1) {
+            const p = pieceFromSubpaths(el, out.flat(), batchIds);
+            if (p) created.push(p);
+        } else {
+            for (const piece of out[0]) { const p = pieceFromSubpaths(el, [piece], batchIds); if (p) created.push(p); }
+        }
+    }
+    if (!consumed.length) {
+        showToast('Cut at anchors: select anchors that are not the ends of an open path', 'info');
+        return [];
+    }
+    pushToHistory();
+    setStore('nodeSelection', []); // the anchor indices no longer exist
+    replaceElementsPreservingOrder(consumed, created, created.map(c => c.id));
+    showToast(`Cut at anchors: ${created.length} path${created.length === 1 ? '' : 's'}`, 'success');
+    return created.map(c => c.id);
+};
+
+/**
+ * Join two selected END anchors — Illustrator's Join with two end points selected, Inkscape's
+ * Join Nodes. The two ends of one open path close it; ends of two different open paths (in one
+ * element or two) become one path. Ends that already meet (within half a unit, as drawn) merge
+ * into a single anchor; otherwise a straight segment joins them. The result keeps the style and
+ * transform of the path the first anchor belongs to. One undo step.
+ */
+export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection): string[] => {
+    const bad = (msg = 'Join anchors: select two end anchors of open paths') => { showToast(msg, 'info'); return [] as string[]; };
+    if (nodes.length !== 2) return bad();
+    const [na, nb] = nodes;
+    const elA = store.elements.find(e => e.id === na.id), elB = store.elements.find(e => e.id === nb.id);
+    if (!elA || !elB || elA.type !== 'path' || elB.type !== 'path' || elA.locked || elB.locked) return bad();
+    const subsA = nodeSubpaths(elA);
+    const spA = subsA[na.sub];
+    const spB0 = nodeSubpaths(elB)[nb.sub];
+    if (!spA || !spB0 || spA.closed || spB0.closed) return bad();
+    const endA = endOf(na.i, spA.anchors.length), endB = endOf(nb.i, spB0.anchors.length);
+    if (!endA || !endB) return bad();
+
+    // Bring B's subpaths into A's frame: drawn by B, then back through A's transform.
+    let subsBInA: CutSubpath[];
+    if (elA.id === elB.id) subsBInA = subsA;
+    else {
+        const mA = elementMatrix(elA as any);
+        let singular = false;
+        const drawnB = drawnSubpaths(elB, nodeSubpaths(elB));
+        subsBInA = mapSubpaths(drawnB, q => {
+            const w = fromDrawn(elA as any, q, mA);
+            if (!w) { singular = true; return q; }
+            return { x: w.x - elA.x, y: w.y - elA.y };
+        });
+        if (singular) return bad('Join anchors: cannot join into a path flattened to a line');
+    }
+    // "Already meet" is judged where it is drawn, half a unit; in A's frame that is the same
+    // half unit unless A is scaled, which is close enough for a merge tolerance.
+    const tol = 0.5;
+
+    let rings: CutSubpath[];
+    if (elA.id === elB.id && na.sub === nb.sub) {
+        if (endA === endB) return bad();
+        rings = subsA.map((sp, i) => i === na.sub ? { anchors: closeSubpath(sp.anchors, tol), closed: true } : sp);
+    } else {
+        const joined = { anchors: joinEnds(spA.anchors, endA, subsBInA[nb.sub].anchors, endB, tol), closed: false };
+        rings = [];
+        subsA.forEach((sp, i) => {
+            if (i === na.sub) rings.push(joined);
+            else if (!(elA.id === elB.id && i === nb.sub)) rings.push(sp);
+        });
+        if (elA.id !== elB.id) subsBInA.forEach((sp, i) => { if (i !== nb.sub) rings.push(sp); });
+    }
+    const batchIds = new Set<string>();
+    const piece = pieceFromSubpaths(elA, rings, batchIds);
+    if (!piece) return bad();
+    pushToHistory();
+    setStore('nodeSelection', []);
+    replaceElementsPreservingOrder(elA.id === elB.id ? [elA.id] : [elA.id, elB.id], [piece], [piece.id]);
+    showToast(elA.id === elB.id && na.sub === nb.sub ? 'Joined anchors (closed)' : 'Joined anchors', 'success');
+    return [piece.id];
+};
+
+/**
+ * Reverse Path Direction. The shape does not change; the order of its anchors does, which is
+ * what decides where arrowheads, width profiles, dashes and text on a path start. Arrowheads
+ * and a width profile are carried over so they stay on the same physical end; text on the
+ * path deliberately follows the new direction (that is usually why you reverse it). The node
+ * selection is remapped to the same anchors. One undo step.
+ */
+export const reversePathDirection = (ids: string[]): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.type === 'path' && !e.locked && nodeSubpaths(e).length);
+    if (!targets.length) { showToast('Reverse: select a path', 'info'); return []; }
+    pushToHistory();
+    const counts = new Map<string, CutSubpath[]>();
+    for (const t of targets) counts.set(t.id, nodeSubpaths(t));
+    setStore('elements', list => list.map(el => {
+        const subs = counts.get(el.id);
+        if (!subs) return el;
+        const rev = subs.map(sp => ({ closed: sp.closed, anchors: reverseSubpath(sp.anchors, sp.closed) }));
+        const single = rev.length === 1;
+        const e: any = {
+            ...el,
+            pathAnchors: single ? rev[0].anchors : undefined,
+            pathClosed: single ? rev[0].closed : undefined,
+            pathSubpaths: single ? undefined : rev,
+        };
+        // Same physical end, new direction.
+        if (el.startArrowhead !== undefined || el.endArrowhead !== undefined) {
+            e.startArrowhead = el.endArrowhead; e.endArrowhead = el.startArrowhead;
+            e.startArrowheadSize = el.endArrowheadSize; e.endArrowheadSize = el.startArrowheadSize;
+        }
+        const wp = el.widthProfile as { t: number; width: number }[] | undefined;
+        if (wp && wp.length && single && !rev[0].closed) {
+            e.widthProfile = wp.map(p => ({ ...p, t: 1 - p.t })).sort((a, b) => a.t - b.t);
+        }
+        return e as DrawingElement;
+    }));
+    setStore('nodeSelection', sel => sel.map(n => {
+        const subs = counts.get(n.id);
+        const sp = subs?.[n.sub];
+        return sp ? { ...n, i: reversedIndex(n.i, sp.anchors.length, sp.closed) } : n;
+    }));
+    bumpDirtyRevision();
+    showToast(targets.length === 1 ? 'Reversed path direction' : `Reversed ${targets.length} paths`, 'success');
+    return targets.map(t => t.id);
 };
 
 /**

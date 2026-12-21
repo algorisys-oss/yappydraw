@@ -120,6 +120,7 @@ import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
 import { initCloudStorage } from './storage/cloud';
 import { initWorkspaceMode, WorkspaceSlot, handleWorkspaceKey } from './workspace-modes';
 import { activeWorkspaceMode } from './workspace-modes/session';
+import { nodeToolKeyCommand } from './utils/node-editing';
 
 
 const App: Component = () => {
@@ -251,6 +252,10 @@ const App: Component = () => {
       ) {
         return;
       }
+
+      // The Node tool's anchor commands (Shift+B, Shift+J, Ctrl+J on two anchors) belong to its
+      // own listener, which runs after this one: without this, Shift+B picked the Bezier tool.
+      if (nodeToolKeyCommand(e)) return;
 
       // Animation mode: the FRAME clipboard. Ctrl+Alt rather than plain Ctrl —
       // Ctrl+C/V must keep copying ELEMENTS, which is what you want far more

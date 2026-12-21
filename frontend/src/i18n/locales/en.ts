@@ -518,6 +518,9 @@ export const en = {
         'editor-fitArtboardToSelection': 'Resize Artboard to Selection',
         'editor-simplifyPath': 'Simplify Path (auto-converts shapes/strokes)',
         'editor-smoothPath': 'Smooth Path',
+        'editor-reversePath': 'Reverse Path Direction',
+        'editor-nodeCutAtAnchors': 'Cut path at the selected anchors',
+        'editor-nodeJoinAnchors': 'Join two selected end anchors (closes a path, or joins two)',
         'editor-autoLayout': 'Auto Layout the selection (top to bottom)',
         'editor-lockUnlockSelected': 'Lock / Unlock selected',
         'editor-unlockAllObjects': 'Unlock All Objects (locked ones can’t be selected)',
@@ -1722,6 +1725,13 @@ export const en = {
         thread: 'Thread text (flow from one frame into the next)',
         unthread: 'Remove threading after this frame',
         overset: 'Text is overset: it continues past the last frame',
+    },
+    pathCommands: {
+        reverse: 'Reverse Path Direction',
+        cutAtAnchors: 'Cut Path at Selected Anchors',
+        joinAnchors: 'Join Selected Anchors',
+        tolerance: 'Tolerance',
+        toleranceHint: 'How far the simplified path may stray from the original. Larger: fewer anchors. 0: automatic.',
     },
     cutTool: {
         hint: 'Knife / Scissors — drag a line to slice · click a path to split (snaps to anchors)',

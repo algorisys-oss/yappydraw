@@ -1,11 +1,11 @@
 import { Show, For, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
-import { store, setStore, toggleNodeTool, pushToHistory, isLayerVisible, isLayerLocked } from '../store/app-store';
+import { store, setStore, toggleNodeTool, pushToHistory, isLayerVisible, isLayerLocked, cutPathAtSelectedAnchors, joinSelectedAnchors } from '../store/app-store';
 import { hitTestElement } from '../utils/hit-testing';
 import type { DrawingElement } from '../types';
 import {
     selectedPathNodes, setNodeSelection, toggleNodeInSelection, clearNodeSelection,
     isNodeSelected, moveSelectedNodes, deleteSelectedNodes,
-    allNodesOfSelection, selectedNodeHandles, moveNodeHandle,
+    allNodesOfSelection, selectedNodeHandles, moveNodeHandle, nodeToolKeyCommand,
     type NodeRef, type HandleRef,
 } from '../utils/node-editing';
 import { insertPathAnchorAt, convertPathAnchor, deletePathAnchor } from '../utils/tool-handlers/selection-handler';
@@ -290,6 +290,11 @@ export const NodeToolOverlay = () => {
                 e.preventDefault();
                 e.stopPropagation(); // don't let the canvas delete the whole element
                 deleteSelectedNodes();
+            } else if (nodeToolKeyCommand(e)) {
+                // Shift+B cut at anchors; Shift+J / Ctrl+J join two anchors.
+                e.preventDefault();
+                e.stopPropagation();
+                if (nodeToolKeyCommand(e) === 'cut') cutPathAtSelectedAnchors(); else joinSelectedAnchors();
             } else if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
                 // Ctrl+A means "all NODES of the selected path" here, as it does in
                 // Inkscape's node tool. With no path selected there are no nodes to

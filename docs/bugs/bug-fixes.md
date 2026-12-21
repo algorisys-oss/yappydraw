@@ -12159,3 +12159,15 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Fix.** Open strokes are cut where the curve enters and leaves the swath (bisected to the
   edge) and the stretches outside are kept as open strokes (`eraseFromOpenSubpath`). Filled
   shapes are unchanged.
+
+### Simplify could leave a curved path well outside its tolerance (2026-12-21, #513, `feat/path-anchor-commands`)
+
+- **#513** `simplifyPath` ran Douglas–Peucker on the anchor positions. Each dropped anchor was
+  judged against the straight chord between the survivors, but the survivors kept their old
+  handles, so wherever the path curved the result could drift far from the original. There was
+  no way to set the tolerance either.
+- **Fix.** `simplifySubpath` (`utils/path-simplify.ts`) samples the path as drawn, splits it at
+  its real corners (tangent turn > 35°), and fits each run with Schneider's least-squares cubic
+  fit, so no sample is further than the tolerance from the result. Straight runs come out
+  without handles. `simplifyPath(ids, { tolerance })`, and a Tolerance field in Pro Vector's
+  Path panel. Paths with Live Corners are skipped.

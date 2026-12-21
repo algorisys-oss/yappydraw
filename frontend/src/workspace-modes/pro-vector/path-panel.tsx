@@ -1,6 +1,6 @@
 import { Show, createMemo, createSignal, type Component } from "solid-js";
 import {
-    store, outlineStroke, offsetPath, simplifyPath, smoothPath, joinPaths,
+    store, outlineStroke, offsetPath, simplifyPath, smoothPath, joinPaths, reversePathDirection,
     makeCompoundPath, releaseCompoundPath, convertToPath, convertTextToOutlines,
 } from "../../store/app-store";
 import { shapeToPath } from "../../utils/shape-to-path";
@@ -12,6 +12,8 @@ import type { DrawingElement } from "../../types";
 const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 /** Offset distance in px, kept for the session. Negative insets. */
 const [offsetPx, setOffsetPx] = createSignal(10);
+/** Simplify tolerance in px, kept for the session. Null: automatic (scales with the path). */
+const [simplifyTolPx, setSimplifyTolPx] = createSignal<number | null>(null);
 
 /**
  * Path commands, shown under the docked Pathfinder (the `pathfinderPanel` slot) — Illustrator's
@@ -63,10 +65,22 @@ export const PathPanel: Component = () => {
                     <div class="pv-spacing-title">{t('workspace.path.commands')}</div>
                     <div class="pv-path-grid">
                         {btn(t('workspace.path.outlineStroke'), 'pv-path-outline', () => outlineStroke(ids()))}
-                        {btn(t('workspace.path.simplify'), 'pv-path-simplify', () => simplifyPath(ids()))}
+                        {btn(t('workspace.path.simplify'), 'pv-path-simplify', () => simplifyPath(ids(), { tolerance: simplifyTolPx() ?? undefined }))}
                         {btn(t('workspace.path.smooth'), 'pv-path-smooth', () => smoothPath(ids()))}
                         <Show when={openPaths() >= 2}>{btn(t('workspace.path.join'), 'pv-path-join', () => joinPaths(ids()))}</Show>
                         <Show when={convertible()}>{btn(t('workspace.path.convert'), 'pv-path-convert', () => convertToPath(ids()))}</Show>
+                        <Show when={paths().length > 0}>{btn(t('pathCommands.reverse'), 'pv-path-reverse', () => reversePathDirection(ids()))}</Show>
+                    </div>
+                    <div class="pv-each-row">
+                        <label class="pv-each-field" title={t('pathCommands.toleranceHint')}>
+                            <span class="pv-spacing-title">{t('pathCommands.tolerance')}</span>
+                            <span class="pv-field-input" data-testid="pv-path-simplify-tol">
+                                <MathNumberInput value={simplifyTolPx() === null ? undefined : Math.round(simplifyTolPx()! * perPx() * 1000) / 1000} step={0.5} live={false}
+                                    title={t('pathCommands.toleranceHint')}
+                                    onCommit={(v) => setSimplifyTolPx(Number.isFinite(v) && v > 0 ? v / perPx() : null)} />
+                            </span>
+                            <span class="pv-spacing-unit">{unit()}</span>
+                        </label>
                     </div>
                 </Show>
                 <Show when={els().length >= 2 || compound()}>
