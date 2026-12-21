@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## An observer needs something to observe (Dec 21 2026)
+
+- **"Re-measure when the element changes" says nothing about the element not existing yet.**
+  `canvasOrigin()` subscribed to a `ResizeObserver` on the canvas, and fell back to `{0,0}`
+  when there was no canvas. With no element there was no observer, so the fallback was
+  permanent. Any lazy reader with a fallback needs a way back from the fallback: here, one
+  re-read per frame until the element appears.
+
 ## Stylus hover is a pointermove (Dec 21 2026)
 
 - **A pen `pointermove` is not necessarily a drag.** Apple Pencil hover (and Wacom/Surface

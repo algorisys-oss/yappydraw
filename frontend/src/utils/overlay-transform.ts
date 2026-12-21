@@ -41,8 +41,21 @@ let ro: ResizeObserver | null = null;
  * and updating a signal they depend on inside that render is a loop. Deferring gives one extra
  * render once the canvas shows up, then it is stable (`observed === c` short-circuits).
  */
+let waiting = false;
 function ensureObserver(c: HTMLCanvasElement | null): void {
-    if (!c || c === observed) return;
+    // No canvas yet: there is nothing to observe, so nothing would ever tell the reader to
+    // measure again, and an overlay that rendered now stayed at the {0,0} fallback for good
+    // (the node tool's anchors sat 46px left and 52px above the path when it was switched on
+    // before the canvas mounted). Re-read on the next frame until the canvas exists; one
+    // pending frame at a time, and only while some reader is asking.
+    if (!c) {
+        if (!waiting) {
+            waiting = true;
+            requestAnimationFrame(() => { waiting = false; setLayoutTick(t => t + 1); });
+        }
+        return;
+    }
+    if (c === observed) return;
     observed = c;
     ro?.disconnect();
     ro = new ResizeObserver(() => setLayoutTick(t => t + 1));
