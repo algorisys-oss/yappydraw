@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6756 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:86 FrameRegionInfo:86 as:86 HarmonyType:98 PlayOptions:103 PlaySpec:103 PlayTargets:103 TexPart:105 AxesOptions:112 AxesSpec:112 PlotFn:112 VectorFieldOptions:112 VectorFn:112 DrawOp:114 TinyflyShape:118 DimensionMeasure:126 ElementOptions:212 normalizeElementType:477 plotRuns:508 addTinyflyClip:524 createTinyflyShape:547 DoodleOptions:574 normalizeDoodleSubpaths:585 doodleLayers:600 doodleRoleStyle:613 doodleKeyOf:634 doodleMembers:640 ElementType:891 Window:6745
+frontend/src/api.ts | typescript | 6761 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:86 FrameRegionInfo:86 as:86 HarmonyType:98 PlayOptions:103 PlaySpec:103 PlayTargets:103 TexPart:105 AxesOptions:112 AxesSpec:112 PlotFn:112 VectorFieldOptions:112 VectorFn:112 DrawOp:114 TinyflyShape:118 DimensionMeasure:126 ElementOptions:212 normalizeElementType:477 plotRuns:508 addTinyflyClip:524 createTinyflyShape:547 DoodleOptions:574 normalizeDoodleSubpaths:585 doodleLayers:600 doodleRoleStyle:613 doodleKeyOf:634 doodleMembers:640 ElementType:891 Window:6750
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1808 | Component:2 App:126 moves:178 onPenMove:179 hidePen:183 handleKeyUp:230 handleKeyDown:240 along:717 as:984 the:1035 handleFullscreenChange:1159 handleBeforeUnload:1168 handlePaste:1172 of:1286 isInternalPanelDrag:1289 handleGlobalDragEnter:1292 handleGlobalDragOver:1306 showDropFallbackPrompt:1324 cleanup:1354 outsideClick:1382 isImageFile:1394 first:1395 must:1408 extractDropData:1410 processExtractedDrop:1465 handleGlobalDrop:1595 handleDocumentDrop:1641
 frontend/src/assets/solid.svg | - | 1 |
@@ -2060,7 +2060,7 @@ frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
-frontend/src/help-docs/features/illustrator-tools.md | - | 612 |
+frontend/src/help-docs/features/illustrator-tools.md | - | 614 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 361 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 376 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
@@ -2229,7 +2229,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12676 | LayoutDirection:26 OutlineNode:26 BooleanOp:29 Poly:29 ShapeFace:29 DistortKind:30 DistortParams:30 CutLocation:38 CutSubpath:38 AssetMeta:57 WarpPreset:65 LayoutGridSpec:70 LayoutText:71 SlideLayoutId:71 ChartSpec:73 SymmetryMode:78 SymmetryOp:78 StrokeTextOptions:82 PathPoint:86 Theme:88 ResolvedTheme:89 loadPerspectiveGrid:141 DefaultToolChoice:171 PointerStyle:279 PaintChannel:296 AppState:298 HistorySnapshot:992 HistoryEntry:1021 withCommandHistory:1204 BP:2685 LayoutGuideTarget:6542 AlignBox:6855 AlignmentType:6855 DistributionEdge:6855 DistributionType:6855 TextPathOpts:7762 CharPatch:8062 CharPatchArg:8065 SelBBox:9512 LastTransform:10029 RegionPathfinderOp:10594 SelectSimilarMatch:10735 buildPathFromPoly:11759 polysOriginMin:11801 syncCompoundOperands:11808 buildCompoundPath:11819 WorldSub:12045 normalizeWorldSubs:12048 makePathFromWorldSubs:12063 elementToWorldSubs:12084 NodeRefLite:12363 startInkCleanupIfNeeded:12615
+frontend/src/store/app-store.ts | typescript | 12685 | LayoutDirection:26 OutlineNode:26 BooleanOp:31 Poly:31 ShapeFace:31 DistortKind:32 DistortParams:32 CutLocation:40 CutSubpath:40 AssetMeta:59 WarpPreset:67 LayoutGridSpec:72 LayoutText:73 SlideLayoutId:73 ChartSpec:75 SymmetryMode:80 SymmetryOp:80 StrokeTextOptions:84 PathPoint:88 Theme:90 ResolvedTheme:91 loadPerspectiveGrid:143 DefaultToolChoice:173 PointerStyle:281 PaintChannel:298 AppState:300 HistorySnapshot:994 HistoryEntry:1023 withCommandHistory:1206 BP:2687 LayoutGuideTarget:6544 AlignBox:6857 AlignmentType:6857 DistributionEdge:6857 DistributionType:6857 TextPathOpts:7764 CharPatch:8064 CharPatchArg:8067 SelBBox:9514 LastTransform:10031 RegionPathfinderOp:10596 SelectSimilarMatch:10737 buildPathFromPoly:11761 syncCompoundOperands:11806 compoundParts:11822 buildCompoundPath:11831 WorldSub:12054 normalizeWorldSubs:12057 makePathFromWorldSubs:12072 elementToWorldSubs:12093 NodeRefLite:12372 startInkCleanupIfNeeded:12624
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
@@ -2404,6 +2404,14 @@ frontend/src/utils/embedded-scene.ts | typescript | 167 | EditableFormat:18 edit
 frontend/src/utils/envelope-warp-projective.test.ts | typescript | 113 | gridOf:21
 frontend/src/utils/envelope-warp.ts | typescript | 402 | Pt:20 WarpGrid:21 getWarpGrid:33 defaultWarpGrid:47 catmull:66 subdivideGrid:73 getEffectiveGrid:105 defaultWarpCorners:112 WarpPreset:119 warpPresetGrid:131 verticalSpan:155 silhouetteWarpGrid:176 bilinear:194 invBilinear:202 pointInQuad:224 squareToQuad:242 invert3x3:263 applyH:272 cageHomography:283 meshWarpPoint:297 geoToSubpolylines:338 warpGeometry:387
 frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19 parseExpr:72
+frontend/src/utils/exact-boolean/cubic.ts | typescript | 95 | Pt:9 Seg:12 at:29 deriv:35 subCubic:47 splitAt:62 nearestT:70 segBBox:89
+frontend/src/utils/exact-boolean/exact-boolean.test.ts | typescript | 182 | BooleanOp:3 RebuildStats:4 Pt:5 Seg:5 exact:15 cubicsOf:25 worstDeviation:36 area:52
+frontend/src/utils/exact-boolean/index.ts | typescript | 41 | Ring:14 Trace:14 RebuildStats:16 Pt:18 Seg:18 TracedOperands:21 traceOperands:33
+frontend/src/utils/exact-boolean/intersect.ts | typescript | 199 | Pt:10 Seg:10 Hit:12 Q:14 bbox:17 flatness:24 lineParams:33 bernsteinRoots:43 refine:83 intersectSegs:108 precut:179
+frontend/src/utils/exact-boolean/nest.ts | typescript | 57 | Poly:10 ringArea:12 pointInRing:21 nestRings:30
+frontend/src/utils/exact-boolean/rebuild.ts | typescript | 205 | Pt:15 BackRef:17 Ring:17 Trace:17 Poly:20 Piece:21 RebuildStats:23 placeLoose:26 distToChord:53 rebuildRing:60 cubicExtremes:137 piecesToAnchors:157 rebuildPoly:181
+frontend/src/utils/exact-boolean/source.ts | typescript | 146 | PathCommand:14 Mat:16 Pt:17 Seg:17 Affine:20 elementAffine:31 normalizeRectRadii:38 geometryContours:54 polygonContour:103 commandContour:115 elementContours:144
+frontend/src/utils/exact-boolean/trace.ts | typescript | 135 | Pt:11 Seg:11 Ring:13 BackRef:19 Chord:20 VertexIndex:23 Trace:56 Cut:63 flattenContours:69 segExtent:110 flattenRange:116
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
 frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
@@ -2505,10 +2513,10 @@ frontend/src/utils/onion-skin.ts | typescript | 144 | OnionRenderOpts:48 renderO
 frontend/src/utils/overlay-transform.ts | typescript | 124 | Viewport:18 ensureObserver:44 canvasOrigin:63 canvasSize:73 overlayViewport:83 worldToWindow:96 windowToWorld:103 worldToWindowAxisX:113 worldToWindowAxisY:116 windowToWorldAxisX:119 windowToWorldAxisY:122
 frontend/src/utils/paste-tool-switch.test.ts | typescript | 91 | reset:30 yappyPayload:35
 frontend/src/utils/path-boolean-failure.fixture.json | - | 1 |
-frontend/src/utils/path-boolean-failure.test.ts | typescript | 62 | rect:20 alwaysThrows:35
+frontend/src/utils/path-boolean-failure.test.ts | typescript | 63 | rect:20 alwaysThrows:35
 frontend/src/utils/path-boolean-flatten.test.ts | typescript | 131 | squareAnchors:6 pathEl:13 radialError:75 radialError:114
 frontend/src/utils/path-boolean-position.test.ts | typescript | 153 | rect:14 bboxOf:18 blob:125 of:129
-frontend/src/utils/path-boolean.ts | typescript | 699 | PathCommand:14 BooleanOp:19 Ring:21 Poly:22 MultiPoly:23 flattenCubic:45 flattenCommands:80 ringFromPoints:101 normalizeRectRadii:116 geometryToRings:135 ringArea:204 pointInRing:214 elementToMultiPolygon:232 ringToPathAnchors:279 cleanRing:294 polyToPathSubpaths:308 polyToRefitSubpaths:340 polyToSmoothSubpaths:365 ClipFn:388 clipMultiPolys:411 runBooleanOpDetailed:432 runBooleanOp:442 ShapeFace:454 multiPolyArea:460 pointInMultiPoly:473 computeShapeFaces:494 splitMultiPolyByLine:533 chaikinRing:552 simplifyRing:573 smoothPoly:601 diskRing:606 polysIntersect:613 unionPolys:622 subtractPolys:634 unionFaces:644 simplifyPolyline:657 polylineStrip:684
+frontend/src/utils/path-boolean.ts | typescript | 477 | BooleanOp:19 Ring:21 Poly:22 MultiPoly:23 geometryToRings:35 elementToMultiPolygon:49 ringToPathAnchors:54 cleanRing:69 polyToPathSubpaths:83 polyToRefitSubpaths:115 polyToSmoothSubpaths:140 ClipFn:163 clipMultiPolys:186 runBooleanOpDetailed:207 runBooleanOp:220 ShapeFace:232 multiPolyArea:238 pointInMultiPoly:251 computeShapeFaces:272 splitMultiPolyByLine:311 chaikinRing:330 simplifyRing:351 smoothPoly:379 diskRing:384 polysIntersect:391 unionPolys:400 subtractPolys:412 unionFaces:422 simplifyPolyline:435 polylineStrip:462
 frontend/src/utils/path-corners.test.ts | typescript | 224 | A:6 square:10 at:13
 frontend/src/utils/path-corners.ts | typescript | 303 | Vec:34 Seg:37 hasLiveCorners:48 segmentOf:56 segLength:81 paramAtLength:89 splitAt:106 tangents:128 filletAnchors:143 maxCornerRadius:289
 frontend/src/utils/path-cut-drawn.test.ts | typescript | 139 | CutSubpath:4
@@ -3047,6 +3055,7 @@ tests/path-anchor-commands.spec.ts | typescript | 78 | boot:8 nodes:16 clickNode
 tests/path-eraser.spec.ts | typescript | 18 |
 tests/path-exponent-parse.spec.ts | typescript | 66 |
 tests/path-intersection-snap.spec.ts | typescript | 55 |
+tests/pathfinder-exact.spec.ts | typescript | 51 | boot:7 anchorsOf:15
 tests/pen-construction-guide.spec.ts | typescript | 117 | blueNear:27 boot:48
 tests/pen-features.spec.ts | typescript | 147 |
 tests/pen-illustrator-parity.spec.ts | typescript | 102 | Page:1

@@ -12171,3 +12171,24 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   fit, so no sample is further than the tolerance from the result. Straight runs come out
   without handles. `simplifyPath(ids, { tolerance })`, and a Tolerance field in Pro Vector's
   Path panel. Paths with Live Corners are skipped.
+
+### Pathfinder results were polygons; flipped and slanted shapes combined as if upright (2026-12-21, #514–#515, `feat/exact-boolean`)
+
+- **#514** Unite, Subtract, Intersect and Exclude (and compound shapes) flattened every curve
+  to a 0.25-unit polyline, clipped it, and returned the polygon as corner anchors. Two united
+  circles came back as about 80 corner points, slightly off the original arcs, and no longer
+  editable as curves.
+- **Fix.** `utils/exact-boolean/`. The polygon clipper still does the topology, but the
+  operands are traced: crossings between them are found exactly and put into both flattened
+  rings as shared vertices, and every flattened vertex records which source segment it lies on
+  and at what parameter. Each result ring is then rebuilt from that back data: a run of edges
+  on one source segment becomes that segment's exact sub-curve. Two united circles now give
+  eight anchors on the original arcs (to 1e-9), with corners only where they cross. A run with
+  no source is fitted within the old tolerance, so nothing comes out worse than before.
+- **#515** `geometryToRings` applied an element's rotation only, so Pathfinder, compound
+  shapes, the Shape Builder, the Knife, Live Paint, Extrude and Revolve all treated a flipped or
+  slanted shape as if it were upright (the same class of bug as #510). Shapes are now traced
+  through `elementMatrix`: rotation, flip, slant and render scale.
+- Compound shapes locate their sources by comparing their frame with the result's. Both now
+  come from the same exact geometry (`compoundParts`), or every edit would have read the
+  difference between the polygon's corner and the curve's as a move and shifted the sources.

@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Exact booleans on top of a polygon clipper (Dec 21 2026)
+
+- **Keep the polygon clipper for topology and recover the curves from back data.** This is
+  what Inkscape does for Path > Union (livarot: `ConvertWithBackData`, then `ConvertToForme`),
+  not 2geom's exact intersection graph, which it keeps for live path effects because tangencies
+  and overlaps break it. polygon-clipping only ever outputs its input vertices (rounded within
+  `Number.EPSILON`) or crossings, so every result vertex can be traced back.
+- **Pre-cut the crossings before flattening.** If both curves get a vertex at the same exact
+  intersection point, the clipper meets at an existing vertex, and every result edge then runs
+  between two traced vertices on one source segment. Finding the crossing afterwards on the
+  chords would land within the flattening tolerance of the true crossing, not on it.
+- **Line × cubic is a cubic root solve, not a subdivision.** Subdividing to a fine flatness made
+  the pre-cut take 6× the clip itself. Solving the cubic's signed distance from the line
+  directly, and subdividing cubic × cubic only to a coarse flatness before Newton, brought the
+  whole exact pipeline to the same time as plain clipping.
+- **Anything that compares a frame must use the same geometry as the thing that made it.**
+  Compound shapes detect a move by comparing their x/y with the result's minimum. Making the
+  result exact without changing that comparison would have shifted the sources on every edit.
+- **Test what came out, not just that the tests pass.** The first harness run passed 14/14.
+  Printing the anchor kinds and the exact/fitted edge counts was what showed the rebuild was
+  really exact, and not just falling back to fitting quietly.
+
 ## A freehand Knife from a hairline strip (Dec 21 2026)
 
 - **Cut along a stroke by subtracting a strip, then count the pieces.** Subtract a 0.02-unit

@@ -3553,7 +3553,12 @@ export const YappyAPI = {
     },
     /** Build a mindmap subtree under `parentId` from an indented/bulleted text outline. Returns the new node ids. */
     mindmapFromOutline(parentId: string, outline: string) { return pasteMindmapOutline(parentId, parseOutline(outline)); },
-    /** Pathfinder boolean over ≥2 element ids: 'union' | 'subtract' | 'intersect' | 'exclude'. Returns new path ids. */
+    /**
+     * Pathfinder boolean over ≥2 element ids: 'union' | 'subtract' | 'intersect' | 'exclude'.
+     * Returns new path ids. The result's edges are the inputs' own curves, cut exactly where the
+     * shapes cross (corner anchors only at the crossings); shapes are taken as drawn, including
+     * rotation, flip and slant.
+     */
     pathfinder(ids: string[], op: 'union' | 'subtract' | 'intersect' | 'exclude') { return applyPathfinder(ids, op); },
     /** Pathfinder region ops over ≥2 element ids: 'divide' | 'trim' | 'merge' | 'crop' | 'outline'. Returns new path ids. */
     pathfinderRegion(ids: string[], op: 'divide' | 'trim' | 'merge' | 'crop' | 'outline') { return applyPathfinderRegion(ids, op); },

@@ -26,6 +26,8 @@ import { t } from "../i18n";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo, mindmapChildren } from "../utils/mindmap-layout";
 import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../utils/width-profiles";
 import { scribbleStrokes } from "../utils/scribble";
+import { rebuildPoly } from "../utils/exact-boolean";
+import type { Trace } from "../utils/exact-boolean/trace";
 import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, simplifyPolyline, polylineStrip, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
@@ -10559,7 +10561,7 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
     // Back → front (store order) so subtract is deterministic ("minus front").
     els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b));
 
-    const { polys, failed } = runBooleanOpDetailed(els, op);
+    const { polys, failed, trace } = runBooleanOpDetailed(els, op);
     if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return []; }
     if (polys.length === 0) { showToast(emptyResultReason(els, op), 'info', 4000); return []; }
 
@@ -10580,7 +10582,7 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
             opacity: base.opacity,
             roughness: base.roughness,
             layerId: base.layerId,
-        }, undefined, batchIds);
+        }, undefined, batchIds, false, trace);
         if (path) created.push(path);
     }
     if (created.length === 0) return [];
@@ -11756,14 +11758,17 @@ export const createStrokeText = async (
     return { ids, parts, groupId, missingChars: layout.missingChars };
 };
 
-function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false): DrawingElement | null {
+function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false, trace?: Trace): DrawingElement | null {
     // Three ways to turn a result polygon into anchors:
     //   smoothEps > 0 → smooth EVERY vertex via Catmull-Rom (Blob Brush, where the input is a
     //                   hand-drawn stroke and there are no corners worth keeping).
     //   refit         → curves again, but with real corners kept sharp (Knife). Straight
     //                   edges — including the cut itself — stay straight.
     //   otherwise     → plain corner anchors, the literal polygon.
-    const norm = (smoothEps && smoothEps > 0) ? polyToSmoothSubpaths(poly, smoothEps)
+    //   trace         → the exact source curves, recovered from the trace's back data
+    //                   (`rebuildPoly`); falls back to the literal polygon if nothing comes back.
+    const norm = trace ? (rebuildPoly(poly, trace) ?? polyToPathSubpaths(poly))
+        : (smoothEps && smoothEps > 0) ? polyToSmoothSubpaths(poly, smoothEps)
         : refit ? polyToRefitSubpaths(poly)
         : polyToPathSubpaths(poly);
     if (!norm) return null;
@@ -11797,18 +11802,15 @@ function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps
 // changed after the fact, the sources released back for editing, or expanded
 // (flattened) to a plain path. Renders/hit-tests/serializes as any path.
 
-/** World-space bbox min of a boolean result (for absorbing moves). */
-function polysOriginMin(polys: Poly[]): { x: number; y: number } | null {
-    let mnx = Infinity, mny = Infinity;
-    for (const poly of polys) for (const ring of poly) for (const [x, y] of ring) { mnx = Math.min(mnx, x); mny = Math.min(mny, y); }
-    return isFinite(mnx) ? { x: mnx, y: mny } : null;
-}
-
 /** If the compound was moved since its last eval, shift its (world) operands by the same delta. */
 function syncCompoundOperands(el: DrawingElement): DrawingElement[] {
     const operands = el.compoundOperands || [];
-    const cur = runBooleanOp(operands, el.compoundOp || 'union');
-    const origin = polysOriginMin(cur);
+    // The origin the compound WOULD have, built exactly as `buildCompoundPath` builds it — a
+    // different measure here (the raw polygon's corner) would read the difference as a move
+    // and shift the operands on every edit.
+    const { polys, trace } = runBooleanOpDetailed(operands, el.compoundOp || 'union');
+    const parts = compoundParts(polys, trace);
+    const origin = parts.length ? { x: Math.min(...parts.map(p => p.minX)), y: Math.min(...parts.map(p => p.minY)) } : null;
     if (!origin) return operands;
     const dx = el.x - origin.x, dy = el.y - origin.y;
     if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return operands;
@@ -11816,17 +11818,24 @@ function syncCompoundOperands(el: DrawingElement): DrawingElement[] {
 }
 
 /** Combine all result polys into ONE even-odd `path` element (with retained operands). */
-function buildCompoundPath(polys: Poly[], style: Partial<DrawingElement>, op: BooleanOp, operands: DrawingElement[], batchIds?: Set<string>): DrawingElement | null {
-    const parts: { subs: any[]; minX: number; minY: number }[] = [];
-    let gMinX = Infinity, gMinY = Infinity, gMaxX = -Infinity, gMaxY = -Infinity;
+/** Result polys → subpath parts, exact when a trace is given (the same curves the inputs had). */
+function compoundParts(polys: Poly[], trace?: Trace): { subs: any[]; minX: number; minY: number; width: number; height: number }[] {
+    const parts: { subs: any[]; minX: number; minY: number; width: number; height: number }[] = [];
     for (const poly of polys) {
-        const n = polyToPathSubpaths(poly);
-        if (!n) continue;
-        parts.push({ subs: n.subpaths, minX: n.minX, minY: n.minY });
+        const n = (trace && rebuildPoly(poly, trace)) || polyToPathSubpaths(poly);
+        if (n) parts.push({ subs: n.subpaths, minX: n.minX, minY: n.minY, width: n.width, height: n.height });
+    }
+    return parts;
+}
+
+function buildCompoundPath(polys: Poly[], style: Partial<DrawingElement>, op: BooleanOp, operands: DrawingElement[], batchIds?: Set<string>, trace?: Trace): DrawingElement | null {
+    const parts = compoundParts(polys, trace);
+    if (!parts.length) return null;
+    let gMinX = Infinity, gMinY = Infinity, gMaxX = -Infinity, gMaxY = -Infinity;
+    for (const n of parts) {
         gMinX = Math.min(gMinX, n.minX); gMinY = Math.min(gMinY, n.minY);
         gMaxX = Math.max(gMaxX, n.minX + n.width); gMaxY = Math.max(gMaxY, n.minY + n.height);
     }
-    if (!parts.length) return null;
     const subpaths = parts.flatMap(p => p.subs.map(sp => ({
         anchors: sp.anchors.map((a: any) => ({ ...a, x: a.x + (p.minX - gMinX), y: a.y + (p.minY - gMinY) })),
         closed: true,
@@ -11865,11 +11874,11 @@ export const makeCompoundShape = (ids: string[], op: BooleanOp = 'union'): strin
     const els = store.elements.filter(e => ids.includes(e.id));
     if (els.length < 2) { showToast('Compound shape: select 2+ shapes', 'info'); return null; }
     els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b)); // back → front
-    const { polys, failed } = runBooleanOpDetailed(els, op);
+    const { polys, failed, trace } = runBooleanOpDetailed(els, op);
     if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return null; }
     if (!polys.length) { showToast('Compound shape: empty result', 'info'); return null; }
     const base = op === 'subtract' ? els[0] : els[els.length - 1];
-    const compound = buildCompoundPath(polys, compoundStyleOf(base), op, els.map(e => ({ ...e })));
+    const compound = buildCompoundPath(polys, compoundStyleOf(base), op, els.map(e => ({ ...e })), undefined, trace);
     if (!compound) return null;
     pushToHistory();
     replaceElementsPreservingOrder(ids, [compound], [compound.id]);
@@ -11883,10 +11892,10 @@ export const setCompoundShapeOp = (id: string, op: BooleanOp): void => {
     const el = store.elements.find(e => e.id === id);
     if (!el || !el.compoundOperands || el.compoundOperands.length < 2) return;
     const operands = syncCompoundOperands(el);
-    const { polys, failed } = runBooleanOpDetailed(operands, op);
+    const { polys, failed, trace } = runBooleanOpDetailed(operands, op);
     if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return; }
     if (!polys.length) { showToast('Compound shape: empty result', 'info'); return; }
-    const rebuilt = buildCompoundPath(polys, compoundStyleOf(el), op, operands);
+    const rebuilt = buildCompoundPath(polys, compoundStyleOf(el), op, operands, undefined, trace);
     if (!rebuilt) return;
     pushToHistory();
     updateElement(id, {
@@ -11955,8 +11964,8 @@ export const exitCompoundEdit = (save = true): void => {
 
     if (save && editedEls.length >= 2) {
         const operands = editedEls.map(e => ({ ...e, groupIds: (e.groupIds || []).filter(g => g !== session.groupId) }));
-        const { polys, failed } = runBooleanOpDetailed(operands, session.op);
-        const compound = polys.length ? buildCompoundPath(polys, session.style, session.op, operands) : null;
+        const { polys, failed, trace } = runBooleanOpDetailed(operands, session.op);
+        const compound = polys.length ? buildCompoundPath(polys, session.style, session.op, operands, undefined, trace) : null;
         if (compound) {
             setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), compound]);
             setStore('selection', [compound.id]);
