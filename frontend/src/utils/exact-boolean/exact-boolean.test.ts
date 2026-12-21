@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import type { DrawingElement, PathSubpath } from "../../types";
-import { clipMultiPolys, elementToMultiPolygon, runBooleanOpDetailed, type BooleanOp } from "../path-boolean";
+import { clipMultiPolys, computeShapeFaces, elementToMultiPolygon, runBooleanOpDetailed, unionFaces, type BooleanOp } from "../path-boolean";
 import { elementContours, rebuildPoly, traceOperands, type RebuildStats } from "./index";
 import { at, nearestT, type Pt, type Seg } from "./cubic";
 import { intersectSegs } from "./intersect";
@@ -178,5 +178,31 @@ describe("transforms: shapes are traced as drawn", () => {
         const t = traceOperands([elementContours(ellipse(0, 0, 200, 200)), elementContours(ellipse(100, 0, 200, 200))]);
         const crossings = t.multiPolys[0][0][0].filter(([x, y]) => t.multiPolys[1][0][0].some(([u, v]) => u === x && v === y));
         expect(crossings.length).toBe(2);
+    });
+});
+
+describe("exact faces — Divide, Shape Builder, Live Paint", () => {
+    const world = (r: NonNullable<ReturnType<typeof rebuildPoly>>) =>
+        r.subpaths.map(sp => ({ ...sp, anchors: sp.anchors.map(a => ({ ...a, x: a.x + r.minX, y: a.y + r.minY })) }));
+
+    it("three circles divide into seven faces, every one on the original arcs", () => {
+        const els = [ellipse(0, 0, 200, 200), ellipse(120, 0, 200, 200), ellipse(60, 100, 200, 200)];
+        const faces = computeShapeFaces(els);
+        expect(faces.length).toBe(7);
+        const stats = { edges: 0, exact: 0, fitted: 0 };
+        const rebuilt = faces.flatMap(f => f.region.map(p => world(rebuildPoly(p, f.trace!, stats)!)));
+        expect(worstDeviation(rebuilt, els)).toBeLessThan(1e-6);
+        expect(stats.fitted).toBe(0);
+        // The middle face (all three) is bounded by three arcs: three corners.
+        const mid = faces.find(f => f.subset.length === 3)!;
+        expect(rebuilt[faces.indexOf(mid)][0].anchors.filter(a => a.kind === 'corner').length).toBe(3);
+    });
+
+    it("a merged region (union of faces) is exact too", () => {
+        const els = [ellipse(0, 0, 200, 200), rect(100, 50, 200, 100)];
+        const faces = computeShapeFaces(els);
+        const merged = unionFaces(faces.filter(f => f.subset.includes(1)));
+        const r = merged.map(p => world(rebuildPoly(p, faces[0].trace!)!));
+        expect(worstDeviation(r, els)).toBeLessThan(1e-6);
     });
 });

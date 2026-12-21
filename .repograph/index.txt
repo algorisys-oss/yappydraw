@@ -2405,7 +2405,7 @@ frontend/src/utils/envelope-warp-projective.test.ts | typescript | 113 | gridOf:
 frontend/src/utils/envelope-warp.ts | typescript | 402 | Pt:20 WarpGrid:21 getWarpGrid:33 defaultWarpGrid:47 catmull:66 subdivideGrid:73 getEffectiveGrid:105 defaultWarpCorners:112 WarpPreset:119 warpPresetGrid:131 verticalSpan:155 silhouetteWarpGrid:176 bilinear:194 invBilinear:202 pointInQuad:224 squareToQuad:242 invert3x3:263 applyH:272 cageHomography:283 meshWarpPoint:297 geoToSubpolylines:338 warpGeometry:387
 frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19 parseExpr:72
 frontend/src/utils/exact-boolean/cubic.ts | typescript | 95 | Pt:9 Seg:12 at:29 deriv:35 subCubic:47 splitAt:62 nearestT:70 segBBox:89
-frontend/src/utils/exact-boolean/exact-boolean.test.ts | typescript | 182 | BooleanOp:3 RebuildStats:4 Pt:5 Seg:5 exact:15 cubicsOf:25 worstDeviation:36 area:52
+frontend/src/utils/exact-boolean/exact-boolean.test.ts | typescript | 208 | BooleanOp:3 RebuildStats:4 Pt:5 Seg:5 exact:15 cubicsOf:25 worstDeviation:36 area:52
 frontend/src/utils/exact-boolean/index.ts | typescript | 41 | Ring:14 Trace:14 RebuildStats:16 Pt:18 Seg:18 TracedOperands:21 traceOperands:33
 frontend/src/utils/exact-boolean/intersect.ts | typescript | 199 | Pt:10 Seg:10 Hit:12 Q:14 bbox:17 flatness:24 lineParams:33 bernsteinRoots:43 refine:83 intersectSegs:108 precut:179
 frontend/src/utils/exact-boolean/nest.ts | typescript | 57 | Poly:10 ringArea:12 pointInRing:21 nestRings:30
@@ -2516,7 +2516,7 @@ frontend/src/utils/path-boolean-failure.fixture.json | - | 1 |
 frontend/src/utils/path-boolean-failure.test.ts | typescript | 63 | rect:20 alwaysThrows:35
 frontend/src/utils/path-boolean-flatten.test.ts | typescript | 131 | squareAnchors:6 pathEl:13 radialError:75 radialError:114
 frontend/src/utils/path-boolean-position.test.ts | typescript | 153 | rect:14 bboxOf:18 blob:125 of:129
-frontend/src/utils/path-boolean.ts | typescript | 477 | BooleanOp:19 Ring:21 Poly:22 MultiPoly:23 geometryToRings:35 elementToMultiPolygon:49 ringToPathAnchors:54 cleanRing:69 polyToPathSubpaths:83 polyToRefitSubpaths:115 polyToSmoothSubpaths:140 ClipFn:163 clipMultiPolys:186 runBooleanOpDetailed:207 runBooleanOp:220 ShapeFace:232 multiPolyArea:238 pointInMultiPoly:251 computeShapeFaces:272 splitMultiPolyByLine:311 chaikinRing:330 simplifyRing:351 smoothPoly:379 diskRing:384 polysIntersect:391 unionPolys:400 subtractPolys:412 unionFaces:422 simplifyPolyline:435 polylineStrip:462
+frontend/src/utils/path-boolean.ts | typescript | 484 | BooleanOp:19 Ring:21 Poly:22 MultiPoly:23 geometryToRings:35 elementToMultiPolygon:49 ringToPathAnchors:54 cleanRing:69 polyToPathSubpaths:83 polyToRefitSubpaths:115 polyToSmoothSubpaths:140 ClipFn:163 clipMultiPolys:186 runBooleanOpDetailed:207 runBooleanOp:220 ShapeFace:232 multiPolyArea:241 pointInMultiPoly:254 computeShapeFaces:275 splitMultiPolyByLine:318 chaikinRing:337 simplifyRing:358 smoothPoly:386 diskRing:391 polysIntersect:398 unionPolys:407 subtractPolys:419 unionFaces:429 simplifyPolyline:442 polylineStrip:469
 frontend/src/utils/path-corners.test.ts | typescript | 224 | A:6 square:10 at:13
 frontend/src/utils/path-corners.ts | typescript | 303 | Vec:34 Seg:37 hasLiveCorners:48 segmentOf:56 segLength:81 paramAtLength:89 splitAt:106 tangents:128 filletAnchors:143 maxCornerRadius:289
 frontend/src/utils/path-cut-drawn.test.ts | typescript | 139 | CutSubpath:4

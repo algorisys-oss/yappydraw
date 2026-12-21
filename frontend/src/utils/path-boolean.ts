@@ -233,6 +233,9 @@ export interface ShapeFace {
     key: string;          // stable id = sorted subset, e.g. "0|2"
     subset: number[];     // indices of input elements covering this face
     region: MultiPoly;    // world-space geometry (outer ring + holes per poly)
+    /** Back data for this face computation (shared by all its faces): `rebuildPoly(poly, trace)`
+     *  turns any face, or a union of faces, back into the inputs' exact curves. */
+    trace?: Trace;
 }
 
 function multiPolyArea(mp: MultiPoly): number {
@@ -270,9 +273,13 @@ export function pointInMultiPoly(mp: MultiPoly, x: number, y: number): boolean {
  * point that lands on overlapping faces (it shouldn't, they're disjoint) is stable.
  */
 export function computeShapeFaces(elements: DrawingElement[], maxN = 8): ShapeFace[] {
-    const mps = elements.map(elementToMultiPolygon);
-    const n = mps.length;
+    const n = elements.length;
     if (n < 2 || n > maxN) return [];
+    // Traced together, so crossings are pre-cut and every face can be rebuilt exactly. The
+    // chained clips below (intersect, then subtract) make points from earlier stages, which the
+    // rebuild places on the traced chords.
+    const traced = traceOperands(elements.map(elementContours));
+    const mps = traced.multiPolys;
     const faces: ShapeFace[] = [];
     for (let mask = 1; mask < (1 << n); mask++) {
         const subset: number[] = [];
@@ -297,7 +304,7 @@ export function computeShapeFaces(elements: DrawingElement[], maxN = 8): ShapeFa
         } catch { continue; }
         region = (region || []).filter(p => p && p[0] && p[0].length >= 4);
         if (!region.length || multiPolyArea(region) < 0.5) continue;
-        faces.push({ key: subset.join('|'), subset, region });
+        faces.push({ key: subset.join('|'), subset, region, trace: traced.trace });
     }
     faces.sort((a, b) => multiPolyArea(b.region) - multiPolyArea(a.region));
     return faces;

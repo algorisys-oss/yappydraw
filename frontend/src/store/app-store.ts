@@ -8671,11 +8671,11 @@ const _memberSig = (members: DrawingElement[]) => members
     .map(m => `${m.id}:${Math.round(m.x)},${Math.round(m.y)},${Math.round(m.width)},${Math.round(m.height)},${Math.round((m.angle || 0) * 100)}:${_geomToken(m)}`)
     .sort().join('|');
 
-const _buildLivePaintFill = (poly: Poly, groupId: string, faceKey: string, color: string, batchIds?: Set<string>): DrawingElement | null => {
+const _buildLivePaintFill = (poly: Poly, groupId: string, faceKey: string, color: string, batchIds?: Set<string>, trace?: Trace): DrawingElement | null => {
     const fill = buildPathFromPoly(poly, {
         backgroundColor: color, fillStyle: 'solid', strokeColor: 'transparent', strokeWidth: 0,
         renderStyle: 'architectural', layerId: _livePaintMembers(groupId)[0]?.layerId ?? store.activeLayerId,
-    }, undefined, batchIds);
+    }, undefined, batchIds, false, trace);
     if (!fill) return null;
     return { ...fill, locked: true, livePaintFillFor: groupId, livePaintFaceKey: faceKey } as DrawingElement;
 };
@@ -8729,7 +8729,7 @@ export const livePaintFillAt = (point: { x: number; y: number }, color?: string)
         setStore('elements', e => e.livePaintFillFor === groupId && e.livePaintFaceKey === face.key, { backgroundColor: fillColor, fillSwatchId: undefined } as any);
     } else {
         const fillBatch = new Set<string>();
-        const newFills = (face.region as Poly[]).map(poly => _buildLivePaintFill(poly, groupId!, face.key, fillColor, fillBatch)).filter(Boolean) as DrawingElement[];
+        const newFills = (face.region as Poly[]).map(poly => _buildLivePaintFill(poly, groupId!, face!.key, fillColor, fillBatch, face!.trace)).filter(Boolean) as DrawingElement[];
         setStore('elements', list => {
             const firstMemberIdx = list.findIndex(e => e.livePaintGroupId === groupId);
             const at = firstMemberIdx < 0 ? list.length : firstMemberIdx;
@@ -8784,7 +8784,7 @@ export const regenerateAllLivePaint = () => {
             const face = faceByKey.get(key);
             if (!face) continue; // region no longer exists (topology changed) → drop its fill
             for (const poly of face.region as Poly[]) {
-                const fill = _buildLivePaintFill(poly, groupId, key, color, rebuildBatch);
+                const fill = _buildLivePaintFill(poly, groupId, key, color, rebuildBatch, face.trace);
                 if (fill) rebuilt.push(fill);
             }
         }
@@ -10621,7 +10621,7 @@ export const applyPathfinderRegion = (ids: string[], op: RegionPathfinderOp): st
     const created: DrawingElement[] = [];
     const batchIds = new Set<string>();
     const emit = (region: any, styleIdx: number, overrides?: Partial<DrawingElement>) => {
-        for (const poly of region) { const p = buildPathFromPoly(poly, { ...styleOf(styleIdx), ...overrides }, undefined, batchIds); if (p) created.push(p); }
+        for (const poly of region) { const p = buildPathFromPoly(poly, { ...styleOf(styleIdx), ...overrides }, undefined, batchIds, false, faces[0].trace); if (p) created.push(p); }
     };
 
     if (op === 'divide') {
@@ -10644,7 +10644,7 @@ export const applyPathfinderRegion = (ids: string[], op: RegionPathfinderOp): st
             const g = groups.get(key) || { idx: ti, faces: [] };
             g.idx = ti; g.faces.push(f); groups.set(key, g);
         }
-        for (const g of groups.values()) { const region = unionFaces(g.faces); for (const poly of region) { const p = buildPathFromPoly(poly, styleOf(g.idx), undefined, batchIds); if (p) created.push(p); } }
+        for (const g of groups.values()) { const region = unionFaces(g.faces); for (const poly of region) { const p = buildPathFromPoly(poly, styleOf(g.idx), undefined, batchIds, false, faces[0].trace); if (p) created.push(p); } }
     }
 
     if (!created.length) { showToast('Pathfinder: empty result', 'info'); return []; }
@@ -10704,7 +10704,7 @@ export const commitShapeBuilderFaces = (ids: string[], touchedKeys: string[], mo
     const batchIds = new Set<string>();
     const polysToPaths = (mp: { length: number }[], st: Partial<DrawingElement>) => {
         for (const poly of mp as Poly[]) {
-            const p = buildPathFromPoly(poly, st, undefined, batchIds);
+            const p = buildPathFromPoly(poly, st, undefined, batchIds, false, faces[0].trace);
             if (p) created.push(p);
         }
     };
