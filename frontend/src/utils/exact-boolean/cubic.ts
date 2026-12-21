@@ -13,6 +13,9 @@ export interface Seg {
     p0: Pt; p1: Pt; p2: Pt; p3: Pt;
     /** Straight: rebuilt pieces get no handles. */
     line: boolean;
+    /** A stand-in outline (an Eraser swath made of disk polygons): edges on it are not kept as
+     *  traced, but fitted with smooth curves like an untraced run. */
+    fit?: boolean;
     /** Which operand (input element, or extra cutter) it belongs to. */
     op: number;
     /** Which closed contour of that operand. */

@@ -12,7 +12,7 @@ import polygonClipping from 'polygon-clipping';
 import type { DrawingElement, PathAnchor, PathSubpath } from '../types';
 import { catmullRomAnchors } from './curve-fit';
 import { refitClosedRing } from './curve-refit';
-import { traceOperands, elementContours, geometryContours } from './exact-boolean';
+import { traceOperands, elementContours, geometryContours, ringsToContours } from './exact-boolean';
 import type { Trace } from './exact-boolean/trace';
 import { rotationAffine } from './exact-boolean/source';
 
@@ -330,6 +330,40 @@ export function splitMultiPolyByLine(mp: MultiPoly, p0: [number, number], p1: [n
     try { neg = polygonClipping.intersection(mp as any, [negQuad] as any) as MultiPoly; } catch { /* noop */ }
     const clean = (m: MultiPoly) => (m || []).filter(p => p && p[0] && p[0].length >= 4);
     return [clean(pos), clean(neg)];
+}
+
+/**
+ * The straight Knife on one element, traced: the element and the two half-planes either side of
+ * the line are traced together, so the pieces rebuild exactly (`rebuildPoly(poly, trace)`) —
+ * the shape's own curves, and a straight cut edge between the exact crossings.
+ */
+export function splitElementByLine(el: DrawingElement, p0: [number, number], p1: [number, number]): { pos: MultiPoly; neg: MultiPoly; trace: Trace } {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    const L = 1e6;
+    const A: [number, number] = [p0[0] - ux * L, p0[1] - uy * L];
+    const B: [number, number] = [p1[0] + ux * L, p1[1] + uy * L];
+    const posQuad: Ring = [A, B, [B[0] + nx * L, B[1] + ny * L], [A[0] + nx * L, A[1] + ny * L], A];
+    const negQuad: Ring = [A, B, [B[0] - nx * L, B[1] - ny * L], [A[0] - nx * L, A[1] - ny * L], A];
+    const t = traceOperands([elementContours(el), ringsToContours([posQuad]), ringsToContours([negQuad])]);
+    const [mp, pq, nq] = t.multiPolys;
+    const clean = (m: MultiPoly) => (m || []).filter(p => p && p[0] && p[0].length >= 4);
+    const pos = mp.length && pq.length ? clean(clipMultiPolys('intersect', [mp, pq]).result) : [];
+    const neg = mp.length && nq.length ? clean(clipMultiPolys('intersect', [mp, nq]).result) : [];
+    return { pos, neg, trace: t.trace };
+}
+
+/**
+ * Subtract polygon cutters (the freehand Knife's strip, the Eraser's swath) from one element,
+ * traced. `fit` marks the cutter as a stand-in outline whose edges should come back as smooth
+ * fitted curves (the swath's disks) rather than as the polygon's straight sides.
+ */
+export function subtractFromElement(el: DrawingElement, cutter: MultiPoly, fit = false): { mp: MultiPoly; result: MultiPoly; trace: Trace } {
+    const t = traceOperands([elementContours(el), ringsToContours(cutter.flat(), fit)]);
+    const [mp, cut] = t.multiPolys;
+    const result = mp.length ? (cut.length ? clipMultiPolys('subtract', [mp, cut]).result : mp) : [];
+    return { mp, result: result.filter(p => p && p[0] && p[0].length >= 4), trace: t.trace };
 }
 
 /** Chaikin corner-cutting on a closed ring — rounds off the scalloped union-of-disks outline

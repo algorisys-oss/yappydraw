@@ -231,7 +231,7 @@ Press <kbd>Esc</kbd> to exit the tool.
 :::
 
 :::tip
-**Cutting doesn't move the shape, and the pieces are still curves.** The Scissors subdivides the curve at the cut point rather than approximating it, so the two halves trace exactly the outline the original did — cut a circle anywhere and the pieces still sit on a perfect circle. The Knife has to work on polygons internally, so its pieces are re-fitted to curves on the way out: cut a circle in half and you get two corner points at the ends of the straight cut and a handful of *smooth* points along the arc, rather than the dozens of corner points the overlap maths produced. Real corners — the shape's own, and the cut edge itself — stay sharp, so a knifed rectangle keeps square corners and flat sides. Shapes with holes keep their holes.
+**Cutting doesn't move the shape, and the pieces are still curves.** The Scissors subdivides the curve at the cut point rather than approximating it, so the two halves trace exactly the outline the original did — cut a circle anywhere and the pieces still sit on a perfect circle. The Knife is exact too: each piece keeps the shape's own curves, cut at the precise point where your stroke crosses them. Cut a circle in half and each half is its two original arcs plus the straight cut — three anchors, with a corner at each end of the cut. A freehand cut follows the stroke you drew. Real corners, the shape's own and the cut's, stay sharp, so a knifed rectangle keeps square corners and flat sides. Shapes with holes keep their holes.
 :::
 
 ```
@@ -443,7 +443,7 @@ Yappy.toggleReshapeTool(true);   // then drag a path to bend it
 
 ## 🖌 Blob Brush & Path Eraser
 
-**Blob Brush** paints filled shapes — drag to lay down a stroke and it becomes a filled path; overlapping strokes of the *same colour* merge into one organic blob. **Path Eraser** is the destructive counterpart: drag to carve a swath out of shapes by boolean difference (splitting or notching real geometry). On **lines and open paths** it removes the stretch of the stroke under the swath and leaves the rest as open strokes, cut exactly at the swath's edge; it no longer turns a stroke into filled shapes. <kbd>[</kbd> <kbd>]</kbd> resize either brush.
+**Blob Brush** paints filled shapes — drag to lay down a stroke and it becomes a filled path; overlapping strokes of the *same colour* merge into one organic blob. **Path Eraser** is the destructive counterpart: drag to carve a swath out of shapes by boolean difference (splitting or notching real geometry). The rest of the shape keeps its exact curves; the erased edge comes back as smooth curves along the brush. On **lines and open paths** it removes the stretch of the stroke under the swath and leaves the rest as open strokes, cut exactly at the swath's edge; it no longer turns a stroke into filled shapes. <kbd>[</kbd> <kbd>]</kbd> resize either brush.
 
 ## 📌 Puppet Warp
 

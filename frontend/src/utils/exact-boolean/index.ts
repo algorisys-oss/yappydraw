@@ -8,15 +8,35 @@
  *
  * See docs (exact-boolean plan): polygon-clipping keeps doing topology; only geometry changes.
  */
-import type { Seg } from './cubic';
+import { lineSeg, type Seg } from './cubic';
 import { precut } from './intersect';
 import { nestRings } from './nest';
 import { flattenContours, VertexIndex, type Ring, type Trace } from './trace';
 
 export { rebuildPoly, type RebuildStats } from './rebuild';
 export { elementContours, geometryContours, elementAffine } from './source';
-export { lineSeg, type Seg, type Pt } from './cubic';
+export { type Seg, type Pt } from './cubic';
+export { lineSeg };
 export { nestRings } from './nest';
+
+/** Closed polygon rings as straight-segment contours (a cutter that only exists as a polygon). */
+export function ringsToContours(rings: Ring[], fit = false): Seg[][] {
+    const out: Seg[][] = [];
+    for (const r of rings) {
+        const pts = r.slice();
+        if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
+        const segs: Seg[] = [];
+        for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], b = pts[(i + 1) % pts.length];
+            if (a[0] === b[0] && a[1] === b[1]) continue;
+            const s = lineSeg({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, 0, 0);
+            if (fit) s.fit = true;
+            segs.push(s);
+        }
+        if (segs.length >= 3) out.push(segs);
+    }
+    return out;
+}
 
 export interface TracedOperands {
     trace: Trace;

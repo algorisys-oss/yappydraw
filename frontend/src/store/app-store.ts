@@ -28,7 +28,7 @@ import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../uti
 import { scribbleStrokes } from "../utils/scribble";
 import { rebuildPoly } from "../utils/exact-boolean";
 import type { Trace } from "../utils/exact-boolean/trace";
-import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, simplifyPolyline, polylineStrip, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitElementByLine, subtractFromElement, pointInMultiPoly, diskRing, unionPolys, polysIntersect, simplifyPolyline, polylineStrip, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString, measureContainerText, containerTextAvailableWidth, inscribedTextFactor, getMeasurementRenderer } from "../utils/text-utils";
@@ -8506,9 +8506,10 @@ export const commitPathErase = (worldPts: { x: number; y: number }[], radius: nu
             }
             continue;
         }
-        const mp = elementToMultiPolygon(el);
+        // Traced: the shape keeps its exact curves; the swath's edges (a union of disk polygons)
+        // are marked to be fitted, so the erased edge comes back smooth rather than faceted.
+        const { mp, result, trace } = subtractFromElement(el, swath, true);
         if (!mp.length) continue;
-        const result = subtractPolys(mp, swath);
         // unchanged (swath missed the actual geometry) → leave it alone
         if (result.length === mp.length && result.length === 1 && result[0][0].length === mp[0][0].length) continue;
         consumed.push(el.id);
@@ -8517,7 +8518,7 @@ export const commitPathErase = (worldPts: { x: number; y: number }[], radius: nu
             strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
             opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
         };
-        for (const poly of result) { const p = buildPathFromPoly(poly, style, undefined, batchIds); if (p) created.push(p); }
+        for (const poly of result) { const p = buildPathFromPoly(poly, style, undefined, batchIds, false, trace); if (p) created.push(p); }
     }
     if (!consumed.length) return [];
     pushToHistory();
@@ -9037,19 +9038,14 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
 
     for (const el of targets) {
         if (isOpenStrokeGeometry(el)) continue;
-        const mp = elementToMultiPolygon(el);
-        if (!mp.length) continue;
-        const [pos, neg] = splitMultiPolyByLine(mp, pa, pb);
+        const { pos, neg, trace } = splitElementByLine(el, pa, pb);
         if (!pos.length || !neg.length) continue; // line didn't divide this shape
         consumed.push(el.id);
         const style = knifePieceStyle(el);
         for (const poly of [...pos, ...neg]) {
-            // Refit curves on the way out. The overlap maths has to work on polygons, so the
-            // pieces arrive as dense corner anchors sitting on the arc — accurate, but not
-            // editable as the curve the shape plainly is, and dozens of points where the
-            // original had four. The refit keeps the cut edge (and the shape's own corners)
-            // sharp, so only the genuinely-curved runs become curves again.
-            const path = buildPathFromPoly(poly, style, undefined, batchIds, true);
+            // Rebuilt from the trace: the shape's own curves, cut exactly where the line
+            // crosses them, and a straight cut edge between those crossings.
+            const path = buildPathFromPoly(poly, style, undefined, batchIds, false, trace);
             if (path) created.push(path);
         }
     }
@@ -9157,19 +9153,20 @@ export const knifeCutPath = (points: { x: number; y: number }[], ids?: string[],
     let strip: Poly[] | null = null;
     for (const el of targets) {
         if (isOpenStrokeGeometry(el)) continue;
-        const mp = elementToMultiPolygon(el);
-        if (!mp.length) continue;
+        const mp0 = elementToMultiPolygon(el);
+        if (!mp0.length) continue;
         // Cheap reject before any clipping: the stroke's box must overlap the shape's.
         let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
-        for (const poly of mp) for (const [x, y] of poly[0]) { sx0 = Math.min(sx0, x); sy0 = Math.min(sy0, y); sx1 = Math.max(sx1, x); sy1 = Math.max(sy1, y); }
+        for (const poly of mp0) for (const [x, y] of poly[0]) { sx0 = Math.min(sx0, x); sy0 = Math.min(sy0, y); sx1 = Math.max(sx1, x); sy1 = Math.max(sy1, y); }
         if (sx1 < x0 || sx0 > x1 || sy1 < y0 || sy0 > y1) continue;
         strip ??= polylineStrip(path, 0.01);
-        const result = subtractPolys(mp, strip);
+        const { mp, result, trace } = subtractFromElement(el, strip);
         if (result.length <= mp.length) continue; // went in but not through: not divided
         consumed.push(el.id);
         const style = knifePieceStyle(el);
         for (const poly of result) {
-            const piece = buildPathFromPoly(poly, style, undefined, batchIds, true);
+            // Exact: the shape's curves, and the cut following the (thinned) stroke.
+            const piece = buildPathFromPoly(poly, style, undefined, batchIds, false, trace);
             if (piece) created.push(piece);
         }
     }

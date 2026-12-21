@@ -12192,3 +12192,9 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - Compound shapes locate their sources by comparing their frame with the result's. Both now
   come from the same exact geometry (`compoundParts`), or every edit would have read the
   difference between the polygon's corner and the curve's as a move and shifted the sources.
+- **Knife and Path Eraser** (same branch): the Knife's pieces were refitted from the polygon,
+  so they drifted slightly off the original curves and gained anchors; the Eraser left the
+  swath's disk polygon as dozens of corner points. Both now go through the same trace
+  (`splitElementByLine`, `subtractFromElement`): the shape's curves are exact, a knife cut is a
+  straight edge between the exact crossings, and the Eraser's swath is marked as a stand-in
+  outline (`Seg.fit`), so its edge is fitted with smooth curves.

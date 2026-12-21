@@ -1,6 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import type { DrawingElement, PathSubpath } from "../../types";
-import { clipMultiPolys, computeShapeFaces, elementToMultiPolygon, runBooleanOpDetailed, unionFaces, type BooleanOp } from "../path-boolean";
+import { clipMultiPolys, computeShapeFaces, diskRing, elementToMultiPolygon, polylineStrip, runBooleanOpDetailed, splitElementByLine, subtractFromElement, unionFaces, unionPolys, type BooleanOp } from "../path-boolean";
 import { elementContours, rebuildPoly, traceOperands, type RebuildStats } from "./index";
 import { at, nearestT, type Pt, type Seg } from "./cubic";
 import { intersectSegs } from "./intersect";
@@ -204,5 +204,54 @@ describe("exact faces — Divide, Shape Builder, Live Paint", () => {
         const merged = unionFaces(faces.filter(f => f.subset.includes(1)));
         const r = merged.map(p => world(rebuildPoly(p, faces[0].trace!)!));
         expect(worstDeviation(r, els)).toBeLessThan(1e-6);
+    });
+});
+
+describe("exact cuts — Knife and Eraser", () => {
+    const world = (r: NonNullable<ReturnType<typeof rebuildPoly>>) =>
+        r.subpaths.map(sp => ({ ...sp, anchors: sp.anchors.map(a => ({ ...a, x: a.x + r.minX, y: a.y + r.minY })) }));
+
+    it("a straight cut through a circle: two halves, each two arcs and a straight edge", () => {
+        const el = ellipse(0, 0, 200, 200);
+        const { pos, neg, trace } = splitElementByLine(el, [100, -50], [100, 250]);
+        expect(pos.length).toBe(1); expect(neg.length).toBe(1);
+        for (const poly of [...pos, ...neg]) {
+            const stats = { edges: 0, exact: 0, fitted: 0 };
+            const r = world(rebuildPoly(poly, trace, stats)!);
+            expect(stats.fitted).toBe(0);
+            expect(r[0].anchors.length).toBe(3);
+            expect(r[0].anchors.filter(a => a.kind === 'corner').length).toBe(2);
+            // Every point is on the circle or on the cut line x = 100.
+            const src = elementContours(el).flat();
+            for (const q of cubicsOf(r[0])) for (let k = 0; k <= 8; k++) {
+                const p = at(seg(q), k / 8);
+                const onCircle = Math.min(...src.map(s => [0, 0.5, 1].map(t0 => { const c = at(s, nearestT(s, p, t0)); return Math.hypot(c.x - p.x, c.y - p.y); })).flat());
+                expect(Math.min(onCircle, Math.abs(p.x - 100))).toBeLessThan(1e-6);
+            }
+        }
+    });
+
+    it("a freehand cut keeps the shape's curves exact", () => {
+        const el = ellipse(0, 0, 200, 200);
+        const stroke = [{ x: -20, y: 60 }, { x: 80, y: 120 }, { x: 220, y: 90 }];
+        const { mp, result, trace } = subtractFromElement(el, polylineStrip(stroke, 0.01));
+        expect(result.length).toBeGreaterThan(mp.length);
+        const stats = { edges: 0, exact: 0, fitted: 0 };
+        for (const poly of result) rebuildPoly(poly, trace, stats);
+        expect(stats.fitted).toBe(0);
+    });
+
+    it("the Eraser fits its swath edge, and keeps the rest exact", () => {
+        const el = rect(0, 0, 200, 200);
+        const swath = unionPolys([[diskRing(200, 100, 40, 14)], [diskRing(180, 100, 40, 14)]]);
+        const { result, trace } = subtractFromElement(el, swath, true);
+        expect(result.length).toBe(1);
+        const stats = { edges: 0, exact: 0, fitted: 0 };
+        const r = world(rebuildPoly(result[0], trace, stats)!);
+        expect(stats.fitted).toBeGreaterThan(0);
+        // The rectangle's own sides are still exact straight edges with no handles.
+        const straight = r[0].anchors.filter(a => a.outX === undefined && a.y === 0 || a.x === 0);
+        expect(straight.length).toBeGreaterThanOrEqual(2);
+        expect(r[0].anchors.length).toBeLessThan(14);   // fitted, not the disk polygon's facets
     });
 });

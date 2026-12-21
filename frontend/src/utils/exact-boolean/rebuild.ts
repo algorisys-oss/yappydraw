@@ -69,13 +69,18 @@ function rebuildRing(ring: Ring, trace: Trace, stats: RebuildStats): Piece[] | n
     // Each edge's source: the segment both ends lie on whose curve runs along this edge.
     type E = { seg: number; t0: number; t1: number } | null;
     const edges: E[] = [];
+    // Edges on a stand-in outline (`Seg.fit`): fitted, and loosely — the polygon is itself
+    // only an approximation of the round thing it stands for.
+    const onStandIn: boolean[] = [];
     for (let i = 0; i < n; i++) {
         const a = verts[i], b = verts[(i + 1) % n];
         let best: E = null, bestD = Infinity;
+        onStandIn.push(!!a && !!b && a.refs.some(ra => trace.segs[ra.seg].fit && b.refs.some(rb => rb.seg === ra.seg)));
         if (a && b) {
             for (const ra of a.refs) for (const rb of b.refs) {
                 if (ra.seg !== rb.seg || Math.abs(ra.t - rb.t) < 1e-12) continue;
                 const s = trace.segs[ra.seg];
+                if (s.fit) continue;
                 // The curve between the two parameters must follow this edge (within the
                 // flattening tolerance), or the pair is a coincidence — e.g. both ends of a
                 // segment, which an edge across a hole would also match.
@@ -125,7 +130,13 @@ function rebuildRing(ring: Ring, trace: Trace, stats: RebuildStats): Piece[] | n
                 const [a, b] = run;
                 pieces.push({ q: [a, { x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 }, { x: a.x + (2 * (b.x - a.x)) / 3, y: a.y + (2 * (b.y - a.y)) / 3 }, b], line: true });
             } else {
-                for (const c of fitCubics(run, FLATTEN_TOLERANCE)) pieces.push({ q: c as any, line: false });
+                let tol = FLATTEN_TOLERANCE;
+                if (onStandIn[k]) {
+                    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                    for (const p of run) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+                    tol = Math.max(tol, 0.03 * Math.hypot(x1 - x0, y1 - y0));
+                }
+                for (const c of fitCubics(run, tol)) pieces.push({ q: c as any, line: false });
             }
         }
         i = j;

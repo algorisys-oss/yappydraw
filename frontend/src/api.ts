@@ -5875,8 +5875,9 @@ export const YappyAPI = {
     toggleCutTool(active?: boolean) { toggleCutTool(active); },
     /**
      * Knife — slice shapes along the line p0→p1 into pieces (targets default to selection / all crossed).
-     * Filled shapes are divided along the line; open strokes are cut where the line crosses the
-     * curve as drawn (rotation, flip and slant included). Returns the ids of the pieces.
+     * Filled shapes are divided along the line, each piece keeping the shape's own curves cut at the
+     * exact crossings; open strokes are cut where the line crosses the curve as drawn (rotation,
+     * flip and slant included). Returns the ids of the pieces.
      */
     knife(p0: { x: number; y: number }, p1: { x: number; y: number }, ids?: string[]) { return knifeCut(p0, p1, ids); },
     /**
@@ -6022,8 +6023,9 @@ export const YappyAPI = {
     togglePathEraser(active?: boolean) { togglePathEraser(active); },
     /**
      * Carve an eraser swath (world points, radius) out of overlapping shapes (destructive).
-     * Filled shapes lose the swath's area; open strokes lose the stretch of curve inside it
-     * and stay open strokes. Returns the ids of what is left of the touched shapes.
+     * Filled shapes lose the swath's area (their own curves stay exact; the erased edge is fitted
+     * with smooth curves); open strokes lose the stretch of curve inside it and stay open
+     * strokes. Returns the ids of what is left of the touched shapes.
      */
     pathErase(points: { x: number; y: number }[], radius = 16) { return commitPathErase(points, radius); },
     /** Puppet Warp — drop pins, drag one to deform with the others anchored. */
