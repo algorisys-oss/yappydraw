@@ -12237,3 +12237,20 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   asked the overlay to measure again, and it kept the `{0,0}` fallback.
 - **Fix.** While the canvas is missing, the reader schedules one re-read per animation frame
   until it appears. `tests/node-overlay-early-origin.spec.ts` (failed 2/2 without the fix).
+
+### Dependency alerts on the OSS mirror: glob, css-what, minimatch, cookie (2026-12-21, #519, `fix/dep-alerts`)
+
+- **#519** Dependabot reported four alerts on `algorisys-oss/yappydraw`; none is in code the
+  editor ships to browsers.
+  - **glob** ≤ 14.0.5 (medium), root lockfile: 14.0.3 under `workbox-build` (build time) and
+    7.2.3 under `tape`, which `lcms-wasm` lists as a runtime dependency although only tape's CLI
+    uses glob. Both overridden to `^14.0.6` (resolves to 14.0.9); tape's `glob.sync` /
+    `glob.hasMagic` still exist there.
+  - **css-what** < 8.1.0 (medium) and **minimatch** 11.0.9 (low), `vscode/` lockfile, under
+    `@vscode/vsce` (extension packaging only). No upstream release takes css-what 8
+    (`cheerio-select` 2.1.0 still asks for ^6), so it is an override; css-what 8 is ESM-only and
+    needs Node ≥ 20.19, where CommonJS `css-select` can `require()` it. minimatch override raised
+    to `^11.0.10`, glob to `^14.0.6`.
+  - **cookie** crate 0.18.1 → 0.18.3 (medium), desktop `Cargo.lock`, a patch update.
+- **Checked:** `npm run build` (service worker generated), `npm test` 2602/2602,
+  `node vscode/build.mjs --package` (vsix built), `cargo check` in `desktop/src-tauri`.
