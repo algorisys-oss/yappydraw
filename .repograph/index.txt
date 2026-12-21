@@ -1900,7 +1900,7 @@ frontend/src/components/speaker-notes-panel.tsx | typescript | 67 | Component:1 
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
 frontend/src/components/status-bar.css | - | 331 |
-frontend/src/components/status-bar.tsx | typescript | 415 | Component:2 Hint:20 isMindmapNode:31 getContextHints:38 ToolLabelKey:98 isToolLabelKey:99 StatusBar:101 handleZoomIn:104 handleZoomOut:109 zoomToCenter:114 resetZoom:128 rotationDeg:133 toolLabel:135
+frontend/src/components/status-bar.tsx | typescript | 411 | Component:2 Hint:20 isMindmapNode:31 getContextHints:38 ToolLabelKey:98 isToolLabelKey:99 StatusBar:101 handleZoomIn:104 handleZoomOut:109 zoomToCenter:114 resetZoom:128 rotationDeg:133 toolLabel:135
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 78 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
@@ -2101,11 +2101,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1917 |
-frontend/src/i18n/locales/en.ts | typescript | 1949 | Dictionary:1949
-frontend/src/i18n/locales/es.ts | typescript | 1916 |
-frontend/src/i18n/locales/fr.ts | typescript | 1938 | de:121
-frontend/src/i18n/locales/ja.ts | typescript | 1916 |
+frontend/src/i18n/locales/de.ts | typescript | 1916 |
+frontend/src/i18n/locales/en.ts | typescript | 1948 | Dictionary:1948
+frontend/src/i18n/locales/es.ts | typescript | 1915 |
+frontend/src/i18n/locales/fr.ts | typescript | 1937 | de:121
+frontend/src/i18n/locales/ja.ts | typescript | 1915 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2229,7 +2229,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12682 | LayoutDirection:26 OutlineNode:26 BooleanOp:31 Poly:31 ShapeFace:31 DistortKind:32 DistortParams:32 CutLocation:40 CutSubpath:40 AssetMeta:59 WarpPreset:67 LayoutGridSpec:72 LayoutText:73 SlideLayoutId:73 ChartSpec:75 SymmetryMode:80 SymmetryOp:80 StrokeTextOptions:84 PathPoint:88 Theme:90 ResolvedTheme:91 loadPerspectiveGrid:143 DefaultToolChoice:173 PointerStyle:281 PaintChannel:298 AppState:300 HistorySnapshot:994 HistoryEntry:1023 withCommandHistory:1206 BP:2687 LayoutGuideTarget:6544 AlignBox:6857 AlignmentType:6857 DistributionEdge:6857 DistributionType:6857 TextPathOpts:7764 CharPatch:8064 CharPatchArg:8067 SelBBox:9511 LastTransform:10028 RegionPathfinderOp:10593 SelectSimilarMatch:10734 buildPathFromPoly:11758 syncCompoundOperands:11803 compoundParts:11819 buildCompoundPath:11828 WorldSub:12051 normalizeWorldSubs:12054 makePathFromWorldSubs:12069 elementToWorldSubs:12090 NodeRefLite:12369 startInkCleanupIfNeeded:12621
+frontend/src/store/app-store.ts | typescript | 12690 | LayoutDirection:26 OutlineNode:26 BooleanOp:31 Poly:31 ShapeFace:31 DistortKind:32 DistortParams:32 CutLocation:40 CutSubpath:40 AssetMeta:59 WarpPreset:67 LayoutGridSpec:72 LayoutText:73 SlideLayoutId:73 ChartSpec:75 SymmetryMode:80 SymmetryOp:80 StrokeTextOptions:84 PathPoint:88 Theme:90 ResolvedTheme:91 loadPerspectiveGrid:143 DefaultToolChoice:173 PointerStyle:281 PaintChannel:298 AppState:300 HistorySnapshot:994 HistoryEntry:1023 withCommandHistory:1206 BP:2687 LayoutGuideTarget:6544 AlignBox:6857 AlignmentType:6857 DistributionEdge:6857 DistributionType:6857 TextPathOpts:7764 CharPatch:8064 CharPatchArg:8067 SelBBox:9511 LastTransform:10028 RegionPathfinderOp:10593 SelectSimilarMatch:10734 buildPathFromPoly:11758 syncCompoundOperands:11806 compoundParts:11822 buildCompoundPath:11831 WorldSub:12059 normalizeWorldSubs:12062 makePathFromWorldSubs:12077 elementToWorldSubs:12098 NodeRefLite:12377 startInkCleanupIfNeeded:12629
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
@@ -2410,7 +2410,7 @@ frontend/src/utils/exact-boolean/index.ts | typescript | 61 | Seg:11 Ring:14 Tra
 frontend/src/utils/exact-boolean/intersect.ts | typescript | 199 | Pt:10 Seg:10 Hit:12 Q:14 bbox:17 flatness:24 lineParams:33 bernsteinRoots:43 refine:83 intersectSegs:108 precut:179
 frontend/src/utils/exact-boolean/nest.ts | typescript | 57 | Poly:10 ringArea:12 pointInRing:21 nestRings:30
 frontend/src/utils/exact-boolean/rebuild.ts | typescript | 216 | Pt:15 BackRef:17 Ring:17 Trace:17 Poly:20 Piece:21 RebuildStats:23 placeLoose:26 distToChord:53 rebuildRing:60 cubicExtremes:148 piecesToAnchors:168 rebuildPoly:192
-frontend/src/utils/exact-boolean/source.ts | typescript | 146 | PathCommand:14 Mat:16 Pt:17 Seg:17 Affine:20 elementAffine:31 normalizeRectRadii:38 geometryContours:54 polygonContour:103 commandContour:115 elementContours:144
+frontend/src/utils/exact-boolean/source.ts | typescript | 166 | PathCommand:14 Mat:16 Pt:17 Seg:17 Affine:20 elementAffine:31 normalizeRectRadii:38 geometryContours:54 polygonContour:103 commandContour:115 pathContoursWithClosure:147 elementContours:164
 frontend/src/utils/exact-boolean/trace.ts | typescript | 135 | Pt:11 Seg:11 Ring:13 BackRef:19 Chord:20 VertexIndex:23 Trace:56 Cut:63 flattenContours:69 segExtent:110 flattenRange:116
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
@@ -2530,9 +2530,10 @@ frontend/src/utils/path-intersection.test.ts | typescript | 61 | line:34
 frontend/src/utils/path-intersection.ts | typescript | 132 | Pt:14 Seg:15 IsectElement:17 OutlineOf:29 elementSegments:37 segmentIntersection:80 getIntersectionPoints:105
 frontend/src/utils/path-menu-merge.test.ts | typescript | 51 | labels:16
 frontend/src/utils/path-menu-merge.ts | typescript | 35 | mergePathMenu:29
+frontend/src/utils/path-offset-exact.test.ts | typescript | 116 | Ring:9 samples:13
 frontend/src/utils/path-offset-lines.test.ts | typescript | 67 | Ring:11
 frontend/src/utils/path-offset-position.test.ts | typescript | 16 |
-frontend/src/utils/path-offset.ts | typescript | 168 | Pt:22 Ring:23 Poly:24 samplePathPolyline:36 sampleConnector:43 sampleUntransformed:65 circleRing:108 computeOutlineStroke:116 computeOffsetPath:142
+frontend/src/utils/path-offset.ts | typescript | 377 | Seg:17 Pt:28 Ring:29 Poly:30 samplePathPolyline:42 sampleConnector:49 sampleUntransformed:71 StrokeContour:115 strokeContours:123 flattenStroke:154 curveDeviation:177 diskPoly:183 StrokeJoin:190 StrokeCap:191 strokeRegion:200 convexHull:279 dropDegenerate:293 ringArea:302 computeOutlineStroke:316 computeOffsetPath:331 polyToFittedSubpaths:356
 frontend/src/utils/path-simplify.test.ts | typescript | 64 | c:6 deviation:9 both:18
 frontend/src/utils/path-simplify.ts | typescript | 229 | Pt:18 Cubic:19 bez:28 bezD1:33 bezD2:37 chordLengthParams:41 generateBezier:49 reparameterize:71 maxError:80 fitCubic:89 isCorner:139 SimplifyOptions:146 simplifySubpath:157
 frontend/src/utils/pathfinder-failure-toast.test.ts | typescript | 59 | guard:16 rect:31 setup:35

@@ -194,7 +194,7 @@
 }
 
 /* Small laptops: the cursor coordinates and the document name go first, so the version,
-   About / Privacy / Terms / Refunds / Contact and Support stay on screen. (The hints and Pro
+   About / Privacy / Terms / Contact and Support stay on screen. (The hints and Pro
    Vector's paint readout already shrink on their own.) */
 @media (max-width: 1200px) {
     /* The whole section, not just its spans: hiding only the spans left an empty padded

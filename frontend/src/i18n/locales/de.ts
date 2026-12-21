@@ -797,7 +797,6 @@ export const de: Dictionary = {
         privacy: 'Datenschutz',
         about: 'Über',
         terms: 'Nutzungsbedingungen',
-        refunds: 'Erstattungen',
         contact: 'Kontakt',
         madeBy: 'von',
         symmetryVertical: 'Vertikale Symmetrie — links/rechts spiegeln (Alt+Y schaltet die Symmetrie um)',

@@ -811,7 +811,6 @@ export const fr: Dictionary = {
         privacy: 'Confidentialité',
         about: 'À propos',
         terms: 'Conditions',
-        refunds: 'Remboursements',
         contact: 'Contact',
         madeBy: 'par',
         symmetryVertical: 'Symétrie verticale — miroir gauche/droite (Alt+Y active la symétrie)',
