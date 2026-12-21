@@ -2510,7 +2510,7 @@ frontend/src/utils/object-label.test.ts | typescript | 84 | member:15
 frontend/src/utils/object-label.ts | typescript | 92 | elementLabel:50 groupNameOf:69 groupLabel:79 allHidden:85 allLocked:90
 frontend/src/utils/object-snapping.ts | typescript | 131 | SnappingGuide:6 SnappedResult:12
 frontend/src/utils/onion-skin.ts | typescript | 144 | OnionRenderOpts:48 renderOnionSkins:62
-frontend/src/utils/overlay-transform.ts | typescript | 124 | Viewport:18 ensureObserver:44 canvasOrigin:63 canvasSize:73 overlayViewport:83 worldToWindow:96 windowToWorld:103 worldToWindowAxisX:113 worldToWindowAxisY:116 windowToWorldAxisX:119 windowToWorldAxisY:122
+frontend/src/utils/overlay-transform.ts | typescript | 137 | Viewport:18 ensureObserver:45 canvasOrigin:76 canvasSize:86 overlayViewport:96 worldToWindow:109 windowToWorld:116 worldToWindowAxisX:126 worldToWindowAxisY:129 windowToWorldAxisX:132 windowToWorldAxisY:135
 frontend/src/utils/paste-tool-switch.test.ts | typescript | 91 | reset:30 yappyPayload:35
 frontend/src/utils/path-boolean-failure.fixture.json | - | 1 |
 frontend/src/utils/path-boolean-failure.test.ts | typescript | 63 | rect:20 alwaysThrows:35
@@ -3040,6 +3040,7 @@ tests/mono-logo.spec.ts | typescript | 256 | two:5 sleep:66 setCur:79 ease:80 mo
 tests/mp4-record-check.spec.ts | typescript | 33 |
 tests/next-batch.spec.ts | typescript | 76 |
 tests/node-api-doc-accuracy.spec.ts | typescript | 58 |
+tests/node-overlay-early-origin.spec.ts | typescript | 35 |
 tests/node-tool-switch-shape.spec.ts | typescript | 127 | boot:14 twoPaths:25 at:36 selection:43 nodeCount:44
 tests/node-tool.spec.ts | typescript | 358 | boot:14 armRectPath:27 nodes:38 handles:39 atNode:48 kinds:154
 tests/object-tree.spec.ts | typescript | 180 |

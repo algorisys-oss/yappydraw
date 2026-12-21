@@ -12225,3 +12225,15 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   pen contact is still open ends the gesture there; a pen release seen at the window, outside
   the canvas, ends it too. `tests/pencil-hover-release.spec.ts` reproduces both (the shape
   followed the hover 200 units without the fix).
+
+### Node tool anchors drawn 46px left and 52px above the path when switched on early (2026-12-21, #518, `fix/node-overlay-offset`)
+
+- **#518** Switching the node tool on before the drawing canvas existed (a script calling
+  `Yappy.toggleNodeTool(true)` straight after load, or any overlay that renders while the canvas
+  is missing) drew every anchor offset by the toolbar and top-bar widths, for the rest of the
+  session. Hit targets were offset by the same amount.
+- **Cause.** `overlay-transform.canvasOrigin()` measures the canvas element and re-measures when
+  a `ResizeObserver` on it fires. With no canvas there was nothing to observe, so nothing ever
+  asked the overlay to measure again, and it kept the `{0,0}` fallback.
+- **Fix.** While the canvas is missing, the reader schedules one re-read per animation frame
+  until it appears. `tests/node-overlay-early-origin.spec.ts` (failed 2/2 without the fix).
