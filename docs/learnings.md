@@ -2,6 +2,14 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Stylus hover is a pointermove (Dec 21 2026)
+
+- **A pen `pointermove` is not necessarily a drag.** Apple Pencil hover (and Wacom/Surface
+  proximity) arrives as `pointermove` with `buttons === 0` and `pressure === 0`. Code that treats
+  "moves between down and up" as a drag is one lost `pointerup` away from a selection that
+  follows a hovering pencil. Check contact on every move, and treat contactless movement during
+  an open gesture as the release that never came.
+
 ## Stroke regions that tile, not overlap (Dec 21 2026)
 
 - **Build a stroke region from pieces that share edges exactly.** A union of per-edge quads plus a

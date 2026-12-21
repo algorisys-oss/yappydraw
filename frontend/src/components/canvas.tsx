@@ -2066,6 +2066,18 @@ const Canvas: Component = () => {
         }
         if (touchDrivingPenStroke) return;
         if (isTouchBlockedByGesture(e.pointerType)) return;
+        // A pen move with no button down is the stylus HOVERING (Apple Pencil on a recent iPad
+        // reports hover as pointermoves). If we still think a pen contact is open, its release
+        // never reached the canvas (pointer capture can fail on iPad, and a lift over a panel
+        // delivers pointerup there), so the selection kept following the hovering pencil.
+        // Finish the gesture now instead.
+        // (Zero pressure too, so a real contact can never be mistaken for hover; and the open id
+        // is cleared first, since a hover may carry a different pointerId than the contact did.)
+        if (e.pointerType === 'pen' && e.buttons === 0 && !(e.pressure > 0) && pState.activePenPointerId !== null) {
+            pState.activePenPointerId = null;
+            handlePointerUp(e);
+            return;
+        }
         // Palm rejection on move: only block palm-sized touch while a pen is
         // currently in contact. Misclassified pencil-tip touches pass through.
         if (e.pointerType === 'pen') {
@@ -2635,7 +2647,15 @@ const Canvas: Component = () => {
         // window delivers its pointerup to the window, not to the canvas. Either way the
         // gesture is over, so the id must not stay in the set — it is the only thing
         // standing between a lost pointerup and a dead single-key shortcut chain.
-        const releasePointer = (e: PointerEvent) => { activePointerIds.delete(e.pointerId); };
+        const releasePointer = (e: PointerEvent) => {
+            activePointerIds.delete(e.pointerId);
+            // A pen lifted over something other than the canvas (a panel, a floating bar) while
+            // a canvas gesture is open: the canvas never sees this release, so finish it here.
+            if (e.pointerType === 'pen' && e.target !== canvasRef && pState.activePenPointerId !== null) {
+                pState.activePenPointerId = null;
+                handlePointerUp(e);
+            }
+        };
         window.addEventListener('pointerup', releasePointer, true);
         window.addEventListener('pointercancel', releasePointer, true);
         // A window that loses focus mid-drag (alt-tab, a dialog stealing focus) may never

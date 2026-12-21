@@ -12213,3 +12213,15 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   of width 2|d|, which handles holes and pinch-offs. Results are fitted with smooth curves,
   breaking at real corners. Zero-area slivers are dropped. An earlier version unioned
   overlapping quads and wedges; polygon-clipping threw on their near-collinear shared edges.
+
+### iPad: the selection kept following Apple Pencil after it lifted (2026-12-21, #517, `feat/exact-offset`)
+
+- **#517** Dragging a selection with Apple Pencil, then lifting: the selection went on moving
+  with the pencil while it hovered above the screen. Hover-capable iPads report Pencil hover as
+  `pointermove` events with no button down. When the pencil's release did not reach the canvas
+  (`setPointerCapture` may fail on iPad, and a lift over a panel delivers `pointerup` to that
+  panel), the canvas still thought the drag was on, and treated every hover move as more drag.
+- **Fix** (`components/canvas.tsx`). A pen `pointermove` with no buttons and no pressure while a
+  pen contact is still open ends the gesture there; a pen release seen at the window, outside
+  the canvas, ends it too. `tests/pencil-hover-release.spec.ts` reproduces both (the shape
+  followed the hover 200 units without the fix).
