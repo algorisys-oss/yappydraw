@@ -20,6 +20,11 @@ This document captures key lessons learned during the development of Yappy, part
 - **Anything that compares a frame must use the same geometry as the thing that made it.**
   Compound shapes detect a move by comparing their x/y with the result's minimum. Making the
   result exact without changing that comparison would have shifted the sources on every edit.
+- **Not every polygon is a stand-in for nothing.** The Knife's cutter really is straight, so its
+  edges are traced as exact lines. The Eraser's swath is a union of 14-gons standing in for a
+  round brush, so tracing it exactly would faithfully keep the facets. Mark such segments
+  (`Seg.fit`) and fit them at a tolerance relative to their size: the 14-gon is ~2.5% of its
+  radius off a circle, and a 0.25-unit fit had to follow every facet.
 - **Test what came out, not just that the tests pass.** The first harness run passed 14/14.
   Printing the anchor kinds and the exact/fitted edge counts was what showed the rebuild was
   really exact, and not just falling back to fitting quietly.
