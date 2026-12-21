@@ -4,7 +4,7 @@ name: Vector Paths
 icon: "✒️"
 category: Drawing
 description: Pen tool, the Node tool (Direct Selection), Convert to Path, Pathfinder booleans, Outline Stroke, Offset Path, and holes
-keywords: "direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview"
+keywords: "cut path at anchors break path at nodes shift+b join anchors join nodes shift+j reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview"
 seoTitle: "Vector path editing online — pen tool, nodes and pathfinder"
 seoDescription: "Edit vector paths in the browser: pen tool, node editing, convert to path, pathfinder booleans, outline stroke and offset path."
 ---
@@ -132,10 +132,16 @@ Select a path first — the tool draws anchors for the **selected** path, so wit
 | **Drag a handle** | Reshape that one anchor's curvature |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd> | Select every node of the selected path (as in Inkscape) |
 | <kbd>Del</kbd> / <kbd>Backspace</kbd> | Delete the selected nodes (not the whole shape) |
+| <kbd>Shift</kbd>+<kbd>B</kbd> | **Cut Path at Selected Anchors**: a closed path opens at the first and is cut at the rest; an open path is cut at each selected anchor except its two ends |
+| <kbd>Shift</kbd>+<kbd>J</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd> | **Join** two selected end anchors: the two ends of one path close it; ends of two paths make one path. Ends that already meet merge into one anchor; otherwise a straight segment joins them |
 | <kbd>Esc</kbd> | Clear the node selection; press again to leave the tool |
 
 :::tip
 Pressing <kbd>N</kbd> again leaves the tool, as does the **✕** in the tool-options bar. Scripted: `Yappy.toggleNodeTool(true)` / ` Yappy.toggleNodeTool(false)`.
+:::
+
+:::note
+**Cut and Join are also in the right-click Path submenu** while anchors are selected, and in the Command Palette. In the Pro Vector workspace the selection bar shows a **scissors** button with one or more anchors selected and a **link** button with exactly two. Cutting a compound path (a letter *O*, a donut) keeps it one compound path, so its holes stay holes; joining keeps the style and position of the path the first anchor belongs to, even when either path is rotated.
 :::
 
 :::tip
@@ -204,11 +210,11 @@ They work on what you see: a rotated, flipped or slanted object gives a result t
 
 ### Outline Stroke
 
-Converts a stroked line, arrow, curve or path into a *filled* shape of the stroke itself (thickness = the current stroke width). The original element is replaced; the new path is filled with the old stroke color. Great for giving a brush-like outline real, editable geometry you can then recolor or combine.
+Converts a stroked line, arrow, curve or path into a *filled* shape of the stroke itself (thickness = the current stroke width). The original element is replaced; the new path is filled with the old stroke color. Great for giving a brush-like outline real, editable geometry you can then recolor or combine. The outline follows the stroke's own **Corners** and **End caps** settings (below): a mitred corner stays sharp, a butt end stops flush, a round one is rounded. The result is smooth curves with sharp points only at real corners, not a dense polygon.
 
 ### Offset Path
 
-Creates a parallel copy of the path, expanded or contracted by a fixed distance, while keeping the original. **Offset Path (+10)** grows the outline outward by 10px; **Offset Path (−10)** shrinks it inward. Handy for concentric outlines, padding, and inset/outset effects.
+Creates a parallel copy of the path, expanded or contracted by a fixed distance, while keeping the original. **Offset Path (+10)** grows the outline outward by 10px; **Offset Path (−10)** shrinks it inward. Handy for concentric outlines, padding, and inset/outset effects. Corners are mitred, as in Illustrator, and curves stay smooth curves. An inset that pinches a shape in two gives two pieces, and a shape's holes are offset too (a hole shrinks as the outline grows).
 
 An **open** path (a line or an unclosed stroke) has no inside. A positive offset gives the closed
 shape that runs that distance around it, as Illustrator does; a negative one gives nothing.
@@ -269,9 +275,10 @@ In the right-click **Path** submenu:
 
 | Op | What it does |
 | --- | --- |
-| **Simplify** <kbd>Ctrl</kbd>+<kbd>L</kbd> | Reduces a path's anchor count while preserving its shape (great after Pathfinder/Outline produce dense corners) |
+| **Simplify** <kbd>Ctrl</kbd>+<kbd>L</kbd> | Refits the path with as few curves as keep it within a small distance of the original: real corners stay sharp, straight runs stay straight, curved runs become a few smooth anchors (great after Pathfinder/Outline produce dense corners, and on pencil strokes) |
 | **Smooth** | Rounds off janky corners without dropping anchors — the counterpart to Simplify |
-| **Join Paths** | Connects 2+ open paths into one by chaining nearest endpoints; auto-closes if the free ends meet |
+| **Join Paths** | Connects 2+ open paths into one by chaining nearest endpoints; auto-closes if the free ends meet. To join two particular ends, select those two anchors in the Node tool and press <kbd>Shift</kbd>+<kbd>J</kbd> |
+| **Reverse Path Direction** | Runs the path the other way without changing its shape. Arrowheads and a width profile stay on the same end; text on the path, dashes and the start of a blend follow the new direction |
 | **Make Compound Path** | Combines 2+ selected shapes into one path; overlapping areas become *holes* (even-odd) — the way a donut or the letter “O” is built |
 | **Release Compound Path** | Splits a compound path back into separate, individually editable paths |
 
@@ -279,9 +286,14 @@ In the right-click **Path** submenu:
 **Simplify and Smooth work straight off a freehand stroke.** If what you selected isn’t a path yet — a pencil/fineliner stroke, a star, a cloud — it is converted to an editable path first, as part of the same action. That means one <kbd>Ctrl</kbd>+ <kbd>Z</kbd> undoes the whole thing, not just half of it. So the natural loop is: scribble a hill with the freehand tool, press <kbd>Ctrl</kbd>+<kbd>L</kbd>, and you get a clean, node-editable curve that keeps the hand-drawn wobble.
 :::
 
+:::note
+**Simplify's tolerance.** By default the tolerance scales with the path (1.2% of its diagonal, at least 1.2 px), and no point of the result is further than that from the original. In the Pro Vector workspace, the Path panel has a **Tolerance** field under the commands: a larger value gives fewer anchors; 0 means automatic. Paths with Live Corners are left as they are, because a refit would move the corner the rounding is drawn from.
+:::
+
 ```
 const Y = window.Yappy;
 Y.simplifyPath();          // selection; auto-converts non-paths first
+Y.simplifyPath([pathId], { tolerance: 4 });   // stay within 4 px; fewer anchors
 Y.smoothPath();            // same, but rounds corners instead of dropping anchors
 ```
 
@@ -366,6 +378,15 @@ Yappy.offsetPath([pathId], 10);
 
 // Chain open paths into one (auto-closes if ends meet)
 Yappy.joinPaths([p1, p2]);
+
+// Join two particular ends: the end of p1 (anchor 3) to the start of p2 (anchor 0)
+Yappy.joinAnchors([{ id: p1, sub: 0, i: 3 }, { id: p2, sub: 0, i: 0 }]);
+
+// Cut a path at its anchors 1 and 4 (Illustrator's Cut Path at Selected Anchor Points)
+Yappy.cutPathAtAnchors([{ id: pathId, sub: 0, i: 1 }, { id: pathId, sub: 0, i: 4 }]);
+
+// Run a path the other way (same shape; text on the path flips direction)
+Yappy.reversePath([pathId]);
 ```
 
 ### Tidy up
@@ -422,11 +443,14 @@ Y.toggleNodeTool(false);
 | `pathfinderRegion(ids, op)` | Region: divide / trim / merge / crop / outline |
 | `outlineStroke(ids)` | Convert a stroke into a filled outline path |
 | `offsetPath(ids, distance)` | Parallel copy (+out / −in) |
-| `simplifyPath(ids)` | Reduce anchor count, keep shape |
+| `simplifyPath(ids, { tolerance? })` | Refit with fewer anchors, within `tolerance` px of the original |
 | `smoothPath(ids?, strength?, iterations?)` | Smooth anchors (defaults 0.5, 2) |
 | `makeCompoundPath(ids)` | Combine shapes into one compound path |
 | `releaseCompoundPath(ids)` | Split a compound back into separate paths |
 | `joinPaths(ids)` | Chain open paths by nearest endpoints |
+| `joinAnchors(nodes?)` | Join two end anchors (`{ id, sub, i }`; default: the Node tool's selection) |
+| `cutPathAtAnchors(nodes?)` | Cut at anchors (`{ id, sub, i }`; default: the Node tool's selection) |
+| `reversePath(ids)` | Reverse direction; arrowheads and width profile stay on the same end |
 
 :::tip
 Need a shape with no dedicated helper? The generics ` Yappy.createElement('path', x, y, w, h, opts)` and ` Yappy.updateElement(id, { ... })` always work.

@@ -31,7 +31,7 @@ import {
     toggleGrid, toggleSnapToGrid, toggleZenMode,
     setViewState, setShowCanvasProperties, deleteElements, moveElementsToLayer,
     togglePropertyPanel, toggleCollapse, setParent, clearParent,
-    addChildNode, addSiblingNode, reorderMindmap, moveMindmapNode, applyMindmapStyling, setFocusBranch, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, addDimension, removeDimensionsForTarget,
+    addChildNode, addSiblingNode, reorderMindmap, moveMindmapNode, applyMindmapStyling, setFocusBranch, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, addDimension, removeDimensionsForTarget,
     zoomToFit, zoomToFitSlide, updateGlobalSettings, detachSlideBackgroundImage, updateSlideBackground,
     toggleVideoPlayback, isVideoPlaying, bumpDirtyRevision, followLink
 } from '../store/app-store';
@@ -515,6 +515,14 @@ function buildContextMenuItems(
             // Join: 2+ selected paths that have at least one open subpath between them.
             const openPathCount = selPaths.filter(e => e.pathSubpaths ? e.pathSubpaths.some(sp => !sp.closed) : !e.pathClosed).length;
             if (openPathCount >= 2) pathOps.push({ label: 'Join Paths', icon: '⌒', onClick: () => joinPaths([...store.selection]) });
+            if (selPaths.length >= 1) pathOps.push({ label: t('pathCommands.reverse'), icon: '⇄', onClick: () => reversePathDirection([...store.selection]) });
+            // Anchor-level commands, when anchors are picked in the Node tool.
+            if (store.nodeToolActive && store.nodeSelection.length >= 1) {
+                pathOps.push({ label: t('pathCommands.cutAtAnchors'), icon: '✂', shortcut: 'Shift+B', onClick: () => cutPathAtSelectedAnchors() });
+            }
+            if (store.nodeToolActive && store.nodeSelection.length === 2) {
+                pathOps.push({ label: t('pathCommands.joinAnchors'), icon: '⌒', shortcut: 'Shift+J', onClick: () => joinSelectedAnchors() });
+            }
             if (store.selection.length >= 2) pathOps.push({ label: 'Make Compound Path', icon: '◎', onClick: () => makeCompoundPath([...store.selection]) });
             if (selPaths.some(e => (e.pathSubpaths?.length ?? 0) > 1)) pathOps.push({ label: 'Release Compound Path', icon: '⊟', onClick: () => releaseCompoundPath([...store.selection]) });
             // Envelope Distort — toggle a 4-corner free-distort (drag the orange corners).

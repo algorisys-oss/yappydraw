@@ -314,7 +314,7 @@ Yappy.createPath([
 | `createPath(anchors, opts?)` | A crisp, editable vector stroke as a path |
 | `toggleBlobBrush(active?)` | Turn the blob brush tool on/off |
 | `togglePathEraser(active?)` | Turn the path eraser on/off |
-| `pathErase(points, radius?)` | Carve an eraser swath out of overlapping shapes |
+| `pathErase(points, radius?)` | Carve an eraser swath out of overlapping shapes; open strokes lose the stretch under it and stay strokes |
 
 :::tip
 For the full vector-path scripting surface (smoothing, simplifying, outlining a stroke into a filled shape), see the **Vector Paths** help page.

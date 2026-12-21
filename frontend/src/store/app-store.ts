@@ -24,10 +24,11 @@ import type { DimensionAnnotation, DimensionMeasure } from "../utils/dimension-g
 import { showToast } from "../components/toast";
 import { t } from "../i18n";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo, mindmapChildren } from "../utils/mindmap-layout";
-import { segmentIntersection } from "../utils/path-intersection";
 import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../utils/width-profiles";
 import { scribbleStrokes } from "../utils/scribble";
-import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { rebuildPoly } from "../utils/exact-boolean";
+import type { Trace } from "../utils/exact-boolean/trace";
+import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitElementByLine, subtractFromElement, pointInMultiPoly, diskRing, unionPolys, polysIntersect, simplifyPolyline, polylineStrip, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString, measureContainerText, containerTextAvailableWidth, inscribedTextFactor, getMeasurementRenderer } from "../utils/text-utils";
@@ -36,7 +37,10 @@ import { shapeToPath, shapeDecorationSubpaths } from "../utils/shape-to-path";
 import type { textElementToOutline } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
-import { closestPointOnSubpaths, cutSubpathAt } from "../utils/path-cut";
+import { closestPointOnSubpaths, cutSubpathAt, mapSubpaths, pickCutLocation, lineCrossingsOnSubpaths, eraseFromOpenSubpath, type CutLocation, type CutSubpath } from "../utils/path-cut";
+import { elementMatrix, toDrawn, fromDrawn } from "../utils/element-matrix";
+import { reverseSubpath, reversedIndex, cutSubpathAtAnchors, joinEnds, closeSubpath, endOf } from "../utils/path-edit";
+import { simplifySubpath } from "../utils/path-simplify";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
@@ -55,7 +59,7 @@ import { captureElementsToDataURL } from "../utils/pattern-capture";
 import { saveAsset, downscaleDataUrl, type AssetMeta } from "../storage/asset-library";
 import { isSolidColor, shiftHexHue, adjustHexLightness, adjustHexSaturation } from "../utils/color-adjust";
 import { getStyleSnapshot, remapElementBindings } from "../utils/object-context-actions";
-import { computeOutlineStroke, computeOffsetPath } from "../utils/path-offset";
+import { computeOutlineStroke, computeOffsetPath, polyToFittedSubpaths } from "../utils/path-offset";
 import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from "../utils/geometry-scale";
 import { mirrorGeometry } from "../utils/geometry-mirror";
 import { keepRotatedGeometryFixed } from "../utils/rotated-bbox";
@@ -8468,10 +8472,44 @@ export const commitPathErase = (worldPts: { x: number; y: number }[], radius: nu
     const consumed: string[] = [];
     const created: DrawingElement[] = [];
     const batchIds = new Set<string>();
+    // Inside the swath: within `radius` of the drag. Exact, unlike the 14-gon disks above,
+    // which only the area maths needs.
+    const inSwath = (q: { x: number; y: number }): boolean => {
+        for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)];
+            const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+            const t = len2 > 0 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / len2)) : 0;
+            if (Math.hypot(q.x - (a.x + t * dx), q.y - (a.y + t * dy)) <= radius) return true;
+        }
+        return false;
+    };
     for (const el of targets) {
-        const mp = elementToMultiPolygon(el);
+        if (isOpenStrokeGeometry(el)) {
+            // An open stroke has no inside to carve. Run through the area maths it came back as
+            // filled pieces; instead, cut the curve where it enters and leaves the swath and
+            // keep the stretches outside, each still an open stroke.
+            const subs = localSubpaths(el);
+            if (!subs.length) continue;
+            const drawn = drawnSubpaths(el, subs);
+            const kept: PathAnchor[][] = [];
+            let touched = false;
+            subs.forEach((sp, i) => {
+                const pieces = eraseFromOpenSubpath(sp.anchors, drawn[i].anchors, inSwath);
+                if (pieces.length !== 1 || pieces[0] !== sp.anchors) touched = true;
+                kept.push(...pieces);
+            });
+            if (!touched) continue;
+            consumed.push(el.id);
+            for (const piece of kept) {
+                const p = pieceFromSubpaths(el, [{ anchors: piece, closed: false }], batchIds);
+                if (p) created.push(p);
+            }
+            continue;
+        }
+        // Traced: the shape keeps its exact curves; the swath's edges (a union of disk polygons)
+        // are marked to be fitted, so the erased edge comes back smooth rather than faceted.
+        const { mp, result, trace } = subtractFromElement(el, swath, true);
         if (!mp.length) continue;
-        const result = subtractPolys(mp, swath);
         // unchanged (swath missed the actual geometry) → leave it alone
         if (result.length === mp.length && result.length === 1 && result[0][0].length === mp[0][0].length) continue;
         consumed.push(el.id);
@@ -8480,7 +8518,7 @@ export const commitPathErase = (worldPts: { x: number; y: number }[], radius: nu
             strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
             opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
         };
-        for (const poly of result) { const p = buildPathFromPoly(poly, style, undefined, batchIds); if (p) created.push(p); }
+        for (const poly of result) { const p = buildPathFromPoly(poly, style, undefined, batchIds, false, trace); if (p) created.push(p); }
     }
     if (!consumed.length) return [];
     pushToHistory();
@@ -8634,11 +8672,11 @@ const _memberSig = (members: DrawingElement[]) => members
     .map(m => `${m.id}:${Math.round(m.x)},${Math.round(m.y)},${Math.round(m.width)},${Math.round(m.height)},${Math.round((m.angle || 0) * 100)}:${_geomToken(m)}`)
     .sort().join('|');
 
-const _buildLivePaintFill = (poly: Poly, groupId: string, faceKey: string, color: string, batchIds?: Set<string>): DrawingElement | null => {
+const _buildLivePaintFill = (poly: Poly, groupId: string, faceKey: string, color: string, batchIds?: Set<string>, trace?: Trace): DrawingElement | null => {
     const fill = buildPathFromPoly(poly, {
         backgroundColor: color, fillStyle: 'solid', strokeColor: 'transparent', strokeWidth: 0,
         renderStyle: 'architectural', layerId: _livePaintMembers(groupId)[0]?.layerId ?? store.activeLayerId,
-    }, undefined, batchIds);
+    }, undefined, batchIds, false, trace);
     if (!fill) return null;
     return { ...fill, locked: true, livePaintFillFor: groupId, livePaintFaceKey: faceKey } as DrawingElement;
 };
@@ -8692,7 +8730,7 @@ export const livePaintFillAt = (point: { x: number; y: number }, color?: string)
         setStore('elements', e => e.livePaintFillFor === groupId && e.livePaintFaceKey === face.key, { backgroundColor: fillColor, fillSwatchId: undefined } as any);
     } else {
         const fillBatch = new Set<string>();
-        const newFills = (face.region as Poly[]).map(poly => _buildLivePaintFill(poly, groupId!, face.key, fillColor, fillBatch)).filter(Boolean) as DrawingElement[];
+        const newFills = (face.region as Poly[]).map(poly => _buildLivePaintFill(poly, groupId!, face!.key, fillColor, fillBatch, face!.trace)).filter(Boolean) as DrawingElement[];
         setStore('elements', list => {
             const firstMemberIdx = list.findIndex(e => e.livePaintGroupId === groupId);
             const at = firstMemberIdx < 0 ? list.length : firstMemberIdx;
@@ -8747,7 +8785,7 @@ export const regenerateAllLivePaint = () => {
             const face = faceByKey.get(key);
             if (!face) continue; // region no longer exists (topology changed) → drop its fill
             for (const poly of face.region as Poly[]) {
-                const fill = _buildLivePaintFill(poly, groupId, key, color, rebuildBatch);
+                const fill = _buildLivePaintFill(poly, groupId, key, color, rebuildBatch, face.trace);
                 if (fill) rebuilt.push(fill);
             }
         }
@@ -8889,40 +8927,88 @@ const isOpenStrokeGeometry = (el: DrawingElement): boolean => {
     return false;
 };
 
-/** Where a knife stroke crosses an element's outline, in world coords. */
-const knifeCrossings = (el: DrawingElement, pa: [number, number], pb: [number, number]): { x: number; y: number }[] => {
-    const k0 = { x: pa[0], y: pa[1] }, k1 = { x: pb[0], y: pb[1] };
-    const out: { x: number; y: number }[] = [];
-    for (const sub of elementToWorldSubs(el)) {
-        const a = sub.anchors;
-        // Respect `closed`: walking an OPEN subpath as if it wrapped would invent a
-        // closing edge and report a crossing on a segment that isn't drawn.
-        const segs = sub.closed ? a.length : a.length - 1;
-        for (let i = 0; i < segs; i++) {
-            const hit = segmentIntersection(a[i], a[(i + 1) % a.length], k0, k1);
-            if (hit) out.push(hit);
+/** An element's subpaths in its own (untransformed, element-local) frame; shapes are converted. */
+const localSubpaths = (el: DrawingElement): CutSubpath[] => {
+    const subs = getPathSubpaths(el);
+    if (subs.length) return subs;
+    const r = shapeToPath(el);
+    return r && r.anchors.length >= 2 ? [{ anchors: r.anchors, closed: r.closed }] : [];
+};
+
+/**
+ * The same subpaths where they are DRAWN: world coordinates after rotation, flip, slant and
+ * scale. The map is affine, so a (sub, seg, t) found on these names the same place on the
+ * stored anchors (see `mapSubpaths`).
+ */
+const drawnSubpaths = (el: DrawingElement, subs: CutSubpath[] = localSubpaths(el)): CutSubpath[] => {
+    // `as any`: DrawingElement has no index signature; elementMatrix only reads the transform fields.
+    const t = el as any, m = elementMatrix(t);
+    return mapSubpaths(subs, p => toDrawn(t, { x: el.x + p.x, y: el.y + p.y }, m));
+};
+
+/**
+ * A new `path` element made from some of `el`'s subpaths (element-local anchors), drawn exactly
+ * where they were drawn in `el`.
+ *
+ * The piece keeps `el`'s rotation, flip and slant, but it has a smaller frame, and the
+ * renderer applies those about the frame's CENTRE. Left alone, a piece of a rotated path would
+ * turn about a different centre than the whole did and jump. Moving it by (I − M)(c − c′),
+ * where c and c′ are the old and new centres, puts every point back where it was drawn.
+ */
+const pieceFromSubpaths = (el: DrawingElement, subs: CutSubpath[], batchIds: Set<string>): DrawingElement | null => {
+    const kept = subs.filter(sp => sp.anchors.length >= 2);
+    if (!kept.length) return null;
+    // Bound the handle tips too, not just the anchors. A curve bulges outside the hull of
+    // its anchor points, so an anchors-only bbox clipped the very curve that was cut.
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const sp of kept) for (const a of sp.anchors) {
+        for (const [hx, hy] of [
+            [a.x, a.y],
+            [a.x + (a.outX ?? 0), a.y + (a.outY ?? 0)],
+            [a.x + (a.inX ?? 0), a.y + (a.inY ?? 0)],
+        ]) {
+            minX = Math.min(minX, hx); minY = Math.min(minY, hy);
+            maxX = Math.max(maxX, hx); maxY = Math.max(maxY, hy);
         }
     }
+    if (!isFinite(minX)) return null;
+    const width = Math.max(1, maxX - minX), height = Math.max(1, maxY - minY);
+    const m = elementMatrix(el as any);
+    const dcx = (el.x + el.width / 2) - (el.x + minX + width / 2);
+    const dcy = (el.y + el.height / 2) - (el.y + minY + height / 2);
+    const sx = dcx - (m.a * dcx + m.c * dcy), sy = dcy - (m.b * dcx + m.d * dcy);
+    const shifted = kept.map(sp => ({ closed: sp.closed, anchors: sp.anchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })) }));
+    const single = shifted.length === 1;
+    const id = generateId('path', batchIds);
+    batchIds.add(id);
+    return {
+        ...el, id, type: 'path',
+        x: el.x + minX + sx, y: el.y + minY + sy, width, height,
+        pathAnchors: single ? shifted[0].anchors : undefined,
+        pathClosed: single ? shifted[0].closed : undefined,
+        pathSubpaths: single ? undefined : shifted,
+        points: undefined, controlPoints: undefined,
+        // The pieces are a different length/identity, so width-profile t's and live-paint
+        // links no longer apply — drop them rather than mis-applying.
+        widthProfile: undefined, livePaintGroupId: undefined, livePaintFillFor: undefined, livePaintFaceKey: undefined,
+    } as DrawingElement;
+};
+
+/**
+ * Where a knife stroke crosses an element's outline, in world coords, on the curve as drawn.
+ * It used to test the straight chord between anchors in the untransformed frame, so it missed
+ * a curve bulging across the stroke and was wrong for anything rotated, flipped or slanted.
+ */
+const knifeCrossings = (el: DrawingElement, pa: [number, number], pb: [number, number]): { x: number; y: number }[] => {
+    const k0 = { x: pa[0], y: pa[1] }, k1 = { x: pb[0], y: pb[1] };
+    const out = lineCrossingsOnSubpaths(drawnSubpaths(el), k0, k1).map(h => ({ x: h.x, y: h.y }));
     // Nearest the start of the stroke first, so cuts happen in the order they were drawn.
     return out.sort((m, n) => Math.hypot(m.x - k0.x, m.y - k0.y) - Math.hypot(n.x - k0.x, n.y - k0.y));
 };
 
-/** Rough distance from a point to an element's outline — used to pick which piece to cut. */
-const outlineDistance = (el: DrawingElement, pt: { x: number; y: number }): number => {
-    let best = Infinity;
-    for (const sub of elementToWorldSubs(el)) {
-        const a = sub.anchors;
-        const segs = sub.closed ? a.length : a.length - 1;
-        for (let i = 0; i < segs; i++) {
-            const p = a[i], q = a[(i + 1) % a.length];
-            const dx = q.x - p.x, dy = q.y - p.y;
-            const len2 = dx * dx + dy * dy;
-            const t = len2 > 0 ? Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / len2)) : 0;
-            best = Math.min(best, Math.hypot(pt.x - (p.x + t * dx), pt.y - (p.y + t * dy)));
-        }
-    }
-    return best;
-};
+/** Distance from a point to an element's outline as drawn — used to pick which piece to cut. */
+const outlineDistance = (el: DrawingElement, pt: { x: number; y: number }): number =>
+    closestPointOnSubpaths(drawnSubpaths(el), pt.x, pt.y)?.distance ?? Infinity;
 
 /**
  * Knife — drag a line across artwork to divide it.
@@ -8952,33 +9038,41 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
 
     for (const el of targets) {
         if (isOpenStrokeGeometry(el)) continue;
-        const mp = elementToMultiPolygon(el);
-        if (!mp.length) continue;
-        const [pos, neg] = splitMultiPolyByLine(mp, pa, pb);
+        const { pos, neg, trace } = splitElementByLine(el, pa, pb);
         if (!pos.length || !neg.length) continue; // line didn't divide this shape
         consumed.push(el.id);
-        const style: Partial<DrawingElement> = {
-            strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
-            strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
-            opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
-        };
+        const style = knifePieceStyle(el);
         for (const poly of [...pos, ...neg]) {
-            // Refit curves on the way out. The overlap maths has to work on polygons, so the
-            // pieces arrive as dense corner anchors sitting on the arc — accurate, but not
-            // editable as the curve the shape plainly is, and dozens of points where the
-            // original had four. The refit keeps the cut edge (and the shape's own corners)
-            // sharp, so only the genuinely-curved runs become curves again.
-            const path = buildPathFromPoly(poly, style, undefined, batchIds, true);
+            // Rebuilt from the trace: the shape's own curves, cut exactly where the line
+            // crosses them, and a straight cut edge between those crossings.
+            const path = buildPathFromPoly(poly, style, undefined, batchIds, false, trace);
             if (path) created.push(path);
         }
     }
+    return finishKnife(created, consumed, openWork);
+};
+
+/** The style a knifed piece of `el` keeps. */
+const knifePieceStyle = (el: DrawingElement): Partial<DrawingElement> => ({
+    strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
+    strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
+    opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
+});
+
+/**
+ * The shared end of a Knife stroke: ONE history entry for the whole stroke, the filled pieces
+ * swapped in for what they came from, then each open stroke cut at its crossings.
+ */
+const finishKnife = (
+    created: DrawingElement[], consumed: string[], openWork: { id: string; points: { x: number; y: number }[] }[],
+): string[] => {
     if (!created.length && !openWork.length) {
         showToast('Knife: line did not cross a shape', 'info');
         return [];
     }
 
-    // ONE snapshot for the whole knife stroke. `splitPathAt` normally takes its own and
-    // shows its own toast, which would give a history entry (and a toast) per crossing.
+    // `splitPathAt` normally takes its own snapshot and shows its own toast, which would give a
+    // history entry (and a toast) per crossing.
     pushToHistory();
     const allIds: string[] = [];
 
@@ -9016,19 +9110,102 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
 };
 
 /**
+ * Freehand Knife — cut along the path the pointer drew (Illustrator's Knife), not along a line
+ * extended across the art. `points` are world coordinates in drawing order.
+ *
+ * A filled shape is divided only where the stroke goes right through it: a hairline strip
+ * (0.02 units wide) along the stroke is subtracted, and the shape is replaced only if that
+ * leaves it in more pieces than it had. A stroke that merely dips into a shape leaves it alone;
+ * a loop drawn inside one cuts that piece out. Open strokes are cut wherever the knife path
+ * crosses them, on the curve as drawn. Targets default to every unlocked shape, as with the
+ * straight Knife. One undo step.
+ */
+export const knifeCutPath = (points: { x: number; y: number }[], ids?: string[], opts: { simplify?: number } = {}): string[] => {
+    const path = simplifyPolyline(points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y)), opts.simplify ?? 0.5);
+    if (path.length < 2) return [];
+    const targets = (ids && ids.length ? store.elements.filter(e => ids.includes(e.id))
+        : store.elements).filter(e => !e.locked);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of path) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+
+    const openWork: { id: string; points: { x: number; y: number }[] }[] = [];
+    for (const el of targets) {
+        if (!isOpenStrokeGeometry(el)) continue;
+        const drawn = drawnSubpaths(el);
+        // Crossings in the order the knife reached them: segment by segment, then along each.
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i < path.length - 1; i++) {
+            const k0 = path[i], k1 = path[i + 1];
+            const hits = lineCrossingsOnSubpaths(drawn, k0, k1)
+                .sort((m, n) => Math.hypot(m.x - k0.x, m.y - k0.y) - Math.hypot(n.x - k0.x, n.y - k0.y));
+            for (const h of hits) {
+                // A crossing exactly at a knife joint is found by both segments.
+                if (pts.some(q => Math.hypot(q.x - h.x, q.y - h.y) < 1e-6)) continue;
+                pts.push({ x: h.x, y: h.y });
+            }
+        }
+        if (pts.length) openWork.push({ id: el.id, points: pts });
+    }
+
+    const created: DrawingElement[] = [];
+    const consumed: string[] = [];
+    const batchIds = new Set<string>();
+    let strip: Poly[] | null = null;
+    for (const el of targets) {
+        if (isOpenStrokeGeometry(el)) continue;
+        const mp0 = elementToMultiPolygon(el);
+        if (!mp0.length) continue;
+        // Cheap reject before any clipping: the stroke's box must overlap the shape's.
+        let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+        for (const poly of mp0) for (const [x, y] of poly[0]) { sx0 = Math.min(sx0, x); sy0 = Math.min(sy0, y); sx1 = Math.max(sx1, x); sy1 = Math.max(sy1, y); }
+        if (sx1 < x0 || sx0 > x1 || sy1 < y0 || sy0 > y1) continue;
+        strip ??= polylineStrip(path, 0.01);
+        const { mp, result, trace } = subtractFromElement(el, strip);
+        if (result.length <= mp.length) continue; // went in but not through: not divided
+        consumed.push(el.id);
+        const style = knifePieceStyle(el);
+        for (const poly of result) {
+            // Exact: the shape's curves, and the cut following the (thinned) stroke.
+            const piece = buildPathFromPoly(poly, style, undefined, batchIds, false, trace);
+            if (piece) created.push(piece);
+        }
+    }
+    return finishKnife(created, consumed, openWork);
+};
+
+/**
+ * Where a Scissors click at `point` (world) would cut element `id`, as drawn: the cut point,
+ * and whether it snapped to an existing anchor. The overlay's hover marker and the click both
+ * go through this, so the marker always shows the cut the click will make.
+ */
+export const locateScissorsCut = (
+    id: string, point: { x: number; y: number }, snapRadius = 0,
+): (CutLocation & { cuttable: boolean }) | null => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el) return null;
+    const subs = localSubpaths(el);
+    if (!subs.length) return null;
+    const loc = pickCutLocation(drawnSubpaths(el, subs), point.x, point.y, snapRadius);
+    if (!loc) return null;
+    return { ...loc, cuttable: !!cutSubpathAt(subs[loc.sub].anchors, subs[loc.sub].closed, loc.seg, loc.t) };
+};
+
+/**
  * Scissors — split a path **exactly where you clicked**. A closed path opens there (one open
  * path); an open path splits into two. Non-path shapes are converted first.
  *
- * This used to split at the nearest existing *anchor*, which is why cuts didn't land where
- * you aimed: clicking halfway along a curve jumped the cut to whichever anchor was closest,
- * so a four-anchor path could only be cut in four places. Now the click is projected onto
- * the outline itself and the segment is subdivided there with de Casteljau, which is exact —
- * the two halves reproduce the original curve, so the shape doesn't shift when it's cut.
+ * The click is projected onto the outline AS DRAWN, so rotation, flip and slant are all
+ * honoured, and the segment is subdivided there with de Casteljau, which is exact: the halves
+ * reproduce the original curve, so the shape does not shift when it is cut. With `snapRadius`
+ * (world units), a cuttable anchor that close to the click takes the cut instead.
+ *
+ * A compound path stays ONE compound path, with the cut ring opened. Breaking it into one
+ * element per ring filled every hole: the counter of an 'O' became a solid disc on top.
  */
 export const splitPathAt = (
     id: string,
     point: { x: number; y: number },
-    opts: { history?: boolean; toast?: boolean } = {},
+    opts: { history?: boolean; toast?: boolean; snapRadius?: number } = {},
 ): string[] => {
     // The Knife drives this once per crossing, so it needs to opt out of the per-call
     // snapshot and toast and take one of each for the whole stroke.
@@ -9037,24 +9214,11 @@ export const splitPathAt = (
     if (!el) return [];
 
     // Every subpath, not just the legacy single-anchor-list one — a compound path (an 'O',
-    // outlined text, a donut) has its rings in `pathSubpaths` and was previously invisible
-    // to the Scissors, which fell through to re-deriving a single outline from the bbox.
-    let subs: { anchors: PathAnchor[]; closed: boolean }[] = getPathSubpaths(el);
-    if (subs.length === 0) {
-        const r = shapeToPath(el);
-        if (!r) { say('Scissors: cannot split this shape', 'info'); return []; }
-        subs = [r];
-    }
-    if (!subs.some(s => s.anchors.length >= 2)) { say('Scissors: path too short', 'info'); return []; }
+    // outlined text, a donut) has its rings in `pathSubpaths`.
+    const subs = localSubpaths(el);
+    if (!subs.length) { say('Scissors: cannot split this shape', 'info'); return []; }
 
-    // Anchors live in the element's UN-rotated local frame, so a click on a rotated path has
-    // to come back through the rotation before it can be compared with them.
-    let px = point.x, py = point.y;
-    if (el.angle) {
-        const ur = rotatePoint(px, py, el.x + el.width / 2, el.y + el.height / 2, -el.angle);
-        px = ur.x; py = ur.y;
-    }
-    const hit = closestPointOnSubpaths(subs, px - el.x, py - el.y);
+    const hit = pickCutLocation(drawnSubpaths(el, subs), point.x, point.y, opts.snapRadius ?? 0);
     if (!hit) { say('Scissors: nothing to split', 'info'); return []; }
 
     const target = subs[hit.sub];
@@ -9063,44 +9227,23 @@ export const splitPathAt = (
 
     // `generateId` is "highest existing + 1", so every piece must be minted against the same
     // batch set — the pieces don't reach the store until the very end, so without it each
-    // call sees the same maximum and they all come out with the SAME id. (The old two-piece
-    // split had this too; a compound path can now yield more than two, which makes it worse.)
+    // call sees the same maximum and they all come out with the SAME id.
     const batchIds = new Set<string>();
-    const mk = (subAnchors: PathAnchor[], closed = false): DrawingElement | null => {
-        if (subAnchors.length < 2) return null;
-        // Bound the handle tips too, not just the anchors. A curve bulges outside the hull of
-        // its anchor points, so an anchors-only bbox clipped the very curve that was cut.
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        for (const a of subAnchors) {
-            for (const [hx, hy] of [
-                [a.x, a.y],
-                [a.x + (a.outX ?? 0), a.y + (a.outY ?? 0)],
-                [a.x + (a.inX ?? 0), a.y + (a.inY ?? 0)],
-            ]) {
-                minX = Math.min(minX, hx); minY = Math.min(minY, hy);
-                maxX = Math.max(maxX, hx); maxY = Math.max(maxY, hy);
-            }
-        }
-        return {
-            ...el, id: generateId('path', batchIds), type: 'path',
-            x: el.x + minX, y: el.y + minY,
-            width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY),
-            pathAnchors: subAnchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })),
-            pathClosed: closed, pathSubpaths: undefined, points: undefined, controlPoints: undefined,
-            // The pieces are a different length/identity, so width-profile t's and live-paint
-            // links no longer apply — drop them rather than mis-applying.
-            widthProfile: undefined, livePaintGroupId: undefined, livePaintFillFor: undefined, livePaintFaceKey: undefined,
-        } as DrawingElement;
-    };
-
     const created: DrawingElement[] = [];
-    for (const piece of pieces) { const p = mk(piece); if (p) created.push(p); }
-    // Cutting one ring of a compound path leaves the others alone rather than discarding
-    // them — the counter of an 'O' should survive cutting its outer ring.
-    for (let i = 0; i < subs.length; i++) {
-        if (i === hit.sub) continue;
-        const p = mk(subs[i].anchors, subs[i].closed);
+    if (subs.length > 1) {
+        // Compound: the cut ring's pieces take its place among the other rings.
+        const rings: CutSubpath[] = [];
+        subs.forEach((sp, i) => {
+            if (i === hit.sub) for (const piece of pieces) rings.push({ anchors: piece, closed: false });
+            else rings.push(sp);
+        });
+        const p = pieceFromSubpaths(el, rings, batchIds);
         if (p) created.push(p);
+    } else {
+        for (const piece of pieces) {
+            const p = pieceFromSubpaths(el, [{ anchors: piece, closed: false }], batchIds);
+            if (p) created.push(p);
+        }
     }
 
     if (!created.length) { say('Scissors: nothing to split', 'info'); return []; }
@@ -10415,7 +10558,7 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
     // Back → front (store order) so subtract is deterministic ("minus front").
     els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b));
 
-    const { polys, failed } = runBooleanOpDetailed(els, op);
+    const { polys, failed, trace } = runBooleanOpDetailed(els, op);
     if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return []; }
     if (polys.length === 0) { showToast(emptyResultReason(els, op), 'info', 4000); return []; }
 
@@ -10436,7 +10579,7 @@ export const applyPathfinder = (ids: string[], op: BooleanOp): string[] => {
             opacity: base.opacity,
             roughness: base.roughness,
             layerId: base.layerId,
-        }, undefined, batchIds);
+        }, undefined, batchIds, false, trace);
         if (path) created.push(path);
     }
     if (created.length === 0) return [];
@@ -10475,7 +10618,7 @@ export const applyPathfinderRegion = (ids: string[], op: RegionPathfinderOp): st
     const created: DrawingElement[] = [];
     const batchIds = new Set<string>();
     const emit = (region: any, styleIdx: number, overrides?: Partial<DrawingElement>) => {
-        for (const poly of region) { const p = buildPathFromPoly(poly, { ...styleOf(styleIdx), ...overrides }, undefined, batchIds); if (p) created.push(p); }
+        for (const poly of region) { const p = buildPathFromPoly(poly, { ...styleOf(styleIdx), ...overrides }, undefined, batchIds, false, faces[0].trace); if (p) created.push(p); }
     };
 
     if (op === 'divide') {
@@ -10498,7 +10641,7 @@ export const applyPathfinderRegion = (ids: string[], op: RegionPathfinderOp): st
             const g = groups.get(key) || { idx: ti, faces: [] };
             g.idx = ti; g.faces.push(f); groups.set(key, g);
         }
-        for (const g of groups.values()) { const region = unionFaces(g.faces); for (const poly of region) { const p = buildPathFromPoly(poly, styleOf(g.idx), undefined, batchIds); if (p) created.push(p); } }
+        for (const g of groups.values()) { const region = unionFaces(g.faces); for (const poly of region) { const p = buildPathFromPoly(poly, styleOf(g.idx), undefined, batchIds, false, faces[0].trace); if (p) created.push(p); } }
     }
 
     if (!created.length) { showToast('Pathfinder: empty result', 'info'); return []; }
@@ -10558,7 +10701,7 @@ export const commitShapeBuilderFaces = (ids: string[], touchedKeys: string[], mo
     const batchIds = new Set<string>();
     const polysToPaths = (mp: { length: number }[], st: Partial<DrawingElement>) => {
         for (const poly of mp as Poly[]) {
-            const p = buildPathFromPoly(poly, st, undefined, batchIds);
+            const p = buildPathFromPoly(poly, st, undefined, batchIds, false, faces[0].trace);
             if (p) created.push(p);
         }
     };
@@ -11612,14 +11755,20 @@ export const createStrokeText = async (
     return { ids, parts, groupId, missingChars: layout.missingChars };
 };
 
-function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false): DrawingElement | null {
+function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps?: number, batchIds?: Set<string>, refit = false, trace?: Trace | { fit: number }): DrawingElement | null {
     // Three ways to turn a result polygon into anchors:
     //   smoothEps > 0 → smooth EVERY vertex via Catmull-Rom (Blob Brush, where the input is a
     //                   hand-drawn stroke and there are no corners worth keeping).
     //   refit         → curves again, but with real corners kept sharp (Knife). Straight
     //                   edges — including the cut itself — stay straight.
     //   otherwise     → plain corner anchors, the literal polygon.
-    const norm = (smoothEps && smoothEps > 0) ? polyToSmoothSubpaths(poly, smoothEps)
+    //   trace         → the exact source curves, recovered from the trace's back data
+    //                   (`rebuildPoly`); falls back to the literal polygon if nothing comes back.
+    //   { fit }       → smooth curves fitted within `fit`, corners kept (Outline Stroke and
+    //                   Offset Path, whose true outlines are not Béziers at all).
+    const norm = trace && 'fit' in trace ? (polyToFittedSubpaths(poly, trace.fit) ?? polyToPathSubpaths(poly))
+        : trace ? (rebuildPoly(poly, trace) ?? polyToPathSubpaths(poly))
+        : (smoothEps && smoothEps > 0) ? polyToSmoothSubpaths(poly, smoothEps)
         : refit ? polyToRefitSubpaths(poly)
         : polyToPathSubpaths(poly);
     if (!norm) return null;
@@ -11653,18 +11802,15 @@ function buildPathFromPoly(poly: Poly, style: Partial<DrawingElement>, smoothEps
 // changed after the fact, the sources released back for editing, or expanded
 // (flattened) to a plain path. Renders/hit-tests/serializes as any path.
 
-/** World-space bbox min of a boolean result (for absorbing moves). */
-function polysOriginMin(polys: Poly[]): { x: number; y: number } | null {
-    let mnx = Infinity, mny = Infinity;
-    for (const poly of polys) for (const ring of poly) for (const [x, y] of ring) { mnx = Math.min(mnx, x); mny = Math.min(mny, y); }
-    return isFinite(mnx) ? { x: mnx, y: mny } : null;
-}
-
 /** If the compound was moved since its last eval, shift its (world) operands by the same delta. */
 function syncCompoundOperands(el: DrawingElement): DrawingElement[] {
     const operands = el.compoundOperands || [];
-    const cur = runBooleanOp(operands, el.compoundOp || 'union');
-    const origin = polysOriginMin(cur);
+    // The origin the compound WOULD have, built exactly as `buildCompoundPath` builds it — a
+    // different measure here (the raw polygon's corner) would read the difference as a move
+    // and shift the operands on every edit.
+    const { polys, trace } = runBooleanOpDetailed(operands, el.compoundOp || 'union');
+    const parts = compoundParts(polys, trace);
+    const origin = parts.length ? { x: Math.min(...parts.map(p => p.minX)), y: Math.min(...parts.map(p => p.minY)) } : null;
     if (!origin) return operands;
     const dx = el.x - origin.x, dy = el.y - origin.y;
     if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return operands;
@@ -11672,17 +11818,24 @@ function syncCompoundOperands(el: DrawingElement): DrawingElement[] {
 }
 
 /** Combine all result polys into ONE even-odd `path` element (with retained operands). */
-function buildCompoundPath(polys: Poly[], style: Partial<DrawingElement>, op: BooleanOp, operands: DrawingElement[], batchIds?: Set<string>): DrawingElement | null {
-    const parts: { subs: any[]; minX: number; minY: number }[] = [];
-    let gMinX = Infinity, gMinY = Infinity, gMaxX = -Infinity, gMaxY = -Infinity;
+/** Result polys → subpath parts, exact when a trace is given (the same curves the inputs had). */
+function compoundParts(polys: Poly[], trace?: Trace): { subs: any[]; minX: number; minY: number; width: number; height: number }[] {
+    const parts: { subs: any[]; minX: number; minY: number; width: number; height: number }[] = [];
     for (const poly of polys) {
-        const n = polyToPathSubpaths(poly);
-        if (!n) continue;
-        parts.push({ subs: n.subpaths, minX: n.minX, minY: n.minY });
+        const n = (trace && rebuildPoly(poly, trace)) || polyToPathSubpaths(poly);
+        if (n) parts.push({ subs: n.subpaths, minX: n.minX, minY: n.minY, width: n.width, height: n.height });
+    }
+    return parts;
+}
+
+function buildCompoundPath(polys: Poly[], style: Partial<DrawingElement>, op: BooleanOp, operands: DrawingElement[], batchIds?: Set<string>, trace?: Trace): DrawingElement | null {
+    const parts = compoundParts(polys, trace);
+    if (!parts.length) return null;
+    let gMinX = Infinity, gMinY = Infinity, gMaxX = -Infinity, gMaxY = -Infinity;
+    for (const n of parts) {
         gMinX = Math.min(gMinX, n.minX); gMinY = Math.min(gMinY, n.minY);
         gMaxX = Math.max(gMaxX, n.minX + n.width); gMaxY = Math.max(gMaxY, n.minY + n.height);
     }
-    if (!parts.length) return null;
     const subpaths = parts.flatMap(p => p.subs.map(sp => ({
         anchors: sp.anchors.map((a: any) => ({ ...a, x: a.x + (p.minX - gMinX), y: a.y + (p.minY - gMinY) })),
         closed: true,
@@ -11721,11 +11874,11 @@ export const makeCompoundShape = (ids: string[], op: BooleanOp = 'union'): strin
     const els = store.elements.filter(e => ids.includes(e.id));
     if (els.length < 2) { showToast('Compound shape: select 2+ shapes', 'info'); return null; }
     els.sort((a, b) => store.elements.indexOf(a) - store.elements.indexOf(b)); // back → front
-    const { polys, failed } = runBooleanOpDetailed(els, op);
+    const { polys, failed, trace } = runBooleanOpDetailed(els, op);
     if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return null; }
     if (!polys.length) { showToast('Compound shape: empty result', 'info'); return null; }
     const base = op === 'subtract' ? els[0] : els[els.length - 1];
-    const compound = buildCompoundPath(polys, compoundStyleOf(base), op, els.map(e => ({ ...e })));
+    const compound = buildCompoundPath(polys, compoundStyleOf(base), op, els.map(e => ({ ...e })), undefined, trace);
     if (!compound) return null;
     pushToHistory();
     replaceElementsPreservingOrder(ids, [compound], [compound.id]);
@@ -11739,10 +11892,10 @@ export const setCompoundShapeOp = (id: string, op: BooleanOp): void => {
     const el = store.elements.find(e => e.id === id);
     if (!el || !el.compoundOperands || el.compoundOperands.length < 2) return;
     const operands = syncCompoundOperands(el);
-    const { polys, failed } = runBooleanOpDetailed(operands, op);
+    const { polys, failed, trace } = runBooleanOpDetailed(operands, op);
     if (failed) { showToast(BOOLEAN_FAILED, 'error', 6000); return; }
     if (!polys.length) { showToast('Compound shape: empty result', 'info'); return; }
-    const rebuilt = buildCompoundPath(polys, compoundStyleOf(el), op, operands);
+    const rebuilt = buildCompoundPath(polys, compoundStyleOf(el), op, operands, undefined, trace);
     if (!rebuilt) return;
     pushToHistory();
     updateElement(id, {
@@ -11811,8 +11964,8 @@ export const exitCompoundEdit = (save = true): void => {
 
     if (save && editedEls.length >= 2) {
         const operands = editedEls.map(e => ({ ...e, groupIds: (e.groupIds || []).filter(g => g !== session.groupId) }));
-        const { polys, failed } = runBooleanOpDetailed(operands, session.op);
-        const compound = polys.length ? buildCompoundPath(polys, session.style, session.op, operands) : null;
+        const { polys, failed, trace } = runBooleanOpDetailed(operands, session.op);
+        const compound = polys.length ? buildCompoundPath(polys, session.style, session.op, operands, undefined, trace) : null;
         if (compound) {
             setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), compound]);
             setStore('selection', [compound.id]);
@@ -11841,6 +11994,9 @@ export const exitCompoundEdit = (save = true): void => {
  * (Minkowski sum of the centerline with a disk of strokeWidth/2). The result is filled
  * with the original stroke color and has no stroke. Returns the new ids.
  */
+/** How closely Outline Stroke / Offset Path fit their curves: a quarter unit, finer for thin ones. */
+const fitToleranceFor = (r: number) => Math.min(0.25, Math.max(0.02, r * 0.05));
+
 export const outlineStroke = (ids: string[]): string[] => {
     const targets = store.elements.filter(e => ids.includes(e.id));
     const created: DrawingElement[] = [];
@@ -11850,12 +12006,13 @@ export const outlineStroke = (ids: string[]): string[] => {
         const polys = computeOutlineStroke(el);
         if (polys.length === 0) continue;
         replaceIds.add(el.id);
+        const fit = fitToleranceFor(Math.max(0.5, (el.strokeWidth || 1) / 2));
         for (const poly of polys) {
             const path = buildPathFromPoly(poly, {
                 backgroundColor: el.strokeColor, fillStyle: 'solid',
                 strokeColor: 'transparent', strokeWidth: 0,
                 renderStyle: el.renderStyle, opacity: el.opacity, layerId: el.layerId,
-            }, undefined, batchIds);
+            }, undefined, batchIds, false, { fit });
             if (path) created.push(path);
         }
     }
@@ -11877,12 +12034,13 @@ export const offsetPath = (ids: string[], distance: number): string[] => {
     const batchIds = new Set<string>();
     for (const el of targets) {
         const polys = computeOffsetPath(el, distance);
+        const fit = fitToleranceFor(Math.abs(distance));
         for (const poly of polys) {
             const path = buildPathFromPoly(poly, {
                 backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
                 strokeColor: el.strokeColor, strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle,
                 renderStyle: el.renderStyle, opacity: el.opacity, layerId: el.layerId,
-            }, undefined, batchIds);
+            }, undefined, batchIds, false, { fit });
             if (path) created.push(path);
         }
     }
@@ -11899,34 +12057,6 @@ export const offsetPath = (ids: string[], distance: number): string[] => {
 // absolute canvas coordinates; helpers normalize a set of them to a shared bbox.
 
 type WorldSub = { anchors: PathAnchor[]; closed: boolean };
-
-/** Ramer–Douglas–Peucker on a closed/open anchor ring (positions only). */
-function rdpAnchors(anchors: PathAnchor[], eps: number): PathAnchor[] {
-    if (anchors.length < 3) return anchors;
-    const d2 = (p: PathAnchor, a: PathAnchor, b: PathAnchor) => {
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const len = dx * dx + dy * dy;
-        if (len === 0) return Math.hypot(p.x - a.x, p.y - a.y);
-        let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len;
-        t = Math.max(0, Math.min(1, t));
-        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-    };
-    const simplify = (pts: PathAnchor[]): PathAnchor[] => {
-        if (pts.length < 3) return pts;
-        let maxD = 0, idx = 0;
-        for (let i = 1; i < pts.length - 1; i++) {
-            const dist = d2(pts[i], pts[0], pts[pts.length - 1]);
-            if (dist > maxD) { maxD = dist; idx = i; }
-        }
-        if (maxD > eps) {
-            const left = simplify(pts.slice(0, idx + 1));
-            const right = simplify(pts.slice(idx));
-            return left.slice(0, -1).concat(right);
-        }
-        return [pts[0], pts[pts.length - 1]];
-    };
-    return simplify(anchors);
-}
 
 /** Normalize a set of world-space subpaths to their shared bbox (origin-relative). */
 function normalizeWorldSubs(subs: WorldSub[]): { subpaths: PathSubpath[]; x: number; y: number; width: number; height: number } | null {
@@ -11975,10 +12105,16 @@ function elementToWorldSubs(el: DrawingElement): WorldSub[] {
 }
 
 /**
- * Simplify: reduce the anchor count of each subpath via Ramer–Douglas–Peucker, keeping
- * the shape within a small tolerance. Useful after booleans/outline produce dense corners.
+ * Simplify: refit each subpath with as few curves as keep it within `tolerance` of the
+ * original (world units; default scales with the path, 1.2% of its diagonal, at least 1.2).
+ * Real corners stay sharp and straight runs stay straight (`simplifySubpath`). Useful after
+ * booleans/outline produce dense corners, and on pencil strokes.
+ *
+ * This used to be Douglas–Peucker on the anchor positions, which judged each dropped anchor
+ * against a straight chord while the survivors kept their old handles, so on a curved path
+ * the result could wander well outside the tolerance.
  */
-export const simplifyPath = (ids: string[]): string[] => {
+export const simplifyPath = (ids: string[], opts: { tolerance?: number } = {}): string[] => {
     // A pencil/fineliner stroke is a points element, not a `path`, so Simplify used to
     // silently no-op on the thing people most want to simplify. Convert anything
     // convertible in place first (one history entry for the whole op) — this matches
@@ -11995,8 +12131,15 @@ export const simplifyPath = (ids: string[]): string[] => {
     if (targets.length === 0) { showToast('Simplify: select a path or shape', 'info'); return []; }
     setStore('elements', list => list.map(el => {
         if (!targets.find(t => t.id === el.id)) return el;
-        const eps = Math.max(1.2, Math.hypot(el.width, el.height) * 0.012);
-        const subs = getPathSubpaths(el).map(sp => ({ closed: sp.closed, anchors: rdpAnchors(sp.anchors.map(a => ({ ...a })), eps) }));
+        const eps = opts.tolerance !== undefined && opts.tolerance > 0
+            ? opts.tolerance
+            : Math.max(1.2, Math.hypot(el.width, el.height) * 0.012);
+        // Live corners are filleted at draw time from the raw corner; a refit would move the
+        // corner itself, so a subpath that carries any is left alone.
+        const subs = getPathSubpaths(el).map(sp => ({
+            closed: sp.closed,
+            anchors: sp.anchors.some(a => a.cornerRadius) ? sp.anchors.map(a => ({ ...a })) : simplifySubpath(sp.anchors, sp.closed, eps),
+        }));
         // Re-normalize in the element's own frame (origin unchanged → just replace anchors).
         const single = subs.length === 1;
         const before = getPathSubpaths(el).reduce((n, s) => n + s.anchors.length, 0);
@@ -12227,6 +12370,172 @@ export const joinPaths = (ids: string[]): string[] => {
     setStore('selection', [path.id]);
     showToast(closed ? 'Joined paths (closed)' : 'Joined paths', 'success');
     return [path.id];
+};
+
+// ── Anchor-level path commands: Cut at Anchors, Join Anchors, Reverse ────────────────────
+
+type NodeRefLite = { id: string; sub: number; i: number };
+
+/**
+ * A path's subpaths exactly as the Node tool indexes them (`editableSubpaths`): unlike
+ * `getPathSubpaths`, a degenerate subpath is NOT dropped, so `sub` numbers line up with the
+ * node selection.
+ */
+const nodeSubpaths = (el: DrawingElement): CutSubpath[] => {
+    if (el.pathSubpaths && el.pathSubpaths.length) return el.pathSubpaths.map(sp => ({ closed: sp.closed, anchors: sp.anchors }));
+    if (el.pathAnchors && el.pathAnchors.length) return [{ closed: el.pathClosed ?? false, anchors: el.pathAnchors }];
+    return [];
+};
+
+/**
+ * Cut Path at Selected Anchor Points — Illustrator's Object ▸ Path command. Every selected
+ * anchor becomes a cut: a closed subpath opens at the first and is divided at the rest, an
+ * open one is divided at each selected interior anchor (its ends divide nothing). A single
+ * path becomes one path per piece; a compound path stays one compound path, as with the
+ * Scissors, so its holes survive. One undo step.
+ */
+export const cutPathAtSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection): string[] => {
+    const byEl = new Map<string, NodeRefLite[]>();
+    for (const n of nodes) { const l = byEl.get(n.id); if (l) l.push(n); else byEl.set(n.id, [n]); }
+    const consumed: string[] = [];
+    const created: DrawingElement[] = [];
+    const batchIds = new Set<string>();
+    for (const [id, refs] of byEl) {
+        const el = store.elements.find(e => e.id === id);
+        if (!el || el.locked || el.type !== 'path') continue;
+        const subs = nodeSubpaths(el);
+        let changed = false;
+        const out: CutSubpath[][] = subs.map((sp, si) => {
+            const idx = refs.filter(r => r.sub === si).map(r => r.i);
+            const pieces = idx.length ? cutSubpathAtAnchors(sp.anchors, sp.closed, idx) : null;
+            if (!pieces) return [sp];
+            changed = true;
+            return pieces.map(anchors => ({ anchors, closed: false }));
+        });
+        if (!changed) continue;
+        consumed.push(id);
+        if (subs.length > 1) {
+            const p = pieceFromSubpaths(el, out.flat(), batchIds);
+            if (p) created.push(p);
+        } else {
+            for (const piece of out[0]) { const p = pieceFromSubpaths(el, [piece], batchIds); if (p) created.push(p); }
+        }
+    }
+    if (!consumed.length) {
+        showToast('Cut at anchors: select anchors that are not the ends of an open path', 'info');
+        return [];
+    }
+    pushToHistory();
+    setStore('nodeSelection', []); // the anchor indices no longer exist
+    replaceElementsPreservingOrder(consumed, created, created.map(c => c.id));
+    showToast(`Cut at anchors: ${created.length} path${created.length === 1 ? '' : 's'}`, 'success');
+    return created.map(c => c.id);
+};
+
+/**
+ * Join two selected END anchors — Illustrator's Join with two end points selected, Inkscape's
+ * Join Nodes. The two ends of one open path close it; ends of two different open paths (in one
+ * element or two) become one path. Ends that already meet (within half a unit, as drawn) merge
+ * into a single anchor; otherwise a straight segment joins them. The result keeps the style and
+ * transform of the path the first anchor belongs to. One undo step.
+ */
+export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection): string[] => {
+    const bad = (msg = 'Join anchors: select two end anchors of open paths') => { showToast(msg, 'info'); return [] as string[]; };
+    if (nodes.length !== 2) return bad();
+    const [na, nb] = nodes;
+    const elA = store.elements.find(e => e.id === na.id), elB = store.elements.find(e => e.id === nb.id);
+    if (!elA || !elB || elA.type !== 'path' || elB.type !== 'path' || elA.locked || elB.locked) return bad();
+    const subsA = nodeSubpaths(elA);
+    const spA = subsA[na.sub];
+    const spB0 = nodeSubpaths(elB)[nb.sub];
+    if (!spA || !spB0 || spA.closed || spB0.closed) return bad();
+    const endA = endOf(na.i, spA.anchors.length), endB = endOf(nb.i, spB0.anchors.length);
+    if (!endA || !endB) return bad();
+
+    // Bring B's subpaths into A's frame: drawn by B, then back through A's transform.
+    let subsBInA: CutSubpath[];
+    if (elA.id === elB.id) subsBInA = subsA;
+    else {
+        const mA = elementMatrix(elA as any);
+        let singular = false;
+        const drawnB = drawnSubpaths(elB, nodeSubpaths(elB));
+        subsBInA = mapSubpaths(drawnB, q => {
+            const w = fromDrawn(elA as any, q, mA);
+            if (!w) { singular = true; return q; }
+            return { x: w.x - elA.x, y: w.y - elA.y };
+        });
+        if (singular) return bad('Join anchors: cannot join into a path flattened to a line');
+    }
+    // "Already meet" is judged where it is drawn, half a unit; in A's frame that is the same
+    // half unit unless A is scaled, which is close enough for a merge tolerance.
+    const tol = 0.5;
+
+    let rings: CutSubpath[];
+    if (elA.id === elB.id && na.sub === nb.sub) {
+        if (endA === endB) return bad();
+        rings = subsA.map((sp, i) => i === na.sub ? { anchors: closeSubpath(sp.anchors, tol), closed: true } : sp);
+    } else {
+        const joined = { anchors: joinEnds(spA.anchors, endA, subsBInA[nb.sub].anchors, endB, tol), closed: false };
+        rings = [];
+        subsA.forEach((sp, i) => {
+            if (i === na.sub) rings.push(joined);
+            else if (!(elA.id === elB.id && i === nb.sub)) rings.push(sp);
+        });
+        if (elA.id !== elB.id) subsBInA.forEach((sp, i) => { if (i !== nb.sub) rings.push(sp); });
+    }
+    const batchIds = new Set<string>();
+    const piece = pieceFromSubpaths(elA, rings, batchIds);
+    if (!piece) return bad();
+    pushToHistory();
+    setStore('nodeSelection', []);
+    replaceElementsPreservingOrder(elA.id === elB.id ? [elA.id] : [elA.id, elB.id], [piece], [piece.id]);
+    showToast(elA.id === elB.id && na.sub === nb.sub ? 'Joined anchors (closed)' : 'Joined anchors', 'success');
+    return [piece.id];
+};
+
+/**
+ * Reverse Path Direction. The shape does not change; the order of its anchors does, which is
+ * what decides where arrowheads, width profiles, dashes and text on a path start. Arrowheads
+ * and a width profile are carried over so they stay on the same physical end; text on the
+ * path deliberately follows the new direction (that is usually why you reverse it). The node
+ * selection is remapped to the same anchors. One undo step.
+ */
+export const reversePathDirection = (ids: string[]): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.type === 'path' && !e.locked && nodeSubpaths(e).length);
+    if (!targets.length) { showToast('Reverse: select a path', 'info'); return []; }
+    pushToHistory();
+    const counts = new Map<string, CutSubpath[]>();
+    for (const t of targets) counts.set(t.id, nodeSubpaths(t));
+    setStore('elements', list => list.map(el => {
+        const subs = counts.get(el.id);
+        if (!subs) return el;
+        const rev = subs.map(sp => ({ closed: sp.closed, anchors: reverseSubpath(sp.anchors, sp.closed) }));
+        const single = rev.length === 1;
+        const e: any = {
+            ...el,
+            pathAnchors: single ? rev[0].anchors : undefined,
+            pathClosed: single ? rev[0].closed : undefined,
+            pathSubpaths: single ? undefined : rev,
+        };
+        // Same physical end, new direction.
+        if (el.startArrowhead !== undefined || el.endArrowhead !== undefined) {
+            e.startArrowhead = el.endArrowhead; e.endArrowhead = el.startArrowhead;
+            e.startArrowheadSize = el.endArrowheadSize; e.endArrowheadSize = el.startArrowheadSize;
+        }
+        const wp = el.widthProfile as { t: number; width: number }[] | undefined;
+        if (wp && wp.length && single && !rev[0].closed) {
+            e.widthProfile = wp.map(p => ({ ...p, t: 1 - p.t })).sort((a, b) => a.t - b.t);
+        }
+        return e as DrawingElement;
+    }));
+    setStore('nodeSelection', sel => sel.map(n => {
+        const subs = counts.get(n.id);
+        const sp = subs?.[n.sub];
+        return sp ? { ...n, i: reversedIndex(n.i, sp.anchors.length, sp.closed) } : n;
+    }));
+    bumpDirtyRevision();
+    showToast(targets.length === 1 ? 'Reversed path direction' : `Reversed ${targets.length} paths`, 'success');
+    return targets.map(t => t.id);
 };
 
 /**

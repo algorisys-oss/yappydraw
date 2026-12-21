@@ -10,269 +10,44 @@
 
 import polygonClipping from 'polygon-clipping';
 import type { DrawingElement, PathAnchor, PathSubpath } from '../types';
-import { getCentredShapeGeometry } from './shape-geometry';
-import { PathUtils, type PathCommand } from './math/path-utils';
 import { catmullRomAnchors } from './curve-fit';
 import { refitClosedRing } from './curve-refit';
-import { roundedRectPath } from './corner-radius';
+import { traceOperands, elementContours, geometryContours, ringsToContours } from './exact-boolean';
+import type { Trace } from './exact-boolean/trace';
+import { rotationAffine } from './exact-boolean/source';
 
 export type BooleanOp = 'union' | 'subtract' | 'intersect' | 'exclude';
 
 export type Ring = [number, number][];
 export type Poly = Ring[];
 type MultiPoly = Poly[];
-
 /**
- * How far a flattened polyline may stray from the true curve, in world units.
- *
- * Polygon clipping can only work on polygons, so every curve has to become line segments
- * somewhere — the only question is how many. A *tolerance* (rather than a fixed sample
- * count) puts the segments where the curvature is: a near-straight span gets two points, a
- * tight corner gets as many as it needs. At a quarter of a unit the deviation is under half
- * a screen pixel until you zoom past 2×, and a plain circle costs roughly 40 points instead
- * of the 64 the old fixed sampling spent regardless of its size.
+ * Flattening and nesting live in `exact-boolean/` now: the same source segments feed both the
+ * polygon clipper and the exact rebuild, so what gets clipped is exactly what gets rebuilt.
  */
-const FLATTEN_TOLERANCE = 0.25;
-
-/** Hard cap on the recursion, so a pathological (NaN, cusp, huge) curve can't hang the app. */
-const FLATTEN_MAX_DEPTH = 16;
 
 /**
- * Adaptively flatten a cubic into `out`, appending everything after p0 (the caller has
- * already emitted the start point). Subdivides while the control points sit farther than
- * the tolerance from the chord — the standard flatness test.
- */
-function flattenCubic(
-    p0: { x: number; y: number }, p1: { x: number; y: number },
-    p2: { x: number; y: number }, p3: { x: number; y: number },
-    out: { x: number; y: number }[], depth = 0,
-): void {
-    if (depth >= FLATTEN_MAX_DEPTH) { out.push(p3); return; }
-
-    // Distance of the two control points from the chord p0→p3.
-    const dx = p3.x - p0.x, dy = p3.y - p0.y;
-    const chord = Math.hypot(dx, dy);
-    let d1: number, d2: number;
-    if (chord < 1e-12) {
-        // Degenerate chord (a loop back to the start): fall back to raw control distances,
-        // else the flatness test reads "flat" for a curve that is anything but.
-        d1 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-        d2 = Math.hypot(p2.x - p0.x, p2.y - p0.y);
-    } else {
-        d1 = Math.abs((p1.x - p0.x) * dy - (p1.y - p0.y) * dx) / chord;
-        d2 = Math.abs((p2.x - p0.x) * dy - (p2.y - p0.y) * dx) / chord;
-    }
-    if (Math.max(d1, d2) <= FLATTEN_TOLERANCE) { out.push(p3); return; }
-
-    // de Casteljau at t = 0.5.
-    const mid = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-    const a1 = mid(p0, p1), b1 = mid(p1, p2), c1 = mid(p2, p3);
-    const a2 = mid(a1, b1), b2 = mid(b1, c1);
-    const m = mid(a2, b2);
-    flattenCubic(p0, a1, a2, m, out, depth + 1);
-    flattenCubic(m, b2, c1, p3, out, depth + 1);
-}
-
-/**
- * Flatten one contour's worth of parsed path commands into a point list, in the command's
- * own coordinate frame. Quadratics are lifted to cubics so there is one flattener to trust.
- */
-function flattenCommands(cmds: PathCommand[]): { x: number; y: number }[] {
-    if (!cmds.length) return [];
-    const out: { x: number; y: number }[] = [cmds[0].start];
-    for (const c of cmds) {
-        if (c.type === 'L') {
-            out.push(c.points[0]);
-        } else if (c.type === 'C') {
-            flattenCubic(c.start, c.points[0], c.points[1], c.points[2], out);
-        } else if (c.type === 'Q') {
-            const [q, end] = c.points;
-            const c1 = { x: c.start.x + (2 / 3) * (q.x - c.start.x), y: c.start.y + (2 / 3) * (q.y - c.start.y) };
-            const c2 = { x: end.x + (2 / 3) * (q.x - end.x), y: end.y + (2 / 3) * (q.y - end.y) };
-            flattenCubic(c.start, c1, c2, end, out);
-        } else if (c.type === 'Z') {
-            // ringFromPoints closes the ring itself; an explicit duplicate would only add a
-            // zero-length edge for the clipper to trip over.
-        }
-    }
-    return out;
-}
-
-function ringFromPoints(pts: { x: number; y: number }[]): Ring {
-    const r: Ring = pts.map(p => [p.x, p.y]);
-    if (r.length > 1) {
-        const a = r[0], b = r[r.length - 1];
-        if (a[0] !== b[0] || a[1] !== b[1]) r.push([a[0], a[1]]);
-    }
-    return r;
-}
-
-/**
- * `ShapeGeometry.rect.r` → four clamped corner radii, or null when the rect is sharp.
- * `r` is either one number for all four corners or `[TL, TR, BR, BL]`; each is clamped to
- * half the shorter side, the same ceiling `cornerRadiiPx` applies, so an over-large radius
- * degenerates into a stadium rather than an inside-out ring.
- */
-function normalizeRectRadii(
-    r: number | [number, number, number, number] | undefined, w: number, h: number,
-): [number, number, number, number] | null {
-    if (r === undefined) return null;
-    const cap = Math.min(Math.abs(w), Math.abs(h)) / 2;
-    const clamp = (v: number) => Math.max(0, Math.min(cap, v || 0));
-    const out: [number, number, number, number] = typeof r === 'number'
-        ? [clamp(r), clamp(r), clamp(r), clamp(r)]
-        : [clamp(r[0]), clamp(r[1]), clamp(r[2]), clamp(r[3])];
-    return out.some(v => v > 0) ? out : null;
-}
-
-/**
- * Flatten one shape's geometry into world-space rings (one polygon per ring).
- *
- * Exported for callers that want the raw rings WITHOUT `elementToMultiPolygon`'s
- * containment/hole inference — a multi-face solid's faces overlap each other, and treating
- * one as a hole in another is meaningless there. Those callers union the rings instead.
+ * Flatten one shape's geometry into world-space rings (one per contour), turned by `angle`
+ * about (cx, cy). Exported for callers that want the raw rings WITHOUT
+ * `elementToMultiPolygon`'s containment/hole inference — a multi-face solid's faces overlap
+ * each other, and treating one as a hole in another is meaningless there.
  */
 export function geometryToRings(geo: any, cx: number, cy: number, angle = 0): Ring[] {
-    // getShapeGeometry returns the shape's *unrotated, center-local* geometry. Apply the
-    // element's rotation about its centre so polygon ops (Pathfinder, Shape Builder, Knife,
-    // Distort, Live Paint) match what the user actually sees for rotated shapes.
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    const W = (x: number, y: number): [number, number] => [cx + x * cos - y * sin, cy + x * sin + y * cos];
-    const WP = (p: { x: number; y: number }) => ({ x: cx + p.x * cos - p.y * sin, y: cy + p.x * sin + p.y * cos });
-    if (!geo) return [];
-    if (geo.type === 'rect') {
-        const { x, y, w, h } = geo;
-        // Rounded corners are part of the outline, not decoration on top of it. `geo.r` was
-        // simply ignored here, so every consumer of this flattener squared a rounded
-        // rectangle off: the 3D-extrude body and its bevel, Pathfinder booleans, the Shape
-        // Builder, the Knife, Distort and Live Paint all worked on a shape that was not the
-        // one on screen. Reuse the same quadratic-corner path the renderer draws, then
-        // flatten it through the `path` branch below, so the ring matches the shape exactly.
-        const radii = normalizeRectRadii(geo.r, w, h);
-        if (radii) {
-            return geometryToRings({ type: 'path', path: roundedRectPath(x, y, w, h, radii) }, cx, cy, angle);
-        }
-        return [[W(x, y), W(x + w, y), W(x + w, y + h), W(x, y + h), W(x, y)]];
-    }
-    if (geo.type === 'ellipse') {
-        // Segment count from the same tolerance the curves use, rather than a flat 64. An
-        // inscribed N-gon of radius r deviates by r(1 − cos(π/N)), so a big circle needs more
-        // segments than a small one to look equally round — at a fixed 64 a 1000-unit circle
-        // was over a unit off the true curve, which is exactly the kind of visible drift that
-        // makes a cut piece not line up with the shape it came from.
-        const r = Math.max(Math.abs(geo.rx), Math.abs(geo.ry));
-        const ratio = Math.max(0, Math.min(1, 1 - FLATTEN_TOLERANCE / Math.max(r, 1e-6)));
-        const N = Math.max(16, Math.min(512, Math.ceil(Math.PI / Math.acos(ratio))));
-        const ring: Ring = [];
-        for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI * 2; ring.push(W(geo.cx + Math.cos(a) * geo.rx, geo.cy + Math.sin(a) * geo.ry)); }
-        return [ring];
-    }
-    if (geo.type === 'points') {
-        return [ringFromPoints(geo.points.map((p: any) => WP(p)))];
-    }
-    if (geo.type === 'path') {
-        const cmds = PathUtils.parsePath(geo.path);
-        if (!cmds.length) return [];
-        // One ring per contour, each flattened adaptively.
-        //
-        // This used to take 96 samples at uniform `t` across the path's TOTAL arc length and
-        // call the result a single ring. Two things were wrong with that. A multi-contour
-        // path (a donut, an 'O', outlined text) has no contour boundaries in the sample
-        // stream, so every contour was welded into one ring — knifing outlined text produced
-        // nonsense. And 96 samples spread over the whole path is a budget, not a tolerance:
-        // a detailed path got a handful of samples per curve and came back visibly faceted,
-        // which is what "the knife doesn't follow the shape" looks like.
-        const byContour = new Map<number, PathCommand[]>();
-        for (const c of cmds) {
-            const list = byContour.get(c.subpath);
-            if (list) list.push(c); else byContour.set(c.subpath, [c]);
-        }
-        const rings: Ring[] = [];
-        for (const list of byContour.values()) {
-            const pts = flattenCommands(list);
-            if (pts.length >= 3) rings.push(ringFromPoints(pts.map(WP)));
-        }
-        return rings;
-    }
-    if (geo.type === 'multi') {
-        return geo.shapes.flatMap((s: any) => geometryToRings(s, cx, cy, angle));
-    }
-    return [];
-}
-
-/** Signed area of a ring (shoelace). Sign gives the winding direction. */
-function ringArea(ring: Ring): number {
-    let a = 0;
-    for (let i = 0, n = ring.length; i < n; i++) {
-        const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % n];
-        a += x1 * y2 - x2 * y1;
-    }
-    return a / 2;
-}
-
-/** Is `p` inside `ring`? Ray casting; used only to nest holes inside their outer ring. */
-function pointInRing(p: [number, number], ring: Ring): boolean {
-    let inside = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i], [xj, yj] = ring[j];
-        if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
+    const contours = geometryContours(geo, rotationAffine(cx, cy, angle));
+    return traceOperands([contours], false).multiPolys[0].flat();
 }
 
 /**
- * A single element as a MultiPolygon, rotation included.
+ * A single element as a MultiPolygon, as drawn: its rotation, flip, slant and render scale all
+ * applied (rotation was the only one honoured until the exact-boolean rework, so a flipped or
+ * slanted shape was cut, united and extruded as if it were upright).
  *
- * Rings are **nested**: a ring contained by an odd number of others is a hole and is
- * attached to its immediate parent, matching the even-odd rule the renderer fills with.
- * This used to be `rings.map(r => [r])` — every ring its own solid polygon — so a shape
- * with counters lost them the moment it went through any polygon operation. Knifing a
- * donut filled in the middle; knifing outlined text filled every 'o' and 'e'.
+ * Rings are **nested**: a ring contained by an odd number of others is a hole in its parent
+ * (`nestRings`). Knifing a donut used to fill in the middle, because every ring was its own
+ * solid polygon.
  */
 export function elementToMultiPolygon(el: DrawingElement): MultiPoly {
-    const cx = el.x + el.width / 2;
-    const cy = el.y + el.height / 2;
-    // Centred: freehand/line points are top-left-relative and would shift by (w/2, h/2).
-    const geo = getCentredShapeGeometry(el);
-    const rings = geometryToRings(geo, cx, cy, el.angle || 0).filter(r => r.length >= 4);
-    if (rings.length <= 1) return rings.map(r => [r]);
-
-    // Largest first, so a ring's parent is always already placed when we get to it.
-    const order = rings.map((r, i) => ({ r, i, area: Math.abs(ringArea(r)) }))
-        .sort((a, b) => b.area - a.area);
-
-    const polys: Poly[] = [];
-    const polyIndexOf = new Map<number, number>();   // ring index → index in `polys`
-    const depthOf = new Map<number, number>();       // ring index → nesting depth
-
-    for (const { r, i } of order) {
-        // A representative interior point: ray casting on a vertex is ambiguous, so use the
-        // midpoint of the first edge, which lies on the boundary but not on a vertex of any
-        // *other* ring except by coincidence.
-        const probe: [number, number] = [(r[0][0] + r[1][0]) / 2, (r[0][1] + r[1][1]) / 2];
-
-        // Deepest already-placed ring that contains this one is its parent.
-        let parent = -1, parentDepth = -1;
-        for (const { i: j } of order) {
-            if (j === i || !depthOf.has(j)) continue;
-            const d = depthOf.get(j)!;
-            if (d > parentDepth && pointInRing(probe, rings[j])) { parent = j; parentDepth = d; }
-        }
-
-        const depth = parent === -1 ? 0 : parentDepth + 1;
-        depthOf.set(i, depth);
-
-        if (depth % 2 === 1 && parent !== -1) {
-            // Odd depth → a hole in its parent's polygon.
-            polys[polyIndexOf.get(parent)!].push(r);
-            polyIndexOf.set(i, polyIndexOf.get(parent)!);
-        } else {
-            // Even depth → solid: either an outer ring, or an island sitting inside a hole.
-            polyIndexOf.set(i, polys.length);
-            polys.push([r]);
-        }
-    }
-    return polys;
+    return traceOperands([elementContours(el)], false).multiPolys[0];
 }
 
 /** Outer-ring of a result polygon → corner anchors (relative to its own bbox). */
@@ -429,13 +204,16 @@ export function clipMultiPolys(op: BooleanOp, inputs: MultiPoly[], clip: ClipFn 
  * rest). `polys` are the result polygons (world-space; each = outer ring + holes), empty when
  * the op legitimately leaves nothing; `failed` is true when the engine could not compute it.
  */
-export function runBooleanOpDetailed(elements: DrawingElement[], op: BooleanOp): { polys: Poly[]; failed: boolean } {
+export function runBooleanOpDetailed(elements: DrawingElement[], op: BooleanOp): { polys: Poly[]; failed: boolean; trace?: Trace } {
     if (elements.length < 2) return { polys: [], failed: false };
-    const polys = elements.map(elementToMultiPolygon).filter(mp => mp.length > 0);
+    // Traced, with crossings pre-cut: `trace` turns each result polygon back into the exact
+    // curves it came from (`rebuildPoly`). The clipper still does all of the topology.
+    const traced = traceOperands(elements.map(elementContours));
+    const polys = traced.multiPolys.filter(mp => mp.length > 0);
     if (polys.length < 2) return { polys: [], failed: false };
     const { result, failed } = clipMultiPolys(op, polys);
     // Each result polygon keeps its outer ring + any holes (even-odd subpaths downstream).
-    return { polys: result.filter(poly => poly && poly.length > 0 && poly[0] && poly[0].length >= 4), failed };
+    return { polys: result.filter(poly => poly && poly.length > 0 && poly[0] && poly[0].length >= 4), failed, trace: traced.trace };
 }
 
 /** `runBooleanOpDetailed` for callers with no failure UI: [] for empty OR failed. */
@@ -455,6 +233,9 @@ export interface ShapeFace {
     key: string;          // stable id = sorted subset, e.g. "0|2"
     subset: number[];     // indices of input elements covering this face
     region: MultiPoly;    // world-space geometry (outer ring + holes per poly)
+    /** Back data for this face computation (shared by all its faces): `rebuildPoly(poly, trace)`
+     *  turns any face, or a union of faces, back into the inputs' exact curves. */
+    trace?: Trace;
 }
 
 function multiPolyArea(mp: MultiPoly): number {
@@ -492,9 +273,13 @@ export function pointInMultiPoly(mp: MultiPoly, x: number, y: number): boolean {
  * point that lands on overlapping faces (it shouldn't, they're disjoint) is stable.
  */
 export function computeShapeFaces(elements: DrawingElement[], maxN = 8): ShapeFace[] {
-    const mps = elements.map(elementToMultiPolygon);
-    const n = mps.length;
+    const n = elements.length;
     if (n < 2 || n > maxN) return [];
+    // Traced together, so crossings are pre-cut and every face can be rebuilt exactly. The
+    // chained clips below (intersect, then subtract) make points from earlier stages, which the
+    // rebuild places on the traced chords.
+    const traced = traceOperands(elements.map(elementContours));
+    const mps = traced.multiPolys;
     const faces: ShapeFace[] = [];
     for (let mask = 1; mask < (1 << n); mask++) {
         const subset: number[] = [];
@@ -519,7 +304,7 @@ export function computeShapeFaces(elements: DrawingElement[], maxN = 8): ShapeFa
         } catch { continue; }
         region = (region || []).filter(p => p && p[0] && p[0].length >= 4);
         if (!region.length || multiPolyArea(region) < 0.5) continue;
-        faces.push({ key: subset.join('|'), subset, region });
+        faces.push({ key: subset.join('|'), subset, region, trace: traced.trace });
     }
     faces.sort((a, b) => multiPolyArea(b.region) - multiPolyArea(a.region));
     return faces;
@@ -545,6 +330,40 @@ export function splitMultiPolyByLine(mp: MultiPoly, p0: [number, number], p1: [n
     try { neg = polygonClipping.intersection(mp as any, [negQuad] as any) as MultiPoly; } catch { /* noop */ }
     const clean = (m: MultiPoly) => (m || []).filter(p => p && p[0] && p[0].length >= 4);
     return [clean(pos), clean(neg)];
+}
+
+/**
+ * The straight Knife on one element, traced: the element and the two half-planes either side of
+ * the line are traced together, so the pieces rebuild exactly (`rebuildPoly(poly, trace)`) —
+ * the shape's own curves, and a straight cut edge between the exact crossings.
+ */
+export function splitElementByLine(el: DrawingElement, p0: [number, number], p1: [number, number]): { pos: MultiPoly; neg: MultiPoly; trace: Trace } {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    const L = 1e6;
+    const A: [number, number] = [p0[0] - ux * L, p0[1] - uy * L];
+    const B: [number, number] = [p1[0] + ux * L, p1[1] + uy * L];
+    const posQuad: Ring = [A, B, [B[0] + nx * L, B[1] + ny * L], [A[0] + nx * L, A[1] + ny * L], A];
+    const negQuad: Ring = [A, B, [B[0] - nx * L, B[1] - ny * L], [A[0] - nx * L, A[1] - ny * L], A];
+    const t = traceOperands([elementContours(el), ringsToContours([posQuad]), ringsToContours([negQuad])]);
+    const [mp, pq, nq] = t.multiPolys;
+    const clean = (m: MultiPoly) => (m || []).filter(p => p && p[0] && p[0].length >= 4);
+    const pos = mp.length && pq.length ? clean(clipMultiPolys('intersect', [mp, pq]).result) : [];
+    const neg = mp.length && nq.length ? clean(clipMultiPolys('intersect', [mp, nq]).result) : [];
+    return { pos, neg, trace: t.trace };
+}
+
+/**
+ * Subtract polygon cutters (the freehand Knife's strip, the Eraser's swath) from one element,
+ * traced. `fit` marks the cutter as a stand-in outline whose edges should come back as smooth
+ * fitted curves (the swath's disks) rather than as the polygon's straight sides.
+ */
+export function subtractFromElement(el: DrawingElement, cutter: MultiPoly, fit = false): { mp: MultiPoly; result: MultiPoly; trace: Trace } {
+    const t = traceOperands([elementContours(el), ringsToContours(cutter.flat(), fit)]);
+    const [mp, cut] = t.multiPolys;
+    const result = mp.length ? (cut.length ? clipMultiPolys('subtract', [mp, cut]).result : mp) : [];
+    return { mp, result: result.filter(p => p && p[0] && p[0].length >= 4), trace: t.trace };
 }
 
 /** Chaikin corner-cutting on a closed ring — rounds off the scalloped union-of-disks outline
@@ -648,4 +467,52 @@ export function unionFaces(faces: ShapeFace[]): MultiPoly {
     try {
         return polygonClipping.union(regions[0] as any, ...regions.slice(1) as any) as MultiPoly;
     } catch { return regions[0]; }
+}
+
+/**
+ * Douglas–Peucker on an open polyline. Used to thin a freehand knife stroke before it is turned
+ * into geometry: a pointer drag reports a point every few pixels, most of them collinear.
+ */
+export function simplifyPolyline(points: { x: number; y: number }[], eps: number): { x: number; y: number }[] {
+    if (points.length < 3 || eps <= 0) return points.slice();
+    const keep = new Uint8Array(points.length);
+    keep[0] = keep[points.length - 1] = 1;
+    const stack: [number, number][] = [[0, points.length - 1]];
+    while (stack.length) {
+        const [a, b] = stack.pop()!;
+        const pa = points[a], pb = points[b];
+        const dx = pb.x - pa.x, dy = pb.y - pa.y, l2 = dx * dx + dy * dy;
+        let worst = -1, wi = -1;
+        for (let i = a + 1; i < b; i++) {
+            const p = points[i];
+            const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - pa.x) * dx + (p.y - pa.y) * dy) / l2)) : 0;
+            const d = Math.hypot(p.x - (pa.x + t * dx), p.y - (pa.y + t * dy));
+            if (d > worst) { worst = d; wi = i; }
+        }
+        if (worst > eps && wi > 0) { keep[wi] = 1; stack.push([a, wi], [wi, b]); }
+    }
+    return points.filter((_, i) => keep[i]);
+}
+
+/**
+ * A hairline strip along a polyline, `halfWidth` either side: the cutter a freehand Knife
+ * subtracts. Each segment becomes a quad stretched by `halfWidth` past both ends so that
+ * neighbours overlap at the joints, and the quads are unioned. Self-crossing strokes are fine:
+ * the union resolves them.
+ */
+export function polylineStrip(points: { x: number; y: number }[], halfWidth: number): Poly[] {
+    const quads: Poly[] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
+        if (l < 1e-9) continue;
+        const ux = (dx / l) * halfWidth, uy = (dy / l) * halfWidth; // along, scaled
+        const nx = -uy, ny = ux;                                     // normal, scaled
+        const a0: [number, number] = [a.x - ux + nx, a.y - uy + ny];
+        const a1: [number, number] = [a.x - ux - nx, a.y - uy - ny];
+        const b1: [number, number] = [b.x + ux - nx, b.y + uy - ny];
+        const b0: [number, number] = [b.x + ux + nx, b.y + uy + ny];
+        quads.push([[a0, b0, b1, a1, a0]]);
+    }
+    return unionPolys(quads);
 }

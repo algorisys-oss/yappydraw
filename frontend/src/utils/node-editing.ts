@@ -27,6 +27,22 @@ export const setNodeSelection = (refs: NodeRef[]) => setStore('nodeSelection', r
 
 export const clearNodeSelection = () => setStore('nodeSelection', []);
 
+/**
+ * The anchor command a key asks for in the Node tool, if any. Shared by the Node tool's own
+ * listener and the app-wide one, which runs FIRST (both are window capture listeners, and the
+ * app's is registered earlier) and would otherwise read Shift+B as B, the Bezier tool, and
+ * leave the Node tool before it saw the key.
+ *  - Shift+B: Cut Path at Selected Anchors (Inkscape's Break Path).
+ *  - Shift+J or Ctrl/Cmd+J with exactly two anchors: Join them (Inkscape / Illustrator).
+ */
+export const nodeToolKeyCommand = (e: KeyboardEvent): 'cut' | 'join' | null => {
+    if (!store.nodeToolActive || store.nodeSelection.length === 0 || e.altKey) return null;
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.code === 'KeyB' && e.shiftKey && !mod) return 'cut';
+    if (e.code === 'KeyJ' && store.nodeSelection.length === 2 && ((e.shiftKey && !mod) || (mod && !e.shiftKey))) return 'join';
+    return null;
+};
+
 /** Shift-click semantics: add when absent, remove when present. */
 export const toggleNodeInSelection = (ref: NodeRef) => {
     setStore('nodeSelection', prev =>

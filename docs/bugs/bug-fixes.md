@@ -12113,3 +12113,115 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - The 106 dialog-related specs pass; the two that failed under load pass on their own.
     Found by a static scan for icon-only close buttons and dialog containers without a role.
 
+
+### Scissors on a compound path filled its holes (2026-12-21, #508, `fix/vector-cut-tools`)
+
+- **#508 Cutting one ring of a compound path turned the other rings into solid shapes.**
+  `splitPathAt` made every uncut ring a separate element that copied the whole style (`...el`),
+  fill included. Cutting the outer ring of an "O" left its counter as a filled disc on top,
+  which is the opposite of what the code comment there promised.
+- **Fix.** A compound path stays one compound path: the cut ring's open piece takes its place
+  among the other rings, as in Illustrator. Release Compound Path separates them.
+  `frontend/src/store/vector-cuts.test.ts`, `tests/scissors-snap.spec.ts`.
+
+### Scissors cut straight edges a few percent away from the click (2026-12-21, #509, `fix/vector-cut-tools`)
+
+- **#509** `closestPointOnSubpaths` located the click with `cubicAt`, which treated a straight
+  segment as a degenerate cubic (handles on the anchors), so its `t` runs fast-slow-fast. The
+  split then applied that `t` as a plain lerp. A click at x = 35 on a 0–100 edge cut at about
+  x = 40.
+- **Fix.** `cubicAt` parameterises a straight segment linearly, as `splitSegmentAt` does.
+  Found by a new unit test that failed on the old code.
+
+### Cut pieces of rotated, flipped or slanted paths jumped; flip and slant were ignored (2026-12-21, #510, `fix/vector-cut-tools`)
+
+- **#510** The Scissors undid rotation only, so on a flipped or slanted path the click was
+  projected onto the wrong outline. Worse, each piece kept the original's `angle`, flip and
+  shear but got a smaller frame, and the renderer applies those about the frame's centre: every
+  piece of a rotated path turned about a different centre and moved.
+- **Fix.** The cut tools work on the outline as drawn (`elementMatrix`/`toDrawn`). The map is
+  affine, so a (subpath, segment, t) found on the drawn copy names the same point on the stored
+  anchors. Pieces keep the transform and are moved by (I − M)(c − c′) so every point stays where
+  it was drawn (`pieceFromSubpaths`).
+
+### The Knife missed curves that bulged across it (2026-12-21, #511, `fix/vector-cut-tools`)
+
+- **#511** Knife crossings on open strokes were tested against the chord between two anchors,
+  in the untransformed frame. An arch whose chord lies below the knife line was not cut at all,
+  and crossings on rotated strokes were wrong.
+- **Fix.** `lineCrossingsOnSubpaths` samples each segment of the drawn curve for a change of
+  side and bisects each one to the crossing.
+
+### Path Eraser turned open strokes into filled shapes (2026-12-21, #512, `fix/vector-cut-tools`)
+
+- **#512** `commitPathErase` sent every target through the area maths, so a line or open path
+  under the swath came back as filled polygons.
+- **Fix.** Open strokes are cut where the curve enters and leaves the swath (bisected to the
+  edge) and the stretches outside are kept as open strokes (`eraseFromOpenSubpath`). Filled
+  shapes are unchanged.
+
+### Simplify could leave a curved path well outside its tolerance (2026-12-21, #513, `feat/path-anchor-commands`)
+
+- **#513** `simplifyPath` ran Douglas–Peucker on the anchor positions. Each dropped anchor was
+  judged against the straight chord between the survivors, but the survivors kept their old
+  handles, so wherever the path curved the result could drift far from the original. There was
+  no way to set the tolerance either.
+- **Fix.** `simplifySubpath` (`utils/path-simplify.ts`) samples the path as drawn, splits it at
+  its real corners (tangent turn > 35°), and fits each run with Schneider's least-squares cubic
+  fit, so no sample is further than the tolerance from the result. Straight runs come out
+  without handles. `simplifyPath(ids, { tolerance })`, and a Tolerance field in Pro Vector's
+  Path panel. Paths with Live Corners are skipped.
+
+### Pathfinder results were polygons; flipped and slanted shapes combined as if upright (2026-12-21, #514–#515, `feat/exact-boolean`)
+
+- **#514** Unite, Subtract, Intersect and Exclude (and compound shapes) flattened every curve
+  to a 0.25-unit polyline, clipped it, and returned the polygon as corner anchors. Two united
+  circles came back as about 80 corner points, slightly off the original arcs, and no longer
+  editable as curves.
+- **Fix.** `utils/exact-boolean/`. The polygon clipper still does the topology, but the
+  operands are traced: crossings between them are found exactly and put into both flattened
+  rings as shared vertices, and every flattened vertex records which source segment it lies on
+  and at what parameter. Each result ring is then rebuilt from that back data: a run of edges
+  on one source segment becomes that segment's exact sub-curve. Two united circles now give
+  eight anchors on the original arcs (to 1e-9), with corners only where they cross. A run with
+  no source is fitted within the old tolerance, so nothing comes out worse than before.
+- **#515** `geometryToRings` applied an element's rotation only, so Pathfinder, compound
+  shapes, the Shape Builder, the Knife, Live Paint, Extrude and Revolve all treated a flipped or
+  slanted shape as if it were upright (the same class of bug as #510). Shapes are now traced
+  through `elementMatrix`: rotation, flip, slant and render scale.
+- Compound shapes locate their sources by comparing their frame with the result's. Both now
+  come from the same exact geometry (`compoundParts`), or every edit would have read the
+  difference between the polygon's corner and the curve's as a move and shifted the sources.
+- **Knife and Path Eraser** (same branch): the Knife's pieces were refitted from the polygon,
+  so they drifted slightly off the original curves and gained anchors; the Eraser left the
+  swath's disk polygon as dozens of corner points. Both now go through the same trace
+  (`splitElementByLine`, `subtractFromElement`): the shape's curves are exact, a knife cut is a
+  straight edge between the exact crossings, and the Eraser's swath is marked as a stand-in
+  outline (`Seg.fit`), so its edge is fitted with smooth curves.
+
+### Outline Stroke and Offset Path: polygons, always-round joins, and multi-contour paths read as open (2026-12-21, #516, `feat/exact-offset`)
+
+- **#516** Both commands sampled the outline at 80 uniform points and returned a polygon of
+  corner anchors. Outline Stroke always drew round joins and caps whatever the stroke's own
+  settings; Offset Path trimmed an inward offset's self-intersections with a single union, and
+  read a path with several subpaths as open (there was no `pathClosed`), so offsetting a shape
+  with a hole outlined its lines instead.
+- **Fix.** The outline comes from the exact source segments (`strokeContours`), the stroke
+  region is built from pieces that tile (one trapezoid per flattened edge with shared
+  cross-sections, join pieces only at real corners, caps at open ends) and follows
+  `strokeLineJoin` / `strokeLineCap`. Offset Path is the fill grown by (or minus) a mitred band
+  of width 2|d|, which handles holes and pinch-offs. Results are fitted with smooth curves,
+  breaking at real corners. Zero-area slivers are dropped. An earlier version unioned
+  overlapping quads and wedges; polygon-clipping threw on their near-collinear shared edges.
+
+### iPad: the selection kept following Apple Pencil after it lifted (2026-12-21, #517, `feat/exact-offset`)
+
+- **#517** Dragging a selection with Apple Pencil, then lifting: the selection went on moving
+  with the pencil while it hovered above the screen. Hover-capable iPads report Pencil hover as
+  `pointermove` events with no button down. When the pencil's release did not reach the canvas
+  (`setPointerCapture` may fail on iPad, and a lift over a panel delivers `pointerup` to that
+  panel), the canvas still thought the drag was on, and treated every hover move as more drag.
+- **Fix** (`components/canvas.tsx`). A pen `pointermove` with no buttons and no pressure while a
+  pen contact is still open ends the gesture there; a pen release seen at the window, outside
+  the canvas, ends it too. `tests/pencil-hover-release.spec.ts` reproduces both (the shape
+  followed the hover 200 units without the fix).

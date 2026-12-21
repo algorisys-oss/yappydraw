@@ -8,6 +8,9 @@ rewritten with nobody affected.
 contribution of any amount with published thresholds (see `data/founders.ts`), and D1 and
 D3 changed with it. Both revisions are marked below with what they replaced and why.
 
+How it gets built: `docs/collaboration-technical-plan.md` (client) and
+`docs/backend-plan.md` (server, Rust + Axum), both drafted 2026-12-18.
+
 This file exists because two of these decisions are cheap now and expensive later: the
 licence boundary, and what a founding place promises.
 

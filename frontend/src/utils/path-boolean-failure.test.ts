@@ -51,7 +51,8 @@ describe("clipMultiPolys retries a crashing clip on a snapped grid", () => {
 describe("runBooleanOpDetailed separates 'empty' from 'failed'", () => {
     it("disjoint intersect is empty, not failed", () => {
         const r = runBooleanOpDetailed([rect(0, 0, 10, 10), rect(100, 100, 10, 10)], 'intersect');
-        expect(r).toEqual({ polys: [], failed: false });
+        // `trace` (back data for the exact rebuild) rides along; only these two matter here.
+        expect({ polys: r.polys, failed: r.failed }).toEqual({ polys: [], failed: false });
     });
 
     it("an overlapping union succeeds", () => {

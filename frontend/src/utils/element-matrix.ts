@@ -38,3 +38,15 @@ export function toDrawn(el: Transformable, p: { x: number; y: number }, m: Mat =
     const dx = p.x - cx, dy = p.y - cy;
     return { x: cx + m.a * dx + m.c * dy, y: cy + m.b * dx + m.d * dy };
 }
+
+/**
+ * The inverse of `toDrawn`: where a drawn point sits in `el`'s untransformed world frame.
+ * Null when the transform is singular (a zero scale or a slant that flattens the element).
+ */
+export function fromDrawn(el: Transformable, q: { x: number; y: number }, m: Mat = elementMatrix(el)): { x: number; y: number } | null {
+    const det = m.a * m.d - m.b * m.c;
+    if (Math.abs(det) < 1e-12) return null;
+    const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+    const dx = q.x - cx, dy = q.y - cy;
+    return { x: cx + (m.d * dx - m.c * dy) / det, y: cy + (-m.b * dx + m.a * dy) / det };
+}

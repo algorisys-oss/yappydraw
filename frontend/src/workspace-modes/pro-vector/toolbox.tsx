@@ -1,10 +1,11 @@
 import { For, type Component } from "solid-js";
 import {
     MousePointer2, Spline, PenTool, Pencil, Minus, Square, Circle, Hexagon, Star, Type, Eraser,
-    Ruler, Crop, Frame,
+    Ruler, Crop, Frame, Scissors, PenLine, Combine,
 } from "lucide-solid";
 import {
     store, setSelectedTool, toggleNodeTool, toggleMeasure, toggleArtboardTool, exitAllToolModes,
+    toggleCutTool, toggleWidthTool, toggleShapeBuilder,
 } from "../../store/app-store";
 import type { ToolType } from "../../types";
 import { t } from "../../i18n";
@@ -29,7 +30,8 @@ interface ToolboxEntry {
 }
 
 /** No overlay mode (node, measure, artboard…) is layered on top of the tool. */
-const plain = () => !store.nodeToolActive && !store.measureActive && !store.artboardToolActive;
+const plain = () => !store.nodeToolActive && !store.measureActive && !store.artboardToolActive
+    && !store.cutToolActive && !store.widthToolActive && !store.shapeBuilderActive;
 
 const tool = (type: ToolType, icon: ToolboxEntry['icon'], title: () => string, hotkey?: string): ToolboxEntry => ({
     id: type, icon, title, hotkey,
@@ -63,6 +65,11 @@ export const PRO_VECTOR_TOOLS: ToolboxEntry[] = [
     tool('star', Star, () => t('workspace.tools.star')),
     tool('text', Type, () => withKey(t('toolbarTool.text'), 'T'), '8'),
     tool('eraser', Eraser, () => withKey(t('toolbarTool.eraser'), 'E'), '0'),
+    // The path tools a vector editor keeps in its toolbox; until now they were only in the
+    // Vector Tools panel, so this workspace's own column had no way to cut a path.
+    mode('cut', Scissors, () => t('workspace.tools.cut'), () => store.cutToolActive, (on) => toggleCutTool(on)),
+    mode('width', PenLine, () => t('workspace.tools.width'), () => store.widthToolActive, (on) => toggleWidthTool(on)),
+    mode('shapeBuilder', Combine, () => withKey(t('workspace.tools.shapeBuilder'), 'Shift+M'), () => store.shapeBuilderActive, (on) => toggleShapeBuilder(on)),
     mode('measure', Ruler, () => t('workspace.tools.measure'), () => store.measureActive, (on) => toggleMeasure(on)),
     tool('crop', Crop, () => withKey(t('toolbarTool.crop'), 'Shift+C')),
     mode('artboard', Frame, () => withKey(t('toolbarTool.artboard'), 'Shift+O'), () => store.artboardToolActive, (on) => toggleArtboardTool(on)),

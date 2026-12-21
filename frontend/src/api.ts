@@ -12,7 +12,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
@@ -30,7 +30,7 @@ import {
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, toggleAlignToArtboard, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
-    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
+    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition, toggleVectorToolsPanel, setShowCanvasProperties,
@@ -3553,7 +3553,12 @@ export const YappyAPI = {
     },
     /** Build a mindmap subtree under `parentId` from an indented/bulleted text outline. Returns the new node ids. */
     mindmapFromOutline(parentId: string, outline: string) { return pasteMindmapOutline(parentId, parseOutline(outline)); },
-    /** Pathfinder boolean over ≥2 element ids: 'union' | 'subtract' | 'intersect' | 'exclude'. Returns new path ids. */
+    /**
+     * Pathfinder boolean over ≥2 element ids: 'union' | 'subtract' | 'intersect' | 'exclude'.
+     * Returns new path ids. The result's edges are the inputs' own curves, cut exactly where the
+     * shapes cross (corner anchors only at the crossings); shapes are taken as drawn, including
+     * rotation, flip and slant.
+     */
     pathfinder(ids: string[], op: 'union' | 'subtract' | 'intersect' | 'exclude') { return applyPathfinder(ids, op); },
     /** Pathfinder region ops over ≥2 element ids: 'divide' | 'trim' | 'merge' | 'crop' | 'outline'. Returns new path ids. */
     pathfinderRegion(ids: string[], op: 'divide' | 'trim' | 'merge' | 'crop' | 'outline') { return applyPathfinderRegion(ids, op); },
@@ -3678,12 +3683,22 @@ export const YappyAPI = {
      * the returned element for a deliberately hand-drawn wordmark.
      */
     convertTextToOutlines(ids: string[]) { return convertTextToOutlines(ids); },
-    /** Outline Stroke: replace each element with a filled path of its stroke outline. Returns new ids. */
+    /**
+     * Outline Stroke: replace each element with a filled path of its stroke outline, using the
+     * element's own `strokeLineJoin` / `strokeLineCap` (round by default). Returns new ids.
+     */
     outlineStroke(ids: string[]) { return outlineStroke(ids); },
-    /** Offset Path: add a parallel path offset by `distance` (outward +, inward −). Returns new ids. */
+    /**
+     * Offset Path: add a parallel path offset by `distance` (outward +, inward −), mitred corners,
+     * fitted to smooth curves; holes are offset too. Returns new ids.
+     */
     offsetPath(ids: string[], distance: number) { return offsetPath(ids, distance); },
-    /** Simplify: reduce a path's anchor count (Ramer–Douglas–Peucker). Returns affected ids. */
-    simplifyPath(ids: string[]) { return simplifyPath(ids); },
+    /**
+     * Simplify: refit a path with as few curves as keep it within `tolerance` (world units) of
+     * the original. Corners stay sharp and straight runs straight. Without a tolerance it scales
+     * with the path (1.2% of its diagonal, at least 1.2). Returns affected ids.
+     */
+    simplifyPath(ids: string[], opts: { tolerance?: number } = {}) { return simplifyPath(ids, opts); },
     /** Smooth a path's janky curves (Laplacian; keeps anchor count). strength 0..1. */
     smoothPath(ids?: string[], strength = 0.5, iterations = 2) { return smoothPath(ids ?? [...store.selection], strength, iterations); },
     /**
@@ -3759,6 +3774,24 @@ export const YappyAPI = {
     releaseCompoundPath(ids: string[]) { return releaseCompoundPath(ids); },
     /** Join: connect selected open paths into one by chaining nearest endpoints. Returns new id. */
     joinPaths(ids: string[]) { return joinPaths(ids); },
+    /**
+     * Reverse Path Direction: the shape stays, the anchor order flips. Arrowheads and a width
+     * profile stay on the same physical end; text on the path follows the new direction.
+     */
+    reversePath(ids: string[]) { return reversePathDirection(ids); },
+    /**
+     * Cut Path at Selected Anchor Points. `nodes` are `{ id, sub, i }` anchor refs (default: the
+     * Node tool's selection). A closed subpath opens at the first and is divided at the rest; an
+     * open one is cut at its interior anchors. A compound path stays one compound path.
+     * Returns the new ids.
+     */
+    cutPathAtAnchors(nodes?: { id: string; sub: number; i: number }[]) { return cutPathAtSelectedAnchors(nodes); },
+    /**
+     * Join two END anchors (`{ id, sub, i }` refs; default: the Node tool's selection). The two
+     * ends of one path close it; ends of two paths make one. Ends that meet merge; otherwise a
+     * straight segment joins them. Returns the new id.
+     */
+    joinAnchors(nodes?: { id: string; sub: number; i: number }[]) { return joinSelectedAnchors(nodes); },
 
     // Repeat & symmetry (operate on the current selection)
     /** Radial repeat: `count` copies around the selection centre. `radius` pushes them into a ring; `faceCenter` orients each outward. */
@@ -5846,10 +5879,27 @@ export const YappyAPI = {
     openEffectDialog(kind: 'pucker' | 'bloat' | 'twirl' | 'zigzag' | 'crystallize' | 'roughen' | 'scribble', ids?: string[]) { openDistortDialog(kind, ids ?? [...store.selection]); },
     /** Toggle the Knife/Scissors cut tool (drag a line to slice, click a path to split). */
     toggleCutTool(active?: boolean) { toggleCutTool(active); },
-    /** Knife — slice shapes along the line p0→p1 into pieces (targets default to selection / all crossed). */
+    /**
+     * Knife — slice shapes along the line p0→p1 into pieces (targets default to selection / all crossed).
+     * Filled shapes are divided along the line, each piece keeping the shape's own curves cut at the
+     * exact crossings; open strokes are cut where the line crosses the curve as drawn (rotation,
+     * flip and slant included). Returns the ids of the pieces.
+     */
     knife(p0: { x: number; y: number }, p1: { x: number; y: number }, ids?: string[]) { return knifeCut(p0, p1, ids); },
-    /** Scissors — split a path at the anchor nearest `point`. */
-    splitPath(id: string, point: { x: number; y: number }) { return splitPathAt(id, point); },
+    /**
+     * Freehand Knife — cut along the path `points` (world coords, in drawing order), as a drag in
+     * the cut tool does. A filled shape is divided only where the path goes right through it (a
+     * loop drawn inside one cuts that piece out); open strokes are cut wherever the path crosses
+     * them. Unlike `knife`, the cut is not extended past the ends. Returns the ids of the pieces.
+     */
+    knifePath(points: { x: number; y: number }[], ids?: string[]) { return knifeCutPath(points, ids); },
+    /**
+     * Scissors — split a path at the point of its drawn outline nearest `point` (world coords).
+     * A closed path opens there; an open path becomes two. A compound path stays one compound
+     * path with the cut ring opened, so its holes stay holes. With `snapRadius` (world units),
+     * a cuttable anchor within that distance takes the cut instead. Returns the new ids.
+     */
+    splitPath(id: string, point: { x: number; y: number }, opts: { snapRadius?: number } = {}) { return splitPathAt(id, point, { snapRadius: opts.snapRadius }); },
     /** Toggle the Live Paint Bucket (click enclosed regions to fill them). */
     toggleLivePaint(active?: boolean) { toggleLivePaint(active); },
     /** Make a Live Paint group from shapes (default: selection) so regions can be bucket-filled. */
@@ -5977,7 +6027,12 @@ export const YappyAPI = {
     blobStroke(points: { x: number; y: number }[], radius = 14) { return commitBlobStroke(points, radius); },
     /** Path eraser — drag along a path to erase a span of it. */
     togglePathEraser(active?: boolean) { togglePathEraser(active); },
-    /** Carve an eraser swath (world points, radius) out of overlapping shapes (destructive). */
+    /**
+     * Carve an eraser swath (world points, radius) out of overlapping shapes (destructive).
+     * Filled shapes lose the swath's area (their own curves stay exact; the erased edge is fitted
+     * with smooth curves); open strokes lose the stretch of curve inside it and stay open
+     * strokes. Returns the ids of what is left of the touched shapes.
+     */
     pathErase(points: { x: number; y: number }[], radius = 16) { return commitPathErase(points, radius); },
     /** Puppet Warp — drop pins, drag one to deform with the others anchored. */
     togglePuppetWarp(active?: boolean) { togglePuppetWarp(active); },

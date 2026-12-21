@@ -53,3 +53,13 @@
     padding: 2px 8px;
 }
 .cut-done:hover { background: rgba(239, 68, 68, 0.1); }
+
+/* Scissors: where a click would cut. Filled = snapped to an anchor; crossed = no cut here. */
+.cut-marker circle {
+    fill: #fff;
+    stroke: #ef4444;
+    stroke-width: 1.5;
+}
+.cut-marker.snapped circle { fill: #ef4444; }
+.cut-marker.blocked circle { stroke: #9ca3af; }
+.cut-marker line { stroke: #9ca3af; stroke-width: 1.5; }

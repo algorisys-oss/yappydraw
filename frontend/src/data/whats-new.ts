@@ -13,6 +13,14 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.313', date: '2026-12-21', items: [
+        'Unite, Subtract, Intersect and Exclude keep your curves: uniting two circles gives a few smooth points on the original arcs instead of dozens of corners. Divide, Shape Builder, Live Paint, the Knife and the Path Eraser keep curves too, and flipped or slanted shapes are combined as you see them.',
+        'Freehand Knife: drag in the cut tool to cut along the line you draw. Hold Alt for a straight cut.',
+        'Scissors snaps to anchor points, and cuts rotated, flipped or slanted paths exactly where you click. A cut through a shape with a hole keeps the hole.',
+        'New path commands: Reverse Path Direction, and in the Node tool Cut at Anchors (Shift+B) and Join Anchors (Shift+J). Simplify now keeps curves within a tolerance you can set.',
+        'Outline Stroke follows your stroke\'s corner and end-cap settings, and Offset Path gives smooth curves with sharp corners, also for shapes with holes.',
+        'Fixed: on iPad, a selection could keep following Apple Pencil after you lifted it.',
+    ] },
     { version: '0.8.311', date: '2026-12-01', items: [
         'Freeform gradient: put colour points anywhere on a shape and they blend smoothly across it. Select a shape and set Fill → Freeform Gradient in the Properties panel.',
         'Threaded text: select two or more text boxes in reading order and right-click → Thread text. One story flows through them and reflows when you edit or resize.',

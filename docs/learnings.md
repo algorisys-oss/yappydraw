@@ -2,6 +2,96 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Stylus hover is a pointermove (Dec 21 2026)
+
+- **A pen `pointermove` is not necessarily a drag.** Apple Pencil hover (and Wacom/Surface
+  proximity) arrives as `pointermove` with `buttons === 0` and `pressure === 0`. Code that treats
+  "moves between down and up" as a drag is one lost `pointerup` away from a selection that
+  follows a hovering pencil. Check contact on every move, and treat contactless movement during
+  an open gesture as the release that never came.
+
+## Stroke regions that tile, not overlap (Dec 21 2026)
+
+- **Build a stroke region from pieces that share edges exactly.** A union of per-edge quads plus a
+  wedge triangle at every flattened vertex made polygon-clipping throw ("Unable to find segment
+  in SweepLine tree") on a plain circle: hundreds of nearly collinear, nearly coincident edges.
+  One trapezoid per edge, whose ends use the mitred vertex normal, tiles the band with shared
+  cross-sections and no wedges; joins are only needed at real corners.
+- **Offset = fill ± band** (VectorCraft's `offset_path`): growing is fill ∪ stroke(2|d|),
+  shrinking is fill − stroke(2|d|). Holes, concave corners and an inset that splits a shape in
+  two all fall out of the boolean, with no self-intersection trimming.
+- **Don't infer closed-ness from serialized path data.** A multi-subpath element's path string
+  carried no `Z`; the subpaths' own `closed` flags are the truth.
+
+## Exact booleans on top of a polygon clipper (Dec 21 2026)
+
+- **Keep the polygon clipper for topology and recover the curves from back data.** This is
+  what Inkscape does for Path > Union (livarot: `ConvertWithBackData`, then `ConvertToForme`),
+  not 2geom's exact intersection graph, which it keeps for live path effects because tangencies
+  and overlaps break it. polygon-clipping only ever outputs its input vertices (rounded within
+  `Number.EPSILON`) or crossings, so every result vertex can be traced back.
+- **Pre-cut the crossings before flattening.** If both curves get a vertex at the same exact
+  intersection point, the clipper meets at an existing vertex, and every result edge then runs
+  between two traced vertices on one source segment. Finding the crossing afterwards on the
+  chords would land within the flattening tolerance of the true crossing, not on it.
+- **Line × cubic is a cubic root solve, not a subdivision.** Subdividing to a fine flatness made
+  the pre-cut take 6× the clip itself. Solving the cubic's signed distance from the line
+  directly, and subdividing cubic × cubic only to a coarse flatness before Newton, brought the
+  whole exact pipeline to the same time as plain clipping.
+- **Anything that compares a frame must use the same geometry as the thing that made it.**
+  Compound shapes detect a move by comparing their x/y with the result's minimum. Making the
+  result exact without changing that comparison would have shifted the sources on every edit.
+- **Not every polygon is a stand-in for nothing.** The Knife's cutter really is straight, so its
+  edges are traced as exact lines. The Eraser's swath is a union of 14-gons standing in for a
+  round brush, so tracing it exactly would faithfully keep the facets. Mark such segments
+  (`Seg.fit`) and fit them at a tolerance relative to their size: the 14-gon is ~2.5% of its
+  radius off a circle, and a 0.25-unit fit had to follow every facet.
+- **Test what came out, not just that the tests pass.** The first harness run passed 14/14.
+  Printing the anchor kinds and the exact/fitted edge counts was what showed the rebuild was
+  really exact, and not just falling back to fitting quietly.
+
+## A freehand Knife from a hairline strip (Dec 21 2026)
+
+- **Cut along a stroke by subtracting a strip, then count the pieces.** Subtract a 0.02-unit
+  strip along the stroke from the shape; it was divided exactly when the result has more
+  polygons than the shape had. That one rule gives "goes through: cut", "dips in: no cut" and
+  "loop inside: cut out" without special cases. Thin the pointer trail first (about one screen
+  pixel), or the union of segment quads gets slow on a long drag.
+- **The i18n ratchet reads `createSignal<{…}[]>(…)` as JSX text.** Write `createSignal([] as T[])`
+  with a named type instead of adding a false positive to the baseline.
+
+## Anchor commands; listeners that run before yours (Dec 21 2026)
+
+- **Look before you write a file.** A new Simplify module was written to `utils/curve-fit.ts`,
+  which already held the Curvature tool's fitter. The write tool said "updated" rather than
+  "created", which was the only sign. It was restored from git before anything used it. Check
+  `ls`/`git ls-files` for the path before creating a file with a generic name.
+- **Two capture listeners on `window` run in the order they were added.** The app's global
+  handler is registered at startup, before any tool overlay mounts, so it sees every key first.
+  It read Shift+B as B (Bezier tool) and left the Node tool before the Node tool's own Shift+B
+  ran. The fix is one predicate (`nodeToolKeyCommand`) that both listeners call, so the global
+  one steps aside for exactly the keys the mode owns.
+- **Simplify is curve fitting, not point dropping.** Douglas–Peucker on anchors measures the
+  wrong distance (to a chord) for a result that is drawn as curves. Fit cubics to samples of the
+  drawn path, split at real corners, and the tolerance means what the user thinks it means.
+- **The context menu opens submenus on click.** A Playwright `hover()` on "Path" shows nothing.
+
+## Cutting paths where they are drawn (Dec 21 2026)
+
+- **Find the cut on the drawn copy, make it on the stored one.** Rotation, flip, slant and
+  scale are affine, and an affine map sends a cubic Bézier to the cubic of the mapped control
+  points with the same parameter t. So `mapSubpaths` the anchors into drawn space, locate the
+  click or crossing there, and cut the stored anchors at the same (subpath, segment, t). No
+  inverse transform is needed, and flip and slant come for free.
+- **A smaller frame moves a transformed piece.** The renderer turns, flips and slants about the
+  frame's centre. A piece cut from a rotated path keeps the angle but has a new centre, so it
+  jumps unless it is shifted by (I − M)(c − c′).
+- **One parameterisation per segment, everywhere.** A straight segment treated as a degenerate
+  cubic has a non-uniform t. If one function finds t that way and another splits linearly, the
+  cut lands somewhere else. The test that caught it asserted the cut point, not just the count.
+- **A compound path cut with Scissors stays compound.** Splitting its rings into separate
+  elements gives each one the fill, and a hole becomes a solid disc.
+
 ## Moving the primary repo; help for something not yet published (Nov 26 2026)
 
 - **A public page must not link into a private repo.** Help sent translation feedback to
