@@ -18,7 +18,7 @@ global.localStorage = {
 global.crypto = { randomUUID: () => "uuid-" + Math.random() } as any;
 global.document = { documentElement: { setAttribute: () => { }, classList: { add: () => { }, remove: () => { } } } } as any;
 
-const { store, setStore, splitPathAt, knifeCut, commitPathErase, locateScissorsCut } = await import("./app-store");
+const { store, setStore, splitPathAt, knifeCut, knifeCutPath, commitPathErase, locateScissorsCut } = await import("./app-store");
 const { getPathSubpaths } = await import("../utils/math/path-utils");
 const { elementMatrix, toDrawn } = await import("../utils/element-matrix");
 const { cubicAt, closestPointOnSubpaths, mapSubpaths } = await import("../utils/path-cut");
@@ -150,5 +150,38 @@ describe("Path Eraser on open strokes", () => {
         expect(xs.some(x => x > 191 && x < 209)).toBe(false);
         expect(xs[0]).toBeCloseTo(100, 6);
         expect(xs[xs.length - 1]).toBeCloseTo(300, 6);
+    });
+});
+
+describe("freehand Knife (knifeCutPath)", () => {
+    const rect = (id: string, x: number, y: number) => base({ id, x, y, pathAnchors: [c(0, 0), c(100, 0), c(100, 100), c(0, 100)], pathClosed: true });
+
+    it("cuts a filled shape along a bent stroke into closed pieces", () => {
+        setStore("elements", [rect("path-1", 100, 100)]);
+        const ids = knifeCutPath([{ x: 150, y: 80 }, { x: 120, y: 150 }, { x: 170, y: 220 }]);
+        expect(ids.length).toBe(2);
+        for (const el of store.elements) { expect(el.pathClosed).toBe(true); expect(el.backgroundColor).toBe("#f00"); }
+    });
+
+    it("leaves a shape alone when the stroke only goes into it", () => {
+        setStore("elements", [rect("path-1", 100, 100)]);
+        expect(knifeCutPath([{ x: 150, y: 80 }, { x: 150, y: 160 }])).toEqual([]);
+        expect(store.elements.length).toBe(1);
+        expect(store.elements[0].id).toBe("path-1");
+    });
+
+    it("cuts only where it was drawn, not along an extended line", () => {
+        // Two squares side by side; the stroke crosses only the left one.
+        setStore("elements", [rect("path-1", 100, 100), rect("path-2", 300, 100)]);
+        knifeCutPath([{ x: 150, y: 80 }, { x: 150, y: 220 }]);
+        expect(store.elements.filter(e => e.id === "path-2").length).toBe(1);
+        expect(store.elements.length).toBe(3);
+    });
+
+    it("cuts an open stroke at every crossing of a V-shaped knife", () => {
+        setStore("elements", [base({ pathAnchors: [c(0, 0), c(300, 0)], pathClosed: false, width: 300, height: 1, backgroundColor: "transparent" })]);
+        const ids = knifeCutPath([{ x: 150, y: 50 }, { x: 250, y: 150 }, { x: 350, y: 50 }]);
+        expect(ids.length).toBe(3);
+        for (const el of store.elements) expect(el.pathClosed).toBe(false);
     });
 });

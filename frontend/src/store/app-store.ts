@@ -26,7 +26,7 @@ import { t } from "../i18n";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo, mindmapChildren } from "../utils/mindmap-layout";
 import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../utils/width-profiles";
 import { scribbleStrokes } from "../utils/scribble";
-import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
+import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, simplifyPolyline, polylineStrip, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
 import { distortPoly, legacyDistortParams, ringDiagonal, type DistortKind, type DistortParams } from "../utils/path-distort";
 import { catmullRomAnchors } from "../utils/curve-fit";
 import { measureVerticalText, measureMaxLineWidth, measureWrappedTextHeight, getFontString, measureContainerText, containerTextAvailableWidth, inscribedTextFactor, getMeasurementRenderer } from "../utils/text-utils";
@@ -9040,11 +9040,7 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
         const [pos, neg] = splitMultiPolyByLine(mp, pa, pb);
         if (!pos.length || !neg.length) continue; // line didn't divide this shape
         consumed.push(el.id);
-        const style: Partial<DrawingElement> = {
-            strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
-            strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
-            opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
-        };
+        const style = knifePieceStyle(el);
         for (const poly of [...pos, ...neg]) {
             // Refit curves on the way out. The overlap maths has to work on polygons, so the
             // pieces arrive as dense corner anchors sitting on the arc — accurate, but not
@@ -9055,13 +9051,30 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
             if (path) created.push(path);
         }
     }
+    return finishKnife(created, consumed, openWork);
+};
+
+/** The style a knifed piece of `el` keeps. */
+const knifePieceStyle = (el: DrawingElement): Partial<DrawingElement> => ({
+    strokeColor: el.strokeColor, backgroundColor: el.backgroundColor, fillStyle: el.fillStyle,
+    strokeWidth: el.strokeWidth, strokeStyle: el.strokeStyle, renderStyle: el.renderStyle,
+    opacity: el.opacity, roughness: el.roughness, layerId: el.layerId,
+});
+
+/**
+ * The shared end of a Knife stroke: ONE history entry for the whole stroke, the filled pieces
+ * swapped in for what they came from, then each open stroke cut at its crossings.
+ */
+const finishKnife = (
+    created: DrawingElement[], consumed: string[], openWork: { id: string; points: { x: number; y: number }[] }[],
+): string[] => {
     if (!created.length && !openWork.length) {
         showToast('Knife: line did not cross a shape', 'info');
         return [];
     }
 
-    // ONE snapshot for the whole knife stroke. `splitPathAt` normally takes its own and
-    // shows its own toast, which would give a history entry (and a toast) per crossing.
+    // `splitPathAt` normally takes its own snapshot and shows its own toast, which would give a
+    // history entry (and a toast) per crossing.
     pushToHistory();
     const allIds: string[] = [];
 
@@ -9096,6 +9109,69 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
     setStore('selection', allIds);
     showToast(`Knife: ${allIds.length} pieces`, 'success');
     return allIds;
+};
+
+/**
+ * Freehand Knife — cut along the path the pointer drew (Illustrator's Knife), not along a line
+ * extended across the art. `points` are world coordinates in drawing order.
+ *
+ * A filled shape is divided only where the stroke goes right through it: a hairline strip
+ * (0.02 units wide) along the stroke is subtracted, and the shape is replaced only if that
+ * leaves it in more pieces than it had. A stroke that merely dips into a shape leaves it alone;
+ * a loop drawn inside one cuts that piece out. Open strokes are cut wherever the knife path
+ * crosses them, on the curve as drawn. Targets default to every unlocked shape, as with the
+ * straight Knife. One undo step.
+ */
+export const knifeCutPath = (points: { x: number; y: number }[], ids?: string[], opts: { simplify?: number } = {}): string[] => {
+    const path = simplifyPolyline(points.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y)), opts.simplify ?? 0.5);
+    if (path.length < 2) return [];
+    const targets = (ids && ids.length ? store.elements.filter(e => ids.includes(e.id))
+        : store.elements).filter(e => !e.locked);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of path) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+
+    const openWork: { id: string; points: { x: number; y: number }[] }[] = [];
+    for (const el of targets) {
+        if (!isOpenStrokeGeometry(el)) continue;
+        const drawn = drawnSubpaths(el);
+        // Crossings in the order the knife reached them: segment by segment, then along each.
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i < path.length - 1; i++) {
+            const k0 = path[i], k1 = path[i + 1];
+            const hits = lineCrossingsOnSubpaths(drawn, k0, k1)
+                .sort((m, n) => Math.hypot(m.x - k0.x, m.y - k0.y) - Math.hypot(n.x - k0.x, n.y - k0.y));
+            for (const h of hits) {
+                // A crossing exactly at a knife joint is found by both segments.
+                if (pts.some(q => Math.hypot(q.x - h.x, q.y - h.y) < 1e-6)) continue;
+                pts.push({ x: h.x, y: h.y });
+            }
+        }
+        if (pts.length) openWork.push({ id: el.id, points: pts });
+    }
+
+    const created: DrawingElement[] = [];
+    const consumed: string[] = [];
+    const batchIds = new Set<string>();
+    let strip: Poly[] | null = null;
+    for (const el of targets) {
+        if (isOpenStrokeGeometry(el)) continue;
+        const mp = elementToMultiPolygon(el);
+        if (!mp.length) continue;
+        // Cheap reject before any clipping: the stroke's box must overlap the shape's.
+        let sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+        for (const poly of mp) for (const [x, y] of poly[0]) { sx0 = Math.min(sx0, x); sy0 = Math.min(sy0, y); sx1 = Math.max(sx1, x); sy1 = Math.max(sy1, y); }
+        if (sx1 < x0 || sx0 > x1 || sy1 < y0 || sy0 > y1) continue;
+        strip ??= polylineStrip(path, 0.01);
+        const result = subtractPolys(mp, strip);
+        if (result.length <= mp.length) continue; // went in but not through: not divided
+        consumed.push(el.id);
+        const style = knifePieceStyle(el);
+        for (const poly of result) {
+            const piece = buildPathFromPoly(poly, style, undefined, batchIds, true);
+            if (piece) created.push(piece);
+        }
+    }
+    return finishKnife(created, consumed, openWork);
 };
 
 /**

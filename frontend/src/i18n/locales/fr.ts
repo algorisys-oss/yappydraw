@@ -1729,7 +1729,7 @@ export const fr: Dictionary = {
         toleranceHint: 'Écart maximal entre le tracé simplifié et l’original. Plus grand : moins de points. 0 : automatique.',
     },
     cutTool: {
-        hint: 'Cutter / Ciseaux — tracez une ligne pour trancher · cliquez sur un tracé pour le scinder (s’aimante aux points d’ancrage)',
+        hint: 'Cutter / Ciseaux — glissez pour couper le long de votre tracé (Alt+glisser : ligne droite) · cliquez sur un tracé pour le scinder (s’aimante aux points d’ancrage)',
         done: 'Terminé ✕',
     },
     freeform: {

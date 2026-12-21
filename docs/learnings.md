@@ -2,6 +2,16 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A freehand Knife from a hairline strip (Dec 21 2026)
+
+- **Cut along a stroke by subtracting a strip, then count the pieces.** Subtract a 0.02-unit
+  strip along the stroke from the shape; it was divided exactly when the result has more
+  polygons than the shape had. That one rule gives "goes through: cut", "dips in: no cut" and
+  "loop inside: cut out" without special cases. Thin the pointer trail first (about one screen
+  pixel), or the union of segment quads gets slow on a long drag.
+- **The i18n ratchet reads `createSignal<{…}[]>(…)` as JSX text.** Write `createSignal([] as T[])`
+  with a named type instead of adding a false positive to the baseline.
+
 ## Anchor commands; listeners that run before yours (Dec 21 2026)
 
 - **Look before you write a file.** A new Simplify module was written to `utils/curve-fit.ts`,

@@ -1708,7 +1708,7 @@ export const de: Dictionary = {
         toleranceHint: 'Wie weit der vereinfachte Pfad vom Original abweichen darf. Größer: weniger Ankerpunkte. 0: automatisch.',
     },
     cutTool: {
-        hint: 'Messer / Schere — Linie ziehen zum Zerschneiden · Pfad anklicken zum Teilen (rastet an Ankerpunkten ein)',
+        hint: 'Messer / Schere — ziehen, um entlang der Linie zu schneiden (Alt+Ziehen: gerade Linie) · Pfad anklicken zum Teilen (rastet an Ankerpunkten ein)',
         done: 'Fertig ✕',
     },
     freeform: {

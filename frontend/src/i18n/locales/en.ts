@@ -1734,7 +1734,7 @@ export const en = {
         toleranceHint: 'How far the simplified path may stray from the original. Larger: fewer anchors. 0: automatic.',
     },
     cutTool: {
-        hint: 'Knife / Scissors — drag a line to slice · click a path to split (snaps to anchors)',
+        hint: 'Knife / Scissors — drag to cut along your stroke (Alt+drag: straight line) · click a path to split (snaps to anchors)',
         done: 'Done ✕',
     },
     freeform: {

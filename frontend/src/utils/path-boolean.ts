@@ -649,3 +649,51 @@ export function unionFaces(faces: ShapeFace[]): MultiPoly {
         return polygonClipping.union(regions[0] as any, ...regions.slice(1) as any) as MultiPoly;
     } catch { return regions[0]; }
 }
+
+/**
+ * Douglas–Peucker on an open polyline. Used to thin a freehand knife stroke before it is turned
+ * into geometry: a pointer drag reports a point every few pixels, most of them collinear.
+ */
+export function simplifyPolyline(points: { x: number; y: number }[], eps: number): { x: number; y: number }[] {
+    if (points.length < 3 || eps <= 0) return points.slice();
+    const keep = new Uint8Array(points.length);
+    keep[0] = keep[points.length - 1] = 1;
+    const stack: [number, number][] = [[0, points.length - 1]];
+    while (stack.length) {
+        const [a, b] = stack.pop()!;
+        const pa = points[a], pb = points[b];
+        const dx = pb.x - pa.x, dy = pb.y - pa.y, l2 = dx * dx + dy * dy;
+        let worst = -1, wi = -1;
+        for (let i = a + 1; i < b; i++) {
+            const p = points[i];
+            const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - pa.x) * dx + (p.y - pa.y) * dy) / l2)) : 0;
+            const d = Math.hypot(p.x - (pa.x + t * dx), p.y - (pa.y + t * dy));
+            if (d > worst) { worst = d; wi = i; }
+        }
+        if (worst > eps && wi > 0) { keep[wi] = 1; stack.push([a, wi], [wi, b]); }
+    }
+    return points.filter((_, i) => keep[i]);
+}
+
+/**
+ * A hairline strip along a polyline, `halfWidth` either side: the cutter a freehand Knife
+ * subtracts. Each segment becomes a quad stretched by `halfWidth` past both ends so that
+ * neighbours overlap at the joints, and the quads are unioned. Self-crossing strokes are fine:
+ * the union resolves them.
+ */
+export function polylineStrip(points: { x: number; y: number }[], halfWidth: number): Poly[] {
+    const quads: Poly[] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
+        if (l < 1e-9) continue;
+        const ux = (dx / l) * halfWidth, uy = (dy / l) * halfWidth; // along, scaled
+        const nx = -uy, ny = ux;                                     // normal, scaled
+        const a0: [number, number] = [a.x - ux + nx, a.y - uy + ny];
+        const a1: [number, number] = [a.x - ux - nx, a.y - uy - ny];
+        const b1: [number, number] = [b.x + ux - nx, b.y + uy - ny];
+        const b0: [number, number] = [b.x + ux + nx, b.y + uy + ny];
+        quads.push([[a0, b0, b1, a1, a0]]);
+    }
+    return unionPolys(quads);
+}

@@ -1707,7 +1707,7 @@ export const es: Dictionary = {
         toleranceHint: 'Cuánto puede alejarse el trazado simplificado del original. Mayor: menos anclajes. 0: automático.',
     },
     cutTool: {
-        hint: 'Cuchillo / Tijeras — arrastra una línea para cortar · haz clic en un trazado para dividirlo (se ajusta a los anclajes)',
+        hint: 'Cuchillo / Tijeras — arrastra para cortar siguiendo tu trazo (Alt+arrastrar: línea recta) · haz clic en un trazado para dividirlo (se ajusta a los anclajes)',
         done: 'Listo ✕',
     },
     freeform: {

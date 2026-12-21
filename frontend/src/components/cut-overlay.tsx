@@ -1,5 +1,5 @@
 import { Show, createSignal, createEffect, onMount, onCleanup } from 'solid-js';
-import { store, toggleCutTool, knifeCut, splitPathAt, locateScissorsCut } from '../store/app-store';
+import { store, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, locateScissorsCut } from '../store/app-store';
 import { windowToWorld, worldToWindow } from '../utils/overlay-transform';
 import { hitTestElement } from '../utils/hit-testing';
 import type { DrawingElement } from '../types';
@@ -8,12 +8,16 @@ import './cut-overlay.css';
 
 /**
  * Knife + Scissors. While the cut tool is active:
- *  • drag a line across shapes → Knife slices each crossed shape into separate pieces.
+ *  • drag across shapes → the Knife cuts along the path you draw (Illustrator's Knife). Alt+drag
+ *    cuts along a straight line instead, extended across the shapes; Shift with it snaps the
+ *    line to 45° steps.
  *  • a short click on a path → Scissors splits that path where you clicked, or AT an anchor
  *    when the click is within SNAP_PX of one. A marker shows the cut before you click:
  *    filled when it snapped to an anchor, red-crossed where no cut is possible.
  * Knife targets default to the selection (or all shapes when nothing is selected). Esc exits.
  */
+
+type WorldPt = { x: number; y: number };
 
 /** Screen pixels within which a Scissors click snaps to an anchor (and picks its path). */
 const SNAP_PX = 8;
@@ -23,6 +27,9 @@ export const CutOverlay = () => {
     const [b, setB] = createSignal<{ x: number; y: number } | null>(null); // world current
     let dragging = false;
     let downScreen = { x: 0, y: 0 };
+    // The freehand stroke, in world coords, and whether this drag is the straight (Alt) Knife.
+    const [straight, setStraight] = createSignal(false);
+    const [trail, setTrail] = createSignal([] as WorldPt[]);
     // Where a click here would cut, in world coords — the same answer the click itself uses.
     const [hover, setHover] = createSignal<{ x: number; y: number; snapped: boolean; cuttable: boolean } | null>(null);
 
@@ -53,12 +60,22 @@ export const CutOverlay = () => {
         if (!active()) return;
         e.preventDefault();
         downScreen = { x: e.clientX, y: e.clientY };
-        const w = toWorld(e); setA(w); setB(w); dragging = true;
+        const w = toWorld(e); setA(w); setB(w); setTrail([w]); setStraight(e.altKey); dragging = true;
+    };
+
+    /** The straight Knife's end point: Shift snaps the line to 45° steps. */
+    const constrained = (p0: { x: number; y: number }, p: { x: number; y: number }, shift: boolean) => {
+        if (!shift) return p;
+        const dx = p.x - p0.x, dy = p.y - p0.y, len = Math.hypot(dx, dy);
+        const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        return { x: p0.x + len * Math.cos(ang), y: p0.y + len * Math.sin(ang) };
     };
     const onMove = (e: PointerEvent) => {
         if (!active()) return;
         if (dragging) {
-            setB(toWorld(e));
+            const w = toWorld(e);
+            setB(straight() && a() ? constrained(a()!, w, e.shiftKey) : w);
+            if (!straight()) setTrail(t => [...t, w]);
             // A drag is the Knife; the Scissors marker would only mislead.
             if (Math.hypot(e.clientX - downScreen.x, e.clientY - downScreen.y) >= 6) setHover(null);
         } else updateHover(toWorld(e));
@@ -75,10 +92,13 @@ export const CutOverlay = () => {
                 if (hit) splitPathAt(hit.id, p1, { snapRadius: SNAP_PX / zoom() });
                 updateHover(p1);
             } else {
-                knifeCut(p0, p1, store.selection.length ? [...store.selection] : undefined);
+                const ids = store.selection.length ? [...store.selection] : undefined;
+                if (straight()) knifeCut(p0, p1, ids);
+                // Thin the stroke at about one screen pixel: finer than that is pointer jitter.
+                else knifeCutPath([...trail(), toWorld(e)], ids, { simplify: 1 / zoom() });
             }
         }
-        setA(null); setB(null);
+        setA(null); setB(null); setTrail([]);
         // Illustrator behaviour: the tool stays active after a cut (make several in a row).
         // Exit by picking another tool, clicking Done, or pressing Esc.
     };
@@ -86,7 +106,7 @@ export const CutOverlay = () => {
     onMount(() => {
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', () => { dragging = false; setA(null); setB(null); });
+        window.addEventListener('pointercancel', () => { dragging = false; setA(null); setB(null); setTrail([]); });
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && store.cutToolActive) { e.preventDefault(); toggleCutTool(false); } };
         window.addEventListener('keydown', onKey);
         onCleanup(() => {
@@ -104,7 +124,14 @@ export const CutOverlay = () => {
         return { ...h, sx: p.x, sy: p.y };
     };
 
+    /** The freehand stroke as an SVG `points` list, in window coordinates. */
+    const trailScreen = () => {
+        if (straight() || trail().length < 2) return null;
+        return trail().map(p => { const q = worldToWindow(p.x, p.y); return `${q.x},${q.y}`; }).join(' ');
+    };
+
     const lineScreen = () => {
+        if (!straight()) return null;
         const p0 = a(), p1 = b(); if (!p0 || !p1) return null;
         const s0 = worldToWindow(p0.x, p0.y);
         const s1 = worldToWindow(p1.x, p1.y);
@@ -117,6 +144,9 @@ export const CutOverlay = () => {
                 <svg class="cut-svg">
                     <Show when={lineScreen()}>
                         {(l) => <line x1={l().x1} y1={l().y1} x2={l().x2} y2={l().y2} class="cut-line" />}
+                    </Show>
+                    <Show when={trailScreen()}>
+                        {(pts) => <polyline points={pts()} class="cut-line" fill="none" data-testid="knife-trail" />}
                     </Show>
                     <Show when={markerScreen()}>
                         {(m) => (
