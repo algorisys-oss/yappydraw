@@ -1723,6 +1723,10 @@ export const en = {
         unthread: 'Remove threading after this frame',
         overset: 'Text is overset: it continues past the last frame',
     },
+    cutTool: {
+        hint: 'Knife / Scissors — drag a line to slice · click a path to split (snaps to anchors)',
+        done: 'Done ✕',
+    },
     freeform: {
         title: 'Freeform gradient',
         color: 'Point colour',
@@ -1911,6 +1915,9 @@ export const en = {
             polygon: 'Polygon',
             star: 'Star',
             measure: 'Measure',
+            cut: 'Knife / Scissors — drag to slice, click a path to split',
+            width: 'Width — drag on a stroke to vary its width',
+            shapeBuilder: 'Shape Builder',
         },
         strip: 'Palette — click: fill, Shift+click: stroke',
         noPaint: 'No paint',

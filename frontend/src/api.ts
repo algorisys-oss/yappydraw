@@ -5846,10 +5846,19 @@ export const YappyAPI = {
     openEffectDialog(kind: 'pucker' | 'bloat' | 'twirl' | 'zigzag' | 'crystallize' | 'roughen' | 'scribble', ids?: string[]) { openDistortDialog(kind, ids ?? [...store.selection]); },
     /** Toggle the Knife/Scissors cut tool (drag a line to slice, click a path to split). */
     toggleCutTool(active?: boolean) { toggleCutTool(active); },
-    /** Knife — slice shapes along the line p0→p1 into pieces (targets default to selection / all crossed). */
+    /**
+     * Knife — slice shapes along the line p0→p1 into pieces (targets default to selection / all crossed).
+     * Filled shapes are divided along the line; open strokes are cut where the line crosses the
+     * curve as drawn (rotation, flip and slant included). Returns the ids of the pieces.
+     */
     knife(p0: { x: number; y: number }, p1: { x: number; y: number }, ids?: string[]) { return knifeCut(p0, p1, ids); },
-    /** Scissors — split a path at the anchor nearest `point`. */
-    splitPath(id: string, point: { x: number; y: number }) { return splitPathAt(id, point); },
+    /**
+     * Scissors — split a path at the point of its drawn outline nearest `point` (world coords).
+     * A closed path opens there; an open path becomes two. A compound path stays one compound
+     * path with the cut ring opened, so its holes stay holes. With `snapRadius` (world units),
+     * a cuttable anchor within that distance takes the cut instead. Returns the new ids.
+     */
+    splitPath(id: string, point: { x: number; y: number }, opts: { snapRadius?: number } = {}) { return splitPathAt(id, point, { snapRadius: opts.snapRadius }); },
     /** Toggle the Live Paint Bucket (click enclosed regions to fill them). */
     toggleLivePaint(active?: boolean) { toggleLivePaint(active); },
     /** Make a Live Paint group from shapes (default: selection) so regions can be bucket-filled. */
@@ -5977,7 +5986,11 @@ export const YappyAPI = {
     blobStroke(points: { x: number; y: number }[], radius = 14) { return commitBlobStroke(points, radius); },
     /** Path eraser — drag along a path to erase a span of it. */
     togglePathEraser(active?: boolean) { togglePathEraser(active); },
-    /** Carve an eraser swath (world points, radius) out of overlapping shapes (destructive). */
+    /**
+     * Carve an eraser swath (world points, radius) out of overlapping shapes (destructive).
+     * Filled shapes lose the swath's area; open strokes lose the stretch of curve inside it
+     * and stay open strokes. Returns the ids of what is left of the touched shapes.
+     */
     pathErase(points: { x: number; y: number }[], radius = 16) { return commitPathErase(points, radius); },
     /** Puppet Warp — drop pins, drag one to deform with the others anchored. */
     togglePuppetWarp(active?: boolean) { togglePuppetWarp(active); },

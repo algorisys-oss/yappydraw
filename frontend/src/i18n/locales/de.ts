@@ -1697,6 +1697,10 @@ export const de: Dictionary = {
         unthread: 'Verkettung nach diesem Rahmen aufheben',
         overset: 'Übersatztext: er geht über den letzten Rahmen hinaus',
     },
+    cutTool: {
+        hint: 'Messer / Schere — Linie ziehen zum Zerschneiden · Pfad anklicken zum Teilen (rastet an Ankerpunkten ein)',
+        done: 'Fertig ✕',
+    },
     freeform: {
         title: 'Freihand-Verlauf',
         color: 'Punktfarbe',
@@ -1885,6 +1889,9 @@ export const de: Dictionary = {
             polygon: 'Polygon',
             star: 'Stern',
             measure: 'Messen',
+            cut: 'Messer / Schere — ziehen zum Zerschneiden, Pfad anklicken zum Teilen',
+            width: 'Breite — auf einer Kontur ziehen, um ihre Breite zu ändern',
+            shapeBuilder: 'Formerstellung',
         },
         strip: 'Farbpalette — Klick: Füllung, Umschalt+Klick: Kontur',
         noPaint: 'Keine Farbe',

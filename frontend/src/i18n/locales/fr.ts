@@ -1718,6 +1718,10 @@ export const fr: Dictionary = {
         unthread: 'Supprimer le chaînage après ce bloc',
         overset: 'Texte en excès : il dépasse le dernier bloc',
     },
+    cutTool: {
+        hint: 'Cutter / Ciseaux — tracez une ligne pour trancher · cliquez sur un tracé pour le scinder (s’aimante aux points d’ancrage)',
+        done: 'Terminé ✕',
+    },
     freeform: {
         title: 'Dégradé de forme libre',
         color: 'Couleur du point',
@@ -1906,6 +1910,9 @@ export const fr: Dictionary = {
             polygon: 'Polygone',
             star: 'Étoile',
             measure: 'Mesurer',
+            cut: 'Cutter / Ciseaux — glisser pour trancher, cliquer sur un tracé pour le scinder',
+            width: 'Largeur — glisser sur un contour pour faire varier sa largeur',
+            shapeBuilder: 'Concepteur de formes',
         },
         strip: 'Palette — clic : fond, Maj+clic : contour',
         noPaint: 'Aucune couleur',

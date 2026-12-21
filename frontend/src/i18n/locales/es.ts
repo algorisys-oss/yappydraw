@@ -1696,6 +1696,10 @@ export const es: Dictionary = {
         unthread: 'Quitar el enlace después de este marco',
         overset: 'Texto desbordado: sigue más allá del último marco',
     },
+    cutTool: {
+        hint: 'Cuchillo / Tijeras — arrastra una línea para cortar · haz clic en un trazado para dividirlo (se ajusta a los anclajes)',
+        done: 'Listo ✕',
+    },
     freeform: {
         title: 'Degradado de forma libre',
         color: 'Color del punto',
@@ -1884,6 +1888,9 @@ export const es: Dictionary = {
             polygon: 'Polígono',
             star: 'Estrella',
             measure: 'Medir',
+            cut: 'Cuchillo / Tijeras — arrastra para cortar, haz clic en un trazado para dividirlo',
+            width: 'Anchura — arrastra sobre un trazo para variar su anchura',
+            shapeBuilder: 'Generador de formas',
         },
         strip: 'Paleta — clic: relleno, Mayús+clic: trazo',
         noPaint: 'Sin color',

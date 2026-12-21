@@ -24,7 +24,6 @@ import type { DimensionAnnotation, DimensionMeasure } from "../utils/dimension-g
 import { showToast } from "../components/toast";
 import { t } from "../i18n";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo, mindmapChildren } from "../utils/mindmap-layout";
-import { segmentIntersection } from "../utils/path-intersection";
 import { WIDTH_PROFILES, profileToWidthPoints, detectWidthProfile } from "../utils/width-profiles";
 import { scribbleStrokes } from "../utils/scribble";
 import { runBooleanOp, runBooleanOpDetailed, polyToPathSubpaths, polyToSmoothSubpaths, polyToRefitSubpaths, computeShapeFaces, unionFaces, elementToMultiPolygon, splitMultiPolyByLine, pointInMultiPoly, diskRing, unionPolys, subtractPolys, polysIntersect, type BooleanOp, type Poly, type ShapeFace } from "../utils/path-boolean";
@@ -36,7 +35,8 @@ import { shapeToPath, shapeDecorationSubpaths } from "../utils/shape-to-path";
 import type { textElementToOutline } from "../utils/text-to-outlines";
 import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
-import { closestPointOnSubpaths, cutSubpathAt } from "../utils/path-cut";
+import { closestPointOnSubpaths, cutSubpathAt, mapSubpaths, pickCutLocation, lineCrossingsOnSubpaths, eraseFromOpenSubpath, type CutLocation, type CutSubpath } from "../utils/path-cut";
+import { elementMatrix, toDrawn } from "../utils/element-matrix";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
@@ -8468,7 +8468,40 @@ export const commitPathErase = (worldPts: { x: number; y: number }[], radius: nu
     const consumed: string[] = [];
     const created: DrawingElement[] = [];
     const batchIds = new Set<string>();
+    // Inside the swath: within `radius` of the drag. Exact, unlike the 14-gon disks above,
+    // which only the area maths needs.
+    const inSwath = (q: { x: number; y: number }): boolean => {
+        for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)];
+            const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+            const t = len2 > 0 ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / len2)) : 0;
+            if (Math.hypot(q.x - (a.x + t * dx), q.y - (a.y + t * dy)) <= radius) return true;
+        }
+        return false;
+    };
     for (const el of targets) {
+        if (isOpenStrokeGeometry(el)) {
+            // An open stroke has no inside to carve. Run through the area maths it came back as
+            // filled pieces; instead, cut the curve where it enters and leaves the swath and
+            // keep the stretches outside, each still an open stroke.
+            const subs = localSubpaths(el);
+            if (!subs.length) continue;
+            const drawn = drawnSubpaths(el, subs);
+            const kept: PathAnchor[][] = [];
+            let touched = false;
+            subs.forEach((sp, i) => {
+                const pieces = eraseFromOpenSubpath(sp.anchors, drawn[i].anchors, inSwath);
+                if (pieces.length !== 1 || pieces[0] !== sp.anchors) touched = true;
+                kept.push(...pieces);
+            });
+            if (!touched) continue;
+            consumed.push(el.id);
+            for (const piece of kept) {
+                const p = pieceFromSubpaths(el, [{ anchors: piece, closed: false }], batchIds);
+                if (p) created.push(p);
+            }
+            continue;
+        }
         const mp = elementToMultiPolygon(el);
         if (!mp.length) continue;
         const result = subtractPolys(mp, swath);
@@ -8889,40 +8922,88 @@ const isOpenStrokeGeometry = (el: DrawingElement): boolean => {
     return false;
 };
 
-/** Where a knife stroke crosses an element's outline, in world coords. */
-const knifeCrossings = (el: DrawingElement, pa: [number, number], pb: [number, number]): { x: number; y: number }[] => {
-    const k0 = { x: pa[0], y: pa[1] }, k1 = { x: pb[0], y: pb[1] };
-    const out: { x: number; y: number }[] = [];
-    for (const sub of elementToWorldSubs(el)) {
-        const a = sub.anchors;
-        // Respect `closed`: walking an OPEN subpath as if it wrapped would invent a
-        // closing edge and report a crossing on a segment that isn't drawn.
-        const segs = sub.closed ? a.length : a.length - 1;
-        for (let i = 0; i < segs; i++) {
-            const hit = segmentIntersection(a[i], a[(i + 1) % a.length], k0, k1);
-            if (hit) out.push(hit);
+/** An element's subpaths in its own (untransformed, element-local) frame; shapes are converted. */
+const localSubpaths = (el: DrawingElement): CutSubpath[] => {
+    const subs = getPathSubpaths(el);
+    if (subs.length) return subs;
+    const r = shapeToPath(el);
+    return r && r.anchors.length >= 2 ? [{ anchors: r.anchors, closed: r.closed }] : [];
+};
+
+/**
+ * The same subpaths where they are DRAWN: world coordinates after rotation, flip, slant and
+ * scale. The map is affine, so a (sub, seg, t) found on these names the same place on the
+ * stored anchors (see `mapSubpaths`).
+ */
+const drawnSubpaths = (el: DrawingElement, subs: CutSubpath[] = localSubpaths(el)): CutSubpath[] => {
+    // `as any`: DrawingElement has no index signature; elementMatrix only reads the transform fields.
+    const t = el as any, m = elementMatrix(t);
+    return mapSubpaths(subs, p => toDrawn(t, { x: el.x + p.x, y: el.y + p.y }, m));
+};
+
+/**
+ * A new `path` element made from some of `el`'s subpaths (element-local anchors), drawn exactly
+ * where they were drawn in `el`.
+ *
+ * The piece keeps `el`'s rotation, flip and slant, but it has a smaller frame, and the
+ * renderer applies those about the frame's CENTRE. Left alone, a piece of a rotated path would
+ * turn about a different centre than the whole did and jump. Moving it by (I − M)(c − c′),
+ * where c and c′ are the old and new centres, puts every point back where it was drawn.
+ */
+const pieceFromSubpaths = (el: DrawingElement, subs: CutSubpath[], batchIds: Set<string>): DrawingElement | null => {
+    const kept = subs.filter(sp => sp.anchors.length >= 2);
+    if (!kept.length) return null;
+    // Bound the handle tips too, not just the anchors. A curve bulges outside the hull of
+    // its anchor points, so an anchors-only bbox clipped the very curve that was cut.
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const sp of kept) for (const a of sp.anchors) {
+        for (const [hx, hy] of [
+            [a.x, a.y],
+            [a.x + (a.outX ?? 0), a.y + (a.outY ?? 0)],
+            [a.x + (a.inX ?? 0), a.y + (a.inY ?? 0)],
+        ]) {
+            minX = Math.min(minX, hx); minY = Math.min(minY, hy);
+            maxX = Math.max(maxX, hx); maxY = Math.max(maxY, hy);
         }
     }
+    if (!isFinite(minX)) return null;
+    const width = Math.max(1, maxX - minX), height = Math.max(1, maxY - minY);
+    const m = elementMatrix(el as any);
+    const dcx = (el.x + el.width / 2) - (el.x + minX + width / 2);
+    const dcy = (el.y + el.height / 2) - (el.y + minY + height / 2);
+    const sx = dcx - (m.a * dcx + m.c * dcy), sy = dcy - (m.b * dcx + m.d * dcy);
+    const shifted = kept.map(sp => ({ closed: sp.closed, anchors: sp.anchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })) }));
+    const single = shifted.length === 1;
+    const id = generateId('path', batchIds);
+    batchIds.add(id);
+    return {
+        ...el, id, type: 'path',
+        x: el.x + minX + sx, y: el.y + minY + sy, width, height,
+        pathAnchors: single ? shifted[0].anchors : undefined,
+        pathClosed: single ? shifted[0].closed : undefined,
+        pathSubpaths: single ? undefined : shifted,
+        points: undefined, controlPoints: undefined,
+        // The pieces are a different length/identity, so width-profile t's and live-paint
+        // links no longer apply — drop them rather than mis-applying.
+        widthProfile: undefined, livePaintGroupId: undefined, livePaintFillFor: undefined, livePaintFaceKey: undefined,
+    } as DrawingElement;
+};
+
+/**
+ * Where a knife stroke crosses an element's outline, in world coords, on the curve as drawn.
+ * It used to test the straight chord between anchors in the untransformed frame, so it missed
+ * a curve bulging across the stroke and was wrong for anything rotated, flipped or slanted.
+ */
+const knifeCrossings = (el: DrawingElement, pa: [number, number], pb: [number, number]): { x: number; y: number }[] => {
+    const k0 = { x: pa[0], y: pa[1] }, k1 = { x: pb[0], y: pb[1] };
+    const out = lineCrossingsOnSubpaths(drawnSubpaths(el), k0, k1).map(h => ({ x: h.x, y: h.y }));
     // Nearest the start of the stroke first, so cuts happen in the order they were drawn.
     return out.sort((m, n) => Math.hypot(m.x - k0.x, m.y - k0.y) - Math.hypot(n.x - k0.x, n.y - k0.y));
 };
 
-/** Rough distance from a point to an element's outline — used to pick which piece to cut. */
-const outlineDistance = (el: DrawingElement, pt: { x: number; y: number }): number => {
-    let best = Infinity;
-    for (const sub of elementToWorldSubs(el)) {
-        const a = sub.anchors;
-        const segs = sub.closed ? a.length : a.length - 1;
-        for (let i = 0; i < segs; i++) {
-            const p = a[i], q = a[(i + 1) % a.length];
-            const dx = q.x - p.x, dy = q.y - p.y;
-            const len2 = dx * dx + dy * dy;
-            const t = len2 > 0 ? Math.max(0, Math.min(1, ((pt.x - p.x) * dx + (pt.y - p.y) * dy) / len2)) : 0;
-            best = Math.min(best, Math.hypot(pt.x - (p.x + t * dx), pt.y - (p.y + t * dy)));
-        }
-    }
-    return best;
-};
+/** Distance from a point to an element's outline as drawn — used to pick which piece to cut. */
+const outlineDistance = (el: DrawingElement, pt: { x: number; y: number }): number =>
+    closestPointOnSubpaths(drawnSubpaths(el), pt.x, pt.y)?.distance ?? Infinity;
 
 /**
  * Knife — drag a line across artwork to divide it.
@@ -9016,19 +9097,38 @@ export const knifeCut = (p0: { x: number; y: number }, p1: { x: number; y: numbe
 };
 
 /**
+ * Where a Scissors click at `point` (world) would cut element `id`, as drawn: the cut point,
+ * and whether it snapped to an existing anchor. The overlay's hover marker and the click both
+ * go through this, so the marker always shows the cut the click will make.
+ */
+export const locateScissorsCut = (
+    id: string, point: { x: number; y: number }, snapRadius = 0,
+): (CutLocation & { cuttable: boolean }) | null => {
+    const el = store.elements.find(e => e.id === id);
+    if (!el) return null;
+    const subs = localSubpaths(el);
+    if (!subs.length) return null;
+    const loc = pickCutLocation(drawnSubpaths(el, subs), point.x, point.y, snapRadius);
+    if (!loc) return null;
+    return { ...loc, cuttable: !!cutSubpathAt(subs[loc.sub].anchors, subs[loc.sub].closed, loc.seg, loc.t) };
+};
+
+/**
  * Scissors — split a path **exactly where you clicked**. A closed path opens there (one open
  * path); an open path splits into two. Non-path shapes are converted first.
  *
- * This used to split at the nearest existing *anchor*, which is why cuts didn't land where
- * you aimed: clicking halfway along a curve jumped the cut to whichever anchor was closest,
- * so a four-anchor path could only be cut in four places. Now the click is projected onto
- * the outline itself and the segment is subdivided there with de Casteljau, which is exact —
- * the two halves reproduce the original curve, so the shape doesn't shift when it's cut.
+ * The click is projected onto the outline AS DRAWN, so rotation, flip and slant are all
+ * honoured, and the segment is subdivided there with de Casteljau, which is exact: the halves
+ * reproduce the original curve, so the shape does not shift when it is cut. With `snapRadius`
+ * (world units), a cuttable anchor that close to the click takes the cut instead.
+ *
+ * A compound path stays ONE compound path, with the cut ring opened. Breaking it into one
+ * element per ring filled every hole: the counter of an 'O' became a solid disc on top.
  */
 export const splitPathAt = (
     id: string,
     point: { x: number; y: number },
-    opts: { history?: boolean; toast?: boolean } = {},
+    opts: { history?: boolean; toast?: boolean; snapRadius?: number } = {},
 ): string[] => {
     // The Knife drives this once per crossing, so it needs to opt out of the per-call
     // snapshot and toast and take one of each for the whole stroke.
@@ -9037,24 +9137,11 @@ export const splitPathAt = (
     if (!el) return [];
 
     // Every subpath, not just the legacy single-anchor-list one — a compound path (an 'O',
-    // outlined text, a donut) has its rings in `pathSubpaths` and was previously invisible
-    // to the Scissors, which fell through to re-deriving a single outline from the bbox.
-    let subs: { anchors: PathAnchor[]; closed: boolean }[] = getPathSubpaths(el);
-    if (subs.length === 0) {
-        const r = shapeToPath(el);
-        if (!r) { say('Scissors: cannot split this shape', 'info'); return []; }
-        subs = [r];
-    }
-    if (!subs.some(s => s.anchors.length >= 2)) { say('Scissors: path too short', 'info'); return []; }
+    // outlined text, a donut) has its rings in `pathSubpaths`.
+    const subs = localSubpaths(el);
+    if (!subs.length) { say('Scissors: cannot split this shape', 'info'); return []; }
 
-    // Anchors live in the element's UN-rotated local frame, so a click on a rotated path has
-    // to come back through the rotation before it can be compared with them.
-    let px = point.x, py = point.y;
-    if (el.angle) {
-        const ur = rotatePoint(px, py, el.x + el.width / 2, el.y + el.height / 2, -el.angle);
-        px = ur.x; py = ur.y;
-    }
-    const hit = closestPointOnSubpaths(subs, px - el.x, py - el.y);
+    const hit = pickCutLocation(drawnSubpaths(el, subs), point.x, point.y, opts.snapRadius ?? 0);
     if (!hit) { say('Scissors: nothing to split', 'info'); return []; }
 
     const target = subs[hit.sub];
@@ -9063,44 +9150,23 @@ export const splitPathAt = (
 
     // `generateId` is "highest existing + 1", so every piece must be minted against the same
     // batch set — the pieces don't reach the store until the very end, so without it each
-    // call sees the same maximum and they all come out with the SAME id. (The old two-piece
-    // split had this too; a compound path can now yield more than two, which makes it worse.)
+    // call sees the same maximum and they all come out with the SAME id.
     const batchIds = new Set<string>();
-    const mk = (subAnchors: PathAnchor[], closed = false): DrawingElement | null => {
-        if (subAnchors.length < 2) return null;
-        // Bound the handle tips too, not just the anchors. A curve bulges outside the hull of
-        // its anchor points, so an anchors-only bbox clipped the very curve that was cut.
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        for (const a of subAnchors) {
-            for (const [hx, hy] of [
-                [a.x, a.y],
-                [a.x + (a.outX ?? 0), a.y + (a.outY ?? 0)],
-                [a.x + (a.inX ?? 0), a.y + (a.inY ?? 0)],
-            ]) {
-                minX = Math.min(minX, hx); minY = Math.min(minY, hy);
-                maxX = Math.max(maxX, hx); maxY = Math.max(maxY, hy);
-            }
-        }
-        return {
-            ...el, id: generateId('path', batchIds), type: 'path',
-            x: el.x + minX, y: el.y + minY,
-            width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY),
-            pathAnchors: subAnchors.map(a => ({ ...a, x: a.x - minX, y: a.y - minY })),
-            pathClosed: closed, pathSubpaths: undefined, points: undefined, controlPoints: undefined,
-            // The pieces are a different length/identity, so width-profile t's and live-paint
-            // links no longer apply — drop them rather than mis-applying.
-            widthProfile: undefined, livePaintGroupId: undefined, livePaintFillFor: undefined, livePaintFaceKey: undefined,
-        } as DrawingElement;
-    };
-
     const created: DrawingElement[] = [];
-    for (const piece of pieces) { const p = mk(piece); if (p) created.push(p); }
-    // Cutting one ring of a compound path leaves the others alone rather than discarding
-    // them — the counter of an 'O' should survive cutting its outer ring.
-    for (let i = 0; i < subs.length; i++) {
-        if (i === hit.sub) continue;
-        const p = mk(subs[i].anchors, subs[i].closed);
+    if (subs.length > 1) {
+        // Compound: the cut ring's pieces take its place among the other rings.
+        const rings: CutSubpath[] = [];
+        subs.forEach((sp, i) => {
+            if (i === hit.sub) for (const piece of pieces) rings.push({ anchors: piece, closed: false });
+            else rings.push(sp);
+        });
+        const p = pieceFromSubpaths(el, rings, batchIds);
         if (p) created.push(p);
+    } else {
+        for (const piece of pieces) {
+            const p = pieceFromSubpaths(el, [{ anchors: piece, closed: false }], batchIds);
+            if (p) created.push(p);
+        }
     }
 
     if (!created.length) { say('Scissors: nothing to split', 'info'); return []; }

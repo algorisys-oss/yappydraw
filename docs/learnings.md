@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Cutting paths where they are drawn (Dec 21 2026)
+
+- **Find the cut on the drawn copy, make it on the stored one.** Rotation, flip, slant and
+  scale are affine, and an affine map sends a cubic Bézier to the cubic of the mapped control
+  points with the same parameter t. So `mapSubpaths` the anchors into drawn space, locate the
+  click or crossing there, and cut the stored anchors at the same (subpath, segment, t). No
+  inverse transform is needed, and flip and slant come for free.
+- **A smaller frame moves a transformed piece.** The renderer turns, flips and slants about the
+  frame's centre. A piece cut from a rotated path keeps the angle but has a new centre, so it
+  jumps unless it is shifted by (I − M)(c − c′).
+- **One parameterisation per segment, everywhere.** A straight segment treated as a degenerate
+  cubic has a non-uniform t. If one function finds t that way and another splits linearly, the
+  cut lands somewhere else. The test that caught it asserted the cut point, not just the count.
+- **A compound path cut with Scissors stays compound.** Splitting its rings into separate
+  elements gives each one the fill, and a hole becomes a solid disc.
+
 ## Moving the primary repo; help for something not yet published (Nov 26 2026)
 
 - **A public page must not link into a private repo.** Help sent translation feedback to

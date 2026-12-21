@@ -12113,3 +12113,49 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - The 106 dialog-related specs pass; the two that failed under load pass on their own.
     Found by a static scan for icon-only close buttons and dialog containers without a role.
 
+
+### Scissors on a compound path filled its holes (2026-12-21, #508, `fix/vector-cut-tools`)
+
+- **#508 Cutting one ring of a compound path turned the other rings into solid shapes.**
+  `splitPathAt` made every uncut ring a separate element that copied the whole style (`...el`),
+  fill included. Cutting the outer ring of an "O" left its counter as a filled disc on top,
+  which is the opposite of what the code comment there promised.
+- **Fix.** A compound path stays one compound path: the cut ring's open piece takes its place
+  among the other rings, as in Illustrator. Release Compound Path separates them.
+  `frontend/src/store/vector-cuts.test.ts`, `tests/scissors-snap.spec.ts`.
+
+### Scissors cut straight edges a few percent away from the click (2026-12-21, #509, `fix/vector-cut-tools`)
+
+- **#509** `closestPointOnSubpaths` located the click with `cubicAt`, which treated a straight
+  segment as a degenerate cubic (handles on the anchors), so its `t` runs fast-slow-fast. The
+  split then applied that `t` as a plain lerp. A click at x = 35 on a 0–100 edge cut at about
+  x = 40.
+- **Fix.** `cubicAt` parameterises a straight segment linearly, as `splitSegmentAt` does.
+  Found by a new unit test that failed on the old code.
+
+### Cut pieces of rotated, flipped or slanted paths jumped; flip and slant were ignored (2026-12-21, #510, `fix/vector-cut-tools`)
+
+- **#510** The Scissors undid rotation only, so on a flipped or slanted path the click was
+  projected onto the wrong outline. Worse, each piece kept the original's `angle`, flip and
+  shear but got a smaller frame, and the renderer applies those about the frame's centre: every
+  piece of a rotated path turned about a different centre and moved.
+- **Fix.** The cut tools work on the outline as drawn (`elementMatrix`/`toDrawn`). The map is
+  affine, so a (subpath, segment, t) found on the drawn copy names the same point on the stored
+  anchors. Pieces keep the transform and are moved by (I − M)(c − c′) so every point stays where
+  it was drawn (`pieceFromSubpaths`).
+
+### The Knife missed curves that bulged across it (2026-12-21, #511, `fix/vector-cut-tools`)
+
+- **#511** Knife crossings on open strokes were tested against the chord between two anchors,
+  in the untransformed frame. An arch whose chord lies below the knife line was not cut at all,
+  and crossings on rotated strokes were wrong.
+- **Fix.** `lineCrossingsOnSubpaths` samples each segment of the drawn curve for a change of
+  side and bisects each one to the crossing.
+
+### Path Eraser turned open strokes into filled shapes (2026-12-21, #512, `fix/vector-cut-tools`)
+
+- **#512** `commitPathErase` sent every target through the area maths, so a line or open path
+  under the swath came back as filled polygons.
+- **Fix.** Open strokes are cut where the curve enters and leaves the swath (bisected to the
+  edge) and the stretches outside are kept as open strokes (`eraseFromOpenSubpath`). Filled
+  shapes are unchanged.

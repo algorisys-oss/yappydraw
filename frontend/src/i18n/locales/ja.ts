@@ -1696,6 +1696,10 @@ export const ja: Dictionary = {
         unthread: 'このフレームの後のスレッドを解除',
         overset: 'テキストがあふれています：最後のフレームの先に続いています',
     },
+    cutTool: {
+        hint: 'ナイフ / はさみ — 線をドラッグして切断 · パスをクリックして分割（アンカーにスナップ）',
+        done: '完了 ✕',
+    },
     freeform: {
         title: 'フリーグラデーション',
         color: 'ポイントの色',
@@ -1884,6 +1888,9 @@ export const ja: Dictionary = {
             polygon: '多角形',
             star: '星',
             measure: '計測',
+            cut: 'ナイフ / はさみ — ドラッグで切断、パスをクリックで分割',
+            width: '線幅 — 線の上をドラッグして幅を変える',
+            shapeBuilder: 'シェイプ形成',
         },
         strip: 'パレット — クリック: 塗り、Shift+クリック: 線',
         noPaint: 'なし',

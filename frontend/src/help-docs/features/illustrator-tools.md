@@ -4,7 +4,7 @@ name: Illustrator-class Tools
 icon: "🪄"
 category: Design
 description: Combine shapes (Unite/Subtract/Intersect/Exclude), Shape Builder, Magic Wand, Liquify, Knife & Scissors, generative shapes, and the Symbol Sprayer — with API examples
-keywords: pathfinder panel docked pathfinder panel-pathfinder unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife scissors curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
+keywords: pathfinder panel docked pathfinder panel-pathfinder unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
 ---
 
 # Illustrator-class Tools
@@ -214,10 +214,13 @@ Select some **artwork plus a shape on top**, then right-click → **Envelope: Ma
 
 ## ✂️ Knife & Scissors
 
-Right-click → **Knife / Scissors** to enter the cut tool. It does two things depending on your gesture:
+Right-click → **Knife / Scissors** to enter the cut tool (in the Pro Vector workspace it is also in the toolbox on the left). It does two things depending on your gesture:
 
-- **Knife** — *drag a line* across one or more objects. With nothing selected it cuts everything the line crosses; with a selection it only cuts those. <br />**Filled shapes** are sliced into separate, fully-closed pieces. **Lines and open paths keep their nature**: they're split at each crossing into shorter lines rather than being turned into filled shapes, so cutting a drawn stroke gives you two strokes. One knife drag across the same wavy line several times cuts it at every crossing, and the whole drag is a single undo step.
-- **Scissors** — *click once on a path*, and it cuts **exactly where you clicked**, including in the middle of a curve. A closed shape opens there into a single open path; an open path splits into two. Non-path shapes are converted to a path first, and cutting one ring of a compound path (the counter of an *o*, the hole in a donut) leaves the other rings alone.
+- **Knife** — *drag a line* across one or more objects. With nothing selected it cuts everything the line crosses; with a selection it only cuts those. <br />**Filled shapes** are sliced into separate, fully-closed pieces. **Lines and open paths keep their nature**: they're split at each crossing into shorter lines rather than being turned into filled shapes, so cutting a drawn stroke gives you two strokes. The crossings are found on the curve itself, so a stroke that bulges across the knife line is cut where it really crosses. One knife drag across the same wavy line several times cuts it at every crossing, and the whole drag is a single undo step.
+- **Scissors** — *click once on a path*, and it cuts **exactly where you clicked**, including in the middle of a curve. A closed shape opens there into a single open path; an open path splits into two. Non-path shapes are converted to a path first.
+  - **It snaps to anchors.** As you move the pointer, a small marker shows where the click will cut. Within 8 screen pixels of an anchor, the marker fills in and the cut lands exactly on that anchor. The two ends of an open path are not snap targets, because a cut there divides nothing; over one, the marker is crossed out.
+  - **Compound paths stay compound.** Cutting one ring of a compound path (the counter of an *o*, the hole in a donut) opens that ring and keeps it in the same compound path, so holes stay holes. Use **Release Compound Path** to separate the rings.
+  - **Rotated, flipped and slanted paths** are cut where you see them, and the pieces stay exactly where the path was drawn.
 
 Press <kbd>Esc</kbd> to exit the tool.
 
@@ -237,6 +240,9 @@ Yappy.knife({ x: 200, y: 60 }, { x: 200, y: 260 }, [r]);  // → two pieces
 // cut a circle open at its 45° point — not at whichever anchor happens to be nearest
 const circle = Yappy.createPath(circleAnchors, { closed: true });
 Yappy.splitPath(circle, { x: 370.7, y: 229.3 });   // opens exactly there
+
+// snap the cut to an anchor within 8 units of the point, as a click in the tool does at 100%
+Yappy.splitPath(path, { x: 396, y: 402 }, { snapRadius: 8 });
 ```
 
 ## ➕ Generative Shapes — Spiral, Arc, Grids
@@ -431,7 +437,7 @@ Yappy.toggleReshapeTool(true);   // then drag a path to bend it
 
 ## 🖌 Blob Brush & Path Eraser
 
-**Blob Brush** paints filled shapes — drag to lay down a stroke and it becomes a filled path; overlapping strokes of the *same colour* merge into one organic blob. **Path Eraser** is the destructive counterpart: drag to carve a swath out of shapes by boolean difference (splitting or notching real geometry). <kbd>[</kbd> <kbd>]</kbd> resize either brush.
+**Blob Brush** paints filled shapes — drag to lay down a stroke and it becomes a filled path; overlapping strokes of the *same colour* merge into one organic blob. **Path Eraser** is the destructive counterpart: drag to carve a swath out of shapes by boolean difference (splitting or notching real geometry). On **lines and open paths** it removes the stretch of the stroke under the swath and leaves the rest as open strokes, cut exactly at the swath's edge; it no longer turns a stroke into filled shapes. <kbd>[</kbd> <kbd>]</kbd> resize either brush.
 
 ## 📌 Puppet Warp
 
