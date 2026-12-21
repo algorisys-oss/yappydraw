@@ -864,10 +864,11 @@ A faster way to scrub than tapping Undo/Redo repeatedly — jump back several st
 **50** by default. Change it in **Settings → Pen & Input → Undo History Depth**, anywhere from
 **10 to 500** steps.
 
-Each step holds a complete snapshot of the drawing, so the ceiling is about memory rather than
-anything else — a long session on a large document with 500 steps retained is a lot to keep in
-the browser. Raise it if you work in long stretches and want deeper cover; lower it if you are
-on a modest machine and the document is heavy.
+Each step keeps only what it changed: moving one shape stores that one shape, before and after,
+not a copy of the whole drawing. So deep history is cheap for everyday edits. A step that changes
+a lot at once (a big paste, Select All and recolour) keeps all of it, so many such steps on a
+heavy document still add up. Raise the limit if you work in long stretches and want deeper
+cover; lower it if you are on a modest machine.
 
 The change takes effect **immediately**, not at the next reload: the history is trimmed to the
 new limit on your next action, so lowering it discards the oldest steps straight away. The
@@ -876,6 +877,11 @@ file will not change it.
 
 Scripting: `Yappy.setHistoryDepth(200)` and `Yappy.getHistoryDepth()`. Values outside 10–500 are
 clamped to the nearest end rather than rejected.
+
+If undo ever restores the wrong thing, `Yappy.setHistoryEngine('snapshot')` switches to the
+previous undo engine, which copies the whole drawing at every step (it clears the undo history,
+and is remembered in this browser). `Yappy.setHistoryEngine('diff')` switches back. Please report
+what happened, so it can be fixed.
 
 ## Saving to My Drawings
 

@@ -2,7 +2,7 @@ import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
-    undo, redo, withoutHistory, withCommandHistory, undoLabel, redoLabel, getHistoryEntries, groupSelected, ungroupSelected, duplicateElement, toggleTheme, setTheme, type Theme,
+    undo, redo, withoutHistory, withCommandHistory, undoLabel, redoLabel, getHistoryEntries, setHistoryEngine, historyEngine, groupSelected, ungroupSelected, duplicateElement, toggleTheme, setTheme, type Theme,
     addLayer, deleteLayer, setActiveLayer, setLayerBlendMode, mergeLayerDown, flattenLayers, isolateLayer, showAllLayers,
     updateLayer, duplicateLayer, reorderLayers, moveElementsToLayer, createLayerGroup, toggleLayerGroupExpansion, setGridStyle, setGridOrigin, setGridOriginToSelection, toggleGuidesVisible, addLayoutGuides,
     isLayerVisible, isLayerLocked,
@@ -3354,12 +3354,23 @@ export const YappyAPI = {
     /**
      * Max number of undo states retained. Default 50, **clamped to 10–500** — the same range
      * the Settings dialog offers, so the two cannot drift (they had: the input advertised a
-     * floor of 10 while accepting 1). Each state is a full document snapshot, so the ceiling
-     * is about memory rather than correctness. Takes effect immediately — the undo stack is
-     * trimmed on the next push, not at the next reload. Persisted across sessions.
+     * floor of 10 while accepting 1). Each step stores only the records it changed, so the
+     * ceiling is about memory rather than correctness. Takes effect immediately — the undo stack
+     * is trimmed on the next push, not at the next reload. Persisted across sessions.
      */
     setHistoryDepth(depth: number) { updateGlobalSettings({ historyDepth: depth }); return store.globalSettings.historyDepth; },
     getHistoryDepth() { return store.globalSettings.historyDepth ?? 50; },
+
+    /**
+     * Choose the undo engine. `'diff'` (the default) stores only the records each step changed;
+     * `'snapshot'` is the previous engine, which copies the whole document per step. Kept for one
+     * release as a fallback in case the new engine misbehaves for someone: if undo ever restores
+     * the wrong thing, `Yappy.setHistoryEngine('snapshot')` switches back. The two behave the
+     * same. Clears the undo history. Remembered across reloads. Returns the engine now in use.
+     */
+    setHistoryEngine(engine: 'diff' | 'snapshot') { setHistoryEngine(engine); return historyEngine(); },
+    /** The undo engine in use: `'diff'` or `'snapshot'`. */
+    getHistoryEngine() { return historyEngine(); },
 
     /** Display unit for all measurement readouts (HUD / Measure / dimensions): 'px' | 'mm' | 'in'. */
     setMeasurementUnit(unit: 'px' | 'mm' | 'in') { updateGlobalSettings({ measurementUnit: unit }); try { localStorage.setItem('measurementUnit', unit); } catch { /* ignore */ } },

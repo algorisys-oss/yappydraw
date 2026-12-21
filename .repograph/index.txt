@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6769 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:86 FrameRegionInfo:86 as:86 HarmonyType:98 PlayOptions:103 PlaySpec:103 PlayTargets:103 TexPart:105 AxesOptions:112 AxesSpec:112 PlotFn:112 VectorFieldOptions:112 VectorFn:112 DrawOp:114 TinyflyShape:118 DimensionMeasure:126 ElementOptions:212 normalizeElementType:477 plotRuns:508 addTinyflyClip:524 createTinyflyShape:547 DoodleOptions:574 normalizeDoodleSubpaths:585 doodleLayers:600 doodleRoleStyle:613 doodleKeyOf:634 doodleMembers:640 ElementType:891 Window:6758
+frontend/src/api.ts | typescript | 6780 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:86 FrameRegionInfo:86 as:86 HarmonyType:98 PlayOptions:103 PlaySpec:103 PlayTargets:103 TexPart:105 AxesOptions:112 AxesSpec:112 PlotFn:112 VectorFieldOptions:112 VectorFn:112 DrawOp:114 TinyflyShape:118 DimensionMeasure:126 ElementOptions:212 normalizeElementType:477 plotRuns:508 addTinyflyClip:524 createTinyflyShape:547 DoodleOptions:574 normalizeDoodleSubpaths:585 doodleLayers:600 doodleRoleStyle:613 doodleKeyOf:634 doodleMembers:640 ElementType:891 Window:6769
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1808 | Component:2 App:126 moves:178 onPenMove:179 hidePen:183 handleKeyUp:230 handleKeyDown:240 along:717 as:984 the:1035 handleFullscreenChange:1159 handleBeforeUnload:1168 handlePaste:1172 of:1286 isInternalPanelDrag:1289 handleGlobalDragEnter:1292 handleGlobalDragOver:1306 showDropFallbackPrompt:1324 cleanup:1354 outsideClick:1382 isImageFile:1394 first:1395 must:1408 extractDropData:1410 processExtractedDrop:1465 handleGlobalDrop:1595 handleDocumentDrop:1641
 frontend/src/assets/solid.svg | - | 1 |
@@ -2069,7 +2069,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1436 |
+frontend/src/help-docs/features/workspace.md | - | 1442 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2229,13 +2229,22 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12690 | LayoutDirection:26 OutlineNode:26 BooleanOp:31 Poly:31 ShapeFace:31 DistortKind:32 DistortParams:32 CutLocation:40 CutSubpath:40 AssetMeta:59 WarpPreset:67 LayoutGridSpec:72 LayoutText:73 SlideLayoutId:73 ChartSpec:75 SymmetryMode:80 SymmetryOp:80 StrokeTextOptions:84 PathPoint:88 Theme:90 ResolvedTheme:91 loadPerspectiveGrid:143 DefaultToolChoice:173 PointerStyle:281 PaintChannel:298 AppState:300 HistorySnapshot:994 HistoryEntry:1023 withCommandHistory:1206 BP:2687 LayoutGuideTarget:6544 AlignBox:6857 AlignmentType:6857 DistributionEdge:6857 DistributionType:6857 TextPathOpts:7764 CharPatch:8064 CharPatchArg:8067 SelBBox:9511 LastTransform:10028 RegionPathfinderOp:10593 SelectSimilarMatch:10734 buildPathFromPoly:11758 syncCompoundOperands:11806 compoundParts:11822 buildCompoundPath:11831 WorldSub:12059 normalizeWorldSubs:12062 makePathFromWorldSubs:12077 elementToWorldSubs:12098 NodeRefLite:12377 startInkCleanupIfNeeded:12629
+frontend/src/store/app-store.ts | typescript | 12406 | LayoutDirection:32 OutlineNode:32 BooleanOp:37 Poly:37 ShapeFace:37 DistortKind:38 DistortParams:38 CutLocation:46 CutSubpath:46 AssetMeta:65 WarpPreset:73 LayoutGridSpec:78 LayoutText:79 SlideLayoutId:79 ChartSpec:81 SymmetryMode:86 SymmetryOp:86 StrokeTextOptions:90 PathPoint:94 Theme:96 ResolvedTheme:97 loadPerspectiveGrid:149 DefaultToolChoice:179 PointerStyle:287 PaintChannel:304 AppState:306 BP:2410 LayoutGuideTarget:6260 AlignBox:6573 AlignmentType:6573 DistributionEdge:6573 DistributionType:6573 TextPathOpts:7480 CharPatch:7780 CharPatchArg:7783 SelBBox:9227 LastTransform:9744 RegionPathfinderOp:10309 SelectSimilarMatch:10450 buildPathFromPoly:11474 syncCompoundOperands:11522 compoundParts:11538 buildCompoundPath:11547 WorldSub:11775 normalizeWorldSubs:11778 makePathFromWorldSubs:11793 elementToWorldSubs:11814 NodeRefLite:12093 startInkCleanupIfNeeded:12345
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
 frontend/src/store/effect-preview.test.ts | typescript | 98 | stubNode:14 rect:40 snapshot:46
 frontend/src/store/fill-stroke-paint.test.ts | typescript | 187 | the:11 el:45 seed:51
 frontend/src/store/history-depth.test.ts | typescript | 83 |
+frontend/src/store/history-differential.test.ts | typescript | 161 | rng:21 Op:32 observe:110 run:122
+frontend/src/store/history-test-env.ts | typescript | 79 | seed:57
+frontend/src/store/history.test.ts | typescript | 335 | rawEl:225 SlideDocument:298
+frontend/src/store/history/engine-diff.ts | typescript | 300 | Val:28 RecChange:30 OrderChange:31 WholeChange:32 Delta:33 Entry:34 Side:44 Base:47 createDiffEngine:58
+frontend/src/store/history/engine-snapshot.ts | typescript | 77 | Snapshot:9 Entry:10 createSnapshotEngine:12
+frontend/src/store/history/engine.ts | typescript | 43 | HistoryRow:5 Engine:7{push:9 undo:10 redo:11 rollbackTop:13 dropRedoTop:15 clear:16 undoLength:17 redoLength:18 undoLabel:19 redoLabel:20 rows:21 stats:23} EngineDeps:26{raw:29 selection:30 restoreSelection:32 maxDepth:33 batch:35 checkInPlace:40 reportInPlace:42}
+frontend/src/store/history/index.ts | typescript | 193 | HistoryEngineKind:13 HistoryInit:17{setLengths:19} initHistory:30 setHistoryEngine:45 withCommandHistory:118
+frontend/src/store/history/registry.ts | typescript | 96 | Shape:14 CollectionSpec:18{read:21 write:23 idOf:24 clone:25 equal:26} StoreAccess:31{raw:33} buildRegistry:47
+frontend/src/store/history/shapes.ts | typescript | 125 | Shape:24{clone:25 equal:26} sameKeys:35 obj:46 arr:67
 frontend/src/store/layer-order.test.ts | typescript | 64 | L:12
 frontend/src/store/layer-order.ts | typescript | 60 | normalizedLayers:12 subtreeCopyOrders:23 keepContentsSurvivor:36 plain:42 topmostSelectedLayers:48 hasSelectedAncestor:51
 frontend/src/store/layer-reorder.test.ts | typescript | 181 | does:28 stack:55 names:62 orders:63 paintOrder:65 was:70 ids:165
@@ -2993,6 +3002,7 @@ tests/group-isolation.spec.ts | typescript | 172 | makeGroup:23 get:37 get:62 ge
 tests/help-doc-recovery.spec.ts | typescript | 56 |
 tests/help-docs.spec.ts | typescript | 23 |
 tests/helpers/command-skip.ts | typescript | 34 |
+tests/history-memory.spec.ts | typescript | 63 | heap:17
 tests/history-panel.spec.ts | typescript | 44 | survives:21
 tests/history-transactions.spec.ts | typescript | 221 |
 tests/hotkeys.spec.ts | typescript | 385 |

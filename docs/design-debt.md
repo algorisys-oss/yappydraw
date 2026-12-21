@@ -11,15 +11,33 @@ today. Items fixed by the collaboration plan's P0 phase are marked with a link t
 
 | # | Item | Priority | Fixed by |
 |---|---|---|---|
-| 1 | Undo copies the whole document | High | Collab plan §3.2 |
-| 2 | Document collections listed three times | High | Collab plan §3.2.3 |
-| 3 | Undo correctness rests on an unenforced rule | High | Collab plan §3.2.3 |
+| 1 | Undo copies the whole document | High | **Done** (2026-12-21, change-set engine) |
+| 2 | Document collections listed three times | High | **Done** (2026-12-21, `store/history/registry.ts`) |
+| 3 | Undo correctness rests on an unenforced rule | High | **Done** (2026-12-21, dev check, `shapes.ts`) |
 | 4 | No single path for edits | High | Partly by §3.1; full fix open |
 | 5 | Ids found by counting up | High | Collab plan §3.3 |
 | 6 | `app-store.ts` is 12k lines | Medium | Open |
 | 7 | Stacking order is array position | Medium | Collab plan §3.3 |
 | 8 | Images inline as data URLs | Medium | Collab plan §3.4 |
 | 9 | Command transaction is one shared variable | Low | Open |
+
+## Done (2026-12-21): items 1–3
+
+Undo now stores change sets (`frontend/src/store/history/`):
+- **Item 1.** A history entry holds only the records its step changed, before and after
+  (`engine-diff.ts`). Measured on 5,000 shapes and 50 one-shape moves: the old engine's history
+  grew the heap by 39–42 MB (about 760 KB a step), the new one by less than the measurement noise
+  (`tests/history-memory.spec.ts`). Undo rewrites only the changed records, so identity-keyed
+  caches keep everything else.
+- **Item 2.** One registry (`registry.ts`) lists the undoable collections; a test reads
+  `SlideDocument` and fails on a field that is neither registered nor in `NOT_UNDOABLE`.
+- **Item 3.** Copy depth and compare depth are defined together (`shapes.ts`). Development builds
+  report a record whose nested value was edited in place (a JSON fingerprint per record; the
+  design's "freeze in dev" idea was dropped because Solid's `unwrap()` copies frozen values,
+  which would itself change identities).
+- The previous engine stays one call away for a release: `Yappy.setHistoryEngine('snapshot')`.
+  A differential test runs seeded random scripts against both engines and requires identical
+  documents, selections, stack lengths, labels and History panel rows after every operation.
 
 ## 1. Undo copies the whole document at every step
 

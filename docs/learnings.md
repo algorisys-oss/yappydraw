@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Replacing an engine: hold it to the old one, operation by operation (Dec 21 2026)
+
+- **A differential test found what the contract tests could not.** 37 hand-written undo tests
+  passed on both engines, and a mutant that ignored edits made between steps still passed them.
+  Running seeded random operation scripts against both engines and comparing everything
+  observable after every operation found five real divergences, each in a corner nobody would
+  write a test for (an edit after an undo, then a redo, then two Cancels).
+- **Model the old engine's state, not its code.** The snapshot engine is a chain of whole
+  states with the current document in the middle; every operation captures the current document.
+  The change-set engine passes once its entries are the transitions of that same chain: drift
+  touches both links next to the current document, and dropping a redo entry joins its neighbours.
+  Patching divergences one at a time had stalled at 46 failures in 3,000 seeds; the model fixed
+  them all.
+- **Compare deep equality, not JSON.** Two engines can produce the same records with properties
+  in a different order; `JSON.stringify` calls that a difference.
+- **Long scripts matter.** 200 seeds of 60 operations passed while 3,000 seeds of 100 found
+  more: the bugs needed the history to be several steps deep.
+- **Measure memory, do not estimate it.** CDP `HeapProfiler.collectGarbage` +
+  `Runtime.getHeapUsage` around 50 steps: 39–42 MB for whole-document snapshots of 5,000
+  shapes, below the noise for change sets.
+
 ## An observer needs something to observe (Dec 21 2026)
 
 - **"Re-measure when the element changes" says nothing about the element not existing yet.**
