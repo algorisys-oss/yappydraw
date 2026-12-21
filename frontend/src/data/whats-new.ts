@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.314', date: '2026-12-21', items: [
+        'Fixed: the Node tool could draw a path\'s anchor points off to the side of the path, so you had to click beside an anchor to grab it.',
+    ] },
     { version: '0.8.313', date: '2026-12-21', items: [
         'Unite, Subtract, Intersect and Exclude keep your curves: uniting two circles gives a few smooth points on the original arcs instead of dozens of corners. Divide, Shape Builder, Live Paint, the Knife and the Path Eraser keep curves too, and flipped or slanted shapes are combined as you see them.',
         'Freehand Knife: drag in the cut tool to cut along the line you draw. Hold Alt for a straight cut.',
