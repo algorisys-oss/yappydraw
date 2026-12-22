@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.323', date: '2026-12-23', items: [
+        'Text Shape: bend a line of text onto an arch, a wave or a circle from the Properties panel, and switch it back to straight whenever you like.',
+        'Letter Orientation: letters on a curve can now stand upright or lean with it, not only turn with it.',
+    ] },
     { version: '0.8.322', date: '2026-12-23', items: [
         'Word count: select text and the status bar shows its words. Click for words, characters and paragraphs in the selection, the page and the whole document, and live while you type.',
     ] },
