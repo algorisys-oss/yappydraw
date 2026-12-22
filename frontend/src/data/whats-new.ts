@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.319', date: '2026-12-22', items: [
+        'Missing fonts: open a drawing that uses fonts you don\'t have and a panel tells you which, then loads them from Google Fonts, takes the font file, or swaps in another font for you.',
+        'Find & Replace now says "1 match in 1 object", and its panel fits small phone screens.',
+    ] },
     { version: '0.8.318', date: '2026-12-22', items: [
         'Text wrap: make text flow around a picture or shape, like a poster or flyer. Select the object, then Properties ▸ Advanced ▸ Text Wrap: around its box, around its outline, or above and below.',
         'A text box can ignore wrap with Properties ▸ Text ▸ Ignore Text Wrap.',
