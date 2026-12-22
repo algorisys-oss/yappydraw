@@ -42,7 +42,7 @@ import {
     connectorHandleOnUp,
     handleAutoScroll
 } from "../utils/tool-handlers/minor-handlers";
-import { drawOnDown, drawOnMove, drawOnUp, acceptsDragLabel } from "../utils/tool-handlers/draw-handler";
+import { drawOnDown, drawOnMove, drawOnUp, acceptsDragLabel, POINT_SNAP_TOOLS } from "../utils/tool-handlers/draw-handler";
 import { penOnMove } from "../utils/tool-handlers/pen-handler";
 import { polylineOnDown, polylineOnMove, polylineOnUp, polylineFinalize, polylineUndo } from "../utils/tool-handlers/polyline-handler";
 import { setPointUndoHandler } from "../utils/point-undo";
@@ -2187,6 +2187,12 @@ const Canvas: Component = () => {
             if (t || edit || e.shiftKey) clearDrawSnapMarker(); else snapDrawPoint(x, y);
         } else if (store.penEditHint) {
             setStore('penEditHint', null);
+        }
+
+        // Line, shape and polyline tools: show where the press would land, before it happens.
+        if (!pState.isDrawing && !pState.isPolylineBuilding
+            && (POINT_SNAP_TOOLS.has(store.selectedTool) || store.selectedTool === 'polyline')) {
+            if (e.shiftKey) clearDrawSnapMarker(); else snapDrawPoint(x, y);
         }
 
         if (pState.isPenBuilding) {

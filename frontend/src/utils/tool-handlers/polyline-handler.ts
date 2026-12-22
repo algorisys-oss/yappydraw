@@ -10,7 +10,17 @@ import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
 import { store, addElement, updateElement, setStore, setSelectedTool, pushToHistory, applyLiveSymmetry } from '../../store/app-store';
 import { gridSnap } from '../grid-lattice';
+import { snapDrawPoint, clearDrawSnapMarker } from '../draw-snap-store';
 import { generateId } from '../id-generator';
+
+/** Snap options for the next polyline point: skip the polyline itself, measure from its last point. */
+function polylineSnapOpts(pState: PointerState) {
+    const last = pState.isPolylineBuilding ? pState.polylinePoints[pState.polylinePoints.length - 1] : null;
+    return {
+        exclude: pState.isPolylineBuilding && pState.currentId ? [pState.currentId] : [],
+        from: last ? { x: pState.startX + last.x, y: pState.startY + last.y } : null,
+    };
+}
 
 // ─── Pointer Down: Create or append point ────────────────────────────
 
@@ -22,7 +32,13 @@ export function polylineOnDown(
 ): void {
     let px = x;
     let py = y;
-    if (store.gridSettings.snapToGrid) {
+    // Other shapes' points first (from the previous point: perpendicular and tangent too), else
+    // the grid. The polyline being drawn is not a target; clicking its start closes it.
+    const ds = snapDrawPoint(x, y, polylineSnapOpts(pState));
+    if (ds) {
+        px = ds.x;
+        py = ds.y;
+    } else if (store.gridSettings.snapToGrid) {
         const snapped = gridSnap(x, y, store.gridSettings);
         px = snapped.x;
         py = snapped.y;
@@ -58,9 +74,11 @@ export function polylineOnDown(
     } else if (pState.currentId) {
         // Check if clicking near the start point to close the shape
         const closeThreshold = 15 / store.viewState.scale;
-        const distToStart = Math.sqrt((px - pState.startX) ** 2 + (py - pState.startY) ** 2);
+        // Measured from the click itself: a snap elsewhere must not make the start unreachable.
+        const distToStart = Math.sqrt((x - pState.startX) ** 2 + (y - pState.startY) ** 2);
 
         if (pState.polylinePoints.length >= 3 && distToStart < closeThreshold) {
+            clearDrawSnapMarker();
             // Snap to start point (close the polygon) and finalize
             pState.polylinePoints.push({ x: 0, y: 0 });
             updateElement(pState.currentId, {
@@ -69,6 +87,7 @@ export function polylineOnDown(
             // Auto-finalize
             setStore('selection', [pState.currentId]);
             pState.isPolylineBuilding = false;
+    clearDrawSnapMarker();
             pState.isDrawing = false;
             pState.polylinePoints = [];
             pState.currentId = null;
@@ -109,11 +128,13 @@ export function polylineOnMove(
 
     if (canClose) {
         // Snap to start point
+        clearDrawSnapMarker();
         px = pState.startX;
         py = pState.startY;
     } else {
-        // Grid snap only (no shape binding for polylines)
-        if (store.gridSettings.snapToGrid) {
+        const ds = snapDrawPoint(x, y, polylineSnapOpts(pState));
+        if (ds) { px = ds.x; py = ds.y; }
+        else if (store.gridSettings.snapToGrid) {
             const snapped = gridSnap(x, y, store.gridSettings);
             px = snapped.x;
             py = snapped.y;
@@ -180,6 +201,7 @@ export function polylineFinalize(
 
     // Reset state
     pState.isPolylineBuilding = false;
+    clearDrawSnapMarker();
     pState.isDrawing = false;
     pState.polylinePoints = [];
     pState.currentId = null;
@@ -195,6 +217,7 @@ export function polylineUndo(pState: PointerState): void {
         // Only origin point — cancel entirely
         setStore('elements', els => els.filter(e => e.id !== pState.currentId));
         pState.isPolylineBuilding = false;
+    clearDrawSnapMarker();
         pState.isDrawing = false;
         pState.polylinePoints = [];
         pState.currentId = null;

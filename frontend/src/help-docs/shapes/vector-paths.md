@@ -99,7 +99,14 @@ With **Smart Snapping** on (Grid & Guides settings, or right-click the canvas), 
 
 Points win over the outline, and the nearest point wins among them. Reach is 8 screen pixels at any zoom. Perpendicular and tangent need a previous anchor, so they start from the second click. Rotated, flipped and slanted shapes snap to where they are drawn. Open paths, lines and strokes have no closing edge to snap to. The path you are drawing is not a target; click its first anchor to close it.
 
-<kbd>Shift</kbd> (segment constraint) and an active perspective grid take precedence. With nothing in reach, **Snap to Grid** applies as before. The **Node tool** snaps the same way when you drag an anchor (below). Turn **Smart Snapping** off to place points exactly where you click. Snapping does not use ruler guides yet.
+<kbd>Shift</kbd> (segment constraint) and an active perspective grid take precedence. With nothing in reach, **Snap to Grid** applies as before. Turn **Smart Snapping** off to place points exactly where you click. Snapping does not use ruler guides yet.
+
+The same snapping works in other tools:
+
+- **Node tool:** the anchor you drag snaps (below). Hold <kbd>Shift</kbd> to drag freely.
+- **Line, Arrow and Bézier:** both ends snap, and the end also gets perpendicular and tangent points measured from the start. An arrow end that binds to a shape still binds.
+- **Rectangle, Ellipse and the other box shapes:** the corner you press and the corner you drag snap. <kbd>Shift</kbd> keeps the shape square instead.
+- **Polyline:** each click snaps, measured from the previous point. Clicking the first point still closes it.
 
 ## Editing Nodes
 

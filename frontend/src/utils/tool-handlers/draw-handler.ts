@@ -10,6 +10,7 @@ import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
 import { store, addElement, updateElement, deleteElements, setStore, setSelectedTool, finishLiveSymmetry, cancelLiveSymmetry, perspectiveSnapActive, perspectivePlaneActive, setPerspectiveSnapGuide } from '../../store/app-store';
 import { gridSnap } from '../grid-lattice';
+import { snapDrawPoint, clearDrawSnapMarker } from '../draw-snap-store';
 import { constrainToAngle } from '../angle-constrain';
 import { snapPointToPerspective, perspectiveQuad, orderQuadForWarp } from '../perspective-snap';
 import { generateId } from '../id-generator';
@@ -67,6 +68,12 @@ const NORMALIZABLE_SHAPES = [
     'bpmnDataObject', 'bpmnAnnotation', 'bpmnPool', 'bpmnDataStore', 'bpmnGroup'
 ];
 
+// Tools whose two drag points snap to other shapes' points (see draw-snap.ts): straight lines
+// and connectors, and every box shape. Not freehand strokes, and not the elbow and organic
+// branch connectors, whose route is computed rather than placed.
+const LINE_SNAP_TOOLS = ['line', 'arrow', 'bezier'];
+export const POINT_SNAP_TOOLS = new Set([...LINE_SNAP_TOOLS, ...NORMALIZABLE_SHAPES]);
+
 // Tools that stay active after drawing (don't switch to selection)
 const CONTINUOUS_TOOLS = [
     'selection', 'pan', 'eraser', 'fineliner', 'inkbrush', 'marker',
@@ -121,10 +128,15 @@ export function drawOnDown(
         ? createStrokeStabilizer(stabStrength, { x: 0, y: 0, pressure: 0.5 })
         : null;
 
-    // Snap start position if enabled
+    // Snap the start: to another shape's point first (node, crossing, midpoint, centre, outline),
+    // else to the grid. A connector's start binding, checked below, still wins over both.
     let creationX = x;
     let creationY = y;
-    if (store.gridSettings.snapToGrid) {
+    const startSnap = POINT_SNAP_TOOLS.has(store.selectedTool) ? snapDrawPoint(x, y) : null;
+    if (startSnap) {
+        creationX = startSnap.x;
+        creationY = startSnap.y;
+    } else if (store.gridSettings.snapToGrid) {
         const snapped = gridSnap(x, y, store.gridSettings);
         creationX = snapped.x;
         creationY = snapped.y;
@@ -419,7 +431,22 @@ export function drawOnMove(
         setPerspectiveSnapGuide(null);
     }
 
-    if (!angleConstrained && !signals.suggestedBinding() && !perspectiveSnapped && store.gridSettings.snapToGrid) {
+    // Other shapes' points, for the drag's end. A line also gets perpendicular and tangent points
+    // measured from its start. Shift on a box shape keeps it square, which a snapped corner would
+    // break, so Shift skips this there as it does the angle tools.
+    let pointSnapped = false;
+    const tool = store.selectedTool;
+    if (POINT_SNAP_TOOLS.has(tool) && !constrainAngle && !signals.suggestedBinding() && !perspectiveSnapped) {
+        const ds = snapDrawPoint(x, y, {
+            exclude: pState.currentId ? [pState.currentId] : [],
+            from: LINE_SNAP_TOOLS.includes(tool) ? { x: pState.startX, y: pState.startY } : null,
+        });
+        if (ds) { finalX = ds.x; finalY = ds.y; pointSnapped = true; }
+    } else {
+        clearDrawSnapMarker();
+    }
+
+    if (!angleConstrained && !signals.suggestedBinding() && !perspectiveSnapped && !pointSnapped && store.gridSettings.snapToGrid) {
         const snapped = gridSnap(x, y, store.gridSettings);
         finalX = snapped.x;
         finalY = snapped.y;
@@ -526,6 +553,7 @@ export function drawOnUp(
     signals: PointerSignals
 ): void {
     setPerspectiveSnapGuide(null); // live-drag artifact — gone the moment the drag ends
+    clearDrawSnapMarker();
     if (!pState.isDrawing || !pState.currentId) {
         pState.isDrawing = false;
         pState.currentId = null;

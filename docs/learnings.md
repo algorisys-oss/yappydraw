@@ -19,6 +19,11 @@ This document captures key lessons learned during the development of Yappy, part
 - **A browser test caught what the unit tests could not.** The unit tests built lines with
   `points`; the app's `createLine` makes none. Only the Playwright perpendicular test, using the
   real API, showed lines were not snap targets.
+- **Extending it to the shape tools (Dec 22 2026) was a call per tool, not new geometry.** The
+  line, box-shape and polyline tools take the snap before the grid and after their own harder
+  rules: a connector binding, Shift (angle for lines, square for boxes), the perspective grid.
+  Polyline's close test now measures the raw click, as the Pen's does, so a snap near the start
+  cannot make closing unreachable.
 - **Dense grids hide crossings behind corners.** In a grid of overlapping equal squares, every
   edge crossing is also some square's corner, and the corner rightly wins the tie. A test for
   crossings needs a shape that is not aligned with the grid (a diagonal).
