@@ -241,6 +241,13 @@ interface ElementOptions {
     /** All Caps: shown, measured and exported in capitals while `text` keeps the case it was typed
      *  in (turn it off and the original comes back). To rewrite the text, use `changeTextCase`. */
     allCaps?: boolean;
+    /** Text wrap: push the text of text boxes this object overlaps aside. 'box' around its bounding
+     *  box, 'contour' around its outline, 'jump' nothing beside it (text continues below). */
+    textWrap?: 'none' | 'box' | 'contour' | 'jump';
+    /** px kept between wrapped text and this object (default 12). */
+    textWrapGap?: number;
+    /** A text box that ignores every object's text wrap. */
+    ignoreTextWrap?: boolean;
     /** Rich text: px the first line of each paragraph starts in (list items keep their own indent). */
     paragraphIndent?: number;
     /** Rich text: px of extra space after each paragraph. */

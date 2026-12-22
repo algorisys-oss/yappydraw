@@ -12315,3 +12315,15 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   that own the pointer on the shape (Blob Brush, Path Eraser, Puppet Warp, Measure).
 - **Tests:** `tests/polygon-corner-rings.spec.ts` "a shape you just drew shows its rings"; it
   fails without the fix.
+
+### SVG export centred every text box vertically, whatever its Vertical Align (2026-12-22, #527, `feat/text-wrap`)
+
+- **#527** The SVG exporter placed plain and rich text boxes at `(height − text height) / 2`
+  regardless of **Vertical Align**, so a top- or bottom-aligned box exported in the middle.
+  Plain text also measured a full line height under its last line, where the canvas measures
+  the font size, which put middle-aligned text a few pixels off the canvas. Export now uses the
+  canvas's rule (`alignedTextTop` in `utils/text-wrap.ts`). Found while testing text wrap, which
+  needs the two to agree exactly.
+- **Tests:** `tests/text-wrap.spec.ts` "rich text with Above and below…" (its Ignore Text
+  Wrap step checks a top-aligned box exports at the top); it fails on the old exporter.
+

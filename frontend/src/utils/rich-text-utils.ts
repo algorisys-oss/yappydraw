@@ -4,6 +4,7 @@ import { lineHeightPx } from './text-line-height';
  * Conversion between DOM ↔ RichTextSpan[], layout engine for canvas rendering.
  */
 
+import { lineBoxPlacer, type LineBox, type WrapFlow } from './text-wrap';
 import { changeCase } from './text-case';
 import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix, TextAlign } from '../types';
 import { resolveFontFamily, reverseFontFamily } from './text-utils';
@@ -522,8 +523,14 @@ export interface RichTextLayout {
     lineHeights: number[];
     /** Extra space above each line (paragraph spacing); renderers add it before placing the line. */
     lineGaps: number[];
-    /** Each line's own alignment (its paragraph's `paragraphAlign`); undefined = the element's. */
+    /** Each line's own alignment (its paragraphAlign); undefined = the element's. */
     lineAligns: (TextAlign | undefined)[];
+    /**
+     * Only when text wraps around objects: each line's band top and span, in text-area
+     * coordinates. Segment x is then from the span's left edge, and lineGaps are all 0 (the
+     * tops already include paragraph spacing).
+     */
+    lineBoxes?: LineBox[];
 }
 
 /**
@@ -584,7 +591,9 @@ export function layoutRichText(
     ctx: IRenderer,
     spans: RichTextSpan[],
     maxWidth: number,
-    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat
+    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat,
+    /** Text wrap around objects (utils/text-wrap.ts). Absent: one span per line, as always. */
+    flow?: WrapFlow | null,
 ): RichTextLayout {
     const firstIndent = clampPx(elementDefaults.firstLineIndent, 1000);
     const spaceAfter = clampPx(elementDefaults.spaceAfter, 1000);
@@ -602,6 +611,17 @@ export function layoutRichText(
     let lineFromNewline = true; // Track if current line started from an explicit newline
     let lineHasContent = false; // No segment placed on this line yet
     let atItemStart = true; // Next placed segment begins a new list item (gets the marker)
+    // Text wrap: each line gets a box from the placer; `lineMax` is the current line's width.
+    const placer = flow ? lineBoxPlacer(flow, maxWidth) : null;
+    const lineBoxes: LineBox[] = [];
+    let lineMax = maxWidth;
+    let gapDoneFor = -1;
+    const placeLine = (height: number, need: number) => {
+        if (!placer || lineBoxes[currentLineIndex]) return;
+        const box = placer.place(height, need);
+        lineBoxes[currentLineIndex] = box;
+        lineMax = box.width;
+    };
 
     // Tokenize spans into words and whitespace
     const tokens: Token[] = [];
@@ -628,7 +648,9 @@ export function layoutRichText(
     }
 
     const finishLine = (fromNewline: boolean) => {
-        lineHeights.push(currentLineHeight || getLineHeight(elementDefaults.fontSize || 28, elementDefaults.lineHeight));
+        const h = currentLineHeight || getLineHeight(elementDefaults.fontSize || 28, elementDefaults.lineHeight);
+        if (placer) { placeLine(h, 0); placer.finish(h); }   // an empty line still takes a box
+        lineHeights.push(h);
         currentLineIndex++;
         currentX = currentListIndent; // Reset to indent position, not 0
         currentLineHeight = 0;
@@ -653,26 +675,33 @@ export function layoutRichText(
         // The indent belongs to whatever starts the line, so recompute it there:
         // a deeper (or shallower) list level — or leaving the list altogether —
         // has to take effect immediately, not stay on the previous item's indent.
+        ctx.font = buildSpanFontString(token.span, elementDefaults);
+        const measured = ctx.measureText(token.text);
+
         if (!lineHasContent) {
             // Space before a paragraph — never above the first line, as in PowerPoint.
             // Space after a paragraph is space before the next one; never above the first line.
-            if (lineFromNewline && currentLineIndex > 0 && (token.span.paragraphSpaceBefore || spaceAfter)) lineGaps[currentLineIndex] = (token.span.paragraphSpaceBefore || 0) + spaceAfter;
+            if (lineFromNewline && currentLineIndex > 0 && (token.span.paragraphSpaceBefore || spaceAfter)) {
+                const gap = (token.span.paragraphSpaceBefore || 0) + spaceAfter;
+                // Wrapping: the gap moves the next row down instead (once per line).
+                if (placer) { if (gapDoneFor !== currentLineIndex && !lineBoxes[currentLineIndex]) { placer.gap(gap); gapDoneFor = currentLineIndex; } }
+                else lineGaps[currentLineIndex] = gap;
+            }
             // A paragraph's alignment rides on its first span; its wrapped lines keep it.
             if (lineFromNewline) paraAlign = isTextAlign(token.span.paragraphAlign) ? token.span.paragraphAlign : undefined;
             lineAligns[currentLineIndex] = paraAlign;
             currentListIndent = isListItem ? listTextX(token.span) : 0;
             // First-line indent: only the line a paragraph starts on; its wrapped lines don't.
             currentX = currentListIndent + (!isListItem && lineFromNewline ? firstIndent : 0);
+            if (!token.isWhitespace || lineFromNewline) placeLine(lh, currentX + (token.isWhitespace ? 0 : measured.width));
         }
 
-        ctx.font = buildSpanFontString(token.span, elementDefaults);
-        const measured = ctx.measureText(token.text);
-
         // Word wrap
-        if (!token.isWhitespace && currentX + measured.width > maxWidth && lineHasContent) {
+        if (!token.isWhitespace && currentX + measured.width > lineMax && lineHasContent) {
             finishLine(false);
             currentLineHeight = Math.max(currentLineHeight, lh);
             lineAligns[currentLineIndex] = paraAlign;
+            placeLine(lh, currentX + measured.width);
         }
 
         // Skip leading whitespace only after word-wrap, not after explicit newlines
@@ -697,12 +726,19 @@ export function layoutRichText(
 
     // Finish last line
     if (currentX > 0 || segments.length === 0) {
-        lineHeights.push(currentLineHeight || getLineHeight(elementDefaults.fontSize || 28, elementDefaults.lineHeight));
+        const h = currentLineHeight || getLineHeight(elementDefaults.fontSize || 28, elementDefaults.lineHeight);
+        if (placer) placeLine(h, 0);
+        lineHeights.push(h);
     }
 
     for (let i = 0; i < lineHeights.length; i++) lineGaps[i] ??= 0;
     lineGaps.length = lineHeights.length;
     lineAligns.length = lineHeights.length;
+    if (placer) {
+        lineBoxes.length = lineHeights.length;
+        const bottom = lineBoxes.reduce((m, b, i) => Math.max(m, (b?.top ?? 0) + lineHeights[i]), 0);
+        return { segments, totalHeight: bottom, lineCount: lineHeights.length, lineHeights, lineGaps, lineAligns, lineBoxes };
+    }
     return {
         segments,
         totalHeight: lineHeights.reduce((a, b) => a + b, 0) + lineGaps.reduce((a, b) => a + b, 0),
