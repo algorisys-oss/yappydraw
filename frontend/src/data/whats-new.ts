@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.324', date: '2026-12-23', items: [
+        'Small Caps: show lower-case letters as small capitals, for headings and labels with a classic look. Your text keeps the case you typed.',
+        'Kerning on or off: switch off the font\'s letter-pair adjustments when you need every letter spaced by its own width.',
+    ] },
     { version: '0.8.323', date: '2026-12-23', items: [
         'Text Shape: bend a line of text onto an arch, a wave or a circle from the Properties panel, and switch it back to straight whenever you like.',
         'Letter Orientation: letters on a curve can now stand upright or lean with it, not only turn with it.',
