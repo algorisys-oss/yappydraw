@@ -1672,9 +1672,9 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6905 | Theme:8 PaintChannel:25 ShowAction:47 SvgExportOptions:53 MandalaRing:61 DoodleKind:65 DoodleLayer:65 DoodleParams:65 DoodleRole:65 DoodleSpec:65 FrameRegion:91 FrameRegionInfo:91 as:91 HarmonyType:103 PlayOptions:108 PlaySpec:108 PlayTargets:108 TexPart:110 AxesOptions:117 AxesSpec:117 PlotFn:117 VectorFieldOptions:117 VectorFn:117 DrawOp:119 TinyflyShape:123 DimensionMeasure:131 ElementOptions:217 normalizeElementType:504 plotRuns:535 addTinyflyClip:551 createTinyflyShape:574 DoodleOptions:601 normalizeDoodleSubpaths:612 doodleLayers:627 doodleRoleStyle:640 doodleKeyOf:661 doodleMembers:667 ElementType:920 Window:6894
+frontend/src/api.ts | typescript | 6922 | Theme:10 PaintChannel:27 ShowAction:49 SvgExportOptions:55 MandalaRing:63 DoodleKind:67 DoodleLayer:67 DoodleParams:67 DoodleRole:67 DoodleSpec:67 FrameRegion:93 FrameRegionInfo:93 as:93 HarmonyType:105 PlayOptions:110 PlaySpec:110 PlayTargets:110 TexPart:112 AxesOptions:119 AxesSpec:119 PlotFn:119 VectorFieldOptions:119 VectorFn:119 DrawOp:121 TinyflyShape:125 DimensionMeasure:133 ElementOptions:219 normalizeElementType:506 plotRuns:537 addTinyflyClip:553 createTinyflyShape:576 DoodleOptions:603 normalizeDoodleSubpaths:614 doodleLayers:629 doodleRoleStyle:642 doodleKeyOf:663 doodleMembers:669 ElementType:922 Window:6911
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1806 | Component:3 App:131 moves:183 onPenMove:184 hidePen:188 handleKeyUp:235 handleKeyDown:245 along:743 as:975 the:1030 handleFullscreenChange:1154 handleBeforeUnload:1163 handlePaste:1167 of:1281 isInternalPanelDrag:1284 handleGlobalDragEnter:1287 handleGlobalDragOver:1301 showDropFallbackPrompt:1319 cleanup:1349 outsideClick:1377 isImageFile:1389 first:1390 must:1403 extractDropData:1405 processExtractedDrop:1460 handleGlobalDrop:1590 handleDocumentDrop:1636
+frontend/src/app.tsx | typescript | 1808 | Component:3 App:132 moves:184 onPenMove:185 hidePen:189 handleKeyUp:236 handleKeyDown:246 along:744 as:976 the:1031 handleFullscreenChange:1155 handleBeforeUnload:1164 handlePaste:1168 of:1282 isInternalPanelDrag:1285 handleGlobalDragEnter:1288 handleGlobalDragOver:1302 showDropFallbackPrompt:1320 cleanup:1350 outsideClick:1378 isImageFile:1390 first:1391 must:1404 extractDropData:1406 processExtractedDrop:1461 handleGlobalDrop:1591 handleDocumentDrop:1637
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1792,6 +1792,7 @@ frontend/src/components/game-script-dialog.css | - | 140 |
 frontend/src/components/game-script-dialog.tsx | typescript | 138 | Component:13 GameScriptDialog:42 isCode:44 generated:46 close:52 eject:56 applyTemplate:64 save:70 play:72
 frontend/src/components/game-view-switcher.css | - | 36 |
 frontend/src/components/game-view-switcher.tsx | typescript | 39 | Component:12 GameView:17 show:19
+frontend/src/components/glyph-panel.tsx | typescript | 277 | in:8 Glyph:13 openEditor:21 trackSelection:26 insertIntoEditor:37 openGlyphs:66 describe:80 GlyphPanel:82 refresh:94 onFocusChange:100 characters:105 onKey:106 close:127 restoreRange:137 use:143 onPanelFocusOut:158 cell:169 GlyphCell:261
 frontend/src/components/google-fonts-dialog.css | - | 110 |
 frontend/src/components/google-fonts-dialog.tsx | typescript | 134 | Component:2 GoogleFontsDialogProps:8 GoogleFontsDialog:22 onKey:36 pick:56 handleListKeys:63 previewLink:79
 frontend/src/components/graphic-styles-panel.css | - | 88 |
@@ -1800,7 +1801,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 518 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:295 Props:314 HelpDialog:319 handleKeyDown:371
+frontend/src/components/help-dialog.tsx | typescript | 519 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:296 Props:315 HelpDialog:320 handleKeyDown:372
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -1875,7 +1876,7 @@ frontend/src/components/repeat-dialog.tsx | typescript | 92 | openRepeatDialog:7
 frontend/src/components/reshape-tool-overlay.css | - | 23 |
 frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToolOverlay:13 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:57 onUp:75 onKey:85
 frontend/src/components/rich-text-editing-overlay.css | - | 208 |
-frontend/src/components/rich-text-editing-overlay.tsx | typescript | 671 | Component:7 TextCaseMode:19 RichTextEditingOverlayProps:23 RichTextEditingOverlay:58 closePickers:66 activeTextElement:75 updateActiveFormats:81 shiftBaseline:101 wrapSelection:130 applyUnderlineStyle:152 applyHighlight:163 syncSpans:168 execFormat:175 applyFontSize:197 applyCase:217 handleCommit:251 handleBlur:259 handleDocClick:273 blockMiddle:639
+frontend/src/components/rich-text-editing-overlay.tsx | typescript | 681 | Component:7 TextCaseMode:20 RichTextEditingOverlayProps:24 RichTextEditingOverlay:59 closePickers:67 activeTextElement:76 updateActiveFormats:82 shiftBaseline:102 wrapSelection:131 applyUnderlineStyle:153 applyHighlight:164 syncSpans:169 execFormat:176 applyFontSize:198 applyCase:218 handleCommit:252 handleBlur:260 handleDocClick:277 blockMiddle:649
 frontend/src/components/rocket-settings-dialog.css | - | 183 |
 frontend/src/components/rocket-settings-dialog.tsx | typescript | 183 | Component:6 RocketConfig:8 RocketSettingsDialogProps:14 RocketSettingsDialog:19 handleKeyDown:39 handleDone:50 handleTest:60
 frontend/src/components/ruler-overlay.tsx | typescript | 348 | niceStep:17 DragState:25 RulerOverlay:47 size:53 theme:56 palette:57 worldToScreenX:65 worldToScreenY:66 screenToWorldX:67 screenToWorldY:68 drawRuler:70 onWindowPointerMove:154 onWindowPointerUp:170 startCreate:183 startMove:196 onWindowPointerDown:219 onKeyDown:224 screen:282 selected:283
@@ -1926,7 +1927,7 @@ frontend/src/components/symmetry-overlay.tsx | typescript | 146 | SymmetryOverla
 frontend/src/components/technical-tool-group.tsx | typescript | 134 | Component:1 TechnicalToolGroup:28 handler:36 getActiveTool:46 handleToolClick:55 as:63 as:69 handleRightClick:77 toggleMenu:82 activeTool:89 isActive:90
 frontend/src/components/template-browser.css | - | 527 |
 frontend/src/components/template-browser.tsx | typescript | 364 | Component:1 isPresentationTemplate:12 isDesignTemplate:17 isUserTemplate:22 TemplateBrowserProps:29 TemplateBrowser:37 sizeMatch:66 rank:81 handleSelect:87 showBlankCard:95 handleBlank:97 handleSaveCurrent:104 handleDeleteUser:118 designPreviewStyle:132
-frontend/src/components/text-editing-overlay.tsx | typescript | 609 | section:4 Component:9 TextEditingOverlayProps:32 TextEditingOverlay:46 activeTextElement:49 handleTextBlur:55 section:182 fontSpec:326 at:342 sections:359 of:393 blockMiddle:566 into:575
+frontend/src/components/text-editing-overlay.tsx | typescript | 613 | section:4 Component:9 TextEditingOverlayProps:32 TextEditingOverlay:46 activeTextElement:49 handleTextBlur:55 section:185 fontSpec:329 at:345 sections:362 of:396 blockMiddle:570 into:579
 frontend/src/components/text-editor-modal.css | - | 138 |
 frontend/src/components/text-editor-modal.tsx | typescript | 248 | Component:8 TextEditorModalProps:16 TextEditorModal:33 updateActiveFormats:42 syncSpans:53 execFormat:60 handleDone:67 handleKeyDown:80 handleDocClick:92 getFontStyle:127
 frontend/src/components/text-tool-group.tsx | typescript | 136 | Component:1 TextType:10 TextToolGroup:17 handler:25 getCurrentTextTool:35 isTextToolActive:39 handleSelectText:47 handleRightClick:69 toggleMenu:74
@@ -1982,7 +1983,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1160 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1163 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2082,7 +2083,7 @@ frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMe
 frontend/src/help-docs/shapes/basic-shapes.md | - | 357 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 241 |
-frontend/src/help-docs/shapes/drawing-tools.md | - | 413 |
+frontend/src/help-docs/shapes/drawing-tools.md | - | 441 |
 frontend/src/help-docs/shapes/flowchart.md | - | 153 |
 frontend/src/help-docs/shapes/geometric-shapes.md | - | 210 |
 frontend/src/help-docs/shapes/infrastructure.md | - | 231 |
@@ -2104,11 +2105,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 2025 |
-frontend/src/i18n/locales/en.ts | typescript | 2057 | Dictionary:2057
-frontend/src/i18n/locales/es.ts | typescript | 2024 |
-frontend/src/i18n/locales/fr.ts | typescript | 2046 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 2024 |
+frontend/src/i18n/locales/de.ts | typescript | 2052 |
+frontend/src/i18n/locales/en.ts | typescript | 2084 | Dictionary:2084
+frontend/src/i18n/locales/es.ts | typescript | 2051 |
+frontend/src/i18n/locales/fr.ts | typescript | 2073 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 2051 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2370,7 +2371,7 @@ frontend/src/utils/color-management.test.ts | typescript | 122 | ColorEngine:5
 frontend/src/utils/color-management.ts | typescript | 215 | PrintProfileId:19 PrintProfileInfo:21 Cmyk:51 Rgb:53 ColorEngine:55{rgbToCmyk:59 cmykToRgb:60 proof:62 imageToCmyk:67 proofLut:73} Lcms:77 createColorEngine:83 parseRgb:162 loadColorEngine:196
 frontend/src/utils/color-utils.test.ts | typescript | 107 |
 frontend/src/utils/color-utils.ts | typescript | 227 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82 gammaEncode:92 gammaDecode:99
-frontend/src/utils/command-registry.ts | typescript | 670 | WorkspaceModeDef:8 ShapeKey:52 Command:62
+frontend/src/utils/command-registry.ts | typescript | 672 | WorkspaceModeDef:9 ShapeKey:53 Command:63
 frontend/src/utils/connector-geometry.test.ts | typescript | 305 | deg:4 sameAngle:6 arrow:13 bind:60 departure:68 arrivalAway:69
 frontend/src/utils/connector-geometry.ts | typescript | 400 | JumpPoint:30 Pt:32 ConnectorGeometry:34 polylineMidpoint:68 outwardAngle:102 dedupe:112 connectorGeometry:126 AnchorEdge:220 anchorEdge:249 defaultControlPoints:282 ElbowCommand:330 runWithJumps:342 elbowPathCommands:359 elbowCommandsToPath:387 synthesiseElbow:396
 frontend/src/utils/connector-jumps.test.ts | typescript | 88 | conn:7
@@ -2451,6 +2452,8 @@ frontend/src/utils/geometry-mirror.ts | typescript | 163 | Pt:27 MirrorableEleme
 frontend/src/utils/geometry-scale.ts | typescript | 69 | scalePoints:13 scalePathAnchors:33 scalePathSubpaths:47 scaleEraseStrokes:53
 frontend/src/utils/geometry-to-ds.ts | typescript | 42 | geometryToDs:9
 frontend/src/utils/geometry.ts | typescript | 433 | isPointInPolygon:5 distanceToSegment:19 cubicBezier:59 cubicBezierAngle:64 getBezierPoints:98 isPointOnBezier:111 isPointOnPolyline:117 isPointInEllipse:128 isPointNearEllipseStroke:142 rotatePoint:177 with:356
+frontend/src/utils/glyphs.test.ts | typescript | 74 |
+frontend/src/utils/glyphs.ts | typescript | 398 | GlyphCategory:6 Glyph:8 searchGlyphs:357 parseCodePoint:371 recentGlyphs:384 rememberGlyph:391
 frontend/src/utils/graph-layout/layered-layout.test.ts | typescript | 89 | LayoutEdge:2 LayoutNode:2
 frontend/src/utils/graph-layout/layered-layout.ts | typescript | 267 | LayoutDirection:20 LayoutNode:22 LayoutEdge:23 LayoutOptions:24 LayoutResult:33 Internal:42 layeredLayout:54 components:111 Laid:132 layoutComponent:134
 frontend/src/utils/grid-lattice-rotation.test.ts | typescript | 131 | close:7 cells:10 deg:70
@@ -3027,6 +3030,7 @@ tests/generate-samples.spec.ts | typescript | 123 | saveState:14
 tests/generative-shapes.spec.ts | typescript | 31 |
 tests/gif-export-check.spec.ts | typescript | 22 |
 tests/global.d.ts | typescript | 241 | Window:2
+tests/glyphs.spec.ts | typescript | 128 | boot:8 centre:16 panel:21 glyph:22 caret:81
 tests/gradient-mesh.spec.ts | typescript | 52 | S:12
 tests/graph-tool.spec.ts | typescript | 18 |
 tests/graphic-styles.spec.ts | typescript | 45 | S:10

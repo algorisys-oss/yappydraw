@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.321', date: '2026-12-23', items: [
+        'Glyphs panel: type → € ° ± π ✓ ½ é and 300 more special characters. Press Ctrl+Alt+G while typing (or Ω in the text toolbar), search by name or code, and click to insert at the cursor.',
+    ] },
     { version: '0.8.320', date: '2026-12-22', items: [
         'Underline words with a double, dotted, dashed or wavy line, from the new underline-style menu in the text toolbar.',
         'Highlighter: mark selected words with a colour, like a highlighter pen. It follows each word\'s size, stays readable on a dark canvas, and survives SVG and PowerPoint export.',

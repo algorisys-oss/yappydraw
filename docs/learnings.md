@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Glyphs panel: a panel that types into an editor that commits on blur (Dec 23 2026)
+
+- **Both text editors commit on blur.** A panel with a search box steals focus, so typing a
+  search would end the edit. The editors now skip their commit when focus moves into
+  `[data-keep-editing]`, and the panel takes over the job: on its own focus-out to anything that
+  is not the editor, it focuses the editor and blurs it, which runs the normal commit. Without
+  that second half, an edit left open behind the panel would never commit.
+- **Close the panel only after focus is back in the editor.** Unmounting the panel while its
+  search box had focus fired a focus-out with no target, which read as "focus left", and
+  committed the edit on Esc. `close()` refocuses the editor first and sets a guard flag.
+- **Buttons that insert must not take focus:** `mousedown.preventDefault()` keeps the editor's
+  caret. When focus did move (into the search box), the rich editor's caret is restored from a
+  Range saved on `selectionchange`; a textarea keeps its own selection while unfocused.
+- **`execCommand('insertText')` works for both** a textarea and a contenteditable, keeps the
+  browser's own undo, and fires `input`, so each editor's existing handler syncs the text. The
+  manual fallback must dispatch `input` itself.
+- **Invisible characters don't survive editing.** The no-break space in the glyph data had
+  turned into a plain space; a unit test now checks the code point. Buttons show "nbsp"/"shy".
+
 ## Underline styles and highlight: one geometry for canvas and SVG, and the text-node copy list (Dec 22 2026)
 
 - **`htmlToSpans` copies inherited fields onto each text node one by one.** A new span field

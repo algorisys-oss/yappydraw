@@ -2,6 +2,8 @@ import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
 import { openMissingFonts, listMissingFonts } from './components/missing-fonts-dialog';
+import { openGlyphs, insertIntoEditor } from './components/glyph-panel';
+import { GLYPHS, searchGlyphs } from './utils/glyphs';
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
@@ -6062,6 +6064,21 @@ export const YappyAPI = {
 
     /** Open the Missing Fonts panel. */
     openMissingFonts() { openMissingFonts(); },
+
+    /** Open the Glyphs panel (Ctrl+Alt+G): special characters to insert at the text cursor. */
+    openGlyphs() { openGlyphs(); },
+
+    /**
+     * The Glyphs panel's characters, `{ ch, name, category }`; with a query, those matching it by
+     * name words, the character itself, or a code point ("U+2192").
+     */
+    listGlyphs(query = '') { return (query ? searchGlyphs(query) : GLYPHS).map(g => ({ ...g })); },
+
+    /**
+     * Type `text` at the caret of the text being edited (as the Glyphs panel does), replacing any
+     * selected text. Returns false when no text is being edited.
+     */
+    insertTextAtCursor(text: string): boolean { return insertIntoEditor(String(text ?? '')); },
 
     /** Open the Find & Replace panel (Ctrl+F / Ctrl+H). */
     openFindReplace(focus: 'find' | 'replace' = 'find') { openFindReplace(focus); },

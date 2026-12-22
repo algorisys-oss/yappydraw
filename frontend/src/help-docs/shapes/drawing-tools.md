@@ -279,6 +279,34 @@ Y.updateElement(photo, { textWrap: 'box', textWrapGap: 10 });  // 'none' | 'box'
 Y.updateElement(textId, { ignoreTextWrap: true });              // this box ignores wrap
 ```
 
+## Special characters (Glyphs)
+
+To type a character your keyboard doesn't have (→ € ° ± π ✓ ½ é …), open the **Glyphs** panel:
+press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd> (also while typing), click **Ω** on the rich-text
+toolbar, or choose "Glyphs…" in the command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>).
+
+- **Click a glyph** and it is typed at the text cursor, replacing any selected text, in plain
+  text, rich text and shape labels alike. It is part of that edit, so one undo removes it with
+  the rest of what you typed.
+- **Search** by name ("arrow", "euro", "check"), by the character, or by its code
+  (`U+2192`). Or pick a category: punctuation and typography, arrows, math, Greek, currency,
+  symbols and bullets, accented letters, superscript and subscript.
+- **Any Unicode character**: type its code in the box at the bottom (`U+00B0`) and press
+  <kbd>Enter</kbd> or **Insert**.
+- **Recently used** glyphs come first.
+- The glyphs are shown in the font you're typing in. A glyph that font doesn't have shows in a
+  fallback font, both here and on the canvas.
+
+You can type in the panel's search box without ending your text edit. Click back on the canvas
+to finish, as usual; <kbd>Esc</kbd> in the panel closes it and puts you back in your text. With no
+text being edited, a click copies the glyph instead, to paste anywhere.
+
+```
+Y.openGlyphs();
+Y.listGlyphs('arrow');        // [{ ch: '←', name: 'left arrow', category: 'arrows' }, …]
+Y.insertTextAtCursor('→');    // false when no text is being edited
+```
+
 ## Missing fonts
 
 A document made in another browser can use fonts this browser doesn't have: a font file

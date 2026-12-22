@@ -5,7 +5,8 @@
  */
 
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
-import { Maximize2, List, ListOrdered, CaseSensitive, Superscript, Subscript, Underline, Highlighter } from "lucide-solid";
+import { Maximize2, List, ListOrdered, CaseSensitive, Superscript, Subscript, Underline, Highlighter, Omega } from "lucide-solid";
+import { openGlyphs } from "./glyph-panel";
 import { store, setSelectedTool, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
@@ -263,6 +264,9 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         if (related?.closest('.rt-color-popover')) return;
         if (related?.closest('.rt-font-popover')) return;
         if (related?.closest('.rt-case-popover')) return;
+        // A panel that edits into this text (Glyphs) keeps the editor open; it commits for us
+        // when focus leaves it for anything else.
+        if (related?.closest('[data-keep-editing]')) return;
         handleCommit();
         if ((store.selectedTool === 'text' || store.selectedTool === 'richtext') && shouldRevertToSelect()) {
             setSelectedTool('selection');
@@ -543,6 +547,12 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                     </div>
                                 </Show>
                             </div>
+                            <button
+                                class="rt-toolbar-btn"
+                                data-rt="glyphs"
+                                title={`${t('commands.action-glyphs')} (Ctrl+Alt+G)`}
+                                onClick={() => { closePickers(); openGlyphs(); }}
+                            ><Omega size={14} /></button>
                             <Show when={props.onExpand}>
                                 <span class="rt-toolbar-divider" />
                                 <button class="rt-toolbar-btn" title="Expand Editor" onClick={() => props.onExpand?.()}>
