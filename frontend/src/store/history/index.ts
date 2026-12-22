@@ -171,6 +171,20 @@ export const discardLastSnapshot = () => {
     sync();
 };
 
+/**
+ * Forget the newest step if it changed nothing (no document edit), giving back the redo entries
+ * its push cleared. Document and selection are untouched. For gestures that push before they
+ * know whether they will edit: a click on a shape opens a move step, and a click that moves
+ * nothing used to leave an empty step behind (Ctrl+Z then seemed to do nothing) and to wipe
+ * Redo. Not inside a command transaction, which owns its own step. Returns whether one went.
+ */
+export const dropEmptyHistoryStep = (): boolean => {
+    if (txn || historySuspended > 0) return false;
+    const dropped = engine!.dropTopIfEmpty();
+    sync();
+    return dropped;
+};
+
 /** History timeline for the panel: past states (oldest→newest), the current
  *  state, then redoable future states. Each entry carries its element count. */
 export const getHistoryEntries = (): HistoryRow[] => engine!.rows();

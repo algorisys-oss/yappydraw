@@ -12,6 +12,10 @@ interface Entry { snap: Snapshot; label: string | null; selection: string[] }
 export function createSnapshotEngine(d: EngineDeps): Engine {
     let undoStack: Entry[] = [];
     let redoStack: Entry[] = [];
+    /** The redo entries the last push cleared, while that push is still the top step and nothing
+     *  else has happened since (null otherwise). Only that step may be dropped as empty, which is
+     *  what the change-set engine's "open step" is. */
+    let clearedRedo: Entry[] | null = null;
 
     const capture = (): Snapshot => {
         const out: Snapshot = {};
@@ -30,9 +34,23 @@ export function createSnapshotEngine(d: EngineDeps): Engine {
             undoStack.push({ snap: capture(), label, selection: [...d.selection()] });
             const max = d.maxDepth();
             while (undoStack.length > max) undoStack.shift();
+            clearedRedo = redoStack;
             redoStack = [];
         },
+        dropTopIfEmpty() {
+            const top = undoStack[undoStack.length - 1];
+            if (!top || !clearedRedo) return false;
+            for (const c of d.registry) {
+                const was = top.snap[c.key], now = c.read();
+                if (was.length !== now.length || !now.every((r, i) => c.idOf(r) === c.idOf(was[i]) && c.equal(was[i], r))) { clearedRedo = null; return false; }
+            }
+            undoStack.pop();
+            if (clearedRedo && !redoStack.length) redoStack = clearedRedo;
+            clearedRedo = null;
+            return true;
+        },
         undo() {
+            clearedRedo = null;
             if (!undoStack.length) return;
             const prev = undoStack.pop()!;
             // The redo entry carries the SAME label — redoing "Group" is still the Group step — and
@@ -41,17 +59,19 @@ export function createSnapshotEngine(d: EngineDeps): Engine {
             restore(prev);
         },
         redo() {
+            clearedRedo = null;
             if (!redoStack.length) return;
             const next = redoStack.pop()!;
             undoStack.push({ snap: capture(), label: next.label, selection: [...d.selection()] });
             restore(next);
         },
         rollbackTop() {
+            clearedRedo = null;
             const e = undoStack.pop();
             if (e) restore(e);
         },
-        dropRedoTop() { redoStack.pop(); },
-        clear() { undoStack = []; redoStack = []; },
+        dropRedoTop() { clearedRedo = null; redoStack.pop(); },
+        clear() { undoStack = []; redoStack = []; clearedRedo = null; },
         undoLength: () => undoStack.length,
         redoLength: () => redoStack.length,
         undoLabel: () => (undoStack.length ? undoStack[undoStack.length - 1].label : null),

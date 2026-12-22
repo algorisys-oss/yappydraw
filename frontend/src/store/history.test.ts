@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach } from "bun:test";
 import {
     S, reconcile, store, setStore, setAnimTimeline, pushToHistory, undo, redo, clearHistory, withoutHistory,
-    withCommandHistory, discardLastSnapshot, getHistoryEntries, jumpToHistory, doc, el, seed,
+    withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep, getHistoryEntries, jumpToHistory, doc, el, seed,
 } from "./history-test-env";
 import { unwrap } from "solid-js/store";
 import { mock } from "bun:test";
@@ -163,6 +163,38 @@ describe("stack lengths: what autosave and the doodle dialog rely on", () => {
         const baseline = store.undoStackLength;
         pushToHistory();
         expect(store.undoStackLength).not.toBe(baseline);
+    });
+
+    it("dropEmptyHistoryStep: a step that changed nothing goes, and the Redo its push cleared comes back", () => {
+        pushToHistory(); setStore('elements', e => e.id === 'e1', { x: 41 } as any); undo();
+        const before = doc();
+        const lens = [store.undoStackLength, store.redoStackLength];
+        setStore('selection', ['e2']);
+        pushToHistory();                                   // a click opens a step...
+        expect(store.redoStackLength).toBe(0);             // ...which clears Redo
+        setStore('selection', ['e3']);                     // and changes only the selection
+        expect(dropEmptyHistoryStep()).toBe(true);
+        expect([store.undoStackLength, store.redoStackLength]).toEqual(lens);
+        expect(doc()).toEqual(before);
+        expect([...store.selection]).toEqual(['e3']);       // the selection is left alone
+        redo();
+        expect(store.elements.find(e => e.id === 'e1')!.x).toBe(41);
+    });
+
+    it("dropEmptyHistoryStep keeps a step that edited, and anything after an undo or redo", () => {
+        pushToHistory(); setStore('elements', e => e.id === 'e1', { x: 42 } as any);
+        const len = store.undoStackLength;
+        expect(dropEmptyHistoryStep()).toBe(false);
+        expect(store.undoStackLength).toBe(len);
+        undo(); redo();
+        expect(dropEmptyHistoryStep()).toBe(false);
+        expect(store.elements.find(e => e.id === 'e1')!.x).toBe(42);
+        pushToHistory(); undo();                            // an empty step, but undone
+        expect(dropEmptyHistoryStep()).toBe(false);
+    });
+
+    it("dropEmptyHistoryStep does nothing inside a command", () => {
+        withCommandHistory('cmd', () => { pushToHistory(); expect(dropEmptyHistoryStep()).toBe(false); });
     });
 
     it("clearHistory empties both stacks", () => {

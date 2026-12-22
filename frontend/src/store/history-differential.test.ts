@@ -14,7 +14,7 @@
 import { describe, it, expect } from "bun:test";
 import {
     S, reconcile, store, setStore, setAnimTimeline, pushToHistory, undo, redo, clearHistory, withoutHistory,
-    withCommandHistory, discardLastSnapshot, getHistoryEntries, jumpToHistory, doc, el, seed,
+    withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep, getHistoryEntries, jumpToHistory, doc, el, seed,
 } from "./history-test-env";
 
 /** mulberry32: small, seedable, good enough to pick operations. */
@@ -104,6 +104,9 @@ const OPS: Op[] = [
     ['redo', () => redo()],
     ['jump', r => jumpToHistory(Math.floor(r() * (getHistoryEntries().length + 1)))],
     ['discard', () => discardLastSnapshot()],
+    // A click on a shape: a push, perhaps an edit, then the empty step (if it is one) is dropped.
+    ['click', r => { pushToHistory(); if (r() < 0.3) { const id = anEl(r); if (id) setStore('elements', e => e.id === id, { x: Math.floor(r() * 50) } as any); } dropEmptyHistoryStep(); }],
+    ['drop empty', () => dropEmptyHistoryStep()],
     ['clear', r => { if (r() < 0.2) clearHistory(); }],
 ];
 

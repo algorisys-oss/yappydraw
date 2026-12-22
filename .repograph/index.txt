@@ -1719,7 +1719,7 @@ frontend/src/components/bpmn-tool-group.tsx | typescript | 241 | Component:1 Bpm
 frontend/src/components/brand-kit-panel.css | - | 88 |
 frontend/src/components/brand-kit-panel.tsx | typescript | 171 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
 frontend/src/components/canvas-toolbar.tsx | typescript | 135 | Component:1 CanvasToolbar:7 resetHideTimeout:11 toolBtnStyle:33
-frontend/src/components/canvas.tsx | typescript | 3200 | Component:1 TextEditingContext:73 CanvasEventContext:75 MeasureSegment:80 CropHandle:81 Canvas:101 setEditingId:224 flushPenPoints:271 handleResize:300 canvasCursor:366 revertRightDrag:403 openCanvasContextMenu:411 finishRightDrag:423 choose:437 buildAnchorMenu:459 eyedropperHitAt:497 samplePixelHex:517 scheduleDraw:539 draw:545 and:866 Box:935 stringSet:938 pad:980 viewportTransform:988 getWorldCoordinates:997 getWheelCtx:1005 onWheel:1011 normalizePencil:1014 applyMasterProjection:1050 canInteractWithElement:1060 checkBinding:1087 refreshLinePoints:1090 refreshBoundLine:1093 commitText:1112 commitRichText:1120 isPenDrawingTool:1162 pickStylusTouch:1171 findTouchById:1179 finalizeTouchStroke:1187 smartShapeEnabled:1217 cancelShapeHold:1221 resetActiveStroke:1229 fireShapeHold:1240 armShapeHold:1298 noteShapeMove:1306 beginTouchPenStroke:1322 handleTouchStart:1342 handleTouchMove:1373 handleTouchEnd:1426 isTouchBlockedByGesture:1469 cancelLongPress:1490 clearUndoRepeat:1537 fitView:1542 armUndoRepeat:1546 cancelInflightForGesture:1567 beginGesture:1594 updateGesture:1625 endGesture:1676 fireTap:1683 handleTouchStartGesture:1689 handleTouchMoveGesture:1724 handleTouchEndGesture:1809 handlePointerDown:1856 move:1881 up:1891 selectionRect:2092 artboardForRect:2103 updateMeasureHover:2118 handlePointerMove:2134 handlePointerUp:2324 handleDoubleClick:2411 onPenSpace:2558 onFontsLoaded:2584 clearMeasureOnAltUp:2593 handleCropKeys:2623 handlePolylineKeys:2654 handlePenKeys:2672 handleDragLabelKeys:2704 releasePointer:2736 releaseAllPointers:2749 +2 more
+frontend/src/components/canvas.tsx | typescript | 3208 | Component:1 TextEditingContext:73 CanvasEventContext:75 MeasureSegment:80 CropHandle:81 Canvas:101 setEditingId:224 flushPenPoints:271 handleResize:300 canvasCursor:366 revertRightDrag:406 openCanvasContextMenu:414 finishRightDrag:426 choose:440 buildAnchorMenu:462 eyedropperHitAt:500 samplePixelHex:520 scheduleDraw:542 draw:548 and:869 Box:938 stringSet:941 pad:983 viewportTransform:991 getWorldCoordinates:1000 getWheelCtx:1008 onWheel:1014 normalizePencil:1017 applyMasterProjection:1053 canInteractWithElement:1063 checkBinding:1090 refreshLinePoints:1093 refreshBoundLine:1096 commitText:1115 commitRichText:1123 isPenDrawingTool:1165 pickStylusTouch:1174 findTouchById:1182 finalizeTouchStroke:1190 smartShapeEnabled:1220 cancelShapeHold:1224 resetActiveStroke:1232 fireShapeHold:1243 armShapeHold:1301 noteShapeMove:1309 beginTouchPenStroke:1325 handleTouchStart:1345 handleTouchMove:1376 handleTouchEnd:1429 isTouchBlockedByGesture:1472 cancelLongPress:1493 clearUndoRepeat:1540 fitView:1545 armUndoRepeat:1549 cancelInflightForGesture:1570 beginGesture:1597 updateGesture:1628 endGesture:1679 fireTap:1686 handleTouchStartGesture:1692 handleTouchMoveGesture:1727 handleTouchEndGesture:1812 handlePointerDown:1859 move:1884 up:1894 selectionRect:2096 artboardForRect:2107 updateMeasureHover:2122 handlePointerMove:2138 handlePointerUp:2328 handleDoubleClick:2419 onPenSpace:2566 onFontsLoaded:2592 clearMeasureOnAltUp:2601 handleCropKeys:2631 handlePolylineKeys:2662 handlePenKeys:2680 handleDragLabelKeys:2712 releasePointer:2744 releaseAllPointers:2757 +2 more
 frontend/src/components/chart-data-dialog.css | - | 183 |
 frontend/src/components/chart-data-dialog.tsx | typescript | 226 | Component:1 ChartSpec:5 openChartData:18 closeChartData:24 chartDataOpen:25 parseCell:28 parseBlock:36 ChartDataDialog:39 onKey:44 write:50 setCategory:55 setSeriesName:56 setValue:57 clears:59 setSeriesKind:60 setSecondary:62 setSize:64 bubble:67 newRowLabel:68 addRow:69 addSeries:70 removeRow:71 removeSeries:75 pasteAt:82 setKind:112 kindLabel:115 legendLabel:116
 frontend/src/components/choice-dialog-state.ts | typescript | 38 | Choice:13 PendingChoice:19 askChoice:29 answerChoice:34
@@ -2069,7 +2069,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1464 |
+frontend/src/help-docs/features/workspace.md | - | 1468 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2236,13 +2236,13 @@ frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState
 frontend/src/store/effect-preview.test.ts | typescript | 98 | stubNode:14 rect:40 snapshot:46
 frontend/src/store/fill-stroke-paint.test.ts | typescript | 187 | the:11 el:45 seed:51
 frontend/src/store/history-depth.test.ts | typescript | 83 |
-frontend/src/store/history-differential.test.ts | typescript | 161 | rng:21 Op:32 observe:110 run:122
+frontend/src/store/history-differential.test.ts | typescript | 164 | rng:21 Op:32 observe:113 run:125
 frontend/src/store/history-test-env.ts | typescript | 79 | seed:57
-frontend/src/store/history.test.ts | typescript | 335 | rawEl:225 SlideDocument:298
-frontend/src/store/history/engine-diff.ts | typescript | 300 | Val:28 RecChange:30 OrderChange:31 WholeChange:32 Delta:33 Entry:34 Side:44 Base:47 createDiffEngine:58
-frontend/src/store/history/engine-snapshot.ts | typescript | 77 | Snapshot:9 Entry:10 createSnapshotEngine:12
-frontend/src/store/history/engine.ts | typescript | 43 | HistoryRow:5 Engine:7{push:9 undo:10 redo:11 rollbackTop:13 dropRedoTop:15 clear:16 undoLength:17 redoLength:18 undoLabel:19 redoLabel:20 rows:21 stats:23} EngineDeps:26{raw:29 selection:30 restoreSelection:32 maxDepth:33 batch:35 checkInPlace:40 reportInPlace:42}
-frontend/src/store/history/index.ts | typescript | 193 | HistoryEngineKind:13 HistoryInit:17{setLengths:19} initHistory:30 setHistoryEngine:45 withCommandHistory:118
+frontend/src/store/history.test.ts | typescript | 367 | rawEl:257 SlideDocument:330
+frontend/src/store/history/engine-diff.ts | typescript | 326 | Val:28 RecChange:30 OrderChange:31 WholeChange:32 Delta:33 Entry:34 Side:44 Base:47 createDiffEngine:58
+frontend/src/store/history/engine-snapshot.ts | typescript | 97 | Snapshot:9 Entry:10 createSnapshotEngine:12
+frontend/src/store/history/engine.ts | typescript | 50 | HistoryRow:5 Engine:7{push:9 undo:10 redo:11 rollbackTop:13 dropRedoTop:15 dropTopIfEmpty:22 clear:23 undoLength:24 redoLength:25 undoLabel:26 redoLabel:27 rows:28 stats:30} EngineDeps:33{raw:36 selection:37 restoreSelection:39 maxDepth:40 batch:42 checkInPlace:47 reportInPlace:49}
+frontend/src/store/history/index.ts | typescript | 207 | HistoryEngineKind:13 HistoryInit:17{setLengths:19} initHistory:30 setHistoryEngine:45 withCommandHistory:118
 frontend/src/store/history/registry.ts | typescript | 96 | Shape:14 CollectionSpec:18{read:21 write:23 idOf:24 clone:25 equal:26} StoreAccess:31{raw:33} buildRegistry:47
 frontend/src/store/history/shapes.ts | typescript | 125 | Shape:24{clone:25 equal:26} sameKeys:35 obj:46 arr:67
 frontend/src/store/layer-order.test.ts | typescript | 64 | L:12
@@ -2930,6 +2930,7 @@ tests/canva-ai.spec.ts | typescript | 159 | Window:6
 tests/canva-next.spec.ts | typescript | 275 | Window:6
 tests/chart-empty-no-freeze.spec.ts | typescript | 28 |
 tests/charts.spec.ts | typescript | 188 | Window:9
+tests/click-no-undo-step.spec.ts | typescript | 71 | boot:9 h:25 xOf:26 clickAt:27
 tests/clipping-mask.spec.ts | typescript | 70 |
 tests/code-block.spec.ts | typescript | 164 | hello:36 App:129
 tests/color-batch.spec.ts | typescript | 62 | hexToRgb:6 lum:22

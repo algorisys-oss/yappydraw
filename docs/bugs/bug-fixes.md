@@ -12276,3 +12276,19 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   over their own labels. The bar already scrolls when it is too long; its children now keep
   their width (`.pv-selection-controls > * { flex: none; }`). Found while adding the join-style
   picker, which made it worse. Checked by screenshot at 1400 and 1920 px.
+
+### A click on a shape added an empty undo step and wiped Redo (2026-12-22, #523, `fix/click-empty-undo`)
+
+- **#523** With the Select or Lasso tool, every press pushed history before it knew whether the
+  gesture would edit anything (the move set-up). A click left a step that held no change, so the
+  next Ctrl+Z appeared to do nothing, and because a push clears Redo, clicking a shape after an
+  undo threw the Redo away. The undo rework kept this deliberately (exact parity).
+- **Fix:** a new engine operation, `dropTopIfEmpty` (store: `dropEmptyHistoryStep`), forgets the
+  newest step if it changed nothing in the document and gives back the Redo entries its push
+  cleared. The document and the selection are untouched. Only the step opened by the latest
+  push qualifies, with no undo or redo since, in both engines; the differential test checks
+  that they agree (1,500 seeds × 100 steps). The canvas calls it when a Select/Lasso gesture
+  ends, for a step that gesture opened.
+- **Tests:** `tests/click-no-undo-step.spec.ts` (clicks add no step and Ctrl+Z undoes the last
+  real edit; a click keeps Redo; a drag is still one step; the first two fail without the fix),
+  three new cases in `history.test.ts` per engine.

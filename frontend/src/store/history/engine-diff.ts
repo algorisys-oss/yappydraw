@@ -60,6 +60,8 @@ export function createDiffEngine(dep: EngineDeps): Engine {
     let undoStack: Entry[] = [];
     let redoStack: Entry[] = [];
     let open: { label: string | null; sel: string[]; count: number } | null = null;
+    /** The redo entries the open step's push cleared (given back if the step turns out empty). */
+    let clearedRedo: Entry[] | null = null;
     const baseline = new Map<string, Base>();
 
     const fromList = (c: CollectionSpec, list: Val[]): Base => {
@@ -237,12 +239,33 @@ export function createDiffEngine(dep: EngineDeps): Engine {
         push(label) {
             if (open) close();
             else absorbDrift();
+            clearedRedo = redoStack;
             redoStack = [];
             open = { label, sel: [...dep.selection()], count: count() };
             const max = dep.maxDepth();
             while (undoStack.length + 1 > max && undoStack.length) undoStack.shift();
         },
+        dropTopIfEmpty() {
+            // Only the open step: a closed entry is known to hold changes or to have been
+            // kept on purpose by a later push.
+            // ...and only while nothing (an undo, a redo, even one with nothing to redo) has
+            // happened since its push, as in the snapshot engine.
+            if (!open || !clearedRedo) return false;
+            const d = takeDelta();
+            if (isEmpty(d)) {
+                open = null;
+                if (clearedRedo && !redoStack.length) redoStack = clearedRedo;
+                clearedRedo = null;
+                return true;
+            }
+            // Not empty: close it now with what was taken (the baseline has moved on).
+            undoStack.push({ label: open.label, selBefore: open.sel, selAfter: [...dep.selection()], parts: [d], countBefore: open.count, countAfter: count() });
+            open = null;
+            clearedRedo = null;
+            return false;
+        },
         undo() {
+            clearedRedo = null;
             const e = popForUndo();
             if (!e) return;
             e.selAfter = [...dep.selection()];
@@ -251,6 +274,7 @@ export function createDiffEngine(dep: EngineDeps): Engine {
             redoStack.push(e);
         },
         redo() {
+            clearedRedo = null;
             if (!redoStack.length) return;
             absorbDrift();
             const e = redoStack.pop()!;
@@ -260,12 +284,14 @@ export function createDiffEngine(dep: EngineDeps): Engine {
             undoStack.push(e);
         },
         rollbackTop() {
+            clearedRedo = null;
             const e = popForUndo();
             if (!e) return;
             applyEntry(e, 'before');
             dep.restoreSelection(e.selBefore);
         },
         dropRedoTop() {
+            clearedRedo = null;
             // The next redo entry started where the dropped one ended; it now starts here.
             const e = redoStack.pop();
             if (!e || !redoStack.length) return;
@@ -274,7 +300,7 @@ export function createDiffEngine(dep: EngineDeps): Engine {
             next.countBefore = e.countBefore;
         },
         clear() {
-            undoStack = []; redoStack = []; open = null;
+            undoStack = []; redoStack = []; open = null; clearedRedo = null;
             rebaseline();
         },
         undoLength: () => undoStack.length + (open ? 1 : 0),

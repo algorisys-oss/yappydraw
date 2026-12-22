@@ -37,7 +37,7 @@ global.document = {
 export const { reconcile } = await import("solid-js/store");
 export const S = await import("./app-store");
 export const { store, setStore, setAnimTimeline, pushToHistory, undo, redo, clearHistory, withoutHistory,
-    withCommandHistory, discardLastSnapshot, getHistoryEntries, jumpToHistory } = S;
+    withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep, getHistoryEntries, jumpToHistory } = S;
 
 /** The undoable part of the document, deep-copied, for deep-equal comparisons. */
 export const UNDOABLE = ['elements', 'layers', 'slides', 'states', 'symbols', 'artboards', 'graphicStyles',

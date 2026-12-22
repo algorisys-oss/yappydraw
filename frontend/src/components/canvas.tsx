@@ -17,7 +17,7 @@ import { renderDimensions } from "../utils/dimension-renderer";
 import { projectMasterPosition, ownerSlideIndex } from "../utils/slide-utils";
 import { animationEngine } from "../utils/animation/animation-engine";
 import rough from 'roughjs'; // Hand-drawn style
-import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, enterGroupIsolation, isLayerVisible, applyEyedropperFrom, cancelEyedropper, resolveColorEyedropper, elementPickColor, setEyedropperHover, deleteElements, setPenConstrain, syncLiveSymmetry, setPenResumeHint, toggleNodeTool, exitAllToolModes, darkenElementColors, discardLastSnapshot, duplicateSelectionBy } from "../store/app-store";
+import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, enterGroupIsolation, isLayerVisible, applyEyedropperFrom, cancelEyedropper, resolveColorEyedropper, elementPickColor, setEyedropperHover, deleteElements, setPenConstrain, syncLiveSymmetry, setPenResumeHint, toggleNodeTool, exitAllToolModes, darkenElementColors, discardLastSnapshot, duplicateSelectionBy, dropEmptyHistoryStep } from "../store/app-store";
 import { copyToClipboard } from "../utils/object-context-actions";
 import { normalizePoints } from "../utils/render-element";
 import { canvasViewport, publishDockVars, dockInsets } from "../utils/dock-layout";
@@ -397,6 +397,9 @@ const Canvas: Component = () => {
     /** When a right-button drag that moved something ended (Windows fires `contextmenu` after
      *  the release; that one must not open the ordinary menu over the drag menu). */
     let rightDragMovedAt = 0;
+    /** History length when a Select/Lasso press began: a step that press opened and that ended
+     *  up changing nothing (a click) is dropped at the release. */
+    let selectPressUndo: number | null = null;
     /** Set by a drag-menu item, so closing the menu any other way counts as Cancel. */
     let dragMenuChosen = false;
     /** Put the history back to before the right-drag: the move is undone, with no redo entry. */
@@ -1946,6 +1949,7 @@ const Canvas: Component = () => {
             if (isPalmTouch(pState, e, Date.now())) return;
         }
         pState.lastPointerType = (e.pointerType as 'mouse' | 'pen' | 'touch') || null;
+        selectPressUndo = store.selectedTool === 'selection' || store.selectedTool === 'lasso' ? store.undoStackLength : null;
         rightDrag = e.button === 2 && e.pointerType === 'mouse' && store.selectedTool === 'selection' && !store.nodeToolActive
             ? { cx: e.clientX, cy: e.clientY, undoBefore: store.undoStackLength, start: null, menuWanted: false }
             : null;
@@ -2391,6 +2395,10 @@ const Canvas: Component = () => {
             selectionOnUp(e, upX, upY, pState, pHelpers, pSignals);
             const rd = rightDrag; rightDrag = null;
             if (rd && e.button === 2) finishRightDrag(rd, e);
+            // A click (or a drag that moved nothing) opened a step and edited nothing: drop it,
+            // so the next Ctrl+Z undoes the last real edit, and Redo survives the click.
+            const pressUndo = selectPressUndo; selectPressUndo = null;
+            if (pressUndo !== null && store.undoStackLength > pressUndo) dropEmptyHistoryStep();
             scheduleDraw(); // reflect tap-to-toggle anchor edits immediately
             return;
         }

@@ -1,7 +1,7 @@
 import { batch, createSignal } from "solid-js";
 import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
-    initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot,
+    initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
     getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
 } from './history';
 import { buildRegistry as buildHistoryRegistry } from './history/registry';
@@ -1037,7 +1037,7 @@ initHistory({
         || (!!(import.meta as any).env?.DEV && store.elements.length <= 2000),
 });
 export {
-    pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot,
+    pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
     getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
 };
 

@@ -879,6 +879,10 @@ Open it with **Alt+H** (or Menu → Panels → **History Panel**) to see the doc
 
 :::tip
 A faster way to scrub than tapping Undo/Redo repeatedly — jump back several steps, inspect, and jump forward again in one click.
+
+Selecting things is not an edit: clicking a shape (or clicking it without moving it) adds no undo
+step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> always undoes your last real change, and clicking after an
+undo keeps your Redo.
 :::
 
 ### How many steps are kept

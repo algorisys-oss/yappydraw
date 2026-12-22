@@ -13,6 +13,13 @@ export interface Engine {
     rollbackTop(): void;
     /** Forget the top redo entry (live-edit Cancel). */
     dropRedoTop(): void;
+    /**
+     * If the newest step changed nothing in the document, forget it, and give back the redo
+     * entries its push cleared. The document and the selection are left alone. For a gesture
+     * that pushes before it knows whether it will edit (a click on a shape). Returns whether a
+     * step was dropped.
+     */
+    dropTopIfEmpty(): boolean;
     clear(): void;
     undoLength(): number;
     redoLength(): number;

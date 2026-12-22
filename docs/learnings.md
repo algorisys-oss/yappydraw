@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Empty undo steps: drop them at the end of the gesture, not by deferring the push (Dec 22 2026)
+
+- **Deferring the push would have meant touching every handler.** The Select tool pushes at the
+  press for moves, resizes, rotations, handles and taps alike. Dropping the step at the release
+  if it changed nothing needs one call site and catches all of them.
+- **"Empty" must mean the same thing in both engines.** The first version let the snapshot engine
+  drop any empty top entry; the differential test failed at once (an empty push, then a redo with
+  nothing to redo, then a drop). Both now drop only the step opened by the latest push with
+  nothing since, tracked by keeping the Redo list that push cleared.
+- **Check who relied on the empty step.** An edit made later without its own push would have
+  landed in the click's step and now joins the previous one. Text commits and the Properties
+  panel push their own steps (the panel's sliders push on interaction start), so nothing found
+  relied on it.
+
 ## Selection groups: pick keys by `code`, and leave layouts that type digits with Shift alone (Dec 22 2026)
 
 - **Other apps' keys were taken.** TraceDraw and CorelDRAW use Ctrl+N to save and N to recall;
