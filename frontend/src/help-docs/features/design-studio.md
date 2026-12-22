@@ -350,7 +350,7 @@ await Y.restoreVersion(id);
 
 ## Lists & rich text
 
-Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, **underline style**, **superscript/subscript**, text color, **highlight**, font, **font size**, **change case** (the case button: for the selected words), and **bullet / numbered lists** — Enter adds the next item, <kbd>Tab</kbd> moves the item one level deeper and <kbd>Shift</kbd>+<kbd>Tab</kbd> one level back up (a top-level item stays where it is). Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
+Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, **underline style**, **superscript/subscript**, text color, **highlight**, font, **font size**, **change case** (the case button: for the selected words), **Ω glyphs** (special characters, see Drawing tools ▸ Special characters), and **bullet / numbered lists** — Enter adds the next item, <kbd>Tab</kbd> moves the item one level deeper and <kbd>Shift</kbd>+<kbd>Tab</kbd> one level back up (a top-level item stays where it is). Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
 
 ### First-line indent and space after paragraphs
 

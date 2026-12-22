@@ -38,6 +38,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'file-recordTimeLapse', keys: 'Ctrl+Shift+T' },
             { key: 'file-commandPalette', keys: 'Ctrl+K' },
             { key: 'file-findReplace', keys: 'Ctrl+F / Ctrl+H' },
+            { key: 'file-glyphs', keys: 'Ctrl+Alt+G' },
             { key: 'file-quickToolFinder', keys: '/' },
             { key: 'file-newSketch', keys: 'Alt+N' },
         ]

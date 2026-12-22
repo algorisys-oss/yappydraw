@@ -52,7 +52,10 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
         return store.elements.find(e => e.id === id);
     };
 
-    const handleTextBlur = () => {
+    const handleTextBlur = (e: FocusEvent) => {
+        // A panel that edits into this text (Glyphs) keeps the editor open; it commits for us
+        // when focus leaves it for anything else.
+        if ((e.relatedTarget as HTMLElement | null)?.closest('[data-keep-editing]')) return;
         if (props.editingId()) {
             props.onCommitText();
             // After creating a new text element, switch back to selection (unless tool is locked)
@@ -499,6 +502,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                             </button>
                         </Show>
                         <textarea
+                            data-text-editor
                             ref={(el) => {
                                 textInputRef = el;
                                 props.onTextInputRef(el);
