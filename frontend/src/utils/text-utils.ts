@@ -48,6 +48,9 @@ export const resolveFontFamily = (fontFamily?: string): string => {
     return fontFamilyMap[key] || customFamilyMap[key] || fontFamilyMap['hand-drawn'];
 };
 
+/** True when `key` is a built-in font or a registered custom one (resolveFontFamily would not fall back). */
+export const isRegisteredFontKey = (key: string): boolean => !!(fontFamilyMap[key] || customFamilyMap[key]);
+
 /** Reverse-lookup: map a resolved CSS font-family string back to an internal key */
 export const reverseFontFamily = (cssFont: string): string | undefined => {
     if (!cssFont) return undefined;

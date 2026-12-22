@@ -1,6 +1,7 @@
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
+import { openMissingFonts, listMissingFonts } from './components/missing-fonts-dialog';
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
@@ -6045,10 +6046,20 @@ export const YappyAPI = {
         return listDocumentFonts(scope);
     },
 
-    /** Swap one font for another everywhere in scope, rich-text runs included. One undo step. Returns the objects changed. */
+    /** Swap one font for another everywhere in scope, rich-text runs and Touch Type letters included. One undo step. Returns the objects changed. */
     replaceFont(from: string, to: string, scope: 'page' | 'document' = 'document'): number {
         return replaceDocumentFont(from, to, scope);
     },
+
+    /**
+     * Fonts the open document uses that this browser can't draw (they show in a stand-in font):
+     * `{ key, kind: 'google' | 'file' | 'unknown', name, count }`, most used first. Swap one with
+     * `replaceFont(key, to)`. The Missing Fonts panel opens by itself after a load that has any.
+     */
+    listMissingFonts() { return listMissingFonts(); },
+
+    /** Open the Missing Fonts panel. */
+    openMissingFonts() { openMissingFonts(); },
 
     /** Open the Find & Replace panel (Ctrl+F / Ctrl+H). */
     openFindReplace(focus: 'find' | 'replace' = 'find') { openFindReplace(focus); },

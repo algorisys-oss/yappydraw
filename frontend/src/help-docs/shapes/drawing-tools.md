@@ -279,6 +279,29 @@ Y.updateElement(photo, { textWrap: 'box', textWrapGap: 10 });  // 'none' | 'box'
 Y.updateElement(textId, { ignoreTextWrap: true });              // this box ignores wrap
 ```
 
+## Missing fonts
+
+A document made in another browser can use fonts this browser doesn't have: a font file
+someone added on their computer, or a Google font they picked. Until it's fixed, that text is
+drawn in a stand-in font. So when you open such a document, a **Missing fonts** panel opens
+at the bottom right and lists each font with the number of objects that use it. For each:
+
+- **Load from Google Fonts** (for a Google font): one click, and the text shows in its own font.
+  With several, **Load all from Google Fonts** does them together.
+- **Add font file…** (for a font file): pick the same font file, and the text switches to it.
+- **Replace with**: pick any available font and click **Replace**. It changes every object
+  that used the missing font, rich-text runs and Touch Type letters included, as one undo step.
+
+The panel doesn't block the canvas, and **Esc** or **✕** closes it. To open it again, use the
+command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>, "Missing Fonts…"). Fonts you added in this
+browser are never reported, even while they are still loading.
+
+```
+Y.listMissingFonts();               // [{ key, kind: 'google' | 'file' | 'unknown', name, count }]
+Y.replaceFont('custom-3', 'serif'); // swap a missing font everywhere
+Y.openMissingFonts();
+```
+
 ## Font weights and width
 
 The **Style** menu under Font lists every weight a family really has. The built-in **Inter** and **Poppins** go from **Thin** to **Black**, **JetBrains Mono** from Thin to ExtraBold, **Source Code Pro** from ExtraLight to Black, all with italics; **Merriweather** from Light to Black, with italics; **Caveat** Regular to Bold; **Hand-drawn** and **Marker** have one weight. A **Google font** you add by name lists exactly the weights Google has for it, and a **variable font file** lists every weight on its axis. The **B** button is still a quick Regular ↔ Bold toggle.

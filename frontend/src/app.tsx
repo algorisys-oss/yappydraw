@@ -28,6 +28,7 @@ import Canvas from './components/canvas';
 import { RulerOverlay } from './components/ruler-overlay';
 import { RepeatDialog } from './components/repeat-dialog';
 import { FindReplaceDialog, openFindReplace } from './components/find-replace-dialog';
+import { MissingFontsDialog } from './components/missing-fonts-dialog';
 import { LayoutGuidesDialog } from './components/layout-guides-dialog';
 import { MandalaDialog } from './components/mandala-dialog';
 import { DoodleDialog } from './components/doodle-dialog';
@@ -1715,6 +1716,7 @@ const App: Component = () => {
         <CropBar />
         <RepeatDialog />
         <FindReplaceDialog />
+        <MissingFontsDialog />
         <LayoutGuidesDialog />
         <MandalaDialog />
         <DoodleDialog />

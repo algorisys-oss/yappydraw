@@ -119,7 +119,7 @@ working on the canvas while it is open. <kbd>Esc</kbd> closes it.
 
 The Fonts tab lists every font the text in scope uses, with the number of objects that use it.
 Click a font, pick a new one in **Replace with**, and click **Replace font**. Runs of a rich text
-box in that font change too. This is also one undo step, and locked objects are skipped.
+box and Touch Type letters in that font change too. This is also one undo step, and locked objects are skipped.
 
 To swap colours across the drawing, use **Recolor Artwork** instead.
 
@@ -175,7 +175,7 @@ Y.setSelected(['rect-1', 'rect-2']);
 | `findText(query, options?, scope?)` | Find text. `options`: `{ matchCase, wholeWord }`; `scope`: `'page'` (default) or `'document'`. Returns one hit per object and field: `{ slideIndex, elementId, field, count, preview, locked }`. |
 | `replaceText(query, replacement, options?, scope?)` | Replace every match, as one undo step. Returns `{ replaced, elements, skippedLocked }`. |
 | `listDocumentFonts(scope?)` | The fonts in use, with object counts. `scope` defaults to `'document'`. |
-| `replaceFont(from, to, scope?)` | Swap one font for another, rich-text runs included. Returns the number of objects changed. |
+| `replaceFont(from, to, scope?)` | Swap one font for another, rich-text runs and Touch Type letters included. Returns the number of objects changed. |
 | `openFindReplace(focus?)` | Open the panel, on `'find'` (default) or `'replace'`. |
 | `setSelected(ids)` | Replace the selection with the given ids. |
 | `updateElement(id, patch)` | Apply a property patch to one element (loop for bulk). |

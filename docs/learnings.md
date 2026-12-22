@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Missing fonts: say what the renderer silently does, and don't count a font that is still loading (Dec 22 2026)
+
+- **`resolveFontFamily` falls back without a word.** An unknown key draws in the hand-drawn
+  face, so a document from another browser just looks wrong. Unknown keys come from two places
+  only: `custom-N` (a font file kept in one browser's localStorage) and `google-<Family>`
+  (fetchable, and `addGoogleFont` returns that same key, so the document needs no rewrite).
+  PowerPoint import maps every face to a known key, so it never produces one.
+- **Available means registered OR in this browser's saved list.** Custom fonts activate
+  asynchronously after boot, and the autosave loads before they finish; counting only
+  registered families would report the user's own fonts as missing on every reload.
+  `initCustomFonts` runs at module load, before the restore, so the saved list is there.
+- **A load hook, not a poll.** `onDocumentLoaded` runs listeners in a microtask after
+  `loadDocument` (open, import and autosave restore alike), so the panel reads the new
+  document, not the old one.
+- **`width: min(380px, 100vw - 32px)` still overflowed at 390 px**: content-box sizing adds the
+  padding and border on top. Fixed-position panels need `box-sizing: border-box`; measure with
+  `getBoundingClientRect`, because the screenshot only shows that something is cut off.
+- **A count string needs its singular.** "1 objects" shipped in Find & Replace; with `t()`
+  there is no plural rule, so each count has a `…One` variant.
+
 ## Text wrap: one flow, asked per line band, and only when something wraps (Dec 22 2026)
 
 - **The layouts ask for spans, they don't know about obstacles.** `textWrapFlow` maps every
