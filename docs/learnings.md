@@ -2,6 +2,28 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Change Case keeps every character in place; per-mode defaults live with the mode (Dec 23 2026)
+
+- **Case mapping must keep string positions, or everything indexed into the text breaks.**
+  Rich-text spans, Touch Type's `charTransforms` and linked-frame splits all index into the
+  string. `"ß".toUpperCase()` is `"SS"`; `"İ".toLowerCase()` is two code units. `utils/text-case`
+  maps per character and keeps a character whose other case has another length, so a case
+  change can be distributed back over spans by length alone.
+- **A text box measured from its text needs a re-fit when the text changes without a font
+  change.** `updateElement` only re-fits on font-metric keys; Change Case passes the element's
+  own `fontFamily` to trigger it, the same trick `refitWhenFontLoads` uses.
+- **Per-mode defaults: the store's defaults always belong to the ACTIVE mode.** Swap them on the
+  way in and out of a mode (saving the outgoing mode's), and nothing has to watch for the user
+  changing the font inside a mode. The first time a mode with its own defaults is seen at
+  startup, the defaults it replaces are saved for Freeform first, or a user's own Freeform font
+  would be lost on the first Pro Vector boot.
+- **The store cannot import the workspace session (the session imports the store), so
+  behaviour the mode decides inside store code goes through a registered hook**
+  (`setOpenViewPolicy`, `setModeTextDefaults`), set by the session when a mode becomes active.
+- **A unit test that "returns early if the setup didn't take" checks nothing.** The first
+  version of the Pro Vector startup test used the wrong storage key and bailed out silently;
+  assert the setup instead.
+
 ## Corner rings on polygons; text that follows any corner (Dec 22 2026)
 
 - **Ring placement generalises through `cornerFrame`:** the polygon's sharp points (now

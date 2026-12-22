@@ -10,7 +10,7 @@
  * workspace is never part of the drawing (session.test.ts pins it).
  */
 import { createSignal } from "solid-js";
-import { store, toggleRulers } from "../store/app-store";
+import { store, toggleRulers, updateDefaultStyles, setOpenViewPolicy, setModeTextDefaults } from "../store/app-store";
 import { replaceDockLayout, snapshotDockLayout, type DockLayout, type PanelDockState } from "../store/dock-layout";
 import { setAlignBoxProvider } from "../utils/alignment";
 import { setMindmapChromeHidden } from "../utils/mindmap-chrome";
@@ -58,9 +58,75 @@ export function workspaceFitsScreen(mode: WorkspaceModeDef | undefined, width = 
     return !mode?.minWidth || width >= mode.minWidth;
 }
 
+// ── Text defaults per mode ──────────────────────────────────────────────────
+
+const TEXT_DEFAULTS_KEY = 'yappy.workspace.textDefaults';
+/** Yappy's own default for new text (store/app-store.ts defaultElementStyles). */
+const BUILTIN_TEXT = { fontFamily: 'hand-drawn', fontSize: 28 } as const;
+type TextDefaults = { fontFamily: string; fontSize: number };
+
+function readTextDefaults(): Record<string, TextDefaults> {
+    try {
+        const raw = localStorage.getItem(TEXT_DEFAULTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        const out: Record<string, TextDefaults> = {};
+        for (const [k, v] of Object.entries(parsed as Record<string, any>)) {
+            if (v && typeof v.fontFamily === 'string' && Number.isFinite(v.fontSize) && v.fontSize > 0) out[k] = { fontFamily: v.fontFamily, fontSize: v.fontSize };
+        }
+        return out;
+    } catch { return {}; }
+}
+function writeTextDefaults(all: Record<string, TextDefaults>) {
+    try { localStorage.setItem(TEXT_DEFAULTS_KEY, JSON.stringify(all)); } catch { /* quota / private mode */ }
+}
+const currentText = (): TextDefaults => ({
+    fontFamily: String(store.defaultElementStyles.fontFamily ?? BUILTIN_TEXT.fontFamily),
+    fontSize: Number(store.defaultElementStyles.fontSize ?? BUILTIN_TEXT.fontSize),
+});
+function applyText(t: TextDefaults) {
+    const cur = currentText();
+    if (cur.fontFamily !== t.fontFamily || cur.fontSize !== t.fontSize) updateDefaultStyles({ fontFamily: t.fontFamily as any, fontSize: t.fontSize });
+}
+
+/**
+ * Leaving `from` for `to`: remember the font new text has in `from`, and give `to` its own —
+ * what it had last time, else its definition's `textDefaults`, else Yappy's built-in one.
+ * The defaults in the store always belong to the ACTIVE mode, which is why changing the font
+ * inside a mode needs no bookkeeping here: it is captured on the way out.
+ */
+function switchTextDefaults(from: string, to: WorkspaceModeDef) {
+    const all = readTextDefaults();
+    all[from] = currentText();
+    const next = all[to.id] ?? to.textDefaults ?? BUILTIN_TEXT;
+    all[to.id] = { fontFamily: next.fontFamily, fontSize: next.fontSize };
+    writeTextDefaults(all);
+    applyText(next);
+}
+
+/**
+ * At startup the stored defaults are the active mode's latest. The first time a mode with its
+ * own `textDefaults` is seen, it gets them, and the defaults it replaces are kept for the
+ * default mode (they were made there), so nothing the user had chosen is lost.
+ */
+function initTextDefaults(id: string) {
+    const all = readTextDefaults();
+    if (!all[id]) {
+        const def = getWorkspaceMode(id)?.textDefaults;
+        if (def) {
+            if (id !== DEFAULT_WORKSPACE_MODE && !all[DEFAULT_WORKSPACE_MODE]) all[DEFAULT_WORKSPACE_MODE] = currentText();
+            applyText(def);
+        }
+        all[id] = currentText();
+        writeTextDefaults(all);
+    }
+}
+
 /** Make `id` the active mode and install its behaviour hooks (align measure). */
 function setActive(id: string) {
     setActiveSignal(id);
+    setOpenViewPolicy(() => getWorkspaceMode(active())?.openView === 'fit' ? 'fit' : 'saved');
+    setModeTextDefaults(() => getWorkspaceMode(active())?.textDefaults);
     setAlignBoxProvider(getWorkspaceMode(id)?.alignBox ?? null);
     setMindmapChromeHidden(!!getWorkspaceMode(id)?.hides?.includes('mindmapEditing'));
 }
@@ -199,6 +265,7 @@ function switchTo(next: WorkspaceModeDef) {
     const saved = layouts[next.id];
     applyLayout(isLayout(saved) ? saved : defaultLayoutFor(next, current));
     writeLayouts(layouts);
+    switchTextDefaults(from, next);
 
     setActive(next.id);
     persistMode(next.id);
@@ -275,6 +342,7 @@ export function initWorkspaceMode() {
     if (!getWorkspaceMode(id)) id = DEFAULT_WORKSPACE_MODE;
     setActive(id);
     markRoot(id);
+    initTextDefaults(id);
     // Opened on a screen too narrow for the saved mode (a desktop window left narrow): start in
     // the default one. The saved mode's layout is kept, and it comes back if the window widens.
     announceFit(fitWorkspaceToScreen());
@@ -290,6 +358,7 @@ export function __resetWorkspaceSessionForTests(opts: { keepStorage?: boolean } 
         try {
             localStorage.removeItem(MODE_KEY);
             localStorage.removeItem(LAYOUTS_KEY);
+            localStorage.removeItem(TEXT_DEFAULTS_KEY);
         } catch { /* ignore */ }
     }
 }

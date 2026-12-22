@@ -211,6 +211,26 @@ Once you've finished typing, **drag a corner handle to scale the text itself**, 
 
 **Known limitations:** vertical text ignores Horizontal Scale, and a multi-selection resize still scales font size only (no stretch).
 
+## Change Case
+
+Right-click a text object, a rich-text object or a shape with a label → **Change Case**:
+**Sentence case**, **lowercase**, **UPPERCASE**, **Title Case** or **tOGGLE cASE**. It is also in
+the command palette (type "case"). It changes the text itself, keeps bold, colours and other
+formatting, works on several selected objects at once, and is one undo step; a box that sizes
+itself to its text grows to fit the capitals.
+
+To change **some of the words** only, double-click rich text to edit it, select the words and
+use the **Aa** button on its toolbar. The text before your selection decides whether it starts a
+sentence.
+
+Characters whose capital is longer than one letter (German *ß* → *SS*) are left as they are,
+so formatting and per-letter Touch Type stay on the right letters.
+
+```
+Y.changeTextCase('title');            // the selection
+Y.changeTextCase('upper', [id1, id2]); // 'sentence' | 'lower' | 'upper' | 'title' | 'toggle'
+```
+
 ## Font weights and width
 
 The **Style** menu under Font lists every weight a family really has. The built-in **Inter** and **Poppins** go from **Thin** to **Black**, **JetBrains Mono** from Thin to ExtraBold, **Source Code Pro** from ExtraLight to Black, all with italics; **Merriweather** from Light to Black, with italics; **Caveat** Regular to Bold; **Hand-drawn** and **Marker** have one weight. A **Google font** you add by name lists exactly the weights Google has for it, and a **variable font file** lists every weight on its axis. The **B** button is still a quick Regular ↔ Bold toggle.

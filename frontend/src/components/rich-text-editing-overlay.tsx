@@ -5,7 +5,7 @@
  */
 
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
-import { Maximize2, List, ListOrdered } from "lucide-solid";
+import { Maximize2, List, ListOrdered, CaseSensitive } from "lucide-solid";
 import { store, setSelectedTool, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
@@ -16,6 +16,8 @@ import { getElementPreviewBaseState } from "../utils/animation/element-animator"
 // canvas is inset by the docked chrome. See text-editing-overlay.tsx for the full note.
 import { worldToWindow } from "../utils/overlay-transform";
 import type { RichTextSpan } from "../types";
+import { changeCase, TEXT_CASE_MODES, type TextCaseMode } from "../utils/text-case";
+import { t } from "../i18n";
 import "./rich-text-editing-overlay.css";
 
 interface RichTextEditingOverlayProps {
@@ -53,6 +55,7 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
     const [showColorPicker, setShowColorPicker] = createSignal(false);
     const [showFontPicker, setShowFontPicker] = createSignal(false);
     const [showSizePicker, setShowSizePicker] = createSignal(false);
+    const [showCasePicker, setShowCasePicker] = createSignal(false);
     const [activeFormats, setActiveFormats] = createSignal<{
         bold: boolean; italic: boolean; underline: boolean; strikethrough: boolean;
         bulletList: boolean; orderedList: boolean;
@@ -119,6 +122,46 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         syncSpans();
     };
 
+    /**
+     * Change Case on the selected words only. The text nodes the selection touches are
+     * rewritten in place, so their formatting (each node's own element) stays as it is; the
+     * mapping keeps every character's position, so the selection is put back exactly. The
+     * text before the selection decides whether it starts a sentence or sits mid-word.
+     */
+    const applyCase = (mode: TextCaseMode) => {
+        if (!editorRef) return;
+        editorRef.focus();
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        const range = sel.getRangeAt(0);
+        if (range.collapsed || !editorRef.contains(range.commonAncestorContainer)) return;
+        const walker = document.createTreeWalker(editorRef, NodeFilter.SHOW_TEXT);
+        const parts: { node: Text; from: number; to: number }[] = [];
+        let before = '';
+        for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+            const len = n.data.length;
+            if (!range.intersectsNode(n)) { if (!parts.length && range.comparePoint(n, len) < 0) before += n.data; continue; }
+            const from = n === range.startContainer ? range.startOffset : 0;
+            const to = n === range.endContainer ? range.endOffset : len;
+            if (!parts.length) before += n.data.slice(0, from);
+            if (to > from) parts.push({ node: n, from, to });
+        }
+        if (!parts.length) return;
+        const changed = changeCase(parts.map(p => p.node.data.slice(p.from, p.to)).join(''), mode, before);
+        let at = 0;
+        for (const p of parts) {
+            const piece = changed.slice(at, at + (p.to - p.from));
+            at += p.to - p.from;
+            p.node.data = p.node.data.slice(0, p.from) + piece + p.node.data.slice(p.to);
+        }
+        const r = document.createRange();
+        r.setStart(parts[0].node, parts[0].from);
+        const last = parts[parts.length - 1];
+        r.setEnd(last.node, last.to);
+        sel.removeAllRanges(); sel.addRange(r);
+        syncSpans();
+    };
+
     const handleCommit = () => {
         if (!editorRef || !props.editingId()) return;
         const spans = htmlToSpans(editorRef);
@@ -133,6 +176,7 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         if (related?.closest('.rt-toolbar')) return;
         if (related?.closest('.rt-color-popover')) return;
         if (related?.closest('.rt-font-popover')) return;
+        if (related?.closest('.rt-case-popover')) return;
         handleCommit();
         if ((store.selectedTool === 'text' || store.selectedTool === 'richtext') && shouldRevertToSelect()) {
             setSelectedTool('selection');
@@ -149,6 +193,9 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         }
         if (showSizePicker() && !(e.target as HTMLElement)?.closest('.rt-font-wrapper')) {
             setShowSizePicker(false);
+        }
+        if (showCasePicker() && !(e.target as HTMLElement)?.closest('.rt-font-wrapper')) {
+            setShowCasePicker(false);
         }
     };
 
@@ -324,6 +371,27 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                                 class="rt-font-option"
                                                 onClick={() => { applyFontSize(size, fontSizeVal); setShowSizePicker(false); }}
                                             >{size}</button>
+                                        ))}
+                                    </div>
+                                </Show>
+                            </div>
+                            <div class="rt-font-wrapper">
+                                <button
+                                    class="rt-toolbar-btn rt-font-btn"
+                                    title={t('commands.text-case-menu')}
+                                    data-rt="case"
+                                    onClick={() => { setShowCasePicker(!showCasePicker()); setShowSizePicker(false); setShowFontPicker(false); setShowColorPicker(false); }}
+                                >
+                                    <CaseSensitive size={15} />
+                                </button>
+                                <Show when={showCasePicker()}>
+                                    <div class="rt-font-popover rt-case-popover">
+                                        {TEXT_CASE_MODES.map(mode => (
+                                            <button
+                                                class="rt-font-option"
+                                                data-case={mode}
+                                                onClick={() => { applyCase(mode); setShowCasePicker(false); }}
+                                            >{t(`commands.text-case-short-${mode}` as any)}</button>
                                         ))}
                                     </div>
                                 </Show>

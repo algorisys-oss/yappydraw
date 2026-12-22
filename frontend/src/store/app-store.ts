@@ -1,4 +1,5 @@
 import { batch, createSignal } from "solid-js";
+import { changeCase, changeCaseSpans, type TextCaseMode } from '../utils/text-case';
 import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
     initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
@@ -2135,9 +2136,15 @@ export const resetDefaultStyles = () => {
         opacity: 100,
         fontSize: 28,
         fontFamily: 'hand-drawn',
+        // A mode with its own text defaults (Pro Vector) resets to those.
+        ...(modeTextDefaults() as Partial<DrawingElement> | undefined),
     };
     setStore("defaultElementStyles", (s) => ({ ...s, ...builtinDefaults }));
     try { localStorage.removeItem('defaultElementStyles'); } catch { /* ignore */ }
+    // Keep the mode's font across a restart: with nothing stored, startup would load the
+    // built-in one, which belongs to the other modes.
+    const modeText = modeTextDefaults();
+    if (modeText) updateDefaultStyles(modeText as Partial<DrawingElement>);
 };
 
 export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
@@ -3262,6 +3269,35 @@ export const detachSlideBackgroundImage = (slideIndex: number = store.activeSlid
     return el.id;
 };
 
+/**
+ * The view a document opens at, set by the active workspace mode (workspace-modes/session.ts
+ * registers it; the store cannot import the session, which imports the store). 'saved' = its
+ * last view, else the whole page; 'fit' = Pro Vector's open-fitted, as TraceDraw does.
+ */
+let openViewPolicy: () => 'saved' | 'fit' = () => 'saved';
+export const setOpenViewPolicy = (policy: () => 'saved' | 'fit') => { openViewPolicy = policy; };
+/** The active mode's own default font and size for new text, if it has one (same registration). */
+let modeTextDefaults: () => { fontFamily: string; fontSize: number } | undefined = () => undefined;
+export const setModeTextDefaults = (fn: typeof modeTextDefaults) => { modeTextDefaults = fn; };
+
+/**
+ * Fit an opened document: the whole page where the document has pages, else all of its
+ * artwork — but never magnified past 100%, so a small sketch opens at real size rather than
+ * blown up — else (an empty canvas) 100% at the origin.
+ */
+export const fitOpenedDocument = () => {
+    if (isPagedDocType(store.docType)) { zoomToFitSlide(); return; }
+    if (!store.elements.length) { setStore('viewState', { scale: 1, panX: 0, panY: 0 }); return; }
+    zoomToFit();
+    if (store.viewState.scale > 1) {
+        // Re-centre at 100% on the same middle.
+        const { x: cx, y: cy } = viewCentreLocal();
+        const s = store.viewState.scale;
+        const midX = (cx - store.viewState.panX) / s, midY = (cy - store.viewState.panY) / s;
+        setStore('viewState', { scale: 1, panX: cx - midX, panY: cy - midY });
+    }
+};
+
 export const loadDocument = (doc: any) => {
     // Refuse a document from a newer Yappy BEFORE touching anything: its unknown shape
     // used to fall into the legacy branch below and open as one empty default slide.
@@ -3500,7 +3536,9 @@ export const loadDocument = (doc: any) => {
         // Initial view focus
         setTimeout(() => {
             const firstSlide = store.slides[0];
-            if (store.appMode === 'design' && firstSlide?.lastViewState) {
+            if (store.appMode === 'design' && openViewPolicy() === 'fit') {
+                fitOpenedDocument();
+            } else if (store.appMode === 'design' && firstSlide?.lastViewState) {
                 setViewState(firstSlide.lastViewState);
             } else {
                 zoomToFitSlide();
@@ -8436,6 +8474,45 @@ export const setTextVertical = (id: string, on?: boolean): boolean => {
     bumpDirtyRevision();
     return true;
 };
+/**
+ * Change Case on whole text objects: Sentence case, lowercase, UPPERCASE, Title Case or
+ * tOGGLE cASE. Rewrites the stored text (unlike All Caps, which only changes what is shown),
+ * keeping rich-text formatting, per-letter Touch Type and linked frames aligned: the mapping
+ * keeps every character's position (see utils/text-case). Covers text and rich-text objects
+ * (Type-on-Path objects are text objects) and the labels typed inside shapes. One undo step;
+ * an auto-sized box re-fits, since capitals are wider. Returns how many objects changed.
+ */
+export const changeTextCase = (mode: TextCaseMode, ids?: string[]): number => {
+    const targets = (ids ?? store.selection).map(id => store.elements.find(e => e.id === id)).filter(Boolean) as DrawingElement[];
+    const patches: { id: string; patch: Partial<DrawingElement> }[] = [];
+    for (const el of targets) {
+        const patch: Partial<DrawingElement> = {};
+        if (el.richText?.length) {
+            patch.richText = changeCaseSpans(el.richText, mode);
+            patch.text = patch.richText.map(s => s.text).join('');
+        } else if (typeof el.text === 'string' && el.text) patch.text = changeCase(el.text, mode);
+        if (el.richContainerText?.length) {
+            patch.richContainerText = changeCaseSpans(el.richContainerText, mode);
+            patch.containerText = patch.richContainerText.map(s => s.text).join('');
+        } else if (el.containerText) patch.containerText = changeCase(el.containerText, mode);
+        const changed = (Object.keys(patch) as (keyof DrawingElement)[]).some(k => JSON.stringify(patch[k]) !== JSON.stringify(el[k]));
+        if (changed) patches.push({ id: el.id, patch });
+    }
+    if (!patches.length) return 0;
+    pushToHistory();
+    batch(() => {
+        for (const { id, patch } of patches) {
+            const el = store.elements.find(e => e.id === id)!;
+            // `fontFamily` (its own value) is the refit trigger, as in refitWhenFontLoads:
+            // a text object's box is measured from its text, and capitals are wider.
+            const refit = (el.type === 'text' || el.type === 'richtext') ? { fontFamily: el.fontFamily } : {};
+            updateElement(id, { ...patch, ...refit });
+        }
+    });
+    bumpDirtyRevision();
+    return patches.length;
+};
+
 const _livePaintSig = new Map<string, string>();
 
 const _livePaintMembers = (groupId: string) => store.elements.filter(e => e.livePaintGroupId === groupId);

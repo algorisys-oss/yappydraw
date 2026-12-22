@@ -47,4 +47,8 @@ export const proVectorMode: WorkspaceModeDef = {
     // rotated square aligns by its visible corner and a diagonal line by its drawn ends. With
     // preview bounds on, that box includes the stroke, as the bar's does.
     alignBox: (el) => elementBox(el as any, { stroke: previewBounds() }),
+    // TraceDraw's defaults (docs/behavior/text.md, options.md): new text in a plain sans-serif
+    // at 24 pt (= 32 px at 96 dpi), and a drawing opens fitted to its page.
+    textDefaults: { fontFamily: 'sans-serif', fontSize: 32 },
+    openView: 'fit',
 };

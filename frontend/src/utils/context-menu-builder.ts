@@ -4,6 +4,8 @@
  * Extracted from canvas.tsx getContextMenuItems().
  */
 
+import { changeTextCase } from '../store/app-store';
+import { TEXT_CASE_MODES } from './text-case';
 import { currentJoinStyle } from "./join-style";
 import type { DrawingElement, TableCellSelection } from '../types';
 import { canThread, threadSelectedText, unlinkTextThread } from "../store/text-threads";
@@ -1705,6 +1707,13 @@ function buildContextMenuItems(
                 items.push({ label: 'Width Tool', icon: '🖊', onClick: () => toggleWidthTool(true) });
                 if (hasWidth) items.push({ label: 'Reset Width', icon: '↺', onClick: () => clearWidthProfile([...store.selection]) });
             }
+        }
+        // Change Case: any selected text object or shape with a label.
+        if (store.selection.some(id => { const e = store.elements.find(x => x.id === id); return !!e && (((e.type === 'text' || e.type === 'richtext') && !!e.text) || !!e.containerText); })) {
+            items.push({
+                label: t('commands.text-case-menu'), icon: 'Aa',
+                submenu: TEXT_CASE_MODES.map(mode => ({ label: t(`commands.text-case-short-${mode}` as any), onClick: () => { changeTextCase(mode); } })),
+            });
         }
         if (selectionCount === 1) {
             const tEl = store.elements.find(e => e.id === store.selection[0]);

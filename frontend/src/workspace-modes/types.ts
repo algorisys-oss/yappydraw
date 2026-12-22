@@ -11,7 +11,7 @@
  */
 import type { Component } from "solid-js";
 import type { DockLayout, DockZone } from "../store/dock-layout";
-import type { DrawingElement } from "../types";
+import type { DrawingElement, FontFamily } from "../types";
 
 /**
  * Places in the shell where a mode can mount its own chrome.
@@ -108,4 +108,16 @@ export interface WorkspaceModeDef {
      * and comes back to this one when it widens again. Omit for "any width".
      */
     minWidth?: number;
+    /**
+     * Font and size new text starts with the first time this mode is used. After that each
+     * mode remembers its own (picked in Settings or the panel while in it), so a font chosen
+     * in one mode never changes another's. Omitted = Yappy's built-in default.
+     */
+    textDefaults?: { fontFamily: FontFamily; fontSize: number };
+    /**
+     * The view a document opens at. Omitted = as saved (its last view, else the whole page).
+     * 'fit' = always fitted: the whole page in a paged document, else all the artwork (never
+     * magnified past 100%), else 100%.
+     */
+    openView?: 'fit';
 }
