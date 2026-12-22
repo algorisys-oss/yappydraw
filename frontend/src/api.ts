@@ -417,7 +417,9 @@ interface ElementOptions {
     textHighlightPadding?: number;
     textHighlightRadius?: number;
 
-    // Rich Text (per-span formatting)
+    // Rich Text (per-span formatting). A span's `underlineStyle` ('double' | 'dotted' | 'dashed' | 'wavy',
+    // with `underline: true`) and `highlight` (a colour behind just that run) are per word;
+    // textHighlight* above marks the whole text box.
     richText?: RichTextSpan[];
     richContainerText?: RichTextSpan[];
 
@@ -2575,8 +2577,8 @@ export const YappyAPI = {
      *
      * `mode: 'editable'` (default) writes native PowerPoint objects: shapes keep their outline
      * (rectangles, rounded rectangles and ellipses as PowerPoint's own presets, every other shape
-     * as a custom shape), text stays text with its font, size, colour, bold/italic/underline,
-     * alignment, bullets and numbering; straight lines become connectors glued to the shapes they
+     * as a custom shape), text stays text with its font, size, colour, bold/italic/underline
+     * (and its style), highlight, alignment, bullets and numbering; straight lines become connectors glued to the shapes they
      * touch; curves and elbows become paths with arrowheads; images keep their crop and opacity;
      * groups stay groups; slide backgrounds and transitions (fade, slide → Push, zoom, Morph) carry over.
      * Build animations go as the closest PowerPoint effects, in playing order (motion paths and
@@ -2609,7 +2611,7 @@ export const YappyAPI = {
      * Each slide becomes a page at the presentation's slide size. Rectangles, rounded rectangles,
      * ellipses, diamonds and triangles become those Yappy shapes; every other PowerPoint shape
      * becomes a vector path with its exact outline (from ECMA-376's preset definitions). Text
-     * keeps its font size, colour, bold/italic/underline and alignment; bullets and numbering keep
+     * keeps its font size, colour, bold/italic/underline (with its style), highlight and alignment; bullets and numbering keep
      * their glyph, colour, size, numbering style, start, indents and paragraph spacing (as the
      * RichTextSpan `listMarker*` / `listNumber*` / `listIndent` / `paragraphSpaceBefore` fields), and a
      * paragraph aligned differently from its text box keeps that alignment (`paragraphAlign`);

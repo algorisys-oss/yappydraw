@@ -100,13 +100,15 @@ function rPr(r: Omit<TextRun, 'text' | 'br'>, s: number, tag = 'a:rPr'): string 
     if (r.size) attrs.push(`sz="${fontSz(r.size * s)}"`);
     if (r.bold !== undefined) attrs.push(`b="${r.bold ? 1 : 0}"`);
     if (r.italic !== undefined) attrs.push(`i="${r.italic ? 1 : 0}"`);
-    if (r.underline) attrs.push('u="sng"');
+    if (r.underline) attrs.push(`u="${({ double: 'dbl', dotted: 'dotted', dashed: 'dash', wavy: 'wavy' } as const)[r.underlineStyle!] ?? 'sng'}"`);
     if (r.strike) attrs.push('strike="sngStrike"');
     if (r.caps) attrs.push('cap="all"');
     if (r.script) attrs.push(`baseline="${r.script === 'super' ? 30000 : -25000}"`);
     attrs.push('dirty="0"');
     let inner = '';
     if (r.color) inner += `<a:solidFill>${clr(r.color)}</a:solidFill>`;
+    // Schema order: fill, effects, highlight, underline, then the typefaces.
+    if (r.highlight) inner += `<a:highlight>${clr(r.highlight)}</a:highlight>`;
     if (r.font) {
         const f = esc(r.font);
         inner += `<a:latin typeface="${f}"/><a:ea typeface="${f}"/><a:cs typeface="${f}"/>`;

@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Underline styles and highlight: one geometry for canvas and SVG, and the text-node copy list (Dec 22 2026)
+
+- **`htmlToSpans` copies inherited fields onto each text node one by one.** A new span field
+  that the element walk reads correctly still vanishes unless it's added to that copy list
+  too. The editor DOM was right and the stored spans were not. Any new RichTextSpan field needs
+  four places: `spanInlineHtml` (out), the element walk (in), the text-node copy, and
+  `sameFormatting` (or adjacent runs merge and the style is lost).
+- **One shape for both outputs.** `underlineGeometry` returns an SVG path string; the canvas
+  strokes it with `strokePath` and the SVG export writes it as a `<path>`. A plain single
+  underline still exports as `text-decoration` so existing files don't change.
+- **Highlights draw before the line's text, all of them.** Drawn per run just before its own
+  text, a highlight's rectangle covers the descenders of the run before it.
+- **Light highlight colours survive `adjustColor`.** It swaps lightness by greyness, and a pastel
+  counts as fully saturated, so in dark mode white text ended up on pale yellow. Highlights get
+  their own dark-mode mix (35% into the background), and the editor does the same with CSS
+  `color-mix` from a `--hl` custom property.
+- **PowerPoint has 17 underline kinds.** Writing uses `sng`/`dbl`/`dotted`/`dash`/`wavy`; reading
+  folds heavy/long/dot-dash variants onto the nearest of the five. `a:highlight` goes after the
+  fill and before the typefaces in `a:rPr` (schema order).
+
 ## Missing fonts: say what the renderer silently does, and don't count a font that is still loading (Dec 22 2026)
 
 - **`resolveFontFamily` falls back without a word.** An unknown key draws in the hand-drawn

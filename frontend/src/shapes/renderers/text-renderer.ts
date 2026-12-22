@@ -11,6 +11,7 @@ import { fittedElement } from "../../utils/text-fit";
 import { store } from "../../store/app-store";
 import { unwrap } from "solid-js/store";
 import { wrapTextBox, flowPlainLines, type FlowLine } from "../../utils/text-wrap";
+import { drawRunHighlights, drawRunUnderline, darkModeHighlight } from "../../utils/rich-text-utils";
 import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX, paragraphFormatOf } from "../../utils/rich-text-utils";
 
 export class TextRenderer extends ShapeRenderer {
@@ -301,6 +302,8 @@ export class TextRenderer extends ShapeRenderer {
 
             const baselineY = lineY + lineHeight / 2;
 
+            // Highlights first, so none covers a neighbouring word's glyphs.
+            drawRunHighlights(renderer, lineSegments, xOffset, baselineY, defaults, c => isDarkMode ? darkModeHighlight(c) : c);
 
             for (const seg of lineSegments) {
                 const span = seg.span;
@@ -327,14 +330,8 @@ export class TextRenderer extends ShapeRenderer {
                 renderer.fillText(seg.text, xOffset + seg.x, segY);
 
                 if (span.underline) {
-                    const fontSize = spanDrawSize(span, defaults);
-                    renderer.beginPath();
-                    renderer.setLineDash([]);
-                    renderer.strokeStyle = renderer.fillStyle as string;
-                    renderer.lineWidth = Math.max(1, fontSize / 14);
-                    renderer.moveTo(xOffset + seg.x, segY + fontSize * 0.35);
-                    renderer.lineTo(xOffset + seg.x + seg.width, segY + fontSize * 0.35);
-                    renderer.stroke();
+                    // Single, double, dotted, dashed or wavy: one shared shape (SVG export too).
+                    drawRunUnderline(renderer, span, xOffset + seg.x, xOffset + seg.x + seg.width, segY, spanDrawSize(span, defaults));
                 }
 
                 if (span.strikethrough) {

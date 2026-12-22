@@ -6,7 +6,7 @@ import { lineHeightPx } from './text-line-height';
 
 import { lineBoxPlacer, type LineBox, type WrapFlow } from './text-wrap';
 import { changeCase } from './text-case';
-import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix, TextAlign } from '../types';
+import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix, TextAlign, UnderlineStyle } from '../types';
 import { resolveFontFamily, reverseFontFamily } from './text-utils';
 import type { IRenderer } from '../rendering/IRenderer';
 import { CanvasRenderer } from '../rendering/CanvasRenderer';
@@ -129,8 +129,14 @@ function spanInlineHtml(span: RichTextSpan): string {
     const psb = (span.paragraphSpaceBefore && Number.isFinite(span.paragraphSpaceBefore) ? ` data-psb="${Math.round(span.paragraphSpaceBefore * 100) / 100}"` : '')
         + (isTextAlign(span.paragraphAlign) ? ` data-pa="${span.paragraphAlign}"` : '');
     const bs = hasShift ? ` data-bs="${Math.round(shift * 100) / 100}"` : '';
+    // Underline style and highlight: CSS shows them in the editor, data-* carries them back.
+    const us = span.underline && isUnderlineStyle(span.underlineStyle) && span.underlineStyle !== 'single' ? span.underlineStyle : '';
+    if (us) styles.push(`text-decoration-style:${us}`);
+    const hl = span.highlight && isCssColorish(span.highlight) ? span.highlight : '';
+    if (hl) styles.push(`background-color:${hl}`, `--hl:${hl}`);
+    const extra = bs + (us ? ` data-us="${us}"` : '') + (hl ? ` data-hl="${hl}"` : '');
     const inner = span.script === 'super' ? `<sup>${escaped}</sup>` : span.script === 'sub' ? `<sub>${escaped}</sub>` : escaped;
-    if (psb || bs) return `<span${psb}${bs}${styles.length ? ` style="${styles.join(';')}"` : ''}>${inner}</span>`;
+    if (psb || extra) return `<span${psb}${extra}${styles.length ? ` style="${styles.join(';')}"` : ''}>${inner}</span>`;
     return styles.length > 0 ? `<span style="${styles.join(';')}">${inner}</span>` : inner;
 }
 
@@ -259,6 +265,8 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
                 if (inherited.paragraphAlign) span.paragraphAlign = inherited.paragraphAlign;
                 if (inherited.script) span.script = inherited.script;
                 if (inherited.baselineShift) span.baselineShift = inherited.baselineShift;
+                if (inherited.underline && inherited.underlineStyle) span.underlineStyle = inherited.underlineStyle;
+                if (inherited.highlight) span.highlight = inherited.highlight;
 
                 // Apply list context if we're inside a list item
                 if (listContext.type) {
@@ -339,6 +347,16 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
         if (Number.isFinite(psb) && psb > 0) style.paragraphSpaceBefore = Math.min(psb, 1000);
         const pa = el.getAttribute('data-pa');
         if (isTextAlign(pa)) style.paragraphAlign = pa;
+
+        // Underline style (data-us, or a text-decoration-style the browser wrote).
+        const us = el.getAttribute('data-us') || el.style.textDecorationStyle;
+        if (us === 'none') { delete style.underline; delete style.underlineStyle; }
+        else if (isUnderlineStyle(us)) { style.underline = true; if (us === 'single' || us === 'solid') delete style.underlineStyle; else style.underlineStyle = us; }
+        // Highlight: data-hl="none" clears an outer one; execCommand('hiliteColor') writes background-color.
+        const hl = el.getAttribute('data-hl');
+        if (hl === 'none') delete style.highlight;
+        else if (hl && isCssColorish(hl)) style.highlight = hl;
+        else if (el.style.backgroundColor && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(el.style.backgroundColor)) style.highlight = el.style.backgroundColor;
 
         // data-bs="0" is meaningful: it cancels an outer shift for the words inside.
         const bs = Number(el.getAttribute('data-bs'));
@@ -446,7 +464,94 @@ function sameFormatting(a: RichTextSpan, b: RichTextSpan): boolean {
         (a.paragraphSpaceBefore || 0) === (b.paragraphSpaceBefore || 0) &&
         (a.paragraphAlign || '') === (b.paragraphAlign || '') &&
         (a.script || '') === (b.script || '') &&
-        (a.baselineShift || 0) === (b.baselineShift || 0);
+        (a.baselineShift || 0) === (b.baselineShift || 0) &&
+        (a.underline ? a.underlineStyle || 'single' : '') === (b.underline ? b.underlineStyle || 'single' : '') &&
+        (a.highlight || '') === (b.highlight || '');
+}
+
+const UNDERLINE_STYLES = ['single', 'double', 'dotted', 'dashed', 'wavy', 'solid'] as const;
+/** 'solid' is CSS's name for a single line; it reads back as single. */
+function isUnderlineStyle(v: unknown): v is UnderlineStyle | 'solid' {
+    return typeof v === 'string' && (UNDERLINE_STYLES as readonly string[]).includes(v);
+}
+/** A colour value safe to put in a style attribute (no quotes, semicolons or angle brackets). */
+function isCssColorish(v: string): boolean {
+    return /^[#a-zA-Z0-9(),.%\s-]{1,64}$/.test(v);
+}
+
+/**
+ * A run's underline as an SVG path, so the canvas (strokePath) and the SVG export draw the same
+ * line. `y` is where a single underline sits; `lw` its stroke width. `width` is the stroke
+ * width to use (a double line is two thinner ones).
+ */
+export function underlineGeometry(style: UnderlineStyle | undefined, x0: number, x1: number, y: number, lw: number): { d: string; dash?: number[]; width: number } {
+    const r = (n: number) => Math.round(n * 100) / 100;
+    switch (style) {
+        case 'double': {
+            const w = Math.max(0.75, lw * 0.7);
+            return { d: `M${r(x0)} ${r(y - w)}H${r(x1)}M${r(x0)} ${r(y + w * 1.4)}H${r(x1)}`, width: w };
+        }
+        case 'dotted': return { d: `M${r(x0)} ${r(y)}H${r(x1)}`, dash: [lw, lw * 1.5], width: lw };
+        case 'dashed': return { d: `M${r(x0)} ${r(y)}H${r(x1)}`, dash: [lw * 4, lw * 2.5], width: lw };
+        case 'wavy': {
+            const a = Math.max(1, lw * 1.1), half = Math.max(2, lw * 2.5);
+            let d = `M${r(x0)} ${r(y)}`, x = x0, up = true;
+            while (x < x1 - 0.01) {
+                const nx = Math.min(x1, x + half);
+                d += `Q${r((x + nx) / 2)} ${r(up ? y - a * 2 : y + a * 2)} ${r(nx)} ${r(y)}`;
+                x = nx; up = !up;
+            }
+            return { d, width: Math.max(0.75, lw * 0.8) };
+        }
+        default: return { d: `M${r(x0)} ${r(y)}H${r(x1)}`, width: lw };
+    }
+}
+
+/**
+ * A highlight on a dark canvas: the colour mixed 35% into the dark background, so it reads as a
+ * marker on dark paper and the (light) dark-mode text stays readable on it. The same mix as the
+ * editor's CSS (color-mix in rich-text-editing-overlay.css). Unparseable colours pass through.
+ */
+export function darkModeHighlight(color: string): string {
+    let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+    let rgb: number[] | null = null;
+    if (m) {
+        const h = m[1].length === 3 ? m[1].split('').map(c => c + c).join('') : m[1];
+        rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    } else if ((m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(color.trim()))) {
+        rgb = [Number(m[1]), Number(m[2]), Number(m[3])];
+    }
+    if (!rgb || rgb.some(v => !Number.isFinite(v))) return color;
+    const mix = rgb.map(v => Math.round(v * 0.35 + 0x1e * 0.65));
+    return `rgb(${mix[0]},${mix[1]},${mix[2]})`;
+}
+
+/** Where a run's highlight goes: around its glyphs, following its own size and raise. */
+export function highlightBox(segY: number, fontSize: number): { y: number; h: number } {
+    return { y: segY - fontSize * 0.62, h: fontSize * 1.24 };
+}
+
+/**
+ * Draw a line's highlights (before its text, so a highlight never covers a neighbour's glyphs)
+ * and, after the text, its underlines. Shared by text boxes and shape labels.
+ */
+export function drawRunHighlights(renderer: IRenderer, segs: RichTextSegment[], xOffset: number, baselineY: number, defaults: { fontSize?: number }, adjust: (c: string) => string): void {
+    for (const seg of segs) {
+        if (!seg.span.highlight || !seg.text) continue;
+        const fs = spanDrawSize(seg.span, defaults);
+        const b = highlightBox(baselineY + (seg.dy ?? 0), fs);
+        renderer.fillStyle = adjust(seg.span.highlight);
+        renderer.fillRect(xOffset + seg.x, b.y, seg.width, b.h);
+    }
+}
+export function drawRunUnderline(renderer: IRenderer, span: RichTextSpan, x0: number, x1: number, segY: number, fontSize: number): void {
+    const lw = Math.max(1, fontSize / 14);
+    const g = underlineGeometry(span.underlineStyle, x0, x1, segY + fontSize * 0.35, lw);
+    renderer.strokeStyle = renderer.fillStyle as string;
+    renderer.lineWidth = g.width;
+    renderer.setLineDash(g.dash ?? []);
+    renderer.strokePath(g.d);
+    renderer.setLineDash([]);
 }
 
 /**

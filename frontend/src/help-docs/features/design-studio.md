@@ -350,7 +350,7 @@ await Y.restoreVersion(id);
 
 ## Lists & rich text
 
-Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, **superscript/subscript**, text color, font, **font size**, **change case** (the case button: for the selected words), and **bullet / numbered lists** — Enter adds the next item, <kbd>Tab</kbd> moves the item one level deeper and <kbd>Shift</kbd>+<kbd>Tab</kbd> one level back up (a top-level item stays where it is). Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
+Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, **underline style**, **superscript/subscript**, text color, **highlight**, font, **font size**, **change case** (the case button: for the selected words), and **bullet / numbered lists** — Enter adds the next item, <kbd>Tab</kbd> moves the item one level deeper and <kbd>Shift</kbd>+<kbd>Tab</kbd> one level back up (a top-level item stays where it is). Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
 
 ### First-line indent and space after paragraphs
 
@@ -364,6 +364,31 @@ finish editing. These are rich-text settings; plain text and shape labels don't 
 
 ```
 Y.updateElement(id, { paragraphIndent: 24, paragraphSpaceAfter: 12 });
+```
+
+### Underline styles and highlight
+
+Select words and open the **underline style** menu (the underlined **U** with a small arrow,
+next to **U**): **Single**, **Double**, **Dotted**, **Dashed** or **Wavy**, or **No underline**
+to take it off. To mark words like a highlighter pen, select them, click the **highlighter**
+button and pick a colour; **No highlight** removes it. A highlight sits behind just those
+words and follows their size, so a big word gets a taller mark. (To mark a whole text box, use **Text Highlight**
+in Properties instead.) On a dark canvas the highlight is
+shown as a darker tint, so the light text on it stays readable; exports use the real colour.
+
+Both work in rich-text boxes and in shape labels, in both drawing styles. They export to SVG
+(the highlight as a rectangle behind the words, a styled underline as a line drawn under them)
+and to PowerPoint (`u="dbl"`, `dotted`, `dash`, `wavy`, and `a:highlight`), and come back when you
+import that PowerPoint file. PowerPoint's heavier underline kinds import as the nearest of these.
+The underline style and highlight menus are in the editor that opens on the canvas, not in the
+expanded editor.
+
+```
+Y.createElement('richtext', 100, 100, 400, 80, { richText: [
+  { text: 'important', underline: true, underlineStyle: 'wavy' },
+  { text: ' and ' },
+  { text: 'marked', highlight: '#fff3a3' },
+] });
 ```
 
 ### Superscript, subscript and baseline shift

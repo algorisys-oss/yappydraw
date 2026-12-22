@@ -61,6 +61,10 @@ export interface TextRun {
     bold?: boolean;
     italic?: boolean;
     underline?: boolean;
+    /** With `underline`: double, dotted, dashed or wavy (absent = one solid line). */
+    underlineStyle?: 'double' | 'dotted' | 'dashed' | 'wavy';
+    /** Text highlight colour (`a:highlight`). */
+    highlight?: Color;
     strike?: boolean;
     color?: Color;
     size?: number;   // px

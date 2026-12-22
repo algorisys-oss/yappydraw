@@ -525,6 +525,8 @@ interface LevelProps {
     lnSpcPct?: number;
     spcBef?: Spacing; spcAft?: Spacing;
     sz?: number; b?: boolean; i?: boolean; u?: boolean; strike?: boolean; color?: Color | null; font?: string;
+    uStyle?: 'double' | 'dotted' | 'dashed' | 'wavy';   // from u="dbl|dotted|dash…|wavy…"
+    highlight?: Color | null;
     baseline?: number;   // ST_Percentage: + raises (superscript), − lowers (subscript)
     caps?: boolean;      // cap="all"
 }
@@ -567,13 +569,23 @@ function pPrProps(p: El, r: Res): LevelProps {
     return out;
 }
 
+/** OOXML's 17 underline kinds, folded onto the five Yappy draws (heavy/thick ones keep their pattern). */
+function underlineStyleOf(u: string): LevelProps['uStyle'] {
+    if (/^wavy/.test(u)) return 'wavy';
+    if (u === 'dbl') return 'double';
+    if (/^dotted/.test(u)) return 'dotted';
+    if (/^(dash|dotDash|dotDotDash)/.test(u)) return 'dashed';
+    return undefined;
+}
+
 function rPrProps(rp: El | null, r: Res): LevelProps {
     if (!rp) return {};
     const out: LevelProps = {};
     if (attr(rp, 'sz') !== null) out.sz = (num(rp, 'sz') / 100) * (EMU_PER_PT / EMU_PER_PX); // pt → px
     if (bool(rp, 'b') !== undefined) out.b = bool(rp, 'b');
     if (bool(rp, 'i') !== undefined) out.i = bool(rp, 'i');
-    if (attr(rp, 'u')) out.u = attr(rp, 'u') !== 'none';
+    if (attr(rp, 'u')) { out.u = attr(rp, 'u') !== 'none'; out.uStyle = underlineStyleOf(attr(rp, 'u')!); }
+    if (kid(rp, 'highlight')) out.highlight = colorIn(kid(rp, 'highlight'), r.ctx);
     if (attr(rp, 'strike')) out.strike = attr(rp, 'strike') !== 'noStrike';
     if (attr(rp, 'baseline') !== null) out.baseline = num(rp, 'baseline');
     if (attr(rp, 'cap') !== null) out.caps = attr(rp, 'cap') === 'all';
@@ -685,6 +697,7 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
             return {
                 text: '', size,
                 bold: rr.b || undefined, italic: rr.i || undefined, underline: rr.u || undefined, strike: rr.strike || undefined,
+                underlineStyle: rr.u ? rr.uStyle : undefined, highlight: rr.highlight ?? undefined,
                 caps: rr.caps || undefined,
                 script: rr.baseline && rr.baseline > 0 ? 'super' as const : rr.baseline && rr.baseline < 0 ? 'sub' as const : undefined,
                 color: color ?? undefined,

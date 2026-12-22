@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.320', date: '2026-12-22', items: [
+        'Underline words with a double, dotted, dashed or wavy line, from the new underline-style menu in the text toolbar.',
+        'Highlighter: mark selected words with a colour, like a highlighter pen. It follows each word\'s size, stays readable on a dark canvas, and survives SVG and PowerPoint export.',
+    ] },
     { version: '0.8.319', date: '2026-12-22', items: [
         'Missing fonts: open a drawing that uses fonts you don\'t have and a panel tells you which, then loads them from Google Fonts, takes the font file, or swaps in another font for you.',
         'Find & Replace now says "1 match in 1 object", and its panel fits small phone screens.',

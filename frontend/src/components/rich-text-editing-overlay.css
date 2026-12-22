@@ -180,3 +180,29 @@
 .rt-editor ol {
     list-style-type: decimal;
 }
+
+/* Underline style and highlight menus */
+.rt-caret {
+    font-size: 8px;
+    margin-left: 1px;
+    opacity: 0.7;
+}
+
+.rt-highlight-popover {
+    grid-template-columns: repeat(6, 1fr);
+}
+
+.rt-highlight-popover .rt-color-swatch {
+    border: 1px solid var(--border-color, #d1d5db);
+}
+
+.rt-highlight-popover .rt-highlight-none {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+/* Highlights in the dark theme: the same 35% mix into the dark background as the canvas
+   (darkModeHighlight in rich-text-utils), so the light text stays readable. */
+[data-theme="dark"] .rt-editor [data-hl] {
+    background-color: color-mix(in srgb, var(--hl) 35%, #1e1e1e) !important;
+}

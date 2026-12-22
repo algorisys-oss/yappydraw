@@ -230,7 +230,11 @@ export interface RichTextSpan {
     paragraphAlign?: TextAlign;                 // alignment of the paragraph this span starts (absent = the element's textAlign)
     script?: 'super' | 'sub';                   // superscript / subscript: drawn at 60% size, raised / lowered
     baselineShift?: number;                     // px the run is raised (+) or lowered (−) from the line's baseline
+    underlineStyle?: UnderlineStyle;            // with `underline`: the line's look (absent = one solid line)
+    highlight?: string;                         // background colour behind just this run (a highlighter)
 }
+
+export type UnderlineStyle = 'single' | 'double' | 'dotted' | 'dashed' | 'wavy';
 
 export type ListNumberStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-roman' | 'upper-roman';
 export type ListNumberSuffix = 'period' | 'paren' | 'parens' | 'none';

@@ -5,7 +5,7 @@
  */
 
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
-import { Maximize2, List, ListOrdered, CaseSensitive, Superscript, Subscript } from "lucide-solid";
+import { Maximize2, List, ListOrdered, CaseSensitive, Superscript, Subscript, Underline, Highlighter } from "lucide-solid";
 import { store, setSelectedTool, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
@@ -47,6 +47,11 @@ const TOOLBAR_FONTS = [
     { key: 'code', label: 'JetBrains' },
 ];
 
+/** Underline looks offered for selected words; 'none' removes the underline. */
+const UNDERLINE_CHOICES = ['none', 'single', 'double', 'dotted', 'dashed', 'wavy'] as const;
+/** Highlighter colours: light tints, so dark text on them stays readable. */
+const HIGHLIGHT_COLORS = ['#fff3a3', '#b2f2bb', '#a5d8ff', '#fcc2d7', '#ffd8a8', '#e5dbff'];
+
 /** Sizes offered for a selected run. Absolute px, matching the element's own fontSize units. */
 const TOOLBAR_SIZES = [12, 16, 20, 24, 32, 40, 48, 64, 80, 96];
 
@@ -56,6 +61,12 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
     const [showFontPicker, setShowFontPicker] = createSignal(false);
     const [showSizePicker, setShowSizePicker] = createSignal(false);
     const [showCasePicker, setShowCasePicker] = createSignal(false);
+    const [showUnderlinePicker, setShowUnderlinePicker] = createSignal(false);
+    const [showHighlightPicker, setShowHighlightPicker] = createSignal(false);
+    const closePickers = () => {
+        setShowColorPicker(false); setShowFontPicker(false); setShowSizePicker(false);
+        setShowCasePicker(false); setShowUnderlinePicker(false); setShowHighlightPicker(false);
+    };
     const [activeFormats, setActiveFormats] = createSignal<{
         bold: boolean; italic: boolean; underline: boolean; strikethrough: boolean;
         bulletList: boolean; orderedList: boolean; superscript: boolean; subscript: boolean;
@@ -110,6 +121,48 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         syncSpans();
         return true;
     };
+
+    /**
+     * Wrap the selected words in one span that sets an attribute (data-us underline style,
+     * data-hl highlight), clearing the same setting on anything inside the selection, so the
+     * new choice wins. Like shiftBaseline, a selection across paragraphs is left alone.
+     */
+    const wrapSelection = (attr: 'data-us' | 'data-hl', value: string, styleIt: (n: HTMLElement) => void, clean: (n: HTMLElement) => void): boolean => {
+        const sel = window.getSelection();
+        if (!editorRef || !sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+        const range = sel.getRangeAt(0);
+        if (!editorRef.contains(range.commonAncestorContainer)) return false;
+        if (range.cloneContents().querySelector('div,p,li,ul,ol')) return false;
+        const wrap = document.createElement('span');
+        wrap.setAttribute(attr, value);
+        styleIt(wrap);
+        wrap.appendChild(range.extractContents());
+        wrap.querySelectorAll<HTMLElement>('*').forEach(clean);
+        range.insertNode(wrap);
+        const r = document.createRange();
+        r.selectNodeContents(wrap);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        syncSpans();
+        updateActiveFormats();
+        return true;
+    };
+
+    /** Underline the selected words in a style ('none' takes any underline off them). */
+    const applyUnderlineStyle = (style: typeof UNDERLINE_CHOICES[number]) => wrapSelection('data-us', style, n => {
+        n.style.textDecorationLine = style === 'none' ? 'none' : 'underline';
+        if (style !== 'none' && style !== 'single') n.style.textDecorationStyle = style;
+    }, n => {
+        n.removeAttribute('data-us');
+        n.style.textDecorationLine = n.style.textDecorationLine.replace('underline', '').trim();
+        n.style.textDecorationStyle = '';
+        if (n.tagName === 'U') n.replaceWith(...Array.from(n.childNodes));
+    });
+
+    /** Highlight the selected words ('none' clears it). */
+    const applyHighlight = (color: string) => wrapSelection('data-hl', color, n => {
+        if (color !== 'none') { n.style.backgroundColor = color; n.style.setProperty('--hl', color); }
+    }, n => { n.removeAttribute('data-hl'); n.style.backgroundColor = ''; n.style.removeProperty('--hl'); });
 
     /** Sync the richTextSpans signal with the current contenteditable DOM */
     const syncSpans = () => {
@@ -230,6 +283,9 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         if (showCasePicker() && !(e.target as HTMLElement)?.closest('.rt-font-wrapper')) {
             setShowCasePicker(false);
         }
+        if ((showUnderlinePicker() || showHighlightPicker()) && !(e.target as HTMLElement)?.closest('.rt-font-wrapper')) {
+            setShowUnderlinePicker(false); setShowHighlightPicker(false);
+        }
     };
 
     createEffect(() => {
@@ -317,6 +373,26 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 title="Underline (Ctrl+U)"
                                 onClick={() => execFormat('underline')}
                             ><u>U</u></button>
+                            <div class="rt-font-wrapper">
+                                <button
+                                    class="rt-toolbar-btn rt-font-btn"
+                                    data-rt="underline-style"
+                                    title={t('commands.text-underline-style')}
+                                    onClick={() => { const o = !showUnderlinePicker(); closePickers(); setShowUnderlinePicker(o); }}
+                                ><Underline size={14} /><span class="rt-caret">▾</span></button>
+                                <Show when={showUnderlinePicker()}>
+                                    <div class="rt-font-popover">
+                                        {UNDERLINE_CHOICES.map(style => (
+                                            <button
+                                                class="rt-font-option"
+                                                data-us-choice={style}
+                                                style={style === 'none' ? {} : { 'text-decoration-line': 'underline', 'text-decoration-style': style === 'single' ? 'solid' : style, 'text-underline-offset': '3px' }}
+                                                onClick={() => { applyUnderlineStyle(style); setShowUnderlinePicker(false); }}
+                                            >{t(`commands.text-underline-${style}` as any)}</button>
+                                        ))}
+                                    </div>
+                                </Show>
+                            </div>
                             <button
                                 class={`rt-toolbar-btn ${activeFormats().strikethrough ? 'active' : ''}`}
                                 title="Strikethrough"
@@ -370,6 +446,32 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                                 }}
                                             />
                                         ))}
+                                    </div>
+                                </Show>
+                            </div>
+                            <div class="rt-font-wrapper">
+                                <button
+                                    class="rt-toolbar-btn rt-font-btn"
+                                    data-rt="highlight"
+                                    title={t('commands.text-highlight')}
+                                    onClick={() => { const o = !showHighlightPicker(); closePickers(); setShowHighlightPicker(o); }}
+                                ><Highlighter size={14} /></button>
+                                <Show when={showHighlightPicker()}>
+                                    <div class="rt-color-popover rt-highlight-popover">
+                                        {HIGHLIGHT_COLORS.map(color => (
+                                            <button
+                                                class="rt-color-swatch"
+                                                data-hl-choice={color}
+                                                title={color}
+                                                style={{ background: color }}
+                                                onClick={() => { applyHighlight(color); setShowHighlightPicker(false); }}
+                                            />
+                                        ))}
+                                        <button
+                                            class="rt-font-option rt-highlight-none"
+                                            data-hl-choice="none"
+                                            onClick={() => { applyHighlight('none'); setShowHighlightPicker(false); }}
+                                        >{t('commands.text-highlight-none')}</button>
                                     </div>
                                 </Show>
                             </div>
