@@ -307,6 +307,24 @@ Y.listGlyphs('arrow');        // [{ ch: '←', name: 'left arrow', category: 'ar
 Y.insertTextAtCursor('→');    // false when no text is being edited
 ```
 
+## Word count
+
+Select objects with text and the status bar shows how many words they hold, after the
+selection count ("2 selected · 6 words"). Click it, or choose "Word count…" in the command
+palette, for the **Word count** panel: words, characters, characters without spaces, paragraphs
+and text objects, for the **Selection**, **This page** (in a document with pages) and the whole
+**Document**. While you edit a text, an **Editing** column counts it as you type.
+
+It counts the text Find & Replace searches: text, rich text, shape labels and UML class
+compartments (a linked text frame's story once). Words are counted as a word processor counts
+them, Japanese and Chinese included; an emoji is one character, and line breaks don't count.
+
+```
+Y.textStats();             // { words, characters, charactersNoSpaces, paragraphs, objects } for the document
+Y.textStats('selection');  // or 'page'
+Y.openWordCount();
+```
+
 ## Missing fonts
 
 A document made in another browser can use fonts this browser doesn't have: a font file

@@ -329,3 +329,19 @@
     font-size: 11px;
     white-space: nowrap;
 }
+
+/* "· 12 words" beside the selection count: opens Word count. */
+.status-word-count {
+    margin-left: 4px;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    opacity: 0.85;
+}
+.status-word-count:hover {
+    text-decoration: underline;
+    opacity: 1;
+}

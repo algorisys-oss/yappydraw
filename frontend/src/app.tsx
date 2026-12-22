@@ -30,6 +30,7 @@ import { RepeatDialog } from './components/repeat-dialog';
 import { FindReplaceDialog, openFindReplace } from './components/find-replace-dialog';
 import { MissingFontsDialog } from './components/missing-fonts-dialog';
 import { GlyphPanel } from './components/glyph-panel';
+import { WordCountPanel } from './components/word-count-panel';
 import { LayoutGuidesDialog } from './components/layout-guides-dialog';
 import { MandalaDialog } from './components/mandala-dialog';
 import { DoodleDialog } from './components/doodle-dialog';
@@ -1719,6 +1720,7 @@ const App: Component = () => {
         <FindReplaceDialog />
         <MissingFontsDialog />
         <GlyphPanel />
+        <WordCountPanel />
         <LayoutGuidesDialog />
         <MandalaDialog />
         <DoodleDialog />

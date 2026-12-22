@@ -16,6 +16,8 @@ import { openAbout } from "./about-dialog";
 import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
 import { WorkspaceSwitcher } from "../workspace-modes/workspace-switcher";
 import "./status-bar.css";
+import { textStatsIn } from "../store/find-replace";
+import { openWordCount } from "./word-count-panel";
 
 /** Contextual modifier hint: key combo + action description */
 type Hint = { key: string; action: string };
@@ -133,6 +135,10 @@ const StatusBar: Component = () => {
     // Canvas rotation, in whole degrees, for the compass dial/readout.
     const rotationDeg = () => Math.round((store.viewState.rotation || 0) * 180 / Math.PI);
 
+    // Words in the selected objects (only shown when there are some): cheap, so it simply follows the store.
+
+    const selectionWords = () => { void store.dirtyRevision; return store.selection.length ? textStatsIn('selection').words : 0; };
+
     const toolLabel = () =>
         isToolLabelKey(store.selectedTool) ? t(`toolLabel.${store.selectedTool}`) : store.selectedTool;
 
@@ -181,6 +187,14 @@ const StatusBar: Component = () => {
             <Show when={store.selection.length > 0}>
                 <div class="status-section">
                     <span>{store.selection.length} selected</span>
+                    <Show when={selectionWords() > 0}>
+                        <button
+                            class="status-word-count"
+                            data-wc="status"
+                            title={t('wordCount.open')}
+                            onClick={() => openWordCount()}
+                        >· {plural(selectionWords(), { one: t('wordCount.statusOne'), other: t('wordCount.statusOther') })}</button>
+                    </Show>
                 </div>
             </Show>
 

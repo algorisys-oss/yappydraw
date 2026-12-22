@@ -13,13 +13,11 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show }
 import { GLYPHS, GLYPH_CATEGORIES, searchGlyphs, parseCodePoint, codePointLabel, recentGlyphs, rememberGlyph, glyphFace, type Glyph, type GlyphCategory } from '../utils/glyphs';
 import { onEscapeKey } from '../utils/use-escape';
 import { t } from '../i18n';
+import { openTextEditor as openEditor } from '../utils/text-editor-dom';
 
 const [isOpen, setIsOpen] = createSignal(false);
 export const glyphPanelOpen = isOpen;
 
-/** The text editor that is open: the rich-text editor, or the plain-text / label textarea. */
-const openEditor = (): HTMLElement | null =>
-    (document.querySelector('.rt-editor') as HTMLElement | null) ?? (document.querySelector('textarea[data-text-editor]') as HTMLElement | null);
 
 /** Where the caret was in the rich editor, so a glyph lands there after the search box had focus. */
 let lastRange: Range | null = null;

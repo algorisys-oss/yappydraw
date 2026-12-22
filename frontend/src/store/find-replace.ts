@@ -13,6 +13,7 @@ import { store, setStore, pushToHistory, updateElement, bumpDirtyRevision, setAc
 import { ownerSlideIndex } from '../utils/slide-utils';
 import { isPagedDocType } from '../types/slide-types';
 import { findMatches, replaceInText, replaceInSpans, type FindOptions } from '../utils/find-replace';
+import { countText, addStats, EMPTY_STATS, type TextStats } from '../utils/text-stats';
 
 export type FindScope = 'page' | 'document';
 
@@ -56,6 +57,35 @@ function fieldText(el: DrawingElement, f: TextField): string {
 function previewOf(text: string, start: number, end: number): string {
     const a = Math.max(0, start - 20), b = Math.min(text.length, end + 30);
     return (a > 0 ? '…' : '') + text.slice(a, b).replace(/\s+/g, ' ') + (b < text.length ? '…' : '');
+}
+
+export type CountScope = 'selection' | 'page' | 'document';
+
+/**
+ * Word and character counts over the same text Find & Replace searches (text, rich text, shape
+ * labels, UML compartments; a linked text frame's story once), and how many objects hold any.
+ * 'page' on a document without pages is the whole drawing.
+ */
+export function textStatsIn(scope: CountScope): TextStats & { objects: number } {
+    let els: DrawingElement[];
+    if (scope === 'selection') {
+        const ids = new Set(store.selection);
+        els = store.elements.filter(e => ids.has(e.id));
+    } else {
+        els = inScope(scope).map(x => x.el);
+    }
+    let total = { ...EMPTY_STATS }, objects = 0;
+    for (const el of els) {
+        let any = false;
+        for (const f of FIELDS) {
+            const text = fieldText(el, f);
+            if (!text.trim()) continue;
+            any = true;
+            total = addStats(total, countText(text));
+        }
+        if (any) objects++;
+    }
+    return { ...total, objects };
 }
 
 /** Every element with a match, page by page in drawing order. */

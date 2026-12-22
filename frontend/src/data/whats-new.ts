@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.322', date: '2026-12-23', items: [
+        'Word count: select text and the status bar shows its words. Click for words, characters and paragraphs in the selection, the page and the whole document, and live while you type.',
+    ] },
     { version: '0.8.321', date: '2026-12-23', items: [
         'Glyphs panel: type → € ° ± π ✓ ½ é and 300 more special characters. Press Ctrl+Alt+G while typing (or Ω in the text toolbar), search by name or code, and click to insert at the cursor.',
     ] },

@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Word count: count what a person reads, and follow the edit before it is committed (Dec 23 2026)
+
+- **`\S+` is the wrong word counter.** It counts "—" as a word and a Japanese sentence as one
+  word. `Intl.Segmenter` with word granularity and `isWordLike` gets both right; the regex is only
+  the fallback. Characters are graphemes (an emoji with a skin tone is one), and line breaks are
+  left out, as word processors do.
+- **The text being edited isn't in the store until commit.** A live count reads the editor from
+  the DOM (`utils/text-editor-dom.ts`, shared with the Glyphs panel) and re-reads on `input`,
+  `focusin` and `focusout` in the capture phase, so it also hears inputs whose handlers stop
+  propagation.
+- **Count over the same fields as Find & Replace** (`textStatsIn` sits beside `findInDocument`),
+  so the two can't disagree about what text a document has.
+
 ## Glyphs panel: a panel that types into an editor that commits on blur (Dec 23 2026)
 
 - **Both text editors commit on blur.** A panel with a search box steals focus, so typing a
