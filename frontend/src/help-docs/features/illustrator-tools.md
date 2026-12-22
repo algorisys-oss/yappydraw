@@ -169,6 +169,8 @@ Effects are *deterministic*: the same shape and settings always give the same re
 
 Bend a shape or text along a named envelope — Illustrator's *Object → Envelope Distort → Make with Warp*. Select an object, right-click → **Path → Warp Preset**, and pick a style. That first click applies a **50% bend**; how much it bends is then yours to set, live, from the Properties panel (below). Renders in both **Sketch** and **Architectural** styles.
 
+A warp bends the letters themselves. To set a line of text along an arch, wave or circle and keep the letters' own shapes, use **Text Shape** in the Properties panel instead (see *Drawing Tools → Text Shape presets*).
+
 ### Controlling how much it bends
 
 With the warped object selected, open the **Properties** panel (<kbd>Alt</kbd>+<kbd>Enter</kbd>, the sliders button in the top bar, or *Menu → Panels → Properties Panel*) — it grows a **WARP PRESET** section. This is where the bend lives; the right-click menu only starts the warp. Everything stays editable from here for as long as you haven't baked it:

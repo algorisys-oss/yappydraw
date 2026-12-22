@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6935 | Theme:11 PaintChannel:28 ShowAction:50 SvgExportOptions:56 MandalaRing:64 DoodleKind:68 DoodleLayer:68 DoodleParams:68 DoodleRole:68 DoodleSpec:68 FrameRegion:94 FrameRegionInfo:94 as:94 HarmonyType:106 PlayOptions:111 PlaySpec:111 PlayTargets:111 TexPart:113 AxesOptions:120 AxesSpec:120 PlotFn:120 VectorFieldOptions:120 VectorFn:120 DrawOp:122 TinyflyShape:126 DimensionMeasure:134 ElementOptions:220 normalizeElementType:507 plotRuns:538 addTinyflyClip:554 createTinyflyShape:577 DoodleOptions:604 normalizeDoodleSubpaths:615 doodleLayers:630 doodleRoleStyle:643 doodleKeyOf:664 doodleMembers:670 ElementType:923 Window:6924
+frontend/src/api.ts | typescript | 6947 | Theme:11 PaintChannel:28 ShowAction:50 SvgExportOptions:56 MandalaRing:64 DoodleKind:68 DoodleLayer:68 DoodleParams:68 DoodleRole:68 DoodleSpec:68 FrameRegion:94 FrameRegionInfo:94 as:94 HarmonyType:106 PlayOptions:111 PlaySpec:111 PlayTargets:111 TexPart:113 AxesOptions:120 AxesSpec:120 PlotFn:120 VectorFieldOptions:120 VectorFn:120 DrawOp:122 TinyflyShape:126 DimensionMeasure:134 ElementOptions:220 normalizeElementType:507 plotRuns:538 addTinyflyClip:554 createTinyflyShape:577 DoodleOptions:604 normalizeDoodleSubpaths:615 doodleLayers:630 doodleRoleStyle:643 doodleKeyOf:664 doodleMembers:670 ElementType:923 Window:6936
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1810 | Component:3 App:133 moves:185 onPenMove:186 hidePen:190 handleKeyUp:237 handleKeyDown:247 along:745 as:977 the:1032 handleFullscreenChange:1156 handleBeforeUnload:1165 handlePaste:1169 of:1283 isInternalPanelDrag:1286 handleGlobalDragEnter:1289 handleGlobalDragOver:1303 showDropFallbackPrompt:1321 cleanup:1351 outsideClick:1379 isImageFile:1391 first:1392 must:1405 extractDropData:1407 processExtractedDrop:1462 handleGlobalDrop:1592 handleDocumentDrop:1638
 frontend/src/assets/solid.svg | - | 1 |
@@ -1861,7 +1861,7 @@ frontend/src/components/presentation-controls.tsx | typescript | 292 | Component
 frontend/src/components/presenter-view.tsx | typescript | 233 | isPresenterViewOpen:27 closePresenterView:29 slidePicture:38 pad:49 hms:50 PresenterView:55 nextIndex:68 drawPictures:69 sizeNotes:96 notes:102 isLast:103 clock:104 openPresenterView:187 cleanup:219
 frontend/src/components/print-preview.css | - | 10 |
 frontend/src/components/property-panel.css | - | 814 |
-frontend/src/components/property-panel.tsx | typescript | 3158 | Component:1 PropertyConfig:44 isMixed:72 templates:95 handleClickOutside:97 handlePresent:152 StickFaceActions:254 calls:268 SlideActions:344 handlePreviewTransition:345 nameControls:366 AlignmentControls:378 gapVal:380 el:426 r2:427 apply:428 applyAngle:432 num:438 any:470 el:480 hasStroke:481 preview:482 set:483 el:526 eligible:527 hasStroke:528 current:529 ribbon:532 hasOptions:583 activePaletteId:588 activePalette:589 paletteSwatches:591 swatches:593 ap:693 fills:694 strokes:695 commit:696 editFill:702 editStroke:703 move:704 patValue:719 onPatChange:720 sg:767 stops:768 setSG:769 editStop:770 mesh:798 ids:799 row:818 col:819 pat:854 ids:855 transparentBg:859 isCustom:860 isTexture:863 el:962 id:963 set:964 snap:965 feather:966 glowOn:967 glowBlur:968 glowColor:969 warp:1006 ids:1007 bend:1009 preset:1010 reapply:1011 bendLive:1020 bendCommit:1024 ex:1058 ids:1059 Row:1063 ids:1098 inf:1099 Row:1103 TurntableEditor:1149 els:1150 capable:1151 ids:1152 +73 more
+frontend/src/components/property-panel.tsx | typescript | 3165 | Component:1 PropertyConfig:44 isMixed:72 templates:95 handleClickOutside:97 handlePresent:152 StickFaceActions:254 calls:268 SlideActions:344 handlePreviewTransition:345 nameControls:366 AlignmentControls:378 gapVal:380 el:426 r2:427 apply:428 applyAngle:432 num:438 any:470 el:480 hasStroke:481 preview:482 set:483 el:526 eligible:527 hasStroke:528 current:529 ribbon:532 hasOptions:583 activePaletteId:588 activePalette:589 paletteSwatches:591 swatches:593 ap:693 fills:694 strokes:695 commit:696 editFill:702 editStroke:703 move:704 patValue:719 onPatChange:720 sg:767 stops:768 setSG:769 editStop:770 mesh:798 ids:799 row:818 col:819 pat:854 ids:855 transparentBg:859 isCustom:860 isTexture:863 el:962 id:963 set:964 snap:965 feather:966 glowOn:967 glowBlur:968 glowColor:969 warp:1006 ids:1007 bend:1009 preset:1010 reapply:1011 bendLive:1020 bendCommit:1024 ex:1058 ids:1059 Row:1063 ids:1098 inf:1099 Row:1103 TurntableEditor:1149 els:1150 capable:1151 ids:1152 +73 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 596 | Component:16 QuickPropertyDef:22 CornerIcon:66 getIcon:75 stop:137 handleDocClick:179 isTransparent:196 handleDocClick:247 activeOption:263 isActive:304 toggle:313 an:337 clamp:349 beginEdit:351 commit:356 a:379 is:399 handleDocClick:426 activeLabel:442 categories:446 toggleOpen:518 isOpen:519 isDisabled:550
@@ -1976,7 +1976,7 @@ frontend/src/config/gradient-presets.ts | typescript | 479 | GradientPreset:6 ge
 frontend/src/config/image-filter-presets.ts | typescript | 45 | ImageFilterPreset:1 getImageFilterPreset:43
 frontend/src/config/openbox-presets.ts | typescript | 305 | OpenBoxPreset:8 getOpenBoxPreset:289 getOpenBoxPresetsByCategory:296 getOpenBoxCategories:303
 frontend/src/config/page-size-presets.ts | typescript | 50 | PageSizePreset:5
-frontend/src/config/properties.ts | typescript | 2392 | PropertyConfig:22
+frontend/src/config/properties.ts | typescript | 2425 | PropertyConfig:23
 frontend/src/config/quick-toolbar-config.test.ts | typescript | 61 | keys:10 with:20 and:27 for:34
 frontend/src/config/quick-toolbar-config.ts | typescript | 298 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:278 getQuickPropertiesForType:289
 frontend/src/config/support.test.ts | typescript | 91 | ids:18
@@ -1984,7 +1984,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1166 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1170 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2065,7 +2065,7 @@ frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
-frontend/src/help-docs/features/illustrator-tools.md | - | 620 |
+frontend/src/help-docs/features/illustrator-tools.md | - | 622 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 361 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 376 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
@@ -2084,7 +2084,7 @@ frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMe
 frontend/src/help-docs/shapes/basic-shapes.md | - | 357 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 241 |
-frontend/src/help-docs/shapes/drawing-tools.md | - | 459 |
+frontend/src/help-docs/shapes/drawing-tools.md | - | 482 |
 frontend/src/help-docs/shapes/flowchart.md | - | 153 |
 frontend/src/help-docs/shapes/geometric-shapes.md | - | 210 |
 frontend/src/help-docs/shapes/infrastructure.md | - | 231 |
@@ -2234,7 +2234,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12666 | TextCaseMode:3 LayoutDirection:34 OutlineNode:34 BooleanOp:39 Poly:39 ShapeFace:39 DistortKind:40 DistortParams:40 CutLocation:48 CutSubpath:48 JoinStyle:50 AssetMeta:67 WarpPreset:75 LayoutGridSpec:80 LayoutText:81 SlideLayoutId:81 ChartSpec:83 SymmetryMode:88 SymmetryOp:88 StrokeTextOptions:92 PathPoint:96 Theme:98 ResolvedTheme:99 loadPerspectiveGrid:151 DefaultToolChoice:181 PointerStyle:289 PaintChannel:306 AppState:308 BP:2483 LayoutGuideTarget:6373 AlignBox:6686 AlignmentType:6686 DistributionEdge:6686 DistributionType:6686 TextPathOpts:7593 CharPatch:7893 CharPatchArg:7896 SelBBox:9379 LastTransform:9896 RegionPathfinderOp:10507 SelectSimilarMatch:10648 buildPathFromPoly:11672 syncCompoundOperands:11720 compoundParts:11736 buildCompoundPath:11745 WorldSub:11973 normalizeWorldSubs:11976 makePathFromWorldSubs:11991 elementToWorldSubs:12012 NodeRefLite:12348 startInkCleanupIfNeeded:12605
+frontend/src/store/app-store.ts | typescript | 12755 | TextCaseMode:3 LayoutDirection:34 OutlineNode:34 BooleanOp:39 Poly:39 ShapeFace:39 DistortKind:40 DistortParams:40 CutLocation:48 CutSubpath:48 JoinStyle:50 AssetMeta:67 WarpPreset:75 LayoutGridSpec:80 LayoutText:81 SlideLayoutId:81 ChartSpec:83 SymmetryMode:88 SymmetryOp:88 StrokeTextOptions:92 PathPoint:96 TextPathPreset:97 Theme:99 ResolvedTheme:100 loadPerspectiveGrid:152 DefaultToolChoice:182 PointerStyle:290 PaintChannel:307 AppState:309 BP:2484 LayoutGuideTarget:6374 AlignBox:6687 AlignmentType:6687 DistributionEdge:6687 DistributionType:6687 TextPathOpts:7594 CharPatch:7982 CharPatchArg:7985 SelBBox:9468 LastTransform:9985 RegionPathfinderOp:10596 SelectSimilarMatch:10737 buildPathFromPoly:11761 syncCompoundOperands:11809 compoundParts:11825 buildCompoundPath:11834 WorldSub:12062 normalizeWorldSubs:12065 makePathFromWorldSubs:12080 elementToWorldSubs:12101 NodeRefLite:12437 startInkCleanupIfNeeded:12694
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
@@ -2294,7 +2294,7 @@ frontend/src/templates/data/presentations/tech-architecture.ts | typescript | 96
 frontend/src/templates/registry.ts | typescript | 261 | isCategoryVisible:20 TemplateRegistry:28
 frontend/src/templates/template-preview.ts | typescript | 211 | Box:48 markFor:51 boundsOf:110 pageBackground:131 templatePreviewSvg:151 templatePreviewDataUrl:208
 frontend/src/templates/user-templates.ts | typescript | 102 | listUserTemplates:40 persist:44 saveCurrentAsTemplate:51 deleteUserTemplate:97
-frontend/src/types.ts | typescript | 1230 | DoodlePalette:5 DoodleStamp:8 ElementType:21 SymbolDef:47 Artboard:66 GraphicStyle:70 Swatch:78 PatternSwatch:95 ToolType:97 PathAnchor:105 CornerStyle:130 PathSubpath:140 AppMode:145 FillStyle:146 FreeformPoint:149 FreeformGradient:151 PatternType:155 PatternFill:163 MeshGradient:187 StrokeStyle:199 FontFamily:203 TextAlign:204 VerticalAlign:205 ArrowHead:206 RichTextSpan:208 UnderlineStyle:237 ListNumberStyle:239 ListNumberSuffix:240 GradientStop:242 GradientType:247 BlendMode:249 Point:271 EntranceAnimation:278 ExitAnimation:314 PaintFill:340 PaintStroke:342 TransformEffect:352 Inflate3D:381 Extrude3D:404 Turntable:422 DrawingElement:442 TableCellSelection:1129 TableCellFormatType:1137 TableCellFormat:1139 TableBorderStyle:1152 TableCellBorder:1154 TableCellBorders:1159 Layer:1166 GridSettings:1183 Guide:1213 ViewState:1219
+frontend/src/types.ts | typescript | 1236 | DoodlePalette:5 DoodleStamp:8 ElementType:21 SymbolDef:47 Artboard:66 GraphicStyle:70 Swatch:78 PatternSwatch:95 ToolType:97 PathAnchor:105 CornerStyle:130 PathSubpath:140 AppMode:145 FillStyle:146 FreeformPoint:149 FreeformGradient:151 PatternType:155 PatternFill:163 MeshGradient:187 StrokeStyle:199 FontFamily:203 TextAlign:204 VerticalAlign:205 ArrowHead:206 RichTextSpan:208 UnderlineStyle:237 ListNumberStyle:239 ListNumberSuffix:240 GradientStop:242 GradientType:247 BlendMode:249 Point:271 EntranceAnimation:278 ExitAnimation:314 PaintFill:340 PaintStroke:342 TransformEffect:352 Inflate3D:381 Extrude3D:404 Turntable:422 DrawingElement:442 TableCellSelection:1135 TableCellFormatType:1143 TableCellFormat:1145 TableBorderStyle:1158 TableCellBorder:1160 TableCellBorders:1165 Layer:1172 GridSettings:1189 Guide:1219 ViewState:1225
 frontend/src/types/anim-types.test.ts | typescript | 51 |
 frontend/src/types/anim-types.ts | typescript | 143 | TweenKind:15 FrameAction:20 PegTransform:32 AnimKeyframe:42 AnimLayer:61 AnimAudioClip:71 AnimCameraKey:84 AnimMarker:96 AnimTimeline:103 OnionSettings:121
 frontend/src/types/brand-types.ts | typescript | 41 | BrandColors:5 BrandFonts:13 BrandKit:20
@@ -2391,7 +2391,7 @@ frontend/src/utils/curve-fit.ts | typescript | 38 | Pt:10 catmullRomAnchors:13
 frontend/src/utils/curve-refit.test.ts | typescript | 168 | Pt:2 cubicAt:27 circleError:40
 frontend/src/utils/curve-refit.ts | typescript | 252 | Pt:22 RefitOptions:24 turnDeg:54 pickEvenlyByTurn:75 thinRun:97 thinClosed:114 refitClosedRing:140
 frontend/src/utils/curved-text-hit.test.ts | typescript | 41 | carrier:5
-frontend/src/utils/curved-text-hit.ts | typescript | 63 | hitTestCurvedText:33
+frontend/src/utils/curved-text-hit.ts | typescript | 69 | hitTestCurvedText:33
 frontend/src/utils/custom-fonts.ts | typescript | 284 | CustomFont:20 parseGoogleFontFaces:57 loadGoogleCss:77 activate:107 persist:136 initCustomFonts:146 updateFont:179 addCustomFontFromFile:196 addGoogleFont:216 removeCustomFont:230 customFontOptions:237 fontWidthRange:246
 frontend/src/utils/dfd-data-store-geometry.test.ts | typescript | 33 | store:10 dividerX:14
 frontend/src/utils/dimension-geometry.test.ts | typescript | 93 | DimensionAnnotation:2
@@ -2696,7 +2696,9 @@ frontend/src/utils/text-fit.ts | typescript | 98 | FitKind:22 withTextScale:28 m
 frontend/src/utils/text-line-height.test.ts | typescript | 65 |
 frontend/src/utils/text-line-height.ts | typescript | 35 | lineHeightFactorOf:26 lineHeightPx:33
 frontend/src/utils/text-on-path.test.ts | typescript | 331 | Glyph:11
-frontend/src/utils/text-on-path.ts | typescript | 541 | CornerRadii:20 PathPoint:31 TextPathOptions:33 textPathOptionsFor:92 curvedTextColor:119 reversePath:127 signedArea:133 ArcTable:142 buildArcTable:144 locateAtDistance:154 PlacedGlyph:176 layoutTextAlongPath:187 drawTextAlongPath:274 isClosedShapeForText:315 ellipseOutline:319 regularPolygonOutline:328 roundedRectOutline:344 liveCornerOutline:371 getOutlinePath:396 sampleBezier:439 pathElementPolyline:459 getElementTextPath:491
+frontend/src/utils/text-on-path.ts | typescript | 582 | CornerRadii:20 PathPoint:31 TextPathOptions:33 TextPathOrientation:93 skewSlope:101 textPathOptionsFor:113 curvedTextColor:141 reversePath:149 signedArea:155 ArcTable:164 buildArcTable:166 locateAtDistance:176 PlacedGlyph:202 layoutTextAlongPath:217 drawTextAlongPath:307 isClosedShapeForText:356 ellipseOutline:360 regularPolygonOutline:369 roundedRectOutline:385 liveCornerOutline:412 getOutlinePath:437 sampleBezier:480 pathElementPolyline:500 getElementTextPath:532
+frontend/src/utils/text-path-presets.test.ts | typescript | 73 | polyline:5 length:7 mid:30 measure:54
+frontend/src/utils/text-path-presets.ts | typescript | 137 | TextPathPreset:8 PresetPath:21 arcAnchors:41 smoothThrough:60 bounds:72 presetPath:93
 frontend/src/utils/text-stats.test.ts | typescript | 25 |
 frontend/src/utils/text-stats.ts | typescript | 44 | TextStats:9 Seg:18 countText:26 addStats:42
 frontend/src/utils/text-thread.test.ts | typescript | 52 | wrap:5
@@ -3232,6 +3234,7 @@ tests/text-effects.spec.ts | typescript | 74 | Window:6
 tests/text-fit.spec.ts | typescript | 105 | Window:10 spill:25
 tests/text-on-outline.spec.ts | typescript | 159 | Page:1
 tests/text-outlines.spec.ts | typescript | 77 |
+tests/text-path-presets.spec.ts | typescript | 115 | boot:8 row:17 only:18 letterMatrices:20 shot:88
 tests/text-threads.spec.ts | typescript | 117 | Page:1
 tests/text-weights-axis-scale.spec.ts | typescript | 127 | Page:1
 tests/text-wrap.spec.ts | typescript | 82 | boot:9 lines:19

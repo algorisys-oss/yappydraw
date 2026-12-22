@@ -1068,6 +1068,12 @@ export interface DrawingElement {
     textPathHostId?: string;
     textPathAlign?: 'start' | 'center'; // 'center' = textPathOffset marks the MIDDLE of the text (default 'start')
     textPathFlip?: boolean;           // run the text the other way round the path, on the other side (bottom-of-a-badge text)
+    /** How each letter stands on the path: 'rotate' (default) turns with it, 'upright' stays vertical,
+     *  'skew' keeps its sides vertical and leans with it (Illustrator's Rainbow / Stair Step / Skew). */
+    textPathOrientation?: 'rotate' | 'upright' | 'skew';
+    /** The shape a Type-on-Path object was made in from a text (Arch, Wave…); choosing another
+     *  redraws its path, 'none' turns it back into plain text. Absent on paths you drew. */
+    textPathPreset?: 'arch' | 'archDown' | 'wave' | 'circle';
 
     // Motion Graphics
     flowAnimation?: boolean;

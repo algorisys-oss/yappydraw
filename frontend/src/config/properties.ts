@@ -4,6 +4,7 @@ import { PAGE_SIZE_PRESETS } from "./page-size-presets";
 import { TEXT_EFFECT_PRESETS } from "./text-effect-presets";
 import { BUILTIN_FONT_WEIGHTS } from "./builtin-fonts";
 import { fontWidthRange } from "../utils/custom-fonts";
+import { canTakeTextPathPreset } from "../utils/text-path-presets";
 
 /** Which style variants each font supports (based on Google Fonts availability). `weights` is
  *  every weight the built-in stylesheet loads (config/builtin-fonts.ts) — the Style menu lists
@@ -1518,6 +1519,24 @@ export const properties: PropertyConfig[] = [
         dependsOn: 'textHighlightEnabled'
     },
     {
+        key: 'textPathPreset',
+        label: 'Text Shape',
+        type: 'select',
+        options: [
+            { label: 'Straight', value: 'none' },
+            { label: 'Arch', value: 'arch' },
+            { label: 'Arch down', value: 'archDown' },
+            { label: 'Wave', value: 'wave' },
+            { label: 'Circle', value: 'circle' },
+        ],
+        group: 'text',
+        applicableTo: ['text', 'path'],
+        defaultValue: 'none',
+        // A plain text, or a Type-on-Path object one of these made (property-panel routes the
+        // change to applyTextPathPreset: it swaps the object, so it isn't a plain value).
+        visibleWhen: (el) => canTakeTextPathPreset(el),
+    },
+    {
         key: 'curvedText',
         label: 'Text on Path',
         type: 'toggle',
@@ -1577,6 +1596,20 @@ export const properties: PropertyConfig[] = [
         group: 'text',
         applicableTo: TEXT_PATH_TARGETS,
         defaultValue: 'start',
+        dependsOn: { key: 'curvedText', value: true },
+    },
+    {
+        key: 'textPathOrientation',
+        label: 'Letter Orientation',
+        type: 'select',
+        options: [
+            { label: 'Rotate with path', value: 'rotate' },
+            { label: 'Upright', value: 'upright' },
+            { label: 'Skew', value: 'skew' },
+        ],
+        group: 'text',
+        applicableTo: TEXT_PATH_TARGETS,
+        defaultValue: 'rotate',
         dependsOn: { key: 'curvedText', value: true },
     },
     {
