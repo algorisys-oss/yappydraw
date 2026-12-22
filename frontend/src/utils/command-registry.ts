@@ -2,6 +2,7 @@ import { currentJoinStyle } from "./join-style";
 import { openFindReplace } from "../components/find-replace-dialog";
 import { openMissingFonts } from "../components/missing-fonts-dialog";
 import { openGlyphs } from "../components/glyph-panel";
+import { openWordCount } from "../components/word-count-panel";
 import { changeTextCase } from '../store/app-store';
 import { TEXT_CASE_MODES } from './text-case';
 import { viewCentreLocal } from "../store/app-store";
@@ -416,6 +417,7 @@ export const getCommands = (): Command[] => {
         { id: 'panel-vector-tools', label: t('commands.panel-vector-tools'), category: 'View', action: () => toggleVectorToolsPanel() },
         { id: 'tool-touch-type', label: t('commands.tool-touch-type'), category: 'Tools', action: () => toggleTouchType(true) },
         { id: 'action-missing-fonts', label: t('commands.action-missing-fonts'), category: 'Actions', action: () => openMissingFonts() },
+        { id: 'action-word-count', label: t('commands.action-word-count'), category: 'Actions', action: () => openWordCount() },
         { id: 'action-glyphs', label: t('commands.action-glyphs'), category: 'Actions', shortcut: 'Ctrl+Alt+G', action: () => openGlyphs() },
         { id: 'action-find-replace', label: t('commands.action-find-replace'), category: 'Actions', shortcut: 'Ctrl+F', action: () => openFindReplace('find') },
         ...TEXT_CASE_MODES.map(mode => ({ id: `text-case-${mode}`, label: t(`commands.text-case-${mode}` as any), category: 'Actions' as const, action: () => { changeTextCase(mode); } })),

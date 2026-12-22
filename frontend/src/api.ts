@@ -1,8 +1,9 @@
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
-import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont } from './store/find-replace';
+import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont, textStatsIn } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
 import { openMissingFonts, listMissingFonts } from './components/missing-fonts-dialog';
 import { openGlyphs, insertIntoEditor } from './components/glyph-panel';
+import { openWordCount } from './components/word-count-panel';
 import { GLYPHS, searchGlyphs } from './utils/glyphs';
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
@@ -6064,6 +6065,18 @@ export const YappyAPI = {
 
     /** Open the Missing Fonts panel. */
     openMissingFonts() { openMissingFonts(); },
+
+    /**
+     * Word and character counts over the text Find & Replace searches (text, rich text, shape
+     * labels, UML compartments): `{ words, characters, charactersNoSpaces, paragraphs, objects }`
+     * for the selection, the current page, or the whole document (default). Words are counted as
+     * a word processor does, Japanese and Chinese included; characters are what you see (an emoji
+     * is one), line breaks not included.
+     */
+    textStats(scope: 'selection' | 'page' | 'document' = 'document') { return textStatsIn(scope); },
+
+    /** Open the Word count panel. */
+    openWordCount() { openWordCount(); },
 
     /** Open the Glyphs panel (Ctrl+Alt+G): special characters to insert at the text cursor. */
     openGlyphs() { openGlyphs(); },
