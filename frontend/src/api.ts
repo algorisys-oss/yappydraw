@@ -3093,7 +3093,10 @@ export const YappyAPI = {
 
     /**
      * Patch the grid settings. Besides `enabled`, `snapToGrid`, `objectSnapping`, `gridSize`
-     * (world px), `gridColor`, `gridOpacity` and `style`:
+     * (world px), `gridColor`, `gridOpacity` and `style`. (`objectSnapping` is Smart Snapping: it
+     * covers dragging objects, and also the Pen's anchors and the Node tool's dragged anchor, which
+     * snap to other shapes' nodes, crossings, midpoints, centres, perpendicular/tangent points and
+     * outlines.)
      * - `angle` — rotate the whole grid, in degrees; snapping follows it.
      * - `originX` / `originY` — the world point the lattice and axes pass through.
      * - `majorEvery` — draw every Nth line stronger (0/1 = off).

@@ -43,6 +43,7 @@ import { generateId } from '../id-generator';
 import { setAnchorHandle } from '../anchor-handle';
 import { constrainToAngle } from '../angle-constrain';
 import { snapPointToPerspective, snapVectorToPerspective } from '../perspective-snap';
+import { snapDrawPoint, clearDrawSnapMarker } from '../draw-snap-store';
 
 function snap(x: number, y: number): { x: number; y: number } {
     if (store.gridSettings.snapToGrid) return gridSnap(x, y, store.gridSettings);
@@ -83,6 +84,7 @@ export const PEN_SEGMENT_STEP_DEG = 45;
 function placeAnchor(x: number, y: number, pState: PointerState, constrain: boolean, suppressPerspective = false): { x: number; y: number } {
     const prev = pState.penAnchors[pState.penAnchors.length - 1];
     if (constrain && prev) {
+        clearDrawSnapMarker();
         const c = constrainToAngle(pState.startX + prev.x, pState.startY + prev.y, x, y, PEN_SEGMENT_STEP_DEG);
         return { x: c.x, y: c.y };
     }
@@ -92,10 +94,18 @@ function placeAnchor(x: number, y: number, pState: PointerState, constrain: bool
     if (pg) {
         const s = snapPointToPerspective(pg, pState.startX + prev.x, pState.startY + prev.y, x, y);
         setPerspectiveSnapGuide(s.guide);
-        if (s.guide) return { x: s.x, y: s.y };
+        if (s.guide) { clearDrawSnapMarker(); return { x: s.x, y: s.y }; }
     } else {
         setPerspectiveSnapGuide(null);
     }
+    // Snap to the other shapes' nodes, crossings, midpoints, centres, perpendicular and tangent
+    // points (from the previous anchor), or onto their outlines; then the grid. The path being
+    // drawn is not a target: its first anchor already has the close gesture.
+    const ds = snapDrawPoint(x, y, {
+        exclude: pState.currentId ? [pState.currentId] : [],
+        from: prev ? { x: pState.startX + prev.x, y: pState.startY + prev.y } : null,
+    });
+    if (ds) return { x: ds.x, y: ds.y };
     return snap(x, y);
 }
 
@@ -159,6 +169,7 @@ function penDropIfOrphaned(pState: PointerState): void {
 
 function resetPen(pState: PointerState): void {
     setPerspectiveSnapGuide(null);
+    clearDrawSnapMarker();
     setPenResumeHint(null);
     setStore('penCloseHint', null);
     pState.isPenBuilding = false;
@@ -385,6 +396,9 @@ export function penOnDown(x: number, y: number, pState: PointerState, _helpers: 
             return;
         }
 
+        // The first anchor snaps like the rest (no previous point, so no perpendicular/tangent).
+        const first = constrain ? null : snapDrawPoint(x, y);
+        const sx = first ? first.x : px, sy = first ? first.y : py;
         pushToHistory();
         // A new path is a new target: drop the path the Pen was editing (Illustrator deselects
         // it too), so its outline and add/delete cursors don't linger while this one is drawn.
@@ -392,8 +406,8 @@ export function penOnDown(x: number, y: number, pState: PointerState, _helpers: 
         setStore('penEditHint', null);
         pState.isPenBuilding = true;
         pState.isDrawing = true;
-        pState.startX = px;
-        pState.startY = py;
+        pState.startX = sx;
+        pState.startY = sy;
         pState.currentId = generateId('path');
         pState.penAnchors = [{ x: 0, y: 0, kind: 'corner' }];
         pState.penActiveIdx = 0;
@@ -405,8 +419,8 @@ export function penOnDown(x: number, y: number, pState: PointerState, _helpers: 
             ...store.defaultElementStyles,
             id: pState.currentId,
             type: 'path',
-            x: px,
-            y: py,
+            x: sx,
+            y: sy,
             width: 1,
             height: 1,
             seed: Math.floor(Math.random() * 2 ** 31) + 1,
@@ -515,6 +529,7 @@ export function penOnMove(x: number, y: number, pState: PointerState, _helpers: 
     }
 
     if (pState.penDragging && pState.penActiveIdx >= 0) {
+        clearDrawSnapMarker();   // pulling a handle: the anchor is already placed
         // Curving the active anchor: out-handle follows the cursor, in-handle mirrors.
         const a = pState.penAnchors[pState.penActiveIdx];
         let ox = relX - a.x;

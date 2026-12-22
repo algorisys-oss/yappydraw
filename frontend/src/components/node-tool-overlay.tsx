@@ -10,6 +10,7 @@ import {
 } from '../utils/node-editing';
 import { insertPathAnchorAt, convertPathAnchor, deletePathAnchor } from '../utils/tool-handlers/selection-handler';
 import { worldToWindow, windowToWorld } from '../utils/overlay-transform';
+import { snapDrawPoint, clearDrawSnapMarker } from '../utils/draw-snap-store';
 import './node-tool-overlay.css';
 
 /**
@@ -28,7 +29,9 @@ export const NodeToolOverlay = () => {
     const [marquee, setMarquee] = createSignal<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
     const [hover, setHover] = createSignal<NodeRef | null>(null);
     // Drag state lives outside the signal graph: it changes every pointermove.
-    let drag: { last: { x: number; y: number } } | null = null;
+    // `grab` is the anchor under the pointer at press time, `off` its offset from the pointer:
+    // that anchor is the one that snaps, and the rest of the selection moves with it.
+    let drag: { last: { x: number; y: number }; grab: NodeRef; off: { x: number; y: number } } | null = null;
     // Dragging a Bézier handle is its own gesture: it reshapes ONE anchor's curvature
     // rather than moving the selection.
     let handleDrag: { h: HandleRef; mirror: boolean } | null = null;
@@ -149,7 +152,9 @@ export const NodeToolOverlay = () => {
             }
             // Push once here so a whole drag collapses into one undo step.
             pushToHistory();
-            drag = { last: toWorld(e) };
+            const w0 = toWorld(e);
+            const at0 = nodes().find(n => n.ref.id === hit.id && n.ref.sub === hit.sub && n.ref.i === hit.i);
+            drag = { last: w0, grab: hit, off: at0 ? { x: at0.x - w0.x, y: at0.y - w0.y } : { x: 0, y: 0 } };
             return;
         }
 
@@ -211,7 +216,20 @@ export const NodeToolOverlay = () => {
 
         if (drag) {
             const w = toWorld(e);
-            moveSelectedNodes(w.x - drag.last.x, w.y - drag.last.y, false);
+            const g = drag.grab;
+            const cur = selectedPathNodes().find(n => n.ref.id === g.id && n.ref.sub === g.sub && n.ref.i === g.i);
+            if (cur) {
+                // Move so the grabbed anchor lands on the pointer (plus where it was grabbed),
+                // snapped to the other shapes' points and outlines. The paths being edited are
+                // not targets: their anchors move under the pointer. Shift skips snapping.
+                const want = { x: w.x + drag.off.x, y: w.y + drag.off.y };
+                const ds = e.shiftKey ? (clearDrawSnapMarker(), null)
+                    : snapDrawPoint(want.x, want.y, { exclude: [...new Set(store.nodeSelection.map(r => r.id))] });
+                const to = ds ?? want;
+                moveSelectedNodes(to.x - cur.x, to.y - cur.y, false);
+            } else {
+                moveSelectedNodes(w.x - drag.last.x, w.y - drag.last.y, false);
+            }
             drag.last = w;
             return;
         }
@@ -261,6 +279,7 @@ export const NodeToolOverlay = () => {
         emptyPressDeselects = false;
         marqueePicksElements = false;
         drag = null; handleDrag = null; setMarquee(null);
+        clearDrawSnapMarker();
     };
 
     onMount(() => {

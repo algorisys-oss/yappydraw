@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Snapping while drawing: reuse the exact outlines, but not their closure (Dec 22 2026)
+
+- **The boolean engine's outlines are the right source, with one trap.** `elementContours` gives
+  every shape exactly, with rotation, flip and slant applied, so a rotated rectangle's node is its
+  real corner and two circles cross where they are drawn. But an area operation closes every
+  contour, so an open Pen path, a fineliner or a line got an edge nobody can see, with its own
+  midpoint and crossings. And a two-point line has no area, so it had no outline at all and could
+  never be snapped to. `snapContours` reads path data through `pathContoursWithClosure` (it
+  honours `Z`), keeps open strokes open, and builds lines and arrows from their endpoints.
+- **Precompute what is cheap, search the rest locally.** Precomputing every crossing took 120 ms
+  at 500 dense shapes and 540 ms at 5,000, once per edit: a visible hitch on the first move after
+  each new Pen path. Any snap point within reach lies on a segment whose box is within reach, so
+  the query derives nodes, midpoints and crossings from those few segments. Build fell to
+  14-22 ms, a query to under 1 ms, and the scene can never be incomplete, so the work budget went.
+- **A browser test caught what the unit tests could not.** The unit tests built lines with
+  `points`; the app's `createLine` makes none. Only the Playwright perpendicular test, using the
+  real API, showed lines were not snap targets.
+- **Dense grids hide crossings behind corners.** In a grid of overlapping equal squares, every
+  edge crossing is also some square's corner, and the corner rightly wins the tie. A test for
+  crossings needs a shape that is not aligned with the grid (a diagonal).
+
 ## Replacing an engine: hold it to the old one, operation by operation (Dec 21 2026)
 
 - **A differential test found what the contract tests could not.** 37 hand-written undo tests

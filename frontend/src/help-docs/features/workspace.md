@@ -727,7 +727,7 @@ Select one or more shapes → Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) →
 :::tip
 **Guides snap and save.** While **Smart snapping** is on (Grid & Guides), a dragged object's edges and centre snap to a guide within a few pixels. An edge of a nearby object in reach wins over a guide. Guides are saved with the document. Hidden guides don't snap.
 
-**Known limitations:** only *moving* objects snaps to guides. Drawing a new shape, resizing, and placing pen points use the grid and object snapping, not guides. Guides are always horizontal or vertical; they don't rotate with a rotated grid.
+**Known limitations:** only *moving* objects snaps to guides. Drawing a new shape, resizing, placing Pen points and dragging Node-tool anchors use the grid and object snapping, not guides (the Pen and Node tool snap to other shapes' points: see *Vector Paths → Snapping while you draw*). Guides are always horizontal or vertical; they don't rotate with a rotated grid.
 :::
 
 ```

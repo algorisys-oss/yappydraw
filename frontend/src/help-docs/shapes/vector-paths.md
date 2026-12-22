@@ -4,7 +4,7 @@ name: Vector Paths
 icon: "✒️"
 category: Drawing
 description: Pen tool, the Node tool (Direct Selection), Convert to Path, Pathfinder booleans, Outline Stroke, Offset Path, and holes
-keywords: "cut path at anchors break path at nodes shift+b join anchors join nodes shift+j reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview"
+keywords: "cut path at anchors break path at nodes shift+b join anchors join nodes shift+j reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
 seoTitle: "Vector path editing online — pen tool, nodes and pathfinder"
 seoDescription: "Edit vector paths in the browser: pen tool, node editing, convert to path, pathfinder booleans, outline stroke and offset path."
 ---
@@ -83,6 +83,24 @@ Either end works. Click the *start* anchor and the path is continued backwards �
 A path carries the usual **stroke** (color / width / style), **fill** (solid or gradient), and **text** properties — set them in the property panel like any other shape.
 :::
 
+### Snapping while you draw
+
+With **Smart Snapping** on (Grid & Guides settings, or right-click the canvas), each Pen click lands exactly on a nearby point of another shape, and a magenta marker shows where before you click:
+
+| Marker | Snaps to |
+| --- | --- |
+| □ **node** | An anchor or corner. Circles and ellipses have nodes at their four quadrant points |
+| × **intersect** | Where two shapes' outlines cross, found on the real curves |
+| ◎ **centre** | The centre of a closed shape |
+| △ **midpoint** | The middle of a segment |
+| ⊥ **perpendicular** | The point where a line from your last anchor meets an outline at a right angle |
+| ○ **tangent** | The point where a line from your last anchor just touches a curve |
+| ◇ **path** | The nearest point on an outline, when no point is in reach |
+
+Points win over the outline, and the nearest point wins among them. Reach is 8 screen pixels at any zoom. Perpendicular and tangent need a previous anchor, so they start from the second click. Rotated, flipped and slanted shapes snap to where they are drawn. Open paths, lines and strokes have no closing edge to snap to. The path you are drawing is not a target; click its first anchor to close it.
+
+<kbd>Shift</kbd> (segment constraint) and an active perspective grid take precedence. With nothing in reach, **Snap to Grid** applies as before. The **Node tool** snaps the same way when you drag an anchor (below). Turn **Smart Snapping** off to place points exactly where you click. Snapping does not use ruler guides yet.
+
 ## Editing Nodes
 
 Nodes belong to the **Node tool**, not the Select tool — the same split every other vector editor makes (Illustrator <kbd>V</kbd> vs <kbd>A</kbd>, Inkscape <kbd>S</kbd> vs <kbd>N</kbd>). Press <kbd>N</kbd>, or simply **double-click the path**, to reveal its anchors (squares) and Bézier handles (circles). Drag to reshape; use the modifiers below to restructure.
@@ -128,7 +146,7 @@ Select a path first — the tool draws anchors for the **selected** path, so wit
 | **Drag on empty space** | Marquee-select every anchor inside the box (or shapes, if no path is loaded) |
 | **Click empty space** | Drop the selected anchors; click again to drop the path |
 | <kbd>Shift</kbd> + marquee | Add those anchors to the selection |
-| **Drag a selected anchor** | Move *all* selected anchors together |
+| **Drag a selected anchor** | Move *all* selected anchors together. The anchor under the pointer snaps to other shapes' nodes, crossings, midpoints, centres and outlines (see *Snapping while you draw*); hold <kbd>Shift</kbd> to drag without snapping |
 | **Drag a handle** | Reshape that one anchor's curvature |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd> | Select every node of the selected path (as in Inkscape) |
 | <kbd>Del</kbd> / <kbd>Backspace</kbd> | Delete the selected nodes (not the whole shape) |

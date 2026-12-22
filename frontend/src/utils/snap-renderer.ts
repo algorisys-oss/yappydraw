@@ -127,10 +127,11 @@ export function renderSpacingGuides(
  */
 export function renderPointSnapMarker(
     ctx: CanvasRenderingContext2D,
-    marker: { x: number; y: number } | null,
+    marker: { x: number; y: number; kind?: string; from?: { x: number; y: number } } | null,
     scale: number
 ): void {
     if (!marker) return;
+    if (marker.kind) { renderDrawSnapMarker(ctx, marker as any, scale); return; }
     const s = 5 / scale; // half-size
     ctx.save();
     ctx.strokeStyle = '#ff00ff';
@@ -265,5 +266,75 @@ export function renderSizeReadout(
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.fillText(label, lx, ly);
+    ctx.restore();
+}
+
+/** What each drawing snap is called next to its marker. */
+const DRAW_SNAP_LABEL: Record<string, string> = {
+    node: 'node', intersection: 'intersect', centre: 'centre', midpoint: 'midpoint',
+    perpendicular: 'perpendicular', tangent: 'tangent', path: 'path',
+};
+
+/**
+ * Marker for a drawing snap (Pen anchor, Node-tool drag; see `draw-snap.ts`). Each kind has its
+ * own glyph, so what the point will land on reads at a glance: square = node, × = intersection,
+ * circle with dot = centre, triangle = midpoint, ⊥ = perpendicular, circle with line = tangent,
+ * small diamond = on the path. Perpendicular and tangent also draw the line they are measured
+ * along, from the previous anchor. A label names it.
+ */
+export function renderDrawSnapMarker(
+    ctx: CanvasRenderingContext2D,
+    m: { x: number; y: number; kind: string; from?: { x: number; y: number } },
+    scale: number,
+): void {
+    const s = 5 / scale, { x, y } = m;
+    ctx.save();
+    ctx.strokeStyle = '#ff00ff';
+    ctx.fillStyle = '#ff00ff';
+    ctx.lineWidth = 1.5 / scale;
+    if (m.from && (m.kind === 'perpendicular' || m.kind === 'tangent')) {
+        ctx.save();
+        ctx.setLineDash([4 / scale, 3 / scale]);
+        ctx.lineWidth = 1 / scale;
+        ctx.beginPath(); ctx.moveTo(m.from.x, m.from.y); ctx.lineTo(x, y); ctx.stroke();
+        ctx.restore();
+    }
+    ctx.beginPath();
+    switch (m.kind) {
+        case 'node':
+            ctx.rect(x - s, y - s, 2 * s, 2 * s);
+            break;
+        case 'intersection':
+            ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s);
+            ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s);
+            break;
+        case 'centre':
+            ctx.arc(x, y, s, 0, Math.PI * 2);
+            ctx.moveTo(x + 1.5 / scale, y); ctx.arc(x, y, 1.5 / scale, 0, Math.PI * 2);
+            break;
+        case 'midpoint':
+            ctx.moveTo(x, y - s); ctx.lineTo(x + s, y + s * 0.8); ctx.lineTo(x - s, y + s * 0.8); ctx.closePath();
+            break;
+        case 'perpendicular':
+            ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y + s);
+            ctx.moveTo(x, y + s); ctx.lineTo(x, y - s);
+            break;
+        case 'tangent':
+            ctx.arc(x, y + s * 0.4, s * 0.7, 0, Math.PI * 2);
+            ctx.moveTo(x - s * 1.4, y - s * 0.3); ctx.lineTo(x + s * 1.4, y - s * 0.3);
+            break;
+        default: // path
+            ctx.moveTo(x, y - s * 0.7); ctx.lineTo(x + s * 0.7, y); ctx.lineTo(x, y + s * 0.7); ctx.lineTo(x - s * 0.7, y); ctx.closePath();
+    }
+    ctx.stroke();
+    const label = DRAW_SNAP_LABEL[m.kind];
+    if (label) {
+        ctx.font = `${11 / scale}px system-ui, sans-serif`;
+        ctx.textBaseline = 'top';
+        ctx.lineWidth = 3 / scale;
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.strokeText(label, x + s + 3 / scale, y + s);
+        ctx.fillText(label, x + s + 3 / scale, y + s);
+    }
     ctx.restore();
 }
