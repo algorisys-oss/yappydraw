@@ -3,7 +3,7 @@ import type { DrawingElement } from "../../types";
 import { getShapeGeometry } from "../../utils/shape-geometry";
 import { geometryToDs } from "../../utils/geometry-to-ds";
 import { resolveDash } from "../../utils/stroke-dash";
-import { getFontString, measureContainerText, containerTextAvailableWidth } from "../../utils/text-utils";
+import { getFontString, measureContainerText, containerTextAvailableWidth, kerningOf } from "../../utils/text-utils";
 import { fittedElement } from "../../utils/text-fit";
 import { drawRunHighlights, drawRunUnderline, darkModeHighlight } from '../../utils/rich-text-utils';
 import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX } from "../../utils/rich-text-utils";
@@ -852,6 +852,7 @@ export class RenderPipeline {
         // Spread glyphs by the element's letter spacing (measureText includes it),
         // so the hit-test overlay's matching layout lines up. Restored by the caller's save().
         renderer.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+        renderer.fontKerning = kerningOf(el);
         renderer.textAlign = 'center';
         renderer.textBaseline = 'middle';
 
@@ -957,6 +958,7 @@ export class RenderPipeline {
         // measureContainerText wraps with letterSpacing — draw with it too or the
         // painted lines won't match the measured layout. Reset by restore() below.
         renderer.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+        renderer.fontKerning = kerningOf(el);
 
         // Resolve Text Color
         const textColorRaw = el.textColor || el.strokeColor || '#000000';
@@ -1072,7 +1074,7 @@ export class RenderPipeline {
             }
         }
 
-        const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps };
+        const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning };
         const layout = layoutRichText(renderer, spans, maxWidth, defaults);
 
         const textAlign = el.textAlign || 'center';

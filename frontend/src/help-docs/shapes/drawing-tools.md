@@ -234,6 +234,27 @@ export keeps it as PowerPoint's own All Caps (`cap="all"`), and importing reads 
 Y.updateElement(id, { allCaps: true });   // display only; Y.changeTextCase('upper') rewrites
 ```
 
+**Small Caps** (Properties ▸ Text, a checkbox) draws lower-case letters as small capitals:
+capitals the height of a lower-case letter, while capital letters, digits and punctuation stay
+full size. As with All Caps, the text keeps the case you typed. Most fonts have no small
+capitals of their own, so they are made from the font's capitals at 70% size, as browsers do.
+It works on text, rich text, shape labels, text on a path and linked text frames; an auto-sized
+box resizes to fit. SVG export writes `font-variant="small-caps"`, PowerPoint export writes its
+own Small Caps (`cap="small"`) and importing reads it back, and **Create Outlines** outlines the
+small capitals as drawn.
+
+**Kerning** (Properties ▸ Text: *On (font)* or *Off*) controls the font's pair kerning, the
+small adjustments that tuck letters such as *AV*, *To* and *Wa* together. It is on by default.
+Turn it off to space every letter by its own width only, for example to match text set in a
+program that does not kern. Text gets slightly wider without kerning, and an
+auto-sized box grows with it. SVG export and Create Outlines keep the setting. Text on a path
+places each letter on its own, so kerning has no effect there.
+
+```
+Y.updateElement(id, { smallCaps: true });        // lower-case letters as small capitals
+Y.updateElement(id, { fontKerning: 'none' });    // kerning off; 'auto' (or leave it out) for on
+```
+
 Characters whose capital is longer than one letter (German *ß* → *SS*) are left as they are
 (by Change Case and All Caps alike),
 so formatting and per-letter Touch Type stay on the right letters.

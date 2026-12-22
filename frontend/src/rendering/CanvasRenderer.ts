@@ -150,6 +150,9 @@ export class CanvasRenderer implements IRenderer {
     // no-op on engines without support rather than throwing.
     get letterSpacing(): string { return (this.ctx as any).letterSpacing ?? '0px'; }
     set letterSpacing(value: string) { try { (this.ctx as any).letterSpacing = value; } catch { /* unsupported */ } }
+    // Pair kerning on/off; part of the saved drawing state, like letterSpacing.
+    get fontKerning(): string { return (this.ctx as any).fontKerning ?? 'auto'; }
+    set fontKerning(value: string) { try { (this.ctx as any).fontKerning = value; } catch { /* unsupported */ } }
 
     get textAlign(): CanvasTextAlign { return this.ctx.textAlign; }
     set textAlign(value: CanvasTextAlign) { this.ctx.textAlign = value; }

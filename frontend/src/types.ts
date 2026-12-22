@@ -589,6 +589,10 @@ export interface DrawingElement {
      * typed in (turn it off and the original comes back). Change Case rewrites the text instead.
      */
     allCaps?: boolean;
+    /** Small Caps: lower-case letters drawn as small capitals (the font's own, or made from its capitals). */
+    smallCaps?: boolean;
+    /** Kerning: 'none' turns off the font's pair kerning (letters keep their plain advance widths). Absent = on. */
+    fontKerning?: 'auto' | 'none';
     /** Text wrap: this object pushes the text of text boxes it overlaps aside (utils/text-wrap.ts).
      *  'box' around its bounding box, 'contour' around its outline, 'jump' none beside it. */
     textWrap?: 'none' | 'box' | 'contour' | 'jump';

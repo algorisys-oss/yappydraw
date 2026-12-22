@@ -10,7 +10,7 @@
 import { caseText } from './text-case';
 import type { DrawingElement, RichTextSpan } from '../types';
 import type { IRenderer } from '../rendering/IRenderer';
-import { wrapText, measureContainerText, containerTextAvailableWidth, resolveFontFamily } from './text-utils';
+import { wrapText, measureContainerText, containerTextAvailableWidth, resolveFontFamily, kerningOf } from './text-utils';
 import { layoutRichText, paragraphFormatOf } from './rich-text-utils';
 import { lineHeightPx } from './text-line-height';
 import { fontShorthand } from './font-variants';
@@ -45,13 +45,14 @@ function measure(renderer: IRenderer, el: DrawingElement, kind: FitKind): { need
         const room = el.height - pad * 2;
         if (el.richText && el.richText.length) {
             const layout = layoutRichText(renderer, el.richText, width,
-                { fontSize: el.fontSize || DEFAULT_SIZE.text, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) });
+                { fontSize: el.fontSize || DEFAULT_SIZE.text, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning, ...paragraphFormatOf(el) });
             return { need: layout.totalHeight, room };
         }
         const size = el.fontSize || DEFAULT_SIZE.text;
         renderer.save();
-        renderer.font = fontShorthand(el.fontWeight, el.fontStyle, size, resolveFontFamily(el.fontFamily), el.fontStretch);
+        renderer.font = fontShorthand(el.fontWeight, el.fontStyle, size, resolveFontFamily(el.fontFamily), el.fontStretch, !!el.smallCaps);
         renderer.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+        renderer.fontKerning = kerningOf(el);
         const lines = caseText(el, el.text || '').split('\n').flatMap(p => (p === '' ? [''] : wrapText(renderer, p, width)));
         renderer.restore();
         return { need: lines.length ? (lines.length - 1) * lineHeightPx(size, el) + size : 0, room };
@@ -59,7 +60,7 @@ function measure(renderer: IRenderer, el: DrawingElement, kind: FitKind): { need
     const room = el.height - 20;
     if (el.richContainerText && el.richContainerText.length) {
         const layout = layoutRichText(renderer, el.richContainerText, el.width - 20,
-            { fontSize: el.fontSize || DEFAULT_SIZE.richLabel, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps });
+            { fontSize: el.fontSize || DEFAULT_SIZE.richLabel, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning });
         return { need: layout.totalHeight, room };
     }
     const text = el.containerText || el.text || '';

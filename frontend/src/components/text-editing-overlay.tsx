@@ -11,7 +11,7 @@ import { Maximize2 } from "lucide-solid";
 import { store, setSelectedTool, updateElement, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { lineHeightPx as lineHeightOf } from "../utils/text-line-height";
-import { measureContainerText, measureWrappedTextHeight, resolveFontFamily, getMeasurementContext, getFontString, containerTextAvailableWidth, containerTextWrapWidth, getMeasurementRenderer } from "../utils/text-utils";
+import { measureContainerText, measureWrappedTextHeight, resolveFontFamily, getMeasurementContext, getFontString, kerningOf, containerTextAvailableWidth, containerTextWrapWidth, getMeasurementRenderer } from "../utils/text-utils";
 import { fitScale } from "../utils/text-fit";
 import { fontShorthand } from "../utils/font-variants";
 import { CanvasRenderer } from "../rendering/CanvasRenderer";
@@ -87,9 +87,11 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     const mctx = getMeasurementContext();
                     mctx.font = getFontString(el);
                     mctx.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+                    mctx.fontKerning = kerningOf(el);
                     let maxW = 0;
                     for (const line of caseText(el, text).split('\n')) maxW = Math.max(maxW, mctx.measureText(line).width);
                     mctx.letterSpacing = '0px'; // shared context — reset so it doesn't leak
+                    mctx.fontKerning = 'auto';
                     const padding = 4;
                     const newWidth = Math.max(maxW + padding * 2, fontSize) * sx;
                     const lineCount = Math.max(1, text.split('\n').length);
@@ -326,7 +328,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 // `el.fontWeight || 'normal'` produced "true normal 16px …" from the old
                 // boolean — an invalid shorthand, so the editing textarea silently fell back
                 // to the browser default and didn't match the canvas behind it.
-                const fontSpec = (px: number) => fontShorthand(el.fontWeight, el.fontStyle, px, fontFamily, el.fontStretch);
+                const fontSpec = (px: number) => fontShorthand(el.fontWeight, el.fontStyle, px, fontFamily, el.fontStretch, !!el.smallCaps);
 
                 // For text elements and shapes, use element height for vertical centering
                 const isConnectorType = el.type === 'organicBranch' || el.type === 'line' || el.type === 'arrow';
@@ -587,6 +589,8 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                                 'letter-spacing': `${(el.letterSpacing || 0) * fitK() * scale}px`,
                                 // All Caps: shown in capitals, typed and stored as typed.
                                 'text-transform': el.allCaps ? 'uppercase' : undefined,
+                                'font-variant-caps': el.smallCaps ? 'small-caps' : undefined,
+                                'font-kerning': el.fontKerning === 'none' ? 'none' : undefined,
                                 color: RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', darkenElementColors()),
                                 background: 'transparent',
                                 border: 'none',

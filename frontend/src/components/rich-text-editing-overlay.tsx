@@ -663,6 +663,8 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 'line-height': `${lineHeightOf(fontSizeVal, el) * scale}px`,
                                 // All Caps: shown in capitals, typed and stored as typed.
                                 'text-transform': el.allCaps ? 'uppercase' : undefined,
+                                'font-variant-caps': el.smallCaps ? 'small-caps' : undefined,
+                                'font-kerning': el.fontKerning === 'none' ? 'none' : undefined,
                                 // First-line indent of each paragraph (space after shows once committed).
                                 'text-indent': paragraphFormatOf(el).firstLineIndent ? `${paragraphFormatOf(el).firstLineIndent! * scale}px` : undefined,
                                 filter: 'none',

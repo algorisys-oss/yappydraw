@@ -1266,6 +1266,22 @@ describe("readPptx: All Caps", () => {
     });
 });
 
+describe("readPptx: Small Caps", () => {
+    it("writes cap=\"small\" and reads it back as small caps, not all caps", () => {
+        const deck: Deck = { width: 1920, height: 1080, slides: [{ items: [
+            { kind: 'shape', id: 2, name: 'Title', x: 100, y: 100, w: 400, h: 100, geom: { kind: 'preset', prst: 'rect' }, fill: null, line: null,
+              text: { paragraphs: [{ runs: [{ text: 'Annual Report' }] }], anchor: 'ctr', insets: { l: 0, t: 0, r: 0, b: 0 }, wrap: true, defaults: { size: 24, smallCaps: true } } },
+        ] }] };
+        const bytes = buildPptx(deck);
+        const xml = strFromU8(unzipSync(bytes)['ppt/slides/slide1.xml']);
+        expect(xml).toContain('cap="small"');
+        expect(xml).not.toContain('cap="all"');
+        const run = (read(bytes).deck.slides[0].items[0] as ShapeItem).text!.paragraphs[0].runs[0];
+        expect(run.smallCaps).toBe(true);
+        expect(run.caps).toBeFalsy();
+    });
+});
+
 describe("buildPptx: first-line indent and space after on a plain paragraph", () => {
     it("writes indent on the paragraph and spcAft", () => {
         const deck: Deck = { width: 1920, height: 1080, slides: [{ items: [

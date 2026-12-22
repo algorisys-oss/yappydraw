@@ -266,6 +266,7 @@ function textDefaults(el: DrawingElement, op: number, size: number): TextBody['d
         bold: normalizeFontWeight(el.fontWeight) >= 600 ? true : undefined,
         italic: normalizeFontStyle(el.fontStyle) === 'italic' ? true : undefined,
         caps: el.allCaps ? true : undefined,
+        smallCaps: el.smallCaps ? true : undefined,
     };
 }
 

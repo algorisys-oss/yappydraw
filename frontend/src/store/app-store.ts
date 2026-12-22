@@ -1707,7 +1707,7 @@ export const updateGlobalTickerState = () => {
  * caller hasn't already supplied an explicit width/height in the same patch (e.g.
  * setElementTransform, which sizes the box itself).
  */
-const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX', 'allCaps', 'paragraphIndent', 'paragraphSpaceAfter'] as const;
+const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX', 'allCaps', 'smallCaps', 'fontKerning', 'paragraphIndent', 'paragraphSpaceAfter'] as const;
 /**
  * Does this patch require re-fitting a text box? True when it changes font metrics or flips the
  * auto-size mode (switching to auto-width must shrink the box onto the text, since the renderer
@@ -7626,7 +7626,7 @@ export const textPathObjectOf = (shapeId: string): DrawingElement | undefined =>
     store.elements.find(e => e.typeOnPath && e.textPathHostId === shapeId);
 
 /** The text styling a Type-on-Path object carries back onto its shape when Text on Path is turned off. */
-const TEXT_STYLE_KEYS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'allCaps', 'textColor',
+const TEXT_STYLE_KEYS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'allCaps', 'smallCaps', 'fontKerning', 'textColor',
     'textStrokeEnabled', 'textStrokeColor', 'textStrokeWidth', 'containerText', 'richContainerText'] as const;
 
 /** Arc-length fraction (0..1) of the point on closed polyline `pts` nearest to `q`. */
@@ -7709,7 +7709,7 @@ export const putTextOnOutline = (
         locked: false, link: null,
         layerId: shape.layerId, groupIds: shape.groupIds ? [...shape.groupIds] : [],
         fontFamily: shape.fontFamily, fontSize, fontWeight: shape.fontWeight, fontStyle: shape.fontStyle,
-        fontStretch: shape.fontStretch, allCaps: shape.allCaps, textColor,
+        fontStretch: shape.fontStretch, allCaps: shape.allCaps, smallCaps: shape.smallCaps, fontKerning: shape.fontKerning, textColor,
         textStrokeEnabled: shape.textStrokeEnabled, textStrokeColor: shape.textStrokeColor, textStrokeWidth: shape.textStrokeWidth,
         containerText: text ?? shape.containerText ?? '',
         curvedText: true, typeOnPath: true, textPathHostId: shapeId,
@@ -7874,7 +7874,7 @@ export const applyTextPathPreset = (ids: string[], preset: TextPathPreset | 'non
                 locked: false, link: el.link ?? null, name: el.name,
                 layerId: el.layerId, groupIds: el.groupIds ? [...el.groupIds] : [],
                 fontFamily: el.fontFamily, fontSize, fontWeight: el.fontWeight, fontStyle: el.fontStyle,
-                fontStretch: el.fontStretch, allCaps: el.allCaps, textColor: color,
+                fontStretch: el.fontStretch, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning, textColor: color,
                 textStrokeEnabled: el.textStrokeEnabled, textStrokeColor: el.textStrokeColor, textStrokeWidth: el.textStrokeWidth,
                 containerText: text, curvedText: true, typeOnPath: true, textPathPreset: preset,
                 textPathAlign: 'center', textPathOffset: pp.offset,
@@ -7896,7 +7896,7 @@ export const applyTextPathPreset = (ids: string[], preset: TextPathPreset | 'non
                 locked: false, link: el.link ?? null, name: el.name,
                 layerId: el.layerId, groupIds: el.groupIds ? [...el.groupIds] : [],
                 fontFamily: el.fontFamily, fontSize, fontWeight: el.fontWeight, fontStyle: el.fontStyle,
-                fontStretch: el.fontStretch, allCaps: el.allCaps,
+                fontStretch: el.fontStretch, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning,
                 textStrokeEnabled: el.textStrokeEnabled, textStrokeColor: el.textStrokeColor, textStrokeWidth: el.textStrokeWidth,
                 ...(el.textPathSpacing ? { letterSpacing: el.textPathSpacing } : {}),
             } as DrawingElement);

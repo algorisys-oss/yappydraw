@@ -859,8 +859,8 @@ export class BpmnRenderer extends ShapeRenderer {
         const laneCount = el.bpmnLaneCount ?? 1;
         const labels = el.isEditing ? [] : (el.bpmnLaneLabels ?? []);
         const textColor = RenderPipeline.adjustColor(el.textColor || el.strokeColor, isDarkMode);
-        const font = fontShorthand(el.fontWeight, el.fontStyle, el.fontSize || 14, el.fontFamily || 'sans-serif');
-        const smallFont = fontShorthand(el.fontWeight, el.fontStyle, Math.max((el.fontSize || 14) * 0.85, 10), el.fontFamily || 'sans-serif');
+        const font = fontShorthand(el.fontWeight, el.fontStyle, el.fontSize || 14, el.fontFamily || 'sans-serif', undefined, !!el.smallCaps);
+        const smallFont = fontShorthand(el.fontWeight, el.fontStyle, Math.max((el.fontSize || 14) * 0.85, 10), el.fontFamily || 'sans-serif', undefined, !!el.smallCaps);
 
         // Fill background
         if (backgroundColor) {
@@ -1100,8 +1100,8 @@ export class BpmnRenderer extends ShapeRenderer {
         const laneCount = el.bpmnLaneCount ?? 1;
         const labels = el.isEditing ? [] : (el.bpmnLaneLabels ?? []);
         const textColor = RenderPipeline.adjustColor(el.textColor || el.strokeColor, isDarkMode);
-        const font = fontShorthand(el.fontWeight, el.fontStyle, el.fontSize || 14, el.fontFamily || 'sans-serif');
-        const smallFont = fontShorthand(el.fontWeight, el.fontStyle, Math.max((el.fontSize || 14) * 0.85, 10), el.fontFamily || 'sans-serif');
+        const font = fontShorthand(el.fontWeight, el.fontStyle, el.fontSize || 14, el.fontFamily || 'sans-serif', undefined, !!el.smallCaps);
+        const smallFont = fontShorthand(el.fontWeight, el.fontStyle, Math.max((el.fontSize || 14) * 0.85, 10), el.fontFamily || 'sans-serif', undefined, !!el.smallCaps);
 
         // Outer rectangle
         rc.rectangle(x, y, w, h, options);

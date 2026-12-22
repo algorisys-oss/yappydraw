@@ -17,13 +17,13 @@ import { store, setStore, pushToHistory, bumpDirtyRevision } from "./app-store";
 import { showToast } from "../components/toast";
 import type { DrawingElement } from "../types";
 import { flowThread } from "../utils/text-thread";
-import { wrapText, resolveFontFamily, getMeasurementRenderer } from "../utils/text-utils";
+import { wrapText, resolveFontFamily, getMeasurementRenderer, kerningOf } from "../utils/text-utils";
 import { fontShorthand } from "../utils/font-variants";
 import { lineHeightPx } from "../utils/text-line-height";
 
 /** Typography a follow-on frame takes from the first frame. */
 const STORY_STYLE = ['fontSize', 'fontFamily', 'fontWeight', 'fontStyle', 'fontStretch', 'lineHeight',
-    'letterSpacing', 'textColor', 'strokeColor', 'textAlign', 'allCaps'] as const;
+    'letterSpacing', 'textColor', 'strokeColor', 'textAlign', 'allCaps', 'smallCaps', 'fontKerning'] as const;
 
 const isText = (el: DrawingElement | undefined): el is DrawingElement => !!el && el.type === 'text';
 
@@ -81,8 +81,9 @@ export function reflowThreads() {
         const head = chain[0];
         const fontSize = head.fontSize || 20;
         const r = getMeasurementRenderer();
-        r.font = fontShorthand(head.fontWeight, head.fontStyle, fontSize, resolveFontFamily(head.fontFamily), head.fontStretch);
+        r.font = fontShorthand(head.fontWeight, head.fontStyle, fontSize, resolveFontFamily(head.fontFamily), head.fontStretch, !!head.smallCaps);
         r.letterSpacing = head.letterSpacing ? `${head.letterSpacing}px` : '0px';
+        r.fontKerning = kerningOf(head);
         // All Caps: the frames split the story as it is shown (capitals are wider).
         const flow = flowThread(caseText(head, head.text || ''), chain.map(f => ({ width: f.width, height: f.height })), fontSize,
             lineHeightPx(fontSize, head), (t, w) => wrapText(r, t, w));

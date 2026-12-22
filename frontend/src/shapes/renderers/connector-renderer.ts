@@ -5,7 +5,7 @@ import type { IRenderer } from "../../rendering/IRenderer";
 import { normalizePoints, cubicBezier } from "../../utils/render-element";
 import { connectorGeometry, type ElbowCommand } from "../../utils/connector-geometry";
 import { connectorLabelPlacement } from "../../utils/connector-labels";
-import { resolveFontFamily } from "../../utils/text-utils";
+import { resolveFontFamily, kerningOf } from "../../utils/text-utils";
 import { fontShorthand } from "../../utils/font-variants";
 import { drawTextAlongPath, getElementTextPath, textPathOptionsFor, curvedTextColor } from "../../utils/text-on-path";
 import { exportClockSeconds } from '../../utils/animation/scene-clock';
@@ -63,7 +63,7 @@ export class ConnectorRenderer extends ShapeRenderer {
                 const fontSize = el.fontSize || 14;
                 const fontFamily = resolveFontFamily(el.fontFamily);
                 renderer.save();
-                renderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch);
+                renderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch, !!el.smallCaps);
                 renderer.fillStyle = RenderPipeline.adjustColor(curvedTextColor(el), isDarkMode);
                 drawTextAlongPath(renderer, text, path.points, fontSize, textPathOptionsFor(el, fontSize, path.closed));
                 renderer.restore();
@@ -75,8 +75,9 @@ export class ConnectorRenderer extends ShapeRenderer {
         const fontSize = el.fontSize || 14;
         const fontFamily = resolveFontFamily(el.fontFamily);
         renderer.save();
-        renderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch);
+        renderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch, !!el.smallCaps);
         renderer.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+        renderer.fontKerning = kerningOf(el);
         renderer.textAlign = 'center';
         renderer.textBaseline = 'middle';
 
