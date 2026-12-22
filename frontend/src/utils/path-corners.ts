@@ -331,3 +331,44 @@ export function maxCornerRadius(anchors: PathAnchor[], closed: boolean, index: n
     // A chamfer or scallop is sized by that distance itself; a fillet by the radius it gives.
     return (style ?? styleOf(anchors[index])) === 'round' ? t * Math.tan(theta / 2) : t;
 }
+
+/**
+ * The frame a corner widget needs: the unit bisector pointing into the corner's angle (where
+ * the rounding happens) and half the interior angle. Null where there is no corner to round
+ * (open-path endpoints, collinear joints), the same cases `maxCornerRadius` reports as 0.
+ */
+export function cornerFrame(anchors: PathAnchor[], closed: boolean, index: number): { bisector: Vec; half: number } | null {
+    const n = anchors?.length ?? 0;
+    if (n < 3 || index < 0 || index >= n) return null;
+    if (!closed && (index === 0 || index === n - 1)) return null;
+    const back = tangents(segmentOf(anchors[(index - 1 + n) % n], anchors[index])).end;
+    const fwd = tangents(segmentOf(anchors[index], anchors[(index + 1) % n])).start;
+    if (!back || !fwd) return null;
+    const u = mul(back, -1);                       // toward the previous anchor
+    const theta = Math.acos(Math.max(-1, Math.min(1, u.x * fwd.x + u.y * fwd.y)));
+    if (theta > Math.PI - 1e-4 || theta < 1e-4) return null;
+    const bisector = norm(add(u, fwd));
+    return bisector ? { bisector, half: theta / 2 } : null;
+}
+
+/**
+ * How far along the bisector the middle of the cut sits from the corner point, for a corner
+ * of this size, shape and half-angle — where a corner widget puts itself, and (inverted by
+ * `cornerSizeForDepth`) what dragging that widget means. Round: the fillet's midpoint,
+ * r·(1/sin h − 1). Chamfer: the cut's midpoint, d·cos h. Scallop: the arc's midpoint, d.
+ */
+export function cornerDepth(style: CornerStyle, size: number, half: number): number {
+    if (!(size > 0)) return 0;
+    if (style === 'chamfer') return size * Math.cos(half);
+    if (style === 'scallop') return size;
+    return size * (1 / Math.sin(half) - 1);
+}
+
+/** The inverse of `cornerDepth`: the corner size whose cut's middle sits `depth` in. */
+export function cornerSizeForDepth(style: CornerStyle, depth: number, half: number): number {
+    if (!(depth > 0)) return 0;
+    if (style === 'chamfer') { const c = Math.cos(half); return c > EPS ? depth / c : 0; }
+    if (style === 'scallop') return depth;
+    const k = 1 / Math.sin(half) - 1;
+    return k > EPS ? depth / k : 0;
+}

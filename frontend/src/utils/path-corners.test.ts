@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { filletAnchors, hasLiveCorners, maxCornerRadius } from './path-corners';
+import { filletAnchors, hasLiveCorners, maxCornerRadius, cornerFrame, cornerDepth, cornerSizeForDepth } from './path-corners';
 import { anchorsToPathData } from './math/path-utils';
 import type { PathAnchor } from '../types';
 
@@ -263,5 +263,27 @@ describe('corner styles: chamfer and scallop', () => {
         const tri = [A(0, 0), A(100, 0), A(50, 86.6025)];
         expect(maxCornerRadius(tri, true, 1, 'chamfer')).toBeCloseTo(50, 3);
         expect(maxCornerRadius(tri, true, 1, 'round')).toBeCloseTo(50 * Math.tan(Math.PI / 6), 3);
+    });
+});
+
+describe('corner widget frame', () => {
+    it('points the bisector into a square corner and halves its angle', () => {
+        const f = cornerFrame(square(), true, 1)!;          // corner at (100, 0)
+        expect(f.half).toBeCloseTo(Math.PI / 4, 9);
+        expect(f.bisector.x).toBeCloseTo(-Math.SQRT1_2, 9);
+        expect(f.bisector.y).toBeCloseTo(Math.SQRT1_2, 9);
+        expect(cornerFrame(square(), false, 0)).toBeNull();  // open-path endpoint
+    });
+
+    it('places the depth on the actual cut, for every shape', () => {
+        const h = Math.PI / 4;
+        for (const style of ['round', 'chamfer', 'scallop'] as const) {
+            const anchors = [A(0, 0), { ...A(100, 0, 20), ...(style === 'round' ? {} : { cornerStyle: style }) }, A(100, 100), A(0, 100)] as PathAnchor[];
+            const out = filletAnchors(anchors, true);
+            const mid = at(out[1], out[2], 0.5);
+            const d = cornerDepth(style, 20, h);
+            expect(Math.hypot(mid.x - 100, mid.y)).toBeCloseTo(d, 1);
+            expect(cornerSizeForDepth(style, d, h)).toBeCloseTo(20, 9);
+        }
     });
 });

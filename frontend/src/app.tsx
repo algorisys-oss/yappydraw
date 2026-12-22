@@ -40,6 +40,7 @@ import { ArtboardOverlay } from './components/artboard-overlay';
 import { MeasureOverlay } from './components/measure-overlay';
 import { BooleanOpsToolbar, runBooleanOp, canRunBooleanOp } from './components/boolean-ops-toolbar';
 import { TransformHud } from './components/transform-hud';
+import { RectCornerWidget } from './components/rect-corner-widget';
 import { ShapeBuilderOverlay } from './components/shape-builder-overlay';
 import { CutOverlay } from './components/cut-overlay';
 import { SymbolSprayerOverlay } from './components/symbol-sprayer-overlay';
@@ -1719,6 +1720,7 @@ const App: Component = () => {
             slots (logo/menu, tool options, view controls) as real layout children. */}
         <SymmetryOverlay />
         <NodeToolOverlay />
+        <RectCornerWidget />
         <MeshOverlay />
         <FreeformOverlay />
         <ArtboardOverlay />

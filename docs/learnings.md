@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Corner rings: place the widget on the cut, and read the drag as depth (Dec 22 2026)
+
+- **Put the ring at a fixed screen distance beyond the middle of the cut, on the bisector.**
+  A sharp corner's ring then sits 14-20 px inside it, and a rounded one's rides on its curve,
+  so the ring always shows where the corner is now. Pulling it is read back the same way: the
+  pointer's distance along the bisector, minus that offset, is the depth of the cut, and
+  `cornerSizeForDepth` turns depth into a size per shape (round r·(1/sin h − 1), chamfer
+  d·cos h, scallop d). Placement and drag share one formula, so the ring stays under the
+  pointer while you drag it.
+- **Read the size back after setting it.** The setter caps at what the edges can carry, so
+  the readout shows the corner's stored value, not the one asked for.
+- **A square's corner diagonals all pass through its centre.** The spec pulls each ring
+  toward the centre, which makes the same helper work on a rotated rectangle. An earlier
+  version dragged every ring in one fixed direction, which was perpendicular to the bottom-
+  right ring's bisector, so it got depth 0 and looked like the feature was broken.
+- **The rectangle widget listens in the capture phase on window**, like the Node tool, and
+  acts only on a press within 7 px of a ring. Anything else falls through to the canvas.
+
 ## Corner shapes: one size, three meanings, and the outline has to reach every consumer (Dec 22 2026)
 
 - **A chamfer and a scallop are sized by distance, a fillet by radius.** On a 90° corner the

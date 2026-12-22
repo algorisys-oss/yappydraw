@@ -1674,7 +1674,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 6828 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:88 FrameRegionInfo:88 as:88 HarmonyType:100 PlayOptions:105 PlaySpec:105 PlayTargets:105 TexPart:107 AxesOptions:114 AxesSpec:114 PlotFn:114 VectorFieldOptions:114 VectorFn:114 DrawOp:116 TinyflyShape:120 DimensionMeasure:128 ElementOptions:214 normalizeElementType:482 plotRuns:513 addTinyflyClip:529 createTinyflyShape:552 DoodleOptions:579 normalizeDoodleSubpaths:590 doodleLayers:605 doodleRoleStyle:618 doodleKeyOf:639 doodleMembers:645 ElementType:897 Window:6817
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1794 | Component:3 App:128 moves:180 onPenMove:181 hidePen:185 handleKeyUp:232 handleKeyDown:242 along:734 as:966 the:1021 handleFullscreenChange:1145 handleBeforeUnload:1154 handlePaste:1158 of:1272 isInternalPanelDrag:1275 handleGlobalDragEnter:1278 handleGlobalDragOver:1292 showDropFallbackPrompt:1310 cleanup:1340 outsideClick:1368 isImageFile:1380 first:1381 must:1394 extractDropData:1396 processExtractedDrop:1451 handleGlobalDrop:1581 handleDocumentDrop:1627
+frontend/src/app.tsx | typescript | 1796 | Component:3 App:129 moves:181 onPenMove:182 hidePen:186 handleKeyUp:233 handleKeyDown:243 along:735 as:967 the:1022 handleFullscreenChange:1146 handleBeforeUnload:1155 handlePaste:1159 of:1273 isInternalPanelDrag:1276 handleGlobalDragEnter:1279 handleGlobalDragOver:1293 showDropFallbackPrompt:1311 cleanup:1341 outsideClick:1369 isImageFile:1381 first:1382 must:1395 extractDropData:1397 processExtractedDrop:1452 handleGlobalDrop:1582 handleDocumentDrop:1628
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1799,7 +1799,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 511 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:288 Props:307 HelpDialog:312 handleKeyDown:364
+frontend/src/components/help-dialog.tsx | typescript | 515 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:292 Props:311 HelpDialog:316 handleKeyDown:368
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -1833,8 +1833,8 @@ frontend/src/components/new-animation-signal.ts | typescript | 4 |
 frontend/src/components/new-game-dialog.css | - | 55 |
 frontend/src/components/new-game-dialog.tsx | typescript | 100 | Component:11 Choice:23 slingshotScript:25 flappyScript:26 loadCodeGame:27 NewGameDialog:50 pick:53
 frontend/src/components/new-game-signal.ts | typescript | 4 |
-frontend/src/components/node-tool-overlay.css | - | 125 |
-frontend/src/components/node-tool-overlay.tsx | typescript | 388 | NodeRef:10 NodeToolOverlay:29 active:45 toWorld:58 toScreen:59 handleAt:75 elementAt:90 nodeAt:102 onDown:112 onMove:209 onUp:276 onKey:291 p:346 sel:347 hot:348 a:362 p:363
+frontend/src/components/node-tool-overlay.css | - | 145 |
+frontend/src/components/node-tool-overlay.tsx | typescript | 512 | NodeRef:14 CornerRing:34 NodeToolOverlay:44 active:64 toWorld:77 toScreen:78 handleAt:94 elementAt:109 nodeAt:121 ringAt:166 ringScope:178 onDown:189 onMove:303 onUp:389 onKey:405 p:460 sel:461 hot:462 a:482 p:483
 frontend/src/components/object-tree.css | - | 92 |
 frontend/src/components/object-tree.tsx | typescript | 255 | Component:13 TreeNode:23 buildObjectTree:35 onRowDragOver:64 onRowDrop:73 isExpanded:85 toggleExpanded:86 selectIds:92 commitRename:100 startRename:106 ids:211
 frontend/src/components/onboarding-tour.css | - | 158 |
@@ -1868,6 +1868,7 @@ frontend/src/components/recolor-panel.css | - | 61 |
 frontend/src/components/recolor-panel.tsx | typescript | 89 | Component:1 RecolorPanel:15 swatches:22 beginEdit:24 pickLive:30 endEdit:37 valHex:38
 frontend/src/components/recording-overlay.css | - | 100 |
 frontend/src/components/recording-overlay.tsx | typescript | 63 | Component:1 Props:5 RecordingOverlay:23 formatTime:33 elapsed:39
+frontend/src/components/rect-corner-widget.tsx | typescript | 158 | Ring:34 RectCornerWidget:36 frame:51 toWorld:56 toLocal:57 ringAt:77 onDown:87 onMove:105 onUp:130
 frontend/src/components/repeat-dialog.tsx | typescript | 92 | openRepeatDialog:7 RepeatDialog:15 close:25 apply:26
 frontend/src/components/reshape-tool-overlay.css | - | 23 |
 frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToolOverlay:13 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:57 onUp:75 onKey:85
@@ -2060,7 +2061,7 @@ frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
-frontend/src/help-docs/features/illustrator-tools.md | - | 619 |
+frontend/src/help-docs/features/illustrator-tools.md | - | 620 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 361 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 376 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
@@ -2076,7 +2077,7 @@ frontend/src/help-docs/help-page.css | - | 587 |
 frontend/src/help-docs/help-page.tsx | typescript | 338 | Component:6 ShapeDoc:49 markdownDoc:72 shapeFromPath:214 HelpPage:219 navigateToShape:231 filteredShapes:236 currentDoc:247 handleBackToApp:249
 frontend/src/help-docs/markdown.test.ts | typescript | 299 | the:4 render:20 and:102
 frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMeta:34 RenderedDoc:60
-frontend/src/help-docs/shapes/basic-shapes.md | - | 341 |
+frontend/src/help-docs/shapes/basic-shapes.md | - | 351 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 241 |
 frontend/src/help-docs/shapes/drawing-tools.md | - | 321 |
@@ -2101,11 +2102,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1939 |
-frontend/src/i18n/locales/en.ts | typescript | 1971 | Dictionary:1971
-frontend/src/i18n/locales/es.ts | typescript | 1938 |
-frontend/src/i18n/locales/fr.ts | typescript | 1960 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 1938 |
+frontend/src/i18n/locales/de.ts | typescript | 1945 |
+frontend/src/i18n/locales/en.ts | typescript | 1977 | Dictionary:1977
+frontend/src/i18n/locales/es.ts | typescript | 1944 |
+frontend/src/i18n/locales/fr.ts | typescript | 1966 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 1944 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2532,8 +2533,8 @@ frontend/src/utils/path-boolean-failure.test.ts | typescript | 63 | rect:20 alwa
 frontend/src/utils/path-boolean-flatten.test.ts | typescript | 131 | squareAnchors:6 pathEl:13 radialError:75 radialError:114
 frontend/src/utils/path-boolean-position.test.ts | typescript | 153 | rect:14 bboxOf:18 blob:125 of:129
 frontend/src/utils/path-boolean.ts | typescript | 518 | BooleanOp:19 Ring:21 Poly:22 MultiPoly:23 geometryToRings:35 elementToMultiPolygon:49 ringToPathAnchors:54 cleanRing:69 polyToPathSubpaths:83 polyToRefitSubpaths:115 polyToSmoothSubpaths:140 ClipFn:163 clipMultiPolys:186 runBooleanOpDetailed:207 runBooleanOp:220 ShapeFace:232 multiPolyArea:241 pointInMultiPoly:254 computeShapeFaces:275 splitMultiPolyByLine:318 splitElementByLine:340 subtractFromElement:362 chaikinRing:371 simplifyRing:392 smoothPoly:420 diskRing:425 polysIntersect:432 unionPolys:441 subtractPolys:453 unionFaces:463 simplifyPolyline:476 polylineStrip:503
-frontend/src/utils/path-corners.test.ts | typescript | 267 | A:6 square:10 at:13 styled:227
-frontend/src/utils/path-corners.ts | typescript | 333 | Vec:34 Seg:37 hasLiveCorners:48 segmentOf:56 segLength:81 paramAtLength:89 splitAt:106 tangents:128 scallopArc:143 filletAnchors:167 maxCornerRadius:318
+frontend/src/utils/path-corners.test.ts | typescript | 289 | A:6 square:10 at:13 styled:227
+frontend/src/utils/path-corners.ts | typescript | 374 | Vec:34 Seg:37 hasLiveCorners:48 segmentOf:56 segLength:81 paramAtLength:89 splitAt:106 tangents:128 scallopArc:143 filletAnchors:167 maxCornerRadius:318 cornerFrame:340 cornerDepth:360 cornerSizeForDepth:368
 frontend/src/utils/path-cut-drawn.test.ts | typescript | 139 | CutSubpath:4
 frontend/src/utils/path-cut.test.ts | typescript | 197 | CutSubpath:2
 frontend/src/utils/path-cut.ts | typescript | 388 | CutSubpath:17 PathLocation:23 controlPoints:38 cubicAt:48 closestPointOnSubpaths:76
@@ -2945,6 +2946,7 @@ tests/comprehensive-features.spec.ts | typescript | 251 |
 tests/connector-anchor-direction.spec.ts | typescript | 176 | deg:16 norm:17 cubicOf:21 edgeNormalAt:30 boot:41 buildCrossEdge:54 box:62
 tests/connector-port-tap.spec.ts | typescript | 70 | boot:9 state:22 port:27
 tests/contrast.spec.ts | typescript | 308 | Page:1 relLuminance:16 contrast:20 sample:27 Surface:198
+tests/corner-rings.spec.ts | typescript | 182 | boot:12 radii:30 ringCentre:32 pull:39 styleOf1:85 bootRect:108 rectRing:125 pullToCentre:130 rectState:144
 tests/corner-styles.spec.ts | typescript | 118 | boot:14 square:26 redAt:35 probe:45 btn:113
 tests/curvature.spec.ts | typescript | 35 |
 tests/cylinder-geometry.spec.ts | typescript | 177 | cyl:12
