@@ -1773,8 +1773,70 @@ const refitWhenFontLoads = (id: string, merged: DrawingElement) => {
     }).catch(() => { /* the font can't load; the fallback metrics are the right ones then */ });
 };
 
+// ── Repeat on Similar: remember the last style edit ──────────────────────────────────────
+/** The keys Copy Style / Paste Style carry: what "style" means for Repeat on Similar. */
+const STYLE_KEYS = new Set(Object.keys(getStyleSnapshot({} as DrawingElement)));
+/**
+ * The last style edit: the element edited first in that undo step, and its style just before.
+ * Repeat on Similar compares that with the element's style now to know what changed, and uses
+ * the "before" style to find the similar objects. Several updates in one step (a slider, or the
+ * same change on a multi-selection) count as one edit.
+ */
+let lastStyleEdit: { id: string; step: number; type: string; before: Partial<DrawingElement> } | null = null;
+let repeatingOnSimilar = false;
+const noteStyleEdit = (id: string, updates: Partial<DrawingElement>) => {
+    if (repeatingOnSimilar) return;
+    let touches = false;
+    for (const k in updates) if (STYLE_KEYS.has(k)) { touches = true; break; }
+    if (!touches) return;
+    const step = store.undoStackLength;
+    if (lastStyleEdit && lastStyleEdit.step === step) return;
+    const el = store.elements.find(e => e.id === id);
+    if (el) lastStyleEdit = { id, step, type: el.type, before: getStyleSnapshot(el) };
+};
+const styleKey = (v: unknown) => JSON.stringify(v ?? null);
+
+/** What Repeat on Similar would do now: the style keys that changed and the objects it applies to. */
+export const repeatOnSimilarPlan = (): { changes: Partial<DrawingElement>; ids: string[] } | null => {
+    const edit = lastStyleEdit;
+    const el = edit && store.elements.find(e => e.id === edit.id);
+    if (!edit || !el) return null;
+    const now = getStyleSnapshot(el) as Record<string, unknown>;
+    const before = edit.before as Record<string, unknown>;
+    const changes: Record<string, unknown> = {};
+    for (const k of STYLE_KEYS) if (styleKey(now[k]) !== styleKey(before[k])) changes[k] = now[k];
+    if (!Object.keys(changes).length) return null;
+    const want = styleKey(before);
+    const hidden = new Set(store.layers.filter(l => !l.visible).map(l => l.id));
+    const ids = store.elements
+        .filter(e => e.id !== el.id && e.type === edit.type && !e.locked && !hidden.has(e.layerId!)
+            && styleKey(getStyleSnapshot(e)) === want)
+        .map(e => e.id);
+    return { changes: changes as Partial<DrawingElement>, ids };
+};
+
+/**
+ * Repeat on Similar: apply the last style edit to every other object that looked the way the
+ * edited one did before it (same type, same style), in one undo step. Recolour one blue box red,
+ * and every other blue box turns red. Only style is repeated (what Copy Style carries); moves and
+ * resizes are not, as copying positions would pile the shapes up (Transform Again repeats
+ * those). Returns the ids changed.
+ */
+export const repeatOnSimilar = (): string[] => {
+    const plan = repeatOnSimilarPlan();
+    if (!plan) { showToast('Repeat on Similar: change the style of an object first', 'info'); return []; }
+    if (!plan.ids.length) { showToast('Repeat on Similar: no other object looks like that one did', 'info'); return []; }
+    pushToHistory();
+    repeatingOnSimilar = true;
+    try { for (const id of plan.ids) updateElement(id, plan.changes); }
+    finally { repeatingOnSimilar = false; }
+    showToast(`Repeat on Similar: ${plan.ids.length} object${plan.ids.length === 1 ? '' : 's'}`, 'success');
+    return plan.ids;
+};
+
 export const updateElement = (id: string, updates: Partial<DrawingElement>, recordHistory = false) => {
     if (recordHistory) pushToHistory();
+    noteStyleEdit(id, updates);
 
     // If updating text on a richtext element via property panel (without richText), clear richText formatting
     if ('text' in updates && !('richText' in updates)) {

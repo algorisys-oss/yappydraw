@@ -92,6 +92,8 @@ export const ja: Dictionary = {
         'tool-magic-wand': '自動選択ツール（共通項目を選択）',
         'select-same-fill': '選択 › 同じ塗りの色',
         'select-same-stroke': '選択 › 同じ線の色',
+        'action-repeat-on-similar': '類似オブジェクトに繰り返す',
+        'action-repeat-on-similar-count': '類似オブジェクトに繰り返す（{{count}}）',
         'select-same-font': '選択 › 同じフォントファミリー',
         'select-same-fontsize': '選択 › 同じフォントサイズ',
         'select-same-opacity': '選択 › 同じ不透明度',

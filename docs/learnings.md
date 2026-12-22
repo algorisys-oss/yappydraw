@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Repeat on Similar: record the edit where every edit passes (Dec 22 2026)
+
+- **One choke point.** All 63 Properties-panel edits go through `updateElement`, so that is where
+  the last style edit is noted: the element edited first in an undo step and its style just
+  before (`getStyleSnapshot`, the same keys Copy Style carries). The check is a key scan of the
+  patch, cheap enough for the drag path, which also runs through it.
+- **What changed is derived, not recorded.** At repeat time the edited element's style now is
+  compared with the "before" snapshot. After an undo they match again, so there is nothing to
+  repeat and the menu item disappears by itself.
+- **"Similar" means what it looked like before.** Matching on the old style (and type) is what
+  makes "recolour one, then all the others" work; matching on the new style would find nothing.
+- **Found, not fixed: a click on a shape adds an empty undo step.** A left- or right-click with
+  the Select tool pushes history before it knows nothing will move, so the next Ctrl+Z appears
+  to do nothing. The undo rework kept it on purpose (exact parity); tests that count steps must
+  count from after the click.
+
 ## Right-drag menu: decide at the release, and undo through history (Dec 22 2026)
 
 - **`contextmenu` fires at different times per OS.** Linux and macOS fire it at the press,

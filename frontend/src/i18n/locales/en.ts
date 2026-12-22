@@ -99,6 +99,8 @@ export const en = {
         'tool-magic-wand': 'Magic Wand (Select Similar)',
         'select-same-fill': 'Select › Same Fill Colour',
         'select-same-stroke': 'Select › Same Stroke Colour',
+        'action-repeat-on-similar': 'Repeat on Similar',
+        'action-repeat-on-similar-count': 'Repeat on Similar ({{count}})',
         'select-same-font': 'Select › Same Font Family',
         'select-same-fontsize': 'Select › Same Font Size',
         'select-same-opacity': 'Select › Same Opacity',

@@ -114,6 +114,8 @@ export const fr: Dictionary = {
         'tool-magic-wand': 'Baguette magique (sélectionner les similaires)',
         'select-same-fill': 'Sélectionner › même couleur de fond',
         'select-same-stroke': 'Sélectionner › même couleur de contour',
+        'action-repeat-on-similar': 'Répéter sur les objets similaires',
+        'action-repeat-on-similar-count': 'Répéter sur les objets similaires ({{count}})',
         'select-same-font': 'Sélectionner › même police',
         'select-same-fontsize': 'Sélectionner › même corps de police',
         'select-same-opacity': 'Sélectionner › même opacité',

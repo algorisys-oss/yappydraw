@@ -92,6 +92,8 @@ export const es: Dictionary = {
         'tool-magic-wand': 'Varita mágica (seleccionar similares)',
         'select-same-fill': 'Seleccionar › Mismo color de relleno',
         'select-same-stroke': 'Seleccionar › Mismo color de trazo',
+        'action-repeat-on-similar': 'Repetir en similares',
+        'action-repeat-on-similar-count': 'Repetir en similares ({{count}})',
         'select-same-font': 'Seleccionar › Misma familia tipográfica',
         'select-same-fontsize': 'Seleccionar › Mismo tamaño de fuente',
         'select-same-opacity': 'Seleccionar › Misma opacidad',

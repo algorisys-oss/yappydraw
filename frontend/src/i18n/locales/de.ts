@@ -92,6 +92,8 @@ export const de: Dictionary = {
         'tool-magic-wand': 'Zauberstab (Ähnliche auswählen)',
         'select-same-fill': 'Auswählen › Gleiche Flächenfarbe',
         'select-same-stroke': 'Auswählen › Gleiche Konturfarbe',
+        'action-repeat-on-similar': 'Auf Ähnliche anwenden',
+        'action-repeat-on-similar-count': 'Auf Ähnliche anwenden ({{count}})',
         'select-same-font': 'Auswählen › Gleiche Schriftfamilie',
         'select-same-fontsize': 'Auswählen › Gleiche Schriftgröße',
         'select-same-opacity': 'Auswählen › Gleiche Deckkraft',

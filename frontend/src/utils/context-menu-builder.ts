@@ -24,7 +24,7 @@ import {
     makeLivePaint,
     toggleWidthTool,
     clearWidthProfile,
-    selectSimilar,
+    selectSimilar, repeatOnSimilar, repeatOnSimilarPlan,
     openDistortDialog,
     addAppearanceFill, addAppearanceStroke, clearAppearance, applyMeshGradient, clearMeshGradient, traceImage,
     mirrorCopy, transformAgain, mirrorAcrossSymmetry, setTransformEffect, expandTransformEffect, clearTransformEffect, setExtrude, clearExtrude, expandExtrude, toggleRevolve, applyFeather, applyGlow,
@@ -1720,6 +1720,11 @@ function buildContextMenuItems(
         // Curved text still welded to a shape (older documents) → its own Type-on-Path object.
         if (store.selection.some(id => { const e = store.elements.find(x => x.id === id); return !!e && isOutlineTextShape(e) && !!e.curvedText && !!e.containerText; })) {
             items.push({ label: 'Detach Text from Shape', icon: '⤴', onClick: () => detachTextFromShape([...store.selection]) });
+        }
+        // Repeat on Similar: offered when the last style edit has somewhere else to go.
+        const similarPlan = repeatOnSimilarPlan();
+        if (similarPlan && similarPlan.ids.length) {
+            items.push({ label: t('commands.action-repeat-on-similar-count', { count: similarPlan.ids.length }), icon: '⟳', onClick: () => { void repeatOnSimilar(); } });
         }
         if (selectionCount === 1) {
             items.push(
