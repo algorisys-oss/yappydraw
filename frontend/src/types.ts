@@ -841,6 +841,10 @@ export interface DrawingElement {
     /** How the rounded corners are cut: 'round' (absent), 'scallop' or 'chamfer'. The
      *  radii keep their meaning: for scallop and chamfer they are the distance from the corner. */
     cornerStyle?: CornerStyle;
+    /** Live corner rounding for triangles, polygons, stars and bursts: a PERCENT of the
+     *  shorter side (0–50). Absent = sharp. Not `borderRadius`, which every element carries
+     *  from the default styles. Cut in the shape `cornerStyle` picks. */
+    cornerRoundness?: number;
     burstPoints?: number; // Number of points for burst shapes (8-32, default: 16)
     shapeRatio?: number; // 0-100 (Vertical ratio for cube, inner radius for star)
     sideRatio?: number; // 0-100 (Horizontal rotation for isometricCube)

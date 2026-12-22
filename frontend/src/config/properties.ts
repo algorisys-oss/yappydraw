@@ -451,8 +451,22 @@ export const properties: PropertyConfig[] = [
             { label: 'Chamfer (straight cut)', value: 'chamfer' }
         ],
         group: 'style',
-        applicableTo: ['rectangle'],
+        applicableTo: ['rectangle', 'triangle', 'rightTriangle', 'hexagon', 'octagon', 'pentagon', 'septagon', 'polygon', 'parallelogram', 'trapezoid', 'star', 'burst'],
         defaultValue: 'round'
+    },
+    {
+        // Polygons and stars round through their own field: `borderRadius` is carried by every
+        // element from the default styles, so reusing it would round existing polygons.
+        // Kept in step with ROUNDABLE_POLYGON_TYPES (utils/polygon-corners.ts).
+        key: 'cornerRoundness',
+        label: 'Roundness',
+        type: 'slider',
+        min: 0,
+        max: 50,
+        step: 1,
+        group: 'style',
+        applicableTo: ['triangle', 'rightTriangle', 'hexagon', 'octagon', 'pentagon', 'septagon', 'polygon', 'parallelogram', 'trapezoid', 'star', 'burst'],
+        defaultValue: 0
     },
     {
         key: 'drawInnerBorder',

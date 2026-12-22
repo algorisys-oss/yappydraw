@@ -140,6 +140,9 @@ directional markers, and decorative elements.
 | **Equilateral Triangle** | All sides equal - balanced, symmetrical look |
 | **Right Triangle** | Has a 90° angle - useful for corners and technical diagrams |
 
+Triangles round their corners with **Roundness** and **Corner Shape** in the Properties
+panel, and stay triangles. See *Geometric Shapes → Rounded corners for polygons and stars*.
+
 ## Common Styling Options
 
 All basic shapes share these styling options:

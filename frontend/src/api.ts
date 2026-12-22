@@ -245,6 +245,9 @@ interface ElementOptions {
     /** How rectangle corners are cut: 'round' (default), 'scallop' (an inward quarter circle)
      *  or 'chamfer' (a straight cut). The radii above give the size, measured along each side. */
     cornerStyle?: 'round' | 'scallop' | 'chamfer';
+    /** Live corner rounding for triangles, polygons, parallelograms, trapezoids, stars and
+     *  bursts: percent of the shorter side, 0-50 (absent = sharp). Shape from `cornerStyle`. */
+    cornerRoundness?: number;
     letterSpacing?: number;
     /** Line spacing as a multiple of font size (CSS line-height style). Default 1.2. */
     lineHeight?: number;
@@ -690,6 +693,7 @@ export const YappyAPI = {
             radiusBR: options?.radiusBR,
             radiusBL: options?.radiusBL,
             cornerStyle: options?.cornerStyle,
+            cornerRoundness: options?.cornerRoundness,
             letterSpacing: options?.letterSpacing,
             lineHeight: options?.lineHeight,
             textAlign: options?.textAlign ?? defaults.textAlign ?? 'center',

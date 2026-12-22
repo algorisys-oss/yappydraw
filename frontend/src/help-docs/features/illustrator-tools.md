@@ -546,7 +546,7 @@ It works in both places you touch a handle — while *drawing* with the Pen (hol
 
 ### ◜ Live Corners — round the corners of any path
 
-Rectangles have their own **Roundness** and four independent **Corner** sliders. Everything else with corners — pen paths, polygons, stars, triangles, traced artwork, anything you converted to a path — rounds through **Vector Tools → Corners**. Drag the **Radius** slider and the corners fillet live.
+Rectangles have their own **Roundness** and four independent **Corner** sliders, and polygons, triangles and stars have a **Roundness** slider that keeps them live shapes (see *Geometric Shapes*). Everything with corners — pen paths, traced artwork, anything you converted to a path, and polygons or stars whose corners you want to round one by one — rounds through **Vector Tools → Corners**. Drag the **Radius** slider and the corners fillet live.
 
 - **It is non-destructive.** The radius is stored on the anchor and the rounded outline is rebuilt every time the path is drawn — so the anchor you edit is still the original sharp corner. Move it, and the rounding follows. Set the radius back to 0 (or hit **Reset corners**) and the corner returns exactly.
 - **Some corners or all of them.** With nothing but the object selected, every corner rounds. Select individual anchors with the **Nodes** tool first and only those round — the panel header tells you which scope you are in.

@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Rounded polygons: a new field, because the obvious one is already set everywhere (Dec 22 2026)
+
+- **`borderRadius` looked like the field to reuse, and would have rounded every existing
+  polygon.** New elements copy `defaultElementStyles`, which carries `borderRadius: 9`, so
+  triangles and stars in saved drawings already hold 9 and draw sharp because nothing reads it
+  for them. Before giving an existing field a new meaning for more shape types, check what
+  values documents already store, not just the current UI. Polygons got `cornerRoundness`
+  (absent = sharp); a unit test and a spec pin "a star with borderRadius 9 stays sharp".
+- **Round after the points exist, not in each case.** `getShapeGeometry` turns any `points`
+  outline of a roundable type into the filleted path in one pass after the base geometry, so it
+  covers the JS cases, the WASM fast path (which only ever returns sharp points; the rounded
+  diamond had to bypass it) and every consumer of the geometry: fills, clips, booleans, Convert
+  to Path. `PolygonRenderer` draws from its own point list and needs the same rounding, through
+  `fillPath`/`strokePath`-style path calls (`rc.path` + `strokePath`).
+- **One `live` marker on path geometry** (`{ anchors, closed }`) now serves both rounded
+  polygons and styled rectangles: Convert to Path maps the anchors and keeps the corners as
+  Live Corners, so a converted shape stays adjustable.
+- **Properties panel specs must open the panel** (`Yappy.togglePropertyPanel(true)`): without
+  it the labels are simply absent, which reads like a missing control.
+
 ## Corner rings: place the widget on the cut, and read the drag as depth (Dec 22 2026)
 
 - **Put the ring at a fixed screen distance beyond the middle of the cut, on the bisector.**
