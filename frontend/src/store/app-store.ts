@@ -1,5 +1,11 @@
 import { batch, createSignal } from "solid-js";
 import { createStore, reconcile, unwrap } from "solid-js/store";
+import {
+    initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
+    getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
+} from './history';
+import { buildRegistry as buildHistoryRegistry } from './history/registry';
+import { TIMELINE as TIMELINE_SHAPE } from './history/shapes';
 import { getElementsOnSlide } from "../utils/slide-utils";
 // Store-free module (types + pure helpers only), so this edge introduces no cycle.
 import { assertReadableVersion, setDocumentExtras } from "../utils/migration";
@@ -39,7 +45,7 @@ import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
 import { closestPointOnSubpaths, cutSubpathAt, mapSubpaths, pickCutLocation, lineCrossingsOnSubpaths, eraseFromOpenSubpath, type CutLocation, type CutSubpath } from "../utils/path-cut";
 import { elementMatrix, toDrawn, fromDrawn } from "../utils/element-matrix";
-import { reverseSubpath, reversedIndex, cutSubpathAtAnchors, joinEnds, closeSubpath, endOf } from "../utils/path-edit";
+import { reverseSubpath, reversedIndex, cutSubpathAtAnchors, joinEndsStyled, closeSubpathStyled, endOf, type JoinStyle } from "../utils/path-edit";
 import { simplifySubpath } from "../utils/path-simplify";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
@@ -990,104 +996,16 @@ export const setAnimTimeline = (
     setStore('animTimeline', next as any);
 };
 
-// History Stacks - include full document state
-interface HistorySnapshot {
-    elements: DrawingElement[];
-    layers: Layer[];
-    slides: Slide[];
-    states: DisplayState[];
-    symbols: SymbolDef[];
-    artboards: Artboard[];
-    graphicStyles: GraphicStyle[];
-    swatches: Swatch[];
-    patterns: PatternSwatch[];
-    gridSettings: GridSettings;
-    canvasBackgroundColor: string;
-    docType: DocType;
-    compositionTracks: PropertyTrack[];
-    tinyflyClips: TinyflyClip[];
-    dimensionAnnotations: DimensionAnnotation[];
-    animTimeline: AnimTimeline | null;
-    animScenes: Record<string, AnimTimeline>;
-}
-/**
- * A history entry is a document snapshot plus the two things that make undo legible.
- *
- * `label` names the step ("Group", "Delete") so the History panel stops saying "State 7", and
- * `selection` is what was selected BEFORE the edit, so undo can put it back instead of
- * deselecting everything. Both are in-memory only — nothing here reaches a saved file.
- *
- * `label` is null for the ~366 existing `pushToHistory()` call sites, which is exactly today's
- * behaviour and what lets the migration happen without touching them.
- */
-interface HistoryEntry extends HistorySnapshot {
-    label: string | null;
-    selection: string[];
-}
-const undoStack: HistoryEntry[] = [];
-const redoStack: HistoryEntry[] = [];
+// ---------------------------------------------------------------------------
+// Undo / redo: see store/history/. Everything is re-exported below, so the ~420
+// `pushToHistory()` call sites keep importing it from the store.
+// ---------------------------------------------------------------------------
 
-// One-level-deep snapshot: copy the container arrays AND shallow-clone every
-// item inside them.
-//
-// Why the per-item clone is mandatory: Solid's `setStore("elements", pred,
-// updates)` (used by updateElement, updateLayer, etc.) MERGES `updates` into the
-// existing object IN PLACE — the object keeps its identity, only the changed
-// keys get new values. A bare `store.elements.slice()` would therefore capture
-// references to the very objects a later edit mutates, so undo would restore the
-// already-mutated values (i.e. text/move/resize/recolor edits silently failed to
-// undo). Add/delete/reorder happened to work only because they replace the whole
-// array. Cloning each item decouples the snapshot from in-place merges.
-//
-// This is NOT a full deep clone: the spread copies top-level props only, so
-// nested arrays (e.g. a stroke's `points`) are shared by reference. That's safe
-// because every code path that changes a nested array does so by assigning a
-// brand-new array (function updaters returning `[...]`), never by mutating the
-// existing one in place. It keeps the cost O(elements × props) instead of
-// O(total points) — the old `JSON.parse(JSON.stringify(...))` deep clone was
-// 50-100ms per push on iPad with many strokes, long enough to block the main
-// thread and drop the next stroke's `pointerdown` during fast writing.
-// Frame timelines hold ids only, so a full clone (down to each keyframe's
-// elementIds array) is cheap and decouples the snapshot from keyframe edits.
-// Exported: scene/clip stashes MUST hold clones — a stashed store proxy would
-// silently track later setStore merges into the same raw node.
-export const cloneAnimTimeline = (tl: AnimTimeline): AnimTimeline => ({
-    ...tl,
-    layers: tl.layers.map(l => ({ ...l, keyframes: l.keyframes.map(k => ({ ...k, elementIds: [...k.elementIds] })) })),
-    ...(tl.audio && { audio: tl.audio.map(a => ({ ...a })) }),
-});
-
-const cloneSlideForHistory = (s: Slide): Slide => {
-    const out: any = { ...s };
-    for (const [k, v] of Object.entries(out)) {
-        if (Array.isArray(v)) out[k] = v.map(x => (x && typeof x === 'object' ? { ...x } : x));
-        else if (v && typeof v === 'object') out[k] = { ...v };
-    }
-    return out;
-};
-
-const captureSnapshot = (): HistorySnapshot => ({
-    elements: store.elements.map(e => ({ ...e })),
-    layers: store.layers.map(l => ({ ...l })),
-    // One level deeper than the slide itself: its transition, size and position are objects,
-    // and a snapshot that shares them with the live store changes along with it.
-    slides: store.slides.map(cloneSlideForHistory),
-    states: store.states.map(s => ({ ...s })),
-    symbols: store.symbols.map(s => ({ ...s, elements: s.elements.map(e => ({ ...e })), ...(s.timeline && { timeline: cloneAnimTimeline(s.timeline) }) })),
-    artboards: store.artboards.map(a => ({ ...a })),
-    graphicStyles: store.graphicStyles.map(g => ({ ...g, style: { ...g.style } })),
-    swatches: store.swatches.map(s => ({ ...s })),
-    patterns: store.patterns.map(p => ({ ...p, fill: { ...p.fill } })),
-    gridSettings: { ...store.gridSettings },
-    canvasBackgroundColor: store.canvasBackgroundColor,
-    docType: store.docType,
-    compositionTracks: store.compositionTracks.map(t => ({ ...t, keys: t.keys.map(k => ({ ...k })) })),
-    // Definitions are replaced wholesale, never edited in place, so sharing them is safe.
-    tinyflyClips: store.tinyflyClips.map(c => ({ ...c, bindings: { ...c.bindings } })),
-    dimensionAnnotations: store.dimensionAnnotations.map(d => ({ ...d })),
-    animTimeline: store.animTimeline ? cloneAnimTimeline(store.animTimeline) : null,
-    animScenes: Object.fromEntries(Object.entries(store.animScenes).map(([id, tl]) => [id, cloneAnimTimeline(tl)])),
-});
+// Frame timelines hold ids only, so a full clone (down to each keyframe's elementIds array) is
+// cheap and decouples a copy from keyframe edits. Exported: scene/clip stashes MUST hold clones —
+// a stashed store proxy would silently track later setStore merges into the same raw node.
+// The depth is defined once, in history/shapes.ts, where history's compare uses it too.
+export const cloneAnimTimeline = (tl: AnimTimeline): AnimTimeline => TIMELINE_SHAPE.clone(tl);
 
 /**
  * Ids worth re-selecting after a restore: they must still exist, and be on a visible, unlocked
@@ -1105,223 +1023,28 @@ const selectableAfterRestore = (ids: string[], elements: DrawingElement[]): stri
     });
 };
 
-const restoreSnapshot = (snapshot: HistorySnapshot, selection: string[] = []) => {
-    setStore("elements", snapshot.elements);
-    setStore("layers", snapshot.layers);
-    setStore("slides", snapshot.slides);
-    setStore("states", snapshot.states);
-    setStore("symbols", snapshot.symbols || []);
-    setStore("artboards", snapshot.artboards || []);
-    setStore("graphicStyles", snapshot.graphicStyles || []);
-    setStore("patterns", snapshot.patterns || []);
-    setStore("swatches", snapshot.swatches || []);
-    setStore("gridSettings", snapshot.gridSettings);
-    setStore("canvasBackgroundColor", snapshot.canvasBackgroundColor);
-    setStore("docType", snapshot.docType);
-    setStore("compositionTracks", snapshot.compositionTracks || []);
-    setStore("tinyflyClips", snapshot.tinyflyClips || []);
-    setStore("dimensionAnnotations", snapshot.dimensionAnnotations || []);
-    setAnimTimeline(snapshot.animTimeline ?? null);
-    // reconcile: plain setStore MERGES records — deleted scene keys would survive.
-    setStore("animScenes", reconcile(snapshot.animScenes ?? {}));
-    // Restore the selection the entry carried, filtered to what is still selectable. Undo used
-    // to clear it unconditionally, which meant every undo cost you your place.
-    setStore("selection", selectableAfterRestore(selection, snapshot.elements));
-};
-
-/**
- * Depth of `withoutHistory` nesting. While non-zero, `pushToHistory` is a no-op.
- *
- * A counter rather than a boolean so nested calls can't have the inner one switch history
- * back on for the rest of the outer one.
- */
-let historySuspended = 0;
-
-/**
- * Run `fn` with undo snapshots suppressed, for a bulk edit that must undo as ONE step.
- *
- * `addElement` snapshots before every single element, which is right for one drawn shape
- * and catastrophic for a generator: a 122-path mandala pushed 122 entries, so undoing it
- * needed 123 presses AND overflowed the 50-deep stack — meaning the mandala could not be
- * undone at all and every earlier state was gone. Callers push one snapshot themselves and
- * wrap the rest.
- *
- * try/finally is not optional: an exception mid-bulk would otherwise leave history
- * suppressed for the rest of the session.
- */
-export const withoutHistory = <T>(fn: () => T): T => {
-    historySuspended++;
-    try { return fn(); } finally { historySuspended--; }
-};
-
-/**
- * The command transaction currently open, if any. See `withCommandHistory`.
- *
- * Module-level rather than threaded through, because the whole point is that the ~366 existing
- * `pushToHistory()` call sites do not change: they keep calling the same function, and it
- * behaves differently depending on whether a command is running.
- */
-let txn: { label: string; pushed: boolean } | null = null;
-
-export const pushToHistory = () => {
-    if (historySuspended > 0) return;
-    // Inside a command, only the FIRST push records an entry — the rest are the same logical
-    // step. That is what turns "a command that happens to call four store functions" into one
-    // undo, without editing any of those functions. Lazily, too: a command that returns early
-    // without editing never calls pushToHistory at all, so it leaves no entry, as today.
-    if (txn) {
-        if (txn.pushed) return;
-        txn.pushed = true;
-    }
-    undoStack.push({
-        ...captureSnapshot(),
-        label: txn?.label ?? null,
-        selection: [...store.selection],
-    });
-    const maxDepth = clampHistoryDepth(store.globalSettings.historyDepth ?? HISTORY_DEPTH_DEFAULT);
-    while (undoStack.length > maxDepth) undoStack.shift();
-    redoStack.length = 0;
-
-    setStore("undoStackLength", undoStack.length);
-    setStore("redoStackLength", 0);
-};
-
-/**
- * Run `fn` as one named, atomic history step.
- *
- * Three things fall out of it: the step gets a name in the History panel, several internal
- * pushes collapse into one undo, and a throw leaves the document exactly as it was instead of
- * half-edited.
- *
- * `label` is an i18n key (or plain text) — whatever the History panel should show.
- *
- * Nesting joins the outer transaction rather than opening a second one, so a command built out
- * of other commands is still one undo step.
- *
- * **Async caveat:** the transaction is a single module-level slot, so two overlapping async
- * commands would share it. That is acceptable in a single-user editor driven by one pointer and
- * one keyboard, and the alternative (async context tracking) buys nothing here — but it is why
- * this must not be used to wrap long-running background work.
- */
-export function withCommandHistory<T>(label: string, fn: () => T): T {
-    if (txn) return fn();                      // nested — the outer transaction owns the entry
-
-    const open = { label, pushed: false };
-    txn = open;
-
-    // Undo whatever the command managed to do before it threw, and take its entry back off the
-    // stack, so a failed command is indistinguishable from one that never ran.
-    const rollback = () => {
-        if (!open.pushed) return;
-        const entry = undoStack.pop();
-        if (!entry) return;
-        restoreSnapshot(entry, entry.selection);
-        setStore("undoStackLength", undoStack.length);
-    };
-
-    let result: T;
-    try {
-        result = fn();
-    } catch (err) {
-        txn = null;
-        rollback();
-        throw err;
-    }
-
-    if (result && typeof (result as any).then === 'function') {
-        return (result as any).then(
-            (value: unknown) => { txn = null; return value; },
-            (err: unknown) => { txn = null; rollback(); throw err; },
-        ) as T;
-    }
-
-    txn = null;
-    return result;
-}
-
-/** The label of the step the next undo would reverse, or null. For a menu item or a tooltip. */
-export const undoLabel = (): string | null =>
-    undoStack.length ? undoStack[undoStack.length - 1].label : null;
-
-/** The label of the step the next redo would re-apply, or null. */
-export const redoLabel = (): string | null =>
-    redoStack.length ? redoStack[redoStack.length - 1].label : null;
-
-export const undo = () => {
-    if (undoStack.length === 0) return;
-
-    const previousState = undoStack.pop()!;
-    // The redo entry carries the SAME label — redoing "Group" is still the Group step — and the
-    // selection that is current now, so redo puts you back where undo found you.
-    redoStack.push({
-        ...captureSnapshot(),
-        label: previousState.label,
-        selection: [...store.selection],
-    });
-
-    restoreSnapshot(previousState, previousState.selection);
-
-    setStore("undoStackLength", undoStack.length);
-    setStore("redoStackLength", redoStack.length);
-};
-
-export const redo = () => {
-    if (redoStack.length === 0) return;
-
-    const nextState = redoStack.pop()!;
-    undoStack.push({
-        ...captureSnapshot(),
-        label: nextState.label,
-        selection: [...store.selection],
-    });
-
-    restoreSnapshot(nextState, nextState.selection);
-
-    setStore("undoStackLength", undoStack.length);
-    setStore("redoStackLength", redoStack.length);
-};
-
-/**
- * Undo the most recent snapshot and forget it — no redo entry left behind. For a live-edit
- * dialog's Cancel, which must leave history as it found it: a plain `undo()` would park the
- * cancelled edit on the redo stack, where Ctrl+Y brings back what the user just rejected.
- * Callers must check that the top snapshot is theirs (compare `undoStackLength`).
- */
-export const discardLastSnapshot = () => {
-    if (undoStack.length === 0) return;
-    undo();
-    redoStack.pop();
-    setStore("redoStackLength", redoStack.length);
+initHistory({
+    registry: buildHistoryRegistry({ raw: () => unwrap(store), setStore, setAnimTimeline, reconcile }),
+    raw: () => unwrap(store),
+    selection: () => store.selection,
+    restoreSelection: ids => setStore("selection", selectableAfterRestore(ids, store.elements)),
+    maxDepth: () => clampHistoryDepth(store.globalSettings.historyDepth ?? HISTORY_DEPTH_DEFAULT),
+    batch: fn => batch(fn),
+    setLengths: (u, r) => { setStore("undoStackLength", u); setStore("redoStackLength", r); },
+    // Development builds (and the history tests) report nested values edited in place. It costs
+    // a JSON fingerprint of the document per step, so dev skips it on large documents.
+    checkInPlace: () => !!(globalThis as any).__YAPPY_HISTORY_CHECK__
+        || (!!(import.meta as any).env?.DEV && store.elements.length <= 2000),
+});
+export {
+    pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
+    getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
 };
 
 export const toggleHistoryPanel = (visible?: boolean) => setPanelOpen('history', visible);
 
 /** Toggle (or set) the pen/vector-path Clock-Method handle constrain. */
 export const setPenConstrain = (on?: boolean) => setStore('penConstrain', v => on ?? !v);
-
-/** History timeline for the panel: past states (oldest→newest), the current
- *  state, then redoable future states. Each entry carries its element count. */
-export const getHistoryEntries = (): { index: number; count: number; isCurrent: boolean; label: string | null }[] => {
-    // Each row is a STATE; its label names the edit that produced it. An entry holds the state
-    // BEFORE its edit and is labelled with that edit, so state i was produced by entry i-1 —
-    // and the very first row had no edit before it.
-    const past = undoStack.map((s, i) => ({
-        index: i, count: s.elements.length, isCurrent: false,
-        label: i === 0 ? null : undoStack[i - 1].label,
-    }));
-    // Current was produced by the most recent entry's edit — the one undo would reverse.
-    const current = { index: undoStack.length, count: store.elements.length, isCurrent: true, label: undoLabel() };
-    // A redo entry holds the state AFTER its edit, labelled with that edit, so it reads directly.
-    const future = redoStack.slice().reverse().map((s, j) => ({ index: undoStack.length + 1 + j, count: s.elements.length, isCurrent: false, label: s.label }));
-    return [...past, current, ...future];
-};
-
-/** Jump to a timeline index (see getHistoryEntries) by undo/redo-ing the delta. */
-export const jumpToHistory = (targetIndex: number) => {
-    const cur = undoStack.length;
-    if (targetIndex < cur) { for (let k = 0; k < cur - targetIndex; k++) undo(); }
-    else if (targetIndex > cur) { for (let k = 0; k < targetIndex - cur; k++) redo(); }
-};
 
 export const addElement = (element: DrawingElement) => {
     pushToHistory(); // Save state BEFORE adding
@@ -2050,8 +1773,70 @@ const refitWhenFontLoads = (id: string, merged: DrawingElement) => {
     }).catch(() => { /* the font can't load; the fallback metrics are the right ones then */ });
 };
 
+// ── Repeat on Similar: remember the last style edit ──────────────────────────────────────
+/** The keys Copy Style / Paste Style carry: what "style" means for Repeat on Similar. */
+const STYLE_KEYS = new Set(Object.keys(getStyleSnapshot({} as DrawingElement)));
+/**
+ * The last style edit: the element edited first in that undo step, and its style just before.
+ * Repeat on Similar compares that with the element's style now to know what changed, and uses
+ * the "before" style to find the similar objects. Several updates in one step (a slider, or the
+ * same change on a multi-selection) count as one edit.
+ */
+let lastStyleEdit: { id: string; step: number; type: string; before: Partial<DrawingElement> } | null = null;
+let repeatingOnSimilar = false;
+const noteStyleEdit = (id: string, updates: Partial<DrawingElement>) => {
+    if (repeatingOnSimilar) return;
+    let touches = false;
+    for (const k in updates) if (STYLE_KEYS.has(k)) { touches = true; break; }
+    if (!touches) return;
+    const step = store.undoStackLength;
+    if (lastStyleEdit && lastStyleEdit.step === step) return;
+    const el = store.elements.find(e => e.id === id);
+    if (el) lastStyleEdit = { id, step, type: el.type, before: getStyleSnapshot(el) };
+};
+const styleKey = (v: unknown) => JSON.stringify(v ?? null);
+
+/** What Repeat on Similar would do now: the style keys that changed and the objects it applies to. */
+export const repeatOnSimilarPlan = (): { changes: Partial<DrawingElement>; ids: string[] } | null => {
+    const edit = lastStyleEdit;
+    const el = edit && store.elements.find(e => e.id === edit.id);
+    if (!edit || !el) return null;
+    const now = getStyleSnapshot(el) as Record<string, unknown>;
+    const before = edit.before as Record<string, unknown>;
+    const changes: Record<string, unknown> = {};
+    for (const k of STYLE_KEYS) if (styleKey(now[k]) !== styleKey(before[k])) changes[k] = now[k];
+    if (!Object.keys(changes).length) return null;
+    const want = styleKey(before);
+    const hidden = new Set(store.layers.filter(l => !l.visible).map(l => l.id));
+    const ids = store.elements
+        .filter(e => e.id !== el.id && e.type === edit.type && !e.locked && !hidden.has(e.layerId!)
+            && styleKey(getStyleSnapshot(e)) === want)
+        .map(e => e.id);
+    return { changes: changes as Partial<DrawingElement>, ids };
+};
+
+/**
+ * Repeat on Similar: apply the last style edit to every other object that looked the way the
+ * edited one did before it (same type, same style), in one undo step. Recolour one blue box red,
+ * and every other blue box turns red. Only style is repeated (what Copy Style carries); moves and
+ * resizes are not, as copying positions would pile the shapes up (Transform Again repeats
+ * those). Returns the ids changed.
+ */
+export const repeatOnSimilar = (): string[] => {
+    const plan = repeatOnSimilarPlan();
+    if (!plan) { showToast('Repeat on Similar: change the style of an object first', 'info'); return []; }
+    if (!plan.ids.length) { showToast('Repeat on Similar: no other object looks like that one did', 'info'); return []; }
+    pushToHistory();
+    repeatingOnSimilar = true;
+    try { for (const id of plan.ids) updateElement(id, plan.changes); }
+    finally { repeatingOnSimilar = false; }
+    showToast(`Repeat on Similar: ${plan.ids.length} object${plan.ids.length === 1 ? '' : 's'}`, 'success');
+    return plan.ids;
+};
+
 export const updateElement = (id: string, updates: Partial<DrawingElement>, recordHistory = false) => {
     if (recordHistory) pushToHistory();
+    noteStyleEdit(id, updates);
 
     // If updating text on a richtext element via property panel (without richText), clear richText formatting
     if ('text' in updates && !('richText' in updates)) {
@@ -3873,13 +3658,6 @@ export const applyPreviousState = async () => {
     await applyDisplayState(store.states[prevIndex].id);
 };
 
-// Helper to clear history (e.g. on new file)
-export const clearHistory = () => {
-    undoStack.length = 0;
-    redoStack.length = 0;
-    setStore("undoStackLength", 0);
-    setStore("redoStackLength", 0);
-};
 
 export const resetToNewDocument = (docType: DocType = 'slides', pageSize?: { width: number, height: number }, anim?: { fps?: number, frameCount?: number }) => {
     const doc = createSlideDocument('Untitled', docType, pageSize, anim);
@@ -10030,6 +9808,52 @@ let lastTransform: LastTransform | null = null;
 export const recordTransform = (t: LastTransform) => { lastTransform = t; };
 
 /**
+ * Duplicate the selection, moved by (dx, dy): Ctrl+D (with a small nudge) and the right-drag
+ * menu's Copy Here (with the drag's offset). Groups are copied as new groups, and connectors
+ * and mind-map links between copied shapes are remapped to the copies. The copies become the
+ * selection, and Transform Again (Ctrl+Shift+D) repeats the offset. One undo step. Returns the
+ * new ids.
+ */
+export const duplicateSelectionBy = (dx: number, dy: number): string[] => {
+    const selectedElements = store.elements.filter(el => store.selection.includes(el.id));
+    if (selectedElements.length === 0) return [];
+    pushToHistory();
+
+    // Build ID mapping for elements and groups
+    const idMap = new Map<string, string>();
+    const groupMapping = new Map<string, string>();
+    const batchIds = new Set<string>();
+
+    selectedElements.forEach(el => {
+        idMap.set(el.id, generateId(el.type, batchIds));
+        el.groupIds?.forEach((gid: string) => {
+            if (!groupMapping.has(gid)) groupMapping.set(gid, generateId('group', batchIds));
+        });
+    });
+
+    // Merge group mappings into idMap for unified remapping
+    groupMapping.forEach((newId, oldId) => idMap.set(oldId, newId));
+
+    let newElements = selectedElements.map(el => ({
+        ...el,
+        id: idMap.get(el.id)!,
+        x: el.x + dx,
+        y: el.y + dy,
+        groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!) ?? [],
+        boundElements: el.boundElements ?? null,
+        seed: Math.floor(Math.random() * 2147483647)
+    }));
+
+    // Remap bindings (connectors) and parent relationships (mindmap)
+    newElements = remapElementBindings(newElements as any, idMap) as typeof newElements;
+
+    setStore('elements', [...store.elements, ...newElements]);
+    setStore('selection', newElements.map(el => el.id));
+    recordTransform({ dx, dy });
+    return newElements.map(el => el.id);
+};
+
+/**
  * Transform Again — clone the selection and replay the last recorded transform.
  * Duplicate (offset), then Ctrl+Shift+D repeatedly → a step-and-repeat array in
  * the same direction. Falls back to a default diagonal offset if nothing recorded.
@@ -12309,12 +12133,22 @@ export const smoothPath = (ids: string[], strength = 0.5, iterations = 2): strin
     return targets.map(t => t.id);
 };
 
+/** How a join style reads in a toast: "", " (extend)", " (fillet 10 px)". */
+const joinStyleNote = (style: JoinStyle): string =>
+    style.kind === 'straight' ? '' :
+    style.kind === 'extend' ? ' (extend)' :
+    style.kind === 'fillet' ? ` (fillet ${+style.radius.toFixed(2)} px)` : ` (chamfer ${+style.distance.toFixed(2)} px)`;
+
 /**
  * Join: connect the selected OPEN paths into a single path by chaining nearest endpoints
  * (each path's anchor list is appended, reversed if that end is closer). If the two free
  * ends meet, the result is closed. Closed paths are ignored.
+ *
+ * `style` says how ends that do not touch are joined: a straight segment (default), or a
+ * corner where their tangent lines cross (`extend`), rounded (`fillet`, a Live Corner) or cut
+ * off (`chamfer`). Ends that cannot meet that way (parallel, pointing apart) refuse the join.
  */
-export const joinPaths = (ids: string[]): string[] => {
+export const joinPaths = (ids: string[], style: JoinStyle = { kind: 'straight' }): string[] => {
     const els = store.elements.filter(e => ids.includes(e.id) && e.type === 'path');
     // Gather open subpaths in world coords.
     const open: PathAnchor[][] = [];
@@ -12349,6 +12183,10 @@ export const joinPaths = (ids: string[]): string[] => {
         if (dist(tailA, next[0]) < 6) {
             tailA.outX = next[0].outX; tailA.outY = next[0].outY;
             chain = chain.concat(next.slice(1));
+        } else if (style.kind !== 'straight') {
+            const r = joinEndsStyled(chain, 'end', next, 'start', style);
+            if (typeof r === 'string') { showToast(`Join${joinStyleNote(style)}: ${r}`, 'info'); return []; }
+            chain = r;
         } else {
             chain = chain.concat(next);
         }
@@ -12368,7 +12206,7 @@ export const joinPaths = (ids: string[]): string[] => {
     pushToHistory();
     setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), path]);
     setStore('selection', [path.id]);
-    showToast(closed ? 'Joined paths (closed)' : 'Joined paths', 'success');
+    showToast((closed ? 'Joined paths (closed)' : 'Joined paths') + joinStyleNote(style), 'success');
     return [path.id];
 };
 
@@ -12436,10 +12274,11 @@ export const cutPathAtSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelect
  * Join two selected END anchors — Illustrator's Join with two end points selected, Inkscape's
  * Join Nodes. The two ends of one open path close it; ends of two different open paths (in one
  * element or two) become one path. Ends that already meet (within half a unit, as drawn) merge
- * into a single anchor; otherwise a straight segment joins them. The result keeps the style and
- * transform of the path the first anchor belongs to. One undo step.
+ * into a single anchor; otherwise a straight segment joins them, or with a corner `style` the
+ * two ends are carried on along their tangents to where they cross (see `joinPaths`). The
+ * result keeps the style and transform of the path the first anchor belongs to. One undo step.
  */
-export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection): string[] => {
+export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection, style: JoinStyle = { kind: 'straight' }): string[] => {
     const bad = (msg = 'Join anchors: select two end anchors of open paths') => { showToast(msg, 'info'); return [] as string[]; };
     if (nodes.length !== 2) return bad();
     const [na, nb] = nodes;
@@ -12473,9 +12312,13 @@ export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection):
     let rings: CutSubpath[];
     if (elA.id === elB.id && na.sub === nb.sub) {
         if (endA === endB) return bad();
-        rings = subsA.map((sp, i) => i === na.sub ? { anchors: closeSubpath(sp.anchors, tol), closed: true } : sp);
+        const closedRing = closeSubpathStyled(spA.anchors, style, tol);
+        if (typeof closedRing === 'string') return bad(`Join anchors${joinStyleNote(style)}: ${closedRing}`);
+        rings = subsA.map((sp, i) => i === na.sub ? { anchors: closedRing, closed: true } : sp);
     } else {
-        const joined = { anchors: joinEnds(spA.anchors, endA, subsBInA[nb.sub].anchors, endB, tol), closed: false };
+        const joinedAnchors = joinEndsStyled(spA.anchors, endA, subsBInA[nb.sub].anchors, endB, style, tol);
+        if (typeof joinedAnchors === 'string') return bad(`Join anchors${joinStyleNote(style)}: ${joinedAnchors}`);
+        const joined = { anchors: joinedAnchors, closed: false };
         rings = [];
         subsA.forEach((sp, i) => {
             if (i === na.sub) rings.push(joined);
@@ -12489,7 +12332,7 @@ export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection):
     pushToHistory();
     setStore('nodeSelection', []);
     replaceElementsPreservingOrder(elA.id === elB.id ? [elA.id] : [elA.id, elB.id], [piece], [piece.id]);
-    showToast(elA.id === elB.id && na.sub === nb.sub ? 'Joined anchors (closed)' : 'Joined anchors', 'success');
+    showToast((elA.id === elB.id && na.sub === nb.sub ? 'Joined anchors (closed)' : 'Joined anchors') + joinStyleNote(style), 'success');
     return [piece.id];
 };
 

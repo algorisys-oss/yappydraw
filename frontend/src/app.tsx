@@ -1,4 +1,5 @@
 import { viewCentreLocal, isDevMode } from "./store/app-store";
+import { mindmapChromeHidden } from './utils/mindmap-chrome';
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { isMultiPageDocType } from './types/slide-types';
@@ -13,9 +14,11 @@ import {
   bringToFront, sendToBack, moveSelectionZIndex, reorderLayers, toggleGrid, toggleSnapToGrid, toggleGuidesVisible, toggleGuidesLocked, addLayer, toggleSlideNavigator,
   setIsExportOpen, setActiveSlide, setViewState, zoomToFit, zoomToSelection, pushToHistory,
   setActiveDsOpsElement, updateGlobalSettings, togglePenStabilization, rotateView, resetRotation,
-  transformAgain, recordTransform, convertTextToOutlines, fitArtboardToSelection, toggleSymmetry, setSymmetryCenter, toggleSymmetryEditing,
-  toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool
+  transformAgain, convertTextToOutlines, fitArtboardToSelection, toggleSymmetry, setSymmetryCenter, toggleSymmetryEditing,
+  toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool,
+  duplicateSelectionBy,
 } from './store/app-store';
+import { storeSelectionGroup, recallSelectionGroup } from './store/selection-groups';
 import { showToast } from './components/toast';
 import { initPWA } from './utils/pwa';
 import { isVSCode } from './vscode/vscode-host';
@@ -64,11 +67,10 @@ import Toolbar from './components/toolbar';
 import {
   copyToClipboard, cutToClipboard,
   copyStyle, pasteStyle, lockSelected, unlockAllElements, flipSelected,
-  pasteImageFromBlob, pasteAsTextElement, remapElementBindings,
+  pasteImageFromBlob, pasteAsTextElement,
   pasteYappyElements, selectPastedElements
 } from './utils/object-context-actions';
 import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCell, normalizeCellSelection } from './utils/table-utils';
-import { generateId } from './utils/id-generator';
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
 import { nextMindmapNode, isMindmapNode, mindmapSiblingInDirection } from './utils/mindmap-navigation';
@@ -506,6 +508,14 @@ const App: Component = () => {
       // centre in 15° steps; Shift+0 snaps back to upright. For comfortable
       // freehand sketching on large illustrations (mirrors the two-finger twist).
       if (e.shiftKey && !isCtrlOrMeta && !e.altKey) {
+        // Shift+1–9 recalls a selection group (Ctrl+Shift+1–9 saves one). Only where Shift+digit
+        // types a symbol: on layouts like AZERTY it types the digit itself, which picks a tool.
+        const groupKey = /^Digit([1-9])$/.exec(code);
+        if (groupKey && !(key >= '0' && key <= '9')) {
+          e.preventDefault();
+          recallSelectionGroup(Number(groupKey[1]));
+          return;
+        }
         const ROTATE_STEP = Math.PI / 12; // 15°
         if (key === '<' || code === 'Comma') {
           e.preventDefault();
@@ -592,6 +602,13 @@ const App: Component = () => {
 
       // 3. Regular Application Shortcuts (Blocked by inputs)
       if (isCtrlOrMeta) {
+        // Ctrl+Shift+1–9 saves the selection as a selection group (Shift+1–9 recalls it).
+        const saveGroup = e.shiftKey && !e.altKey ? /^Digit([1-9])$/.exec(code) : null;
+        if (saveGroup) {
+          e.preventDefault();
+          storeSelectionGroup(Number(saveGroup[1]));
+          return;
+        }
         // Illustrator's grid/guide keys: Ctrl+' grid, Ctrl+; guides, Ctrl+Alt+; lock guides.
         // Matched on e.code — the characters on those keys differ between layouts.
         if (code === 'Quote' && !e.shiftKey && !e.altKey) {
@@ -802,43 +819,8 @@ const App: Component = () => {
           if (store.selection.length > 0) transformAgain();
         } else if (key === 'd') {
           e.preventDefault();
-          const selectedElements = store.elements.filter(el => store.selection.includes(el.id));
-          if (selectedElements.length > 0) {
-            pushToHistory();
-
-            // Build ID mapping for elements and groups
-            const idMap = new Map<string, string>();
-            const groupMapping = new Map<string, string>();
-            const batchIds = new Set<string>();
-
-            selectedElements.forEach(el => {
-              idMap.set(el.id, generateId(el.type, batchIds));
-              el.groupIds?.forEach((gid: string) => {
-                if (!groupMapping.has(gid)) groupMapping.set(gid, generateId('group', batchIds));
-              });
-            });
-
-            // Merge group mappings into idMap for unified remapping
-            groupMapping.forEach((newId, oldId) => idMap.set(oldId, newId));
-
-            const offset = 20 / store.viewState.scale;
-            let newElements = selectedElements.map(el => ({
-              ...el,
-              id: idMap.get(el.id)!,
-              x: el.x + offset,
-              y: el.y + offset,
-              groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!) ?? [],
-              boundElements: el.boundElements ?? null,
-              seed: Math.floor(Math.random() * 2147483647)
-            }));
-
-            // Remap bindings (connectors) and parent relationships (mindmap)
-            newElements = remapElementBindings(newElements as any, idMap) as typeof newElements;
-
-            setStore('elements', [...store.elements, ...newElements]);
-            setStore('selection', newElements.map(el => el.id));
-            recordTransform({ dx: offset, dy: offset });
-          }
+          const offset = 20 / store.viewState.scale;
+          duplicateSelectionBy(offset, offset);
         } else if (key === 'l' && e.shiftKey) {
           e.preventDefault();
           if (store.selection.length > 0) {
@@ -1010,7 +992,11 @@ const App: Component = () => {
             (window as any).__nodeTextEdit?.startEditing(store.selection[0], { selectAll: true });
           }
         } else if (key === 'tab') {
-          if (store.selection.length === 1) {
+          if (store.selection.length === 1 && mindmapChromeHidden()) {
+            // The workspace (Pro Vector) has mind-map keys off: Tab must not link a new child to
+            // the selected artwork. Still swallowed, so focus doesn't jump to the next control.
+            e.preventDefault();
+          } else if (store.selection.length === 1) {
             e.preventDefault();
             // Reflow instantly (not animated): editing opens immediately, so the node
             // must already be at its final slot or the text overlay would be misplaced.
@@ -1021,7 +1007,7 @@ const App: Component = () => {
         } else if (key === 'enter') {
           if (store.selection.length === 1) {
             const selEl = store.elements.find(el => el.id === store.selection[0]);
-            if (selEl?.parentId) {
+            if (selEl?.parentId && !mindmapChromeHidden()) {
               // Mindmap nodes keep the outline flow: Enter adds a SIBLING, as in every
               // outliner. Tested first so the label editor below cannot shadow it.
               e.preventDefault();

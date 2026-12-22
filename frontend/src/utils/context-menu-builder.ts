@@ -4,6 +4,7 @@
  * Extracted from canvas.tsx getContextMenuItems().
  */
 
+import { currentJoinStyle } from "./join-style";
 import type { DrawingElement, TableCellSelection } from '../types';
 import { canThread, threadSelectedText, unlinkTextThread } from "../store/text-threads";
 import { isPagedDocType } from '../types/slide-types';
@@ -23,7 +24,7 @@ import {
     makeLivePaint,
     toggleWidthTool,
     clearWidthProfile,
-    selectSimilar,
+    selectSimilar, repeatOnSimilar, repeatOnSimilarPlan,
     openDistortDialog,
     addAppearanceFill, addAppearanceStroke, clearAppearance, applyMeshGradient, clearMeshGradient, traceImage,
     mirrorCopy, transformAgain, mirrorAcrossSymmetry, setTransformEffect, expandTransformEffect, clearTransformEffect, setExtrude, clearExtrude, expandExtrude, toggleRevolve, applyFeather, applyGlow,
@@ -514,14 +515,14 @@ function buildContextMenuItems(
             if (selPaths.length >= 1 || convertible) pathOps.push({ label: 'Smooth', icon: '∿', onClick: () => smoothPath([...store.selection]) });
             // Join: 2+ selected paths that have at least one open subpath between them.
             const openPathCount = selPaths.filter(e => e.pathSubpaths ? e.pathSubpaths.some(sp => !sp.closed) : !e.pathClosed).length;
-            if (openPathCount >= 2) pathOps.push({ label: 'Join Paths', icon: '⌒', onClick: () => joinPaths([...store.selection]) });
+            if (openPathCount >= 2) pathOps.push({ label: 'Join Paths', icon: '⌒', onClick: () => joinPaths([...store.selection], currentJoinStyle()) });
             if (selPaths.length >= 1) pathOps.push({ label: t('pathCommands.reverse'), icon: '⇄', onClick: () => reversePathDirection([...store.selection]) });
             // Anchor-level commands, when anchors are picked in the Node tool.
             if (store.nodeToolActive && store.nodeSelection.length >= 1) {
                 pathOps.push({ label: t('pathCommands.cutAtAnchors'), icon: '✂', shortcut: 'Shift+B', onClick: () => cutPathAtSelectedAnchors() });
             }
             if (store.nodeToolActive && store.nodeSelection.length === 2) {
-                pathOps.push({ label: t('pathCommands.joinAnchors'), icon: '⌒', shortcut: 'Shift+J', onClick: () => joinSelectedAnchors() });
+                pathOps.push({ label: t('pathCommands.joinAnchors'), icon: '⌒', shortcut: 'Shift+J', onClick: () => joinSelectedAnchors(undefined, currentJoinStyle()) });
             }
             if (store.selection.length >= 2) pathOps.push({ label: 'Make Compound Path', icon: '◎', onClick: () => makeCompoundPath([...store.selection]) });
             if (selPaths.some(e => (e.pathSubpaths?.length ?? 0) > 1)) pathOps.push({ label: 'Release Compound Path', icon: '⊟', onClick: () => releaseCompoundPath([...store.selection]) });
@@ -1719,6 +1720,11 @@ function buildContextMenuItems(
         // Curved text still welded to a shape (older documents) → its own Type-on-Path object.
         if (store.selection.some(id => { const e = store.elements.find(x => x.id === id); return !!e && isOutlineTextShape(e) && !!e.curvedText && !!e.containerText; })) {
             items.push({ label: 'Detach Text from Shape', icon: '⤴', onClick: () => detachTextFromShape([...store.selection]) });
+        }
+        // Repeat on Similar: offered when the last style edit has somewhere else to go.
+        const similarPlan = repeatOnSimilarPlan();
+        if (similarPlan && similarPlan.ids.length) {
+            items.push({ label: t('commands.action-repeat-on-similar-count', { count: similarPlan.ids.length }), icon: '⟳', onClick: () => { void repeatOnSimilar(); } });
         }
         if (selectionCount === 1) {
             items.push(

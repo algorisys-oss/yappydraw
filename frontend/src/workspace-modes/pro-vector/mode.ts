@@ -39,7 +39,9 @@ export const proVectorMode: WorkspaceModeDef = {
     // 900 — measured. Phones and small tablets get Freeform.
     minWidth: 1024,
     // The selection controls bar does the floating toolbar's job, docked instead of over the art.
-    hides: ['quickToolbar'],
+    // No mind-map decorations or keys: Tab on a selected shape used to add a mind-map child,
+    // linking the two and hanging ＋ and collapse handles on both.
+    hides: ['quickToolbar', 'mindmapEditing'],
     keymap: proVectorKeymap,
     // Align and distribute measure what you see — the same box as the X/Y/W/H bar — so a
     // rotated square aligns by its visible corner and a diagonal line by its drawn ends. With

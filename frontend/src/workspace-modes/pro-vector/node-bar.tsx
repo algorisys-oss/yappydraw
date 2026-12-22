@@ -7,6 +7,8 @@ import {
 import { store, cutPathAtSelectedAnchors, joinSelectedAnchors } from "../../store/app-store";
 import { t } from "../../i18n";
 import { alignSelectedNodes } from "./actions";
+import { currentJoinStyle } from "../../utils/join-style";
+import JoinStylePicker from "./join-style-picker";
 import type { NodeAlignMode } from "./node-align";
 
 /**
@@ -14,7 +16,7 @@ import type { NodeAlignMode } from "./node-align";
  * down, or to one point — Illustrator's Object ▸ Path ▸ Average, Ctrl+Alt+J) or align them to the
  * leftmost / centre / rightmost / top / middle / bottom one (Inkscape's node align). With one or
  * more anchors picked, Cut Path at Selected Anchors (Shift+B); with exactly two, Join them
- * (Shift+J / Ctrl+J).
+ * (Shift+J / Ctrl+J), in the join style picked beside the button.
  */
 export const NodeBar: Component = () => {
     const btn = (mode: NodeAlignMode, Icon: any, key: string) => (
@@ -29,9 +31,10 @@ export const NodeBar: Component = () => {
                     <Scissors size={14} />
                 </button>
                 <Show when={store.nodeSelection.length === 2}>
-                    <button class="pv-icon" data-testid="pv-node-join" title={`${t('pathCommands.joinAnchors')} (Shift+J)`} onClick={() => joinSelectedAnchors()}>
+                    <button class="pv-icon" data-testid="pv-node-join" title={`${t('pathCommands.joinAnchors')} (Shift+J)`} onClick={() => joinSelectedAnchors(undefined, currentJoinStyle())}>
                         <Link2 size={14} />
                     </button>
+                    <JoinStylePicker testId="pv-node-join-style" />
                 </Show>
                 <Show when={store.nodeSelection.length >= 2}>
                 <span class="pv-sep" />

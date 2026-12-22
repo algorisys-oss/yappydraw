@@ -107,6 +107,22 @@ This is P0's largest item, and the riskiest client change in the whole plan. It 
 in solo mode, with no server, and with **no visible change in behaviour**. Users should
 notice only that deep history uses less memory.
 
+> **Status (2026-12-21): implemented** in `frontend/src/store/history/`, as the default engine,
+> with the snapshot engine kept as a fallback for one release. Corrections to the design below,
+> found while building it:
+> - **The open step counts as an entry from the moment it opens.** Autosave
+>   (`documentEditSignature`), the doodle dialog's Cancel and the timelapse recorder read a rising
+>   `undoStackLength` as "an edit happened" right after a push. An entry that only appears when the
+>   step closes would have delayed autosave of the last edit.
+> - **Empty steps are kept** (exact parity; dropping them is a separate change).
+> - **Drift.** Edits made while no step is open (code adjusting the document after an undo) are
+>   folded into the two links that touch the current document: appended to the top undo entry
+>   and prepended, reversed, to the top redo entry. Discarding a redo entry merges it into the
+>   next one. This is what the snapshot engine did implicitly by restoring whole documents.
+> - **Duplicate ids** (old documents) make that collection's change for the step whole.
+> - **No freezing in dev** (Solid's `unwrap()` copies frozen values); a JSON-fingerprint check
+>   instead.
+
 #### 3.2.1 How undo works today
 
 All of it is in `store/app-store.ts`, ≈ lines 989–1318:

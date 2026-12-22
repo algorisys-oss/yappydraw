@@ -51,6 +51,44 @@ When a single element is selected, right-click to access the **Select by Same Pr
 | Stroke Style | Same Stroke Style: dashed (3) |
 | Drawing Style | Same Drawing Style: sketch (8) |
 
+## Selection Groups
+
+Save a selection under a number and get it back with one key, however many objects it holds or
+wherever they are on the canvas.
+
+| Keys | What it does |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> … <kbd>9</kbd> | Save the current selection as group 1–9, replacing what the group held. With nothing selected, it clears the group. |
+| <kbd>Shift</kbd>+<kbd>1</kbd> … <kbd>9</kbd> | Select group 1–9. |
+
+- Groups last for this session. They are not saved in the drawing and are not part of undo.
+- Recalling a group skips objects that were deleted, locked or hidden since it was saved.
+- <kbd>Shift</kbd>+<kbd>0</kbd> is not a group: it turns the canvas back upright.
+- On keyboard layouts where <kbd>Shift</kbd> plus a number key types the digit itself (French
+  AZERTY, for example), <kbd>Shift</kbd>+number picks a tool as before, and groups can only be
+  recalled from the API.
+- From a script: `Yappy.storeSelectionGroup(n, ids?)`, `Yappy.addToSelectionGroup(n, ids?)`,
+  `Yappy.recallSelectionGroup(n)`, `Yappy.listSelectionGroups()`, `Yappy.clearSelectionGroups(n?)`.
+
+## Repeat on Similar
+
+Change the style of one object, then let Yappy make the same change to every object that looked
+like it. Recolour one blue box red, and **Repeat on Similar** turns every other blue box red.
+
+1. Change one object's style: fill, stroke, font, opacity, shadow, or anything else **Copy
+   Styles** would copy. Several changes made in one go (one undo step) count as one edit.
+2. Right-click and choose **Repeat on Similar (N)**, where N is how many objects it will change.
+   It is also in the Command Palette.
+
+- "Similar" means the same type of object (rectangle, ellipse, text…) with exactly the style the
+  edited object had **before** the change.
+- Locked objects and objects on hidden layers are left alone.
+- It is one undo step.
+- Only style is repeated. Moves and resizes are not, since copying a position would pile the
+  objects on top of each other; use **Transform Again** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>)
+  to repeat a move.
+- The item appears only when there is something to repeat it on.
+
 ## Typical Workflow
 
 1. **Select by type or property** — Right-click → "Select by Type" → "All Lines & Arrows", or "Select by Same Property" → "Same Fill Color"
@@ -98,6 +136,7 @@ Y.setSelected(['rect-1', 'rect-2']);
 | Method | What it does |
 | --- | --- |
 | `selectSimilar(refId?, match?)` | Grow the selection to objects sharing a property (Magic Wand). |
+| `repeatOnSimilar()` | Apply the last style edit to every object that looked like the edited one before it. Returns the ids changed. |
 | `getSelection()` | Return the ids of the currently selected elements. |
 | `setSelected(ids)` | Replace the selection with the given ids. |
 | `updateElement(id, patch)` | Apply a property patch to one element (loop for bulk). |

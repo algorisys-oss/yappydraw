@@ -204,7 +204,7 @@ export interface SelectionOverlayParams {
     suggestedBinding: { elementId: string; px: number; py: number; position?: string } | null;
     snappingGuides: SnappingGuide[];
     spacingGuides: SpacingGuide[];
-    pointSnap?: { x: number; y: number } | null;
+    pointSnap?: { x: number; y: number; kind?: string; from?: { x: number; y: number } } | null;
     measureGuides?: MeasureSegment[];
     measureUnit?: import('./units').MeasurementUnit;
     tableCellSelection?: { startRow: number; startCol: number; endRow: number; endCol: number } | null;

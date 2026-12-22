@@ -14,6 +14,9 @@
     scrollbar-width: none;
 }
 .pv-selection-controls::-webkit-scrollbar { height: 0; }
+/* Items keep their width and the bar scrolls; shrinking them drew icons over the labels next
+   to them when the Node tool's bar ran out of room (Average/Align with the top bar full). */
+.pv-selection-controls > * { flex: none; }
 
 .pv-field { display: flex; align-items: center; gap: 3px; flex: none; }
 .pv-field-input { display: inline-flex; flex: none; }
@@ -241,3 +244,8 @@
 .pv-selection-controls.is-tight .pv-field-input.pv-angle .mni-wrap { width: 40px; }
 .pv-selection-controls.is-tight .pv-core { gap: 2px; }
 
+
+/* Join style picker (node bar and Path panel): kind, then the fillet/chamfer size. */
+.pv-join-style { display: inline-flex; align-items: center; gap: 4px; }
+.pv-join-style .pv-join-kind { width: auto; }
+.pv-join-size .mni-wrap { width: 48px; }

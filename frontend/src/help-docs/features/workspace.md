@@ -4,7 +4,7 @@ name: Workspace & Productivity
 icon: "🛠"
 category: Features
 description: Smart toolbar, align & distribute, rulers & guides, blend, measure tool, history panel, and vector SVG export
-keywords: "workspace workspaces ctrl+3 hide ctrl+7 clipping mask ctrl+8 compound path ctrl+j join illustrator shortcuts path commands offset path distance outline stroke simplify join compound path create outlines average anchors average points align nodes align anchor points ctrl+alt+j alignNodes stroke panel stroke tab weight cap corner miter bevel butt square cap align stroke dashes arrowheads transform each transformEach scale each rotate each random jitter scatter apply to each object separately align to artboard align to page align to selection distribute left edges distribute right edges distribute top bottom edges toggleAlignToArtboard rotation angle field rotate by degrees counter-clockwise preview bounds use preview bounds include stroke stroke width in bounds visible bounds setWorkspacePreviewBounds getWorkspacePreviewBounds distribute spacing set gap key object spacing equal gaps align by visible bounds reference point anchor point transform origin 3x3 grid proxy setWorkspaceReferencePoint getWorkspaceReferencePoint rotated bounding box rotated object width height visual bounds geometric bounds workspace mode freeform pro vector small screen narrow window minimum width 1024 phone tablet greyed out workspace hint reorder tabs drag tab toolbox vector toolbox node tool polygon star knife scissors width tool shape builder measure pathfinder panel docked pathfinder stroke width status tabbed dock dock tabs panel tabs stack panels tab strip drag tab rotate 15 degrees bracket keys [ ] scale selection grow shrink comma period home end page up page down raise lower keyboard transform getWorkspaceKeys setDockTabs isDockTabbed pro mode professional mode inkscape illustrator layout switch workspace reset workspace layout palette strip swatch strip shift click stroke selection bar x y w h lock ratio units mm inches rotate 90 flip raise lower setWorkspaceMode getWorkspaceMode listWorkspaceModes resetWorkspaceLayout accessibility alt text alternative text screen reader decorative mark as decorative contrast wcag check accessibility setAltText checkAccessibility layer blend mode multiply overlay texture layer fill stroke fill and stroke swatch pair no fill no stroke remove stroke remove fill none transparent eyedropper pipette pick colour from image sample colour from reference reference image swap fill stroke Shift+X X key active paint channel colour palette palette popup illustrator fill stroke icon ruler rulers guide guides show rulers hide rulers turn on rulers Alt+R alt r toggle rulers and guides drag guide from ruler delete guide double-click clear all guides convert shapes to guides snap to grid tick marks measurement units origin zero canvas coordinates x y precision layout alignment toolbar dock position dock right dock bottom flyout submenu off screen cut off cannot see expanded tools move panel drag panel movable panel layers panel fixed stuck P3 wide gamut picker does not update properties panel smart toolbar align distribute key object spacing gap transform x y width height rotation stroke dash measure tool blend morph spine history panel undo redo save my drawings settings pen input default tool pointer export png jpg svg pdf pptx powerpoint editable powerpoint slides google slides keynote export to powerpoint exportPPTX editable shapes pictures import powerpoint speaker notes pptx notes pptx charts powerpoint chart import chart emf wmf emf+ metafile windows metafile vector picture tiff tif picture ole embedded object excel object word object equation object visio object preview picture open pptx waterfall chart funnel chart histogram pareto box and whisker treemap sunburst office 2016 chart chartex open powerpoint file drop pptx importPPTX powerpoint video powerpoint audio sound clip media autoplay start automatically loop until stopped mute poster wmv avi table style pattern fill crop to shape potx ppsx smartart bullets numbering wingdings paragraph spacing paragraph alignment mixed alignment centred heading excalidraw grid style square lines dots diagonal 45 degree isometric 30 degree angled grid lattice snap to grid grid size construction angle move to layer move object between layers reorder layers layer order Alt+[ Alt+] setGridStyle gridStyles grid rotation rotate grid grid angle grid origin grid axes axis lines axial line major lines subdivisions grid units mm cm inches grid above objects grid on top grid over artwork layout grid rows and columns gutter margins margins and guides layout guides hide guides show guides Ctrl+; guide snapping snap to guides setGridSpacing setGridRotation setGridOrigin snapPointToGrid addLayoutGuides toggleGuidesVisible support donate donation contribute sponsor razorpay upi github sponsors pay payment tip buy me a coffee showSupport command palette ctrl+k cmd+k quick actions search commands run command command id namespaced id alias disabled greyed why unavailable reason cannot run requires selection Yappy.commands list run aliases historyEntries undoLabel redoLabel scripting api automate agent"
+keywords: "workspace workspaces right-drag right drag move here copy here ctrl+3 hide ctrl+7 clipping mask ctrl+8 compound path ctrl+j join illustrator shortcuts path commands offset path distance outline stroke simplify join compound path create outlines average anchors average points align nodes align anchor points ctrl+alt+j alignNodes stroke panel stroke tab weight cap corner miter bevel butt square cap align stroke dashes arrowheads transform each transformEach scale each rotate each random jitter scatter apply to each object separately align to artboard align to page align to selection distribute left edges distribute right edges distribute top bottom edges toggleAlignToArtboard rotation angle field rotate by degrees counter-clockwise preview bounds use preview bounds include stroke stroke width in bounds visible bounds setWorkspacePreviewBounds getWorkspacePreviewBounds distribute spacing set gap key object spacing equal gaps align by visible bounds reference point anchor point transform origin 3x3 grid proxy setWorkspaceReferencePoint getWorkspaceReferencePoint rotated bounding box rotated object width height visual bounds geometric bounds workspace mode freeform pro vector small screen narrow window minimum width 1024 phone tablet greyed out workspace hint reorder tabs drag tab toolbox vector toolbox node tool polygon star knife scissors width tool shape builder measure pathfinder panel docked pathfinder stroke width status tabbed dock dock tabs panel tabs stack panels tab strip drag tab rotate 15 degrees bracket keys [ ] scale selection grow shrink comma period home end page up page down raise lower keyboard transform getWorkspaceKeys setDockTabs isDockTabbed pro mode professional mode inkscape illustrator layout switch workspace reset workspace layout palette strip swatch strip shift click stroke selection bar x y w h lock ratio units mm inches rotate 90 flip raise lower setWorkspaceMode getWorkspaceMode listWorkspaceModes resetWorkspaceLayout accessibility alt text alternative text screen reader decorative mark as decorative contrast wcag check accessibility setAltText checkAccessibility layer blend mode multiply overlay texture layer fill stroke fill and stroke swatch pair no fill no stroke remove stroke remove fill none transparent eyedropper pipette pick colour from image sample colour from reference reference image swap fill stroke Shift+X X key active paint channel colour palette palette popup illustrator fill stroke icon ruler rulers guide guides show rulers hide rulers turn on rulers Alt+R alt r toggle rulers and guides drag guide from ruler delete guide double-click clear all guides convert shapes to guides snap to grid tick marks measurement units origin zero canvas coordinates x y precision layout alignment toolbar dock position dock right dock bottom flyout submenu off screen cut off cannot see expanded tools move panel drag panel movable panel layers panel fixed stuck P3 wide gamut picker does not update properties panel smart toolbar align distribute key object spacing gap transform x y width height rotation stroke dash measure tool blend morph spine history panel undo redo save my drawings settings pen input default tool pointer export png jpg svg pdf pptx powerpoint editable powerpoint slides google slides keynote export to powerpoint exportPPTX editable shapes pictures import powerpoint speaker notes pptx notes pptx charts powerpoint chart import chart emf wmf emf+ metafile windows metafile vector picture tiff tif picture ole embedded object excel object word object equation object visio object preview picture open pptx waterfall chart funnel chart histogram pareto box and whisker treemap sunburst office 2016 chart chartex open powerpoint file drop pptx importPPTX powerpoint video powerpoint audio sound clip media autoplay start automatically loop until stopped mute poster wmv avi table style pattern fill crop to shape potx ppsx smartart bullets numbering wingdings paragraph spacing paragraph alignment mixed alignment centred heading excalidraw grid style square lines dots diagonal 45 degree isometric 30 degree angled grid lattice snap to grid grid size construction angle move to layer move object between layers reorder layers layer order Alt+[ Alt+] setGridStyle gridStyles grid rotation rotate grid grid angle grid origin grid axes axis lines axial line major lines subdivisions grid units mm cm inches grid above objects grid on top grid over artwork layout grid rows and columns gutter margins margins and guides layout guides hide guides show guides Ctrl+; guide snapping snap to guides setGridSpacing setGridRotation setGridOrigin snapPointToGrid addLayoutGuides toggleGuidesVisible support donate donation contribute sponsor razorpay upi github sponsors pay payment tip buy me a coffee showSupport command palette ctrl+k cmd+k quick actions search commands run command command id namespaced id alias disabled greyed why unavailable reason cannot run requires selection Yappy.commands list run aliases historyEntries undoLabel redoLabel scripting api automate agent"
 ---
 
 # Workspace & Productivity
@@ -96,11 +96,17 @@ the way dedicated vector editors are laid out:
   Then **rotate 90°** left/right,
   **flip** horizontally/vertically, and **raise to top** / **lower to bottom**. Each edit is one
   undo step. It replaces the floating smart toolbar, which Pro Vector hides.
+- **No mind-map keys or handles.** In Freeform, <kbd>Tab</kbd> on a selected shape adds a
+  mind-map child and links the two. In Pro Vector it does nothing, and <kbd>Enter</kbd> on a
+  linked shape opens its label instead of adding a sibling. Linked shapes don't show the
+  **＋** (add child) or collapse handles here. The links stay in the drawing: switch to Freeform
+  to keep building a mind map.
 - **Inspectors docked on the right, as tabs** — **Properties**, **Layers**, **Stroke**, **Align**,
   **Pathfinder** (Unite / Subtract / Intersect / Exclude and the region operations, docked
   instead of floating over the art, plus a **Path** section: Offset Path by a typed distance,
   Outline Stroke, Simplify (with a **Tolerance** field: larger means fewer anchors, 0 means
-  automatic), Smooth, Join, Reverse Path Direction, Make / Release Compound Path, Convert to
+  automatic), Smooth, Join (with a **join style**: Straight, Extend, Fillet or Chamfer; see
+  *Vector Paths*), Reverse Path Direction, Make / Release Compound Path, Convert to
   Path and Create Outlines, each shown when it applies) and **Transform** (Transform Each, below), one
   at a time at full height. Click a tab to switch, or
   focus one and use <kbd>←</kbd> / <kbd>→</kbd>. The showing tab has its own **✕** to close it. A
@@ -651,6 +657,22 @@ Yappy.setElementTransform(id, { width: 240, height: 160 }); // resize
 Yappy.setElementTransform(id, { angle: Math.PI / 4 });      // rotate 45° (radians)
 ```
 
+### Right-drag: Move Here, Copy Here, Cancel
+
+Drag a shape with the **right** mouse button (Select tool) and it follows the pointer as usual.
+When you let go, a small menu asks what to do:
+
+- **Move Here** keeps the move.
+- **Copy Here** puts the shape back and drops a **copy** where you let go. Groups stay groups,
+  and connectors between copied shapes are copied with them. The copy is selected, and
+  **Transform Again** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>) makes another copy the
+  same distance further on.
+- **Cancel**, <kbd>Esc</kbd> or a click away from the menu puts the shape back. Nothing is added
+  to the undo history.
+
+A right-click that doesn't drag still opens the usual menu. This is for the mouse; on a tablet,
+a long press opens the usual menu.
+
 ### Size while you drag
 
 Drag any of the eight resize handles and a **W × H chip** appears just under the object, updating live and reading in your chosen measurement unit. It follows a rotated object's own frame, and it exists only for the duration of the drag — so there is nothing to turn on and nothing sitting on your artwork the rest of the time.
@@ -727,7 +749,7 @@ Select one or more shapes → Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) →
 :::tip
 **Guides snap and save.** While **Smart snapping** is on (Grid & Guides), a dragged object's edges and centre snap to a guide within a few pixels. An edge of a nearby object in reach wins over a guide. Guides are saved with the document. Hidden guides don't snap.
 
-**Known limitations:** only *moving* objects snaps to guides. Drawing a new shape, resizing, and placing pen points use the grid and object snapping, not guides. Guides are always horizontal or vertical; they don't rotate with a rotated grid.
+**Known limitations:** only *moving* objects snaps to guides. Drawing a new shape, resizing, placing Pen points and dragging Node-tool anchors use the grid and object snapping, not guides (the Pen and Node tool snap to other shapes' points: see *Vector Paths → Snapping while you draw*). Guides are always horizontal or vertical; they don't rotate with a rotated grid.
 :::
 
 ```
@@ -857,6 +879,10 @@ Open it with **Alt+H** (or Menu → Panels → **History Panel**) to see the doc
 
 :::tip
 A faster way to scrub than tapping Undo/Redo repeatedly — jump back several steps, inspect, and jump forward again in one click.
+
+Selecting things is not an edit: clicking a shape (or clicking it without moving it) adds no undo
+step, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> always undoes your last real change, and clicking after an
+undo keeps your Redo.
 :::
 
 ### How many steps are kept
@@ -864,10 +890,11 @@ A faster way to scrub than tapping Undo/Redo repeatedly — jump back several st
 **50** by default. Change it in **Settings → Pen & Input → Undo History Depth**, anywhere from
 **10 to 500** steps.
 
-Each step holds a complete snapshot of the drawing, so the ceiling is about memory rather than
-anything else — a long session on a large document with 500 steps retained is a lot to keep in
-the browser. Raise it if you work in long stretches and want deeper cover; lower it if you are
-on a modest machine and the document is heavy.
+Each step keeps only what it changed: moving one shape stores that one shape, before and after,
+not a copy of the whole drawing. So deep history is cheap for everyday edits. A step that changes
+a lot at once (a big paste, Select All and recolour) keeps all of it, so many such steps on a
+heavy document still add up. Raise the limit if you work in long stretches and want deeper
+cover; lower it if you are on a modest machine.
 
 The change takes effect **immediately**, not at the next reload: the history is trimmed to the
 new limit on your next action, so lowering it discards the oldest steps straight away. The
@@ -876,6 +903,11 @@ file will not change it.
 
 Scripting: `Yappy.setHistoryDepth(200)` and `Yappy.getHistoryDepth()`. Values outside 10–500 are
 clamped to the nearest end rather than rejected.
+
+If undo ever restores the wrong thing, `Yappy.setHistoryEngine('snapshot')` switches to the
+previous undo engine, which copies the whole drawing at every step (it clears the undo history,
+and is remembered in this browser). `Yappy.setHistoryEngine('diff')` switches back. Please report
+what happened, so it can be fixed.
 
 ## Saving to My Drawings
 

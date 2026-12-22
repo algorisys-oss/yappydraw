@@ -2,6 +2,144 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Empty undo steps: drop them at the end of the gesture, not by deferring the push (Dec 22 2026)
+
+- **Deferring the push would have meant touching every handler.** The Select tool pushes at the
+  press for moves, resizes, rotations, handles and taps alike. Dropping the step at the release
+  if it changed nothing needs one call site and catches all of them.
+- **"Empty" must mean the same thing in both engines.** The first version let the snapshot engine
+  drop any empty top entry; the differential test failed at once (an empty push, then a redo with
+  nothing to redo, then a drop). Both now drop only the step opened by the latest push with
+  nothing since, tracked by keeping the Redo list that push cleared.
+- **Check who relied on the empty step.** An edit made later without its own push would have
+  landed in the click's step and now joins the previous one. Text commits and the Properties
+  panel push their own steps (the panel's sliders push on interaction start), so nothing found
+  relied on it.
+
+## Selection groups: pick keys by `code`, and leave layouts that type digits with Shift alone (Dec 22 2026)
+
+- **Other apps' keys were taken.** TraceDraw and CorelDRAW use Ctrl+N to save and N to recall;
+  in Yappy plain digits pick tools, Ctrl+0/1/2 zoom and Alt+1–9 switch layers. Ctrl+Shift+N
+  saves and Shift+N recalls instead (Shift+0 already resets the rotation, so groups are 1–9).
+- **Match on `e.code` and check `e.key`.** `Digit1` is the same physical key on every layout,
+  but on AZERTY Shift+that key types "1", which the tool shortcuts already use. Recall only
+  fires when Shift+digit types a symbol, so those users keep their tool keys.
+- **Session state, not document state.** Saving groups in the file would mean a schema field
+  and a decision about undo; ids are enough for the session, and recall filters out what was
+  deleted, locked or hidden.
+
+## Repeat on Similar: record the edit where every edit passes (Dec 22 2026)
+
+- **One choke point.** All 63 Properties-panel edits go through `updateElement`, so that is where
+  the last style edit is noted: the element edited first in an undo step and its style just
+  before (`getStyleSnapshot`, the same keys Copy Style carries). The check is a key scan of the
+  patch, cheap enough for the drag path, which also runs through it.
+- **What changed is derived, not recorded.** At repeat time the edited element's style now is
+  compared with the "before" snapshot. After an undo they match again, so there is nothing to
+  repeat and the menu item disappears by itself.
+- **"Similar" means what it looked like before.** Matching on the old style (and type) is what
+  makes "recolour one, then all the others" work; matching on the new style would find nothing.
+- **Found, not fixed: a click on a shape adds an empty undo step.** A left- or right-click with
+  the Select tool pushes history before it knows nothing will move, so the next Ctrl+Z appears
+  to do nothing. The undo rework kept it on purpose (exact parity); tests that count steps must
+  count from after the click.
+
+## Right-drag menu: decide at the release, and undo through history (Dec 22 2026)
+
+- **`contextmenu` fires at different times per OS.** Linux and macOS fire it at the press,
+  Windows after the release. So the handler cannot decide alone: while the right button is down
+  it only notes that a menu was asked for, and the release decides (drag menu if the selection
+  moved, the ordinary menu if it did not). A Windows `contextmenu` arriving just after a drag
+  that moved something is ignored.
+- **Cancel goes through history, not through coordinates.** Moving a shape can move bound
+  arrows, children and grouped shapes too. Dropping the drag's history steps
+  (`discardLastSnapshot` back to the length at the press) restores all of that exactly and
+  leaves no redo entry, which offsetting the shape back would not.
+- **Copy Here reuses Ctrl+D.** Its duplicate (new group ids, connector remapping, Transform
+  Again offset) lived inline in `app.tsx`; it is now `duplicateSelectionBy(dx, dy)` in the store.
+- **Editing locale files during a Playwright run reloads the page.** Vite's HMR reloads on those
+  edits, and a test that is in `page.evaluate` at that moment fails with "Execution context was
+  destroyed". Don't edit source while a spec batch runs; rerun the failures alone.
+
+## Join with extend, fillet and chamfer: one corner construction, three finishes (Dec 22 2026)
+
+- **All three are the same construction.** Carry each end on along its tangent (from its own
+  handle, else the neighbour's handle, else the neighbour anchor) until the two lines cross.
+  Extend stops there; Chamfer cuts back a distance along each side; Fillet puts a Live Corner
+  radius (`cornerRadius`) on the corner, so `filletAnchors` builds the arc and the radius stays
+  editable. Reusing Live Corners avoided writing a second arc fitter.
+- **A straight end may slide, a curved one may not.** Moving a straight segment's end along its
+  own line keeps the shape, which is also what lets lines that already cross be trimmed back
+  (CAD's fillet). Moving a curve's end would change the curve, so a curved end keeps its anchor
+  and gets a straight piece to the corner, and a crossing behind it is refused.
+- **One setting for every entry point.** Shift+J, the node bar, the Path panel, the right-click
+  menu and the palette all read `currentJoinStyle()`; the store commands default to Straight,
+  so scripts and existing callers behave exactly as before. The toast names the style used,
+  because a session setting changes what a key does.
+- **Only `##` headings get ids in help pages.** A link to a `####` anchor renders but goes
+  nowhere; refer to it by name instead.
+
+## A workspace that switches a feature off must switch off its decorations too (Dec 22 2026)
+
+- **Tab added a mind-map child to any selected shape, in every workspace.** In Pro Vector that
+  silently linked artwork into a mind map and hung ＋ and collapse handles on it. Blocking the
+  key alone would not have been enough: shapes already linked keep the links, so the handles
+  have to go too. Pro Vector now hides `mindmapEditing` (keys, handles, status-bar hints); the
+  links stay in the file and work again in Freeform.
+- **Read mode state through a leaf flag, not the shell.** The renderer and the hit test also run
+  in the exported-presentation player, which does not bundle the workspace shell. A tiny signal
+  module (`utils/mindmap-chrome.ts`) set by the session keeps that boundary.
+- **Removing one handle exposes what it covered.** With the ＋ gone, a click where it sat hits the
+  shape's connector port, and a plain click there (no drag) leaves a zero-size arrow, in every
+  workspace. That existed before; the ＋ only hid it on mind-map nodes.
+
+## Snapping while drawing: reuse the exact outlines, but not their closure (Dec 22 2026)
+
+- **The boolean engine's outlines are the right source, with one trap.** `elementContours` gives
+  every shape exactly, with rotation, flip and slant applied, so a rotated rectangle's node is its
+  real corner and two circles cross where they are drawn. But an area operation closes every
+  contour, so an open Pen path, a fineliner or a line got an edge nobody can see, with its own
+  midpoint and crossings. And a two-point line has no area, so it had no outline at all and could
+  never be snapped to. `snapContours` reads path data through `pathContoursWithClosure` (it
+  honours `Z`), keeps open strokes open, and builds lines and arrows from their endpoints.
+- **Precompute what is cheap, search the rest locally.** Precomputing every crossing took 120 ms
+  at 500 dense shapes and 540 ms at 5,000, once per edit: a visible hitch on the first move after
+  each new Pen path. Any snap point within reach lies on a segment whose box is within reach, so
+  the query derives nodes, midpoints and crossings from those few segments. Build fell to
+  14-22 ms, a query to under 1 ms, and the scene can never be incomplete, so the work budget went.
+- **A browser test caught what the unit tests could not.** The unit tests built lines with
+  `points`; the app's `createLine` makes none. Only the Playwright perpendicular test, using the
+  real API, showed lines were not snap targets.
+- **Extending it to the shape tools (Dec 22 2026) was a call per tool, not new geometry.** The
+  line, box-shape and polyline tools take the snap before the grid and after their own harder
+  rules: a connector binding, Shift (angle for lines, square for boxes), the perspective grid.
+  Polyline's close test now measures the raw click, as the Pen's does, so a snap near the start
+  cannot make closing unreachable.
+- **Dense grids hide crossings behind corners.** In a grid of overlapping equal squares, every
+  edge crossing is also some square's corner, and the corner rightly wins the tie. A test for
+  crossings needs a shape that is not aligned with the grid (a diagonal).
+
+## Replacing an engine: hold it to the old one, operation by operation (Dec 21 2026)
+
+- **A differential test found what the contract tests could not.** 37 hand-written undo tests
+  passed on both engines, and a mutant that ignored edits made between steps still passed them.
+  Running seeded random operation scripts against both engines and comparing everything
+  observable after every operation found five real divergences, each in a corner nobody would
+  write a test for (an edit after an undo, then a redo, then two Cancels).
+- **Model the old engine's state, not its code.** The snapshot engine is a chain of whole
+  states with the current document in the middle; every operation captures the current document.
+  The change-set engine passes once its entries are the transitions of that same chain: drift
+  touches both links next to the current document, and dropping a redo entry joins its neighbours.
+  Patching divergences one at a time had stalled at 46 failures in 3,000 seeds; the model fixed
+  them all.
+- **Compare deep equality, not JSON.** Two engines can produce the same records with properties
+  in a different order; `JSON.stringify` calls that a difference.
+- **Long scripts matter.** 200 seeds of 60 operations passed while 3,000 seeds of 100 found
+  more: the bugs needed the history to be several steps deep.
+- **Measure memory, do not estimate it.** CDP `HeapProfiler.collectGarbage` +
+  `Runtime.getHeapUsage` around 50 steps: 39–42 MB for whole-document snapshots of 5,000
+  shapes, below the noise for change sets.
+
 ## An observer needs something to observe (Dec 21 2026)
 
 - **"Re-measure when the element changes" says nothing about the element not existing yet.**

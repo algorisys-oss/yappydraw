@@ -17,7 +17,7 @@ import { renderDimensions } from "../utils/dimension-renderer";
 import { projectMasterPosition, ownerSlideIndex } from "../utils/slide-utils";
 import { animationEngine } from "../utils/animation/animation-engine";
 import rough from 'roughjs'; // Hand-drawn style
-import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, enterGroupIsolation, isLayerVisible, applyEyedropperFrom, cancelEyedropper, resolveColorEyedropper, elementPickColor, setEyedropperHover, deleteElements, setPenConstrain, syncLiveSymmetry, setPenResumeHint, toggleNodeTool, exitAllToolModes, darkenElementColors } from "../store/app-store";
+import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, enterGroupIsolation, isLayerVisible, applyEyedropperFrom, cancelEyedropper, resolveColorEyedropper, elementPickColor, setEyedropperHover, deleteElements, setPenConstrain, syncLiveSymmetry, setPenResumeHint, toggleNodeTool, exitAllToolModes, darkenElementColors, discardLastSnapshot, duplicateSelectionBy, dropEmptyHistoryStep } from "../store/app-store";
 import { copyToClipboard } from "../utils/object-context-actions";
 import { normalizePoints } from "../utils/render-element";
 import { canvasViewport, publishDockVars, dockInsets } from "../utils/dock-layout";
@@ -42,12 +42,14 @@ import {
     connectorHandleOnUp,
     handleAutoScroll
 } from "../utils/tool-handlers/minor-handlers";
-import { drawOnDown, drawOnMove, drawOnUp, acceptsDragLabel } from "../utils/tool-handlers/draw-handler";
+import { drawOnDown, drawOnMove, drawOnUp, acceptsDragLabel, POINT_SNAP_TOOLS } from "../utils/tool-handlers/draw-handler";
 import { penOnMove } from "../utils/tool-handlers/pen-handler";
 import { polylineOnDown, polylineOnMove, polylineOnUp, polylineFinalize, polylineUndo } from "../utils/tool-handlers/polyline-handler";
 import { setPointUndoHandler } from "../utils/point-undo";
 import { findPenEditTarget, applyPenEditTarget } from "../utils/tool-handlers/pen-edit-target";
 import { penCursor } from "../utils/pen-cursor";
+import { snapDrawPoint, clearDrawSnapMarker, drawSnapMarker } from "../utils/draw-snap-store";
+import { mindmapChromeHidden } from "../utils/mindmap-chrome";
 import { penOnDown as penPathDown, penOnMove as penPathMove, penOnUp as penPathUp, penFinalize as penPathFinalize, penUndo as penPathUndo, findPenResumeTarget } from "../utils/tool-handlers/pen-path-handler";
 import { selectionOnDown, selectionOnMove, selectionOnUp, convertPathAnchor, deletePathAnchor, insertPathAnchorAt, canInsertPathAnchor } from "../utils/tool-handlers/selection-handler";
 import { getSelectionBoundingBox, getPathHandleAtPosition } from "../utils/handle-detection";
@@ -330,6 +332,8 @@ const Canvas: Component = () => {
     // tool's 'grab' outlived the switch to Pen/Rectangle (canvasCursor lets any
     // non-default value win), until the Select tool's hover happened to clear it.
     createEffect(on(() => store.selectedTool, () => setCursor('default'), { defer: true }));
+    // A snap marker belongs to the tool that showed it.
+    createEffect(on(() => [store.selectedTool, store.nodeToolActive], () => clearDrawSnapMarker(), { defer: true }));
 
     // ── Canvas pointer style (Settings → Pen & Input) ──
     // A concentric-circle cursor, as an inline SVG data URI. Drawn as a CSS
@@ -384,6 +388,72 @@ const Canvas: Component = () => {
     // giving keyboard-less tablets the Alt/Ctrl-click operations (convert /
     // delete / insert anchor). null → fall back to the generic menu.
     const [anchorMenuItems, setAnchorMenuItems] = createSignal<MenuItem[] | null>(null);
+    /** The Move Here / Copy Here / Cancel menu shown after a right-button drag; replaces the
+     *  context menu's items while it is open. */
+    const [dragMenuItems, setDragMenuItems] = createSignal(null as MenuItem[] | null);
+    /** A right-button press with the Select tool (mouse only): where it began, the history
+     *  length before it, and the selection's positions when it first moved. */
+    let rightDrag: { cx: number; cy: number; undoBefore: number; start: Map<string, { x: number; y: number }> | null; menuWanted: boolean } | null = null;
+    /** When a right-button drag that moved something ended (Windows fires `contextmenu` after
+     *  the release; that one must not open the ordinary menu over the drag menu). */
+    let rightDragMovedAt = 0;
+    /** History length when a Select/Lasso press began: a step that press opened and that ended
+     *  up changing nothing (a click) is dropped at the release. */
+    let selectPressUndo: number | null = null;
+    /** Set by a drag-menu item, so closing the menu any other way counts as Cancel. */
+    let dragMenuChosen = false;
+    /** Put the history back to before the right-drag: the move is undone, with no redo entry. */
+    const revertRightDrag = (undoBefore: number) => {
+        while (store.undoStackLength > undoBefore) {
+            const n = store.undoStackLength;
+            discardLastSnapshot();
+            if (store.undoStackLength >= n) break;          // nothing more to drop
+        }
+    };
+    /** The ordinary right-click menu at a screen point (path actions first, then the rest). */
+    const openCanvasContextMenu = (clientX: number, clientY: number) => {
+        const w = getWorldCoordinates(clientX, clientY);
+        setDragMenuItems(null);
+        setAnchorMenuItems(buildAnchorMenu(w.x, w.y));
+        setContextMenuPos({ x: clientX, y: clientY });
+        setContextMenuOpen(true);
+    };
+    /**
+     * A right-button drag ended. If it moved the selection, offer Move Here / Copy Here / Cancel
+     * at the release point (CorelDRAW's right-drag menu). If it did not move, it was a right-click:
+     * open the ordinary menu here when the browser asked for it at the press (Linux, macOS).
+     */
+    const finishRightDrag = (rd: NonNullable<typeof rightDrag>, e: PointerEvent) => {
+        const first = rd.start ? [...rd.start.entries()].find(([id]) => store.elements.some(el => el.id === id)) : undefined;
+        const now = first ? store.elements.find(el => el.id === first[0]) : undefined;
+        const dx = now && first ? now.x - first[1].x : 0, dy = now && first ? now.y - first[1].y : 0;
+        const moved = Math.hypot(e.clientX - rd.cx, e.clientY - rd.cy) > 4 && (dx !== 0 || dy !== 0)
+            && store.undoStackLength > rd.undoBefore;
+        if (!moved) {
+            if (rd.menuWanted && Math.hypot(e.clientX - rd.cx, e.clientY - rd.cy) <= 4) openCanvasContextMenu(e.clientX, e.clientY);
+            return;
+        }
+        rightDragMovedAt = performance.now();
+        const ids = [...rd.start!.keys()];
+        const undoBefore = rd.undoBefore;
+        dragMenuChosen = false;
+        const choose = (f: () => void) => () => { dragMenuChosen = true; f(); scheduleDraw(); };
+        setAnchorMenuItems(null);
+        setDragMenuItems([
+            { label: t('rightDrag.moveHere'), onClick: choose(() => { /* already there */ }) },
+            { label: t('rightDrag.copyHere'), onClick: choose(() => {
+                revertRightDrag(undoBefore);
+                setStore('selection', ids.filter(id => store.elements.some(el => el.id === id)));
+                duplicateSelectionBy(dx, dy);
+            }) },
+            { separator: true } as MenuItem,
+            { label: t('rightDrag.cancel'), onClick: choose(() => revertRightDrag(undoBefore)) },
+        ]);
+        dragMenuUndoBefore = undoBefore;
+        setContextMenuPos({ x: e.clientX, y: e.clientY });
+        setContextMenuOpen(true);
+    };
+    let dragMenuUndoBefore = 0;
 
     /**
      * Build a path-editing context menu for a long-press at world point (wx, wy),
@@ -676,7 +746,7 @@ const Canvas: Component = () => {
             selectionBox: selectionBox(), lassoPoints: lassoPoints(),
             suggestedBinding: suggestedBinding(),
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
-            pointSnap: pointSnap(),
+            pointSnap: pointSnap() ?? drawSnapMarker(),
             measureGuides: measureGuides(),
             measureUnit: store.globalSettings.measurementUnit ?? 'px',
             tableCellSelection: tableCellSelectionSignal(),
@@ -834,6 +904,8 @@ const Canvas: Component = () => {
         store.cropRect;
         snappingGuides();
         pointSnap();
+        drawSnapMarker();
+        mindmapChromeHidden();   // a workspace switch shows or hides the mind-map handles
         measureGuides();
         // Redraw on reactive changes
         scheduleDraw();
@@ -1877,6 +1949,10 @@ const Canvas: Component = () => {
             if (isPalmTouch(pState, e, Date.now())) return;
         }
         pState.lastPointerType = (e.pointerType as 'mouse' | 'pen' | 'touch') || null;
+        selectPressUndo = store.selectedTool === 'selection' || store.selectedTool === 'lasso' ? store.undoStackLength : null;
+        rightDrag = e.button === 2 && e.pointerType === 'mouse' && store.selectedTool === 'selection' && !store.nodeToolActive
+            ? { cx: e.clientX, cy: e.clientY, undoBefore: store.undoStackLength, start: null, menuWanted: false }
+            : null;
 
         // Reset RAF flush flag in case a previous stroke's RAF didn't fire by
         // the time this stroke starts. Prevents the new stroke's pointermoves
@@ -2060,6 +2136,10 @@ const Canvas: Component = () => {
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+        // A right-button drag: note where the selection was before this move applies.
+        if (rightDrag && !rightDrag.start && store.selection.length) {
+            rightDrag.start = new Map(store.elements.filter(el => store.selection.includes(el.id)).map(el => [el.id, { x: el.x, y: el.y }]));
+        }
         // Finger travelled — it's a drag/marquee, not a long-press. Stand down.
         if (longPressOrigin && (Math.abs(e.clientX - longPressOrigin.x) > LONG_PRESS_SLOP || Math.abs(e.clientY - longPressOrigin.y) > LONG_PRESS_SLOP)) {
             cancelLongPress();
@@ -2179,8 +2259,16 @@ const Canvas: Component = () => {
             const edit = t ? null : findPenEditTarget(x, y, store.viewState.scale);
             const hint = edit ? edit.kind : null;
             if (hint !== store.penEditHint) setStore('penEditHint', hint);
+            // Where the first click would land, when it would start a new path.
+            if (t || edit || e.shiftKey) clearDrawSnapMarker(); else snapDrawPoint(x, y);
         } else if (store.penEditHint) {
             setStore('penEditHint', null);
+        }
+
+        // Line, shape and polyline tools: show where the press would land, before it happens.
+        if (!pState.isDrawing && !pState.isPolylineBuilding
+            && (POINT_SNAP_TOOLS.has(store.selectedTool) || store.selectedTool === 'polyline')) {
+            if (e.shiftKey) clearDrawSnapMarker(); else snapDrawPoint(x, y);
         }
 
         if (pState.isPenBuilding) {
@@ -2305,6 +2393,12 @@ const Canvas: Component = () => {
         if (store.selectedTool === 'selection' || store.selectedTool === 'lasso') {
             const { x: upX, y: upY } = getWorldCoordinates(e.clientX, e.clientY);
             selectionOnUp(e, upX, upY, pState, pHelpers, pSignals);
+            const rd = rightDrag; rightDrag = null;
+            if (rd && e.button === 2) finishRightDrag(rd, e);
+            // A click (or a drag that moved nothing) opened a step and edited nothing: drop it,
+            // so the next Ctrl+Z undoes the last real edit, and Redo survives the click.
+            const pressUndo = selectPressUndo; selectPressUndo = null;
+            if (pressUndo !== null && store.undoStackLength > pressUndo) dropEmptyHistoryStep();
             scheduleDraw(); // reflect tap-to-toggle anchor edits immediately
             return;
         }
@@ -2895,11 +2989,14 @@ const Canvas: Component = () => {
                         // touch/pen long-press synthesize button=0.
                         const isMouseRightClick = e.button === 2 && pState.lastPointerType !== 'touch' && pState.lastPointerType !== 'pen';
                         if (!isMouseRightClick) return;
+                        // Right button still down (Linux and macOS fire this at the press): it
+                        // may become a right-drag, so wait for the release to decide.
+                        if (rightDrag) { rightDrag.menuWanted = true; return; }
+                        // Windows fires it after the release: a right-drag that moved something
+                        // has its own menu open already.
+                        if (performance.now() - rightDragMovedAt < 500) return;
                         // Right-click a selected path's anchor/outline → path-editing menu.
-                        const w = getWorldCoordinates(e.clientX, e.clientY);
-                        setAnchorMenuItems(buildAnchorMenu(w.x, w.y));
-                        setContextMenuPos({ x: e.clientX, y: e.clientY });
-                        setContextMenuOpen(true);
+                        openCanvasContextMenu(e.clientX, e.clientY);
                     }}
                     style={{
                         display: "block",
@@ -3039,6 +3136,8 @@ const Canvas: Component = () => {
                     x={contextMenuPos().x}
                     y={contextMenuPos().y}
                     items={(() => {
+                        const drag = dragMenuItems();
+                        if (drag) return drag;
                         const w = getWorldCoordinates(contextMenuPos().x, contextMenuPos().y);
                         const generic = getContextMenuItems(draw, w.x, w.y, tableCellSelectionSignal(), () => setTableCellSelection(null));
                         // Path actions lead, the element menu follows — they must not
@@ -3046,7 +3145,13 @@ const Canvas: Component = () => {
                         // the press lands on a path (no Ctrl+Shift+G on a tablet).
                         return mergePathMenu(anchorMenuItems(), generic);
                     })()}
-                    onClose={() => { setContextMenuOpen(false); setAnchorMenuItems(null); }}
+                    onClose={() => {
+                        // The right-drag menu dismissed without a choice (Esc, a click away)
+                        // cancels the drag, as in CorelDRAW.
+                        if (dragMenuItems() && !dragMenuChosen) { revertRightDrag(dragMenuUndoBefore); scheduleDraw(); }
+                        dragMenuChosen = false;
+                        setContextMenuOpen(false); setAnchorMenuItems(null); setDragMenuItems(null);
+                    }}
                 />
             </Show>
 

@@ -12237,3 +12237,58 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   asked the overlay to measure again, and it kept the `{0,0}` fallback.
 - **Fix.** While the canvas is missing, the reader schedules one re-read per animation frame
   until it appears. `tests/node-overlay-early-origin.spec.ts` (failed 2/2 without the fix).
+
+### Dependency alerts on the OSS mirror: glob, css-what, minimatch, cookie (2026-12-21, #519, `fix/dep-alerts`)
+
+- **#519** Dependabot reported four alerts on `algorisys-oss/yappydraw`; none is in code the
+  editor ships to browsers.
+  - **glob** ≤ 14.0.5 (medium), root lockfile: 14.0.3 under `workbox-build` (build time) and
+    7.2.3 under `tape`, which `lcms-wasm` lists as a runtime dependency although only tape's CLI
+    uses glob. Both overridden to `^14.0.6` (resolves to 14.0.9); tape's `glob.sync` /
+    `glob.hasMagic` still exist there.
+  - **css-what** < 8.1.0 (medium) and **minimatch** 11.0.9 (low), `vscode/` lockfile, under
+    `@vscode/vsce` (extension packaging only). No upstream release takes css-what 8
+    (`cheerio-select` 2.1.0 still asks for ^6), so it is an override; css-what 8 is ESM-only and
+    needs Node ≥ 20.19, where CommonJS `css-select` can `require()` it. minimatch override raised
+    to `^11.0.10`, glob to `^14.0.6`.
+  - **cookie** crate 0.18.1 → 0.18.3 (medium), desktop `Cargo.lock`, a patch update.
+- **Checked:** `npm run build` (service worker generated), `npm test` 2602/2602,
+  `node vscode/build.mjs --package` (vsix built), `cargo check` in `desktop/src-tauri`.
+
+### Connector ports: a tap left a zero-size arrow, and every port drag left an empty undo step (2026-12-22, #520, #521, `fix/port-click-arrow`)
+
+- **#520** A plain click (no drag) on a selected shape's connector port created an arrow at
+  pointer-down and kept it on release: zero length, bound to the shape, selected, saved, and one
+  more undo step. On mind-map nodes the ＋ handle covered the right-hand port, which hid it; Pro
+  Vector hiding the ＋ (v0.8.315) exposed it. A release within 5 screen px of the press, with no
+  end binding, is now a tap: the arrow and its history step are withdrawn
+  (`connectorHandleOnUp`, `discardLastSnapshot`).
+- **#521** `selection-handler` pushed history before `connectorHandleOnDown`, whose `addElement`
+  pushes again, so every connector drawn from a port left an empty step: the second Ctrl+Z did
+  nothing. The extra push is gone.
+- **Test:** `tests/connector-port-tap.spec.ts` (tap adds nothing; drag still draws a bound
+  connector; one undo step). The tap and one-step tests failed without the fix.
+
+### Pro Vector node bar: icons drew over the labels beside them (2026-12-22, #522, `feat/join-options`)
+
+- **#522** With anchors picked in the Node tool and the top bar short of room, the node bar's
+  children shrank (the default `flex: 0 1 auto`), so the Average and Align icon buttons drew
+  over their own labels. The bar already scrolls when it is too long; its children now keep
+  their width (`.pv-selection-controls > * { flex: none; }`). Found while adding the join-style
+  picker, which made it worse. Checked by screenshot at 1400 and 1920 px.
+
+### A click on a shape added an empty undo step and wiped Redo (2026-12-22, #523, `fix/click-empty-undo`)
+
+- **#523** With the Select or Lasso tool, every press pushed history before it knew whether the
+  gesture would edit anything (the move set-up). A click left a step that held no change, so the
+  next Ctrl+Z appeared to do nothing, and because a push clears Redo, clicking a shape after an
+  undo threw the Redo away. The undo rework kept this deliberately (exact parity).
+- **Fix:** a new engine operation, `dropTopIfEmpty` (store: `dropEmptyHistoryStep`), forgets the
+  newest step if it changed nothing in the document and gives back the Redo entries its push
+  cleared. The document and the selection are untouched. Only the step opened by the latest
+  push qualifies, with no undo or redo since, in both engines; the differential test checks
+  that they agree (1,500 seeds × 100 steps). The canvas calls it when a Select/Lasso gesture
+  ends, for a step that gesture opened.
+- **Tests:** `tests/click-no-undo-step.spec.ts` (clicks add no step and Ctrl+Z undoes the last
+  real edit; a click keeps Redo; a drag is still one step; the first two fail without the fix),
+  three new cases in `history.test.ts` per engine.

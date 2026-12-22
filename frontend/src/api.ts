@@ -2,7 +2,7 @@ import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
-    undo, redo, withoutHistory, withCommandHistory, undoLabel, redoLabel, getHistoryEntries, groupSelected, ungroupSelected, duplicateElement, toggleTheme, setTheme, type Theme,
+    undo, redo, withoutHistory, withCommandHistory, undoLabel, redoLabel, getHistoryEntries, setHistoryEngine, historyEngine, groupSelected, ungroupSelected, duplicateElement, toggleTheme, setTheme, type Theme,
     addLayer, deleteLayer, setActiveLayer, setLayerBlendMode, mergeLayerDown, flattenLayers, isolateLayer, showAllLayers,
     updateLayer, duplicateLayer, reorderLayers, moveElementsToLayer, createLayerGroup, toggleLayerGroupExpansion, setGridStyle, setGridOrigin, setGridOriginToSelection, toggleGuidesVisible, addLayoutGuides,
     isLayerVisible, isLayerLocked,
@@ -12,7 +12,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, repeatOnSimilar,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
@@ -82,6 +82,8 @@ import { fontsReady as awaitFontsReady, fontsAreLoaded } from "./utils/font-load
 // api.ts graph. `searchElements` below loads it on demand (same lazy chunk the
 // Elements panel uses), keeping it off the app's startup path.
 import type { DistortParams } from "./utils/path-distort";
+import type { JoinStyle as JoinStyleOption } from "./utils/path-edit";
+import { storeSelectionGroup, addToSelectionGroup, recallSelectionGroup, listSelectionGroups, clearSelectionGroups } from "./store/selection-groups";
 import type { AssetHit, SearchElementsOptions } from "./library/elements/search";
 import { setRequestRecording, gifCapturing as gifCapturingSignal, animatedContentBounds, renderRegionFrame, renderRegionGif, type FrameRegion as FrameRegionInfo } from "./utils/recording-manager";
 import { insertStickFigure, recolorStickFigure, getStickAssetsByCategory, getAllStickAssets, STICK_CATEGORIES,
@@ -3093,7 +3095,10 @@ export const YappyAPI = {
 
     /**
      * Patch the grid settings. Besides `enabled`, `snapToGrid`, `objectSnapping`, `gridSize`
-     * (world px), `gridColor`, `gridOpacity` and `style`:
+     * (world px), `gridColor`, `gridOpacity` and `style`. (`objectSnapping` is Smart Snapping: it
+     * covers dragging objects, and also the Pen's anchors and the Node tool's dragged anchor, which
+     * snap to other shapes' nodes, crossings, midpoints, centres, perpendicular/tangent points and
+     * outlines.)
      * - `angle` — rotate the whole grid, in degrees; snapping follows it.
      * - `originX` / `originY` — the world point the lattice and axes pass through.
      * - `majorEvery` — draw every Nth line stronger (0/1 = off).
@@ -3354,12 +3359,23 @@ export const YappyAPI = {
     /**
      * Max number of undo states retained. Default 50, **clamped to 10–500** — the same range
      * the Settings dialog offers, so the two cannot drift (they had: the input advertised a
-     * floor of 10 while accepting 1). Each state is a full document snapshot, so the ceiling
-     * is about memory rather than correctness. Takes effect immediately — the undo stack is
-     * trimmed on the next push, not at the next reload. Persisted across sessions.
+     * floor of 10 while accepting 1). Each step stores only the records it changed, so the
+     * ceiling is about memory rather than correctness. Takes effect immediately — the undo stack
+     * is trimmed on the next push, not at the next reload. Persisted across sessions.
      */
     setHistoryDepth(depth: number) { updateGlobalSettings({ historyDepth: depth }); return store.globalSettings.historyDepth; },
     getHistoryDepth() { return store.globalSettings.historyDepth ?? 50; },
+
+    /**
+     * Choose the undo engine. `'diff'` (the default) stores only the records each step changed;
+     * `'snapshot'` is the previous engine, which copies the whole document per step. Kept for one
+     * release as a fallback in case the new engine misbehaves for someone: if undo ever restores
+     * the wrong thing, `Yappy.setHistoryEngine('snapshot')` switches back. The two behave the
+     * same. Clears the undo history. Remembered across reloads. Returns the engine now in use.
+     */
+    setHistoryEngine(engine: 'diff' | 'snapshot') { setHistoryEngine(engine); return historyEngine(); },
+    /** The undo engine in use: `'diff'` or `'snapshot'`. */
+    getHistoryEngine() { return historyEngine(); },
 
     /** Display unit for all measurement readouts (HUD / Measure / dimensions): 'px' | 'mm' | 'in'. */
     setMeasurementUnit(unit: 'px' | 'mm' | 'in') { updateGlobalSettings({ measurementUnit: unit }); try { localStorage.setItem('measurementUnit', unit); } catch { /* ignore */ } },
@@ -3772,8 +3788,15 @@ export const YappyAPI = {
     makeCompoundPath(ids: string[]) { return makeCompoundPath(ids); },
     /** Release Compound Path: split a compound path's subpaths into separate paths. Returns new ids. */
     releaseCompoundPath(ids: string[]) { return releaseCompoundPath(ids); },
-    /** Join: connect selected open paths into one by chaining nearest endpoints. Returns new id. */
-    joinPaths(ids: string[]) { return joinPaths(ids); },
+    /**
+     * Join: connect selected open paths into one by chaining nearest endpoints. Returns new id.
+     * `style` says how ends that do not touch meet: `{ kind: 'straight' }` (default, a straight
+     * segment), `{ kind: 'extend' }` (both ends carried on along their tangents to where they
+     * cross), `{ kind: 'fillet', radius }` (that corner rounded, as a Live Corner) or
+     * `{ kind: 'chamfer', distance }` (that corner cut `distance` back along each side). Ends
+     * that are parallel or point apart are refused (`[]`, with a message).
+     */
+    joinPaths(ids: string[], style?: JoinStyleOption) { return joinPaths(ids, style); },
     /**
      * Reverse Path Direction: the shape stays, the anchor order flips. Arrowheads and a width
      * profile stay on the same physical end; text on the path follows the new direction.
@@ -3789,9 +3812,10 @@ export const YappyAPI = {
     /**
      * Join two END anchors (`{ id, sub, i }` refs; default: the Node tool's selection). The two
      * ends of one path close it; ends of two paths make one. Ends that meet merge; otherwise a
-     * straight segment joins them. Returns the new id.
+     * straight segment joins them, or with a `style` (as for `joinPaths`) a corner where their
+     * lines cross. Returns the new id, or `[]` when the ends cannot meet in that style.
      */
-    joinAnchors(nodes?: { id: string; sub: number; i: number }[]) { return joinSelectedAnchors(nodes); },
+    joinAnchors(nodes?: { id: string; sub: number; i: number }[], style?: JoinStyleOption) { return joinSelectedAnchors(nodes, style); },
 
     // Repeat & symmetry (operate on the current selection)
     /** Radial repeat: `count` copies around the selection centre. `radius` pushes them into a ring; `faceCenter` orients each outward. */
@@ -5867,6 +5891,27 @@ export const YappyAPI = {
     /** Magic Wand — select every element sharing the reference's fill ('fill'|'stroke'|'both'). */
     /** Select › Same: match by fill/stroke/both, or fontFamily/fontSize/opacity/strokeWidth/type. */
     selectSimilar(refId?: string, match: 'fill' | 'stroke' | 'both' | 'fontFamily' | 'fontSize' | 'opacity' | 'strokeWidth' | 'type' = 'fill') { return selectSimilar(refId, match); },
+    /**
+     * Repeat on Similar: apply the last style edit (whatever Copy Style carries: colours, stroke,
+     * font, opacity, effects…) to every other object of the same type that looked the way the
+     * edited one did before it. One undo step. Returns the ids changed (`[]`, with a message, when
+     * there is no style edit to repeat or nothing similar). Moves and resizes are not repeated.
+     */
+    repeatOnSimilar() { return repeatOnSimilar(); },
+    /**
+     * Selection groups (Ctrl+Shift+1–9 saves the selection, Shift+1–9 recalls it). `n` is 1–9.
+     * Kept for the session only: not saved in the drawing, not part of undo. Recalling skips
+     * objects that were deleted, locked or hidden since.
+     */
+    storeSelectionGroup(n: number, ids?: string[]) { return storeSelectionGroup(n, ids); },
+    /** Add ids (default: the selection) to selection group `n`. Returns the group's size. */
+    addToSelectionGroup(n: number, ids?: string[]) { return addToSelectionGroup(n, ids); },
+    /** Select selection group `n`. Returns the ids selected. */
+    recallSelectionGroup(n: number) { return recallSelectionGroup(n); },
+    /** The selection groups that have members: `{ 1: [ids], 3: [ids] }`. */
+    listSelectionGroups() { return listSelectionGroups(); },
+    /** Forget selection group `n`, or every group. */
+    clearSelectionGroups(n?: number) { clearSelectionGroups(n); },
     /** Distort & Transform — 'pucker'|'bloat'|'twirl'|'zigzag'|'crystallize'|'roughen' on the selection (amount 0..1). */
     /**
      * Distort & Transform. `params` are the dialog's parameters — pucker/bloat `{ amount: −100…100 }`

@@ -13,6 +13,7 @@ import { createSignal } from "solid-js";
 import { store, toggleRulers } from "../store/app-store";
 import { replaceDockLayout, snapshotDockLayout, type DockLayout, type PanelDockState } from "../store/dock-layout";
 import { setAlignBoxProvider } from "../utils/alignment";
+import { setMindmapChromeHidden } from "../utils/mindmap-chrome";
 import { DEFAULT_WORKSPACE_MODE, getWorkspaceMode } from "./registry";
 import type { WorkspaceHideable, WorkspaceInsets, WorkspaceKeyBinding, WorkspaceLayout, WorkspaceModeDef } from "./types";
 
@@ -61,6 +62,7 @@ export function workspaceFitsScreen(mode: WorkspaceModeDef | undefined, width = 
 function setActive(id: string) {
     setActiveSignal(id);
     setAlignBoxProvider(getWorkspaceMode(id)?.alignBox ?? null);
+    setMindmapChromeHidden(!!getWorkspaceMode(id)?.hides?.includes('mindmapEditing'));
 }
 
 /** Id of the active mode (reactive). */

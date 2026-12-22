@@ -1,4 +1,5 @@
 import { viewCentreLocal } from "../store/app-store";
+import { mindmapChromeHidden } from '../utils/mindmap-chrome';
 import { type Component, Show, For, createSignal, lazy } from "solid-js";
 import { isMultiPageDocType } from '../types/slide-types';
 import { t, plural } from '../i18n';
@@ -47,7 +48,7 @@ function getContextHints(tool: string, hasSelection: boolean): Hint[] {
             // Add mindmap-specific hints when a mindmap node is selected
             if (store.selection.length === 1) {
                 const sel = store.elements.find(e => e.id === store.selection[0]);
-                if (isMindmapNode(sel)) {
+                if (isMindmapNode(sel) && !mindmapChromeHidden()) {
                     hints.push({ key: 'Alt+Drag', action: t('hintAction.moveTree') });
                     hints.push({ key: 'Tab', action: t('hintAction.addChild') });
                     hints.push({ key: 'Enter', action: t('hintAction.addSibling') });

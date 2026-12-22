@@ -13,6 +13,16 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.315', date: '2026-12-22', items: [
+        'Snap while you draw: the Pen, Node tool, lines, arrows, curves, boxes and polylines snap to other shapes\' points, crossings, centres and midpoints, with a marker showing what you will hit.',
+        'Join with Extend, Fillet or Chamfer: two open ends can meet in a sharp, rounded or cut corner where their lines cross. Pick the style beside Join in Pro Vector.',
+        'Drag a shape with the right mouse button to get Move Here, Copy Here or Cancel when you let go.',
+        'Repeat on Similar: restyle one object, then right-click to give every object that looked like it the same change.',
+        'Selection groups: Ctrl+Shift+1–9 saves a selection, Shift+1–9 brings it back.',
+        'Undo is lighter on big drawings, and clicking a shape no longer adds an empty undo step or clears Redo.',
+        'In Pro Vector, Tab no longer turns shapes into a mind map.',
+        'Fixed: a click on a connector port left an invisible arrow behind.',
+    ] },
     { version: '0.8.314', date: '2026-12-21', items: [
         'Fixed: the Node tool could draw a path\'s anchor points off to the side of the path, so you had to click beside an anchor to grab it.',
     ] },

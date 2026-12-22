@@ -35,6 +35,7 @@
   ],
   "exclude": [
     "frontend/src/**/*.test.ts",
+    "frontend/src/**/*-test-env.ts",
     "frontend/src/wasm/assemblyscript/assembly"
   ]
 }
