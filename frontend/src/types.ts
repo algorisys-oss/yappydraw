@@ -585,6 +585,10 @@ export interface DrawingElement {
      * typed in (turn it off and the original comes back). Change Case rewrites the text instead.
      */
     allCaps?: boolean;
+    /** Rich text: px the first line of each paragraph starts in from the left (list items excluded). */
+    paragraphIndent?: number;
+    /** Rich text: px of extra space after each paragraph. */
+    paragraphSpaceAfter?: number;
     /** 'normal' | 'italic'. `boolean` is the legacy encoding; read via `normalizeFontStyle`. */
     fontStyle?: boolean | string;
     textAlign?: TextAlign;

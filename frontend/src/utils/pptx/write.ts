@@ -151,6 +151,8 @@ function paragraphXml(p: Paragraph, body: TextBody, s: number): string {
         }
     } else {
         if (lvl) ppAttrs.push(`lvl="${lvl}"`);
+        // A plain paragraph's first-line indent (Yappy rich text's paragraphIndent).
+        if (p.indent && p.indent > 0) ppAttrs.push(`indent="${Math.round(Math.min(51206400, p.indent * s * EMU_PER_PX))}"`);
         ppInner += '<a:buNone/>';
     }
     const pPr = `<a:pPr${ppAttrs.length ? ' ' + ppAttrs.join(' ') : ''}>${ppInner}</a:pPr>`;

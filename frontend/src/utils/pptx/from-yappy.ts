@@ -33,7 +33,7 @@ import { arrowheadSize } from '../arrowhead-size';
 import { cssColorToRgb255 } from '../color-utils';
 import { resolveFontFamily, getMeasurementRenderer } from '../text-utils';
 import { fitScale } from '../text-fit';
-import { listMarkerX, listTextXResolver } from '../rich-text-utils';
+import { listMarkerX, listTextXResolver, paragraphFormatOf } from '../rich-text-utils';
 import { normalizeFontWeight, normalizeFontStyle } from '../font-variants';
 import { lineHeightFactorOf, DEFAULT_LINE_HEIGHT } from '../text-line-height';
 import { cornerRadiiPx, rectCornerStyle } from '../corner-radius';
@@ -274,8 +274,15 @@ const lineSpacingOf = (el: DrawingElement) => lineHeightFactorOf(el) / DEFAULT_L
 function textElementBody(el: DrawingElement, op: number): TextBody {
     const rich = el.richText && el.richText.length > 0;
     const align = alignOf(el.textAlign, rich ? 'ctr' : 'l');
+    const paragraphs = rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(storyText(el), align);
+    // Rich text's first-line indent and space after paragraphs (none for other types).
+    const fmt = paragraphFormatOf(el);
+    paragraphs.forEach((p, i) => {
+        if (fmt.firstLineIndent && !p.bullet) p.indent = fmt.firstLineIndent;
+        if (fmt.spaceAfter && i < paragraphs.length - 1) p.spaceAfter = fmt.spaceAfter;
+    });
     return {
-        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(storyText(el), align),
+        paragraphs,
         anchor: anchorOf(el.verticalAlign), insets: { l: 4, t: 4, r: 4, b: 4 },
         wrap: !el.autoResize, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 20),

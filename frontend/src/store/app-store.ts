@@ -1,4 +1,5 @@
 import { batch, createSignal } from "solid-js";
+import { richParagraphSizing } from '../utils/rich-text-utils';
 import { changeCase, changeCaseSpans, caseText, type TextCaseMode } from '../utils/text-case';
 import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
@@ -1705,7 +1706,7 @@ export const updateGlobalTickerState = () => {
  * caller hasn't already supplied an explicit width/height in the same patch (e.g.
  * setElementTransform, which sizes the box itself).
  */
-const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX', 'allCaps'] as const;
+const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX', 'allCaps', 'paragraphIndent', 'paragraphSpaceAfter'] as const;
 /**
  * Does this patch require re-fitting a text box? True when it changes font metrics or flips the
  * auto-size mode (switching to auto-width must shrink the box onto the text, since the renderer
@@ -1732,14 +1733,17 @@ const autoSizeTextUpdates = (el: DrawingElement, updates: Partial<DrawingElement
     // Horizontal scale stretches the laid-out text to fill the box, so the box is the natural
     // width times the scale, and wrapping happens in the unscaled width.
     const sx = merged.textScaleX && merged.textScaleX > 0 ? merged.textScaleX : 1;
+    // Rich text with a first-line indent or space after paragraphs (null otherwise).
+    const para = richParagraphSizing(merged, text);
     if (merged.autoResize) {
-        const width = Math.max(measureMaxLineWidth(merged) + 8, fontSize) * sx;
+        const width = (Math.max(measureMaxLineWidth(merged) + 8, fontSize) + (para?.extraWidth ?? 0)) * sx;
         const lineCount = Math.max(1, text.split('\n').length);
-        const height = Math.max(lineCount * lineHeightPx(fontSize, merged), lineHeightPx(fontSize, merged));
+        const height = Math.max(lineCount * lineHeightPx(fontSize, merged), lineHeightPx(fontSize, merged)) + (para?.extraHeight ?? 0);
         return { ...updates, width, height };
     }
     // Fixed-width (drag-placed): keep width, re-flow height for the new metrics.
     const width = el.width || 200;
+    if (para) return { ...updates, height: Math.max(para.heightForWidth(width / sx), lineHeightPx(fontSize, merged)) };
     const height = Math.max(measureWrappedTextHeight(caseText(merged, text), width / sx, fontSize, merged.fontFamily, merged.letterSpacing, merged.lineHeight), lineHeightPx(fontSize, merged));
     return { ...updates, height };
 };

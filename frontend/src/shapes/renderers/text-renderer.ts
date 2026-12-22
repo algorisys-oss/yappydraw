@@ -8,7 +8,7 @@ import type { DrawingElement } from "../../types";
 import { resolveFontFamily, wrapText, measureVerticalText } from "../../utils/text-utils";
 import { fontShorthand } from "../../utils/font-variants";
 import { fittedElement } from "../../utils/text-fit";
-import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX } from "../../utils/rich-text-utils";
+import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX, paragraphFormatOf } from "../../utils/rich-text-utils";
 
 export class TextRenderer extends ShapeRenderer {
     protected renderArchitectural(context: RenderContext, _cx: number, _cy: number): void {
@@ -253,7 +253,7 @@ export class TextRenderer extends ShapeRenderer {
         const spans = el.richText!;
         const padding = 4;
         const availableWidth = Math.max(el.width - padding * 2, 20);
-        const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps };
+        const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
         const layout = layoutRichText(renderer, spans, availableWidth, defaults);
 
         const textAlign = el.textAlign || 'center';

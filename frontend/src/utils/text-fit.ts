@@ -11,7 +11,7 @@ import { caseText } from './text-case';
 import type { DrawingElement, RichTextSpan } from '../types';
 import type { IRenderer } from '../rendering/IRenderer';
 import { wrapText, measureContainerText, containerTextAvailableWidth, resolveFontFamily } from './text-utils';
-import { layoutRichText } from './rich-text-utils';
+import { layoutRichText, paragraphFormatOf } from './rich-text-utils';
 import { lineHeightPx } from './text-line-height';
 import { fontShorthand } from './font-variants';
 
@@ -45,7 +45,7 @@ function measure(renderer: IRenderer, el: DrawingElement, kind: FitKind): { need
         const room = el.height - pad * 2;
         if (el.richText && el.richText.length) {
             const layout = layoutRichText(renderer, el.richText, width,
-                { fontSize: el.fontSize || DEFAULT_SIZE.text, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps });
+                { fontSize: el.fontSize || DEFAULT_SIZE.text, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) });
             return { need: layout.totalHeight, room };
         }
         const size = el.fontSize || DEFAULT_SIZE.text;

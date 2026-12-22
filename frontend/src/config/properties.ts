@@ -1176,6 +1176,30 @@ export const properties: PropertyConfig[] = [
         defaultValue: false
     },
     {
+        // Rich text: the first line of each paragraph starts this far in (list items excluded).
+        key: 'paragraphIndent',
+        label: 'First-line Indent',
+        type: 'number',
+        min: 0,
+        max: 500,
+        step: 1,
+        group: 'text',
+        applicableTo: ['richtext'],
+        defaultValue: 0
+    },
+    {
+        // Rich text: extra space after each paragraph, in px.
+        key: 'paragraphSpaceAfter',
+        label: 'Space After Paragraph',
+        type: 'number',
+        min: 0,
+        max: 500,
+        step: 1,
+        group: 'text',
+        applicableTo: ['richtext'],
+        defaultValue: 0
+    },
+    {
         // Set by dragging a text box's corner without Shift (font size follows the height and
         // this carries the rest of the stretch). 1 = normal; type 1 to remove a stretch.
         key: 'textScaleX',

@@ -10,7 +10,7 @@ import { store, setSelectedTool, shouldRevertToSelect, darkenElementColors } fro
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
 import { lineHeightPx as lineHeightOf } from "../utils/text-line-height";
-import { spansToHtml, htmlToSpans, spansToPlainText } from "../utils/rich-text-utils";
+import { spansToHtml, htmlToSpans, spansToPlainText, paragraphFormatOf } from "../utils/rich-text-utils";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 // WINDOW px, not canvas-local — this overlay lives outside `.canvas-drop-zone`, and the
 // canvas is inset by the docked chrome. See text-editing-overlay.tsx for the full note.
@@ -551,6 +551,8 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 'line-height': `${lineHeightOf(fontSizeVal, el) * scale}px`,
                                 // All Caps: shown in capitals, typed and stored as typed.
                                 'text-transform': el.allCaps ? 'uppercase' : undefined,
+                                // First-line indent of each paragraph (space after shows once committed).
+                                'text-indent': paragraphFormatOf(el).firstLineIndent ? `${paragraphFormatOf(el).firstLineIndent! * scale}px` : undefined,
                                 filter: 'none',
                             }}
                             onBlur={handleBlur}

@@ -559,6 +559,18 @@ export function buildSpanFontString(
     return `${style}${weight}${fontSize}px ${fontFamily}`;
 }
 
+/** Paragraph settings a rich-text element passes to the layout: first-line indent, space after. */
+export interface ParagraphFormat { firstLineIndent?: number; spaceAfter?: number }
+
+const clampPx = (v: unknown, max: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+
+/** A rich-text element's paragraph settings (none for other types: shape labels keep their own layout). */
+export function paragraphFormatOf(el: { type?: string; paragraphIndent?: number; paragraphSpaceAfter?: number }): ParagraphFormat {
+    if (el.type !== 'richtext') return {};
+    const firstLineIndent = clampPx(el.paragraphIndent, 1000), spaceAfter = clampPx(el.paragraphSpaceAfter, 1000);
+    return { ...(firstLineIndent ? { firstLineIndent } : {}), ...(spaceAfter ? { spaceAfter } : {}) };
+}
+
 /** Line box for a run. `factor` is the element's line-spacing multiple (see text-line-height). */
 function getLineHeight(fontSize: number, factor?: number): number {
     return lineHeightPx(fontSize, { lineHeight: factor });
@@ -572,8 +584,10 @@ export function layoutRichText(
     ctx: IRenderer,
     spans: RichTextSpan[],
     maxWidth: number,
-    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean }
+    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat
 ): RichTextLayout {
+    const firstIndent = clampPx(elementDefaults.firstLineIndent, 1000);
+    const spaceAfter = clampPx(elementDefaults.spaceAfter, 1000);
     const segments: RichTextSegment[] = [];
     const lineHeights: number[] = [];
     const lineGaps: number[] = [];
@@ -641,26 +655,28 @@ export function layoutRichText(
         // has to take effect immediately, not stay on the previous item's indent.
         if (!lineHasContent) {
             // Space before a paragraph — never above the first line, as in PowerPoint.
-            if (lineFromNewline && currentLineIndex > 0 && token.span.paragraphSpaceBefore) lineGaps[currentLineIndex] = token.span.paragraphSpaceBefore;
+            // Space after a paragraph is space before the next one; never above the first line.
+            if (lineFromNewline && currentLineIndex > 0 && (token.span.paragraphSpaceBefore || spaceAfter)) lineGaps[currentLineIndex] = (token.span.paragraphSpaceBefore || 0) + spaceAfter;
             // A paragraph's alignment rides on its first span; its wrapped lines keep it.
             if (lineFromNewline) paraAlign = isTextAlign(token.span.paragraphAlign) ? token.span.paragraphAlign : undefined;
             lineAligns[currentLineIndex] = paraAlign;
             currentListIndent = isListItem ? listTextX(token.span) : 0;
-            currentX = currentListIndent;
+            // First-line indent: only the line a paragraph starts on; its wrapped lines don't.
+            currentX = currentListIndent + (!isListItem && lineFromNewline ? firstIndent : 0);
         }
 
         ctx.font = buildSpanFontString(token.span, elementDefaults);
         const measured = ctx.measureText(token.text);
 
         // Word wrap
-        if (!token.isWhitespace && currentX + measured.width > maxWidth && currentX > currentListIndent) {
+        if (!token.isWhitespace && currentX + measured.width > maxWidth && lineHasContent) {
             finishLine(false);
             currentLineHeight = Math.max(currentLineHeight, lh);
             lineAligns[currentLineIndex] = paraAlign;
         }
 
         // Skip leading whitespace only after word-wrap, not after explicit newlines
-        if (token.isWhitespace && currentX === currentListIndent && !lineFromNewline) continue;
+        if (token.isWhitespace && !lineHasContent && !lineFromNewline) continue;
 
         const segment: RichTextSegment = {
             text: token.text,
@@ -703,7 +719,7 @@ export function layoutRichText(
 export function measureRichTextHeight(
     spans: RichTextSpan[],
     width: number,
-    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean }
+    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat
 ): number {
     if (!spans || spans.length === 0) return getLineHeight(defaults.fontSize || 28, defaults.lineHeight);
     // Use an offscreen canvas for measurement
@@ -711,4 +727,26 @@ export function measureRichTextHeight(
     const ctx = new CanvasRenderer(canvas.getContext('2d')!);
     const layout = layoutRichText(ctx, spans, width - 8, defaults);
     return layout.totalHeight;
+}
+
+/**
+ * How a rich-text box is sized when it has paragraph settings (first-line indent, space after),
+ * or null when it has none, so callers keep their usual sizing for everything else.
+ * - auto-width: the extra width of an indented first line and the gaps between paragraphs;
+ * - fixed width: the height the real rich layout needs (4px padding each side, as drawn).
+ */
+export function richParagraphSizing(
+    el: { type?: string; paragraphIndent?: number; paragraphSpaceAfter?: number; fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean; richText?: RichTextSpan[] },
+    text: string,
+): { extraWidth: number; extraHeight: number; heightForWidth: (width: number) => number } | null {
+    const f = paragraphFormatOf(el);
+    if (!f.firstLineIndent && !f.spaceAfter) return null;
+    const paragraphs = Math.max(1, text.split('\n').length);
+    const spans = el.richText && el.richText.length ? el.richText : plainTextToSpans(text);
+    return {
+        extraWidth: f.firstLineIndent || 0,
+        extraHeight: (f.spaceAfter || 0) * (paragraphs - 1),
+        heightForWidth: (width: number) => measureRichTextHeight(spans, width,
+            { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...f }) + 8,
+    };
 }

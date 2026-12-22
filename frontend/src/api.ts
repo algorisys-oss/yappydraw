@@ -239,6 +239,10 @@ interface ElementOptions {
     /** All Caps: shown, measured and exported in capitals while `text` keeps the case it was typed
      *  in (turn it off and the original comes back). To rewrite the text, use `changeTextCase`. */
     allCaps?: boolean;
+    /** Rich text: px the first line of each paragraph starts in (list items keep their own indent). */
+    paragraphIndent?: number;
+    /** Rich text: px of extra space after each paragraph. */
+    paragraphSpaceAfter?: number;
     /** Per-corner roundness for rectangles (percent of the shorter side, 0-50). A corner
      *  left undefined follows `borderRadius`. */
     radiusTL?: number;

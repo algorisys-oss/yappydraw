@@ -352,6 +352,20 @@ await Y.restoreVersion(id);
 
 Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, **superscript/subscript**, text color, font, **font size**, **change case** (the case button: for the selected words), and **bullet / numbered lists** — Enter adds the next item, <kbd>Tab</kbd> moves the item one level deeper and <kbd>Shift</kbd>+<kbd>Tab</kbd> one level back up (a top-level item stays where it is). Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
 
+### First-line indent and space after paragraphs
+
+Select a rich-text object and set **First-line Indent** and **Space After Paragraph** (px) in
+Properties ▸ Text. The first line of every paragraph starts that far in (lines it wraps onto
+don't, and list items keep their own indent), and each paragraph is followed by that much
+space; the box grows to fit. Both export to SVG and PowerPoint (`indent`, `spcAft`).
+
+While you edit, the editor shows the indent but not the space after: that appears when you
+finish editing. These are rich-text settings; plain text and shape labels don't have them.
+
+```
+Y.updateElement(id, { paragraphIndent: 24, paragraphSpaceAfter: 12 });
+```
+
 ### Superscript, subscript and baseline shift
 
 Select the characters and click **x²** (superscript) or **x₂** (subscript) on the editor's

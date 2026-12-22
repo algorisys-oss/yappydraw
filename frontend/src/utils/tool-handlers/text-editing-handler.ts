@@ -18,7 +18,7 @@ import { animPosedElements } from '../../store/anim-ops';
 import { fitShapeToText, fitUmlClassToContent, measureContainerText, measureWrappedTextHeight, measureVerticalText, measureMaxLineWidth } from '../text-utils';
 import { CanvasRenderer } from '../../rendering/CanvasRenderer';
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestTableCell } from '../table-utils';
-import { spansToPlainText, plainTextToSpans } from '../rich-text-utils';
+import { spansToPlainText, plainTextToSpans, richParagraphSizing } from '../rich-text-utils';
 
 /**
  * Context needed by text editing functions from canvas component closures.
@@ -211,18 +211,21 @@ export function commitRichText(ctx: TextEditingContext): void {
     if (el.type === 'text' || el.type === 'richtext') {
         if (plainText) {
             const fontSize = el.fontSize || 20;
+            // First-line indent / space after paragraphs (rich text only; null when unset).
+            const para = richParagraphSizing({ ...el, richText: spans }, plainText);
             if (el.autoResize) {
                 // Autosize: width tracks the longest line (plain-text metric — close
                 // enough for rich spans), height tracks the explicit line count.
-                const width = Math.max(measureMaxLineWidth({ ...el, text: plainText }) + 8, fontSize);
+                const width = Math.max(measureMaxLineWidth({ ...el, text: plainText }) + 8, fontSize) + (para?.extraWidth ?? 0);
                 const lineCount = Math.max(1, plainText.split('\n').length);
-                const finalHeight = Math.max(lineCount * lineHeightPx(fontSize, el), lineHeightPx(fontSize, el));
+                const finalHeight = Math.max(lineCount * lineHeightPx(fontSize, el), lineHeightPx(fontSize, el)) + (para?.extraHeight ?? 0);
                 updateElement(id, { richText: spans, text: plainText, width, height: finalHeight }, true);
             } else if (el.textFit === 'shrink') {
                 updateElement(id, { richText: spans, text: plainText }, true);   // the box stays; the text shrinks
             } else {
                 const existingWidth = el.width || 200;
-                const height = measureWrappedTextHeight(caseText(el, plainText), existingWidth, fontSize, el.fontFamily, el.letterSpacing, el.lineHeight);
+                const height = para ? para.heightForWidth(existingWidth)
+                    : measureWrappedTextHeight(caseText(el, plainText), existingWidth, fontSize, el.fontFamily, el.letterSpacing, el.lineHeight);
                 const finalHeight = Math.max(height, lineHeightPx(fontSize, el));
                 updateElement(id, { richText: spans, text: plainText, height: finalHeight }, true);
             }

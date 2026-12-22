@@ -40,7 +40,7 @@ import {
     type SvgThemeOptions,
 } from "./svg-theme";
 import { buildFilterString } from "./image-filter-utils";
-import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment } from "./rich-text-utils";
+import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment, paragraphFormatOf } from "./rich-text-utils";
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
@@ -1389,7 +1389,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             if (el.richText && el.richText.length > 0) {
                 const measureRenderer = getMeasurementRenderer();
                 const availableWidth = Math.max(lw - padding * 2, 20);
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
                 const layout = layoutRichText(measureRenderer, el.richText, availableWidth, defaults);
                 const verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
 
