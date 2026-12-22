@@ -2,7 +2,7 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
-## A display-only text transform has to reach every measure point, not just the painter (Dec 23 2026)
+## A display-only text transform has to reach every measure point, not just the painter (Dec 22 2026)
 
 - **All Caps touches ~20 places because text is measured in ~20 places.** Plain text is drawn
   from `displayText` but measured by `measureWrappedTextHeight`, `measureMaxLineWidth`,
@@ -21,7 +21,7 @@ This document captures key lessons learned during the development of Yappy, part
 - **`createText` sizes from an estimate (length × size × 0.6)**: a test comparing widths must
   measure first (any font-metric update refits), or the "before" number is fiction.
 
-## Change Case keeps every character in place; per-mode defaults live with the mode (Dec 23 2026)
+## Change Case keeps every character in place; per-mode defaults live with the mode (Dec 22 2026)
 
 - **Case mapping must keep string positions, or everything indexed into the text breaks.**
   Rich-text spans, Touch Type's `charTransforms` and linked-frame splits all index into the

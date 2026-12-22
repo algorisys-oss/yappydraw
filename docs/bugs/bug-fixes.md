@@ -12305,3 +12305,13 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   text on every custom polygon followed a hexagon whatever its sides.
 - **Tests:** four new cases in `text-on-path.test.ts` (chamfer, scallop, rounded triangle,
   polygon sides); all four fail on the old code.
+
+### No corner rings on a shape you had just drawn (2026-12-22, #526, `dev`)
+
+- **#526** Corner rings (drag to round) showed only while the Select tool was active. A shape
+  you have just drawn stays selected with its drawing tool still active, so the rings were
+  missing exactly when you would reach for them, and a user reported "where is the ring for
+  the corner". They now show for any tool except the Node tool, presentation mode, and tools
+  that own the pointer on the shape (Blob Brush, Path Eraser, Puppet Warp, Measure).
+- **Tests:** `tests/polygon-corner-rings.spec.ts` "a shape you just drew shows its rings"; it
+  fails without the fix.
