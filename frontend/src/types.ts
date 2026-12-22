@@ -585,6 +585,13 @@ export interface DrawingElement {
      * typed in (turn it off and the original comes back). Change Case rewrites the text instead.
      */
     allCaps?: boolean;
+    /** Text wrap: this object pushes the text of text boxes it overlaps aside (utils/text-wrap.ts).
+     *  'box' around its bounding box, 'contour' around its outline, 'jump' none beside it. */
+    textWrap?: 'none' | 'box' | 'contour' | 'jump';
+    /** Distance kept between wrapped text and this object, px (default 12). */
+    textWrapGap?: number;
+    /** This text box ignores every object's text wrap. */
+    ignoreTextWrap?: boolean;
     /** Rich text: px the first line of each paragraph starts in from the left (list items excluded). */
     paragraphIndent?: number;
     /** Rich text: px of extra space after each paragraph. */

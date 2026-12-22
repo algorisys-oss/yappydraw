@@ -37,6 +37,12 @@ export interface PropertyConfig {
      * matching one value) can't express. On a multi-selection, any satisfying element shows it.
      */
     visibleWhen?: (el: DrawingElement) => boolean;
+    /**
+     * A number field shows `defaultValue` while the element has no value of its own, because the
+     * renderer falls back to that same value. Opt-in: several defaults here are placeholders
+     * (an arrowhead's real size depends on its stroke), and showing them would mislead.
+     */
+    showDefaultWhenUnset?: boolean;
 }
 
 /**
@@ -1165,6 +1171,44 @@ export const properties: PropertyConfig[] = [
         group: 'text',
         applicableTo: ['text', 'richtext', 'rectangle', 'circle', 'diamond', 'triangle', 'hexagon', 'octagon', 'parallelogram', 'star', 'cloud', 'heart', 'arrowLeft', 'arrowRight', 'arrowUp', 'arrowDown', 'line', 'arrow', 'organicBranch', 'capsule', 'stickyNote', 'callout', 'burst', 'speechBubble', 'ribbon', 'bracketLeft', 'bracketRight', 'database', 'document', 'predefinedProcess', 'internalStorage', 'server', 'loadBalancer', 'firewall', 'user', 'messageQueue', 'lambda', 'router', 'browser', 'trapezoid', 'rightTriangle', 'pentagon', 'septagon', 'starPerson', 'lightbulb', 'signpost', 'burstBlob', 'scroll', 'wavyDivider', 'doubleBanner', 'trophy', 'clock', 'gear', 'target', 'rocket', 'flag', 'key', 'magnifyingGlass', 'book', 'megaphone', 'eye', 'thoughtBubble', 'stickFigure', 'sittingPerson', 'presentingPerson', 'handPointRight', 'thumbsUp', 'faceHappy', 'faceSad', 'faceConfused', 'browserWindow', 'mobilePhone', 'ghostButton', 'inputField', 'solidButton', 'dropdown', 'uiCheckbox', 'radioButton', 'toggleSwitch', 'card', 'searchBar', 'progressBar', 'avatar', 'navbar', 'tabBar', 'badge', 'tooltip', 'slider', 'checkbox', 'checkboxChecked', 'numberedBadge', 'questionMark', 'exclamationMark', 'tag', 'pin', 'stamp', 'kubernetes', 'container', 'apiGateway', 'cdn', 'storageBlob', 'eventBus', 'microservice', 'shield', 'barChart', 'pieChart', 'trendUp', 'trendDown', 'funnel', 'gauge', 'table', 'puzzlePiece', 'chainLink', 'bridge', 'magnet', 'scale', 'seedling', 'tree', 'mountain', 'dfdProcess', 'dfdDataStore', 'isometricCube', 'solidBlock', 'perspectiveBlock', 'openBox', 'cylinder', 'stateStart', 'stateEnd', 'stateSync', 'activationBar', 'externalEntity', 'umlClass', 'umlInterface', 'umlActor', 'umlUseCase', 'umlNote', 'umlPackage', 'umlComponent', 'umlObject', 'umlPort', 'umlHistory', 'umlAction', 'umlNode', 'umlArtifact', 'umlState', 'umlLifeline', 'umlFragment', 'umlSignalSend', 'umlSignalReceive', 'umlProvidedInterface', 'umlRequiredInterface', 'bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent', 'bpmnExclusiveGateway', 'bpmnParallelGateway', 'bpmnInclusiveGateway', 'bpmnEventGateway', 'bpmnTask', 'bpmnSubProcess', 'bpmnCallActivity', 'bpmnDataObject', 'bpmnDataStore', 'bpmnAnnotation', 'bpmnGroup', 'bpmnPool', 'path'],
         defaultValue: 0
+    },
+    {
+        // Text wrap (utils/text-wrap.ts): this object pushes overlapping text boxes' text aside.
+        key: 'textWrap',
+        label: 'Text Wrap',
+        type: 'select',
+        options: [
+            { label: 'None', value: 'none' },
+            { label: 'Around box', value: 'box' },
+            { label: 'Around shape', value: 'contour' },
+            { label: 'Above and below', value: 'jump' },
+        ],
+        group: 'advanced',
+        applicableTo: 'all',
+        visibleWhen: (el) => el.type !== 'line' && el.type !== 'arrow',
+        defaultValue: 'none'
+    },
+    {
+        key: 'textWrapGap',
+        label: 'Wrap Gap',
+        type: 'number',
+        min: 0,
+        max: 500,
+        step: 1,
+        group: 'advanced',
+        applicableTo: 'all',
+        visibleWhen: (el) => !!el.textWrap && el.textWrap !== 'none',
+        defaultValue: 12,   // DEFAULT_TEXT_WRAP_GAP
+        showDefaultWhenUnset: true
+    },
+    {
+        // A text box that keeps its own layout whatever overlaps it.
+        key: 'ignoreTextWrap',
+        label: 'Ignore Text Wrap',
+        type: 'toggle',
+        group: 'text',
+        applicableTo: ['text', 'richtext'],
+        defaultValue: false
     },
     {
         // All Caps: shown, measured and exported in capitals; the text keeps its typed case.

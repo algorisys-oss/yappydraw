@@ -1,4 +1,5 @@
 import { BUILTIN_FONTS_CSS_URL } from "../config/builtin-fonts";
+import { wrapTextBox, flowPlainLines, alignedTextTop, type FlowLine } from './text-wrap';
 import { caseText } from './text-case';
 import { inkbrushWidths, inkbrushPieces } from "./inkbrush-geometry";
 import { hasNib } from "./calligraphy";
@@ -8,6 +9,7 @@ import { setJumpScene } from './connector-jumps';
 import { setLabelScene, connectorLabelPlacement, estimateLabelSize } from './connector-labels';
 import { lineHeightPx } from './text-line-height';
 import { store, isLayerVisible, elementsInRenderOrder } from "../store/app-store";
+import { unwrap } from "solid-js/store";
 import { isPagedDocType } from '../types/slide-types';
 import { saveBlob, saveCanvas } from './save-file';
 import { getSocialTarget, shapeMatches, encodeWithinBudget, socialFileName } from './social-export';
@@ -1390,13 +1392,24 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 const measureRenderer = getMeasurementRenderer();
                 const availableWidth = Math.max(lw - padding * 2, 20);
                 const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
-                const layout = layoutRichText(measureRenderer, el.richText, availableWidth, defaults);
-                const verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
+                let layout = layoutRichText(measureRenderer, el.richText, availableWidth, defaults);
+                // Aligned as on the canvas (Vertical Align): export used to centre every box.
+                let verticalPadding = alignedTextTop(el.verticalAlign, el.height, layout.totalHeight, padding);
+                // Text wrap around objects: the canvas's layout and alignment (utils/text-wrap.ts).
+                const richSpans = el.richText;
+                const wrapped = wrapTextBox(el, unwrap(store).elements, { left: el.x + padding, width: availableWidth }, padding, fontSize,
+                    verticalPadding, flow => {
+                        const l = layoutRichText(measureRenderer, richSpans, availableWidth, defaults, flow);
+                        return { result: l, height: l.totalHeight };
+                    });
+                if (wrapped) { layout = wrapped.result; verticalPadding = wrapped.top; }
 
                 let lineY = el.y + verticalPadding;
                 for (let lineIdx = 0; lineIdx < layout.lineCount; lineIdx++) {
                     lineY += layout.lineGaps[lineIdx] ?? 0;
-            const lineHeight = layout.lineHeights[lineIdx];
+                    const box = layout.lineBoxes?.[lineIdx];
+                    if (box) lineY = el.y + verticalPadding + box.top;
+                    const lineHeight = layout.lineHeights[lineIdx];
                     const lineSegments = layout.segments.filter(s => s.lineIndex === lineIdx);
                     let lineWidth = 0;
                     if (lineSegments.length > 0) {
@@ -1404,7 +1417,10 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         lineWidth = last.x + last.width;
                     }
 
-                    const xOffset = alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, el.x + padding, el.x + lw / 2, el.x + lw - padding);
+                    const boxLeft = el.x + padding + (box?.left ?? 0);
+                    const xOffset = box
+                        ? alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, boxLeft, boxLeft + box.width / 2, boxLeft + box.width)
+                        : alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, el.x + padding, el.x + lw / 2, el.x + lw - padding);
 
                     const baselineY = lineY + lineHeight * 0.75;
 
@@ -1457,14 +1473,28 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 if (textAlign === 'center') { textAnchor = 'middle'; xPos = el.x + lw / 2; }
                 else if (textAlign === 'right') { textAnchor = 'end'; xPos = el.x + lw - padding; }
 
-                const totalTextHeight = lines.length * lineHeight;
-                const verticalPadding = Math.max(0, (el.height - totalTextHeight) / 2);
+                // The canvas's block height and Vertical Align (export used to centre every box,
+                // measuring a full line height under the last line).
+                const totalTextHeight = lines.length > 0 ? (lines.length - 1) * lineHeight + fontSize : 0;
+                let verticalPadding = alignedTextTop(el.verticalAlign, el.height, totalTextHeight, padding);
+
+                // Text wrap around objects: lines in their own spans, aligned as on the canvas.
+                let flowLines: FlowLine[] | null = null;
+                if (!el.autoResize) {
+                    const wrapped = wrapTextBox(el, unwrap(store).elements, { left: el.x + padding, width: availableWidth }, padding, fontSize, verticalPadding, flow => {
+                        const fl = flowPlainLines(t => measureRenderer.measureText(t).width, paragraphs, lineHeight, availableWidth, flow);
+                        return { result: fl, height: fl.length ? Math.max(...fl.map(l => l.top)) + fontSize : 0 };
+                    });
+                    if (wrapped) { flowLines = wrapped.result; verticalPadding = wrapped.top; lines.length = 0; lines.push(...flowLines.map(l => l.text)); }
+                }
 
                 lines.forEach((line, index) => {
                     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                     textEl.textContent = line || '\u00A0';
-                    textEl.setAttribute('x', `${xPos}`);
-                    textEl.setAttribute('y', `${el.y + verticalPadding + index * lineHeight + fontSize}`);
+                    const fb = flowLines?.[index];
+                    const fx = fb ? el.x + padding + fb.left + (textAlign === 'center' ? fb.width / 2 : textAlign === 'right' ? fb.width : 0) : xPos;
+                    textEl.setAttribute('x', `${fx}`);
+                    textEl.setAttribute('y', `${el.y + verticalPadding + (fb ? fb.top : index * lineHeight) + fontSize}`);
                     textEl.setAttribute('fill', textColor);
                     textEl.setAttribute('font-family', fontFamily);
                     textEl.setAttribute('font-size', `${fontSize}px`);

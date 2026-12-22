@@ -2,6 +2,27 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Text wrap: one flow, asked per line band, and only when something wraps (Dec 22 2026)
+
+- **The layouts ask for spans, they don't know about obstacles.** `textWrapFlow` maps every
+  wrapping object into the text box's own frame (the inverse of the render matrix: rotation,
+  flip, shear, render scale) and answers "which x-spans are free for the band top..top+h?".
+  The rich layout and a plain-text twin of `wrapText` take a box per line from
+  `lineBoxPlacer`, which hands out every wide-enough span of a row, then the next row.
+- **No obstacle: exactly the old code path.** The flow is null when nothing overlaps the box,
+  and the layout's output then has no `lineBoxes`, so the 25 existing rich-text tests and every
+  unwrapped box are untouched by construction, not by luck.
+- **Vertical alignment is circular with wrap.** Where a line lands depends on the box's text
+  top; the top (middle/bottom alignment) depends on the wrapped height. `wrapTextBox` lays out
+  at the unwrapped top, re-aligns, and lays out once more if the top moved. One extra pass, no
+  loop.
+- **Testing through SVG export pays twice.** Line positions are attributes there, so the spec
+  asserts exact coordinates; and it exposed #527, the exporter ignoring Vertical Align, which
+  had nothing to do with wrap.
+- **An outline costs a boolean trace**, so each obstacle keeps its rings in a WeakMap until
+  any of its own property values changes (store updates replace arrays, so reference equality
+  catches path edits).
+
 ## Find & Replace: pages are regions, rich text keeps its runs, and Find keeps the zoom (Dec 22 2026)
 
 - **Every page's elements are in `store.elements`.** `Slide` has no element list: a page is a

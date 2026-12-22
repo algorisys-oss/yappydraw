@@ -8,6 +8,9 @@ import type { DrawingElement } from "../../types";
 import { resolveFontFamily, wrapText, measureVerticalText } from "../../utils/text-utils";
 import { fontShorthand } from "../../utils/font-variants";
 import { fittedElement } from "../../utils/text-fit";
+import { store } from "../../store/app-store";
+import { unwrap } from "solid-js/store";
+import { wrapTextBox, flowPlainLines, type FlowLine } from "../../utils/text-wrap";
 import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX, paragraphFormatOf } from "../../utils/rich-text-utils";
 
 export class TextRenderer extends ShapeRenderer {
@@ -149,6 +152,31 @@ export class TextRenderer extends ShapeRenderer {
             verticalPadding = Math.max(0, el.height - totalTextHeight - padding);
         }
 
+        // Text wrap around objects: each line gets its own band and span (utils/text-wrap.ts).
+        let flowLines: FlowLine[] | null = null;
+        if (!el.autoResize) {
+            const paras = paragraphs;
+            const wrapped = wrapTextBox(el, unwrap(store).elements, { left: el.x + padding, width: availableWidth }, padding, fontSize, verticalPadding, flow => {
+                const fl = flowPlainLines(t => renderer.measureText(t).width, paras, lineHeight, availableWidth, flow);
+                return { result: fl, height: fl.length ? Math.max(...fl.map(l => l.top)) + fontSize : 0 };
+            });
+            if (wrapped) {
+                flowLines = wrapped.result;
+                verticalPadding = wrapped.top;
+                lines.length = 0;
+                lines.push(...flowLines.map(l => l.text));
+            }
+        }
+        const lineTop = (i: number) => el.y + verticalPadding + (flowLines ? flowLines[i].top : i * lineHeight);
+        /** The x a line is drawn at for the text's alignment: the box's edge or centre, or its own span's. */
+        const lineXFor = (i: number, align: string) => {
+            if (flowLines) {
+                const b = flowLines[i], l = el.x + padding + b.left;
+                return align === 'center' ? l + b.width / 2 : align === 'right' ? l + b.width : l;
+            }
+            return align === 'center' ? el.x + el.width / 2 : align === 'right' ? el.x + el.width - padding : el.x + padding;
+        };
+
         const textColorRaw = el.textColor || el.strokeColor || '#000000';
         const textColor = RenderPipeline.adjustColor(textColorRaw, isDarkMode);
 
@@ -193,20 +221,10 @@ export class TextRenderer extends ShapeRenderer {
             // Baseline adjustment for better visual centering
             const baselineShift = el.fontFamily === 'hand-drawn' ? -2 : 0;
 
-            // Calculate x position based on alignment
-            const getXPosition = () => {
-                if (textAlign === 'center') {
-                    return el.x + el.width / 2;
-                } else if (textAlign === 'right') {
-                    return el.x + el.width - padding;
-                }
-                return el.x + padding;
-            };
-
             lines.forEach((line, index) => {
                 const measuredWidth = renderer.measureText(line).width;
-                const xPos = getXPosition();
-                const yOffset = el.y + verticalPadding + index * lineHeight + baselineShift;
+                const xPos = lineXFor(index, textAlign);
+                const yOffset = lineTop(index) + baselineShift;
                 const vPad = highlightPadding / 2;
 
                 renderer.beginPath();
@@ -221,26 +239,11 @@ export class TextRenderer extends ShapeRenderer {
             });
 
             renderer.fillStyle = textColor;
-            lines.forEach((line, index) => {
-                const xPos = getXPosition();
-                const yOffset = el.y + verticalPadding + index * lineHeight;
-                drawTextLine(line, xPos, yOffset);
-            });
+            lines.forEach((line, index) => drawTextLine(line, lineXFor(index, textAlign), lineTop(index)));
         } else {
             renderer.fillStyle = textColor;
-
-            // Calculate x position based on alignment
-            let xPos = el.x + padding;
-            if (textAlign === 'center') {
-                xPos = el.x + el.width / 2;
-            } else if (textAlign === 'right') {
-                xPos = el.x + el.width - padding;
-            }
-
-            // Render each line at the correct Y offset with vertical centering
-            lines.forEach((line, index) => {
-                drawTextLine(line, xPos, el.y + verticalPadding + index * lineHeight);
-            });
+            // Each line at its own y (and, when wrapping, its own span), aligned as set.
+            lines.forEach((line, index) => drawTextLine(line, lineXFor(index, textAlign), lineTop(index)));
         }
         renderer.restore();
     }
@@ -254,7 +257,7 @@ export class TextRenderer extends ShapeRenderer {
         const padding = 4;
         const availableWidth = Math.max(el.width - padding * 2, 20);
         const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
-        const layout = layoutRichText(renderer, spans, availableWidth, defaults);
+        let layout = layoutRichText(renderer, spans, availableWidth, defaults);
 
         const textAlign = el.textAlign || 'center';
         const verticalAlign = el.verticalAlign || 'middle';
@@ -270,9 +273,18 @@ export class TextRenderer extends ShapeRenderer {
             verticalPadding = Math.max(0, el.height - layout.totalHeight - padding);
         }
 
+        // Text wrap around objects (utils/text-wrap.ts): the same layout, one span per line.
+        const wrapped = wrapTextBox(el, unwrap(store).elements, { left: el.x + padding, width: availableWidth }, padding, defaults.fontSize, verticalPadding, flow => {
+            const l = layoutRichText(renderer, spans, availableWidth, defaults, flow);
+            return { result: l, height: l.totalHeight };
+        });
+        if (wrapped) { layout = wrapped.result; verticalPadding = wrapped.top; }
+
         let lineY = el.y + verticalPadding;
         for (let lineIdx = 0; lineIdx < layout.lineCount; lineIdx++) {
             lineY += layout.lineGaps[lineIdx] ?? 0;
+            const box = layout.lineBoxes?.[lineIdx];
+            if (box) lineY = el.y + verticalPadding + box.top;
             const lineHeight = layout.lineHeights[lineIdx];
             const lineSegments = layout.segments.filter(s => s.lineIndex === lineIdx);
 
@@ -282,7 +294,10 @@ export class TextRenderer extends ShapeRenderer {
                 lineWidth = last.x + last.width;
             }
 
-            const xOffset = alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, el.x + padding, el.x + el.width / 2, el.x + el.width - padding);
+            const left = el.x + padding + (box?.left ?? 0);
+            const xOffset = box
+                ? alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, left, left + box.width / 2, left + box.width)
+                : alignedLineX(layout.lineAligns[lineIdx], textAlign, lineWidth, el.x + padding, el.x + el.width / 2, el.x + el.width - padding);
 
             const baselineY = lineY + lineHeight / 2;
 

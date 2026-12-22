@@ -2508,7 +2508,7 @@ const PropertyPanel: Component = () => {
                     <div class="control-row">
                         <label>{prop.label}</label>
                         <MathNumberInput
-                            value={isMixed(numVal()) ? undefined : (numVal() ?? 0)}
+                            value={isMixed(numVal()) ? undefined : (numVal() ?? (prop.showDefaultWhenUnset ? prop.defaultValue : 0))}
                             min={prop.min}
                             max={prop.max}
                             step={prop.step}

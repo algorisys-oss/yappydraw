@@ -243,6 +243,42 @@ Y.changeTextCase('title');            // the selection
 Y.changeTextCase('upper', [id1, id2]); // 'sentence' | 'lower' | 'upper' | 'title' | 'toggle'
 ```
 
+## Text wrap around objects
+
+Text can flow around a picture or a shape, as in a poster or a flyer. Wrap is set on the
+**object**, not on the text:
+
+1. Place the object over a text box.
+2. Select the object and open **Properties ▸ Advanced ▸ Text Wrap**.
+3. Choose how text goes around it:
+
+| Text Wrap | What the text does |
+| --- | --- |
+| **None** | Runs under or over the object, as before (the default). |
+| **Around box** | Goes around the object's bounding box, turned with the object. |
+| **Around shape** | Follows the object's outline: the curve of a circle, the points of a star, a path. A picture uses its box. |
+| **Above and below** | Nothing beside the object: the text stops above it and continues below it. |
+
+4. **Wrap Gap** sets the space between the text and the object (12 px by default).
+
+- Text fills the space on **both sides** of an object, left side first, then the right, then the
+  next line. A gap narrower than about two letters stays empty.
+- It works for rich text boxes and for text boxes with a fixed width (drag to make one). Text
+  placed with a click grows with what you type, so it has no box to wrap in. Vertical text,
+  linked text frames and Touch Type text don't wrap.
+- To keep one text box clear of all wrap, select it and tick **Properties ▸ Text ▸ Ignore Text Wrap**.
+- The layer order does not matter: an object behind the text pushes it aside too.
+- Wrapped text keeps its box. If it no longer fits, make the box taller.
+- SVG and PNG export keep the wrap. While you edit the text, the editor shows it without
+  wrap; it flows around the object again when you finish. PowerPoint has no text wrap, so a
+  PowerPoint export sets the text in the full box.
+
+```
+const photo = Y.createRectangle(80, 90, 200, 120);
+Y.updateElement(photo, { textWrap: 'box', textWrapGap: 10 });  // 'none' | 'box' | 'contour' | 'jump'
+Y.updateElement(textId, { ignoreTextWrap: true });              // this box ignores wrap
+```
+
 ## Font weights and width
 
 The **Style** menu under Font lists every weight a family really has. The built-in **Inter** and **Poppins** go from **Thin** to **Black**, **JetBrains Mono** from Thin to ExtraBold, **Source Code Pro** from ExtraLight to Black, all with italics; **Merriweather** from Light to Black, with italics; **Caveat** Regular to Bold; **Hand-drawn** and **Marker** have one weight. A **Google font** you add by name lists exactly the weights Google has for it, and a **variable font file** lists every weight on its axis. The **B** button is still a quick Regular ↔ Bold toggle.
