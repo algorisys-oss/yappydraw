@@ -488,6 +488,7 @@ export const en = {
         'editor-nodeToolEditSeveralShapesAtOnce': 'Node tool: edit several shapes at once',
         'editor-nodeToolDropTheNodesThenThe': 'Node tool: drop the nodes, then the shape',
         'editor-cornerRingRound': 'Round a corner (path: that corner; rectangle, polygon or star: every corner)',
+        'editor-richListIndent': 'Rich text list: indent / outdent the item',
         'editor-cornerRingAll': 'Round every corner of the path',
         'editor-cornerRingOne': 'Round only that corner of a rectangle',
         'editor-cornerRingShape': 'Next corner shape: Round, Scallop, Chamfer',

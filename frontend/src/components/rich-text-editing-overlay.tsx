@@ -428,6 +428,30 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                         }
                                         return;
                                     }
+                                    // Tab / Shift+Tab inside a list: one level deeper / shallower. The
+                                    // browser nests the item in a list inside its parent's list, the
+                                    // shape htmlToSpans reads back as listLevel. Shift+Tab on a top-level
+                                    // item does nothing (outdenting it would turn it into plain text).
+                                    // Outside a list Tab keeps its old meaning: leave the text box.
+                                    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                                        const sel = window.getSelection();
+                                        const node = sel?.anchorNode;
+                                        const at = node instanceof HTMLElement ? node : node?.parentElement;
+                                        const li = at?.closest('li');
+                                        if (li && editorRef?.contains(li)) {
+                                            e.preventDefault();
+                                            e.stopImmediatePropagation();
+                                            let depth = 0;
+                                            for (let p: HTMLElement | null = li; p && p !== editorRef; p = p.parentElement) {
+                                                if (p.tagName === 'UL' || p.tagName === 'OL') depth++;
+                                            }
+                                            if (e.shiftKey && depth <= 1) return;
+                                            document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+                                            updateActiveFormats();
+                                            syncSpans();
+                                            return;
+                                        }
+                                    }
                                     if (e.key === 'Enter') {
                                         // Inside a list, let the browser handle Enter
                                         // so it creates a new <li> naturally

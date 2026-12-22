@@ -1799,7 +1799,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 515 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:292 Props:311 HelpDialog:316 handleKeyDown:368
+frontend/src/components/help-dialog.tsx | typescript | 516 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:293 Props:312 HelpDialog:317 handleKeyDown:369
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -1873,7 +1873,7 @@ frontend/src/components/repeat-dialog.tsx | typescript | 92 | openRepeatDialog:7
 frontend/src/components/reshape-tool-overlay.css | - | 23 |
 frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToolOverlay:13 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:57 onUp:75 onKey:85
 frontend/src/components/rich-text-editing-overlay.css | - | 182 |
-frontend/src/components/rich-text-editing-overlay.tsx | typescript | 490 | Component:7 TextCaseMode:19 RichTextEditingOverlayProps:23 RichTextEditingOverlay:53 activeTextElement:64 updateActiveFormats:70 syncSpans:82 execFormat:89 applyFontSize:111 applyCase:131 handleCommit:165 handleBlur:173 handleDocClick:187 blockMiddle:462
+frontend/src/components/rich-text-editing-overlay.tsx | typescript | 514 | Component:7 TextCaseMode:19 RichTextEditingOverlayProps:23 RichTextEditingOverlay:53 activeTextElement:64 updateActiveFormats:70 syncSpans:82 execFormat:89 applyFontSize:111 applyCase:131 handleCommit:165 handleBlur:173 handleDocClick:187 blockMiddle:486
 frontend/src/components/rocket-settings-dialog.css | - | 183 |
 frontend/src/components/rocket-settings-dialog.tsx | typescript | 183 | Component:6 RocketConfig:8 RocketSettingsDialogProps:14 RocketSettingsDialog:19 handleKeyDown:39 handleDone:50 handleTest:60
 frontend/src/components/ruler-overlay.tsx | typescript | 348 | niceStep:17 DragState:25 RulerOverlay:47 size:53 theme:56 palette:57 worldToScreenX:65 worldToScreenY:66 screenToWorldX:67 screenToWorldY:68 drawRuler:70 onWindowPointerMove:154 onWindowPointerUp:170 startCreate:183 startMove:196 onWindowPointerDown:219 onKeyDown:224 screen:282 selected:283
@@ -2102,11 +2102,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1956 |
-frontend/src/i18n/locales/en.ts | typescript | 1988 | Dictionary:1988
-frontend/src/i18n/locales/es.ts | typescript | 1955 |
-frontend/src/i18n/locales/fr.ts | typescript | 1977 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 1955 |
+frontend/src/i18n/locales/de.ts | typescript | 1957 |
+frontend/src/i18n/locales/en.ts | typescript | 1989 | Dictionary:1989
+frontend/src/i18n/locales/es.ts | typescript | 1956 |
+frontend/src/i18n/locales/fr.ts | typescript | 1978 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 1956 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -3131,6 +3131,7 @@ tests/repeat-symmetry.spec.ts | typescript | 75 |
 tests/reshape.spec.ts | typescript | 48 |
 tests/review-fixes.spec.ts | typescript | 79 | st:3
 tests/review-sep17-canvas.spec.ts | typescript | 132 | Page:1 Window:9
+tests/rich-text-list-indent.spec.ts | typescript | 61 | levels:22 edit:25 commit:43
 tests/rich-text-lists.spec.ts | typescript | 191 | inkBands:16 toScreen:23 item:108 markerX:160 textX:161
 tests/right-drag-menu.spec.ts | typescript | 97 | boot:9 state:22 rightDrag:27 menu:36
 tests/rocket-workflow-export.spec.ts | typescript | 228 |

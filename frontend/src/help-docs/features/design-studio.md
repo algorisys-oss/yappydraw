@@ -350,7 +350,7 @@ await Y.restoreVersion(id);
 
 ## Lists & rich text
 
-Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, text color, font, **font size**, and **bullet / numbered lists** — Enter adds the next item. Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
+Rich-text elements (the **Rich Text** tool) get a mini toolbar while editing: bold/italic/underline/strikethrough, text color, font, **font size**, and **bullet / numbered lists** — Enter adds the next item, <kbd>Tab</kbd> moves the item one level deeper and <kbd>Shift</kbd>+<kbd>Tab</kbd> one level back up (a top-level item stays where it is). Pasting a bulleted outline from another app converts to list formatting automatically, **including indented sub-levels**: each level is drawn one indent deeper with its own marker, and the canvas matches the editor line for line.
 
 ### Different sizes in the same text box
 
@@ -362,7 +362,7 @@ Lists survive export: PNG/JPG/PDF render through the canvas, and **SVG** now wri
 
 Lists opened from a PowerPoint file keep that deck's look — its bullet characters (▪ ➢ ✔ …), bullet colour and size, numbering style (a) · (iv) · A.), start number, indents and paragraph spacing — and new items you add with Enter continue in the same style. Lists you make in Yappy use the default • and 1. markers.
 
-**Known limitations.** There is no indent shortcut inside the editor — Tab leaves the text box and commits, so nested levels come from pasted content. Lists are available on rich-text elements only; text typed inside a shape is plain.
+**Known limitations.** Outside a list, Tab still leaves the text box and commits. Lists are available on rich-text elements only; text typed inside a shape is plain.
 
 ## Install & offline (PWA)
 

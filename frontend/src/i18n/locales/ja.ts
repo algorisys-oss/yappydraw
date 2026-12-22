@@ -481,6 +481,7 @@ export const ja: Dictionary = {
         'editor-nodeToolEditSeveralShapesAtOnce': 'ノードツール: 複数のシェイプを同時に編集',
         'editor-nodeToolDropTheNodesThenThe': 'ノードツール: ノード、次にシェイプの順に選択解除',
         'editor-cornerRingRound': '角を丸める（パス: その角、長方形・多角形・星形: すべての角）',
+        'editor-richListIndent': 'リッチテキストのリスト: 項目を字下げ / 字下げ解除',
         'editor-cornerRingAll': 'パスのすべての角を丸める',
         'editor-cornerRingOne': '長方形のその角だけを丸める',
         'editor-cornerRingShape': '次の角の形: 丸、内丸、面取り',

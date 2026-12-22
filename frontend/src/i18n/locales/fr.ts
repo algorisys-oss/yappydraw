@@ -496,6 +496,7 @@ export const fr: Dictionary = {
         'editor-nodeToolEditSeveralShapesAtOnce': 'Outil Nœud : modifier plusieurs formes à la fois',
         'editor-nodeToolDropTheNodesThenThe': 'Outil Nœud : désélectionner les nœuds, puis la forme',
         'editor-cornerRingRound': 'Arrondir un coin (tracé : ce coin ; rectangle, polygone ou étoile : tous les coins)',
+        'editor-richListIndent': 'Liste en texte enrichi : augmenter / réduire le retrait de l’élément',
         'editor-cornerRingAll': 'Arrondir tous les coins du tracé',
         'editor-cornerRingOne': 'Arrondir seulement ce coin d\'un rectangle',
         'editor-cornerRingShape': 'Forme de coin suivante : Arrondi, Festonné, Chanfrein',

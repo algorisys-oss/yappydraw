@@ -481,6 +481,7 @@ export const de: Dictionary = {
         'editor-nodeToolEditSeveralShapesAtOnce': 'Knotenwerkzeug: mehrere Formen gleichzeitig bearbeiten',
         'editor-nodeToolDropTheNodesThenThe': 'Knotenwerkzeug: erst die Knoten, dann die Form loslassen',
         'editor-cornerRingRound': 'Ecke abrunden (Pfad: diese Ecke; Rechteck, Polygon oder Stern: alle Ecken)',
+        'editor-richListIndent': 'Rich-Text-Liste: Eintrag einrücken / ausrücken',
         'editor-cornerRingAll': 'Alle Ecken des Pfads abrunden',
         'editor-cornerRingOne': 'Nur diese Ecke eines Rechtecks abrunden',
         'editor-cornerRingShape': 'Nächste Eckenform: Rund, Bogen nach innen, Fase',
