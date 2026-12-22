@@ -5,7 +5,7 @@ import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
 import type { IRenderer } from "../../rendering/IRenderer";
 import type { DrawingElement } from "../../types";
-import { resolveFontFamily, wrapText, measureVerticalText } from "../../utils/text-utils";
+import { resolveFontFamily, wrapText, measureVerticalText, kerningOf } from "../../utils/text-utils";
 import { fontShorthand } from "../../utils/font-variants";
 import { fittedElement } from "../../utils/text-fit";
 import { store } from "../../store/app-store";
@@ -32,7 +32,7 @@ export class TextRenderer extends ShapeRenderer {
         const fontFamily = resolveFontFamily(el.fontFamily);
         // Built via fontShorthand rather than an inline `=== 'bold'` test, which missed every
         // weight on the axis except 700 — Light, Medium and Black all rendered as Regular.
-        const fontSpec = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch);
+        const fontSpec = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch, !!el.smallCaps);
 
         renderer.save();
 
@@ -77,6 +77,7 @@ export class TextRenderer extends ShapeRenderer {
         // and drawing across the normal / vertical / per-glyph paths below. Restored by
         // the renderer.save()/restore() pair wrapping this method.
         renderer.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+        renderer.fontKerning = kerningOf(el);
 
         const lineHeight = lineHeightPx(fontSize, el);
         const padding = 4; // Small internal padding
@@ -257,7 +258,7 @@ export class TextRenderer extends ShapeRenderer {
         const spans = el.richText!;
         const padding = 4;
         const availableWidth = Math.max(el.width - padding * 2, 20);
-        const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
+        const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning, ...paragraphFormatOf(el) };
         let layout = layoutRichText(renderer, spans, availableWidth, defaults);
 
         const textAlign = el.textAlign || 'center';

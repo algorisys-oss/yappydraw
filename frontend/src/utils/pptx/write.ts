@@ -103,6 +103,7 @@ function rPr(r: Omit<TextRun, 'text' | 'br'>, s: number, tag = 'a:rPr'): string 
     if (r.underline) attrs.push(`u="${({ double: 'dbl', dotted: 'dotted', dashed: 'dash', wavy: 'wavy' } as const)[r.underlineStyle!] ?? 'sng'}"`);
     if (r.strike) attrs.push('strike="sngStrike"');
     if (r.caps) attrs.push('cap="all"');
+    else if (r.smallCaps) attrs.push('cap="small"');
     if (r.script) attrs.push(`baseline="${r.script === 'super' ? 30000 : -25000}"`);
     attrs.push('dirty="0"');
     let inner = '';

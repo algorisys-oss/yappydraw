@@ -2,6 +2,33 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Small Caps and Kerning: a canvas in the page inherits the page's font rules (Dec 23 2026)
+
+- **`font-synthesis: none` on `:root` reached the canvas.** A canvas that is in the document
+  resolves its `font` against the canvas element's style, so it inherited the Vite template's
+  `font-synthesis: none`. Most fonts have no small capitals, so the browser has to make them from
+  the capitals, and that rule forbade it: `ctx.font` read `small-caps 36px Merriweather` and the
+  text drew in plain lower case. A detached canvas (measuring, PNG export, every quick probe)
+  doesn't inherit it, so measuring said "small caps" while the screen said otherwise. The fix
+  allows only small-caps synthesis on `canvas`, `.rt-editor` and the textarea editor
+  (`font-synthesis-small-caps: auto`). Faux bold and italic stay off, so no existing drawing
+  changes. When a canvas feature "does nothing", compare a detached canvas with the one in the
+  page before blaming the code.
+- **A wider box is not proof that the text changed.** The first spec passed: the auto-sized box
+  grew, because it is measured on a detached canvas. The spec that counts the ink inside the box
+  on the real canvas is the one that caught the bug. It fails with the CSS reverted.
+- **Small caps belong in the font string; kerning can't go there.** `small-caps` is the CSS 2.1
+  font-variant slot of the `font` shorthand, so one change to `fontShorthand` / `getFontString` /
+  `buildSpanFontString` reached every measure and draw path. Kerning has no slot, so it is
+  `IRenderer.fontKerning`, set next to each `letterSpacing` assignment and reset with each
+  shared-context reset. The canvas keeps it in its save/restore state, so `SvgRenderer` now does
+  too, or one element's 'none' would carry into the next element's text in an export.
+- **Chromium makes small capitals at exactly 70%.** `small-caps 40px` "abcxyz" measures the same
+  as `28px` "ABCXYZ", which is why Create Outlines makes them at 0.7.
+- **Three key lists decide what a text setting reaches**: `FONT_METRIC_KEYS` (refit the box),
+  `TEXT_STYLE_KEYS` (shape ↔ outline text) and the linked-frame `STORY_STYLE`. A new font setting
+  that misses one of them silently fails in that place.
+
 ## Text Shape presets and letter orientation: build on the carrier, not beside it (Dec 23 2026)
 
 - **A preset is a Type-on-Path object, not a new kind of text.** Arch, Wave and Circle make the

@@ -44,7 +44,7 @@ export class SvgRenderer implements IRenderer {
     failed = false;
 
     private m: Mat = [...IDENT] as Mat;
-    private stack: { m: Mat; group: SVGGElement }[] = [];
+    private stack: { m: Mat; group: SVGGElement; kern: string }[] = [];
     private group: SVGGElement;
     private d = '';            // current path data (local coords)
     private cur: [number, number] | null = null; // current point (for arc line-to)
@@ -63,6 +63,9 @@ export class SvgRenderer implements IRenderer {
     letterSpacingVal = '0px';
     get letterSpacing(): string { return this.letterSpacingVal; }
     set letterSpacing(v: string) { this.letterSpacingVal = v || '0px'; }
+    fontKerningVal = 'auto';
+    get fontKerning(): string { return this.fontKerningVal; }
+    set fontKerning(v: string) { this.fontKerningVal = v || 'auto'; }
     textAlign: CanvasTextAlign = 'start';
     textBaseline: CanvasTextBaseline = 'alphabetic';
 
@@ -73,8 +76,10 @@ export class SvgRenderer implements IRenderer {
     }
 
     // ── State ──
-    save(): void { this.stack.push({ m: [...this.m] as Mat, group: this.group }); }
-    restore(): void { const s = this.stack.pop(); if (s) { this.m = s.m; this.group = s.group; } }
+    // Kerning is drawing state on a canvas (save/restore keep it), so it is here too: a 'none' set
+    // inside one element's save/restore must not reach the next element's text.
+    save(): void { this.stack.push({ m: [...this.m] as Mat, group: this.group, kern: this.fontKerningVal }); }
+    restore(): void { const s = this.stack.pop(); if (s) { this.m = s.m; this.group = s.group; this.fontKerningVal = s.kern; } }
 
     // ── Transforms ──
     translate(x: number, y: number): void { this.m = mul(this.m, [1, 0, 0, 1, x, y]); }
@@ -274,6 +279,7 @@ export class SvgRenderer implements IRenderer {
         if (this.globalAlpha < 1) t.setAttribute('fill-opacity', `${this.globalAlpha}`);
         const ls = parseFloat(this.letterSpacingVal);
         if (ls) t.setAttribute('letter-spacing', `${ls}`);
+        this.typeFeatures(t);
         t.textContent = text;
         this.group.appendChild(t);
     }
@@ -297,8 +303,14 @@ export class SvgRenderer implements IRenderer {
         if (this.globalAlpha < 1) t.setAttribute('stroke-opacity', `${this.globalAlpha}`);
         const ls = parseFloat(this.letterSpacingVal);
         if (ls) t.setAttribute('letter-spacing', `${ls}`);
+        this.typeFeatures(t);
         t.textContent = text;
         this.group.appendChild(t);
+    }
+    /** Small caps and kerning: the two type features the canvas carries beside the font. */
+    private typeFeatures(t: Element): void {
+        if (/\bsmall-caps\b/.test(this.fontVal.split(/\d+(?:\.\d+)?px/)[0] ?? '')) t.setAttribute('font-variant', 'small-caps');
+        if (this.fontKerningVal === 'none') t.setAttribute('style', 'font-kerning:none');
     }
     private parseFont(): { size: number; family: string; weight: string; style: string; stretch: string } {
         // e.g. "italic 300 condensed 14px Inter, sans-serif" (see fontShorthand)

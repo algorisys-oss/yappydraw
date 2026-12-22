@@ -73,6 +73,8 @@ export interface TextRun {
     script?: 'super' | 'sub';
     /** All Caps (`cap="all"`): shown in capitals, the text keeps its case. */
     caps?: boolean;
+    /** Small Caps (`cap="small"`). */
+    smallCaps?: boolean;
     /** A line break (`a:br`) rather than a run; `text` is ignored. */
     br?: boolean;
 }

@@ -35,6 +35,15 @@ import rough from 'roughjs/bin/rough';
 import { resolveFontFamily, wrapText, getMeasurementRenderer, measureContainerText, getFontString } from "./text-utils";
 import { drawTextAlongPath, getElementTextPath, textPathOptionsFor, curvedTextColor } from "./text-on-path";
 import { fontShorthand, normalizeFontWeight, normalizeFontStyle } from "./font-variants";
+
+/** Small caps and kerning-off on an exported text node: the canvas carries both beside the font. */
+function svgTypeFeatures(node: Element, el: { smallCaps?: boolean; fontKerning?: string }): void {
+    if (el.smallCaps) node.setAttribute('font-variant', 'small-caps');
+    if (el.fontKerning === 'none') {
+        const style = node.getAttribute('style');
+        node.setAttribute('style', `${style ? `${style};` : ''}font-kerning:none`);
+    }
+}
 import { calculateUmlClassLayout, calculateUml2SectionLayout } from "./uml-layout-utils";
 import type { DrawingElement, Swatch, RichTextSpan } from "../types";
 import {
@@ -363,6 +372,7 @@ function buildUmlClassNode(el: DrawingElement): SVGGElement {
         const t = document.createElementNS(SVGNS, 'text');
         t.setAttribute('x', `${el.x + el.width / 2}`); t.setAttribute('y', `${cy}`);
         t.setAttribute('font-size', `${size}`); t.setAttribute('font-family', family);
+        svgTypeFeatures(t, el);
         if (weight) t.setAttribute('font-weight', weight);
         if (fontStyle) t.setAttribute('font-style', fontStyle);
         t.setAttribute('fill', textColor);
@@ -384,6 +394,7 @@ function buildUmlClassNode(el: DrawingElement): SVGGElement {
             t.setAttribute('x', `${el.x + 10}`);
             t.setAttribute('y', `${top + 10 + i * metrics.lineHeight}`);
             t.setAttribute('font-size', `${memberFontSize}`); t.setAttribute('font-family', family);
+            svgTypeFeatures(t, el);
             t.setAttribute('fill', textColor);
             t.setAttribute('text-anchor', 'start');
             t.setAttribute('dominant-baseline', 'hanging');
@@ -1422,7 +1433,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             if (el.richText && el.richText.length > 0) {
                 const measureRenderer = getMeasurementRenderer();
                 const availableWidth = Math.max(lw - padding * 2, 20);
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning, ...paragraphFormatOf(el) };
                 let layout = layoutRichText(measureRenderer, el.richText, availableWidth, defaults);
                 // Aligned as on the canvas (Vertical Align): export used to centre every box.
                 let verticalPadding = alignedTextTop(el.verticalAlign, el.height, layout.totalHeight, padding);
@@ -1458,6 +1469,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     // Create a <text> per line with <tspan> per segment
                     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                     textEl.setAttribute('y', `${baselineY}`);
+                    svgTypeFeatures(textEl, el);
                     const runBehind: Element[] = [], runOver: Element[] = [];
 
                     for (const seg of lineSegments) {
@@ -1496,7 +1508,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 const fontStyleStr = normalizeFontStyle(el.fontStyle);
                 const lineHeight = lineHeightPx(fontSize, el);
                 const measureRenderer = getMeasurementRenderer();
-                measureRenderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch);
+                measureRenderer.font = fontShorthand(el.fontWeight, el.fontStyle, fontSize, fontFamily, el.fontStretch, !!el.smallCaps);
                 const availableWidth = Math.max(lw - padding * 2, 20);
                 const paragraphs = displayText(el).split('\n'); // a threaded frame's own share
                 const lines: string[] = [];
@@ -1538,6 +1550,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     textEl.setAttribute('font-weight', fontWeight);
                     textEl.setAttribute('font-style', fontStyleStr);
                     if (el.fontStretch && el.fontStretch !== 'normal') textEl.setAttribute('font-stretch', el.fontStretch);
+                    svgTypeFeatures(textEl, el);
                     textEl.setAttribute('text-anchor', textAnchor);
                     textGroup.appendChild(textEl);
                 });
@@ -1825,7 +1838,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             } else if (el.richContainerText && el.richContainerText.length > 0) {
                 // Rich text path
                 const measureRenderer = getMeasurementRenderer();
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning };
                 const layout = layoutRichText(measureRenderer, el.richContainerText, maxWidth, defaults);
                 const startY = cy - layout.totalHeight / 2;
 
@@ -1845,6 +1858,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     const baselineY = lineY + lineHeight * 0.75;
                     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                     textEl.setAttribute('y', `${baselineY}`);
+                    svgTypeFeatures(textEl, el);
                     const runBehind: Element[] = [], runOver: Element[] = [];
 
                     for (const seg of lineSegments) {
@@ -1913,6 +1927,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     if (labelWeight !== 400) textEl.setAttribute('font-weight', String(labelWeight));
                     if (normalizeFontStyle(el.fontStyle) === 'italic') textEl.setAttribute('font-style', 'italic');
                     if (el.fontStretch && el.fontStretch !== 'normal') textEl.setAttribute('font-stretch', el.fontStretch);
+                    svgTypeFeatures(textEl, el);
                     textEl.setAttribute('text-anchor', textAnchor);
                     textEl.setAttribute('dominant-baseline', 'central');
                     wrapper.appendChild(textEl);

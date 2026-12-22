@@ -245,6 +245,12 @@ interface ElementOptions {
     /** All Caps: shown, measured and exported in capitals while `text` keeps the case it was typed
      *  in (turn it off and the original comes back). To rewrite the text, use `changeTextCase`. */
     allCaps?: boolean;
+    /** Small Caps: lower-case letters drawn as small capitals (the font's own where it has them,
+     *  otherwise made from its capitals). Exported to SVG (`font-variant`) and PowerPoint (`cap="small"`). */
+    smallCaps?: boolean;
+    /** Kerning: `'none'` turns off the font's pair kerning (AV, To, Wa…); absent or `'auto'` keeps it.
+     *  No effect on text on a path, which places each letter on its own. */
+    fontKerning?: 'auto' | 'none';
     /** Text wrap: push the text of text boxes this object overlaps aside. 'box' around its bounding
      *  box, 'contour' around its outline, 'jump' nothing beside it (text continues below). */
     textWrap?: 'none' | 'box' | 'contour' | 'jump';

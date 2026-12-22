@@ -65,8 +65,11 @@ export const reverseFontFamily = (cssFont: string): string | undefined => {
 export const getFontString = (el: Partial<DrawingElement>) => {
     // Weight is a number on the 100–900 axis now, so the old truthiness test would report a
     // plain Regular (400) as bold. `fontShorthand` handles every encoding the field has had.
-    return fontShorthand(el.fontWeight, el.fontStyle, el.fontSize || 28, resolveFontFamily(el.fontFamily), el.fontStretch);
+    return fontShorthand(el.fontWeight, el.fontStyle, el.fontSize || 28, resolveFontFamily(el.fontFamily), el.fontStretch, !!el.smallCaps);
 };
+
+/** The canvas `fontKerning` for an element: 'none' when its Kerning is off, else the default. */
+export const kerningOf = (el: { fontKerning?: string } | undefined): 'auto' | 'none' => el?.fontKerning === 'none' ? 'none' : 'auto';
 
 // Singleton context for text measurements to avoid DOM overhead in render loops
 let sharedMeasurer: CanvasRenderingContext2D | null = null;
@@ -167,7 +170,7 @@ export const measureContainerText = (
     // The factor is part of the key: without it, changing line spacing would keep
     // returning the previously cached height and the setting would look inert.
     const lineFactor = lineHeightFactorOf(el);
-    const cacheKey = `${text}|${fontStr}|${availableWidth}|${el.type}|${letterSpacing}|${lineFactor}`;
+    const cacheKey = `${text}|${fontStr}|${availableWidth}|${el.type}|${letterSpacing}|${lineFactor}|${kerningOf(el)}`;
 
     const cached = _textMetricsCache.get(cacheKey);
     if (cached) return cached;
@@ -177,6 +180,7 @@ export const measureContainerText = (
     // Tracking widens the text — measure with it so wrapping + the fitted box match
     // what's drawn (Illustrator-style). save()/restore() resets it afterwards.
     ctx.letterSpacing = letterSpacing ? `${letterSpacing}px` : '0px';
+    ctx.fontKerning = kerningOf(el);   // restored with the rest by ctx.restore()
 
     // For shapes that are inefficient with space (circle, diamond),
     // we use a smaller inscribed area for wrapping
@@ -257,9 +261,11 @@ export const measureMaxLineWidth = (el: Partial<DrawingElement>): number => {
     const ctx = getMeasurementContext();
     ctx.font = getFontString(el);
     ctx.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
+    ctx.fontKerning = kerningOf(el);
     let max = 0;
     for (const line of caseText(el, el.text || '').split('\n')) max = Math.max(max, ctx.measureText(line).width);
     ctx.letterSpacing = '0px'; // shared context — reset so it doesn't leak
+    ctx.fontKerning = 'auto';
     return max;
 };
 

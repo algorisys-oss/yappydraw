@@ -662,13 +662,14 @@ interface Token {
  */
 export function buildSpanFontString(
     span: RichTextSpan,
-    defaults: { fontSize?: number; fontFamily?: string }
+    defaults: { fontSize?: number; fontFamily?: string; smallCaps?: boolean }
 ): string {
     const fontSize = spanDrawSize(span, defaults);
     const fontFamily = resolveFontFamily((span.fontFamily || defaults.fontFamily) as FontFamily);
     const weight = span.bold ? 'bold ' : '';
     const style = span.italic ? 'italic ' : '';
-    return `${style}${weight}${fontSize}px ${fontFamily}`;
+    const caps = defaults.smallCaps ? 'small-caps ' : '';
+    return `${style}${caps}${weight}${fontSize}px ${fontFamily}`;
 }
 
 /** Paragraph settings a rich-text element passes to the layout: first-line indent, space after. */
@@ -692,12 +693,29 @@ function getLineHeight(fontSize: number, factor?: number): number {
  * Layout rich text spans within a max width, handling word wrapping across
  * span boundaries. Returns positioned segments for canvas rendering.
  */
+/** Element-wide settings a rich layout reads. */
+export type RichTextDefaults = { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean; smallCaps?: boolean; fontKerning?: string } & ParagraphFormat;
+
 export function layoutRichText(
     ctx: IRenderer,
     spans: RichTextSpan[],
     maxWidth: number,
-    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat,
+    elementDefaults: RichTextDefaults,
     /** Text wrap around objects (utils/text-wrap.ts). Absent: one span per line, as always. */
+    flow?: WrapFlow | null,
+): RichTextLayout {
+    // Kerning off: measure the runs without it, as they are drawn, then leave the context as it was.
+    if (elementDefaults.fontKerning !== 'none' || ctx.fontKerning === 'none') return layoutRichTextRuns(ctx, spans, maxWidth, elementDefaults, flow);
+    const prev = ctx.fontKerning;
+    ctx.fontKerning = 'none';
+    try { return layoutRichTextRuns(ctx, spans, maxWidth, elementDefaults, flow); } finally { ctx.fontKerning = prev; }
+}
+
+function layoutRichTextRuns(
+    ctx: IRenderer,
+    spans: RichTextSpan[],
+    maxWidth: number,
+    elementDefaults: RichTextDefaults,
     flow?: WrapFlow | null,
 ): RichTextLayout {
     const firstIndent = clampPx(elementDefaults.firstLineIndent, 1000);
@@ -860,7 +878,7 @@ export function layoutRichText(
 export function measureRichTextHeight(
     spans: RichTextSpan[],
     width: number,
-    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat
+    defaults: RichTextDefaults
 ): number {
     if (!spans || spans.length === 0) return getLineHeight(defaults.fontSize || 28, defaults.lineHeight);
     // Use an offscreen canvas for measurement
@@ -877,7 +895,7 @@ export function measureRichTextHeight(
  * - fixed width: the height the real rich layout needs (4px padding each side, as drawn).
  */
 export function richParagraphSizing(
-    el: { type?: string; paragraphIndent?: number; paragraphSpaceAfter?: number; fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean; richText?: RichTextSpan[] },
+    el: { type?: string; paragraphIndent?: number; paragraphSpaceAfter?: number; fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean; smallCaps?: boolean; fontKerning?: string; richText?: RichTextSpan[] },
     text: string,
 ): { extraWidth: number; extraHeight: number; heightForWidth: (width: number) => number } | null {
     const f = paragraphFormatOf(el);
@@ -888,6 +906,6 @@ export function richParagraphSizing(
         extraWidth: f.firstLineIndent || 0,
         extraHeight: (f.spaceAfter || 0) * (paragraphs - 1),
         heightForWidth: (width: number) => measureRichTextHeight(spans, width,
-            { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...f }) + 8,
+            { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, smallCaps: el.smallCaps, fontKerning: el.fontKerning, ...f }) + 8,
     };
 }

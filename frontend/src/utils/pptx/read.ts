@@ -529,6 +529,7 @@ interface LevelProps {
     highlight?: Color | null;
     baseline?: number;   // ST_Percentage: + raises (superscript), − lowers (subscript)
     caps?: boolean;      // cap="all"
+    smallCaps?: boolean; // cap="small"
 }
 
 function levelFrom(lst: El | null | undefined, lvl: number, r: Res): LevelProps {
@@ -588,7 +589,7 @@ function rPrProps(rp: El | null, r: Res): LevelProps {
     if (kid(rp, 'highlight')) out.highlight = colorIn(kid(rp, 'highlight'), r.ctx);
     if (attr(rp, 'strike')) out.strike = attr(rp, 'strike') !== 'noStrike';
     if (attr(rp, 'baseline') !== null) out.baseline = num(rp, 'baseline');
-    if (attr(rp, 'cap') !== null) out.caps = attr(rp, 'cap') === 'all';
+    if (attr(rp, 'cap') !== null) { out.caps = attr(rp, 'cap') === 'all'; out.smallCaps = attr(rp, 'cap') === 'small'; }
     const sf = kid(rp, 'solidFill');
     if (sf) out.color = colorIn(sf, r.ctx);
     else if (kid(rp, 'noFill')) out.color = null;
@@ -698,7 +699,7 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
                 text: '', size,
                 bold: rr.b || undefined, italic: rr.i || undefined, underline: rr.u || undefined, strike: rr.strike || undefined,
                 underlineStyle: rr.u ? rr.uStyle : undefined, highlight: rr.highlight ?? undefined,
-                caps: rr.caps || undefined,
+                caps: rr.caps || undefined, smallCaps: rr.smallCaps || undefined,
                 script: rr.baseline && rr.baseline > 0 ? 'super' as const : rr.baseline && rr.baseline < 0 ? 'sub' as const : undefined,
                 color: color ?? undefined,
                 font: themeFont(rr.font ?? '+mn-lt', r.ctx.theme),

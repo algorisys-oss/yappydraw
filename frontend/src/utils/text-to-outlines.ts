@@ -329,6 +329,27 @@ export interface OutlineResult {
  * renderer (fontSize default 20, lineHeight = 1.2×, padding 4, vertical-align,
  * text-align). Hard line breaks only — no soft-wrap.
  */
+/** How big a made-up small capital is, against the font size (what Chromium uses to make them). */
+const SMALL_CAPS_SCALE = 0.7;
+
+/**
+ * Small Caps as the canvas draws them for a font without small capitals of its own: each run of
+ * lower-case letters becomes capitals at 70% size; everything else stays as typed. (Outlines come
+ * from the font file, so a font with real small capitals still outlines these made-up ones.)
+ */
+export function smallCapsRuns(line: string): { text: string; scale: number }[] {
+    const runs: { text: string; scale: number }[] = [];
+    for (const ch of line) {
+        const up = ch.toUpperCase();
+        const small = up !== ch && [...up].length === 1;
+        const scale = small ? SMALL_CAPS_SCALE : 1;
+        const last = runs[runs.length - 1];
+        if (last && last.scale === scale) last.text += small ? up : ch;
+        else runs.push({ text: small ? up : ch, scale });
+    }
+    return runs;
+}
+
 export const textElementToOutline = async (el: DrawingElement): Promise<OutlineResult | null> => {
     let text = (el.text ?? '').replace(/\r/g, '');
     if (!text && el.richText?.length) text = el.richText.map(s => s.text).join('');
@@ -361,17 +382,26 @@ export const textElementToOutline = async (el: DrawingElement): Promise<OutlineR
     const sx = el.textScaleX && el.textScaleX > 0 ? el.textScaleX : 1;
     const layoutWidth = el.width / sx;
 
+    // Kerning off is honoured here too, so the outlines keep the letters where the canvas drew them.
+    const glyphOpts = { kerning: el.fontKerning !== 'none' };
+
     // Build glyph commands in element-local coords (origin = el top-left).
     const cmds: opentype.PathCommand[] = [];
     lines.forEach((line, i) => {
         if (!line) return;
-        const adv = font.getAdvanceWidth(line, fontSize);
+        const runs = el.smallCaps ? smallCapsRuns(line) : [{ text: line, scale: 1 }];
+        const adv = runs.reduce((w, r) => w + font.getAdvanceWidth(r.text, fontSize * r.scale, glyphOpts), 0);
         let leftX: number;
         if (textAlign === 'center') leftX = layoutWidth / 2 - adv / 2;
         else if (textAlign === 'right') leftX = layoutWidth - padding - adv;
         else leftX = padding;
         const baselineY = verticalPadding + i * lineHeight + ascentPx; // canvas 'hanging' ≈ top
-        const lineCmds = font.getPath(line, leftX, baselineY, fontSize).commands;
+        const lineCmds: opentype.PathCommand[] = [];
+        let x = leftX;
+        for (const r of runs) {
+            lineCmds.push(...font.getPath(r.text, x, baselineY, fontSize * r.scale, glyphOpts).commands);
+            x += font.getAdvanceWidth(r.text, fontSize * r.scale, glyphOpts);
+        }
         // Only non-zero when the family has no italic face and the canvas is faking the
         // slant too — done per line, about that line's own baseline.
         shearCommands(lineCmds, baselineY, slant);

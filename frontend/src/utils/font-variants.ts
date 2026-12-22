@@ -104,13 +104,15 @@ export function fontShorthand(
     sizePx: number,
     cssFamily: string,
     stretch?: string,
+    smallCaps?: boolean,
 ): string {
     const w = normalizeFontWeight(weight);
     const s = normalizeFontStyle(style);
     // Width (`font-stretch`) rides in the shorthand, which the canvas honours (it selects a
     // variable font's `wdth` instance). Keywords only: the canvas shorthand rejects percentages.
     const st = stretch && stretch !== 'normal' && FONT_STRETCH_KEYWORDS.includes(stretch as FontStretch) ? `${stretch} ` : '';
-    return `${s === 'italic' ? 'italic ' : ''}${w !== 400 ? `${w} ` : ''}${st}${sizePx}px ${cssFamily}`;
+    // Small caps ride in the shorthand too (CSS 2.1's font-variant slot, which every canvas accepts).
+    return `${s === 'italic' ? 'italic ' : ''}${smallCaps ? 'small-caps ' : ''}${w !== 400 ? `${w} ` : ''}${st}${sizePx}px ${cssFamily}`;
 }
 
 /** CSS `font-stretch` keywords, narrowest first, with the width each one asks for. */

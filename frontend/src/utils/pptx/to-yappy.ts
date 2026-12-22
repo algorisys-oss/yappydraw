@@ -305,7 +305,7 @@ function textFields(t: TextBody, container: boolean) {
     const ownAlign = (p: Paragraph): TextAlign | undefined => textLen(p) > 0 && (p.align ?? 'l') !== align
         ? (p.align === 'ctr' ? 'center' : p.align === 'r' ? 'right' : 'left') : undefined;
     const uniform = runs.every(r => r.size === first?.size && r.bold === first?.bold && r.italic === first?.italic
-        && r.underline === first?.underline && !r.underlineStyle && !r.highlight && r.strike === first?.strike && r.font === first?.font && !r.script && !!r.caps === !!first?.caps
+        && r.underline === first?.underline && !r.underlineStyle && !r.highlight && r.strike === first?.strike && r.font === first?.font && !r.script && !!r.caps === !!first?.caps && !!r.smallCaps === !!first?.smallCaps
         && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet)
         && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0)
         && !t.paragraphs.some(ownAlign);
@@ -320,6 +320,9 @@ function textFields(t: TextBody, container: boolean) {
     // "Shrink text on overflow": PowerPoint's scale is already in the sizes; keep fitting as text changes.
     if (t.shrink !== undefined && t.wrap) fields.textFit = 'shrink';
     const plain = t.paragraphs.map(p => p.runs.map(r => r.br ? '\n' : r.text).join('')).join('\n');
+    // Small Caps is element-wide here: kept when every run with text has it.
+    const textRuns = runs.filter(r => !r.br && r.text);
+    if (textRuns.length && textRuns.every(r => r.smallCaps)) fields.smallCaps = true;
     if (uniform) {
         if (first?.bold) fields.fontWeight = 700;
         if (first?.italic) fields.fontStyle = 'italic';
