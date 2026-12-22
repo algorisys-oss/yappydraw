@@ -245,6 +245,8 @@ function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: nu
             if (sp.bold) run.bold = true;
             if (sp.italic) run.italic = true;
             if (sp.underline) run.underline = true;
+            if (sp.underline && sp.underlineStyle && sp.underlineStyle !== 'single') run.underlineStyle = sp.underlineStyle;
+            if (sp.highlight) { const c = toColor(sp.highlight, op); if (c) run.highlight = c; }
             if (sp.strikethrough) run.strike = true;
             if (sp.script) run.script = sp.script;
             if (sp.color) { const c = toColor(sp.color, op); if (c) run.color = c; }

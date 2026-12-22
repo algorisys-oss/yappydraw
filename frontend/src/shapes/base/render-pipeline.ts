@@ -5,6 +5,7 @@ import { geometryToDs } from "../../utils/geometry-to-ds";
 import { resolveDash } from "../../utils/stroke-dash";
 import { getFontString, measureContainerText, containerTextAvailableWidth } from "../../utils/text-utils";
 import { fittedElement } from "../../utils/text-fit";
+import { drawRunHighlights, drawRunUnderline, darkModeHighlight } from '../../utils/rich-text-utils';
 import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX } from "../../utils/rich-text-utils";
 import type { RenderContext } from "./types";
 import { getUIShapeDef } from "../../config/ui-shape-defs";
@@ -1106,6 +1107,8 @@ export class RenderPipeline {
 
             const baselineY = lineY + lineHeight / 2;
 
+            // Highlights first, so none covers a neighbouring word's glyphs.
+            drawRunHighlights(renderer, lineSegments, xOffset, baselineY, defaults, c => isDarkMode ? darkModeHighlight(c) : c);
 
             for (const seg of lineSegments) {
                 const span = seg.span;
@@ -1131,16 +1134,8 @@ export class RenderPipeline {
                 const segY = baselineY + (seg.dy ?? 0);
                 renderer.fillText(seg.text, xOffset + seg.x, segY);
 
-                // Draw underline
-                if (span.underline) {
-                    const fontSize = spanDrawSize(span, defaults);
-                    renderer.beginPath();
-                    renderer.strokeStyle = renderer.fillStyle as string;
-                    renderer.lineWidth = Math.max(1, fontSize / 14);
-                    renderer.moveTo(xOffset + seg.x, segY + fontSize * 0.35);
-                    renderer.lineTo(xOffset + seg.x + seg.width, segY + fontSize * 0.35);
-                    renderer.stroke();
-                }
+                // Draw underline (any style; shared with text boxes and SVG export)
+                if (span.underline) drawRunUnderline(renderer, span, xOffset + seg.x, xOffset + seg.x + seg.width, segY, spanDrawSize(span, defaults));
 
                 // Draw strikethrough
                 if (span.strikethrough) {

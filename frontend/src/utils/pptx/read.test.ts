@@ -1278,3 +1278,29 @@ describe("buildPptx: first-line indent and space after on a plain paragraph", ()
         expect(xml).toContain('<a:spcAft><a:spcPts val="900"/></a:spcAft>');   // 12px = 9pt
     });
 });
+
+describe("readPptx: underline styles and highlight", () => {
+    const deck: Deck = {
+        width: 1920, height: 1080,
+        slides: [{ items: [
+            { kind: 'shape', id: 2, name: 'Note', x: 100, y: 100, w: 400, h: 100, geom: { kind: 'preset', prst: 'rect' }, fill: null, line: null,
+              text: { paragraphs: [{ runs: [
+                  { text: 'a', underline: true }, { text: 'b', underline: true, underlineStyle: 'double' },
+                  { text: 'c', underline: true, underlineStyle: 'wavy' }, { text: 'd', underline: true, underlineStyle: 'dotted' },
+                  { text: 'e', underline: true, underlineStyle: 'dashed' }, { text: 'f', highlight: { hex: '#FFFF00' } },
+              ] }], anchor: 'ctr', insets: { l: 0, t: 0, r: 0, b: 0 }, wrap: true, defaults: { size: 24 } } },
+        ] }],
+    };
+    const bytes = buildPptx(deck);
+    it("writes u= kinds and a:highlight (before the typefaces, as the schema orders them)", () => {
+        const xml = strFromU8(unzipSync(bytes)['ppt/slides/slide1.xml']);
+        for (const u of ['sng', 'dbl', 'wavy', 'dotted', 'dash']) expect(xml).toContain(`u="${u}"`);
+        expect(xml).toMatch(/<a:highlight><a:srgbClr val="FFFF00"\/><\/a:highlight>/);
+    });
+    it("reads them back", () => {
+        const runs = (read(bytes).deck.slides[0].items[0] as ShapeItem).text!.paragraphs[0].runs;
+        expect(runs.map(r => r.underlineStyle ?? null)).toEqual([null, 'double', 'wavy', 'dotted', 'dashed', null]);
+        expect(runs[5].highlight?.hex.toUpperCase()).toBe('#FFFF00');
+        expect(runs[5].underline).toBeUndefined();
+    });
+});

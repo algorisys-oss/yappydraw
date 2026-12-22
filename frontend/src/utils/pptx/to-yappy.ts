@@ -305,7 +305,7 @@ function textFields(t: TextBody, container: boolean) {
     const ownAlign = (p: Paragraph): TextAlign | undefined => textLen(p) > 0 && (p.align ?? 'l') !== align
         ? (p.align === 'ctr' ? 'center' : p.align === 'r' ? 'right' : 'left') : undefined;
     const uniform = runs.every(r => r.size === first?.size && r.bold === first?.bold && r.italic === first?.italic
-        && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font && !r.script && !!r.caps === !!first?.caps
+        && r.underline === first?.underline && !r.underlineStyle && !r.highlight && r.strike === first?.strike && r.font === first?.font && !r.script && !!r.caps === !!first?.caps
         && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet)
         && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0)
         && !t.paragraphs.some(ownAlign);
@@ -351,6 +351,8 @@ function textFields(t: TextBody, container: boolean) {
             if (r.bold) span.bold = true;
             if (r.italic) span.italic = true;
             if (r.underline) span.underline = true;
+            if (r.underline && r.underlineStyle) span.underlineStyle = r.underlineStyle;
+            if (r.highlight && !r.br) span.highlight = css(r.highlight);
             if (r.strike) span.strikethrough = true;
             if (r.script) span.script = r.script;
             // Spans have no All Caps of their own: a capitalised run keeps its look as capitals.

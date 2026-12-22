@@ -36,13 +36,13 @@ import { resolveFontFamily, wrapText, getMeasurementRenderer, measureContainerTe
 import { drawTextAlongPath, getElementTextPath, textPathOptionsFor, curvedTextColor } from "./text-on-path";
 import { fontShorthand, normalizeFontWeight, normalizeFontStyle } from "./font-variants";
 import { calculateUmlClassLayout, calculateUml2SectionLayout } from "./uml-layout-utils";
-import type { DrawingElement, Swatch } from "../types";
+import type { DrawingElement, Swatch, RichTextSpan } from "../types";
 import {
     DEFAULT_VAR_PREFIX, elementColorVars, applyColorVars, buildThemeStyleSheet,
     type SvgThemeOptions,
 } from "./svg-theme";
 import { buildFilterString } from "./image-filter-utils";
-import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment, paragraphFormatOf } from "./rich-text-utils";
+import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment, paragraphFormatOf, underlineGeometry, highlightBox } from "./rich-text-utils";
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
@@ -670,6 +670,37 @@ export const renderPngCanvas = async (scale: number, background: boolean, onlySe
  * exportable either. Three exporters used to filter them themselves and the rest drew the
  * crosshair; checking here covers every exporter that goes through this gate.
  */
+const hasStyledUnderline = (span: RichTextSpan) => !!span.underlineStyle && span.underlineStyle !== 'single';
+
+/**
+ * A run's highlight (a rect behind the line) and styled underline (a path over it), placed as
+ * the canvas places them: from the line's middle `midY`, the run's own size and raise.
+ */
+function svgRunDecorations(seg: RichTextSegment, xOffset: number, midY: number, baseFontSize: number, color: string): { behind: Element[]; over: Element[] } {
+    const NS = 'http://www.w3.org/2000/svg';
+    const behind: Element[] = [], over: Element[] = [];
+    if (!seg.text) return { behind, over };
+    const fs = spanDrawSize(seg.span, { fontSize: baseFontSize });
+    const segY = midY + (seg.dy ?? 0);
+    if (seg.span.highlight) {
+        const b = highlightBox(segY, fs);
+        const r = document.createElementNS(NS, 'rect');
+        r.setAttribute('x', `${xOffset + seg.x}`); r.setAttribute('y', `${b.y}`);
+        r.setAttribute('width', `${seg.width}`); r.setAttribute('height', `${b.h}`);
+        r.setAttribute('fill', seg.span.highlight);
+        behind.push(r);
+    }
+    if (seg.span.underline && hasStyledUnderline(seg.span)) {
+        const g = underlineGeometry(seg.span.underlineStyle, xOffset + seg.x, xOffset + seg.x + seg.width, segY + fs * 0.35, Math.max(1, fs / 14));
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', g.d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', color);
+        p.setAttribute('stroke-width', `${g.width}`);
+        if (g.dash) p.setAttribute('stroke-dasharray', g.dash.join(' '));
+        over.push(p);
+    }
+    return { behind, over };
+}
+
 export const isExportable = (el: DrawingElement): boolean =>
     !el.isNullObject && !el.isClipMask && el.visible !== false && isLayerVisible(el.layerId);
 
@@ -1427,6 +1458,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     // Create a <text> per line with <tspan> per segment
                     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                     textEl.setAttribute('y', `${baselineY}`);
+                    const runBehind: Element[] = [], runOver: Element[] = [];
 
                     for (const seg of lineSegments) {
                         const marker = listMarkerTspan(seg, xOffset, { color: textColor, fontFamily: el.fontFamily, fontSize });
@@ -1442,12 +1474,17 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         if (seg.span.bold) tspan.setAttribute('font-weight', 'bold');
                         if (seg.span.italic) tspan.setAttribute('font-style', 'italic');
                         const deco: string[] = [];
-                        if (seg.span.underline) deco.push('underline');
+                        // A styled underline is drawn as a path (svgRunDecorations); a plain one stays text-decoration.
+                        if (seg.span.underline && !hasStyledUnderline(seg.span)) deco.push('underline');
                         if (seg.span.strikethrough) deco.push('line-through');
                         if (deco.length) tspan.setAttribute('text-decoration', deco.join(' '));
                         textEl.appendChild(tspan);
+                        const dec = svgRunDecorations(seg, xOffset, lineY + lineHeight / 2, fontSize, seg.span.color || textColor);
+                        runBehind.push(...dec.behind); runOver.push(...dec.over);
                     }
+                    for (const n of runBehind) textGroup.appendChild(n);
                     textGroup.appendChild(textEl);
+                    for (const n of runOver) textGroup.appendChild(n);
                     lineY += lineHeight;
                 }
             } else {
@@ -1808,6 +1845,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                     const baselineY = lineY + lineHeight * 0.75;
                     const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
                     textEl.setAttribute('y', `${baselineY}`);
+                    const runBehind: Element[] = [], runOver: Element[] = [];
 
                     for (const seg of lineSegments) {
                         const marker = listMarkerTspan(seg, xOffset, { color: textColor, fontFamily: el.fontFamily, fontSize });
@@ -1823,12 +1861,17 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         if (seg.span.bold) tspan.setAttribute('font-weight', 'bold');
                         if (seg.span.italic) tspan.setAttribute('font-style', 'italic');
                         const deco: string[] = [];
-                        if (seg.span.underline) deco.push('underline');
+                        // A styled underline is drawn as a path (svgRunDecorations); a plain one stays text-decoration.
+                        if (seg.span.underline && !hasStyledUnderline(seg.span)) deco.push('underline');
                         if (seg.span.strikethrough) deco.push('line-through');
                         if (deco.length) tspan.setAttribute('text-decoration', deco.join(' '));
                         textEl.appendChild(tspan);
+                        const dec = svgRunDecorations(seg, xOffset, lineY + lineHeight / 2, fontSize, seg.span.color || textColor);
+                        runBehind.push(...dec.behind); runOver.push(...dec.over);
                     }
+                    for (const n of runBehind) wrapper.appendChild(n);
                     wrapper.appendChild(textEl);
+                    for (const n of runOver) wrapper.appendChild(n);
                     lineY += lineHeight;
                 }
             } else if (el.containerText) {
