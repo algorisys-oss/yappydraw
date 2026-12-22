@@ -480,6 +480,8 @@ export const de: Dictionary = {
         'editor-duplicate': 'Duplizieren',
         'editor-transformAgain': 'Erneut transformieren (Schritt und Wiederholung)',
         'editor-rightDragMenu': 'Menü Hierher verschieben / Hierher kopieren / Abbrechen',
+        'editor-saveSelectionGroup': 'Auswahl als Gruppe 1–9 speichern',
+        'editor-recallSelectionGroup': 'Gruppe 1–9 auswählen',
         'editor-constrainMoveToAnAxis': 'Bewegung auf eine Achse beschränken (H / V / 45°)',
         'editor-constrainAngleTo15': 'Winkel auf 15° beschränken (Linie zeichnen / drehen / messen)',
         'editor-stretchOneSide': 'Nur eine Seite dehnen (die gegenüberliegende Kante bleibt fest)',

@@ -487,6 +487,8 @@ export const en = {
         'editor-duplicate': 'Duplicate',
         'editor-transformAgain': 'Transform Again (step-and-repeat)',
         'editor-rightDragMenu': 'Move here / Copy here / Cancel menu',
+        'editor-saveSelectionGroup': 'Save the selection as group 1–9',
+        'editor-recallSelectionGroup': 'Select group 1–9',
         'editor-constrainMoveToAnAxis': 'Constrain move to an axis (H / V / 45°)',
         'editor-constrainAngleTo15': 'Constrain angle to 15° (draw line / rotate / measure)',
         'editor-stretchOneSide': 'Stretch one side only (the opposite edge stays put)',

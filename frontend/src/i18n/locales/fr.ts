@@ -495,6 +495,8 @@ export const fr: Dictionary = {
         'editor-duplicate': 'Dupliquer',
         'editor-transformAgain': 'Répéter la transformation (pas à pas)',
         'editor-rightDragMenu': 'Menu Déplacer ici / Copier ici / Annuler',
+        'editor-saveSelectionGroup': 'Enregistrer la sélection comme groupe 1–9',
+        'editor-recallSelectionGroup': 'Sélectionner le groupe 1–9',
         'editor-constrainMoveToAnAxis': 'Contraindre le déplacement à un axe (H / V / 45°)',
         'editor-constrainAngleTo15': 'Contraindre l’angle à 15° (tracer une ligne / faire pivoter / mesurer)',
         'editor-stretchOneSide': 'Étirer un seul côté (le bord opposé reste fixe)',

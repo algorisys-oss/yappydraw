@@ -1672,9 +1672,9 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6799 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:87 FrameRegionInfo:87 as:87 HarmonyType:99 PlayOptions:104 PlaySpec:104 PlayTargets:104 TexPart:106 AxesOptions:113 AxesSpec:113 PlotFn:113 VectorFieldOptions:113 VectorFn:113 DrawOp:115 TinyflyShape:119 DimensionMeasure:127 ElementOptions:213 normalizeElementType:478 plotRuns:509 addTinyflyClip:525 createTinyflyShape:548 DoodleOptions:575 normalizeDoodleSubpaths:586 doodleLayers:601 doodleRoleStyle:614 doodleKeyOf:635 doodleMembers:641 ElementType:892 Window:6788
+frontend/src/api.ts | typescript | 6814 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:88 FrameRegionInfo:88 as:88 HarmonyType:100 PlayOptions:105 PlaySpec:105 PlayTargets:105 TexPart:107 AxesOptions:114 AxesSpec:114 PlotFn:114 VectorFieldOptions:114 VectorFn:114 DrawOp:116 TinyflyShape:120 DimensionMeasure:128 ElementOptions:214 normalizeElementType:479 plotRuns:510 addTinyflyClip:526 createTinyflyShape:549 DoodleOptions:576 normalizeDoodleSubpaths:587 doodleLayers:602 doodleRoleStyle:615 doodleKeyOf:636 doodleMembers:642 ElementType:893 Window:6803
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1778 | Component:3 App:127 moves:179 onPenMove:180 hidePen:184 handleKeyUp:231 handleKeyDown:241 along:718 as:950 the:1005 handleFullscreenChange:1129 handleBeforeUnload:1138 handlePaste:1142 of:1256 isInternalPanelDrag:1259 handleGlobalDragEnter:1262 handleGlobalDragOver:1276 showDropFallbackPrompt:1294 cleanup:1324 outsideClick:1352 isImageFile:1364 first:1365 must:1378 extractDropData:1380 processExtractedDrop:1435 handleGlobalDrop:1565 handleDocumentDrop:1611
+frontend/src/app.tsx | typescript | 1794 | Component:3 App:128 moves:180 onPenMove:181 hidePen:185 handleKeyUp:232 handleKeyDown:242 along:734 as:966 the:1021 handleFullscreenChange:1145 handleBeforeUnload:1154 handlePaste:1158 of:1272 isInternalPanelDrag:1275 handleGlobalDragEnter:1278 handleGlobalDragOver:1292 showDropFallbackPrompt:1310 cleanup:1340 outsideClick:1368 isImageFile:1380 first:1381 must:1394 extractDropData:1396 processExtractedDrop:1451 handleGlobalDrop:1581 handleDocumentDrop:1627
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1799,7 +1799,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 509 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:286 Props:305 HelpDialog:310 handleKeyDown:362
+frontend/src/components/help-dialog.tsx | typescript | 511 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:288 Props:307 HelpDialog:312 handleKeyDown:364
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -2053,7 +2053,7 @@ frontend/src/help-docs/features/animate.md | - | 212 |
 frontend/src/help-docs/features/animation.md | - | 835 |
 frontend/src/help-docs/features/arcade.md | - | 149 |
 frontend/src/help-docs/features/artboards.md | - | 146 |
-frontend/src/help-docs/features/bulk-editing.md | - | 123 |
+frontend/src/help-docs/features/bulk-editing.md | - | 142 |
 frontend/src/help-docs/features/design-studio.md | - | 393 |
 frontend/src/help-docs/features/doodles.md | - | 98 |
 frontend/src/help-docs/features/draw-api.md | - | 102 |
@@ -2101,11 +2101,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1932 |
-frontend/src/i18n/locales/en.ts | typescript | 1964 | Dictionary:1964
-frontend/src/i18n/locales/es.ts | typescript | 1931 |
-frontend/src/i18n/locales/fr.ts | typescript | 1953 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 1931 |
+frontend/src/i18n/locales/de.ts | typescript | 1934 |
+frontend/src/i18n/locales/en.ts | typescript | 1966 | Dictionary:1966
+frontend/src/i18n/locales/es.ts | typescript | 1933 |
+frontend/src/i18n/locales/fr.ts | typescript | 1955 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 1933 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2250,6 +2250,7 @@ frontend/src/store/layer-order.ts | typescript | 60 | normalizedLayers:12 subtre
 frontend/src/store/layer-reorder.test.ts | typescript | 181 | does:28 stack:55 names:62 orders:63 paintOrder:65 was:70 ids:165
 frontend/src/store/path-anchor-commands.test.ts | typescript | 131 | c:24 base:25 drawnAnchors:33 near:37 wave:121
 frontend/src/store/path-corner-radius.test.ts | typescript | 116 | squarePath:21 radii:34
+frontend/src/store/selection-groups.ts | typescript | 62 | usable:18 storeSelectionGroup:26 addToSelectionGroup:35 recallSelectionGroup:43 listSelectionGroups:55 clearSelectionGroups:60
 frontend/src/store/set-element-transform.test.ts | typescript | 114 | el:26 curve:83
 frontend/src/store/teaching-mode.test.ts | typescript | 136 |
 frontend/src/store/text-threads.test.ts | typescript | 40 | t:15
@@ -3132,6 +3133,7 @@ tests/scene-playback.spec.ts | typescript | 91 | shot:75
 tests/scene-timeline-menu.spec.ts | typescript | 62 | Page:1
 tests/scissors-snap.spec.ts | typescript | 56 | boot:8
 tests/select-and-constrain.spec.ts | typescript | 75 |
+tests/selection-groups.spec.ts | typescript | 69 | boot:7 sel:22 select:23
 tests/selection-teardown-crash.spec.ts | typescript | 107 | boot:24
 tests/sequence-diagram.spec.ts | typescript | 75 |
 tests/shape-builder.spec.ts | typescript | 240 |

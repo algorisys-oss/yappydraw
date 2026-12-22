@@ -83,6 +83,7 @@ import { fontsReady as awaitFontsReady, fontsAreLoaded } from "./utils/font-load
 // Elements panel uses), keeping it off the app's startup path.
 import type { DistortParams } from "./utils/path-distort";
 import type { JoinStyle as JoinStyleOption } from "./utils/path-edit";
+import { storeSelectionGroup, addToSelectionGroup, recallSelectionGroup, listSelectionGroups, clearSelectionGroups } from "./store/selection-groups";
 import type { AssetHit, SearchElementsOptions } from "./library/elements/search";
 import { setRequestRecording, gifCapturing as gifCapturingSignal, animatedContentBounds, renderRegionFrame, renderRegionGif, type FrameRegion as FrameRegionInfo } from "./utils/recording-manager";
 import { insertStickFigure, recolorStickFigure, getStickAssetsByCategory, getAllStickAssets, STICK_CATEGORIES,
@@ -5897,6 +5898,20 @@ export const YappyAPI = {
      * there is no style edit to repeat or nothing similar). Moves and resizes are not repeated.
      */
     repeatOnSimilar() { return repeatOnSimilar(); },
+    /**
+     * Selection groups (Ctrl+Shift+1–9 saves the selection, Shift+1–9 recalls it). `n` is 1–9.
+     * Kept for the session only: not saved in the drawing, not part of undo. Recalling skips
+     * objects that were deleted, locked or hidden since.
+     */
+    storeSelectionGroup(n: number, ids?: string[]) { return storeSelectionGroup(n, ids); },
+    /** Add ids (default: the selection) to selection group `n`. Returns the group's size. */
+    addToSelectionGroup(n: number, ids?: string[]) { return addToSelectionGroup(n, ids); },
+    /** Select selection group `n`. Returns the ids selected. */
+    recallSelectionGroup(n: number) { return recallSelectionGroup(n); },
+    /** The selection groups that have members: `{ 1: [ids], 3: [ids] }`. */
+    listSelectionGroups() { return listSelectionGroups(); },
+    /** Forget selection group `n`, or every group. */
+    clearSelectionGroups(n?: number) { clearSelectionGroups(n); },
     /** Distort & Transform — 'pucker'|'bloat'|'twirl'|'zigzag'|'crystallize'|'roughen' on the selection (amount 0..1). */
     /**
      * Distort & Transform. `params` are the dialog's parameters — pucker/bloat `{ amount: −100…100 }`

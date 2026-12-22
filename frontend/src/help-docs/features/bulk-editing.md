@@ -51,6 +51,25 @@ When a single element is selected, right-click to access the **Select by Same Pr
 | Stroke Style | Same Stroke Style: dashed (3) |
 | Drawing Style | Same Drawing Style: sketch (8) |
 
+## Selection Groups
+
+Save a selection under a number and get it back with one key, however many objects it holds or
+wherever they are on the canvas.
+
+| Keys | What it does |
+| --- | --- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> … <kbd>9</kbd> | Save the current selection as group 1–9, replacing what the group held. With nothing selected, it clears the group. |
+| <kbd>Shift</kbd>+<kbd>1</kbd> … <kbd>9</kbd> | Select group 1–9. |
+
+- Groups last for this session. They are not saved in the drawing and are not part of undo.
+- Recalling a group skips objects that were deleted, locked or hidden since it was saved.
+- <kbd>Shift</kbd>+<kbd>0</kbd> is not a group: it turns the canvas back upright.
+- On keyboard layouts where <kbd>Shift</kbd> plus a number key types the digit itself (French
+  AZERTY, for example), <kbd>Shift</kbd>+number picks a tool as before, and groups can only be
+  recalled from the API.
+- From a script: `Yappy.storeSelectionGroup(n, ids?)`, `Yappy.addToSelectionGroup(n, ids?)`,
+  `Yappy.recallSelectionGroup(n)`, `Yappy.listSelectionGroups()`, `Yappy.clearSelectionGroups(n?)`.
+
 ## Repeat on Similar
 
 Change the style of one object, then let Yappy make the same change to every object that looked

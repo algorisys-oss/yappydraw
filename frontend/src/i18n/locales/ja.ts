@@ -480,6 +480,8 @@ export const ja: Dictionary = {
         'editor-duplicate': '複製',
         'editor-transformAgain': '変形の繰り返し（ステップ＆リピート）',
         'editor-rightDragMenu': 'ここに移動 / ここにコピー / キャンセル メニュー',
+        'editor-saveSelectionGroup': '選択をグループ1–9として保存',
+        'editor-recallSelectionGroup': 'グループ1–9を選択',
         'editor-constrainMoveToAnAxis': '移動を軸に固定（水平／垂直／45°）',
         'editor-constrainAngleTo15': '角度を 15° に固定（直線の描画／回転／計測）',
         'editor-stretchOneSide': '一辺だけを伸縮（反対側の辺は固定）',

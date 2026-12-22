@@ -18,6 +18,7 @@ import {
   toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool,
   duplicateSelectionBy,
 } from './store/app-store';
+import { storeSelectionGroup, recallSelectionGroup } from './store/selection-groups';
 import { showToast } from './components/toast';
 import { initPWA } from './utils/pwa';
 import { isVSCode } from './vscode/vscode-host';
@@ -507,6 +508,14 @@ const App: Component = () => {
       // centre in 15° steps; Shift+0 snaps back to upright. For comfortable
       // freehand sketching on large illustrations (mirrors the two-finger twist).
       if (e.shiftKey && !isCtrlOrMeta && !e.altKey) {
+        // Shift+1–9 recalls a selection group (Ctrl+Shift+1–9 saves one). Only where Shift+digit
+        // types a symbol: on layouts like AZERTY it types the digit itself, which picks a tool.
+        const groupKey = /^Digit([1-9])$/.exec(code);
+        if (groupKey && !(key >= '0' && key <= '9')) {
+          e.preventDefault();
+          recallSelectionGroup(Number(groupKey[1]));
+          return;
+        }
         const ROTATE_STEP = Math.PI / 12; // 15°
         if (key === '<' || code === 'Comma') {
           e.preventDefault();
@@ -593,6 +602,13 @@ const App: Component = () => {
 
       // 3. Regular Application Shortcuts (Blocked by inputs)
       if (isCtrlOrMeta) {
+        // Ctrl+Shift+1–9 saves the selection as a selection group (Shift+1–9 recalls it).
+        const saveGroup = e.shiftKey && !e.altKey ? /^Digit([1-9])$/.exec(code) : null;
+        if (saveGroup) {
+          e.preventDefault();
+          storeSelectionGroup(Number(saveGroup[1]));
+          return;
+        }
         // Illustrator's grid/guide keys: Ctrl+' grid, Ctrl+; guides, Ctrl+Alt+; lock guides.
         // Matched on e.code — the characters on those keys differ between layouts.
         if (code === 'Quote' && !e.shiftKey && !e.altKey) {

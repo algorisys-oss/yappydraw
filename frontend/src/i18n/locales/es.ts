@@ -480,6 +480,8 @@ export const es: Dictionary = {
         'editor-duplicate': 'Duplicar',
         'editor-transformAgain': 'Transformar otra vez (paso y repetición)',
         'editor-rightDragMenu': 'Menú Mover aquí / Copiar aquí / Cancelar',
+        'editor-saveSelectionGroup': 'Guardar la selección como grupo 1–9',
+        'editor-recallSelectionGroup': 'Seleccionar el grupo 1–9',
         'editor-constrainMoveToAnAxis': 'Restringir el movimiento a un eje (H / V / 45°)',
         'editor-constrainAngleTo15': 'Restringir el ángulo a 15° (dibujar línea / rotar / medir)',
         'editor-stretchOneSide': 'Estirar solo un lado (el borde opuesto no se mueve)',

@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Selection groups: pick keys by `code`, and leave layouts that type digits with Shift alone (Dec 22 2026)
+
+- **Other apps' keys were taken.** TraceDraw and CorelDRAW use Ctrl+N to save and N to recall;
+  in Yappy plain digits pick tools, Ctrl+0/1/2 zoom and Alt+1–9 switch layers. Ctrl+Shift+N
+  saves and Shift+N recalls instead (Shift+0 already resets the rotation, so groups are 1–9).
+- **Match on `e.code` and check `e.key`.** `Digit1` is the same physical key on every layout,
+  but on AZERTY Shift+that key types "1", which the tool shortcuts already use. Recall only
+  fires when Shift+digit types a symbol, so those users keep their tool keys.
+- **Session state, not document state.** Saving groups in the file would mean a schema field
+  and a decision about undo; ids are enough for the session, and recall filters out what was
+  deleted, locked or hidden.
+
 ## Repeat on Similar: record the edit where every edit passes (Dec 22 2026)
 
 - **One choke point.** All 63 Properties-panel edits go through `updateElement`, so that is where
