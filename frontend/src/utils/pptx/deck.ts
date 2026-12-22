@@ -65,6 +65,8 @@ export interface TextRun {
     color?: Color;
     size?: number;   // px
     font?: string;   // typeface name as PowerPoint should see it
+    /** Superscript / subscript (`baseline` +30% / −25%; PowerPoint draws such runs smaller itself). */
+    script?: 'super' | 'sub';
     /** A line break (`a:br`) rather than a run; `text` is ignored. */
     br?: boolean;
 }

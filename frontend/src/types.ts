@@ -228,6 +228,8 @@ export interface RichTextSpan {
     listMarkerIndent?: number;                  // px from the text box's left edge to the marker
     paragraphSpaceBefore?: number;              // px of extra space above the paragraph this span starts
     paragraphAlign?: TextAlign;                 // alignment of the paragraph this span starts (absent = the element's textAlign)
+    script?: 'super' | 'sub';                   // superscript / subscript: drawn at 60% size, raised / lowered
+    baselineShift?: number;                     // px the run is raised (+) or lowered (−) from the line's baseline
 }
 
 export type ListNumberStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-roman' | 'upper-roman';

@@ -304,7 +304,7 @@ function textFields(t: TextBody, container: boolean) {
     const ownAlign = (p: Paragraph): TextAlign | undefined => textLen(p) > 0 && (p.align ?? 'l') !== align
         ? (p.align === 'ctr' ? 'center' : p.align === 'r' ? 'right' : 'left') : undefined;
     const uniform = runs.every(r => r.size === first?.size && r.bold === first?.bold && r.italic === first?.italic
-        && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font
+        && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font && !r.script
         && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet)
         && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0)
         && !t.paragraphs.some(ownAlign);
@@ -350,6 +350,7 @@ function textFields(t: TextBody, container: boolean) {
             if (r.italic) span.italic = true;
             if (r.underline) span.underline = true;
             if (r.strike) span.strikethrough = true;
+            if (r.script) span.script = r.script;
             if (r.color) span.color = css(r.color);
             if (r.size) span.fontSize = Math.round(r.size * 10) / 10;
             if (r.font) span.fontFamily = fontKey(r.font);

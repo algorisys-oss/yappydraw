@@ -71,7 +71,32 @@ export function listMarkerX(span: RichTextSpan): number {
 /** The marker's own font size and colour (PowerPoint bullets are often smaller and accent-coloured). */
 export function listMarkerStyle(span: RichTextSpan, defaults: { fontSize?: number; fontFamily?: string }, textColor: string) {
     const size = (span.fontSize || defaults.fontSize || 28) * (span.listMarkerScale ?? 1);
-    return { font: buildSpanFontString({ ...span, fontSize: size }, defaults), size, color: span.listMarkerColor || textColor };
+    // The marker belongs to the line, not to a raised first word: no script size on it.
+    return { font: buildSpanFontString({ ...span, script: undefined, fontSize: size }, defaults), size, color: span.listMarkerColor || textColor };
+}
+
+// ============ Superscript / subscript / baseline shift ============
+
+/** How big superscript and subscript are drawn, as a fraction of the run's size. */
+export const SCRIPT_SCALE = 0.6;
+
+/** A run's size as drawn: its own (or the element's) size, shrunk when it is super/subscript. */
+export function spanDrawSize(span: RichTextSpan, defaults: { fontSize?: number }): number {
+    const base = span.fontSize || defaults.fontSize || 28;
+    return span.script === 'super' || span.script === 'sub' ? base * SCRIPT_SCALE : base;
+}
+
+/**
+ * How far a run's text sits below the line's own middle, in px (canvas y: + is down). A
+ * superscript is raised by a third of the full size, a subscript lowered by a fifth, and a
+ * baseline shift adds its own amount (+ raises). The renderers add it to the line's y.
+ */
+export function spanBaselineOffset(span: RichTextSpan, defaults: { fontSize?: number }): number {
+    const base = span.fontSize || defaults.fontSize || 28;
+    let dy = span.script === 'super' ? -base / 3 : span.script === 'sub' ? base / 5 : 0;
+    const shift = Number(span.baselineShift);
+    if (Number.isFinite(shift)) dy -= shift;
+    return dy;
 }
 
 // ============ Span ↔ HTML Conversion ============
@@ -88,6 +113,10 @@ function spanInlineHtml(span: RichTextSpan): string {
     if (span.color) styles.push(`color:${span.color}`);
     if (span.fontSize) styles.push(`font-size:${span.fontSize}px`);
     if (span.fontFamily) styles.push(`font-family:${resolveFontFamily(span.fontFamily)}`);
+    const shift = Number(span.baselineShift);
+    const hasShift = Number.isFinite(shift) && shift !== 0;
+    // CSS vertical-align in px raises the run by that much: what the editor shows matches the canvas.
+    if (hasShift) styles.push(`vertical-align:${Math.round(shift * 100) / 100}px`);
 
     const escaped = span.text
         .replace(/&/g, '&amp;')
@@ -97,8 +126,10 @@ function spanInlineHtml(span: RichTextSpan): string {
 
     const psb = (span.paragraphSpaceBefore && Number.isFinite(span.paragraphSpaceBefore) ? ` data-psb="${Math.round(span.paragraphSpaceBefore * 100) / 100}"` : '')
         + (isTextAlign(span.paragraphAlign) ? ` data-pa="${span.paragraphAlign}"` : '');
-    if (psb) return `<span${psb}${styles.length ? ` style="${styles.join(';')}"` : ''}>${escaped}</span>`;
-    return styles.length > 0 ? `<span style="${styles.join(';')}">${escaped}</span>` : escaped;
+    const bs = hasShift ? ` data-bs="${Math.round(shift * 100) / 100}"` : '';
+    const inner = span.script === 'super' ? `<sup>${escaped}</sup>` : span.script === 'sub' ? `<sub>${escaped}</sub>` : escaped;
+    if (psb || bs) return `<span${psb}${bs}${styles.length ? ` style="${styles.join(';')}"` : ''}>${inner}</span>`;
+    return styles.length > 0 ? `<span style="${styles.join(';')}">${inner}</span>` : inner;
 }
 
 /**
@@ -224,6 +255,8 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
                 if (inherited.fontFamily) span.fontFamily = inherited.fontFamily;
                 if (inherited.paragraphSpaceBefore) span.paragraphSpaceBefore = inherited.paragraphSpaceBefore;
                 if (inherited.paragraphAlign) span.paragraphAlign = inherited.paragraphAlign;
+                if (inherited.script) span.script = inherited.script;
+                if (inherited.baselineShift) span.baselineShift = inherited.baselineShift;
 
                 // Apply list context if we're inside a list item
                 if (listContext.type) {
@@ -305,7 +338,16 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
         const pa = el.getAttribute('data-pa');
         if (isTextAlign(pa)) style.paragraphAlign = pa;
 
+        // data-bs="0" is meaningful: it cancels an outer shift for the words inside.
+        const bs = Number(el.getAttribute('data-bs'));
+        if (el.hasAttribute('data-bs') && Number.isFinite(bs)) style.baselineShift = Math.max(-1000, Math.min(1000, bs));
+
         // Semantic tags
+        if (tag === 'sup') style.script = 'super';
+        if (tag === 'sub') style.script = 'sub';
+        // execCommand('superscript') can also write vertical-align on a span.
+        if (el.style.verticalAlign === 'super') style.script = 'super';
+        if (el.style.verticalAlign === 'sub') style.script = 'sub';
         if (tag === 'b' || tag === 'strong') style.bold = true;
         if (tag === 'i' || tag === 'em') style.italic = true;
         if (tag === 'u') style.underline = true;
@@ -400,7 +442,9 @@ function sameFormatting(a: RichTextSpan, b: RichTextSpan): boolean {
         ((a.listIndex || 0) === (b.listIndex || 0)) &&
         MARKER_KEYS.every(k => a[k] === b[k]) &&
         (a.paragraphSpaceBefore || 0) === (b.paragraphSpaceBefore || 0) &&
-        (a.paragraphAlign || '') === (b.paragraphAlign || '');
+        (a.paragraphAlign || '') === (b.paragraphAlign || '') &&
+        (a.script || '') === (b.script || '') &&
+        (a.baselineShift || 0) === (b.baselineShift || 0);
 }
 
 /**
@@ -463,6 +507,8 @@ export interface RichTextSegment {
     width: number;
     span: RichTextSpan;
     lineIndex: number;
+    /** px to add to the line's y for this run (superscript, subscript, baseline shift). */
+    dy?: number;
     /** True on the first segment of a list item — the one the bullet/number is drawn beside.
      *  Word-wrapped continuation lines of the same item never carry it. */
     listMarker?: boolean;
@@ -505,7 +551,7 @@ export function buildSpanFontString(
     span: RichTextSpan,
     defaults: { fontSize?: number; fontFamily?: string }
 ): string {
-    const fontSize = span.fontSize || defaults.fontSize || 28;
+    const fontSize = spanDrawSize(span, defaults);
     const fontFamily = resolveFontFamily((span.fontFamily || defaults.fontFamily) as FontFamily);
     const weight = span.bold ? 'bold ' : '';
     const style = span.italic ? 'italic ' : '';
@@ -622,6 +668,8 @@ export function layoutRichText(
             lineIndex: currentLineIndex
         };
         if (isListItem && atItemStart) segment.listMarker = true;
+        const dy = spanBaselineOffset(token.span, elementDefaults);
+        if (dy) segment.dy = dy;
         segments.push(segment);
         atItemStart = false;
         lineHasContent = true;

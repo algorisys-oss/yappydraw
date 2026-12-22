@@ -102,6 +102,7 @@ function rPr(r: Omit<TextRun, 'text' | 'br'>, s: number, tag = 'a:rPr'): string 
     if (r.italic !== undefined) attrs.push(`i="${r.italic ? 1 : 0}"`);
     if (r.underline) attrs.push('u="sng"');
     if (r.strike) attrs.push('strike="sngStrike"');
+    if (r.script) attrs.push(`baseline="${r.script === 'super' ? 30000 : -25000}"`);
     attrs.push('dirty="0"');
     let inner = '';
     if (r.color) inner += `<a:solidFill>${clr(r.color)}</a:solidFill>`;

@@ -82,6 +82,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'editor-nodeToolDropTheNodesThenThe', keys: 'Click empty space (twice)' },
             { key: 'editor-cornerRingRound', keys: 'Drag a corner ring' },
             { key: 'editor-richListIndent', keys: 'Tab / Shift+Tab' },
+            { key: 'editor-richBaselineShift', keys: 'Alt+Shift+↑ / ↓' },
             { key: 'editor-cornerRingAll', keys: 'Shift+Drag a corner ring' },
             { key: 'editor-cornerRingOne', keys: 'Ctrl+Drag a corner ring' },
             { key: 'editor-cornerRingShape', keys: 'Alt+Click a corner ring' },

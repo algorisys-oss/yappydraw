@@ -5,7 +5,7 @@
  */
 
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
-import { Maximize2, List, ListOrdered, CaseSensitive } from "lucide-solid";
+import { Maximize2, List, ListOrdered, CaseSensitive, Superscript, Subscript } from "lucide-solid";
 import { store, setSelectedTool, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
@@ -58,8 +58,8 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
     const [showCasePicker, setShowCasePicker] = createSignal(false);
     const [activeFormats, setActiveFormats] = createSignal<{
         bold: boolean; italic: boolean; underline: boolean; strikethrough: boolean;
-        bulletList: boolean; orderedList: boolean;
-    }>({ bold: false, italic: false, underline: false, strikethrough: false, bulletList: false, orderedList: false });
+        bulletList: boolean; orderedList: boolean; superscript: boolean; subscript: boolean;
+    }>({ bold: false, italic: false, underline: false, strikethrough: false, bulletList: false, orderedList: false, superscript: false, subscript: false });
 
     const activeTextElement = () => {
         const id = props.editingId();
@@ -75,7 +75,40 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
             strikethrough: document.queryCommandState('strikeThrough'),
             bulletList: document.queryCommandState('insertUnorderedList'),
             orderedList: document.queryCommandState('insertOrderedList'),
+            superscript: document.queryCommandState('superscript'),
+            subscript: document.queryCommandState('subscript'),
         });
+    };
+
+    /**
+     * Raise (+) or lower (−) the selected words by `delta` px: baseline shift. The words are
+     * wrapped in a span carrying the new total (data-bs, which htmlToSpans reads; CSS
+     * vertical-align shows it in the editor), and any shift inside the selection is replaced by
+     * it. A selection across paragraphs or list items is left alone: wrapping it would move
+     * the blocks into the span.
+     */
+    const shiftBaseline = (delta: number): boolean => {
+        const sel = window.getSelection();
+        if (!editorRef || !sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+        const range = sel.getRangeAt(0);
+        if (!editorRef.contains(range.commonAncestorContainer)) return false;
+        if (range.cloneContents().querySelector('div,p,li,ul,ol')) return false;
+        const startEl = range.startContainer instanceof HTMLElement ? range.startContainer : range.startContainer.parentElement;
+        const holder = startEl?.closest('[data-bs]');
+        const cur = holder && editorRef.contains(holder) ? Number(holder.getAttribute('data-bs')) || 0 : 0;
+        const next = Math.max(-1000, Math.min(1000, Math.round((cur + delta) * 100) / 100));
+        const wrap = document.createElement('span');
+        wrap.setAttribute('data-bs', String(next));
+        wrap.style.verticalAlign = `${next}px`;
+        wrap.appendChild(range.extractContents());
+        wrap.querySelectorAll('[data-bs]').forEach(n => { n.removeAttribute('data-bs'); (n as HTMLElement).style.verticalAlign = ''; });
+        range.insertNode(wrap);
+        const r = document.createRange();
+        r.selectNodeContents(wrap);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        syncSpans();
+        return true;
     };
 
     /** Sync the richTextSpans signal with the current contenteditable DOM */
@@ -289,6 +322,18 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 title="Strikethrough"
                                 onClick={() => execFormat('strikeThrough')}
                             ><s>S</s></button>
+                            <button
+                                class={`rt-toolbar-btn ${activeFormats().superscript ? 'active' : ''}`}
+                                data-rt="superscript"
+                                title={t('commands.text-superscript')}
+                                onClick={() => execFormat('superscript')}
+                            ><Superscript size={14} /></button>
+                            <button
+                                class={`rt-toolbar-btn ${activeFormats().subscript ? 'active' : ''}`}
+                                data-rt="subscript"
+                                title={t('commands.text-subscript')}
+                                onClick={() => execFormat('subscript')}
+                            ><Subscript size={14} /></button>
                             <span class="rt-toolbar-divider" />
                             <button
                                 class={`rt-toolbar-btn ${activeFormats().bulletList ? 'active' : ''}`}
@@ -433,6 +478,12 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                     // shape htmlToSpans reads back as listLevel. Shift+Tab on a top-level
                                     // item does nothing (outdenting it would turn it into plain text).
                                     // Outside a list Tab keeps its old meaning: leave the text box.
+                                    // Alt+Shift+↑/↓: baseline shift of the selected words, 2 px a press
+                                    // (Ctrl too: 10 px), as in Illustrator and TraceDraw.
+                                    if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+                                        const step = (e.ctrlKey || e.metaKey ? 10 : 2) * (e.key === 'ArrowUp' ? 1 : -1);
+                                        if (shiftBaseline(step)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+                                    }
                                     if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
                                         const sel = window.getSelection();
                                         const node = sel?.anchorNode;

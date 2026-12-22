@@ -39,7 +39,7 @@ import {
     type SvgThemeOptions,
 } from "./svg-theme";
 import { buildFilterString } from "./image-filter-utils";
-import { layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment } from "./rich-text-utils";
+import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment } from "./rich-text-utils";
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
@@ -1419,7 +1419,9 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         tspan.setAttribute('x', `${xOffset + seg.x}`);
                         tspan.setAttribute('fill', seg.span.color || textColor);
                         tspan.setAttribute('font-family', resolveFontFamily(seg.span.fontFamily || el.fontFamily));
-                        tspan.setAttribute('font-size', `${seg.span.fontSize || fontSize}px`);
+                        tspan.setAttribute('font-size', `${spanDrawSize(seg.span, { fontSize })}px`);
+                        // Every run gets its own y, so a raised or lowered one doesn't carry the next.
+                        tspan.setAttribute('y', `${baselineY + (seg.dy ?? 0)}`);
                         if (seg.span.bold) tspan.setAttribute('font-weight', 'bold');
                         if (seg.span.italic) tspan.setAttribute('font-style', 'italic');
                         const deco: string[] = [];
@@ -1784,7 +1786,9 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         tspan.setAttribute('x', `${xOffset + seg.x}`);
                         tspan.setAttribute('fill', seg.span.color || textColor);
                         tspan.setAttribute('font-family', resolveFontFamily(seg.span.fontFamily || el.fontFamily));
-                        tspan.setAttribute('font-size', `${seg.span.fontSize || fontSize}px`);
+                        tspan.setAttribute('font-size', `${spanDrawSize(seg.span, { fontSize })}px`);
+                        // Every run gets its own y, so a raised or lowered one doesn't carry the next.
+                        tspan.setAttribute('y', `${baselineY + (seg.dy ?? 0)}`);
                         if (seg.span.bold) tspan.setAttribute('font-weight', 'bold');
                         if (seg.span.italic) tspan.setAttribute('font-style', 'italic');
                         const deco: string[] = [];

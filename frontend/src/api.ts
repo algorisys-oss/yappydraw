@@ -2596,6 +2596,7 @@ export const YappyAPI = {
      * their glyph, colour, size, numbering style, start, indents and paragraph spacing (as the
      * RichTextSpan `listMarker*` / `listNumber*` / `listIndent` / `paragraphSpaceBefore` fields), and a
      * paragraph aligned differently from its text box keeps that alignment (`paragraphAlign`);
+     * superscript and subscript runs keep it (`script: 'super' | 'sub'`);
      * theme colours, slide-master and layout placeholders and the master's own artwork are
      * resolved. SmartArt becomes a group of the shapes PowerPoint last drew for it (a diagram
      * saved without that drawing keeps its text as an outline). Connectors become lines/arrows

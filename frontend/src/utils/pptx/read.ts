@@ -525,6 +525,7 @@ interface LevelProps {
     lnSpcPct?: number;
     spcBef?: Spacing; spcAft?: Spacing;
     sz?: number; b?: boolean; i?: boolean; u?: boolean; strike?: boolean; color?: Color | null; font?: string;
+    baseline?: number;   // ST_Percentage: + raises (superscript), − lowers (subscript)
 }
 
 function levelFrom(lst: El | null | undefined, lvl: number, r: Res): LevelProps {
@@ -573,6 +574,7 @@ function rPrProps(rp: El | null, r: Res): LevelProps {
     if (bool(rp, 'i') !== undefined) out.i = bool(rp, 'i');
     if (attr(rp, 'u')) out.u = attr(rp, 'u') !== 'none';
     if (attr(rp, 'strike')) out.strike = attr(rp, 'strike') !== 'noStrike';
+    if (attr(rp, 'baseline') !== null) out.baseline = num(rp, 'baseline');
     const sf = kid(rp, 'solidFill');
     if (sf) out.color = colorIn(sf, r.ctx);
     else if (kid(rp, 'noFill')) out.color = null;
@@ -681,6 +683,7 @@ function textBodyOf(txBody: El | null, chain: TextChain, r: Res): TextBody | und
             return {
                 text: '', size,
                 bold: rr.b || undefined, italic: rr.i || undefined, underline: rr.u || undefined, strike: rr.strike || undefined,
+                script: rr.baseline && rr.baseline > 0 ? 'super' as const : rr.baseline && rr.baseline < 0 ? 'sub' as const : undefined,
                 color: color ?? undefined,
                 font: themeFont(rr.font ?? '+mn-lt', r.ctx.theme),
             };
