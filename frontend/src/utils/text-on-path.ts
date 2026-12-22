@@ -16,7 +16,9 @@ import type { DrawingElement, PathAnchor } from "../types";
 import { normalizePoints } from "./points";
 import { getPathSubpaths } from "./math/path-utils";
 import { hasLiveCorners, filletAnchors } from "./path-corners";
-import { cornerRadiiPx, type CornerRadii } from "./corner-radius";
+import { cornerRadiiPx, rectCornerStyle, type CornerRadii } from "./corner-radius";
+import { polygonCornerPx } from "./polygon-corners";
+import type { CornerStyle } from "../types";
 
 // Local copy rather than an import from ./render-element: that module pulls in the shape
 // registry, and the store needs this file (attachTextToPath) without the render graph.
@@ -354,17 +356,55 @@ function roundedRectOutline(x: number, y: number, w: number, h: number, radii: C
     return out;
 }
 
+/**
+ * A closed outline whose corners are cut by Live Corners (a scalloped or chamfered rectangle,
+ * a rounded polygon): `points` start at the top and run clockwise, `radii[i]` rounds point i
+ * in `style`. Sampled through the same fillet the renderer draws, so the text follows it.
+ * Keeps the start where the sharp outline had it when that point is still on the top edge
+ * (a rectangle's top-middle); otherwise starts at the topmost sample (a rounded apex).
+ */
+function liveCornerOutline(points: PathPoint[], radii: number[], style: CornerStyle): PathPoint[] {
+    const anchors: PathAnchor[] = points.map((p, i) => {
+        const a: PathAnchor = { x: p.x, y: p.y, kind: 'corner' };
+        if (radii[i] > 0) { a.cornerRadius = radii[i]; if (style !== 'round') a.cornerStyle = style; }
+        return a;
+    });
+    const cut = filletAnchors(anchors, true);
+    const out: PathPoint[] = [];
+    for (let i = 0; i < cut.length; i++) {
+        const a = cut[i], b = cut[(i + 1) % cut.length];
+        out.push({ x: a.x, y: a.y });
+        if (a.outX === undefined && a.outY === undefined && b.inX === undefined && b.inY === undefined) continue;
+        const p1 = { x: a.x + (a.outX ?? 0), y: a.y + (a.outY ?? 0) }, p2 = { x: b.x + (b.inX ?? 0), y: b.y + (b.inY ?? 0) };
+        for (let k = 1; k < CORNER_SAMPLES; k++) {
+            const t = k / CORNER_SAMPLES;
+            out.push({ x: cubicBezier(a.x, p1.x, p2.x, b.x, t), y: cubicBezier(a.y, p1.y, p2.y, b.y, t) });
+        }
+    }
+    const minY = Math.min(...out.map(p => p.y));
+    if (Math.abs(out[0].y - minY) < 1e-6) return out;
+    const top = out.findIndex(p => Math.abs(p.y - minY) < 1e-6);
+    return [...out.slice(top), ...out.slice(0, top)];
+}
+
 /** Outline polyline (absolute coords, starting at top, clockwise) for a closed shape. */
 export function getOutlinePath(el: DrawingElement): PathPoint[] {
     const x = el.x, y = el.y, w = el.width, h = el.height;
     const cx = x + w / 2, cy = y + h / 2, rx = w / 2, ry = h / 2;
     const topMid = { x: cx, y };
     const TR = { x: x + w, y }, BR = { x: x + w, y: y + h }, BL = { x, y: y + h }, TL = { x, y };
+    // Rounded polygons (`cornerRoundness`) follow their drawn corners; 0 → the sharp outline.
+    const polyR = polygonCornerPx(el);
+    const poly = (pts: PathPoint[]) => polyR > 0 ? liveCornerOutline(pts, pts.map(() => polyR), rectCornerStyle(el)) : pts;
 
     switch (el.type) {
         case 'rectangle': {
             const radii = cornerRadiiPx(el as any);
-            return radii.some(r => r > 0) ? roundedRectOutline(x, y, w, h, radii) : [topMid, TR, BR, BL, TL];
+            if (!radii.some(r => r > 0)) return [topMid, TR, BR, BL, TL];
+            // Scallops and chamfers are not the quadratic round corner: cut them as drawn.
+            const style = rectCornerStyle(el);
+            if (style !== 'round') return liveCornerOutline([topMid, TR, BR, BL, TL], [0, radii[1], radii[2], radii[3], radii[0]], style);
+            return roundedRectOutline(x, y, w, h, radii);
         }
         case 'capsule': {
             const r = Math.min(Math.abs(w), Math.abs(h)) / 2;       // shape-geometry: getRoundedRectPath(…, min/2)
@@ -372,17 +412,19 @@ export function getOutlinePath(el: DrawingElement): PathPoint[] {
         }
         case 'parallelogram': {
             const off = w * 0.2;                                     // shape-geometry's skew
-            return [{ x: x + (w + off) / 2, y }, { x: x + w, y }, { x: x + w - off, y: y + h }, { x, y: y + h }, { x: x + off, y }];
+            return poly([{ x: x + (w + off) / 2, y }, { x: x + w, y }, { x: x + w - off, y: y + h }, { x, y: y + h }, { x: x + off, y }]);
         }
         case 'diamond':
             return [topMid, { x: x + w, y: cy }, { x: cx, y: y + h }, { x, y: cy }];
         case 'triangle':
-            return [topMid, BR, BL];
-        case 'pentagon': return regularPolygonOutline(cx, cy, rx, ry, 5);
-        case 'hexagon': return regularPolygonOutline(cx, cy, rx, ry, 6);
-        case 'septagon': return regularPolygonOutline(cx, cy, rx, ry, 7);
-        case 'octagon': return regularPolygonOutline(cx, cy, rx, ry, 8);
-        case 'polygon': return regularPolygonOutline(cx, cy, rx, ry, (el as any).sides || 6);
+            return poly([topMid, BR, BL]);
+        case 'pentagon': return poly(regularPolygonOutline(cx, cy, rx, ry, 5));
+        case 'hexagon': return poly(regularPolygonOutline(cx, cy, rx, ry, 6));
+        case 'septagon': return poly(regularPolygonOutline(cx, cy, rx, ry, 7));
+        case 'octagon': return poly(regularPolygonOutline(cx, cy, rx, ry, 8));
+        // `polygonSides`, as the renderer reads it. (It read `sides`, which no element has, so
+        // text on any custom polygon went round a hexagon.)
+        case 'polygon': return poly(regularPolygonOutline(cx, cy, rx, ry, el.polygonSides || 6));
         case 'circle':
         default:
             return ellipseOutline(cx, cy, rx, ry); // includes star/unknown fallback

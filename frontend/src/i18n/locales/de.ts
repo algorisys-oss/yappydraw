@@ -469,7 +469,7 @@ export const de: Dictionary = {
         'editor-nodeToolEditADifferentShape': 'Knotenwerkzeug: eine andere Form bearbeiten (im Werkzeug bleiben)',
         'editor-nodeToolEditSeveralShapesAtOnce': 'Knotenwerkzeug: mehrere Formen gleichzeitig bearbeiten',
         'editor-nodeToolDropTheNodesThenThe': 'Knotenwerkzeug: erst die Knoten, dann die Form loslassen',
-        'editor-cornerRingRound': 'Ecke abrunden (Pfad: diese Ecke; Rechteck: alle vier)',
+        'editor-cornerRingRound': 'Ecke abrunden (Pfad: diese Ecke; Rechteck, Polygon oder Stern: alle Ecken)',
         'editor-cornerRingAll': 'Alle Ecken des Pfads abrunden',
         'editor-cornerRingOne': 'Nur diese Ecke eines Rechtecks abrunden',
         'editor-cornerRingShape': 'Nächste Eckenform: Rund, Bogen nach innen, Fase',

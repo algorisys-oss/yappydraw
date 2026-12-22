@@ -1,5 +1,5 @@
 import { roundRectRadii, cornerRadiiPx, roundedRectPath, rectCornerStyle } from './corner-radius';
-import { polygonCornerPx, polygonCornerAnchors } from './polygon-corners';
+import { polygonCornerPx, polygonCornerAnchors, ROUNDABLE_POLYGON_TYPES } from './polygon-corners';
 import { anchorsToPathData } from './math/path-utils';
 import type { PathAnchor } from '../types';
 import type { DrawingElement, ElementType } from "../types";
@@ -459,6 +459,17 @@ const roundPolygonCorners = (el: DrawingElement, geo: ShapeGeometry | null): Sha
     if (!(r > 0) || geo.points.length < 3) return geo;
     const anchors = polygonCornerAnchors(geo.points, r, rectCornerStyle(el));
     return { type: 'path', path: anchorsToPathData(anchors, true), live: { anchors, closed: true } };
+};
+
+/**
+ * A roundable polygon's or star's SHARP corners, in the geometry frame (origin = element
+ * centre, before rotation), or null for other shapes and morph frames. The corner rings
+ * place themselves on these, whatever rounding is applied on top.
+ */
+export const getPolygonCornerPoints = (el: DrawingElement): { x: number; y: number }[] | null => {
+    if (!ROUNDABLE_POLYGON_TYPES.has(el.type) || (el.points && el.points.length)) return null;
+    const geo = getBaseShapeGeometry(el);
+    return geo && geo.type === 'points' && geo.points.length >= 3 ? geo.points : null;
 };
 
 const getBaseShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {

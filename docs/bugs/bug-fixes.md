@@ -12292,3 +12292,16 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Tests:** `tests/click-no-undo-step.spec.ts` (clicks add no step and Ctrl+Z undoes the last
   real edit; a click keeps Redo; a drag is still one step; the first two fail without the fix),
   three new cases in `history.test.ts` per engine.
+
+### Text on a shape's outline ignored scallops, chamfers and rounded polygons; custom polygons always gave a hexagon (2026-12-22, #524, #525, `fix/corner-gaps`)
+
+- **#524** `getOutlinePath` (text on a closed shape's outline) built every rectangle corner as
+  the round quadratic, so text on a scalloped or chamfered rectangle cut across the corner that
+  was drawn. Rounded triangles, polygons and stars (`cornerRoundness`) kept the sharp outline,
+  so their text ran around corners that were no longer there. Scallops, chamfers and rounded
+  polygons now go through the same Live Corners fillet the renderer draws; the plain round
+  rectangle keeps its quadratic outline.
+- **#525** The `polygon` case read `el.sides`, a field no element has (`polygonSides` is), so
+  text on every custom polygon followed a hexagon whatever its sides.
+- **Tests:** four new cases in `text-on-path.test.ts` (chamfer, scallop, rounded triangle,
+  polygon sides); all four fail on the old code.

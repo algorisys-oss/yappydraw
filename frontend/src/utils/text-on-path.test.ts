@@ -209,6 +209,52 @@ describe('getOutlinePath — the outline the shape actually draws', () => {
         expect(square).toHaveLength(5);
     });
 
+    // Scalloped and chamfered rectangles, and rounded polygons, draw their corners through the
+    // Live Corners fillet; text on the outline must follow the corners actually drawn.
+    it('chamfered rectangle: the outline cuts each corner with a straight line, r along each side', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        // 20% of the 100 px side → 20 px along each side.
+        const pts = getOutlinePath(el({ type: 'rectangle', x: 0, y: 0, width: 200, height: 100, borderRadius: 20, cornerStyle: 'chamfer' }));
+        expect(pts[0]).toEqual({ x: 100, y: 0 });                        // still starts top-middle
+        const near = (q: { x: number; y: number }) => pts.some(p => Math.hypot(p.x - q.x, p.y - q.y) < 1e-6);
+        expect(near({ x: 180, y: 0 }) && near({ x: 200, y: 20 })).toBe(true);
+        // Nothing beyond the cut line x' + y' = 20 at any corner (x', y' = distances from it).
+        for (const p of pts) {
+            const dx = Math.min(p.x, 200 - p.x), dy = Math.min(p.y, 100 - p.y);
+            expect(dx + dy).toBeGreaterThan(20 - 1e-6);
+        }
+    });
+
+    it('scalloped rectangle: the outline bites into each corner, r from the corner point', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        const pts = getOutlinePath(el({ type: 'rectangle', x: 0, y: 0, width: 200, height: 100, borderRadius: 20, cornerStyle: 'scallop' }));
+        const corners = [[0, 0], [200, 0], [200, 100], [0, 100]];
+        for (const [cx, cy] of corners) {
+            const d = Math.min(...pts.map(p => Math.hypot(p.x - cx, p.y - cy)));
+            // A round corner's middle is ~0.35r from the box corner; a scallop's is r.
+            expect(d).toBeGreaterThan(20 * 0.97);
+            expect(d).toBeLessThan(20 * 1.03);
+        }
+    });
+
+    it('rounded triangle: the outline follows the rounded apex, from its top', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        const sharp = getOutlinePath(el({ type: 'triangle', x: 0, y: 0, width: 200, height: 200 }));
+        expect(sharp).toEqual([{ x: 100, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }]);
+        const pts = getOutlinePath(el({ type: 'triangle', x: 0, y: 0, width: 200, height: 200, cornerRoundness: 10 }));
+        expect(pts.length).toBeGreaterThan(20);
+        expect(pts.some(p => Math.hypot(p.x - 100, p.y) < 1)).toBe(false);   // no sharp apex
+        expect(pts.some(p => Math.hypot(p.x - 200, p.y - 200) < 1)).toBe(false);
+        expect(pts[0].y).toBe(Math.min(...pts.map(p => p.y)));                // starts at the top
+        expect(Math.abs(pts[0].x - 100)).toBeLessThan(1);
+    });
+
+    it('custom polygon: the outline has the polygon\'s own number of sides', async () => {
+        const { getOutlinePath } = await import('./text-on-path');
+        expect(getOutlinePath(el({ type: 'polygon', x: 0, y: 0, width: 100, height: 100, polygonSides: 5 }))).toHaveLength(5);
+        expect(getOutlinePath(el({ type: 'polygon', x: 0, y: 0, width: 100, height: 100, polygonSides: 9 }))).toHaveLength(9);
+    });
+
     it('parallelogram uses its skewed corners', async () => {
         const { getOutlinePath } = await import('./text-on-path');
         const pts = getOutlinePath(el({ type: 'parallelogram', x: 0, y: 0, width: 100, height: 50 }));

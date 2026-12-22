@@ -88,6 +88,21 @@ const shapeProperties: QuickPropertyDef[] = [
             'cylinder', 'stateSync', 'activationBar', 'externalEntity']
     },
     {
+        // Polygons and stars round through their own field (utils/polygon-corners.ts).
+        key: 'cornerRoundness', controlType: 'mini-slider', label: 'Roundness',
+        min: 0, max: 50, step: 1,
+        applicableTo: ['triangle', 'rightTriangle', 'hexagon', 'octagon', 'pentagon', 'septagon', 'polygon', 'parallelogram', 'trapezoid', 'star', 'burst']
+    },
+    {
+        key: 'cornerStyle', controlType: 'icon-select', label: 'Corner Shape',
+        options: [
+            { value: 'round', icon: 'cornerRound', label: 'Round' },
+            { value: 'scallop', icon: 'cornerScallop', label: 'Scallop' },
+            { value: 'chamfer', icon: 'cornerChamfer', label: 'Chamfer' },
+        ],
+        applicableTo: ['rectangle', 'triangle', 'rightTriangle', 'hexagon', 'octagon', 'pentagon', 'septagon', 'polygon', 'parallelogram', 'trapezoid', 'star', 'burst']
+    },
+    {
         key: 'strokeStyle', controlType: 'icon-select', label: 'Stroke Style',
         options: [
             { value: 'solid', icon: 'solid', label: 'Solid' },

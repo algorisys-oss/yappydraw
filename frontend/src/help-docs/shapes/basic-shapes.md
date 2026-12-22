@@ -63,6 +63,9 @@ by the pointer shows the size. <kbd>Alt</kbd>+click a ring for the next **Corner
 (Round → Scallop → Chamfer). The rings set the same values as the sliders above, so the
 corners still keep their proportions when you resize. A rectangle too small on screen to
 grab them shows no rings: zoom in.
+Polygons, triangles and stars have the same rings (see *Geometric Shapes → Rounded corners
+for polygons and stars*), and **Roundness** and **Corner Shape** are in the quick toolbar for
+all of them, so the corner tools are there as soon as you select the shape.
 
 ### Corner shape: Round, Scallop, Chamfer
 

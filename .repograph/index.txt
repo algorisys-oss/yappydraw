@@ -1861,14 +1861,14 @@ frontend/src/components/property-panel.css | - | 814 |
 frontend/src/components/property-panel.tsx | typescript | 3158 | Component:1 PropertyConfig:44 isMixed:72 templates:95 handleClickOutside:97 handlePresent:152 StickFaceActions:254 calls:268 SlideActions:344 handlePreviewTransition:345 nameControls:366 AlignmentControls:378 gapVal:380 el:426 r2:427 apply:428 applyAngle:432 num:438 any:470 el:480 hasStroke:481 preview:482 set:483 el:526 eligible:527 hasStroke:528 current:529 ribbon:532 hasOptions:583 activePaletteId:588 activePalette:589 paletteSwatches:591 swatches:593 ap:693 fills:694 strokes:695 commit:696 editFill:702 editStroke:703 move:704 patValue:719 onPatChange:720 sg:767 stops:768 setSG:769 editStop:770 mesh:798 ids:799 row:818 col:819 pat:854 ids:855 transparentBg:859 isCustom:860 isTexture:863 el:962 id:963 set:964 snap:965 feather:966 glowOn:967 glowBlur:968 glowColor:969 warp:1006 ids:1007 bend:1009 preset:1010 reapply:1011 bendLive:1020 bendCommit:1024 ex:1058 ids:1059 Row:1063 ids:1098 inf:1099 Row:1103 TurntableEditor:1149 els:1150 capable:1151 ids:1152 +73 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
-frontend/src/components/quick-controls.tsx | typescript | 583 | Component:16 QuickPropertyDef:22 getIcon:66 stop:124 handleDocClick:166 isTransparent:183 handleDocClick:234 activeOption:250 isActive:291 toggle:300 an:324 clamp:336 beginEdit:338 commit:343 a:366 is:386 handleDocClick:413 activeLabel:429 categories:433 toggleOpen:505 isOpen:506 isDisabled:537
+frontend/src/components/quick-controls.tsx | typescript | 596 | Component:16 QuickPropertyDef:22 CornerIcon:66 getIcon:75 stop:137 handleDocClick:179 isTransparent:196 handleDocClick:247 activeOption:263 isActive:304 toggle:313 an:337 clamp:349 beginEdit:351 commit:356 a:379 is:399 handleDocClick:426 activeLabel:442 categories:446 toggleOpen:518 isOpen:519 isDisabled:550
 frontend/src/components/quick-toolbar.css | - | 546 |
 frontend/src/components/quick-toolbar.tsx | typescript | 372 | Component:7 QuickPropertyDef:14 QuickToolbar:26 selectedElement:30 handler:121 handlePropertyChange:135 handlePropertyStart:186 release:193 x:208 y:239
 frontend/src/components/recolor-panel.css | - | 61 |
 frontend/src/components/recolor-panel.tsx | typescript | 89 | Component:1 RecolorPanel:15 swatches:22 beginEdit:24 pickLive:30 endEdit:37 valHex:38
 frontend/src/components/recording-overlay.css | - | 100 |
 frontend/src/components/recording-overlay.tsx | typescript | 63 | Component:1 Props:5 RecordingOverlay:23 formatTime:33 elapsed:39
-frontend/src/components/rect-corner-widget.tsx | typescript | 158 | Ring:34 RectCornerWidget:36 frame:51 toWorld:56 toLocal:57 ringAt:77 onDown:87 onMove:105 onUp:130
+frontend/src/components/rect-corner-widget.tsx | typescript | 252 | Ring:39 PolyCorner:42 polygonCorners:48 RectCornerWidget:65 frame:82 toWorld:87 toLocal:88 polyFrame:94 cornersOf:102 ratioHandle:137 ringAt:145 onDown:158 onMove:176 movePolygon:203 onUp:224
 frontend/src/components/repeat-dialog.tsx | typescript | 92 | openRepeatDialog:7 RepeatDialog:15 close:25 apply:26
 frontend/src/components/reshape-tool-overlay.css | - | 23 |
 frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToolOverlay:13 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:57 onUp:75 onKey:85
@@ -1974,7 +1974,7 @@ frontend/src/config/openbox-presets.ts | typescript | 305 | OpenBoxPreset:8 getO
 frontend/src/config/page-size-presets.ts | typescript | 50 | PageSizePreset:5
 frontend/src/config/properties.ts | typescript | 2315 | PropertyConfig:22
 frontend/src/config/quick-toolbar-config.test.ts | typescript | 61 | keys:10 with:20 and:27 for:34
-frontend/src/config/quick-toolbar-config.ts | typescript | 283 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:263 getQuickPropertiesForType:274
+frontend/src/config/quick-toolbar-config.ts | typescript | 298 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:278 getQuickPropertiesForType:289
 frontend/src/config/support.test.ts | typescript | 91 | ids:18
 frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupportUrl:61 hasFoundersCheckout:127 buildSupportLinks:147 hasSupportLinks:179
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
@@ -2077,12 +2077,12 @@ frontend/src/help-docs/help-page.css | - | 587 |
 frontend/src/help-docs/help-page.tsx | typescript | 338 | Component:6 ShapeDoc:49 markdownDoc:72 shapeFromPath:214 HelpPage:219 navigateToShape:231 filteredShapes:236 currentDoc:247 handleBackToApp:249
 frontend/src/help-docs/markdown.test.ts | typescript | 299 | the:4 render:20 and:102
 frontend/src/help-docs/markdown.ts | typescript | 363 | Token:32 Tokens:32 DocMeta:34 RenderedDoc:60
-frontend/src/help-docs/shapes/basic-shapes.md | - | 354 |
+frontend/src/help-docs/shapes/basic-shapes.md | - | 357 |
 frontend/src/help-docs/shapes/bpmn.md | - | 226 |
 frontend/src/help-docs/shapes/connectors.md | - | 241 |
-frontend/src/help-docs/shapes/drawing-tools.md | - | 321 |
+frontend/src/help-docs/shapes/drawing-tools.md | - | 322 |
 frontend/src/help-docs/shapes/flowchart.md | - | 153 |
-frontend/src/help-docs/shapes/geometric-shapes.md | - | 201 |
+frontend/src/help-docs/shapes/geometric-shapes.md | - | 210 |
 frontend/src/help-docs/shapes/infrastructure.md | - | 231 |
 frontend/src/help-docs/shapes/mindmap.md | - | 295 |
 frontend/src/help-docs/shapes/sketchnote.md | - | 203 |
@@ -2633,7 +2633,7 @@ frontend/src/utils/selection-renderer.ts | typescript | 1124 | isLabelDraggable:
 frontend/src/utils/shape-box-fit.test.ts | typescript | 351 | Add:30 arcPoint:34 sampleArc:45 samplePath:101 drawnExtent:149 elementTypes:253
 frontend/src/utils/shape-geometry-fixes.test.ts | typescript | 209 | shape:14 arcs:34 numbersIn:49 drawnExtent:99 add:104
 frontend/src/utils/shape-geometry-path-memo.test.ts | typescript | 51 | anchors:11 el:14
-frontend/src/utils/shape-geometry.ts | typescript | 2358 | ShapeGeometry:13 LidConfig:1291 LidWithPosition:1456
+frontend/src/utils/shape-geometry.ts | typescript | 2369 | ShapeGeometry:13 LidConfig:1302 LidWithPosition:1467
 frontend/src/utils/shape-recognition.test.ts | typescript | 227 | Pt:2 rng:16 tracePolyline:25 traceEllipse:45 rate:153
 frontend/src/utils/shape-recognition.ts | typescript | 334 | Pt:31 RecognizedShape:33 dist:90 perpDist:94 segDist:101 rdp:111 meanEdgeDist:135 reduceCorners:156 subsample:176 minTurnDeg:188 recognizeStrokeShape:208
 frontend/src/utils/shape-to-path-radius.test.ts | typescript | 114 | rect:14 nearly:18
@@ -2677,8 +2677,8 @@ frontend/src/utils/text-fit.test.ts | typescript | 47 | stub:5 box:13 height:28
 frontend/src/utils/text-fit.ts | typescript | 97 | FitKind:21 withTextScale:27 measure:40 fitScale:74
 frontend/src/utils/text-line-height.test.ts | typescript | 65 |
 frontend/src/utils/text-line-height.ts | typescript | 35 | lineHeightFactorOf:26 lineHeightPx:33
-frontend/src/utils/text-on-path.test.ts | typescript | 285 | Glyph:11
-frontend/src/utils/text-on-path.ts | typescript | 494 | CornerRadii:19 PathPoint:28 TextPathOptions:30 textPathOptionsFor:87 curvedTextColor:113 reversePath:121 signedArea:127 ArcTable:136 buildArcTable:138 locateAtDistance:148 PlacedGlyph:170 layoutTextAlongPath:181 drawTextAlongPath:267 isClosedShapeForText:308 ellipseOutline:312 regularPolygonOutline:321 roundedRectOutline:337 getOutlinePath:358 sampleBezier:392 pathElementPolyline:412 getElementTextPath:444
+frontend/src/utils/text-on-path.test.ts | typescript | 331 | Glyph:11
+frontend/src/utils/text-on-path.ts | typescript | 536 | CornerRadii:19 PathPoint:30 TextPathOptions:32 textPathOptionsFor:89 curvedTextColor:115 reversePath:123 signedArea:129 ArcTable:138 buildArcTable:140 locateAtDistance:150 PlacedGlyph:172 layoutTextAlongPath:183 drawTextAlongPath:269 isClosedShapeForText:310 ellipseOutline:314 regularPolygonOutline:323 roundedRectOutline:339 liveCornerOutline:366 getOutlinePath:391 sampleBezier:434 pathElementPolyline:454 getElementTextPath:486
 frontend/src/utils/text-thread.test.ts | typescript | 52 | wrap:5
 frontend/src/utils/text-thread.ts | typescript | 60 | ThreadFrame:16 frameCapacity:19 flowThread:31
 frontend/src/utils/text-to-outlines.ts | typescript | 404 | FamilyFiles:41 ResolvedFace:88 resolveFace:103 pdfFontFile:122 FontOutlineUnavailableError:135{constructor:136} dataUrlToArrayBuffer:140 isWoff2:155 parseFontBuffer:161 LoadedFace:174 shearCommands:260 OutlineResult:319
@@ -3097,6 +3097,7 @@ tests/persistence-and-gradient.spec.ts | typescript | 71 |
 tests/perspective-grid.spec.ts | typescript | 117 | drag:41
 tests/platformer-repro.spec.ts | typescript | 54 | Window:4
 tests/point-snapping.spec.ts | typescript | 59 |
+tests/polygon-corner-rings.spec.ts | typescript | 126 | boot:13 ring:34 roundness:39 drag:40
 tests/polygon-corners.spec.ts | typescript | 84 | boot:13 redAt:24 make:34
 tests/pptx-animations.spec.ts | typescript | 49 | Window:11
 tests/pptx-export.spec.ts | typescript | 142 | Window:17

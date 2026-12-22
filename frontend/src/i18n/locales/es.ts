@@ -469,7 +469,7 @@ export const es: Dictionary = {
         'editor-nodeToolEditADifferentShape': 'Herramienta nodo: editar otra forma (sin salir de la herramienta)',
         'editor-nodeToolEditSeveralShapesAtOnce': 'Herramienta nodo: editar varias formas a la vez',
         'editor-nodeToolDropTheNodesThenThe': 'Herramienta nodo: soltar los nodos y luego la forma',
-        'editor-cornerRingRound': 'Redondear una esquina (trazado: esa esquina; rectángulo: las cuatro)',
+        'editor-cornerRingRound': 'Redondear una esquina (trazado: esa esquina; rectángulo, polígono o estrella: todas)',
         'editor-cornerRingAll': 'Redondear todas las esquinas del trazado',
         'editor-cornerRingOne': 'Redondear solo esa esquina de un rectángulo',
         'editor-cornerRingShape': 'Siguiente forma de esquina: Redonda, Festón, Chaflán',

@@ -61,10 +61,19 @@ Triangles, right triangles, pentagons, hexagons, septagons, octagons, custom pol
 parallelograms, trapezoids, stars and bursts can round their corners and stay live shapes:
 you can still change the points, sides or inner radius afterwards.
 
-- **Roundness** (Properties panel, 0-50): the corner size as a percent of the shorter side,
-  so the rounding keeps its look when you resize. 0 is sharp.
-- **Corner Shape**: **Round** (an arc that softens the corner), **Scallop** (an arc that bites
-  into it) or **Chamfer** (a straight cut). A star rounds its inner corners too.
+- **Corner rings, on the canvas.** Select the shape with the Select tool and a small orange
+  ring appears just inside each outer corner (each point of a star). Drag a ring into its
+  corner to round **every corner** together; a readout by the pointer shows the size.
+  <kbd>Alt</kbd>+click a ring for the next corner shape. A shape too small on screen to grab
+  them shows no rings: zoom in. Where the top ring of a star sits on its inner-radius handle,
+  pressing there moves the handle; use another ring to round.
+- **Roundness** (quick toolbar and Properties panel, 0-50): the same value as a number, the
+  corner size as a percent of the shorter side, so the rounding keeps its look when you
+  resize. 0 is sharp.
+- **Corner Shape** (quick toolbar and Properties panel): **Round** (an arc that softens the
+  corner), **Scallop** (an arc that bites into it) or **Chamfer** (a straight cut). A star
+  rounds its inner corners too.
+- **Text on the outline** (Alt+T) follows the rounded corners.
 
 It is the real outline in both the **Sketch** and **Architectural** styles: fills, gradients,
 image clipping, Pathfinder and SVG export follow it. **Convert to Path** keeps the corners as

@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Corner rings on polygons; text that follows any corner (Dec 22 2026)
+
+- **Ring placement generalises through `cornerFrame`:** the polygon's sharp points (now
+  exported as `getPolygonCornerPoints`, centre-relative, before rounding) give each corner a
+  bisector and half-angle, and the same `cornerDepth`/`cornerSizeForDepth` pair as rectangles
+  and paths places and reads the ring. Rings only on convex corners (cross product's sign
+  matches the signed area): a star's inner corners round with the points, and ten rings on a
+  small star bury it.
+- **A new widget can land on an old one.** The star's inner-radius handle sits on the centre
+  line, exactly where the top ring travels as roundness grows; the rings listen in the capture
+  phase, so they would have swallowed it. Before adding a draggable overlay, list the handles
+  the shape already has (`handle-detection.ts`), and yield to them on a tie.
+- **Every consumer of a shape's outline needs the new corners, not just the renderer.**
+  Text on a shape's outline (`getOutlinePath`) has its own outline per type; scallops,
+  chamfers and rounded polygons now go through the same Live Corners fillet as the drawing.
+  The same reading turned up `polygon` outlines built from `sides`, a field no element has
+  (it is `polygonSides`), so text on every custom polygon went round a hexagon.
+
 ## Rounded polygons: a new field, because the obvious one is already set everywhere (Dec 22 2026)
 
 - **`borderRadius` looked like the field to reuse, and would have rounded every existing
