@@ -249,8 +249,12 @@ export function selectionOnDown(
 
         // Check if it's a connector handle
         if (hitHandle.handle.startsWith('connector-')) {
-            pushToHistory();
+            // No push here: the arrow's addElement opens the step. Pushing as well left an empty
+            // step behind every connector drawn from a port (the second Ctrl+Z did nothing).
             connectorHandleOnDown(hitHandle, pState);
+            pState.connectorTap = { x, y, undoLength: store.undoStackLength };
+            pState.lastRawEndX = x;
+            pState.lastRawEndY = y;
             return;
         }
 

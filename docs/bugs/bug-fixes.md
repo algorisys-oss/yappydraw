@@ -12254,3 +12254,17 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   - **cookie** crate 0.18.1 → 0.18.3 (medium), desktop `Cargo.lock`, a patch update.
 - **Checked:** `npm run build` (service worker generated), `npm test` 2602/2602,
   `node vscode/build.mjs --package` (vsix built), `cargo check` in `desktop/src-tauri`.
+
+### Connector ports: a tap left a zero-size arrow, and every port drag left an empty undo step (2026-12-22, #520, #521, `fix/port-click-arrow`)
+
+- **#520** A plain click (no drag) on a selected shape's connector port created an arrow at
+  pointer-down and kept it on release: zero length, bound to the shape, selected, saved, and one
+  more undo step. On mind-map nodes the ＋ handle covered the right-hand port, which hid it; Pro
+  Vector hiding the ＋ (v0.8.315) exposed it. A release within 5 screen px of the press, with no
+  end binding, is now a tap: the arrow and its history step are withdrawn
+  (`connectorHandleOnUp`, `discardLastSnapshot`).
+- **#521** `selection-handler` pushed history before `connectorHandleOnDown`, whose `addElement`
+  pushes again, so every connector drawn from a port left an empty step: the second Ctrl+Z did
+  nothing. The extra push is gone.
+- **Test:** `tests/connector-port-tap.spec.ts` (tap adds nothing; drag still draws a bound
+  connector; one undo step). The tap and one-step tests failed without the fix.

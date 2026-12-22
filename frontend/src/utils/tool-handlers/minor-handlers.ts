@@ -10,7 +10,7 @@ import { isPagedDocType } from '../../types/slide-types';
 import type { DrawingElement } from '../../types';
 import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
-import { store, setViewState, addElement, updateElement, setStore, deleteElements, pushToHistory, advancePresentation, isLayerVisible, toggleCollapse, setActiveDsOpsElement, startInkCleanupIfNeeded, followLink, toggleVideoPlayback } from '../../store/app-store';
+import { store, setViewState, addElement, updateElement, setStore, deleteElements, pushToHistory, discardLastSnapshot, advancePresentation, isLayerVisible, toggleCollapse, setActiveDsOpsElement, startInkCleanupIfNeeded, followLink, toggleVideoPlayback } from '../../store/app-store';
 import { parseLink } from '../slide-links';
 import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition } from '../handle-detection';
@@ -942,6 +942,23 @@ export function connectorHandleOnUp(
     helpers: PointerHelpers
 ): void {
     if (!pState.currentId) return;
+
+    // A tap on a port, not a drag: the arrow it started has no length and goes nowhere. It used
+    // to be kept, a zero-size arrow bound to the shape (invisible, but selected and saved).
+    // Withdraw it and the history step its press opened, as if the click never happened.
+    const tap = pState.connectorTap;
+    pState.connectorTap = null;
+    if (tap && !signals.suggestedBinding()
+        && Math.hypot(pState.lastRawEndX - tap.x, pState.lastRawEndY - tap.y) < 5 / store.viewState.scale
+        && store.undoStackLength === tap.undoLength) {
+        discardLastSnapshot();
+        pState.isDrawing = false;
+        pState.currentId = null;
+        pState.draggingFromConnector = null;
+        signals.setSuggestedBinding(null);
+        requestAnimationFrame(helpers.draw);
+        return;
+    }
 
     const el = store.elements.find(e => e.id === pState.currentId);
     if (el) {

@@ -2570,7 +2570,7 @@ frontend/src/utils/point-snapping.test.ts | typescript | 84 | el:4
 frontend/src/utils/point-snapping.ts | typescript | 108 | SnapPoint:15 SnapElement:17 PointSnapResult:25 bboxAnchors:35 pathAnchorsOf:46 getPointSnap:63
 frontend/src/utils/point-undo.ts | typescript | 22 | setPointUndoHandler:19 tryPointUndo:22
 frontend/src/utils/pointer-helpers.ts | typescript | 57 | PointerHelpers:15 PointerSignals:33
-frontend/src/utils/pointer-state.ts | typescript | 243 | PointerState:7 createPointerState:158
+frontend/src/utils/pointer-state.ts | typescript | 247 | PointerState:7 createPointerState:161
 frontend/src/utils/points.ts | typescript | 20 |
 frontend/src/utils/pool-containment.ts | typescript | 179 | getPoolLabelWidth:11 getLaneLabelWidth:14 getPoolLabelHeight:17 getLaneLabelHeight:20 computeLaneSizes:26 LaneRect:50 getPoolLaneRect:58 hitTestPoolLane:102 assignToPoolLane:145 unassignFromPool:149 shiftLaneIndicesOnRemove:154 shiftLaneIndicesOnInsert:168
 frontend/src/utils/popover-placement.test.ts | typescript | 102 | place:55
@@ -2684,7 +2684,7 @@ frontend/src/utils/tinyfly-import.ts | typescript | 54 | ImportResult:12 importT
 frontend/src/utils/tool-flyout.ts | typescript | 87 | FlyoutStyle:36 FlyoutPlacement:43 createFlyoutPlacement:50
 frontend/src/utils/tool-handlers/canvas-event-handlers.ts | typescript | 317 | StockPhoto:15 CanvasEventContext:22 handleDragOver:30 handleDrop:39 applyAssetAtClientPoint:96 any:154 as:154 WheelContext:192 handleUmlSectionScroll:199 handleWheel:270
 frontend/src/utils/tool-handlers/draw-handler.ts | typescript | 797 | acceptsDragLabel:104 drawOnDown:110 drawOnMove:368 drawOnUp:550 normalizeOrganicBranch:772
-frontend/src/utils/tool-handlers/minor-handlers.ts | typescript | 1029 | triggerOpenBoxReveal:29 presentationOnDown:157 presentationOnMove:245 presentationOnUp:293 panOnDown:324 panOnMove:332 panOnUp:346 laserOnDown:356 laserOnMove:366 laserOnUp:392 textOnDown:413 textOnMove:440 textOnUp:461 richTextOnDown:522 richTextOnMove:550 richTextOnUp:571 inkOnDown:629 appendEraseStroke:677 splitFreehandStroke:711 getEraserRadius:788 eraseAtPoint:794 eraserOnDown:830 eraserOnMove:843 eraserOnUp:851 connectorHandleOnDown:858 connectorHandleOnUp:939 handleAutoScroll:1004
+frontend/src/utils/tool-handlers/minor-handlers.ts | typescript | 1046 | triggerOpenBoxReveal:29 presentationOnDown:157 presentationOnMove:245 presentationOnUp:293 panOnDown:324 panOnMove:332 panOnUp:346 laserOnDown:356 laserOnMove:366 laserOnUp:392 textOnDown:413 textOnMove:440 textOnUp:461 richTextOnDown:522 richTextOnMove:550 richTextOnUp:571 inkOnDown:629 appendEraseStroke:677 splitFreehandStroke:711 getEraserRadius:788 eraseAtPoint:794 eraserOnDown:830 eraserOnMove:843 eraserOnUp:851 connectorHandleOnDown:858 connectorHandleOnUp:939 handleAutoScroll:1021
 frontend/src/utils/tool-handlers/pen-angle-constrain.test.ts | typescript | 208 | penOnUpish:204
 frontend/src/utils/tool-handlers/pen-edit-target.ts | typescript | 58 | PenEditTarget:20 findPenEditTarget:33 applyPenEditTarget:55
 frontend/src/utils/tool-handlers/pen-handler.ts | typescript | 55 | penOnMove:14
@@ -2692,7 +2692,7 @@ frontend/src/utils/tool-handlers/pen-parity.test.ts | typescript | 183 | stubNod
 frontend/src/utils/tool-handlers/pen-path-handler.ts | typescript | 632 | snap:48 constrainHandleVec:59 placeAnchor:84 writePenElement:117 penDropIfOrphaned:164 resetPen:170 firstAnchorWorld:188 penConstructionHit:198 PenResumeTarget:218 canResume:235 findPenResumeTarget:249 reverseAnchors:265 penResume:280 penOnDown:308 penOnMove:476 penOnUp:574 penFinalize:587 penUndo:619
 frontend/src/utils/tool-handlers/perspective-snap-draw.test.ts | typescript | 299 | stubNode:25 offRay:57 live:60 cage:159 worldAnchors:249 endDrag:253
 frontend/src/utils/tool-handlers/polyline-handler.ts | typescript | 232 | polylineSnapOpts:17 polylineOnDown:27 polylineOnMove:112 polylineOnUp:169 polylineFinalize:175 polylineUndo:213
-frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 3133 | SnappingGuide:26 getMeasureRenderer:58 captureInitialPositions:68 scaleEraseStrokes:96 scalePathAnchors:119 scalePathSubpaths:132 cloneSubpaths:137 captureMoveSet:145 initMoveState:167 selectionOnDown:182 selectionOnMove:962 handleResize:1399 isTextCornerHandle:1652 textCornerScaleUpdates:1662 handleControlPointDrag:1684 handlePerspectiveBlockControl:1783 handlePolypointDrag:1852 EditSub:1906 editableSubpaths:1909 writeEditableSubpaths:1925 handlePathNodeDrag:1954 convertPathAnchor:2005 deletePathAnchor:2034 findClosestPathSegment:2051 canInsertPathAnchor:2086 insertPathAnchorAt:2094 snapDraggedCoordinate:2141 handleSegmentDrag:2148 finishElbowEdit:2204 commitElbowPoints:2225 applyResize:2234 handle3DViewAngle:2450 handleMove:2496 selectionOnUp:2737 any:2902 as:2902
+frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 3137 | SnappingGuide:26 getMeasureRenderer:58 captureInitialPositions:68 scaleEraseStrokes:96 scalePathAnchors:119 scalePathSubpaths:132 cloneSubpaths:137 captureMoveSet:145 initMoveState:167 selectionOnDown:182 selectionOnMove:966 handleResize:1403 isTextCornerHandle:1656 textCornerScaleUpdates:1666 handleControlPointDrag:1688 handlePerspectiveBlockControl:1787 handlePolypointDrag:1856 EditSub:1910 editableSubpaths:1913 writeEditableSubpaths:1929 handlePathNodeDrag:1958 convertPathAnchor:2009 deletePathAnchor:2038 findClosestPathSegment:2055 canInsertPathAnchor:2090 insertPathAnchorAt:2098 snapDraggedCoordinate:2145 handleSegmentDrag:2152 finishElbowEdit:2208 commitElbowPoints:2229 applyResize:2238 handle3DViewAngle:2454 handleMove:2500 selectionOnUp:2741 any:2906 as:2906
 frontend/src/utils/tool-handlers/selection-marquee.test.ts | typescript | 196 | stubNode:38 el:68 makeSignals:74 makeHelpers:100 upEvent:115 marqueeOverEverything:121 lassoOverEverything:180
 frontend/src/utils/tool-handlers/text-editing-handler.ts | typescript | 538 | TableEditingCell:25 EditingPropertyType:34 TextEditingContext:36 commitText:57 commitRichText:201 handleDoubleClick:264
 frontend/src/utils/transform-effect.ts | typescript | 93 | effectiveCopies:21 hasTransformEffect:27 transformCopy:41 transformEffectRenderCopies:83
@@ -2938,6 +2938,7 @@ tests/compound-edit.spec.ts | typescript | 66 | widthOf:18
 tests/compound-shapes.spec.ts | typescript | 85 | state:31
 tests/comprehensive-features.spec.ts | typescript | 251 |
 tests/connector-anchor-direction.spec.ts | typescript | 176 | deg:16 norm:17 cubicOf:21 edgeNormalAt:30 boot:41 buildCrossEdge:54 box:62
+tests/connector-port-tap.spec.ts | typescript | 70 | boot:9 state:22 port:27
 tests/contrast.spec.ts | typescript | 308 | Page:1 relLuminance:16 contrast:20 sample:27 Surface:198
 tests/curvature.spec.ts | typescript | 35 |
 tests/cylinder-geometry.spec.ts | typescript | 177 | cyl:12

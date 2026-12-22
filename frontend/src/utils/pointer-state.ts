@@ -18,6 +18,9 @@ export interface PointerState {
     textOffsetStartY: number;
     initialPositions: Map<string, any>;
     draggingFromConnector: { elementId: string; anchorPosition: string; startX: number; startY: number } | null;
+    /** Where a connector-port press began, and the history length after its push: a release
+     *  without real movement is a tap, and the connector it started is withdrawn. */
+    connectorTap: { x: number; y: number; undoLength: number } | null;
     hoveredConnector: { elementId: string; handle: string } | null;
     initialElementX: number;
     initialElementY: number;
@@ -169,6 +172,7 @@ export function createPointerState(): PointerState {
         textOffsetStartY: 0,
         initialPositions: new Map(),
         draggingFromConnector: null,
+        connectorTap: null,
         hoveredConnector: null,
         initialElementX: 0,
         initialElementY: 0,
