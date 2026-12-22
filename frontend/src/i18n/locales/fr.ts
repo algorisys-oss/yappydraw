@@ -492,6 +492,7 @@ export const fr: Dictionary = {
         'editor-delete': 'Supprimer',
         'editor-duplicate': 'Dupliquer',
         'editor-transformAgain': 'Répéter la transformation (pas à pas)',
+        'editor-rightDragMenu': 'Menu Déplacer ici / Copier ici / Annuler',
         'editor-constrainMoveToAnAxis': 'Contraindre le déplacement à un axe (H / V / 45°)',
         'editor-constrainAngleTo15': 'Contraindre l’angle à 15° (tracer une ligne / faire pivoter / mesurer)',
         'editor-stretchOneSide': 'Étirer un seul côté (le bord opposé reste fixe)',
@@ -1719,6 +1720,11 @@ export const fr: Dictionary = {
         thread: 'Chaîner le texte (d’un bloc au suivant)',
         unthread: 'Supprimer le chaînage après ce bloc',
         overset: 'Texte en excès : il dépasse le dernier bloc',
+    },
+    rightDrag: {
+        moveHere: 'Déplacer ici',
+        copyHere: 'Copier ici',
+        cancel: 'Annuler',
     },
     pathCommands: {
         reverse: 'Inverser le sens du tracé',

@@ -90,6 +90,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'editor-delete', keys: 'Del' },
             { key: 'editor-duplicate', keys: 'Ctrl+D' },
             { key: 'editor-transformAgain', keys: 'Ctrl+Shift+D' },
+            { key: 'editor-rightDragMenu', keys: 'Right-drag element' },
             { key: 'editor-constrainMoveToAnAxis', keys: 'Shift+Drag element' },
             { key: 'editor-constrainAngleTo15', keys: 'Shift+Drag' },
             { key: 'editor-stretchOneSide', keys: 'Drag a side handle' },

@@ -477,6 +477,7 @@ export const de: Dictionary = {
         'editor-delete': 'Löschen',
         'editor-duplicate': 'Duplizieren',
         'editor-transformAgain': 'Erneut transformieren (Schritt und Wiederholung)',
+        'editor-rightDragMenu': 'Menü Hierher verschieben / Hierher kopieren / Abbrechen',
         'editor-constrainMoveToAnAxis': 'Bewegung auf eine Achse beschränken (H / V / 45°)',
         'editor-constrainAngleTo15': 'Winkel auf 15° beschränken (Linie zeichnen / drehen / messen)',
         'editor-stretchOneSide': 'Nur eine Seite dehnen (die gegenüberliegende Kante bleibt fest)',
@@ -1698,6 +1699,11 @@ export const de: Dictionary = {
         thread: 'Text verketten (von einem Rahmen in den nächsten)',
         unthread: 'Verkettung nach diesem Rahmen aufheben',
         overset: 'Übersatztext: er geht über den letzten Rahmen hinaus',
+    },
+    rightDrag: {
+        moveHere: 'Hierher verschieben',
+        copyHere: 'Hierher kopieren',
+        cancel: 'Abbrechen',
     },
     pathCommands: {
         reverse: 'Pfadrichtung umkehren',

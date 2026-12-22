@@ -9746,6 +9746,52 @@ let lastTransform: LastTransform | null = null;
 export const recordTransform = (t: LastTransform) => { lastTransform = t; };
 
 /**
+ * Duplicate the selection, moved by (dx, dy): Ctrl+D (with a small nudge) and the right-drag
+ * menu's Copy Here (with the drag's offset). Groups are copied as new groups, and connectors
+ * and mind-map links between copied shapes are remapped to the copies. The copies become the
+ * selection, and Transform Again (Ctrl+Shift+D) repeats the offset. One undo step. Returns the
+ * new ids.
+ */
+export const duplicateSelectionBy = (dx: number, dy: number): string[] => {
+    const selectedElements = store.elements.filter(el => store.selection.includes(el.id));
+    if (selectedElements.length === 0) return [];
+    pushToHistory();
+
+    // Build ID mapping for elements and groups
+    const idMap = new Map<string, string>();
+    const groupMapping = new Map<string, string>();
+    const batchIds = new Set<string>();
+
+    selectedElements.forEach(el => {
+        idMap.set(el.id, generateId(el.type, batchIds));
+        el.groupIds?.forEach((gid: string) => {
+            if (!groupMapping.has(gid)) groupMapping.set(gid, generateId('group', batchIds));
+        });
+    });
+
+    // Merge group mappings into idMap for unified remapping
+    groupMapping.forEach((newId, oldId) => idMap.set(oldId, newId));
+
+    let newElements = selectedElements.map(el => ({
+        ...el,
+        id: idMap.get(el.id)!,
+        x: el.x + dx,
+        y: el.y + dy,
+        groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!) ?? [],
+        boundElements: el.boundElements ?? null,
+        seed: Math.floor(Math.random() * 2147483647)
+    }));
+
+    // Remap bindings (connectors) and parent relationships (mindmap)
+    newElements = remapElementBindings(newElements as any, idMap) as typeof newElements;
+
+    setStore('elements', [...store.elements, ...newElements]);
+    setStore('selection', newElements.map(el => el.id));
+    recordTransform({ dx, dy });
+    return newElements.map(el => el.id);
+};
+
+/**
  * Transform Again — clone the selection and replay the last recorded transform.
  * Duplicate (offset), then Ctrl+Shift+D repeatedly → a step-and-repeat array in
  * the same direction. Falls back to a default diagonal offset if nothing recorded.

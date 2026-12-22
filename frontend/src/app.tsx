@@ -14,8 +14,9 @@ import {
   bringToFront, sendToBack, moveSelectionZIndex, reorderLayers, toggleGrid, toggleSnapToGrid, toggleGuidesVisible, toggleGuidesLocked, addLayer, toggleSlideNavigator,
   setIsExportOpen, setActiveSlide, setViewState, zoomToFit, zoomToSelection, pushToHistory,
   setActiveDsOpsElement, updateGlobalSettings, togglePenStabilization, rotateView, resetRotation,
-  transformAgain, recordTransform, convertTextToOutlines, fitArtboardToSelection, toggleSymmetry, setSymmetryCenter, toggleSymmetryEditing,
-  toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool
+  transformAgain, convertTextToOutlines, fitArtboardToSelection, toggleSymmetry, setSymmetryCenter, toggleSymmetryEditing,
+  toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool,
+  duplicateSelectionBy,
 } from './store/app-store';
 import { showToast } from './components/toast';
 import { initPWA } from './utils/pwa';
@@ -65,11 +66,10 @@ import Toolbar from './components/toolbar';
 import {
   copyToClipboard, cutToClipboard,
   copyStyle, pasteStyle, lockSelected, unlockAllElements, flipSelected,
-  pasteImageFromBlob, pasteAsTextElement, remapElementBindings,
+  pasteImageFromBlob, pasteAsTextElement,
   pasteYappyElements, selectPastedElements
 } from './utils/object-context-actions';
 import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCell, normalizeCellSelection } from './utils/table-utils';
-import { generateId } from './utils/id-generator';
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
 import { nextMindmapNode, isMindmapNode, mindmapSiblingInDirection } from './utils/mindmap-navigation';
@@ -803,43 +803,8 @@ const App: Component = () => {
           if (store.selection.length > 0) transformAgain();
         } else if (key === 'd') {
           e.preventDefault();
-          const selectedElements = store.elements.filter(el => store.selection.includes(el.id));
-          if (selectedElements.length > 0) {
-            pushToHistory();
-
-            // Build ID mapping for elements and groups
-            const idMap = new Map<string, string>();
-            const groupMapping = new Map<string, string>();
-            const batchIds = new Set<string>();
-
-            selectedElements.forEach(el => {
-              idMap.set(el.id, generateId(el.type, batchIds));
-              el.groupIds?.forEach((gid: string) => {
-                if (!groupMapping.has(gid)) groupMapping.set(gid, generateId('group', batchIds));
-              });
-            });
-
-            // Merge group mappings into idMap for unified remapping
-            groupMapping.forEach((newId, oldId) => idMap.set(oldId, newId));
-
-            const offset = 20 / store.viewState.scale;
-            let newElements = selectedElements.map(el => ({
-              ...el,
-              id: idMap.get(el.id)!,
-              x: el.x + offset,
-              y: el.y + offset,
-              groupIds: el.groupIds?.map((gid: string) => groupMapping.get(gid)!) ?? [],
-              boundElements: el.boundElements ?? null,
-              seed: Math.floor(Math.random() * 2147483647)
-            }));
-
-            // Remap bindings (connectors) and parent relationships (mindmap)
-            newElements = remapElementBindings(newElements as any, idMap) as typeof newElements;
-
-            setStore('elements', [...store.elements, ...newElements]);
-            setStore('selection', newElements.map(el => el.id));
-            recordTransform({ dx: offset, dy: offset });
-          }
+          const offset = 20 / store.viewState.scale;
+          duplicateSelectionBy(offset, offset);
         } else if (key === 'l' && e.shiftKey) {
           e.preventDefault();
           if (store.selection.length > 0) {

@@ -2,6 +2,23 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Right-drag menu: decide at the release, and undo through history (Dec 22 2026)
+
+- **`contextmenu` fires at different times per OS.** Linux and macOS fire it at the press,
+  Windows after the release. So the handler cannot decide alone: while the right button is down
+  it only notes that a menu was asked for, and the release decides (drag menu if the selection
+  moved, the ordinary menu if it did not). A Windows `contextmenu` arriving just after a drag
+  that moved something is ignored.
+- **Cancel goes through history, not through coordinates.** Moving a shape can move bound
+  arrows, children and grouped shapes too. Dropping the drag's history steps
+  (`discardLastSnapshot` back to the length at the press) restores all of that exactly and
+  leaves no redo entry, which offsetting the shape back would not.
+- **Copy Here reuses Ctrl+D.** Its duplicate (new group ids, connector remapping, Transform
+  Again offset) lived inline in `app.tsx`; it is now `duplicateSelectionBy(dx, dy)` in the store.
+- **Editing locale files during a Playwright run reloads the page.** Vite's HMR reloads on those
+  edits, and a test that is in `page.evaluate` at that moment fails with "Execution context was
+  destroyed". Don't edit source while a spec batch runs; rerun the failures alone.
+
 ## Join with extend, fillet and chamfer: one corner construction, three finishes (Dec 22 2026)
 
 - **All three are the same construction.** Carry each end on along its tangent (from its own

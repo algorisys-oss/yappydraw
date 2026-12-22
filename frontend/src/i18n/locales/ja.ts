@@ -477,6 +477,7 @@ export const ja: Dictionary = {
         'editor-delete': '削除',
         'editor-duplicate': '複製',
         'editor-transformAgain': '変形の繰り返し（ステップ＆リピート）',
+        'editor-rightDragMenu': 'ここに移動 / ここにコピー / キャンセル メニュー',
         'editor-constrainMoveToAnAxis': '移動を軸に固定（水平／垂直／45°）',
         'editor-constrainAngleTo15': '角度を 15° に固定（直線の描画／回転／計測）',
         'editor-stretchOneSide': '一辺だけを伸縮（反対側の辺は固定）',
@@ -1697,6 +1698,11 @@ export const ja: Dictionary = {
         thread: 'テキストをスレッド（フレームからフレームへ流し込む）',
         unthread: 'このフレームの後のスレッドを解除',
         overset: 'テキストがあふれています：最後のフレームの先に続いています',
+    },
+    rightDrag: {
+        moveHere: 'ここに移動',
+        copyHere: 'ここにコピー',
+        cancel: 'キャンセル',
     },
     pathCommands: {
         reverse: 'パスの方向を反転',

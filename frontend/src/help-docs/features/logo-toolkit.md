@@ -48,7 +48,7 @@ Select one or more elements (or a group), then open **Repeat & Mirror** from the
 | **Repeat → Grid** | — | Tiles the selection into *Rows × Columns* with an adjustable *Gap*. |
 | **Mirror Copy →** | — | Duplicates the selection reflected across its *right* edge, so the mirror sits adjacent and forms a horizontally-symmetric pair. |
 | **Mirror Copy ↓** | — | Same, reflected across the *bottom* edge (vertical symmetry). |
-| **Transform Again** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Clones the selection and replays your last move or duplicate. Duplicate (<kbd>Ctrl</kbd>+<kbd>D</kbd>) once, nudge it, then press Transform Again repeatedly to step-and-repeat in the same direction. |
+| **Transform Again** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Clones the selection and replays your last move or duplicate. Duplicate (<kbd>Ctrl</kbd>+<kbd>D</kbd>) once and nudge it, or right-drag and choose *Copy Here*, then press Transform Again repeatedly to step-and-repeat in the same direction. |
 
 :::tip
 **Build a symmetric mark fast:** draw one half, run *Mirror Copy →*, then select both halves and use *Pathfinder → Unite* (in the Vector Paths tools) to weld them into a single clean shape.

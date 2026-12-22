@@ -484,6 +484,7 @@ export const en = {
         'editor-delete': 'Delete',
         'editor-duplicate': 'Duplicate',
         'editor-transformAgain': 'Transform Again (step-and-repeat)',
+        'editor-rightDragMenu': 'Move here / Copy here / Cancel menu',
         'editor-constrainMoveToAnAxis': 'Constrain move to an axis (H / V / 45°)',
         'editor-constrainAngleTo15': 'Constrain angle to 15° (draw line / rotate / measure)',
         'editor-stretchOneSide': 'Stretch one side only (the opposite edge stays put)',
@@ -1724,6 +1725,11 @@ export const en = {
         thread: 'Thread text (flow from one frame into the next)',
         unthread: 'Remove threading after this frame',
         overset: 'Text is overset: it continues past the last frame',
+    },
+    rightDrag: {
+        moveHere: 'Move Here',
+        copyHere: 'Copy Here',
+        cancel: 'Cancel',
     },
     pathCommands: {
         reverse: 'Reverse Path Direction',

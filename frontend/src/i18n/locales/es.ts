@@ -477,6 +477,7 @@ export const es: Dictionary = {
         'editor-delete': 'Eliminar',
         'editor-duplicate': 'Duplicar',
         'editor-transformAgain': 'Transformar otra vez (paso y repetición)',
+        'editor-rightDragMenu': 'Menú Mover aquí / Copiar aquí / Cancelar',
         'editor-constrainMoveToAnAxis': 'Restringir el movimiento a un eje (H / V / 45°)',
         'editor-constrainAngleTo15': 'Restringir el ángulo a 15° (dibujar línea / rotar / medir)',
         'editor-stretchOneSide': 'Estirar solo un lado (el borde opuesto no se mueve)',
@@ -1697,6 +1698,11 @@ export const es: Dictionary = {
         thread: 'Enlazar texto (de un marco al siguiente)',
         unthread: 'Quitar el enlace después de este marco',
         overset: 'Texto desbordado: sigue más allá del último marco',
+    },
+    rightDrag: {
+        moveHere: 'Mover aquí',
+        copyHere: 'Copiar aquí',
+        cancel: 'Cancelar',
     },
     pathCommands: {
         reverse: 'Invertir dirección del trazado',
