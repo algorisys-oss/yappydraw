@@ -33,6 +33,7 @@ process steps, UI components, or any bounded element.
 | --- | --- |
 | **Roundness** | Round all four corners at once (0 = sharp, higher = more rounded) |
 | **Corner ↖ ↗ ↘ ↙** | Round each corner *independently* — one corner at 40 and the rest sharp, or any mix. See below. |
+| **Corner Shape** | How the corners are cut: **Round**, **Scallop** (an arc that bites into the corner) or **Chamfer** (a straight cut). See below. |
 | **Fill Style** | Solid, hachure, cross-hatch, or none |
 | **Stroke Style** | Solid, dashed, or dotted border |
 | **Roughness** | Hand-drawn appearance (0 = clean, higher = sketchy). Starts at **0** — turn it up once you have picked the Sketch drawing style |
@@ -53,10 +54,26 @@ sharp, a rounded diagonal pair, a tab with only its top edge softened.
 - Each corner is capped at half the shorter side, which is the point where the arcs would
   start crossing each other.
 
+### Corner shape: Round, Scallop, Chamfer
+
+**Corner Shape** changes how every rounded corner is cut. The corner sizes stay as they are:
+
+- **Round**: an arc that softens the corner (the default).
+- **Scallop**: a quarter circle centred on the corner, so the corner is bitten out, like a
+  ticket or a stamp.
+- **Chamfer**: a straight cut across the corner, like a label or a machined plate.
+
+For Scallop and Chamfer, the size is the distance from the corner along each side. A corner
+set to 0 stays sharp in every shape. From a script:
+`Yappy.createRectangle(x, y, w, h, { borderRadius: 15, cornerStyle: 'chamfer' })`, or
+`Yappy.updateElement(id, { cornerStyle: 'scallop' })`.
+
 It is the real outline, not a decoration: the fill, gradient and image clipping follow it,
 both **Sketch** and **Architectural** styles draw it, SVG export
 writes one arc per rounded corner, and *Convert to Path* / Knife / Warp keep the
-corners you set.
+corners you set. *Convert to Path* keeps a Scallop or Chamfer corner **live**: the path's
+corners keep their size and shape, adjustable under **Vector Tools → Corners**. Known limit:
+text set on the outline of a scalloped or chamfered rectangle follows a round corner.
 
 ```
 Yappy.createRectangle(40, 40, 240, 140, { radiusTL: 40 });               // one rounded corner

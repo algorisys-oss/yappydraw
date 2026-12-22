@@ -12,7 +12,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, repeatOnSimilar,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, setPathCornerStyle, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, repeatOnSimilar,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
@@ -242,6 +242,9 @@ interface ElementOptions {
     radiusTR?: number;
     radiusBR?: number;
     radiusBL?: number;
+    /** How rectangle corners are cut: 'round' (default), 'scallop' (an inward quarter circle)
+     *  or 'chamfer' (a straight cut). The radii above give the size, measured along each side. */
+    cornerStyle?: 'round' | 'scallop' | 'chamfer';
     letterSpacing?: number;
     /** Line spacing as a multiple of font size (CSS line-height style). Default 1.2. */
     lineHeight?: number;
@@ -686,6 +689,7 @@ export const YappyAPI = {
             radiusTR: options?.radiusTR,
             radiusBR: options?.radiusBR,
             radiusBL: options?.radiusBL,
+            cornerStyle: options?.cornerStyle,
             letterSpacing: options?.letterSpacing,
             lineHeight: options?.lineHeight,
             textAlign: options?.textAlign ?? defaults.textAlign ?? 'center',
@@ -3727,13 +3731,23 @@ export const YappyAPI = {
      * shapes are converted to paths first — except rectangles and diamonds, which have
      * their own `borderRadius` / `radiusTL…BL` and would lose it. Radii are clamped per
      * corner to what the adjacent segments can carry, so a huge value simply maxes out.
-     * Pass 0 to un-round. Returns affected ids.
+     * Pass 0 to un-round. `style` sets how the corners are cut at the same time ('round',
+     * 'scallop' or 'chamfer'; for the last two `radius` is the distance from the corner);
+     * left out, each corner keeps its own. Returns affected ids.
      */
-    setPathCornerRadius(radius: number, ids?: string[], nodes?: { id: string; sub: number; i: number }[]) {
-        return setPathCornerRadius(ids ?? [...store.selection], radius, nodes ? { nodes } : {});
+    setPathCornerRadius(radius: number, ids?: string[], nodes?: { id: string; sub: number; i: number }[], style?: 'round' | 'scallop' | 'chamfer') {
+        return setPathCornerRadius(ids ?? [...store.selection], radius, { ...(nodes ? { nodes } : {}), ...(style ? { style } : {}) });
+    },
+    /** Live Corners: how the rounded path corners in scope are cut — 'round' (a fillet),
+     *  'scallop' (an arc centred on the corner, biting in) or 'chamfer' (a straight cut).
+     *  Sizes are kept; sharp corners stay sharp. Rectangles use `cornerStyle` via
+     *  `updateElement`. Returns affected ids. */
+    setPathCornerStyle(style: 'round' | 'scallop' | 'chamfer', ids?: string[], nodes?: { id: string; sub: number; i: number }[]) {
+        return setPathCornerStyle(ids ?? [...store.selection], style, nodes ? { nodes } : {});
     },
     /** Current path corner radius: `value` is null when the scoped corners disagree; `max`
-     *  is the largest radius the tightest corner in scope can take. */
+     *  is the largest radius the tightest corner in scope can take; `style` is the rounded
+     *  corners' shared style, or null when they differ or none is rounded. */
     getPathCornerRadius(ids?: string[], nodes?: { id: string; sub: number; i: number }[]) {
         return getPathCornerRadius(ids ?? [...store.selection], nodes);
     },

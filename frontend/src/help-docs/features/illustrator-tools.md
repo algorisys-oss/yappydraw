@@ -552,6 +552,7 @@ Rectangles have their own **Roundness** and four independent **Corner** sliders.
 - **Some corners or all of them.** With nothing but the object selected, every corner rounds. Select individual anchors with the **Nodes** tool first and only those round — the panel header tells you which scope you are in.
 - **Radius is in pixels**, not a percentage. A rectangle's roundness is a percent of its shorter side so it survives resizing; an open path has no “shorter side”, so paths use real units.
 - **It clamps itself.** A corner can never eat more than half of either neighbouring segment, so two rounded corners on a short edge shrink together instead of crossing over. Drag past the limit and it simply maxes out.
+- **Three corner shapes.** Under the Radius slider, pick **Round** (an arc that softens the corner), **Scallop** (an arc centred on the corner that bites into it) or **Chamfer** (a straight cut). The button applies to the rounded corners in scope and keeps their size; it is also the shape new rounding gets. For Scallop and Chamfer the number is the **distance from the corner** along each side, not a radius.
 - **Corners between curves** round too. The trim distance comes from the angle, so an obtuse elbow and a sharp spike with the same radius look like the same amount of rounding.
 - Applying it to a non-path shape **converts it to a path first** (the same thing Illustrator does to a live shape). Rectangles and diamonds are left alone — they'd lose their own corner controls.
 
@@ -564,8 +565,12 @@ Yappy.setPathCornerRadius(0);               // un-round
 // only certain anchors: {id, sub, i} — sub = subpath index, i = anchor index
 Yappy.setPathCornerRadius(20, [pathId], [{ id: pathId, sub: 0, i: 1 }]);
 
-// read it back: value is null when the scoped corners disagree
-const { value, max, count } = Yappy.getPathCornerRadius();
+// corner shape: 'round' | 'scallop' | 'chamfer'
+Yappy.setPathCornerRadius(10, [pathId], undefined, 'chamfer'); // size and shape together
+Yappy.setPathCornerStyle('scallop');        // restyle, keep the sizes
+
+// read it back: value (and style) are null when the scoped corners disagree
+const { value, max, count, style } = Yappy.getPathCornerRadius();
 ```
 
 ## 📐 On-canvas measurement

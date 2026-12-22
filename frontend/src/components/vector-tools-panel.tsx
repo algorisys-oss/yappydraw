@@ -6,7 +6,7 @@ import {
     toggleReshapeTool, toggleBlobBrush, togglePathEraser, togglePuppetWarp, togglePerspectiveGrid,
     toggleSymbolSprayer, toggleSymbolism, toggleSliceTool, selectSimilar,
     setTextVertical, toggleTouchType, toggleTypeOnPath, openDistortDialog, exitAllToolModes, toggleNodeTool,
-    setPathCornerRadius, getPathCornerRadius, pushToHistory,} from '../store/app-store';
+    setPathCornerRadius, getPathCornerRadius, setPathCornerStyle, pushToHistory,} from '../store/app-store';
 import { shapeToPath } from '../utils/shape-to-path';
 import { YappyAPI } from '../api';
 import {
@@ -16,6 +16,8 @@ import {
     Grip, CloudDrizzle, Move3d} from 'lucide-solid';
 import { openMandalaDialog } from './mandala-dialog';
 import './vector-tools-panel.css';
+import { t } from '../i18n';
+import type { CornerStyle } from '../types';
 
 /**
  * Vector Tools — a dockable palette (registered in the dock; drag/float/collapse via the dock
@@ -45,10 +47,23 @@ const VectorToolsPanel: Component = () => {
         const c = cornerInfo().count;
         return n > 0 ? `${c} selected` : `all (${c})`;
     };
+    // The style a new rounding gets: the rounded corners' own style when they share one,
+    // otherwise the last style picked here.
+    const [pickedStyle, setPickedStyle] = createSignal<CornerStyle>('round');
+    const cornerStyle = () => cornerInfo().style ?? pickedStyle();
     const applyCorner = (v: number, first: boolean) => {
         if (first) pushToHistory();
-        setPathCornerRadius(cornerTargets().map(e => e.id), v, { history: false });
+        setPathCornerRadius(cornerTargets().map(e => e.id), v, { history: false, style: cornerStyle() });
     };
+    const pickCornerStyle = (style: CornerStyle) => {
+        setPickedStyle(style);
+        setPathCornerStyle(cornerTargets().map(e => e.id), style);
+    };
+    const CORNER_STYLES: { style: CornerStyle; label: () => string }[] = [
+        { style: 'round', label: () => t('pathCommands.cornerRound') },
+        { style: 'scallop', label: () => t('pathCommands.cornerScallop') },
+        { style: 'chamfer', label: () => t('pathCommands.cornerChamfer') },
+    ];
 
     // viewport centre in world coords, for inserting generative shapes
     const center = () => viewCentreWorld();
@@ -162,6 +177,17 @@ const VectorToolsPanel: Component = () => {
                                 placeholder="—"
                                 onChange={(e) => applyCorner(parseFloat(e.currentTarget.value) || 0, true)}
                             />
+                        </div>
+                        <div class="vt-corner-styles" role="radiogroup" aria-label={t('pathCommands.cornerShape')} title={t('pathCommands.cornerShapeHint')}>
+                            <For each={CORNER_STYLES}>{(c) => (
+                                <button
+                                    class="vt-sub vt-corner-style" role="radio"
+                                    aria-checked={cornerStyle() === c.style}
+                                    classList={{ active: cornerStyle() === c.style }}
+                                    data-corner-style={c.style}
+                                    onClick={() => pickCornerStyle(c.style)}
+                                >{c.label()}</button>
+                            )}</For>
                         </div>
                         <button class="vt-sub vt-corner-reset" onClick={() => applyCorner(0, true)}>Reset corners</button>
                     </div>

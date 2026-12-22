@@ -111,6 +111,6 @@ describe("getPathCornerRadius", () => {
 
     it("is empty for a selection with nothing roundable", () => {
         setStore('elements', [] as any);
-        expect(getPathCornerRadius(['sq'])).toEqual({ value: null, max: 0, count: 0 });
+        expect(getPathCornerRadius(['sq'])).toEqual({ value: null, max: 0, count: 0, style: null });
     });
 });

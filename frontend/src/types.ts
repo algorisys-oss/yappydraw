@@ -117,7 +117,17 @@ export interface PathAnchor {
      * at serialization time by `filletAnchors`, so this anchor stays the one you edit.
      */
     cornerRadius?: number;
+    /**
+     * How a corner with a `cornerRadius` is cut. Absent means 'round' (a fillet, the arc of
+     * radius `cornerRadius` tangent to both sides). 'chamfer' is a straight cut and
+     * 'scallop' a concave arc centred on the corner; for both, `cornerRadius` is the
+     * DISTANCE from the corner along each side, the way a chamfer is specified.
+     */
+    cornerStyle?: CornerStyle;
 }
+
+/** Corner treatment shared by path anchors (`PathAnchor.cornerStyle`) and rectangles. */
+export type CornerStyle = 'round' | 'scallop' | 'chamfer';
 
 /**
  * One subpath of a multi-subpath `path` element — its own ordered anchor list (relative
@@ -828,6 +838,9 @@ export interface DrawingElement {
     radiusTR?: number;
     radiusBR?: number;
     radiusBL?: number;
+    /** How the rounded corners are cut: 'round' (absent), 'scallop' or 'chamfer'. The
+     *  radii keep their meaning: for scallop and chamfer they are the distance from the corner. */
+    cornerStyle?: CornerStyle;
     burstPoints?: number; // Number of points for burst shapes (8-32, default: 16)
     shapeRatio?: number; // 0-100 (Vertical ratio for cube, inner radius for star)
     sideRatio?: number; // 0-100 (Horizontal rotation for isometricCube)

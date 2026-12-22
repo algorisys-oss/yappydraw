@@ -181,6 +181,17 @@ export function shapeToPath(el: DrawingElement): ShapeToPathResult | null {
     // Geometry is centred at the element centre; element-origin = centre + (w/2, h/2).
     const L = (gx: number, gy: number) => ({ x: gx + hw, y: gy + hh });
 
+    // A scallop- or chamfer-cornered rectangle converts to its four corners with the
+    // treatment kept LIVE on each anchor (Live Corners), so it stays adjustable as a path.
+    if (geo.type === 'path' && geo.rect) {
+        const { x, y, w: gw, h: gh, radii, style } = geo.rect;
+        const c = (px: number, py: number, r: number): PathAnchor => {
+            const p = L(px, py);
+            return r > 0 ? { x: p.x, y: p.y, kind: 'corner', cornerRadius: r, cornerStyle: style } : { x: p.x, y: p.y, kind: 'corner' };
+        };
+        return { closed: true, anchors: [c(x, y, radii[0]), c(x + gw, y, radii[1]), c(x + gw, y + gh, radii[2]), c(x, y + gh, radii[3])] };
+    }
+
     if (geo.type === 'ellipse') {
         const rx = geo.rx, ry = geo.ry, cx = geo.cx, cy = geo.cy;
         const kx = KAPPA * rx, ky = KAPPA * ry;

@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Corner shapes: one size, three meanings, and the outline has to reach every consumer (Dec 22 2026)
+
+- **A chamfer and a scallop are sized by distance, a fillet by radius.** On a 90° corner the
+  two agree, which is why rectangles never noticed. On a 60° corner a radius-sized chamfer
+  would cut 1.7x further back than the number says. So `filletAnchors` trims `r` for chamfer
+  and scallop and `r / tan(θ/2)` for round, and `maxCornerRadius` takes the style, or a
+  style switch could leave a corner bigger than its edges allow (`setPathCornerStyle` re-caps).
+- **A rectangle's corners are drawn in five places that must agree:** the renderer (both
+  styles), `shape-geometry` (fill, clip, hit-test, booleans), `shape-to-path`, PowerPoint
+  export and text on a path. Canvas has no primitive for a scallop or a chamfer, so
+  `shape-geometry` returns a `path` geometry for those, and the architectural renderer must
+  `fillPath`/`strokePath` it (the CLAUDE.md render-parity rule). The `path` geometry also
+  carries the rectangle it came from (`rect`), so Convert to Path can emit four corners with
+  LIVE styled radii instead of baking the outline. Text on a path still follows a round
+  outline for a styled rectangle; it reads the radii, not the style.
+- **Test by pixels, at two points.** A 200 px square with 50 px corners: (20,20) from the
+  corner is inside a fillet but cut off by a chamfer and a scallop; (30,30) is inside a fillet
+  and a chamfer but bitten out by a scallop. Two samples tell all three apart, in both render
+  styles, without screenshots.
+
 ## Empty undo steps: drop them at the end of the gesture, not by deferring the push (Dec 22 2026)
 
 - **Deferring the push would have meant touching every handler.** The Select tool pushes at the

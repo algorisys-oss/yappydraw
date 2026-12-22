@@ -106,6 +106,7 @@ export const normalizeElement = (el: Partial<DrawingElement> & { id: string; typ
         ...(el.radiusTR !== undefined && { radiusTR: el.radiusTR }),
         ...(el.radiusBR !== undefined && { radiusBR: el.radiusBR }),
         ...(el.radiusBL !== undefined && { radiusBL: el.radiusBL }),
+        ...(el.cornerStyle !== undefined && { cornerStyle: el.cornerStyle }),
         ...(el.burstPoints !== undefined && { burstPoints: el.burstPoints }),
         ...(el.tailPosition !== undefined && { tailPosition: el.tailPosition }),
         ...(el.shapeRatio !== undefined && { shapeRatio: el.shapeRatio }),

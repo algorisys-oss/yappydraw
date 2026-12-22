@@ -36,7 +36,7 @@ import { fitScale } from '../text-fit';
 import { listMarkerX, listTextXResolver } from '../rich-text-utils';
 import { normalizeFontWeight, normalizeFontStyle } from '../font-variants';
 import { lineHeightFactorOf, DEFAULT_LINE_HEIGHT } from '../text-line-height';
-import { cornerRadiiPx } from '../corner-radius';
+import { cornerRadiiPx, rectCornerStyle } from '../corner-radius';
 import { getImage } from '../image-cache';
 import { clipExt, isAudioSource } from '../video-utils';
 import { hasExtrude } from '../extrude';
@@ -350,6 +350,8 @@ function presetFor(el: DrawingElement): Geometry | null {
     if (el.type === 'rectangle') {
         const [tl, tr, br, bl] = cornerRadiiPx(el as any);
         if (!tl && !tr && !br && !bl) return { kind: 'preset', prst: 'rect' };
+        // Scalloped or chamfered corners have no preset to match: drawn as their outline.
+        if (rectCornerStyle(el) !== 'round') return null;
         if (tl === tr && tr === br && br === bl) {
             const ss = Math.min(Math.abs(el.width), Math.abs(el.height));
             return ss > 0 ? { kind: 'preset', prst: 'roundRect', adj: { adj: Math.min(50000, (tl / ss) * 100000) } } : null;

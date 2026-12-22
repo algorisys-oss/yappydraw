@@ -51,7 +51,7 @@ import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
-import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, FreeformGradient, FreeformPoint, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
+import type { PathAnchor, CornerStyle, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, FreeformGradient, FreeformPoint, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
 import { applyTurntable } from "../utils/turntable";
 import type { PerspectiveGrid, PerspectiveGuide } from "../utils/perspective-snap";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
@@ -11995,7 +11995,7 @@ export const simplifyPath = (ids: string[], opts: { tolerance?: number } = {}): 
  * converted first (one history entry for the whole op), except rectangles and diamonds,
  * which have their own live `borderRadius` and would lose it by becoming paths.
  */
-export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes?: { id: string; sub: number; i: number }[]; history?: boolean } = {}): string[] => {
+export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes?: { id: string; sub: number; i: number }[]; history?: boolean; style?: CornerStyle } = {}): string[] => {
     const r = Math.max(0, Number.isFinite(radius) ? radius : 0);
     const nativeRadius = (t: string) => t === 'rectangle' || t === 'diamond';
     const pending = store.elements
@@ -12027,12 +12027,16 @@ export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes
             closed: sp.closed,
             anchors: sp.anchors.map((a, ai) => {
                 if (wanted.size && !wanted.has(`${el.id}:${si}:${ai}`)) return a;
-                const capped = Math.min(r, maxCornerRadius(sp.anchors, sp.closed, ai));
+                const style = opts.style ?? a.cornerStyle;
+                const capped = Math.min(r, maxCornerRadius(sp.anchors, sp.closed, ai, style));
                 // Drop the key entirely at zero — an anchor carrying `cornerRadius: 0` would
                 // make `hasLiveCorners` true forever and put every path through the fillet
                 // pass for nothing.
-                const { cornerRadius: _drop, ...rest } = a;
-                return capped > 0 ? { ...rest, cornerRadius: capped } : { ...rest } as PathAnchor;
+                const { cornerRadius: _drop, cornerStyle: _st, ...rest } = a;
+                if (!(capped > 0)) return { ...rest } as PathAnchor;
+                return style && style !== 'round'
+                    ? { ...rest, cornerRadius: capped, cornerStyle: style }
+                    : { ...rest, cornerRadius: capped };
             }),
         }));
         const single = subs.length === 1;
@@ -12052,10 +12056,11 @@ export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes
  * silently claiming one of the values). `max` is the largest radius the tightest corner in
  * scope can take, which is what the slider bounds itself by.
  */
-export const getPathCornerRadius = (ids: string[], nodes?: { id: string; sub: number; i: number }[]): { value: number | null; max: number; count: number } => {
+export const getPathCornerRadius = (ids: string[], nodes?: { id: string; sub: number; i: number }[]): { value: number | null; max: number; count: number; style: CornerStyle | null } => {
     const scoped = (nodes ?? store.nodeSelection).filter(n => ids.includes(n.id));
     const wanted = new Set(scoped.map(n => `${n.id}:${n.sub}:${n.i}`));
     const values: number[] = [];
+    const styles = new Set<CornerStyle>();
     let max = Infinity;
     for (const el of store.elements) {
         if (!ids.includes(el.id)) continue;
@@ -12068,13 +12073,51 @@ export const getPathCornerRadius = (ids: string[], nodes?: { id: string; sub: nu
             const cap = maxCornerRadius(sp.anchors, sp.closed, ai);
             if (cap <= 0) return;               // endpoints and flat joints can't round
             values.push(a.cornerRadius ?? 0);
+            if (a.cornerRadius) styles.add(a.cornerStyle ?? 'round');
             max = Math.min(max, cap);
         }));
     }
-    if (!values.length) return { value: null, max: 0, count: 0 };
+    // The shared style of the rounded corners: null when they differ or none is rounded.
+    const style = styles.size === 1 ? [...styles][0] : null;
+    if (!values.length) return { value: null, max: 0, count: 0, style: null };
     const first = values[0];
     const same = values.every(v => Math.abs(v - first) < 1e-6);
-    return { value: same ? first : null, max: Number.isFinite(max) ? max : 0, count: values.length };
+    return { value: same ? first : null, max: Number.isFinite(max) ? max : 0, count: values.length, style };
+};
+
+/**
+ * Live Corners: set how the rounded corners in scope are cut (round, scallop, chamfer),
+ * keeping their sizes. Same scope rule as `setPathCornerRadius`. Corners that are not
+ * rounded yet are left sharp; give them a size to see the style.
+ */
+export const setPathCornerStyle = (ids: string[], style: CornerStyle, opts: { nodes?: { id: string; sub: number; i: number }[]; history?: boolean } = {}): string[] => {
+    const nodes = opts.nodes ?? store.nodeSelection;
+    const wanted = new Set(nodes.filter(n => ids.includes(n.id)).map(n => `${n.id}:${n.sub}:${n.i}`));
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.type === 'path'
+        && getPathSubpaths(e).some(sp => sp.anchors.some(a => a.cornerRadius)));
+    if (targets.length === 0) return [];
+    if (opts.history !== false) pushToHistory();
+    setStore('elements', list => list.map(el => {
+        if (!targets.find(t => t.id === el.id)) return el;
+        const subs = getPathSubpaths(el).map((sp, si) => ({
+            closed: sp.closed,
+            anchors: sp.anchors.map((a, ai) => {
+                if (!a.cornerRadius || (wanted.size && !wanted.has(`${el.id}:${si}:${ai}`))) return a;
+                const { cornerStyle: _st, ...rest } = a;
+                // A distance-sized chamfer/scallop may be longer than a fillet allows: re-cap.
+                const r = Math.min(a.cornerRadius, maxCornerRadius(sp.anchors, sp.closed, ai, style));
+                return style === 'round' ? { ...rest, cornerRadius: r } : { ...rest, cornerRadius: r, cornerStyle: style };
+            }),
+        }));
+        const single = subs.length === 1;
+        return {
+            ...el,
+            pathAnchors: single ? subs[0].anchors : undefined,
+            pathClosed: single ? subs[0].closed : undefined,
+            pathSubpaths: single ? undefined : subs,
+        } as DrawingElement;
+    }));
+    return targets.map(t => t.id);
 };
 
 /**

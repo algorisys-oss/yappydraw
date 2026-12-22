@@ -1,4 +1,4 @@
-import { roundRectRadii } from './corner-radius';
+import { roundRectRadii, cornerRadiiPx, roundedRectPath, rectCornerStyle } from './corner-radius';
 import type { DrawingElement, ElementType } from "../types";
 import { isWasmEnabled } from "../wasm/feature-flags";
 import { wasmGetShapeGeometry } from "../wasm/bridge/shape-paths-bridge";
@@ -10,7 +10,7 @@ import { applyTurntable } from "./turntable";
 export type ShapeGeometry =
     | { type: 'rect', x: number, y: number, w: number, h: number, r?: number | [number, number, number, number], shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
     | { type: 'ellipse', cx: number, cy: number, rx: number, ry: number, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
-    | { type: 'path', path: string, evenOdd?: boolean, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
+    | { type: 'path', path: string, evenOdd?: boolean, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean, rect?: { x: number; y: number; w: number; h: number; radii: [number, number, number, number]; style: 'round' | 'scallop' | 'chamfer' } }
     | { type: 'points', points: { x: number, y: number }[], isClosed?: boolean, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
     // `outline` is the silhouette of a multi-face solid as one closed SVG path. Nothing
     // renders it — the faces do that — but converters that need "the shape's outline"
@@ -515,6 +515,16 @@ const getBaseShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         case 'umlPort':
             // Fills, clip masks and hit-testing all trace this — so per-corner rounding has
             // to be visible here too, or a one-corner-rounded shape would fill as if uniform.
+            {
+                // Scallops and chamfers are not a canvas rect: hand every consumer (fills,
+                // clips, hit-tests, booleans) the real outline. `rect` lets Convert to Path
+                // keep the corners live instead of baking them.
+                const style = rectCornerStyle(el);
+                if (style !== 'round') {
+                    const radii = cornerRadiiPx(el as any, 0.15);
+                    if (radii.some(v => v > 0)) return { type: 'path', path: roundedRectPath(x, y, w, h, radii, style), rect: { x, y, w, h, radii, style } };
+                }
+            }
             return { type: 'rect', x: x, y: y, w: w, h: h, r: roundRectRadii(el as any, 0.15) };
 
         case 'umlAction':

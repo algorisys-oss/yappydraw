@@ -441,6 +441,20 @@ export const properties: PropertyConfig[] = [
         defaultValue: 0
     },
     {
+        // How rounded corners are cut. Not "Corner Style": that label is the stroke's join.
+        key: 'cornerStyle',
+        label: 'Corner Shape',
+        type: 'select',
+        options: [
+            { label: 'Round', value: 'round' },
+            { label: 'Scallop (inward arc)', value: 'scallop' },
+            { label: 'Chamfer (straight cut)', value: 'chamfer' }
+        ],
+        group: 'style',
+        applicableTo: ['rectangle'],
+        defaultValue: 'round'
+    },
+    {
         key: 'drawInnerBorder',
         label: 'Double Border',
         type: 'toggle',

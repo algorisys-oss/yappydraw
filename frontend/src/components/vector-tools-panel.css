@@ -89,3 +89,6 @@
 }
 .vt-corner-num:focus { outline: none; border-color: var(--primary-color); }
 .vt-corner-reset { align-self: flex-start; }
+.vt-corner-styles { display: flex; gap: 4px; }
+.vt-corner-style { flex: 1 1 0; min-width: 0; }
+.vt-corner-style.active { border-color: var(--primary-color); color: var(--primary-color); }
