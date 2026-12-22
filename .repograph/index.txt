@@ -1672,9 +1672,9 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6848 | Theme:5 PaintChannel:22 ShowAction:44 SvgExportOptions:50 MandalaRing:58 DoodleKind:62 DoodleLayer:62 DoodleParams:62 DoodleRole:62 DoodleSpec:62 FrameRegion:88 FrameRegionInfo:88 as:88 HarmonyType:100 PlayOptions:105 PlaySpec:105 PlayTargets:105 TexPart:107 AxesOptions:114 AxesSpec:114 PlotFn:114 VectorFieldOptions:114 VectorFn:114 DrawOp:116 TinyflyShape:120 DimensionMeasure:128 ElementOptions:214 normalizeElementType:492 plotRuns:523 addTinyflyClip:539 createTinyflyShape:562 DoodleOptions:589 normalizeDoodleSubpaths:600 doodleLayers:615 doodleRoleStyle:628 doodleKeyOf:649 doodleMembers:655 ElementType:908 Window:6837
+frontend/src/api.ts | typescript | 6885 | Theme:7 PaintChannel:24 ShowAction:46 SvgExportOptions:52 MandalaRing:60 DoodleKind:64 DoodleLayer:64 DoodleParams:64 DoodleRole:64 DoodleSpec:64 FrameRegion:90 FrameRegionInfo:90 as:90 HarmonyType:102 PlayOptions:107 PlaySpec:107 PlayTargets:107 TexPart:109 AxesOptions:116 AxesSpec:116 PlotFn:116 VectorFieldOptions:116 VectorFn:116 DrawOp:118 TinyflyShape:122 DimensionMeasure:130 ElementOptions:216 normalizeElementType:494 plotRuns:525 addTinyflyClip:541 createTinyflyShape:564 DoodleOptions:591 normalizeDoodleSubpaths:602 doodleLayers:617 doodleRoleStyle:630 doodleKeyOf:651 doodleMembers:657 ElementType:910 Window:6874
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1796 | Component:3 App:129 moves:181 onPenMove:182 hidePen:186 handleKeyUp:233 handleKeyDown:243 along:735 as:967 the:1022 handleFullscreenChange:1146 handleBeforeUnload:1155 handlePaste:1159 of:1273 isInternalPanelDrag:1276 handleGlobalDragEnter:1279 handleGlobalDragOver:1293 showDropFallbackPrompt:1311 cleanup:1341 outsideClick:1369 isImageFile:1381 first:1382 must:1395 extractDropData:1397 processExtractedDrop:1452 handleGlobalDrop:1582 handleDocumentDrop:1628
+frontend/src/app.tsx | typescript | 1804 | Component:3 App:130 moves:182 onPenMove:183 hidePen:187 handleKeyUp:234 handleKeyDown:244 along:742 as:974 the:1029 handleFullscreenChange:1153 handleBeforeUnload:1162 handlePaste:1166 of:1280 isInternalPanelDrag:1283 handleGlobalDragEnter:1286 handleGlobalDragOver:1300 showDropFallbackPrompt:1318 cleanup:1348 outsideClick:1376 isImageFile:1388 first:1389 must:1402 extractDropData:1404 processExtractedDrop:1459 handleGlobalDrop:1589 handleDocumentDrop:1635
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1776,6 +1776,7 @@ frontend/src/components/file-open-dialog.css | - | 158 |
 frontend/src/components/file-open-dialog.tsx | typescript | 193 | Component:2 FileOpenDialogProps:9 FileOpenDialog:15 fetchFiles:23 handleDelete:46 handleKeyDown:62 handleMouseMove:98
 frontend/src/components/fill-stroke-control.css | - | 209 |
 frontend/src/components/fill-stroke-control.tsx | typescript | 216 | Component:1 PaintChannel:8 FillStrokeControl:32 channel:38 fill:39 stroke:40 active:41 palette:42 away:48 esc:53 popPosition:65 openOn:77 apply:85 pick:87 label:92
+frontend/src/components/find-replace-dialog.tsx | typescript | 231 | FindHit:10 openFindReplace:22 fontLabel:40 FindReplaceDialog:43 paged:55 effectiveScope:56 opts:57 total:63 fontChoices:68 go:75 next:82 replaceOne:83 replaceAll:92 replaceFont:97 onFindKey:103 btn:110 tabBtn:111
 frontend/src/components/focus-branch-banner.tsx | typescript | 60 | FocusBranchBanner:21 node:22 label:23 hidden:28
 frontend/src/components/font-picker.css | - | 118 |
 frontend/src/components/font-picker.tsx | typescript | 174 | Component:1 FontOption:7 FontPickerProps:20 FontPicker:45 preview:67 endPreview:68 openPopup:73 onDown:90 onKey:94 onResize:95 pick:113 onListKeys:115
@@ -1799,7 +1800,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 517 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:294 Props:313 HelpDialog:318 handleKeyDown:370
+frontend/src/components/help-dialog.tsx | typescript | 518 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:295 Props:314 HelpDialog:319 handleKeyDown:371
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -2054,7 +2055,7 @@ frontend/src/help-docs/features/animate.md | - | 212 |
 frontend/src/help-docs/features/animation.md | - | 835 |
 frontend/src/help-docs/features/arcade.md | - | 149 |
 frontend/src/help-docs/features/artboards.md | - | 146 |
-frontend/src/help-docs/features/bulk-editing.md | - | 142 |
+frontend/src/help-docs/features/bulk-editing.md | - | 181 |
 frontend/src/help-docs/features/design-studio.md | - | 427 |
 frontend/src/help-docs/features/doodles.md | - | 98 |
 frontend/src/help-docs/features/draw-api.md | - | 102 |
@@ -2102,11 +2103,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 1960 |
-frontend/src/i18n/locales/en.ts | typescript | 1992 | Dictionary:1992
-frontend/src/i18n/locales/es.ts | typescript | 1959 |
-frontend/src/i18n/locales/fr.ts | typescript | 1981 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 1959 |
+frontend/src/i18n/locales/de.ts | typescript | 1994 |
+frontend/src/i18n/locales/en.ts | typescript | 2026 | Dictionary:2026
+frontend/src/i18n/locales/es.ts | typescript | 1993 |
+frontend/src/i18n/locales/fr.ts | typescript | 2015 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 1993 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 619 |
@@ -2236,6 +2237,7 @@ frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
 frontend/src/store/effect-preview.test.ts | typescript | 98 | stubNode:14 rect:40 snapshot:46
 frontend/src/store/fill-stroke-paint.test.ts | typescript | 187 | the:11 el:45 seed:51
+frontend/src/store/find-replace.ts | typescript | 203 | FindOptions:15 FindScope:17 FindHit:20 TextField:30 inScope:35 fieldText:48 previewOf:56 findInDocument:62 fieldPatch:76 applyPatches:92 replaceAllInDocument:114 replaceInHit:134 revealFindHit:144 bringIntoView:157 listDocumentFonts:176 replaceDocumentFont:188
 frontend/src/store/history-depth.test.ts | typescript | 83 |
 frontend/src/store/history-differential.test.ts | typescript | 164 | rng:21 Op:32 observe:113 run:125
 frontend/src/store/history-test-env.ts | typescript | 79 | seed:57
@@ -2367,7 +2369,7 @@ frontend/src/utils/color-management.test.ts | typescript | 122 | ColorEngine:5
 frontend/src/utils/color-management.ts | typescript | 215 | PrintProfileId:19 PrintProfileInfo:21 Cmyk:51 Rgb:53 ColorEngine:55{rgbToCmyk:59 cmykToRgb:60 proof:62 imageToCmyk:67 proofLut:73} Lcms:77 createColorEngine:83 parseRgb:162 loadColorEngine:196
 frontend/src/utils/color-utils.test.ts | typescript | 107 |
 frontend/src/utils/color-utils.ts | typescript | 227 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82 gammaEncode:92 gammaDecode:99
-frontend/src/utils/command-registry.ts | typescript | 666 | WorkspaceModeDef:6 ShapeKey:50 Command:60
+frontend/src/utils/command-registry.ts | typescript | 668 | WorkspaceModeDef:7 ShapeKey:51 Command:61
 frontend/src/utils/connector-geometry.test.ts | typescript | 305 | deg:4 sameAngle:6 arrow:13 bind:60 departure:68 arrivalAway:69
 frontend/src/utils/connector-geometry.ts | typescript | 400 | JumpPoint:30 Pt:32 ConnectorGeometry:34 polylineMidpoint:68 outwardAngle:102 dedupe:112 connectorGeometry:126 AnchorEdge:220 anchorEdge:249 defaultControlPoints:282 ElbowCommand:330 runWithJumps:342 elbowPathCommands:359 elbowCommandsToPath:387 synthesiseElbow:396
 frontend/src/utils/connector-jumps.test.ts | typescript | 88 | conn:7
@@ -2432,6 +2434,8 @@ frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
 frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
 frontend/src/utils/export.ts | typescript | 2309 | SvgThemeOptions:40 RichTextSegment:43 ShapeGeometry:44 paintDimensions:94 Bounds:99 ensureExportImages:104 renderElWithEffects:122 renderElUnmasked:135 exportScene:186 pageScene:218 pagedScene:236 buildAppearanceSvgGroup:272 buildUmlClassNode:331 umlArrowheadGlyph:422 connectorPathEl:450 geometryToDs:467 renderPagedDocToCanvas:525 PlatformExportResult:849 SvgExportOptions:987 BuiltExportSvg:1027 effectBounds:1045 rasterImageNode:1057 effectFilter:1083 haloImage:1129 clipPathFor:1152 opacityMaskFor:1182 PdfExportOptions:1989 PptxMode:2197 PageInput:2215 DeckSlide:2216
 frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 hasExtrude:19 isExtrudeTilted:25 extrudeOwnsFront:31 tilted:36 darken:44 lighten:59 insetRing:68 baseColor:80 extrudeGeometry:89 drawBody:106 tracePolys:132 drawImageFront:148 drawFront:171 drawBevelFront:185 renderExtrudeBody:221
+frontend/src/utils/find-replace.test.ts | typescript | 56 |
+frontend/src/utils/find-replace.ts | typescript | 96 | FindOptions:11 TextMatch:18 findMatches:27 replaceInText:48 replaceInSpans:63
 frontend/src/utils/font-axes.test.ts | typescript | 101 | ttfToWoff:12
 frontend/src/utils/font-axes.ts | typescript | 176 | WeightAxis:27 readAxis:30 inflate:47 readFontWeightRange:61 readFontDefaultWeight:70 readFontWidthRange:79 detectWidthRange:86 readFontAxis:93 nameSaysVariableWeight:137 stripVariableMarkers:147 dataUrlToBuffer:155 detectWeightRange:172
 frontend/src/utils/font-loading.ts | typescript | 81 | primaryFamily:34 preloadAppFonts:44 fontsReady:70 fontsAreLoaded:75
@@ -2995,6 +2999,7 @@ tests/eyedropper-repeat-save.spec.ts | typescript | 96 | Page:1
 tests/eyedropper.spec.ts | typescript | 39 |
 tests/feedback-friction.spec.ts | typescript | 143 | boot:11
 tests/fill-stroke-control.spec.ts | typescript | 135 |
+tests/find-replace.spec.ts | typescript | 127 | boot:8 el:18 panel:19
 tests/flappy.spec.ts | typescript | 36 | Window:3
 tests/flare.spec.ts | typescript | 15 |
 tests/floating-bars-placement.spec.ts | typescript | 41 | onScreen:19

@@ -27,6 +27,7 @@ import { ColorDropHud } from './components/color-drop-hud';
 import Canvas from './components/canvas';
 import { RulerOverlay } from './components/ruler-overlay';
 import { RepeatDialog } from './components/repeat-dialog';
+import { FindReplaceDialog, openFindReplace } from './components/find-replace-dialog';
 import { LayoutGuidesDialog } from './components/layout-guides-dialog';
 import { MandalaDialog } from './components/mandala-dialog';
 import { DoodleDialog } from './components/doodle-dialog';
@@ -387,6 +388,12 @@ const App: Component = () => {
           // (Ctrl+Alt+S remains the full Export/Save dialog above).
           e.preventDefault();
           void quickSaveToGallery();
+          return;
+        } else if ((key === 'f' || key === 'h') && !e.shiftKey && !e.altKey && !typing) {
+          // Find & Replace: Ctrl+F opens on Find, Ctrl+H on Replace. While typing in a text box
+          // the browser keeps them.
+          e.preventDefault();
+          openFindReplace(key === 'h' ? 'replace' : 'find');
           return;
         } else if (key === 'k') {
           e.preventDefault();
@@ -1707,6 +1714,7 @@ const App: Component = () => {
         </Show>
         <CropBar />
         <RepeatDialog />
+        <FindReplaceDialog />
         <LayoutGuidesDialog />
         <MandalaDialog />
         <DoodleDialog />

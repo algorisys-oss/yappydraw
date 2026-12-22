@@ -1,4 +1,6 @@
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
+import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont } from './store/find-replace';
+import { openFindReplace } from './components/find-replace-dialog';
 import { autoLayout as autoLayoutSelection } from './utils/auto-layout';
 import {
     store, addElement, updateElement, deleteElements, setViewState, rotateView, resetRotation, pushToHistory, setStore, zoomToFit,
@@ -6009,6 +6011,41 @@ export const YappyAPI = {
     /** Vertical Type — toggle stacked text orientation and resize the box to fit (top→bottom,
      *  columns right→left). */
     setTextVertical(id: string, on?: boolean) { return setTextVertical(id, on); },
+    /**
+     * Find text in text objects, rich text, shape labels and UML class compartments. `scope`
+     * 'page' (default) is the current page (the whole canvas when there are no pages); 'document'
+     * is every page. Returns one hit per element and field with its match count:
+     * `{ slideIndex, elementId, field, count, preview, locked }`.
+     *
+     *   Y.findText('Acme')                                  // this page, any case
+     *   Y.findText('Acme', { matchCase: true, wholeWord: true }, 'document')
+     */
+    findText(query: string, options: { matchCase?: boolean; wholeWord?: boolean } = {}, scope: 'page' | 'document' = 'page') {
+        return findInDocument(query, options, scope);
+    },
+
+    /**
+     * Replace every match (see `findText`). Rich text keeps its formatting: the replacement takes
+     * the look of the run the match starts in. Locked objects are left alone. One undo step.
+     * Returns `{ replaced, elements, skippedLocked }`.
+     */
+    replaceText(query: string, replacement: string, options: { matchCase?: boolean; wholeWord?: boolean } = {}, scope: 'page' | 'document' = 'page') {
+        return replaceAllInDocument(query, replacement, options, scope);
+    },
+
+    /** Fonts the text in scope uses, with how many objects use each, most used first. */
+    listDocumentFonts(scope: 'page' | 'document' = 'document') {
+        return listDocumentFonts(scope);
+    },
+
+    /** Swap one font for another everywhere in scope, rich-text runs included. One undo step. Returns the objects changed. */
+    replaceFont(from: string, to: string, scope: 'page' | 'document' = 'document'): number {
+        return replaceDocumentFont(from, to, scope);
+    },
+
+    /** Open the Find & Replace panel (Ctrl+F / Ctrl+H). */
+    openFindReplace(focus: 'find' | 'replace' = 'find') { openFindReplace(focus); },
+
     /**
      * Change Case: rewrite the text of `ids` (default: the selection) in Sentence case,
      * lowercase, UPPERCASE, Title Case or tOGGLE cASE. Rich-text formatting, per-letter
