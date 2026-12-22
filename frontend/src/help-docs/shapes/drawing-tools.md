@@ -223,7 +223,19 @@ To change **some of the words** only, double-click rich text to edit it, select 
 use the **Aa** button on its toolbar. The text before your selection decides whether it starts a
 sentence.
 
-Characters whose capital is longer than one letter (German *ß* → *SS*) are left as they are,
+**All Caps** (Properties ▸ Text, a checkbox) is the other way: the text is *shown* in
+capitals, measured for capitals (an auto-sized box grows to fit) and exported in capitals, but
+it keeps the case you typed: turn it off and the original comes back. The editor shows
+capitals too while you type into the original. It works on text, rich text, shape labels, text
+on a path and linked text frames, and **Create Outlines** outlines the capitals. PowerPoint
+export keeps it as PowerPoint's own All Caps (`cap="all"`), and importing reads it back.
+
+```
+Y.updateElement(id, { allCaps: true });   // display only; Y.changeTextCase('upper') rewrites
+```
+
+Characters whose capital is longer than one letter (German *ß* → *SS*) are left as they are
+(by Change Case and All Caps alike),
 so formatting and per-letter Touch Type stay on the right letters.
 
 ```

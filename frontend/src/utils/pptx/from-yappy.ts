@@ -15,7 +15,7 @@
  * pixel-exact option.
  */
 import type { DrawingElement, RichTextSpan } from '../../types';
-import { displayText } from "../text-thread";
+import { displayText, storyText } from "../text-thread";
 import type { Slide as YappySlide, SlideTransition } from '../../types/slide-types';
 import type { Item, Paint, Color, Line, TextBody, Paragraph, TextRun, Geometry, CustomPath, Media, Slide, Transition, ArrowEnd, ShapeItem, ConnectorItem, GroupItem, PathCmd, DeckLink, DeckAnim, TableItem, TableCell, MediaItem } from './deck';
 import { buildOrder } from '../build-order';
@@ -263,6 +263,7 @@ function textDefaults(el: DrawingElement, op: number, size: number): TextBody['d
         size, color, font: typefaceOf(el.fontFamily),
         bold: normalizeFontWeight(el.fontWeight) >= 600 ? true : undefined,
         italic: normalizeFontStyle(el.fontStyle) === 'italic' ? true : undefined,
+        caps: el.allCaps ? true : undefined,
     };
 }
 
@@ -274,7 +275,7 @@ function textElementBody(el: DrawingElement, op: number): TextBody {
     const rich = el.richText && el.richText.length > 0;
     const align = alignOf(el.textAlign, rich ? 'ctr' : 'l');
     return {
-        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(displayText(el), align),
+        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(storyText(el), align),
         anchor: anchorOf(el.verticalAlign), insets: { l: 4, t: 4, r: 4, b: 4 },
         wrap: !el.autoResize, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 20),

@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A display-only text transform has to reach every measure point, not just the painter (Dec 23 2026)
+
+- **All Caps touches ~20 places because text is measured in ~20 places.** Plain text is drawn
+  from `displayText` but measured by `measureWrappedTextHeight`, `measureMaxLineWidth`,
+  `measureVerticalText` and `measureContainerText`, each fed by different callers (editor
+  autosize, resize, the store's refit, text-fit, linked-frame flow, SVG export). Putting the
+  transform where the function already receives the element (`measureContainerText`, the two
+  `measure*(el)` helpers, `displayText`, `textPathOptionsFor`, the rich layout's defaults)
+  covers most of them at once; only the callers passing bare strings needed `caseText(el, …)`.
+  A miss shows up as a box sized for lowercase with capitals overflowing it.
+- **Superscript/subscript: shrink in the one font-string builder.** `buildSpanFontString` is
+  what layout measures with and what every renderer draws with, so scaling the size there keeps
+  measure and paint in step; the vertical offset rides on the laid-out segment (`dy`), so the
+  three renderers (canvas text, canvas labels, SVG) only add it.
+- **SVG tspans inherit the previous tspan's position.** A raised run that sets `y` moves every
+  run after it unless they set `y` too: give every tspan an absolute `y`.
+- **`createText` sizes from an estimate (length × size × 0.6)**: a test comparing widths must
+  measure first (any font-metric update refits), or the "before" number is fiction.
+
 ## Change Case keeps every character in place; per-mode defaults live with the mode (Dec 23 2026)
 
 - **Case mapping must keep string positions, or everything indexed into the text breaks.**

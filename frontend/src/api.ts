@@ -236,6 +236,9 @@ interface ElementOptions {
     /** Width of a variable font with a `wdth` axis: a CSS font-stretch keyword, 'ultra-condensed'
      *  … 'normal' … 'ultra-expanded'. No effect on fonts without a width axis. */
     fontStretch?: string;
+    /** All Caps: shown, measured and exported in capitals while `text` keeps the case it was typed
+     *  in (turn it off and the original comes back). To rewrite the text, use `changeTextCase`. */
+    allCaps?: boolean;
     /** Per-corner roundness for rectangles (percent of the shorter side, 0-50). A corner
      *  left undefined follows `borderRadius`. */
     radiusTL?: number;

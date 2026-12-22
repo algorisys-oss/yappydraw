@@ -5,6 +5,7 @@
  * Extracted from canvas.tsx.
  */
 
+import { caseText } from '../utils/text-case';
 import { type Component, createEffect, createMemo, Show } from "solid-js";
 import { Maximize2 } from "lucide-solid";
 import { store, setSelectedTool, updateElement, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
@@ -84,7 +85,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                     mctx.font = getFontString(el);
                     mctx.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
                     let maxW = 0;
-                    for (const line of text.split('\n')) maxW = Math.max(maxW, mctx.measureText(line).width);
+                    for (const line of caseText(el, text).split('\n')) maxW = Math.max(maxW, mctx.measureText(line).width);
                     mctx.letterSpacing = '0px'; // shared context — reset so it doesn't leak
                     const padding = 4;
                     const newWidth = Math.max(maxW + padding * 2, fontSize) * sx;
@@ -109,7 +110,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 const existingWidth = el.width || 200;
                 const shrinks = el.textFit === 'shrink';
                 const k = shrinks ? fitScale(getMeasurementRenderer(), { ...el, text } as DrawingElement, 'text') : 1;
-                const measuredHeight = measureWrappedTextHeight(text, existingWidth / sx, fontSize * k, el.fontFamily, el.letterSpacing, el.lineHeight);
+                const measuredHeight = measureWrappedTextHeight(caseText(el, text), existingWidth / sx, fontSize * k, el.fontFamily, el.letterSpacing, el.lineHeight);
                 // Only grow, never shrink — preserve existing height to prevent text jumping
                 const newHeight = shrinks ? el.height : Math.max(measuredHeight, el.height, lineHeightOf(fontSize, el));
 
@@ -367,7 +368,7 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                 // measureWrappedTextHeight returns N * lineHeight which matches CSS line-height spacing
                 if (isStandaloneText) {
                     const text = props.editText() || '';
-                    const wrappedHeight = measureWrappedTextHeight(text, (el.width || 200) / (el.textScaleX || 1), fontSizeVal, el.fontFamily, el.letterSpacing, el.lineHeight);
+                    const wrappedHeight = measureWrappedTextHeight(caseText(el, text), (el.width || 200) / (el.textScaleX || 1), fontSizeVal, el.fontFamily, el.letterSpacing, el.lineHeight);
                     const totalTextH = wrappedHeight * scale;
                     const vAlign = el.verticalAlign || 'middle';
                     if (vAlign === 'top') {
@@ -580,6 +581,8 @@ const TextEditingOverlay: Component<TextEditingOverlayProps> = (props) => {
                                 'box-sizing': 'border-box',
                                 font: fontSpec(fontSizeVal * fitK() * scale),
                                 'letter-spacing': `${(el.letterSpacing || 0) * fitK() * scale}px`,
+                                // All Caps: shown in capitals, typed and stored as typed.
+                                'text-transform': el.allCaps ? 'uppercase' : undefined,
                                 color: RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', darkenElementColors()),
                                 background: 'transparent',
                                 border: 'none',

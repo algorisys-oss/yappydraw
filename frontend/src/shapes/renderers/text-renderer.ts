@@ -253,7 +253,7 @@ export class TextRenderer extends ShapeRenderer {
         const spans = el.richText!;
         const padding = 4;
         const availableWidth = Math.max(el.width - padding * 2, 20);
-        const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight };
+        const defaults = { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps };
         const layout = layoutRichText(renderer, spans, availableWidth, defaults);
 
         const textAlign = el.textAlign || 'center';

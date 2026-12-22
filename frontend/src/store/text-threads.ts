@@ -11,6 +11,7 @@
  * resizing, restyling, deleting a frame (the chain closes over the gap), undo. It writes only
  * derived fields, so it never needs history of its own.
  */
+import { caseText } from '../utils/text-case';
 import { batch, createEffect, createRoot, untrack } from "solid-js";
 import { store, setStore, pushToHistory, bumpDirtyRevision } from "./app-store";
 import { showToast } from "../components/toast";
@@ -22,7 +23,7 @@ import { lineHeightPx } from "../utils/text-line-height";
 
 /** Typography a follow-on frame takes from the first frame. */
 const STORY_STYLE = ['fontSize', 'fontFamily', 'fontWeight', 'fontStyle', 'fontStretch', 'lineHeight',
-    'letterSpacing', 'textColor', 'strokeColor', 'textAlign'] as const;
+    'letterSpacing', 'textColor', 'strokeColor', 'textAlign', 'allCaps'] as const;
 
 const isText = (el: DrawingElement | undefined): el is DrawingElement => !!el && el.type === 'text';
 
@@ -82,7 +83,8 @@ export function reflowThreads() {
         const r = getMeasurementRenderer();
         r.font = fontShorthand(head.fontWeight, head.fontStyle, fontSize, resolveFontFamily(head.fontFamily), head.fontStretch);
         r.letterSpacing = head.letterSpacing ? `${head.letterSpacing}px` : '0px';
-        const flow = flowThread(head.text || '', chain.map(f => ({ width: f.width, height: f.height })), fontSize,
+        // All Caps: the frames split the story as it is shown (capitals are wider).
+        const flow = flowThread(caseText(head, head.text || ''), chain.map(f => ({ width: f.width, height: f.height })), fontSize,
             lineHeightPx(fontSize, head), (t, w) => wrapText(r, t, w));
         chain.forEach((f, i) => {
             const patch: Record<string, unknown> = {};

@@ -580,6 +580,11 @@ export interface DrawingElement {
     fontWeight?: number | boolean | string;
     /** CSS font-stretch keyword ('condensed' … 'expanded'): a variable font's width (`wdth`). */
     fontStretch?: string;
+    /**
+     * All Caps: shown, measured and exported in capitals while the text keeps the case it was
+     * typed in (turn it off and the original comes back). Change Case rewrites the text instead.
+     */
+    allCaps?: boolean;
     /** 'normal' | 'italic'. `boolean` is the legacy encoding; read via `normalizeFontStyle`. */
     fontStyle?: boolean | string;
     textAlign?: TextAlign;

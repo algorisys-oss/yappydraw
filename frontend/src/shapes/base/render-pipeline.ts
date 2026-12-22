@@ -1071,7 +1071,7 @@ export class RenderPipeline {
             }
         }
 
-        const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight };
+        const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps };
         const layout = layoutRichText(renderer, spans, maxWidth, defaults);
 
         const textAlign = el.textAlign || 'center';

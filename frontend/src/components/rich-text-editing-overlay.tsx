@@ -549,6 +549,8 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 color: RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', darkenElementColors()),
                                 'text-align': textAlign,
                                 'line-height': `${lineHeightOf(fontSizeVal, el) * scale}px`,
+                                // All Caps: shown in capitals, typed and stored as typed.
+                                'text-transform': el.allCaps ? 'uppercase' : undefined,
                                 filter: 'none',
                             }}
                             onBlur={handleBlur}

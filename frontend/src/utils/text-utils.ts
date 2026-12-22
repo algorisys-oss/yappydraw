@@ -1,4 +1,5 @@
 import { lineHeightFactorOf } from './text-line-height';
+import { caseText } from './text-case';
 import type { DrawingElement } from "../types";
 import type { IRenderer } from "../rendering/IRenderer";
 import { CanvasRenderer } from "../rendering/CanvasRenderer";
@@ -156,6 +157,7 @@ export const measureContainerText = (
     text: string,
     availableWidth: number
 ): TextMetrics => {
+    text = caseText(el, text);   // All Caps: measured (and drawn, from these lines) in capitals
     const fontSize = el.fontSize || 28;
     const fontStr = getFontString(el);
     const letterSpacing = el.letterSpacing || 0;
@@ -233,7 +235,7 @@ export const measureVerticalText = (el: Partial<DrawingElement>): VerticalTextLa
     ctx.letterSpacing = '0px'; // tracking is horizontal — don't apply to stacked glyphs
     const fontSize = el.fontSize || 28;
     const padding = 6;
-    const columns = (el.text || '').split('\n').map(line => [...line]); // spread → surrogate-safe
+    const columns = caseText(el, el.text || '').split('\n').map(line => [...line]); // spread → surrogate-safe
     let maxGlyph = fontSize * 0.5;
     for (const col of columns) for (const ch of col) {
         const w = ctx.measureText(ch).width;
@@ -253,7 +255,7 @@ export const measureMaxLineWidth = (el: Partial<DrawingElement>): number => {
     ctx.font = getFontString(el);
     ctx.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
     let max = 0;
-    for (const line of (el.text || '').split('\n')) max = Math.max(max, ctx.measureText(line).width);
+    for (const line of caseText(el, el.text || '').split('\n')) max = Math.max(max, ctx.measureText(line).width);
     ctx.letterSpacing = '0px'; // shared context — reset so it doesn't leak
     return max;
 };

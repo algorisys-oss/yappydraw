@@ -1,4 +1,5 @@
 import { openChartData } from '../../components/chart-data-dialog';
+import { caseText } from '../text-case';
 import { threadHeadOf } from "../../store/text-threads";
 import { umlFragmentLayout } from "../uml-fragment-layout";
 import { lineHeightPx } from '../text-line-height';
@@ -116,7 +117,7 @@ export function commitText(ctx: TextEditingContext): void {
                     updateElement(id, { text: newText }, true);
                 } else {
                     const existingWidth = el.width || 200;
-                    const height = measureWrappedTextHeight(newText, existingWidth, fontSize, el.fontFamily, el.letterSpacing, el.lineHeight);
+                    const height = measureWrappedTextHeight(caseText(el, newText), existingWidth, fontSize, el.fontFamily, el.letterSpacing, el.lineHeight);
                     const finalHeight = Math.max(height, lineHeightPx(fontSize, el));
                     updateElement(id, { text: newText, height: finalHeight }, true);
                 }
@@ -221,7 +222,7 @@ export function commitRichText(ctx: TextEditingContext): void {
                 updateElement(id, { richText: spans, text: plainText }, true);   // the box stays; the text shrinks
             } else {
                 const existingWidth = el.width || 200;
-                const height = measureWrappedTextHeight(plainText, existingWidth, fontSize, el.fontFamily, el.letterSpacing, el.lineHeight);
+                const height = measureWrappedTextHeight(caseText(el, plainText), existingWidth, fontSize, el.fontFamily, el.letterSpacing, el.lineHeight);
                 const finalHeight = Math.max(height, lineHeightPx(fontSize, el));
                 updateElement(id, { richText: spans, text: plainText, height: finalHeight }, true);
             }

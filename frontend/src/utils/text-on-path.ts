@@ -11,6 +11,7 @@
  * path; runs once per element per frame during draw).
  */
 
+import { changeCase } from './text-case';
 import type { IRenderer } from "../rendering/IRenderer";
 import type { DrawingElement, PathAnchor } from "../types";
 import { normalizePoints } from "./points";
@@ -30,6 +31,8 @@ const cubicBezier = (p0: number, p1: number, p2: number, p3: number, t: number) 
 export interface PathPoint { x: number; y: number; }
 
 export interface TextPathOptions {
+    /** All Caps: lay the text out in capitals (the element keeps the typed case). */
+    allCaps?: boolean;
     /** Treat the path as a closed loop (appends the closing segment). */
     closed?: boolean;
     /** Where the text starts, 0..1 of total path length (0 = path start / top of a loop). */
@@ -100,6 +103,7 @@ export function textPathOptionsFor(el: DrawingElement, fontSize: number, closed:
             : { sideOffset: el.textPathSide === 'outside' ? fontSize * 0.4 : undefined }),
         align: el.textPathAlign,
         flip: !!el.textPathFlip,
+        ...(el.allCaps ? { allCaps: true } : {}),
         ...(strokeOn ? { stroke: { color: el.textStrokeColor || curvedTextColor(el), width: el.textStrokeWidth ?? 2 } } : {}),
         ...(el.textColor === 'transparent' ? { noFill: true } : {}),
     };
@@ -187,6 +191,7 @@ export function layoutTextAlongPath(
     fontSize: number,
     opts: TextPathOptions = {},
 ): { glyphs: PlacedGlyph[]; hidden: number } {
+    if (opts.allCaps && text) text = changeCase(text, 'upper');
     if (!text || !points || points.length < 2) return { glyphs: [], hidden: 0 };
     const closed = !!opts.closed;
     const reverseLoop = !!opts.flip && closed;

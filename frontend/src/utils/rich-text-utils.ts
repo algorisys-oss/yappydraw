@@ -4,6 +4,7 @@ import { lineHeightPx } from './text-line-height';
  * Conversion between DOM ↔ RichTextSpan[], layout engine for canvas rendering.
  */
 
+import { changeCase } from './text-case';
 import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix, TextAlign } from '../types';
 import { resolveFontFamily, reverseFontFamily } from './text-utils';
 import type { IRenderer } from '../rendering/IRenderer';
@@ -571,7 +572,7 @@ export function layoutRichText(
     ctx: IRenderer,
     spans: RichTextSpan[],
     maxWidth: number,
-    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number }
+    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean }
 ): RichTextLayout {
     const segments: RichTextSegment[] = [];
     const lineHeights: number[] = [];
@@ -592,7 +593,8 @@ export function layoutRichText(
     const tokens: Token[] = [];
     const listTextX = listTextXResolver((text, font) => { ctx.font = font; return ctx.measureText(text).width; }, spans, elementDefaults);
     for (const span of spans) {
-        const parts = span.text.split(/(\n)/);
+        // All Caps: laid out and drawn in capitals (the spans keep the typed case).
+        const parts = (elementDefaults.allCaps ? changeCase(span.text, 'upper') : span.text).split(/(\n)/);
         for (const part of parts) {
             if (part === '\n') {
                 tokens.push({ text: '\n', span, isNewline: true, isWhitespace: false });
@@ -701,7 +703,7 @@ export function layoutRichText(
 export function measureRichTextHeight(
     spans: RichTextSpan[],
     width: number,
-    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number }
+    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean }
 ): number {
     if (!spans || spans.length === 0) return getLineHeight(defaults.fontSize || 28, defaults.lineHeight);
     // Use an offscreen canvas for measurement
