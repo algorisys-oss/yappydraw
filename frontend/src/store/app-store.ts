@@ -3552,6 +3552,15 @@ export const loadDocument = (doc: any) => {
 
     // Clear history on new document load
     clearHistory();
+    // After the store settles: listeners such as the Missing Fonts check read the new document.
+    queueMicrotask(() => { for (const fn of documentLoadedListeners) { try { fn(); } catch (e) { console.error(e); } } });
+};
+
+const documentLoadedListeners = new Set<() => void>();
+/** Run `fn` after every document load (open, import, autosave restore). Returns an unsubscribe. */
+export const onDocumentLoaded = (fn: () => void): (() => void) => {
+    documentLoadedListeners.add(fn);
+    return () => documentLoadedListeners.delete(fn);
 };
 
 // --- Document Type Actions ---

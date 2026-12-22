@@ -12327,3 +12327,13 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Tests:** `tests/text-wrap.spec.ts` "rich text with Above and below…" (its Ignore Text
   Wrap step checks a top-aligned box exports at the top); it fails on the old exporter.
 
+### Find & Replace said "1 matches in 1 objects" and could overflow a narrow screen (2026-12-22, #528, `feat/missing-fonts`)
+
+- **#528** The match summary and the Fonts tab's counts had one plural string, so a single
+  match read "1 matches in 1 objects" and a font used once "1 objects". They now have singular
+  forms in all five languages. The panel was 340 px plus padding (366 px), wider than a 360 px
+  phone; it now shrinks to the window with border-box sizing. The new Missing Fonts panel had
+  the same sizing bug at 390 px (the left edge cut off) before it shipped.
+- **Tests:** `tests/find-replace.spec.ts` (one match), `tests/missing-fonts.spec.ts` ("1
+  object", phone width); all three fail without the fix.
+

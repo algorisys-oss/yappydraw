@@ -184,7 +184,7 @@ export function listDocumentFonts(scope: FindScope = 'document'): { font: string
     return [...counts].map(([font, count]) => ({ font, count })).sort((a, b) => b.count - a.count || a.font.localeCompare(b.font));
 }
 
-/** Swap one font for another everywhere in scope (rich runs included); locked objects are skipped. One undo step. */
+/** Swap one font for another everywhere in scope (rich runs and Touch Type letters included); locked objects are skipped. One undo step. */
 export function replaceDocumentFont(from: string, to: string, scope: FindScope = 'document'): number {
     if (!from || !to || from === to) return 0;
     const edits: { id: string; patch: Partial<DrawingElement> }[] = [];
@@ -196,6 +196,8 @@ export function replaceDocumentFont(from: string, to: string, scope: FindScope =
             const spans = el[key];
             if (spans?.some(s => s.fontFamily === from)) (patch as any)[key] = spans.map(s => s.fontFamily === from ? { ...s, fontFamily: to } : s);
         }
+        // Touch Type letters can each have their own font.
+        if (el.charTransforms?.some((c: any) => c?.font === from)) patch.charTransforms = el.charTransforms.map((c: any) => c?.font === from ? { ...c, font: to } : c) as any;
         if (Object.keys(patch).length) edits.push({ id: el.id, patch });
     }
     applyPatches(edits);

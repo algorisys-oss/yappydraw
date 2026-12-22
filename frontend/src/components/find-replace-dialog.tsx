@@ -120,7 +120,7 @@ export const FindReplaceDialog = () => {
                 // onEscapeKey's window listener, so Esc is handled here as well.
                 onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); setIsOpen(false); } }}
                 style={{
-                    position: 'fixed', top: '64px', right: '16px', width: '340px', 'max-height': 'calc(100vh - 120px)',
+                    position: 'fixed', top: '64px', right: '16px', width: 'min(340px, calc(100vw - 32px))', 'box-sizing': 'border-box', 'max-height': 'calc(100vh - 120px)',
                     background: 'var(--bg-panel, #fff)', color: 'var(--text-primary, #1f2937)', 'border-radius': '10px',
                     'box-shadow': '0 12px 40px rgba(0,0,0,0.25)', border: '1px solid var(--border-color, #e5e7eb)',
                     display: 'flex', 'flex-direction': 'column', gap: '8px', padding: '10px 12px', 'z-index': 15000, 'font-size': '13px',
@@ -165,7 +165,7 @@ export const FindReplaceDialog = () => {
                     </div>
                     <div data-fr="summary" style={{ color: 'var(--text-secondary, #6b7280)', 'font-size': '12px' }}>
                         <Show when={query()}>
-                            {hits().length ? t('findReplace.matches', { count: total(), objects: hits().length }) : t('findReplace.noMatches')}
+                            {!hits().length ? t('findReplace.noMatches') : total() === 1 ? t('findReplace.matchesOne') : hits().length === 1 ? t('findReplace.matchesOneObject', { count: total() }) : t('findReplace.matches', { count: total(), objects: hits().length })}
                         </Show>
                     </div>
                     <div style={{ overflow: 'auto', 'max-height': '260px', display: 'flex', 'flex-direction': 'column', gap: '2px' }}>
@@ -205,7 +205,7 @@ export const FindReplaceDialog = () => {
                                     }}
                                 >
                                     <span>{fontLabel(f.font)}</span>
-                                    <span style={{ color: 'var(--text-secondary, #6b7280)', 'font-size': '12px' }}>{t('findReplace.fontObjects', { count: f.count })}</span>
+                                    <span style={{ color: 'var(--text-secondary, #6b7280)', 'font-size': '12px' }}>{f.count === 1 ? t('findReplace.fontObjectsOne') : t('findReplace.fontObjects', { count: f.count })}</span>
                                 </button>
                             )}
                         </For>
