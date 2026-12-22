@@ -61,8 +61,8 @@ Triangles, right triangles, pentagons, hexagons, septagons, octagons, custom pol
 parallelograms, trapezoids, stars and bursts can round their corners and stay live shapes:
 you can still change the points, sides or inner radius afterwards.
 
-- **Corner rings, on the canvas.** Select the shape with the Select tool and a small orange
-  ring appears just inside each outer corner (each point of a star). Drag a ring into its
+- **Corner rings, on the canvas.** Select the shape (or draw one: it stays selected) and a small
+  orange ring appears just inside each outer corner (each point of a star). Drag a ring into its
   corner to round **every corner** together; a readout by the pointer shows the size.
   <kbd>Alt</kbd>+click a ring for the next corner shape. A shape too small on screen to grab
   them shows no rings: zoom in. Where the top ring of a star sits on its inner-radius handle,

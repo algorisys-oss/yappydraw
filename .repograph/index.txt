@@ -1868,7 +1868,7 @@ frontend/src/components/recolor-panel.css | - | 61 |
 frontend/src/components/recolor-panel.tsx | typescript | 89 | Component:1 RecolorPanel:15 swatches:22 beginEdit:24 pickLive:30 endEdit:37 valHex:38
 frontend/src/components/recording-overlay.css | - | 100 |
 frontend/src/components/recording-overlay.tsx | typescript | 63 | Component:1 Props:5 RecordingOverlay:23 formatTime:33 elapsed:39
-frontend/src/components/rect-corner-widget.tsx | typescript | 252 | Ring:39 PolyCorner:42 polygonCorners:48 RectCornerWidget:65 frame:82 toWorld:87 toLocal:88 polyFrame:94 cornersOf:102 ratioHandle:137 ringAt:145 onDown:158 onMove:176 movePolygon:203 onUp:224
+frontend/src/components/rect-corner-widget.tsx | typescript | 260 | Ring:39 PolyCorner:42 polygonCorners:48 RectCornerWidget:65 frame:90 toWorld:95 toLocal:96 polyFrame:102 cornersOf:110 ratioHandle:145 ringAt:153 onDown:166 onMove:184 movePolygon:211 onUp:232
 frontend/src/components/repeat-dialog.tsx | typescript | 92 | openRepeatDialog:7 RepeatDialog:15 close:25 apply:26
 frontend/src/components/reshape-tool-overlay.css | - | 23 |
 frontend/src/components/reshape-tool-overlay.tsx | typescript | 108 | ReshapeToolOverlay:13 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:57 onUp:75 onKey:85
@@ -3097,7 +3097,7 @@ tests/persistence-and-gradient.spec.ts | typescript | 71 |
 tests/perspective-grid.spec.ts | typescript | 117 | drag:41
 tests/platformer-repro.spec.ts | typescript | 54 | Window:4
 tests/point-snapping.spec.ts | typescript | 59 |
-tests/polygon-corner-rings.spec.ts | typescript | 126 | boot:13 ring:34 roundness:39 drag:40
+tests/polygon-corner-rings.spec.ts | typescript | 141 | boot:13 ring:34 roundness:39 drag:40
 tests/polygon-corners.spec.ts | typescript | 84 | boot:13 redAt:24 make:34
 tests/pptx-animations.spec.ts | typescript | 49 | Window:11
 tests/pptx-export.spec.ts | typescript | 142 | Window:17

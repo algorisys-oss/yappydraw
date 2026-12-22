@@ -56,8 +56,8 @@ sharp, a rounded diagonal pair, a tab with only its top edge softened.
 
 ### Corner rings: round corners on the canvas
 
-Select a rectangle with the Select tool and a small orange ring appears just inside each
-corner. Drag a ring into its corner to round **all four corners** together, or hold
+Select a rectangle (or draw one: it stays selected) and a small orange ring appears just
+inside each corner. Drag a ring into its corner to round **all four corners** together, or hold
 <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) as you press to round **that corner only**. A readout
 by the pointer shows the size. <kbd>Alt</kbd>+click a ring for the next **Corner Shape**
 (Round → Scallop → Chamfer). The rings set the same values as the sliders above, so the

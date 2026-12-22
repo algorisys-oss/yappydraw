@@ -66,9 +66,17 @@ export const RectCornerWidget = () => {
     const [tag, setTag] = createSignal<{ x: number; y: number; text: string } | null>(null);
     let drag: { id: string; corner: number; one: boolean } | null = null;
 
-    /** The one rectangle, polygon or star the rings belong to, when the Select tool is idle on it. */
+    /**
+     * The one rectangle, polygon or star the rings belong to, whenever it is selected on its
+     * own. Not only with the Select tool: a shape you just drew stays selected with its drawing
+     * tool still active (picking a drawing tool clears the selection, so that is the only way
+     * to get there), and that is exactly when you want to round it. Hidden where another
+     * on-canvas mode owns the pointer: the Node tool (it has its own rings), presenting, and
+     * the Blob Brush / Path Eraser / Puppet Warp / Measure overlays.
+     */
     const target = createMemo((): DrawingElement | null => {
-        if (store.selectedTool !== 'selection' || store.nodeToolActive || store.appMode === 'presentation') return null;
+        if (store.nodeToolActive || store.appMode === 'presentation') return null;
+        if (store.blobBrushActive || store.pathEraserActive || store.puppetWarpActive || store.measureActive) return null;
         if (store.selection.length !== 1) return null;
         const el = store.elements.find(e => e.id === store.selection[0]);
         if (!el || el.locked || isLayerLocked(el.layerId)) return null;
