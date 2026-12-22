@@ -2,6 +2,33 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Text Shape presets and letter orientation: build on the carrier, not beside it (Dec 23 2026)
+
+- **A preset is a Type-on-Path object, not a new kind of text.** Arch, Wave and Circle make the
+  same unpainted `path` carrier that Alt+T on a shape makes (`typeOnPath`, `containerText`), with
+  a `textPathPreset` tag. Rendering, hit-testing, SVG export and every existing text-on-path
+  setting then work on it with no new code. The tag is what lets the panel show the preset again
+  and swap it.
+- **Swap the object in place, in one history step.** The new element replaces the old one at the
+  same index in `elements` (z-order kept) with a fresh id; undo brings the original back with its
+  own id. Keep the centre, not the top-left: an arch's box is much taller than the text's.
+- **Size the path from the text, with room.** The path is about 1.15× the measured text so no
+  letter is overset at the ends. A circle is 1.5× longer still, so the text covers its top two
+  thirds and doesn't meet itself.
+- **A tight wave piles letters up.** Letters on the inside of a bend crowd together because their
+  baselines share a centre of curvature. Two periods over a short line looked broken; one period
+  per ~9 font sizes, with a crest under half a letter high, reads well.
+- **Orientation changes the letter, never its spot.** Upright and Skew use the same layout as
+  Rotate, then undo the rotation after moving along the normal (`rotate(-angle)`), and Skew adds
+  `transform(1, slope, 0, 1, 0, 0)`. The slope is capped at tan 60°, because a skewed letter on a
+  near-vertical stretch becomes a sliver. Hit-testing uses the matching box: axis-aligned for
+  Upright, sheared for Skew. Because `SvgRenderer` implements `transform`, the SVG export follows
+  for free, and a spec can read each letter's matrix from the export.
+- **Gate the panel row on what the action accepts.** `canTakeTextPathPreset` lives in the pure
+  presets module, so `config/properties.ts` (which can't import the store) and the store share one
+  rule. Rich, vertical, threaded and Touch-Typed text are refused, because one curved line can't
+  keep them.
+
 ## Word count: count what a person reads, and follow the edit before it is committed (Dec 23 2026)
 
 - **`\S+` is the wrong word counter.** It counts "—" as a word and a Japanese sentence as one

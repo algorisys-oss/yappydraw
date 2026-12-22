@@ -81,6 +81,27 @@ export interface TextPathOptions {
     stroke?: { color: string; width: number };
     /** Skip the glyph fill (outline-only text). */
     noFill?: boolean;
+    /**
+     * How each letter stands on the path (Illustrator's Type on a Path effects):
+     * 'rotate' (default, Rainbow) turns it with the path; 'upright' (Stair Step) keeps it
+     * vertical; 'skew' keeps its sides vertical and leans its baseline with the path.
+     * Placement along and beside the path is the same in all three.
+     */
+    orientation?: TextPathOrientation;
+}
+
+export type TextPathOrientation = 'rotate' | 'upright' | 'skew';
+
+/** Steepest lean a skewed letter takes (tan 60°): past it, a letter on a near-vertical stretch
+ *  would shear into a sliver. */
+const MAX_SKEW = Math.tan(Math.PI / 3);
+
+/** The slope a skewed letter leans by at reading angle `angle`: the path's rise over run, as
+ *  the letter reads it (an angle past ±90° reads the other way, so it is folded back). */
+export function skewSlope(angle: number): number {
+    let a = Math.atan2(Math.sin(angle), Math.cos(angle));
+    if (a > Math.PI / 2) a -= Math.PI; else if (a < -Math.PI / 2) a += Math.PI;
+    return Math.max(-MAX_SKEW, Math.min(MAX_SKEW, Math.tan(a)));
 }
 
 /** Half the visual height of a capital, as a fraction of the font size — the distance from a
@@ -103,6 +124,7 @@ export function textPathOptionsFor(el: DrawingElement, fontSize: number, closed:
             : { sideOffset: el.textPathSide === 'outside' ? fontSize * 0.4 : undefined }),
         align: el.textPathAlign,
         flip: !!el.textPathFlip,
+        ...(el.textPathOrientation && el.textPathOrientation !== 'rotate' ? { orientation: el.textPathOrientation } : {}),
         ...(el.allCaps ? { allCaps: true } : {}),
         ...(strokeOn ? { stroke: { color: el.textStrokeColor || curvedTextColor(el), width: el.textStrokeWidth ?? 2 } } : {}),
         ...(el.textColor === 'transparent' ? { noFill: true } : {}),
@@ -172,8 +194,16 @@ function locateAtDistance(table: ArcTable, d: number): { x: number; y: number; a
     };
 }
 
-/** One placed glyph: drawn at `(x, y)` rotated by `angle`, then offset `side` along its own y. */
-export interface PlacedGlyph { ch: string; x: number; y: number; angle: number; side: number; width: number; }
+/**
+ * One placed glyph: its spot is `(x, y)` on the path, `side` along the normal at reading angle
+ * `angle`. The letter itself is drawn turned by `angle` ('rotate'), or upright with `shear`
+ * as its lean ('upright' has 0); `orient` says which.
+ */
+export interface PlacedGlyph { ch: string; x: number; y: number; angle: number; side: number; width: number; orient?: 'upright' | 'skew'; shear?: number; }
+
+/** Where a glyph's centre is: its path point, moved `side` along the normal. */
+export const glyphCentre = (g: PlacedGlyph): { x: number; y: number } =>
+    ({ x: g.x - g.side * Math.sin(g.angle), y: g.y + g.side * Math.cos(g.angle) });
 
 /**
  * Where every glyph of `text` goes along `points` — the single layout used for drawing,
@@ -260,7 +290,10 @@ export function layoutTextAlongPath(
         let angle = loc.angle;
         if (flip) angle += Math.PI;
         if (upright && (angle > Math.PI / 2 || angle < -Math.PI / 2)) angle += Math.PI;
-        glyphs.push({ ch: order[i], x: loc.x, y: loc.y, angle, side: sideOffset, width: w[i] });
+        const g: PlacedGlyph = { ch: order[i], x: loc.x, y: loc.y, angle, side: sideOffset, width: w[i] };
+        if (opts.orientation === 'upright') g.orient = 'upright';
+        else if (opts.orientation === 'skew') { g.orient = 'skew'; g.shear = skewSlope(angle); }
+        glyphs.push(g);
         curDist += w[i] / 2 + letterSpacing;
     }
     return { glyphs, hidden };
@@ -291,8 +324,16 @@ export function drawTextAlongPath(
         renderer.save();
         renderer.translate(g.x, g.y);
         renderer.rotate(g.angle);
-        if (opts.stroke) renderer.strokeText(g.ch, 0, g.side);
-        if (!opts.noFill) renderer.fillText(g.ch, 0, g.side);
+        let y = g.side;
+        if (g.orient) {
+            // Same spot beside the path; the letter itself stands upright, or leans with it.
+            renderer.translate(0, g.side);
+            renderer.rotate(-g.angle);
+            if (g.shear) renderer.transform(1, g.shear, 0, 1, 0, 0);
+            y = 0;
+        }
+        if (opts.stroke) renderer.strokeText(g.ch, 0, y);
+        if (!opts.noFill) renderer.fillText(g.ch, 0, y);
         renderer.restore();
     }
     return hidden;

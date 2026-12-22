@@ -36,7 +36,7 @@ import {
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, toggleAlignToArtboard, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
-    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, changeTextCase, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
+    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, changeTextCase, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, applyTextPathPreset, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition, toggleVectorToolsPanel, setShowCanvasProperties,
@@ -6113,10 +6113,22 @@ export const YappyAPI = {
      * closed shape's outline (sets curvedText + containerText). `opts` sets the layout in the
      * same call: `{ align: 'center', offset: 0 }` centres it at the top of a circle;
      * `{ flip: true, align: 'center', offset: 0.5 }` puts it across the bottom, reading
-     * left-to-right. Returns false when the id is unknown or the element can't carry text.
+     * left-to-right. `orientation` sets how each letter stands: 'rotate' (default, turns with the
+     * path), 'upright' (stays vertical) or 'skew' (sides vertical, baseline leaning with the path).
+     * Returns false when the id is unknown or the element can't carry text.
      */
-    attachTextToPath(id: string, text: string, opts?: { align?: 'start' | 'center'; offset?: number; flip?: boolean; side?: 'on' | 'outside'; position?: 'outside' | 'center' | 'inside'; distance?: number; spacing?: number }): string | false {
+    attachTextToPath(id: string, text: string, opts?: { align?: 'start' | 'center'; offset?: number; flip?: boolean; side?: 'on' | 'outside'; position?: 'outside' | 'center' | 'inside'; distance?: number; spacing?: number; orientation?: 'rotate' | 'upright' | 'skew' }): string | false {
         return attachTextToPath(id, text, opts);
+    },
+    /**
+     * Text Shape presets. On plain text: put it on an 'arch', 'archDown', 'wave' or 'circle' of
+     * its own, sized to fit, in the text's place (a Type-on-Path object). On an object a preset
+     * made: redraw it as another preset, or 'none' to turn it back into plain text. Font, colour,
+     * outline and spacing come along. One undo step; returns the new ids (selected).
+     * @example const [arc] = Yappy.setTextPathPreset([textId], 'arch')
+     */
+    setTextPathPreset(ids: string | string[], preset: 'arch' | 'archDown' | 'wave' | 'circle' | 'none'): string[] {
+        return applyTextPathPreset(Array.isArray(ids) ? ids : [ids], preset);
     },
     /**
      * Put text on a closed shape's outline as its own Type-on-Path object (Illustrator's model):

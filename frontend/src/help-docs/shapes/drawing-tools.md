@@ -376,6 +376,24 @@ Works on:
 
 You can also double-click a shape or connector to type a label and switch on **Text on Path** in the quick toolbar or Properties panel.
 
+### Text Shape presets: Arch, Wave, Circle
+
+To bend a line of text without drawing a path first, select a plain text object and pick a shape in **Properties → Text → Text Shape**:
+
+| Text Shape | What you get |
+| --- | --- |
+| **Arch** | The text curves up over a rainbow arc. |
+| **Arch down** | The text curves down along a smile. |
+| **Wave** | The text follows a gentle wave. |
+| **Circle** | The text runs round the top of a ring, starting at the top. |
+| **Straight** | Turns the curved text back into a plain text object. |
+
+The text is replaced, in the same place, by a curved text object: an invisible path that carries the text, sized so the text fits. Font, size, colour, outline and letter spacing come along. While it is selected, **Text Shape** shows its preset, so you can switch it to another shape, or back to **Straight**. Each change is one undo step. All the other text-on-path settings below work on it too.
+
+Text Shape is offered on one-line plain text. It is not offered on rich text (mixed fonts or colours), vertical text, text threaded across boxes, or text changed with Touch Type, because one curved line cannot keep those. To fit any other shape, draw the path with the Pen tool and use the Type on Path tool instead.
+
+Text Shape moves the letters along a curve and keeps their shapes. The **Arc**, **Arch**, **Flag** and **Wave** *warp* presets bend the letters themselves.
+
 ### Text on a shape is its own object
 
 As in Illustrator, putting text on a **closed shape** (with Alt+T or the Text on Path switch) makes a **separate text object** that follows the shape's outline. The shape itself is unchanged and carries no text.
@@ -402,6 +420,7 @@ Lines, connectors, pen strokes and Pen paths still carry their own text along th
 | **Position** | *Outside / above*, *Centred on the line*, or *Inside / below*. On a closed shape, outside and inside mean the shape's outside and inside, even when flipped. |
 | **Distance from Path** | Gap in px between the path and the letters. 0 makes them touch; negative pulls them across the line. |
 | **Letter Spacing** | Extra space between letters (negative tightens). |
+| **Letter Orientation** | *Rotate with path* turns each letter with the curve. *Upright* keeps every letter vertical, like steps. *Skew* keeps each letter's sides vertical and tilts its baseline with the curve. |
 
 **Too much text?** As in Illustrator, text that doesn't fit is hidden rather than drawn over itself: a loop shows at most one full turn, and on an open path letters past either end are left out. Make the font smaller, tighten Letter Spacing, or shorten the text.
 
@@ -418,9 +437,13 @@ const arch = Y.createPath([
   { x: 700, y: 200, kind: 'smooth', inX: -80, inY: -150 },
 ]);
 Y.attachTextToPath(arch, 'along a pen path');                            // mid-way, centred
+const title = Y.createElement('text', 100, 500, 300, 40, { text: 'GRAND OPENING', fontSize: 36 });
+const [curved] = Y.setTextPathPreset(title, 'arch');                      // Arch, Arch down, Wave, Circle
+Y.updateElement(curved, { textPathOrientation: 'upright' });              // letters stand straight
+Y.setTextPathPreset(curved, 'none');                                      // back to plain text
 ```
 
-`attachTextToPath(id, text, { align, offset, flip, position, distance, spacing })` returns the id of the element now carrying the text: the new text object for a closed shape, otherwise the path itself. It returns `false` when the element has no path to follow. `putTextOnOutline(shapeId, text?, opts?)` does the same for a shape directly, and `detachTextFromShape(ids?)` converts older documents. The settings are element properties: `curvedText`, `textPathOffset`, `textPathAlign`, `textPathFlip`, `textPathPosition`, `textPathDistance`, `textPathSpacing`, plus `textStrokeEnabled` / `textStrokeColor` / `textStrokeWidth` for the outline. (`textPathSide`, the old *On the line / Outside* setting, is still read for older documents.)
+`attachTextToPath(id, text, { align, offset, flip, position, distance, spacing, orientation })` returns the id of the element now carrying the text: the new text object for a closed shape, otherwise the path itself. It returns `false` when the element has no path to follow. `putTextOnOutline(shapeId, text?, opts?)` does the same for a shape directly, and `detachTextFromShape(ids?)` converts older documents. `setTextPathPreset(ids, preset)` applies a Text Shape (`'arch'`, `'archDown'`, `'wave'`, `'circle'`, or `'none'` for Straight) and returns the new ids, which it selects. The settings are element properties: `curvedText`, `textPathOffset`, `textPathAlign`, `textPathFlip`, `textPathPosition`, `textPathDistance`, `textPathSpacing`, `textPathOrientation` (`'rotate'`, `'upright'`, `'skew'`), `textPathPreset`, plus `textStrokeEnabled` / `textStrokeColor` / `textStrokeWidth` for the outline. (`textPathSide`, the old *On the line / Outside* setting, is still read for older documents.)
 
 Curved text renders in both the sketch and architectural styles and is exported to PNG and SVG as it appears.
 

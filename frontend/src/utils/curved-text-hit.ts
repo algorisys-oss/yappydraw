@@ -11,7 +11,7 @@
  * in `hitTestElement` BEFORE the JS/WASM geometry split — both engines see the same answer.
  */
 import type { DrawingElement } from '../types';
-import { getElementTextPath, layoutTextAlongPath, textPathOptionsFor } from './text-on-path';
+import { getElementTextPath, layoutTextAlongPath, textPathOptionsFor, glyphCentre } from './text-on-path';
 import { getFontString, getMeasurementContext } from './text-utils';
 
 const glyphMeasurer = (el: DrawingElement, fontSize: number): ((ch: string) => number) => {
@@ -46,10 +46,16 @@ export function hitTestCurvedText(el: DrawingElement, x: number, y: number, thre
         textPathOptionsFor(el, fontSize, tp.closed));
     const halfH = fontSize * 0.5 + threshold;
     for (const g of glyphs) {
-        const c = Math.cos(g.angle), s = Math.sin(g.angle);
-        // Glyph centre: the path point, then `side` along the glyph's own y axis.
-        const gx = g.x - g.side * s, gy = g.y + g.side * c;
+        // Glyph centre: the path point, then `side` along the normal.
+        const { x: gx, y: gy } = glyphCentre(g);
         const dx = px - gx, dy = py - gy;
+        if (g.orient) {
+            // Upright: an axis-aligned box. Skewed: the same box, its top and bottom leaning.
+            const v = dy - (g.shear ?? 0) * dx;
+            if (Math.abs(dx) <= g.width / 2 + threshold && Math.abs(v) <= halfH) return true;
+            continue;
+        }
+        const c = Math.cos(g.angle), s = Math.sin(g.angle);
         const u = dx * c + dy * s, v = -dx * s + dy * c;
         if (Math.abs(u) <= g.width / 2 + threshold && Math.abs(v) <= halfH) return true;
     }

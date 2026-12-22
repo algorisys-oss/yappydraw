@@ -94,6 +94,7 @@ import { abortDsAlgorithm } from "../utils/ds-operations";
 import { getImage } from "../utils/image-cache";
 import { defaultPaletteId } from "../config/color-palettes";
 import { getElementTextPath, isClosedShapeForText, signedArea, type PathPoint } from "../utils/text-on-path";
+import { presetPath, isTextPathPreset, canTakeTextPathPreset, type TextPathPreset } from '../utils/text-path-presets';
 
 export type Theme = 'light' | 'dark' | 'focus' | 'system';
 export type ResolvedTheme = 'light' | 'dark' | 'focus';
@@ -7596,6 +7597,8 @@ type TextPathOpts = {
     side?: 'on' | 'outside';
     position?: 'outside' | 'center' | 'inside';
     distance?: number;
+    /** How each letter stands: 'rotate' (with the path), 'upright', 'skew'. */
+    orientation?: 'rotate' | 'upright' | 'skew';
 };
 
 const applyTextPathOpts = (patch: Partial<DrawingElement>, opts?: TextPathOpts) => {
@@ -7606,6 +7609,7 @@ const applyTextPathOpts = (patch: Partial<DrawingElement>, opts?: TextPathOpts) 
     if (opts?.position !== undefined) patch.textPathPosition = opts.position;
     if (opts?.distance !== undefined && Number.isFinite(opts.distance)) patch.textPathDistance = opts.distance;
     if (opts?.spacing !== undefined) patch.textPathSpacing = opts.spacing;
+    if (opts?.orientation !== undefined) patch.textPathOrientation = opts.orientation;
 };
 
 /** A closed shape (not a Pen path) — the kind whose text moves to its own Type-on-Path object. */
@@ -7832,6 +7836,91 @@ export const attachTextToPath = (id: string, text: string, opts?: TextPathOpts):
     showToast('Text attached to path', 'success');
     return id;
 };
+
+/**
+ * Text-on-path presets. On a plain text: put it on an Arch, Arch down, Wave or Circle of its
+ * own, sized to fit it, in the text's place (a Type-on-Path object: an unpainted path that
+ * carries the text). On an object a preset made: redraw its path as another preset, or, with
+ * 'none', turn it back into plain text. Font, colour, outline and spacing come along; the
+ * centre stays put. One undo step. Returns the ids of the results (they are selected).
+ */
+export const applyTextPathPreset = (ids: string[], preset: TextPathPreset | 'none'): string[] => {
+    const targets = store.elements.filter(e => ids.includes(e.id) && canTakeTextPathPreset(e));
+    if (!targets.length || (preset !== 'none' && !isTextPathPreset(preset))) return [];
+    const usedIds = new Set(store.elements.map(e => e.id));
+    const measure = getMeasurementRenderer();
+    const textWidth = (el: DrawingElement, text: string) => {
+        measure.font = getFontString(el);
+        const chars = [...text.replace(/\r?\n/g, ' ')];
+        return measure.measureText(chars.join('')).width + (el.textPathSpacing ?? el.letterSpacing ?? 0) * Math.max(0, chars.length - 1);
+    };
+    const replaced = new Map<string, DrawingElement>();
+    for (const el of targets) {
+        const cx = el.x + el.width / 2, cy = el.y + el.height / 2;
+        const fontSize = el.fontSize || 28;
+        if (el.type === 'text') {
+            if (preset === 'none') continue;   // already straight
+            const text = (el.text || '').replace(/\r?\n/g, ' ');
+            const pp = presetPath(preset, textWidth(el, text), fontSize);
+            const color = paintedColor(el.textColor) ? el.textColor! : paintedColor(el.strokeColor) ? el.strokeColor : '#000000';
+            const id = generateId('path', usedIds); usedIds.add(id);
+            replaced.set(el.id, {
+                id, type: 'path',
+                x: cx - pp.width / 2, y: cy - pp.height / 2, width: pp.width, height: pp.height, angle: el.angle || 0,
+                pathAnchors: pp.anchors, pathClosed: pp.closed,
+                strokeColor: 'transparent', backgroundColor: 'transparent', fillStyle: 'solid',
+                strokeWidth: 2, strokeStyle: 'solid', roughness: 0, opacity: el.opacity,
+                renderStyle: el.renderStyle, seed: Math.floor(Math.random() * 2 ** 31), roundness: null,
+                locked: false, link: el.link ?? null, name: el.name,
+                layerId: el.layerId, groupIds: el.groupIds ? [...el.groupIds] : [],
+                fontFamily: el.fontFamily, fontSize, fontWeight: el.fontWeight, fontStyle: el.fontStyle,
+                fontStretch: el.fontStretch, allCaps: el.allCaps, textColor: color,
+                textStrokeEnabled: el.textStrokeEnabled, textStrokeColor: el.textStrokeColor, textStrokeWidth: el.textStrokeWidth,
+                containerText: text, curvedText: true, typeOnPath: true, textPathPreset: preset,
+                textPathAlign: 'center', textPathOffset: pp.offset,
+                textPathPosition: 'outside', textPathDistance: 0,
+                ...(el.letterSpacing ? { textPathSpacing: el.letterSpacing } : {}),
+            } as DrawingElement);
+        } else if (preset === 'none') {
+            // Back to plain text, centred where the curve was, sized to its line.
+            const text = el.containerText || '';
+            const w = Math.ceil(textWidth(el, text)) + 4, h = Math.ceil(fontSize * 1.25);
+            const id = generateId('text', usedIds); usedIds.add(id);
+            replaced.set(el.id, {
+                id, type: 'text',
+                x: cx - w / 2, y: cy - h / 2, width: w, height: h, angle: el.angle || 0,
+                text, autoResize: true, textAlign: 'center',
+                strokeColor: el.textColor || '#000000', textColor: el.textColor, backgroundColor: 'transparent', fillStyle: 'solid',
+                strokeWidth: 2, strokeStyle: 'solid', roughness: 0, opacity: el.opacity,
+                renderStyle: el.renderStyle, seed: Math.floor(Math.random() * 2 ** 31), roundness: null,
+                locked: false, link: el.link ?? null, name: el.name,
+                layerId: el.layerId, groupIds: el.groupIds ? [...el.groupIds] : [],
+                fontFamily: el.fontFamily, fontSize, fontWeight: el.fontWeight, fontStyle: el.fontStyle,
+                fontStretch: el.fontStretch, allCaps: el.allCaps,
+                textStrokeEnabled: el.textStrokeEnabled, textStrokeColor: el.textStrokeColor, textStrokeWidth: el.textStrokeWidth,
+                ...(el.textPathSpacing ? { letterSpacing: el.textPathSpacing } : {}),
+            } as DrawingElement);
+        } else {
+            // Another preset: a new path for the same text, everything else as it was.
+            const pp = presetPath(preset, textWidth(el, el.containerText || ''), fontSize);
+            replaced.set(el.id, {
+                ...unwrap(el),
+                x: cx - pp.width / 2, y: cy - pp.height / 2, width: pp.width, height: pp.height,
+                pathAnchors: pp.anchors, pathClosed: pp.closed, pathSubpaths: undefined,
+                textPathPreset: preset, textPathOffset: pp.offset,
+            } as DrawingElement);
+        }
+    }
+    if (!replaced.size) return [];
+    pushToHistory();
+    // Each result takes its source's place in the stacking order.
+    setStore('elements', els => els.map(e => replaced.get(e.id) ?? e));
+    const out = [...replaced.values()].map(e => e.id);
+    setStore('selection', out);
+    bumpDirtyRevision();
+    return out;
+};
+
 export const toggleSliceTool = (active?: boolean) => setStore('sliceToolActive', v => active ?? !v);
 export const toggleSymbolism = (active?: boolean) => setStore('symbolismActive', v => active ?? !v);
 export const setSymbolismMode = (m: AppState['symbolismMode']) => setStore('symbolismMode', m);
