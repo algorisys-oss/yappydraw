@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A workspace that switches a feature off must switch off its decorations too (Dec 22 2026)
+
+- **Tab added a mind-map child to any selected shape, in every workspace.** In Pro Vector that
+  silently linked artwork into a mind map and hung ＋ and collapse handles on it. Blocking the
+  key alone would not have been enough: shapes already linked keep the links, so the handles
+  have to go too. Pro Vector now hides `mindmapEditing` (keys, handles, status-bar hints); the
+  links stay in the file and work again in Freeform.
+- **Read mode state through a leaf flag, not the shell.** The renderer and the hit test also run
+  in the exported-presentation player, which does not bundle the workspace shell. A tiny signal
+  module (`utils/mindmap-chrome.ts`) set by the session keeps that boundary.
+- **Removing one handle exposes what it covered.** With the ＋ gone, a click where it sat hits the
+  shape's connector port, and a plain click there (no drag) leaves a zero-size arrow, in every
+  workspace. That existed before; the ＋ only hid it on mind-map nodes.
+
 ## Snapping while drawing: reuse the exact outlines, but not their closure (Dec 22 2026)
 
 - **The boolean engine's outlines are the right source, with one trap.** `elementContours` gives

@@ -96,6 +96,11 @@ the way dedicated vector editors are laid out:
   Then **rotate 90°** left/right,
   **flip** horizontally/vertically, and **raise to top** / **lower to bottom**. Each edit is one
   undo step. It replaces the floating smart toolbar, which Pro Vector hides.
+- **No mind-map keys or handles.** In Freeform, <kbd>Tab</kbd> on a selected shape adds a
+  mind-map child and links the two. In Pro Vector it does nothing, and <kbd>Enter</kbd> on a
+  linked shape opens its label instead of adding a sibling. Linked shapes don't show the
+  **＋** (add child) or collapse handles here. The links stay in the drawing: switch to Freeform
+  to keep building a mind map.
 - **Inspectors docked on the right, as tabs** — **Properties**, **Layers**, **Stroke**, **Align**,
   **Pathfinder** (Unite / Subtract / Intersect / Exclude and the region operations, docked
   instead of floating over the art, plus a **Path** section: Offset Path by a typed distance,

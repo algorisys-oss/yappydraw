@@ -10,6 +10,7 @@ import { normalizePoints } from './render-element';
 import { isElementHiddenByHierarchy } from './hierarchy';
 import { isFocusInert } from './mindmap-focus';
 import { isMindmapNodeType, mindmapChildren } from './mindmap-layout';
+import { mindmapChromeHidden } from './mindmap-chrome';
 import { getPathSubpaths } from './math/path-utils';
 import { getCustomPivot } from './transform-pivot';
 import { getWarpGrid } from './envelope-warp';
@@ -204,7 +205,7 @@ export function getHandleAtPosition(
     if (selection.length === 1) {
         const el = elements.find(e => e.id === selection[0]);
         const inHierarchy = el && (!!el.parentId || mindmapChildren(el.id, elements).length > 0);
-        if (el && inHierarchy && isMindmapNodeType(el.type)
+        if (el && inHierarchy && isMindmapNodeType(el.type) && !mindmapChromeHidden()
             && !isElementHiddenByHierarchy(el, elements) && !isFocusInert(el.id)) {
             const ecx = el.x + el.width / 2;
             const ecy = el.y + el.height / 2;
@@ -254,7 +255,7 @@ export function getHandleAtPosition(
         if (isFocusInert(el.id)) continue;   // dimmed by focus mode — no handles to grab
 
         const hasChildren = elements.some(e => e.parentId === el.id);
-        if (hasChildren && el.type !== 'line' && el.type !== 'arrow' && el.type !== 'organicBranch' && el.type !== 'bezier') {
+        if (hasChildren && !mindmapChromeHidden() && el.type !== 'line' && el.type !== 'arrow' && el.type !== 'organicBranch' && el.type !== 'bezier') {
             const ecx = el.x + el.width / 2;
             const ecy = el.y + el.height / 2;
             const local = unrotatePoint(x, y, ecx, ecy, el.angle || 0);

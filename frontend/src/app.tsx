@@ -1,4 +1,5 @@
 import { viewCentreLocal, isDevMode } from "./store/app-store";
+import { mindmapChromeHidden } from './utils/mindmap-chrome';
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { isMultiPageDocType } from './types/slide-types';
@@ -1010,7 +1011,11 @@ const App: Component = () => {
             (window as any).__nodeTextEdit?.startEditing(store.selection[0], { selectAll: true });
           }
         } else if (key === 'tab') {
-          if (store.selection.length === 1) {
+          if (store.selection.length === 1 && mindmapChromeHidden()) {
+            // The workspace (Pro Vector) has mind-map keys off: Tab must not link a new child to
+            // the selected artwork. Still swallowed, so focus doesn't jump to the next control.
+            e.preventDefault();
+          } else if (store.selection.length === 1) {
             e.preventDefault();
             // Reflow instantly (not animated): editing opens immediately, so the node
             // must already be at its final slot or the text overlay would be misplaced.
@@ -1021,7 +1026,7 @@ const App: Component = () => {
         } else if (key === 'enter') {
           if (store.selection.length === 1) {
             const selEl = store.elements.find(el => el.id === store.selection[0]);
-            if (selEl?.parentId) {
+            if (selEl?.parentId && !mindmapChromeHidden()) {
               // Mindmap nodes keep the outline flow: Enter adds a SIBLING, as in every
               // outliner. Tested first so the label editor below cannot shadow it.
               e.preventDefault();

@@ -6,6 +6,7 @@
  */
 
 import type { DrawingElement } from '../types';
+import { mindmapChromeHidden } from './mindmap-chrome';
 import { normalizePoints } from './render-element';
 import { getOrganicBranchPolygon, rotatePoint } from './geometry';
 import { getDescendants } from './hierarchy';
@@ -989,6 +990,7 @@ export function renderMindmapToggles(
     isDarkMode: boolean,
     appMode?: string
 ): void {
+    if (mindmapChromeHidden()) return;   // the workspace mode switched mind-map decorations off
     for (const el of elements) {
         const isSelected = selection.includes(el.id);
         if (!(isSelected || appMode === 'presentation')) continue;

@@ -26,8 +26,12 @@ import type { DrawingElement } from "../types";
  */
 export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | 'toolbox' | 'alignPanel' | 'pathfinderPanel';
 
-/** Shell features a mode can switch off while it is active. */
-export type WorkspaceHideable = 'quickToolbar';
+/**
+ * Shell features a mode can switch off while it is active. `mindmapEditing`: the mind-map decorations on linked
+ * shapes (＋ add child, collapse) and the keys that grow a map (Tab, and Enter on a linked shape);
+ * see utils/mindmap-chrome.ts.
+ */
+export type WorkspaceHideable = 'quickToolbar' | 'mindmapEditing';
 
 /** A panel a mode docks when you enter it for the first time (or reset it). */
 export interface WorkspacePanelSpec {
