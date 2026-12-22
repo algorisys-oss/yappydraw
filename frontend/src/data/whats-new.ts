@@ -13,6 +13,15 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.316', date: '2026-12-22', items: [
+        'Corner shapes: round, scallop or chamfer the corners of rectangles and paths, and round triangles, polygons and stars.',
+        'Corner rings: select or draw a shape and drag the ring inside a corner to round it.',
+        'Change Case: right-click text for Sentence case, lowercase, UPPERCASE, Title Case or tOGGLE cASE.',
+        'All Caps shows text in capitals without retyping it; turn it off and your original comes back.',
+        'Rich text: superscript and subscript buttons, Alt+Shift+↑/↓ to raise or lower words, Tab / Shift+Tab to indent list items, and first-line indent and space after paragraphs.',
+        'Pro Vector now starts new text in Inter at 32 px and opens drawings fitted to the screen, like TraceDraw. Freeform keeps its hand-drawn font.',
+        'Fixed: text along a shape\'s outline now follows scalloped, chamfered and rounded corners.',
+    ] },
     { version: '0.8.315', date: '2026-12-22', items: [
         'Snap while you draw: the Pen, Node tool, lines, arrows, curves, boxes and polylines snap to other shapes\' points, crossings, centres and midpoints, with a marker showing what you will hit.',
         'Join with Extend, Fillet or Chamfer: two open ends can meet in a sharp, rounded or cut corner where their lines cross. Pick the style beside Join in Pro Vector.',

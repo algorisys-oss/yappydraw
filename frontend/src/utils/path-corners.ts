@@ -29,7 +29,7 @@
  * the same radius still look like the same amount of rounding.
  */
 
-import type { PathAnchor } from '../types';
+import type { PathAnchor, CornerStyle } from '../types';
 
 interface Vec { x: number; y: number }
 
@@ -132,6 +132,30 @@ function tangents(s: Seg): { start: Vec | null; end: Vec | null } {
     return { start, end };
 }
 
+/** An anchor's corner style; absent means a round fillet. */
+export const styleOf = (a: { cornerStyle?: CornerStyle }): CornerStyle => a.cornerStyle ?? 'round';
+
+/**
+ * A scallop: the arc centred on the corner itself, from one trim point to the other, so it
+ * bites into the shape. Its tangent at each end is perpendicular to the radius there; the
+ * arm length is the usual 4/3·tan(Δ/4)·R for an arc of sweep Δ.
+ */
+function scallopArc(t1: Vec, t2: Vec, corner: Vec): Seg {
+    const r1 = sub(t1, corner), r2 = sub(t2, corner);
+    const R = (len(r1) + len(r2)) / 2;
+    if (R < EPS) return { p0: t1, p3: t2, c1: t1, c2: t2, straight: true };
+    const cos = Math.max(-1, Math.min(1, (r1.x * r2.x + r1.y * r2.y) / (len(r1) * len(r2))));
+    const sweep = Math.acos(cos);
+    const k = (4 / 3) * Math.tan(sweep / 4) * R;
+    const chord = sub(t2, t1);
+    // The perpendicular to each radius that points along the way from t1 to t2.
+    const perp = (r: Vec): Vec => {
+        const p = norm({ x: -r.y, y: r.x }) ?? { x: 0, y: 0 };
+        return p.x * chord.x + p.y * chord.y >= 0 ? p : mul(p, -1);
+    };
+    return { p0: t1, p3: t2, straight: false, c1: add(t1, mul(perp(r1), k)), c2: sub(t2, mul(perp(r2), k)) };
+}
+
 /**
  * Round every anchor that carries a `cornerRadius`, returning a new anchor list that draws
  * the filleted outline. The input is never mutated. Anchors without a radius — and the two
@@ -173,7 +197,9 @@ export function filletAnchors(anchors: PathAnchor[], closed: boolean): PathAncho
         const tanHalf = Math.tan(theta / 2);
         if (!(tanHalf > EPS)) continue;
         half[i] = tanHalf;
-        trim[i] = r / tanHalf;
+        // A fillet's radius sets the trim through the angle; a chamfer or scallop is
+        // specified by the distance itself.
+        trim[i] = styleOf(anchors[i]) === 'round' ? r / tanHalf : r;
     }
 
     // Cap each corner at HALF of an adjacent segment when the far end of that segment is
@@ -234,6 +260,9 @@ export function filletAnchors(anchors: PathAnchor[], closed: boolean): PathAncho
      *  and arrives along the outgoing one, circular when both sides were straight. */
     const arcFor = (i: number): Seg => {
         const c = cut[i]!;
+        const style = styleOf(anchors[i]);
+        if (style === 'chamfer') return { p0: c.t1, p3: c.t2, c1: c.t1, c2: c.t2, straight: true };
+        if (style === 'scallop') return scallopArc(c.t1, c.t2, { x: anchors[i].x, y: anchors[i].y });
         const d1 = tangents(c.inSeg).end ?? { x: 1, y: 0 };
         const d2 = tangents(c.outSeg).start ?? d1;
         const chord = len(sub(c.t2, c.t1));
@@ -286,7 +315,7 @@ export function filletAnchors(anchors: PathAnchor[], closed: boolean): PathAncho
  * segment — what a drag widget clamps to, and what the panel shows as the slider maximum.
  * Returns 0 for anchors that cannot be rounded (open-path endpoints, collinear corners).
  */
-export function maxCornerRadius(anchors: PathAnchor[], closed: boolean, index: number): number {
+export function maxCornerRadius(anchors: PathAnchor[], closed: boolean, index: number, style?: CornerStyle): number {
     const n = anchors?.length ?? 0;
     if (n < 3 || index < 0 || index >= n) return 0;
     if (!closed && (index === 0 || index === n - 1)) return 0;
@@ -299,5 +328,47 @@ export function maxCornerRadius(anchors: PathAnchor[], closed: boolean, index: n
     if (theta > Math.PI - 1e-4 || theta < 1e-4) return 0;
     // Half of the shorter neighbour, so two rounded corners on one edge still fit.
     const t = Math.min(segLength(prevSeg), segLength(nextSeg)) / 2;
-    return t * Math.tan(theta / 2);
+    // A chamfer or scallop is sized by that distance itself; a fillet by the radius it gives.
+    return (style ?? styleOf(anchors[index])) === 'round' ? t * Math.tan(theta / 2) : t;
+}
+
+/**
+ * The frame a corner widget needs: the unit bisector pointing into the corner's angle (where
+ * the rounding happens) and half the interior angle. Null where there is no corner to round
+ * (open-path endpoints, collinear joints), the same cases `maxCornerRadius` reports as 0.
+ */
+export function cornerFrame(anchors: PathAnchor[], closed: boolean, index: number): { bisector: Vec; half: number } | null {
+    const n = anchors?.length ?? 0;
+    if (n < 3 || index < 0 || index >= n) return null;
+    if (!closed && (index === 0 || index === n - 1)) return null;
+    const back = tangents(segmentOf(anchors[(index - 1 + n) % n], anchors[index])).end;
+    const fwd = tangents(segmentOf(anchors[index], anchors[(index + 1) % n])).start;
+    if (!back || !fwd) return null;
+    const u = mul(back, -1);                       // toward the previous anchor
+    const theta = Math.acos(Math.max(-1, Math.min(1, u.x * fwd.x + u.y * fwd.y)));
+    if (theta > Math.PI - 1e-4 || theta < 1e-4) return null;
+    const bisector = norm(add(u, fwd));
+    return bisector ? { bisector, half: theta / 2 } : null;
+}
+
+/**
+ * How far along the bisector the middle of the cut sits from the corner point, for a corner
+ * of this size, shape and half-angle — where a corner widget puts itself, and (inverted by
+ * `cornerSizeForDepth`) what dragging that widget means. Round: the fillet's midpoint,
+ * r·(1/sin h − 1). Chamfer: the cut's midpoint, d·cos h. Scallop: the arc's midpoint, d.
+ */
+export function cornerDepth(style: CornerStyle, size: number, half: number): number {
+    if (!(size > 0)) return 0;
+    if (style === 'chamfer') return size * Math.cos(half);
+    if (style === 'scallop') return size;
+    return size * (1 / Math.sin(half) - 1);
+}
+
+/** The inverse of `cornerDepth`: the corner size whose cut's middle sits `depth` in. */
+export function cornerSizeForDepth(style: CornerStyle, depth: number, half: number): number {
+    if (!(depth > 0)) return 0;
+    if (style === 'chamfer') { const c = Math.cos(half); return c > EPS ? depth / c : 0; }
+    if (style === 'scallop') return depth;
+    const k = 1 / Math.sin(half) - 1;
+    return k > EPS ? depth / k : 0;
 }

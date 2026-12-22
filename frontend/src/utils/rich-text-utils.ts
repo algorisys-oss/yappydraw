@@ -4,6 +4,7 @@ import { lineHeightPx } from './text-line-height';
  * Conversion between DOM ↔ RichTextSpan[], layout engine for canvas rendering.
  */
 
+import { changeCase } from './text-case';
 import type { RichTextSpan, FontFamily, ListNumberStyle, ListNumberSuffix, TextAlign } from '../types';
 import { resolveFontFamily, reverseFontFamily } from './text-utils';
 import type { IRenderer } from '../rendering/IRenderer';
@@ -71,7 +72,32 @@ export function listMarkerX(span: RichTextSpan): number {
 /** The marker's own font size and colour (PowerPoint bullets are often smaller and accent-coloured). */
 export function listMarkerStyle(span: RichTextSpan, defaults: { fontSize?: number; fontFamily?: string }, textColor: string) {
     const size = (span.fontSize || defaults.fontSize || 28) * (span.listMarkerScale ?? 1);
-    return { font: buildSpanFontString({ ...span, fontSize: size }, defaults), size, color: span.listMarkerColor || textColor };
+    // The marker belongs to the line, not to a raised first word: no script size on it.
+    return { font: buildSpanFontString({ ...span, script: undefined, fontSize: size }, defaults), size, color: span.listMarkerColor || textColor };
+}
+
+// ============ Superscript / subscript / baseline shift ============
+
+/** How big superscript and subscript are drawn, as a fraction of the run's size. */
+export const SCRIPT_SCALE = 0.6;
+
+/** A run's size as drawn: its own (or the element's) size, shrunk when it is super/subscript. */
+export function spanDrawSize(span: RichTextSpan, defaults: { fontSize?: number }): number {
+    const base = span.fontSize || defaults.fontSize || 28;
+    return span.script === 'super' || span.script === 'sub' ? base * SCRIPT_SCALE : base;
+}
+
+/**
+ * How far a run's text sits below the line's own middle, in px (canvas y: + is down). A
+ * superscript is raised by a third of the full size, a subscript lowered by a fifth, and a
+ * baseline shift adds its own amount (+ raises). The renderers add it to the line's y.
+ */
+export function spanBaselineOffset(span: RichTextSpan, defaults: { fontSize?: number }): number {
+    const base = span.fontSize || defaults.fontSize || 28;
+    let dy = span.script === 'super' ? -base / 3 : span.script === 'sub' ? base / 5 : 0;
+    const shift = Number(span.baselineShift);
+    if (Number.isFinite(shift)) dy -= shift;
+    return dy;
 }
 
 // ============ Span ↔ HTML Conversion ============
@@ -88,6 +114,10 @@ function spanInlineHtml(span: RichTextSpan): string {
     if (span.color) styles.push(`color:${span.color}`);
     if (span.fontSize) styles.push(`font-size:${span.fontSize}px`);
     if (span.fontFamily) styles.push(`font-family:${resolveFontFamily(span.fontFamily)}`);
+    const shift = Number(span.baselineShift);
+    const hasShift = Number.isFinite(shift) && shift !== 0;
+    // CSS vertical-align in px raises the run by that much: what the editor shows matches the canvas.
+    if (hasShift) styles.push(`vertical-align:${Math.round(shift * 100) / 100}px`);
 
     const escaped = span.text
         .replace(/&/g, '&amp;')
@@ -97,8 +127,10 @@ function spanInlineHtml(span: RichTextSpan): string {
 
     const psb = (span.paragraphSpaceBefore && Number.isFinite(span.paragraphSpaceBefore) ? ` data-psb="${Math.round(span.paragraphSpaceBefore * 100) / 100}"` : '')
         + (isTextAlign(span.paragraphAlign) ? ` data-pa="${span.paragraphAlign}"` : '');
-    if (psb) return `<span${psb}${styles.length ? ` style="${styles.join(';')}"` : ''}>${escaped}</span>`;
-    return styles.length > 0 ? `<span style="${styles.join(';')}">${escaped}</span>` : escaped;
+    const bs = hasShift ? ` data-bs="${Math.round(shift * 100) / 100}"` : '';
+    const inner = span.script === 'super' ? `<sup>${escaped}</sup>` : span.script === 'sub' ? `<sub>${escaped}</sub>` : escaped;
+    if (psb || bs) return `<span${psb}${bs}${styles.length ? ` style="${styles.join(';')}"` : ''}>${inner}</span>`;
+    return styles.length > 0 ? `<span style="${styles.join(';')}">${inner}</span>` : inner;
 }
 
 /**
@@ -224,6 +256,8 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
                 if (inherited.fontFamily) span.fontFamily = inherited.fontFamily;
                 if (inherited.paragraphSpaceBefore) span.paragraphSpaceBefore = inherited.paragraphSpaceBefore;
                 if (inherited.paragraphAlign) span.paragraphAlign = inherited.paragraphAlign;
+                if (inherited.script) span.script = inherited.script;
+                if (inherited.baselineShift) span.baselineShift = inherited.baselineShift;
 
                 // Apply list context if we're inside a list item
                 if (listContext.type) {
@@ -305,7 +339,16 @@ export function htmlToSpans(container: HTMLElement): RichTextSpan[] {
         const pa = el.getAttribute('data-pa');
         if (isTextAlign(pa)) style.paragraphAlign = pa;
 
+        // data-bs="0" is meaningful: it cancels an outer shift for the words inside.
+        const bs = Number(el.getAttribute('data-bs'));
+        if (el.hasAttribute('data-bs') && Number.isFinite(bs)) style.baselineShift = Math.max(-1000, Math.min(1000, bs));
+
         // Semantic tags
+        if (tag === 'sup') style.script = 'super';
+        if (tag === 'sub') style.script = 'sub';
+        // execCommand('superscript') can also write vertical-align on a span.
+        if (el.style.verticalAlign === 'super') style.script = 'super';
+        if (el.style.verticalAlign === 'sub') style.script = 'sub';
         if (tag === 'b' || tag === 'strong') style.bold = true;
         if (tag === 'i' || tag === 'em') style.italic = true;
         if (tag === 'u') style.underline = true;
@@ -400,7 +443,9 @@ function sameFormatting(a: RichTextSpan, b: RichTextSpan): boolean {
         ((a.listIndex || 0) === (b.listIndex || 0)) &&
         MARKER_KEYS.every(k => a[k] === b[k]) &&
         (a.paragraphSpaceBefore || 0) === (b.paragraphSpaceBefore || 0) &&
-        (a.paragraphAlign || '') === (b.paragraphAlign || '');
+        (a.paragraphAlign || '') === (b.paragraphAlign || '') &&
+        (a.script || '') === (b.script || '') &&
+        (a.baselineShift || 0) === (b.baselineShift || 0);
 }
 
 /**
@@ -463,6 +508,8 @@ export interface RichTextSegment {
     width: number;
     span: RichTextSpan;
     lineIndex: number;
+    /** px to add to the line's y for this run (superscript, subscript, baseline shift). */
+    dy?: number;
     /** True on the first segment of a list item — the one the bullet/number is drawn beside.
      *  Word-wrapped continuation lines of the same item never carry it. */
     listMarker?: boolean;
@@ -505,11 +552,23 @@ export function buildSpanFontString(
     span: RichTextSpan,
     defaults: { fontSize?: number; fontFamily?: string }
 ): string {
-    const fontSize = span.fontSize || defaults.fontSize || 28;
+    const fontSize = spanDrawSize(span, defaults);
     const fontFamily = resolveFontFamily((span.fontFamily || defaults.fontFamily) as FontFamily);
     const weight = span.bold ? 'bold ' : '';
     const style = span.italic ? 'italic ' : '';
     return `${style}${weight}${fontSize}px ${fontFamily}`;
+}
+
+/** Paragraph settings a rich-text element passes to the layout: first-line indent, space after. */
+export interface ParagraphFormat { firstLineIndent?: number; spaceAfter?: number }
+
+const clampPx = (v: unknown, max: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0; };
+
+/** A rich-text element's paragraph settings (none for other types: shape labels keep their own layout). */
+export function paragraphFormatOf(el: { type?: string; paragraphIndent?: number; paragraphSpaceAfter?: number }): ParagraphFormat {
+    if (el.type !== 'richtext') return {};
+    const firstLineIndent = clampPx(el.paragraphIndent, 1000), spaceAfter = clampPx(el.paragraphSpaceAfter, 1000);
+    return { ...(firstLineIndent ? { firstLineIndent } : {}), ...(spaceAfter ? { spaceAfter } : {}) };
 }
 
 /** Line box for a run. `factor` is the element's line-spacing multiple (see text-line-height). */
@@ -525,8 +584,10 @@ export function layoutRichText(
     ctx: IRenderer,
     spans: RichTextSpan[],
     maxWidth: number,
-    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number }
+    elementDefaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat
 ): RichTextLayout {
+    const firstIndent = clampPx(elementDefaults.firstLineIndent, 1000);
+    const spaceAfter = clampPx(elementDefaults.spaceAfter, 1000);
     const segments: RichTextSegment[] = [];
     const lineHeights: number[] = [];
     const lineGaps: number[] = [];
@@ -546,7 +607,8 @@ export function layoutRichText(
     const tokens: Token[] = [];
     const listTextX = listTextXResolver((text, font) => { ctx.font = font; return ctx.measureText(text).width; }, spans, elementDefaults);
     for (const span of spans) {
-        const parts = span.text.split(/(\n)/);
+        // All Caps: laid out and drawn in capitals (the spans keep the typed case).
+        const parts = (elementDefaults.allCaps ? changeCase(span.text, 'upper') : span.text).split(/(\n)/);
         for (const part of parts) {
             if (part === '\n') {
                 tokens.push({ text: '\n', span, isNewline: true, isWhitespace: false });
@@ -593,26 +655,28 @@ export function layoutRichText(
         // has to take effect immediately, not stay on the previous item's indent.
         if (!lineHasContent) {
             // Space before a paragraph — never above the first line, as in PowerPoint.
-            if (lineFromNewline && currentLineIndex > 0 && token.span.paragraphSpaceBefore) lineGaps[currentLineIndex] = token.span.paragraphSpaceBefore;
+            // Space after a paragraph is space before the next one; never above the first line.
+            if (lineFromNewline && currentLineIndex > 0 && (token.span.paragraphSpaceBefore || spaceAfter)) lineGaps[currentLineIndex] = (token.span.paragraphSpaceBefore || 0) + spaceAfter;
             // A paragraph's alignment rides on its first span; its wrapped lines keep it.
             if (lineFromNewline) paraAlign = isTextAlign(token.span.paragraphAlign) ? token.span.paragraphAlign : undefined;
             lineAligns[currentLineIndex] = paraAlign;
             currentListIndent = isListItem ? listTextX(token.span) : 0;
-            currentX = currentListIndent;
+            // First-line indent: only the line a paragraph starts on; its wrapped lines don't.
+            currentX = currentListIndent + (!isListItem && lineFromNewline ? firstIndent : 0);
         }
 
         ctx.font = buildSpanFontString(token.span, elementDefaults);
         const measured = ctx.measureText(token.text);
 
         // Word wrap
-        if (!token.isWhitespace && currentX + measured.width > maxWidth && currentX > currentListIndent) {
+        if (!token.isWhitespace && currentX + measured.width > maxWidth && lineHasContent) {
             finishLine(false);
             currentLineHeight = Math.max(currentLineHeight, lh);
             lineAligns[currentLineIndex] = paraAlign;
         }
 
         // Skip leading whitespace only after word-wrap, not after explicit newlines
-        if (token.isWhitespace && currentX === currentListIndent && !lineFromNewline) continue;
+        if (token.isWhitespace && !lineHasContent && !lineFromNewline) continue;
 
         const segment: RichTextSegment = {
             text: token.text,
@@ -622,6 +686,8 @@ export function layoutRichText(
             lineIndex: currentLineIndex
         };
         if (isListItem && atItemStart) segment.listMarker = true;
+        const dy = spanBaselineOffset(token.span, elementDefaults);
+        if (dy) segment.dy = dy;
         segments.push(segment);
         atItemStart = false;
         lineHasContent = true;
@@ -653,7 +719,7 @@ export function layoutRichText(
 export function measureRichTextHeight(
     spans: RichTextSpan[],
     width: number,
-    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number }
+    defaults: { fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean } & ParagraphFormat
 ): number {
     if (!spans || spans.length === 0) return getLineHeight(defaults.fontSize || 28, defaults.lineHeight);
     // Use an offscreen canvas for measurement
@@ -661,4 +727,26 @@ export function measureRichTextHeight(
     const ctx = new CanvasRenderer(canvas.getContext('2d')!);
     const layout = layoutRichText(ctx, spans, width - 8, defaults);
     return layout.totalHeight;
+}
+
+/**
+ * How a rich-text box is sized when it has paragraph settings (first-line indent, space after),
+ * or null when it has none, so callers keep their usual sizing for everything else.
+ * - auto-width: the extra width of an indented first line and the gaps between paragraphs;
+ * - fixed width: the height the real rich layout needs (4px padding each side, as drawn).
+ */
+export function richParagraphSizing(
+    el: { type?: string; paragraphIndent?: number; paragraphSpaceAfter?: number; fontSize?: number; fontFamily?: string; lineHeight?: number; allCaps?: boolean; richText?: RichTextSpan[] },
+    text: string,
+): { extraWidth: number; extraHeight: number; heightForWidth: (width: number) => number } | null {
+    const f = paragraphFormatOf(el);
+    if (!f.firstLineIndent && !f.spaceAfter) return null;
+    const paragraphs = Math.max(1, text.split('\n').length);
+    const spans = el.richText && el.richText.length ? el.richText : plainTextToSpans(text);
+    return {
+        extraWidth: f.firstLineIndent || 0,
+        extraHeight: (f.spaceAfter || 0) * (paragraphs - 1),
+        heightForWidth: (width: number) => measureRichTextHeight(spans, width,
+            { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...f }) + 8,
+    };
 }

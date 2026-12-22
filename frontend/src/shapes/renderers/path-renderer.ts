@@ -1,4 +1,5 @@
 import { ShapeRenderer } from "../base/shape-renderer";
+import { caseText } from '../../utils/text-case';
 import { defaultArrowheadSize } from '../../utils/arrowhead-size';
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
@@ -62,7 +63,7 @@ export class PathRenderer extends ShapeRenderer {
             const cp1 = controls[0];
             const cp2 = controls[1];
 
-            this.drawOrganicBranch(renderer, start, end, cp1, cp2, color, el.strokeWidth, el.isEditing ? "" : (el.containerText || ""), el);
+            this.drawOrganicBranch(renderer, start, end, cp1, cp2, color, el.strokeWidth, el.isEditing ? "" : caseText(el, el.containerText || ""), el);
             this.renderFlow(context, start, end, cp1, cp2);
         }
     }

@@ -1226,3 +1226,55 @@ describe("Office 2016 charts (chartEx) are drawn from their cached data", () => 
         expect(deckWith(cx('funnel', noCache)).it.name).toBe('Fallback picture');
     });
 });
+
+describe("readPptx: superscript and subscript", () => {
+    const deck: Deck = {
+        width: 1920, height: 1080,
+        slides: [{ items: [
+            { kind: 'shape', id: 2, name: 'Formula', x: 100, y: 100, w: 400, h: 100, geom: { kind: 'preset', prst: 'rect' }, fill: null, line: null,
+              text: { paragraphs: [{ runs: [{ text: 'E=mc' }, { text: '2', script: 'super' }, { text: ' H' }, { text: '2', script: 'sub' }, { text: 'O' }] }],
+                      anchor: 'ctr', insets: { l: 0, t: 0, r: 0, b: 0 }, wrap: true, defaults: { size: 24 } } },
+        ] }],
+    };
+    const bytes = buildPptx(deck);
+    it("writes PowerPoint's baseline attribute (+30% / −25%)", () => {
+        const xml = strFromU8(unzipSync(bytes)['ppt/slides/slide1.xml']);
+        expect(xml).toContain('baseline="30000"');
+        expect(xml).toContain('baseline="-25000"');
+    });
+    it("reads it back as script", () => {
+        const runs = (read(bytes).deck.slides[0].items[0] as ShapeItem).text!.paragraphs[0].runs;
+        expect(runs.map(r => r.script ?? null)).toEqual([null, 'super', null, 'sub', null]);
+    });
+});
+
+describe("readPptx: All Caps", () => {
+    const deck: Deck = {
+        width: 1920, height: 1080,
+        slides: [{ items: [
+            { kind: 'shape', id: 2, name: 'Title', x: 100, y: 100, w: 400, h: 100, geom: { kind: 'preset', prst: 'rect' }, fill: null, line: null,
+              text: { paragraphs: [{ runs: [{ text: 'Quarterly results' }] }], anchor: 'ctr', insets: { l: 0, t: 0, r: 0, b: 0 }, wrap: true, defaults: { size: 24, caps: true } } },
+        ] }],
+    };
+    const bytes = buildPptx(deck);
+    it("writes cap=\"all\" with the text as typed, and reads it back", () => {
+        const xml = strFromU8(unzipSync(bytes)['ppt/slides/slide1.xml']);
+        expect(xml).toContain('cap="all"');
+        expect(xml).toContain('>Quarterly results<');
+        const run = (read(bytes).deck.slides[0].items[0] as ShapeItem).text!.paragraphs[0].runs[0];
+        expect(run.caps).toBe(true);
+    });
+});
+
+describe("buildPptx: first-line indent and space after on a plain paragraph", () => {
+    it("writes indent on the paragraph and spcAft", () => {
+        const deck: Deck = { width: 1920, height: 1080, slides: [{ items: [
+            { kind: 'shape', id: 2, name: 'Body', x: 0, y: 0, w: 400, h: 200, geom: { kind: 'preset', prst: 'rect' }, fill: null, line: null,
+              text: { paragraphs: [{ runs: [{ text: 'One' }], indent: 20, spaceAfter: 12 }, { runs: [{ text: 'Two' }], indent: 20 }],
+                      anchor: 't', insets: { l: 0, t: 0, r: 0, b: 0 }, wrap: true, defaults: { size: 20 } } },
+        ] }] };
+        const xml = strFromU8(unzipSync(buildPptx(deck))['ppt/slides/slide1.xml']);
+        expect(xml).toContain(`indent="${20 * 9525}"`);
+        expect(xml).toContain('<a:spcAft><a:spcPts val="900"/></a:spcAft>');   // 12px = 9pt
+    });
+});

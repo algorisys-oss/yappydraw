@@ -117,7 +117,17 @@ export interface PathAnchor {
      * at serialization time by `filletAnchors`, so this anchor stays the one you edit.
      */
     cornerRadius?: number;
+    /**
+     * How a corner with a `cornerRadius` is cut. Absent means 'round' (a fillet, the arc of
+     * radius `cornerRadius` tangent to both sides). 'chamfer' is a straight cut and
+     * 'scallop' a concave arc centred on the corner; for both, `cornerRadius` is the
+     * DISTANCE from the corner along each side, the way a chamfer is specified.
+     */
+    cornerStyle?: CornerStyle;
 }
+
+/** Corner treatment shared by path anchors (`PathAnchor.cornerStyle`) and rectangles. */
+export type CornerStyle = 'round' | 'scallop' | 'chamfer';
 
 /**
  * One subpath of a multi-subpath `path` element — its own ordered anchor list (relative
@@ -218,6 +228,8 @@ export interface RichTextSpan {
     listMarkerIndent?: number;                  // px from the text box's left edge to the marker
     paragraphSpaceBefore?: number;              // px of extra space above the paragraph this span starts
     paragraphAlign?: TextAlign;                 // alignment of the paragraph this span starts (absent = the element's textAlign)
+    script?: 'super' | 'sub';                   // superscript / subscript: drawn at 60% size, raised / lowered
+    baselineShift?: number;                     // px the run is raised (+) or lowered (−) from the line's baseline
 }
 
 export type ListNumberStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-roman' | 'upper-roman';
@@ -568,6 +580,15 @@ export interface DrawingElement {
     fontWeight?: number | boolean | string;
     /** CSS font-stretch keyword ('condensed' … 'expanded'): a variable font's width (`wdth`). */
     fontStretch?: string;
+    /**
+     * All Caps: shown, measured and exported in capitals while the text keeps the case it was
+     * typed in (turn it off and the original comes back). Change Case rewrites the text instead.
+     */
+    allCaps?: boolean;
+    /** Rich text: px the first line of each paragraph starts in from the left (list items excluded). */
+    paragraphIndent?: number;
+    /** Rich text: px of extra space after each paragraph. */
+    paragraphSpaceAfter?: number;
     /** 'normal' | 'italic'. `boolean` is the legacy encoding; read via `normalizeFontStyle`. */
     fontStyle?: boolean | string;
     textAlign?: TextAlign;
@@ -828,6 +849,13 @@ export interface DrawingElement {
     radiusTR?: number;
     radiusBR?: number;
     radiusBL?: number;
+    /** How the rounded corners are cut: 'round' (absent), 'scallop' or 'chamfer'. The
+     *  radii keep their meaning: for scallop and chamfer they are the distance from the corner. */
+    cornerStyle?: CornerStyle;
+    /** Live corner rounding for triangles, polygons, stars and bursts: a PERCENT of the
+     *  shorter side (0–50). Absent = sharp. Not `borderRadius`, which every element carries
+     *  from the default styles. Cut in the shape `cornerStyle` picks. */
+    cornerRoundness?: number;
     burstPoints?: number; // Number of points for burst shapes (8-32, default: 16)
     shapeRatio?: number; // 0-100 (Vertical ratio for cube, inner radius for star)
     sideRatio?: number; // 0-100 (Horizontal rotation for isometricCube)

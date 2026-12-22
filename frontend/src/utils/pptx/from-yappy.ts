@@ -15,7 +15,7 @@
  * pixel-exact option.
  */
 import type { DrawingElement, RichTextSpan } from '../../types';
-import { displayText } from "../text-thread";
+import { displayText, storyText } from "../text-thread";
 import type { Slide as YappySlide, SlideTransition } from '../../types/slide-types';
 import type { Item, Paint, Color, Line, TextBody, Paragraph, TextRun, Geometry, CustomPath, Media, Slide, Transition, ArrowEnd, ShapeItem, ConnectorItem, GroupItem, PathCmd, DeckLink, DeckAnim, TableItem, TableCell, MediaItem } from './deck';
 import { buildOrder } from '../build-order';
@@ -33,10 +33,10 @@ import { arrowheadSize } from '../arrowhead-size';
 import { cssColorToRgb255 } from '../color-utils';
 import { resolveFontFamily, getMeasurementRenderer } from '../text-utils';
 import { fitScale } from '../text-fit';
-import { listMarkerX, listTextXResolver } from '../rich-text-utils';
+import { listMarkerX, listTextXResolver, paragraphFormatOf } from '../rich-text-utils';
 import { normalizeFontWeight, normalizeFontStyle } from '../font-variants';
 import { lineHeightFactorOf, DEFAULT_LINE_HEIGHT } from '../text-line-height';
-import { cornerRadiiPx } from '../corner-radius';
+import { cornerRadiiPx, rectCornerStyle } from '../corner-radius';
 import { getImage } from '../image-cache';
 import { clipExt, isAudioSource } from '../video-utils';
 import { hasExtrude } from '../extrude';
@@ -246,6 +246,7 @@ function richParagraphs(spans: RichTextSpan[], align: Paragraph['align'], op: nu
             if (sp.italic) run.italic = true;
             if (sp.underline) run.underline = true;
             if (sp.strikethrough) run.strike = true;
+            if (sp.script) run.script = sp.script;
             if (sp.color) { const c = toColor(sp.color, op); if (c) run.color = c; }
             if (sp.fontSize) run.size = sp.fontSize;
             if (sp.fontFamily) run.font = typefaceOf(sp.fontFamily);
@@ -262,6 +263,7 @@ function textDefaults(el: DrawingElement, op: number, size: number): TextBody['d
         size, color, font: typefaceOf(el.fontFamily),
         bold: normalizeFontWeight(el.fontWeight) >= 600 ? true : undefined,
         italic: normalizeFontStyle(el.fontStyle) === 'italic' ? true : undefined,
+        caps: el.allCaps ? true : undefined,
     };
 }
 
@@ -272,8 +274,15 @@ const lineSpacingOf = (el: DrawingElement) => lineHeightFactorOf(el) / DEFAULT_L
 function textElementBody(el: DrawingElement, op: number): TextBody {
     const rich = el.richText && el.richText.length > 0;
     const align = alignOf(el.textAlign, rich ? 'ctr' : 'l');
+    const paragraphs = rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(storyText(el), align);
+    // Rich text's first-line indent and space after paragraphs (none for other types).
+    const fmt = paragraphFormatOf(el);
+    paragraphs.forEach((p, i) => {
+        if (fmt.firstLineIndent && !p.bullet) p.indent = fmt.firstLineIndent;
+        if (fmt.spaceAfter && i < paragraphs.length - 1) p.spaceAfter = fmt.spaceAfter;
+    });
     return {
-        paragraphs: rich ? richParagraphs(el.richText!, align, op, { fontSize: el.fontSize || 20, fontFamily: el.fontFamily || 'sans-serif' }) : plainParagraphs(displayText(el), align),
+        paragraphs,
         anchor: anchorOf(el.verticalAlign), insets: { l: 4, t: 4, r: 4, b: 4 },
         wrap: !el.autoResize, lineSpacing: lineSpacingOf(el),
         defaults: textDefaults(el, op, el.fontSize || 20),
@@ -350,6 +359,8 @@ function presetFor(el: DrawingElement): Geometry | null {
     if (el.type === 'rectangle') {
         const [tl, tr, br, bl] = cornerRadiiPx(el as any);
         if (!tl && !tr && !br && !bl) return { kind: 'preset', prst: 'rect' };
+        // Scalloped or chamfered corners have no preset to match: drawn as their outline.
+        if (rectCornerStyle(el) !== 'round') return null;
         if (tl === tr && tr === br && br === bl) {
             const ss = Math.min(Math.abs(el.width), Math.abs(el.height));
             return ss > 0 ? { kind: 'preset', prst: 'roundRect', adj: { adj: Math.min(50000, (tl / ss) * 100000) } } : null;

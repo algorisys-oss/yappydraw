@@ -102,6 +102,8 @@ function rPr(r: Omit<TextRun, 'text' | 'br'>, s: number, tag = 'a:rPr'): string 
     if (r.italic !== undefined) attrs.push(`i="${r.italic ? 1 : 0}"`);
     if (r.underline) attrs.push('u="sng"');
     if (r.strike) attrs.push('strike="sngStrike"');
+    if (r.caps) attrs.push('cap="all"');
+    if (r.script) attrs.push(`baseline="${r.script === 'super' ? 30000 : -25000}"`);
     attrs.push('dirty="0"');
     let inner = '';
     if (r.color) inner += `<a:solidFill>${clr(r.color)}</a:solidFill>`;
@@ -149,6 +151,8 @@ function paragraphXml(p: Paragraph, body: TextBody, s: number): string {
         }
     } else {
         if (lvl) ppAttrs.push(`lvl="${lvl}"`);
+        // A plain paragraph's first-line indent (Yappy rich text's paragraphIndent).
+        if (p.indent && p.indent > 0) ppAttrs.push(`indent="${Math.round(Math.min(51206400, p.indent * s * EMU_PER_PX))}"`);
         ppInner += '<a:buNone/>';
     }
     const pPr = `<a:pPr${ppAttrs.length ? ' ' + ppAttrs.join(' ') : ''}>${ppInner}</a:pPr>`;

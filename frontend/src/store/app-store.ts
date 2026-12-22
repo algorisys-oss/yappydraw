@@ -1,4 +1,6 @@
 import { batch, createSignal } from "solid-js";
+import { richParagraphSizing } from '../utils/rich-text-utils';
+import { changeCase, changeCaseSpans, caseText, type TextCaseMode } from '../utils/text-case';
 import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
     initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
@@ -51,7 +53,7 @@ import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
 import { nextIsolationGroup, unitGroupId } from "../utils/group-utils";
 import { traceImageData, traceImageDataColor, traceImageCenterline } from "../utils/image-trace";
-import type { PathAnchor, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, FreeformGradient, FreeformPoint, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
+import type { PathAnchor, CornerStyle, PathSubpath, PaintFill, PaintStroke, SymbolDef, Artboard, MeshGradient, FreeformGradient, FreeformPoint, GraphicStyle, Swatch, PatternFill, PatternType, PatternSwatch, TransformEffect, Extrude3D, Inflate3D, Turntable } from "../types";
 import { applyTurntable } from "../utils/turntable";
 import type { PerspectiveGrid, PerspectiveGuide } from "../utils/perspective-snap";
 import { transformCopy, effectiveCopies } from "../utils/transform-effect";
@@ -1704,7 +1706,7 @@ export const updateGlobalTickerState = () => {
  * caller hasn't already supplied an explicit width/height in the same patch (e.g.
  * setElementTransform, which sizes the box itself).
  */
-const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX'] as const;
+const FONT_METRIC_KEYS = ['fontSize', 'fontFamily', 'letterSpacing', 'fontWeight', 'fontStyle', 'fontStretch', 'textScaleX', 'allCaps', 'paragraphIndent', 'paragraphSpaceAfter'] as const;
 /**
  * Does this patch require re-fitting a text box? True when it changes font metrics or flips the
  * auto-size mode (switching to auto-width must shrink the box onto the text, since the renderer
@@ -1731,15 +1733,18 @@ const autoSizeTextUpdates = (el: DrawingElement, updates: Partial<DrawingElement
     // Horizontal scale stretches the laid-out text to fill the box, so the box is the natural
     // width times the scale, and wrapping happens in the unscaled width.
     const sx = merged.textScaleX && merged.textScaleX > 0 ? merged.textScaleX : 1;
+    // Rich text with a first-line indent or space after paragraphs (null otherwise).
+    const para = richParagraphSizing(merged, text);
     if (merged.autoResize) {
-        const width = Math.max(measureMaxLineWidth(merged) + 8, fontSize) * sx;
+        const width = (Math.max(measureMaxLineWidth(merged) + 8, fontSize) + (para?.extraWidth ?? 0)) * sx;
         const lineCount = Math.max(1, text.split('\n').length);
-        const height = Math.max(lineCount * lineHeightPx(fontSize, merged), lineHeightPx(fontSize, merged));
+        const height = Math.max(lineCount * lineHeightPx(fontSize, merged), lineHeightPx(fontSize, merged)) + (para?.extraHeight ?? 0);
         return { ...updates, width, height };
     }
     // Fixed-width (drag-placed): keep width, re-flow height for the new metrics.
     const width = el.width || 200;
-    const height = Math.max(measureWrappedTextHeight(text, width / sx, fontSize, merged.fontFamily, merged.letterSpacing, merged.lineHeight), lineHeightPx(fontSize, merged));
+    if (para) return { ...updates, height: Math.max(para.heightForWidth(width / sx), lineHeightPx(fontSize, merged)) };
+    const height = Math.max(measureWrappedTextHeight(caseText(merged, text), width / sx, fontSize, merged.fontFamily, merged.letterSpacing, merged.lineHeight), lineHeightPx(fontSize, merged));
     return { ...updates, height };
 };
 
@@ -2135,9 +2140,15 @@ export const resetDefaultStyles = () => {
         opacity: 100,
         fontSize: 28,
         fontFamily: 'hand-drawn',
+        // A mode with its own text defaults (Pro Vector) resets to those.
+        ...(modeTextDefaults() as Partial<DrawingElement> | undefined),
     };
     setStore("defaultElementStyles", (s) => ({ ...s, ...builtinDefaults }));
     try { localStorage.removeItem('defaultElementStyles'); } catch { /* ignore */ }
+    // Keep the mode's font across a restart: with nothing stored, startup would load the
+    // built-in one, which belongs to the other modes.
+    const modeText = modeTextDefaults();
+    if (modeText) updateDefaultStyles(modeText as Partial<DrawingElement>);
 };
 
 export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
@@ -3262,6 +3273,35 @@ export const detachSlideBackgroundImage = (slideIndex: number = store.activeSlid
     return el.id;
 };
 
+/**
+ * The view a document opens at, set by the active workspace mode (workspace-modes/session.ts
+ * registers it; the store cannot import the session, which imports the store). 'saved' = its
+ * last view, else the whole page; 'fit' = Pro Vector's open-fitted, as TraceDraw does.
+ */
+let openViewPolicy: () => 'saved' | 'fit' = () => 'saved';
+export const setOpenViewPolicy = (policy: () => 'saved' | 'fit') => { openViewPolicy = policy; };
+/** The active mode's own default font and size for new text, if it has one (same registration). */
+let modeTextDefaults: () => { fontFamily: string; fontSize: number } | undefined = () => undefined;
+export const setModeTextDefaults = (fn: typeof modeTextDefaults) => { modeTextDefaults = fn; };
+
+/**
+ * Fit an opened document: the whole page where the document has pages, else all of its
+ * artwork — but never magnified past 100%, so a small sketch opens at real size rather than
+ * blown up — else (an empty canvas) 100% at the origin.
+ */
+export const fitOpenedDocument = () => {
+    if (isPagedDocType(store.docType)) { zoomToFitSlide(); return; }
+    if (!store.elements.length) { setStore('viewState', { scale: 1, panX: 0, panY: 0 }); return; }
+    zoomToFit();
+    if (store.viewState.scale > 1) {
+        // Re-centre at 100% on the same middle.
+        const { x: cx, y: cy } = viewCentreLocal();
+        const s = store.viewState.scale;
+        const midX = (cx - store.viewState.panX) / s, midY = (cy - store.viewState.panY) / s;
+        setStore('viewState', { scale: 1, panX: cx - midX, panY: cy - midY });
+    }
+};
+
 export const loadDocument = (doc: any) => {
     // Refuse a document from a newer Yappy BEFORE touching anything: its unknown shape
     // used to fall into the legacy branch below and open as one empty default slide.
@@ -3500,7 +3540,9 @@ export const loadDocument = (doc: any) => {
         // Initial view focus
         setTimeout(() => {
             const firstSlide = store.slides[0];
-            if (store.appMode === 'design' && firstSlide?.lastViewState) {
+            if (store.appMode === 'design' && openViewPolicy() === 'fit') {
+                fitOpenedDocument();
+            } else if (store.appMode === 'design' && firstSlide?.lastViewState) {
                 setViewState(firstSlide.lastViewState);
             } else {
                 zoomToFitSlide();
@@ -7571,7 +7613,7 @@ export const textPathObjectOf = (shapeId: string): DrawingElement | undefined =>
     store.elements.find(e => e.typeOnPath && e.textPathHostId === shapeId);
 
 /** The text styling a Type-on-Path object carries back onto its shape when Text on Path is turned off. */
-const TEXT_STYLE_KEYS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'textColor',
+const TEXT_STYLE_KEYS = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'allCaps', 'textColor',
     'textStrokeEnabled', 'textStrokeColor', 'textStrokeWidth', 'containerText', 'richContainerText'] as const;
 
 /** Arc-length fraction (0..1) of the point on closed polyline `pts` nearest to `q`. */
@@ -7654,7 +7696,7 @@ export const putTextOnOutline = (
         locked: false, link: null,
         layerId: shape.layerId, groupIds: shape.groupIds ? [...shape.groupIds] : [],
         fontFamily: shape.fontFamily, fontSize, fontWeight: shape.fontWeight, fontStyle: shape.fontStyle,
-        fontStretch: shape.fontStretch, textColor,
+        fontStretch: shape.fontStretch, allCaps: shape.allCaps, textColor,
         textStrokeEnabled: shape.textStrokeEnabled, textStrokeColor: shape.textStrokeColor, textStrokeWidth: shape.textStrokeWidth,
         containerText: text ?? shape.containerText ?? '',
         curvedText: true, typeOnPath: true, textPathHostId: shapeId,
@@ -8430,12 +8472,51 @@ export const setTextVertical = (id: string, on?: boolean): boolean => {
         setStore('elements', e => e.id === id, { verticalText: true, width: Math.round(v.width), height: Math.round(v.height) } as any);
     } else {
         const w = Math.max(40, Math.round(measureMaxLineWidth(el) + 12));
-        const h = Math.max(lineHeightPx(el.fontSize || 28, el), measureWrappedTextHeight(el.text || '', w, el.fontSize || 28, el.fontFamily, el.letterSpacing, el.lineHeight));
+        const h = Math.max(lineHeightPx(el.fontSize || 28, el), measureWrappedTextHeight(caseText(el, el.text || ''), w, el.fontSize || 28, el.fontFamily, el.letterSpacing, el.lineHeight));
         setStore('elements', e => e.id === id, { verticalText: false, width: w, height: Math.round(h) } as any);
     }
     bumpDirtyRevision();
     return true;
 };
+/**
+ * Change Case on whole text objects: Sentence case, lowercase, UPPERCASE, Title Case or
+ * tOGGLE cASE. Rewrites the stored text (unlike All Caps, which only changes what is shown),
+ * keeping rich-text formatting, per-letter Touch Type and linked frames aligned: the mapping
+ * keeps every character's position (see utils/text-case). Covers text and rich-text objects
+ * (Type-on-Path objects are text objects) and the labels typed inside shapes. One undo step;
+ * an auto-sized box re-fits, since capitals are wider. Returns how many objects changed.
+ */
+export const changeTextCase = (mode: TextCaseMode, ids?: string[]): number => {
+    const targets = (ids ?? store.selection).map(id => store.elements.find(e => e.id === id)).filter(Boolean) as DrawingElement[];
+    const patches: { id: string; patch: Partial<DrawingElement> }[] = [];
+    for (const el of targets) {
+        const patch: Partial<DrawingElement> = {};
+        if (el.richText?.length) {
+            patch.richText = changeCaseSpans(el.richText, mode);
+            patch.text = patch.richText.map(s => s.text).join('');
+        } else if (typeof el.text === 'string' && el.text) patch.text = changeCase(el.text, mode);
+        if (el.richContainerText?.length) {
+            patch.richContainerText = changeCaseSpans(el.richContainerText, mode);
+            patch.containerText = patch.richContainerText.map(s => s.text).join('');
+        } else if (el.containerText) patch.containerText = changeCase(el.containerText, mode);
+        const changed = (Object.keys(patch) as (keyof DrawingElement)[]).some(k => JSON.stringify(patch[k]) !== JSON.stringify(el[k]));
+        if (changed) patches.push({ id: el.id, patch });
+    }
+    if (!patches.length) return 0;
+    pushToHistory();
+    batch(() => {
+        for (const { id, patch } of patches) {
+            const el = store.elements.find(e => e.id === id)!;
+            // `fontFamily` (its own value) is the refit trigger, as in refitWhenFontLoads:
+            // a text object's box is measured from its text, and capitals are wider.
+            const refit = (el.type === 'text' || el.type === 'richtext') ? { fontFamily: el.fontFamily } : {};
+            updateElement(id, { ...patch, ...refit });
+        }
+    });
+    bumpDirtyRevision();
+    return patches.length;
+};
+
 const _livePaintSig = new Map<string, string>();
 
 const _livePaintMembers = (groupId: string) => store.elements.filter(e => e.livePaintGroupId === groupId);
@@ -11995,7 +12076,7 @@ export const simplifyPath = (ids: string[], opts: { tolerance?: number } = {}): 
  * converted first (one history entry for the whole op), except rectangles and diamonds,
  * which have their own live `borderRadius` and would lose it by becoming paths.
  */
-export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes?: { id: string; sub: number; i: number }[]; history?: boolean } = {}): string[] => {
+export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes?: { id: string; sub: number; i: number }[]; history?: boolean; style?: CornerStyle } = {}): string[] => {
     const r = Math.max(0, Number.isFinite(radius) ? radius : 0);
     const nativeRadius = (t: string) => t === 'rectangle' || t === 'diamond';
     const pending = store.elements
@@ -12027,12 +12108,16 @@ export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes
             closed: sp.closed,
             anchors: sp.anchors.map((a, ai) => {
                 if (wanted.size && !wanted.has(`${el.id}:${si}:${ai}`)) return a;
-                const capped = Math.min(r, maxCornerRadius(sp.anchors, sp.closed, ai));
+                const style = opts.style ?? a.cornerStyle;
+                const capped = Math.min(r, maxCornerRadius(sp.anchors, sp.closed, ai, style));
                 // Drop the key entirely at zero — an anchor carrying `cornerRadius: 0` would
                 // make `hasLiveCorners` true forever and put every path through the fillet
                 // pass for nothing.
-                const { cornerRadius: _drop, ...rest } = a;
-                return capped > 0 ? { ...rest, cornerRadius: capped } : { ...rest } as PathAnchor;
+                const { cornerRadius: _drop, cornerStyle: _st, ...rest } = a;
+                if (!(capped > 0)) return { ...rest } as PathAnchor;
+                return style && style !== 'round'
+                    ? { ...rest, cornerRadius: capped, cornerStyle: style }
+                    : { ...rest, cornerRadius: capped };
             }),
         }));
         const single = subs.length === 1;
@@ -12052,10 +12137,11 @@ export const setPathCornerRadius = (ids: string[], radius: number, opts: { nodes
  * silently claiming one of the values). `max` is the largest radius the tightest corner in
  * scope can take, which is what the slider bounds itself by.
  */
-export const getPathCornerRadius = (ids: string[], nodes?: { id: string; sub: number; i: number }[]): { value: number | null; max: number; count: number } => {
+export const getPathCornerRadius = (ids: string[], nodes?: { id: string; sub: number; i: number }[]): { value: number | null; max: number; count: number; style: CornerStyle | null } => {
     const scoped = (nodes ?? store.nodeSelection).filter(n => ids.includes(n.id));
     const wanted = new Set(scoped.map(n => `${n.id}:${n.sub}:${n.i}`));
     const values: number[] = [];
+    const styles = new Set<CornerStyle>();
     let max = Infinity;
     for (const el of store.elements) {
         if (!ids.includes(el.id)) continue;
@@ -12068,13 +12154,51 @@ export const getPathCornerRadius = (ids: string[], nodes?: { id: string; sub: nu
             const cap = maxCornerRadius(sp.anchors, sp.closed, ai);
             if (cap <= 0) return;               // endpoints and flat joints can't round
             values.push(a.cornerRadius ?? 0);
+            if (a.cornerRadius) styles.add(a.cornerStyle ?? 'round');
             max = Math.min(max, cap);
         }));
     }
-    if (!values.length) return { value: null, max: 0, count: 0 };
+    // The shared style of the rounded corners: null when they differ or none is rounded.
+    const style = styles.size === 1 ? [...styles][0] : null;
+    if (!values.length) return { value: null, max: 0, count: 0, style: null };
     const first = values[0];
     const same = values.every(v => Math.abs(v - first) < 1e-6);
-    return { value: same ? first : null, max: Number.isFinite(max) ? max : 0, count: values.length };
+    return { value: same ? first : null, max: Number.isFinite(max) ? max : 0, count: values.length, style };
+};
+
+/**
+ * Live Corners: set how the rounded corners in scope are cut (round, scallop, chamfer),
+ * keeping their sizes. Same scope rule as `setPathCornerRadius`. Corners that are not
+ * rounded yet are left sharp; give them a size to see the style.
+ */
+export const setPathCornerStyle = (ids: string[], style: CornerStyle, opts: { nodes?: { id: string; sub: number; i: number }[]; history?: boolean } = {}): string[] => {
+    const nodes = opts.nodes ?? store.nodeSelection;
+    const wanted = new Set(nodes.filter(n => ids.includes(n.id)).map(n => `${n.id}:${n.sub}:${n.i}`));
+    const targets = store.elements.filter(e => ids.includes(e.id) && e.type === 'path'
+        && getPathSubpaths(e).some(sp => sp.anchors.some(a => a.cornerRadius)));
+    if (targets.length === 0) return [];
+    if (opts.history !== false) pushToHistory();
+    setStore('elements', list => list.map(el => {
+        if (!targets.find(t => t.id === el.id)) return el;
+        const subs = getPathSubpaths(el).map((sp, si) => ({
+            closed: sp.closed,
+            anchors: sp.anchors.map((a, ai) => {
+                if (!a.cornerRadius || (wanted.size && !wanted.has(`${el.id}:${si}:${ai}`))) return a;
+                const { cornerStyle: _st, ...rest } = a;
+                // A distance-sized chamfer/scallop may be longer than a fillet allows: re-cap.
+                const r = Math.min(a.cornerRadius, maxCornerRadius(sp.anchors, sp.closed, ai, style));
+                return style === 'round' ? { ...rest, cornerRadius: r } : { ...rest, cornerRadius: r, cornerStyle: style };
+            }),
+        }));
+        const single = subs.length === 1;
+        return {
+            ...el,
+            pathAnchors: single ? subs[0].anchors : undefined,
+            pathClosed: single ? subs[0].closed : undefined,
+            pathSubpaths: single ? undefined : subs,
+        } as DrawingElement;
+    }));
+    return targets.map(t => t.id);
 };
 
 /**

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { filletAnchors, hasLiveCorners, maxCornerRadius } from './path-corners';
+import { filletAnchors, hasLiveCorners, maxCornerRadius, cornerFrame, cornerDepth, cornerSizeForDepth } from './path-corners';
 import { anchorsToPathData } from './math/path-utils';
 import type { PathAnchor } from '../types';
 
@@ -220,5 +220,70 @@ describe('live corners: serialization', () => {
 
     it('is unchanged for paths with no radii', () => {
         expect(anchorsToPathData(square(), true)).toBe('M 0 0 L 100 0 L 100 100 L 0 100 L 0 0 Z');
+    });
+});
+
+describe('corner styles: chamfer and scallop', () => {
+    const styled = (style: 'chamfer' | 'scallop', r: number) =>
+        [A(0, 0), { ...A(100, 0, r), cornerStyle: style }, A(100, 100), A(0, 100)] as PathAnchor[];
+
+    it('a chamfer cuts the corner with a straight line, the size along each side', () => {
+        const out = filletAnchors(styled('chamfer', 20), true);
+        expect(out.length).toBe(5);
+        const [t1, t2] = [out[1], out[2]];
+        expect([t1.x, t1.y]).toEqual([80, 0]);
+        expect(t2.x).toBeCloseTo(100, 6); expect(t2.y).toBeCloseTo(20, 6);
+        expect(t1.outX).toBeUndefined(); expect(t2.inX).toBeUndefined();   // straight cut
+    });
+
+    it('a chamfer on a 60° corner is still sized along each side, not by the angle', () => {
+        const tri = [A(0, 0), { ...A(100, 0, 10), cornerStyle: 'chamfer' }, A(50, 86.6025)] as PathAnchor[];
+        const out = filletAnchors(tri, true);
+        expect(Math.hypot(out[1].x - 100, out[1].y)).toBeCloseTo(10, 4);
+        expect(Math.hypot(out[2].x - 100, out[2].y)).toBeCloseTo(10, 4);
+    });
+
+    it('a scallop is the arc centred on the corner, so it bites into the shape', () => {
+        const out = filletAnchors(styled('scallop', 20), true);
+        for (let k = 0; k <= 8; k++) {
+            const p = at(out[1], out[2], k / 8);
+            expect(Math.hypot(p.x - 100, p.y - 0)).toBeCloseTo(20, 1);   // on the circle round the corner
+        }
+        const mid = at(out[1], out[2], 0.5);
+        expect(mid.x).toBeLessThan(100); expect(mid.y).toBeGreaterThan(0); // inside the square
+    });
+
+    it('a fillet, by contrast, bulges toward the corner', () => {
+        const out = filletAnchors([A(0, 0), A(100, 0, 20), A(100, 100), A(0, 100)], true);
+        const mid = at(out[1], out[2], 0.5);
+        expect(Math.hypot(mid.x - 100, mid.y)).toBeLessThan(20);
+    });
+
+    it('maxCornerRadius sizes a chamfer by the distance, a fillet by the radius', () => {
+        const tri = [A(0, 0), A(100, 0), A(50, 86.6025)];
+        expect(maxCornerRadius(tri, true, 1, 'chamfer')).toBeCloseTo(50, 3);
+        expect(maxCornerRadius(tri, true, 1, 'round')).toBeCloseTo(50 * Math.tan(Math.PI / 6), 3);
+    });
+});
+
+describe('corner widget frame', () => {
+    it('points the bisector into a square corner and halves its angle', () => {
+        const f = cornerFrame(square(), true, 1)!;          // corner at (100, 0)
+        expect(f.half).toBeCloseTo(Math.PI / 4, 9);
+        expect(f.bisector.x).toBeCloseTo(-Math.SQRT1_2, 9);
+        expect(f.bisector.y).toBeCloseTo(Math.SQRT1_2, 9);
+        expect(cornerFrame(square(), false, 0)).toBeNull();  // open-path endpoint
+    });
+
+    it('places the depth on the actual cut, for every shape', () => {
+        const h = Math.PI / 4;
+        for (const style of ['round', 'chamfer', 'scallop'] as const) {
+            const anchors = [A(0, 0), { ...A(100, 0, 20), ...(style === 'round' ? {} : { cornerStyle: style }) }, A(100, 100), A(0, 100)] as PathAnchor[];
+            const out = filletAnchors(anchors, true);
+            const mid = at(out[1], out[2], 0.5);
+            const d = cornerDepth(style, 20, h);
+            expect(Math.hypot(mid.x - 100, mid.y)).toBeCloseTo(d, 1);
+            expect(cornerSizeForDepth(style, d, h)).toBeCloseTo(20, 9);
+        }
     });
 });

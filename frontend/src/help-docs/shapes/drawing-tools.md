@@ -211,6 +211,38 @@ Once you've finished typing, **drag a corner handle to scale the text itself**, 
 
 **Known limitations:** vertical text ignores Horizontal Scale, and a multi-selection resize still scales font size only (no stretch).
 
+## Change Case
+
+Right-click a text object, a rich-text object or a shape with a label → **Change Case**:
+**Sentence case**, **lowercase**, **UPPERCASE**, **Title Case** or **tOGGLE cASE**. It is also in
+the command palette (type "case"). It changes the text itself, keeps bold, colours and other
+formatting, works on several selected objects at once, and is one undo step; a box that sizes
+itself to its text grows to fit the capitals.
+
+To change **some of the words** only, double-click rich text to edit it, select the words and
+use the **Aa** button on its toolbar. The text before your selection decides whether it starts a
+sentence.
+
+**All Caps** (Properties ▸ Text, a checkbox) is the other way: the text is *shown* in
+capitals, measured for capitals (an auto-sized box grows to fit) and exported in capitals, but
+it keeps the case you typed: turn it off and the original comes back. The editor shows
+capitals too while you type into the original. It works on text, rich text, shape labels, text
+on a path and linked text frames, and **Create Outlines** outlines the capitals. PowerPoint
+export keeps it as PowerPoint's own All Caps (`cap="all"`), and importing reads it back.
+
+```
+Y.updateElement(id, { allCaps: true });   // display only; Y.changeTextCase('upper') rewrites
+```
+
+Characters whose capital is longer than one letter (German *ß* → *SS*) are left as they are
+(by Change Case and All Caps alike),
+so formatting and per-letter Touch Type stay on the right letters.
+
+```
+Y.changeTextCase('title');            // the selection
+Y.changeTextCase('upper', [id1, id2]); // 'sentence' | 'lower' | 'upper' | 'title' | 'toggle'
+```
+
 ## Font weights and width
 
 The **Style** menu under Font lists every weight a family really has. The built-in **Inter** and **Poppins** go from **Thin** to **Black**, **JetBrains Mono** from Thin to ExtraBold, **Source Code Pro** from ExtraLight to Black, all with italics; **Merriweather** from Light to Black, with italics; **Caveat** Regular to Bold; **Hand-drawn** and **Marker** have one weight. A **Google font** you add by name lists exactly the weights Google has for it, and a **variable font file** lists every weight on its axis. The **B** button is still a quick Regular ↔ Bold toggle.
@@ -247,6 +279,7 @@ As in Illustrator, putting text on a **closed shape** (with Alt+T or the Text on
 - **Move it on its own:** drag the letters, or nudge them with the arrow keys. The shape stays where it is.
 - **Style the letters from the Text settings only:** Text Color, Text Outline (outline colour and width), font and size. The shape's fill and stroke never change the text. Changing a shape's stroke no longer recolours any text inside it either.
 - **Bring it closer or push it away** with **Distance from Path**.
+- **It follows the corners the shape draws:** rounded, scalloped and chamfered rectangles, and rounded polygons and triangles.
 
 **The shape's own Text settings still work.** Switching **Text on Path** on in the Properties panel or quick toolbar keeps the **shape** selected — its Stroke and Background stay where they were — and from then on the shape's **Text** group shows and edits its outline text: Label, Font, Size, Text Color, Position, Start Position and the rest all go to the text object. Selecting the shape later shows the same thing, with Text on Path still on. You only need to click the letters when you want to move, stroke or delete the text on its own. Switching Text on Path **off** on the shape (or on the text) brings the text back as the shape's plain label, keeping its font, size and colour, and removes the text object. The **Type on Path tool** (Alt+T) and `attachTextToPath` select the new text object instead, since there the text is what you came to make.
 

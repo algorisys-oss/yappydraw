@@ -1,9 +1,9 @@
-import { dp as d, dq as o, dr as r, ds as t, dt as e, du as p } from "./chunks/index-D6jHPQov.js";
+import { du as d, dv as o, dw as e, dx as r, dy as t, dz as n } from "./chunks/index-ZGJmMik_.js";
 export {
   d as Yappy,
   o as clear,
-  r as fontsReady,
-  t as mount,
-  e as toSVG,
-  p as version
+  e as fontsReady,
+  r as mount,
+  t as toSVG,
+  n as version
 };

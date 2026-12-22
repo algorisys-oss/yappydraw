@@ -58,6 +58,12 @@ into. **Freeform** is the everyday Yappy canvas — the floating smart toolbar, 
 layout — and nothing about it changes. **Pro Vector** rearranges the app for precise vector work,
 the way dedicated vector editors are laid out:
 
+- **TraceDraw's starting defaults.** New text starts in **Inter** (a plain sans-serif) at
+  **32 px** (24 pt), and a drawing **opens fitted**: the whole page in a paged document, else all
+  of its artwork (never magnified past 100%), instead of at the view it was saved with. Each
+  workspace remembers its own default font: pick another in Pro Vector (Settings, or the
+  Properties panel with nothing selected) and it stays Pro Vector's, while Freeform keeps the
+  hand-drawn one. *Settings ▸ Reset to defaults* in Pro Vector goes back to Inter 32 px.
 - **A selection bar across the top.** With the Select tool and something selected, the middle of
   the top bar shows the selection's **X**, **Y**, **W** and **H**, in the unit picked beside them
   (**px**, **mm** or **in** — the same setting as *Settings ▸ Measurement Units*). Type a value

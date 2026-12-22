@@ -390,3 +390,54 @@ describe("preview bounds reach align", () => {
         } finally { setPreviewBounds(false); }
     });
 });
+
+describe("text defaults per mode (Pro Vector starts as TraceDraw does: sans-serif, 24 pt = 32 px)", () => {
+    const { updateDefaultStyles, resetDefaultStyles } = await_import_store();
+    const font = () => [store.defaultElementStyles.fontFamily, store.defaultElementStyles.fontSize];
+    const start = (family = 'hand-drawn', size = 28) => updateDefaultStyles({ fontFamily: family as any, fontSize: size });
+
+    it("Pro Vector gives new text Inter 32; Freeform gets its own font back", () => {
+        start();
+        expect(session.setWorkspaceMode("pro-vector")).toBe(true);
+        expect(font()).toEqual(["sans-serif", 32]);
+        session.setWorkspaceMode(DEFAULT_WORKSPACE_MODE);
+        expect(font()).toEqual(["hand-drawn", 28]);
+    });
+
+    it("each mode remembers the font chosen in it", () => {
+        start('serif', 40);                                   // the user's own Freeform font
+        session.setWorkspaceMode("pro-vector");
+        expect(font()).toEqual(["sans-serif", 32]);
+        updateDefaultStyles({ fontFamily: 'monospace' as any, fontSize: 20 });
+        session.setWorkspaceMode(DEFAULT_WORKSPACE_MODE);
+        expect(font()).toEqual(["serif", 40]);
+        session.setWorkspaceMode("pro-vector");
+        expect(font()).toEqual(["monospace", 20]);
+    });
+
+    it("opening straight into Pro Vector the first time applies its font and keeps Freeform's", () => {
+        start('serif', 40);
+        memStore["yappy.workspaceMode"] = "pro-vector";       // session.ts MODE_KEY
+        session.initWorkspaceMode();
+        expect(session.activeWorkspaceMode()).toBe("pro-vector");
+        expect(font()).toEqual(["sans-serif", 32]);
+        session.setWorkspaceMode(DEFAULT_WORKSPACE_MODE);
+        expect(font()).toEqual(["serif", 40]);
+    });
+
+    it("Reset to defaults in Pro Vector resets to Pro Vector's font", () => {
+        start();
+        session.setWorkspaceMode("pro-vector");
+        updateDefaultStyles({ fontFamily: 'monospace' as any, fontSize: 20 });
+        resetDefaultStyles();
+        expect(font()).toEqual(["sans-serif", 32]);
+        session.setWorkspaceMode(DEFAULT_WORKSPACE_MODE);
+        resetDefaultStyles();
+        expect(font()).toEqual(["hand-drawn", 28]);
+    });
+});
+
+function await_import_store() {
+    // Same module instance the session uses (imported at the top of this file).
+    return require("../store/app-store") as typeof import("../store/app-store");
+}

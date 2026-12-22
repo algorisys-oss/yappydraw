@@ -7,10 +7,11 @@
  * Each kind of text is measured the way its renderer lays it out: a text box (plain or rich) in
  * its width less 4px padding a side, a shape's label (plain or rich) in the label width less 10px.
  */
+import { caseText } from './text-case';
 import type { DrawingElement, RichTextSpan } from '../types';
 import type { IRenderer } from '../rendering/IRenderer';
 import { wrapText, measureContainerText, containerTextAvailableWidth, resolveFontFamily } from './text-utils';
-import { layoutRichText } from './rich-text-utils';
+import { layoutRichText, paragraphFormatOf } from './rich-text-utils';
 import { lineHeightPx } from './text-line-height';
 import { fontShorthand } from './font-variants';
 
@@ -44,21 +45,21 @@ function measure(renderer: IRenderer, el: DrawingElement, kind: FitKind): { need
         const room = el.height - pad * 2;
         if (el.richText && el.richText.length) {
             const layout = layoutRichText(renderer, el.richText, width,
-                { fontSize: el.fontSize || DEFAULT_SIZE.text, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight });
+                { fontSize: el.fontSize || DEFAULT_SIZE.text, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) });
             return { need: layout.totalHeight, room };
         }
         const size = el.fontSize || DEFAULT_SIZE.text;
         renderer.save();
         renderer.font = fontShorthand(el.fontWeight, el.fontStyle, size, resolveFontFamily(el.fontFamily), el.fontStretch);
         renderer.letterSpacing = el.letterSpacing ? `${el.letterSpacing}px` : '0px';
-        const lines = (el.text || '').split('\n').flatMap(p => (p === '' ? [''] : wrapText(renderer, p, width)));
+        const lines = caseText(el, el.text || '').split('\n').flatMap(p => (p === '' ? [''] : wrapText(renderer, p, width)));
         renderer.restore();
         return { need: lines.length ? (lines.length - 1) * lineHeightPx(size, el) + size : 0, room };
     }
     const room = el.height - 20;
     if (el.richContainerText && el.richContainerText.length) {
         const layout = layoutRichText(renderer, el.richContainerText, el.width - 20,
-            { fontSize: el.fontSize || DEFAULT_SIZE.richLabel, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight });
+            { fontSize: el.fontSize || DEFAULT_SIZE.richLabel, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps });
         return { need: layout.totalHeight, room };
     }
     const text = el.containerText || el.text || '';

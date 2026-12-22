@@ -5,17 +5,19 @@
  */
 
 import { type Component, createEffect, createSignal, onCleanup, Show } from "solid-js";
-import { Maximize2, List, ListOrdered } from "lucide-solid";
+import { Maximize2, List, ListOrdered, CaseSensitive, Superscript, Subscript } from "lucide-solid";
 import { store, setSelectedTool, shouldRevertToSelect, darkenElementColors } from "../store/app-store";
 import { RenderPipeline } from "../shapes/base/render-pipeline";
 import { resolveFontFamily } from "../utils/text-utils";
 import { lineHeightPx as lineHeightOf } from "../utils/text-line-height";
-import { spansToHtml, htmlToSpans, spansToPlainText } from "../utils/rich-text-utils";
+import { spansToHtml, htmlToSpans, spansToPlainText, paragraphFormatOf } from "../utils/rich-text-utils";
 import { getElementPreviewBaseState } from "../utils/animation/element-animator";
 // WINDOW px, not canvas-local — this overlay lives outside `.canvas-drop-zone`, and the
 // canvas is inset by the docked chrome. See text-editing-overlay.tsx for the full note.
 import { worldToWindow } from "../utils/overlay-transform";
 import type { RichTextSpan } from "../types";
+import { changeCase, TEXT_CASE_MODES, type TextCaseMode } from "../utils/text-case";
+import { t } from "../i18n";
 import "./rich-text-editing-overlay.css";
 
 interface RichTextEditingOverlayProps {
@@ -53,10 +55,11 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
     const [showColorPicker, setShowColorPicker] = createSignal(false);
     const [showFontPicker, setShowFontPicker] = createSignal(false);
     const [showSizePicker, setShowSizePicker] = createSignal(false);
+    const [showCasePicker, setShowCasePicker] = createSignal(false);
     const [activeFormats, setActiveFormats] = createSignal<{
         bold: boolean; italic: boolean; underline: boolean; strikethrough: boolean;
-        bulletList: boolean; orderedList: boolean;
-    }>({ bold: false, italic: false, underline: false, strikethrough: false, bulletList: false, orderedList: false });
+        bulletList: boolean; orderedList: boolean; superscript: boolean; subscript: boolean;
+    }>({ bold: false, italic: false, underline: false, strikethrough: false, bulletList: false, orderedList: false, superscript: false, subscript: false });
 
     const activeTextElement = () => {
         const id = props.editingId();
@@ -72,7 +75,40 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
             strikethrough: document.queryCommandState('strikeThrough'),
             bulletList: document.queryCommandState('insertUnorderedList'),
             orderedList: document.queryCommandState('insertOrderedList'),
+            superscript: document.queryCommandState('superscript'),
+            subscript: document.queryCommandState('subscript'),
         });
+    };
+
+    /**
+     * Raise (+) or lower (−) the selected words by `delta` px: baseline shift. The words are
+     * wrapped in a span carrying the new total (data-bs, which htmlToSpans reads; CSS
+     * vertical-align shows it in the editor), and any shift inside the selection is replaced by
+     * it. A selection across paragraphs or list items is left alone: wrapping it would move
+     * the blocks into the span.
+     */
+    const shiftBaseline = (delta: number): boolean => {
+        const sel = window.getSelection();
+        if (!editorRef || !sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+        const range = sel.getRangeAt(0);
+        if (!editorRef.contains(range.commonAncestorContainer)) return false;
+        if (range.cloneContents().querySelector('div,p,li,ul,ol')) return false;
+        const startEl = range.startContainer instanceof HTMLElement ? range.startContainer : range.startContainer.parentElement;
+        const holder = startEl?.closest('[data-bs]');
+        const cur = holder && editorRef.contains(holder) ? Number(holder.getAttribute('data-bs')) || 0 : 0;
+        const next = Math.max(-1000, Math.min(1000, Math.round((cur + delta) * 100) / 100));
+        const wrap = document.createElement('span');
+        wrap.setAttribute('data-bs', String(next));
+        wrap.style.verticalAlign = `${next}px`;
+        wrap.appendChild(range.extractContents());
+        wrap.querySelectorAll('[data-bs]').forEach(n => { n.removeAttribute('data-bs'); (n as HTMLElement).style.verticalAlign = ''; });
+        range.insertNode(wrap);
+        const r = document.createRange();
+        r.selectNodeContents(wrap);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        syncSpans();
+        return true;
     };
 
     /** Sync the richTextSpans signal with the current contenteditable DOM */
@@ -119,6 +155,46 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         syncSpans();
     };
 
+    /**
+     * Change Case on the selected words only. The text nodes the selection touches are
+     * rewritten in place, so their formatting (each node's own element) stays as it is; the
+     * mapping keeps every character's position, so the selection is put back exactly. The
+     * text before the selection decides whether it starts a sentence or sits mid-word.
+     */
+    const applyCase = (mode: TextCaseMode) => {
+        if (!editorRef) return;
+        editorRef.focus();
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        const range = sel.getRangeAt(0);
+        if (range.collapsed || !editorRef.contains(range.commonAncestorContainer)) return;
+        const walker = document.createTreeWalker(editorRef, NodeFilter.SHOW_TEXT);
+        const parts: { node: Text; from: number; to: number }[] = [];
+        let before = '';
+        for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+            const len = n.data.length;
+            if (!range.intersectsNode(n)) { if (!parts.length && range.comparePoint(n, len) < 0) before += n.data; continue; }
+            const from = n === range.startContainer ? range.startOffset : 0;
+            const to = n === range.endContainer ? range.endOffset : len;
+            if (!parts.length) before += n.data.slice(0, from);
+            if (to > from) parts.push({ node: n, from, to });
+        }
+        if (!parts.length) return;
+        const changed = changeCase(parts.map(p => p.node.data.slice(p.from, p.to)).join(''), mode, before);
+        let at = 0;
+        for (const p of parts) {
+            const piece = changed.slice(at, at + (p.to - p.from));
+            at += p.to - p.from;
+            p.node.data = p.node.data.slice(0, p.from) + piece + p.node.data.slice(p.to);
+        }
+        const r = document.createRange();
+        r.setStart(parts[0].node, parts[0].from);
+        const last = parts[parts.length - 1];
+        r.setEnd(last.node, last.to);
+        sel.removeAllRanges(); sel.addRange(r);
+        syncSpans();
+    };
+
     const handleCommit = () => {
         if (!editorRef || !props.editingId()) return;
         const spans = htmlToSpans(editorRef);
@@ -133,6 +209,7 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         if (related?.closest('.rt-toolbar')) return;
         if (related?.closest('.rt-color-popover')) return;
         if (related?.closest('.rt-font-popover')) return;
+        if (related?.closest('.rt-case-popover')) return;
         handleCommit();
         if ((store.selectedTool === 'text' || store.selectedTool === 'richtext') && shouldRevertToSelect()) {
             setSelectedTool('selection');
@@ -149,6 +226,9 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
         }
         if (showSizePicker() && !(e.target as HTMLElement)?.closest('.rt-font-wrapper')) {
             setShowSizePicker(false);
+        }
+        if (showCasePicker() && !(e.target as HTMLElement)?.closest('.rt-font-wrapper')) {
+            setShowCasePicker(false);
         }
     };
 
@@ -242,6 +322,18 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 title="Strikethrough"
                                 onClick={() => execFormat('strikeThrough')}
                             ><s>S</s></button>
+                            <button
+                                class={`rt-toolbar-btn ${activeFormats().superscript ? 'active' : ''}`}
+                                data-rt="superscript"
+                                title={t('commands.text-superscript')}
+                                onClick={() => execFormat('superscript')}
+                            ><Superscript size={14} /></button>
+                            <button
+                                class={`rt-toolbar-btn ${activeFormats().subscript ? 'active' : ''}`}
+                                data-rt="subscript"
+                                title={t('commands.text-subscript')}
+                                onClick={() => execFormat('subscript')}
+                            ><Subscript size={14} /></button>
                             <span class="rt-toolbar-divider" />
                             <button
                                 class={`rt-toolbar-btn ${activeFormats().bulletList ? 'active' : ''}`}
@@ -328,6 +420,27 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                     </div>
                                 </Show>
                             </div>
+                            <div class="rt-font-wrapper">
+                                <button
+                                    class="rt-toolbar-btn rt-font-btn"
+                                    title={t('commands.text-case-menu')}
+                                    data-rt="case"
+                                    onClick={() => { setShowCasePicker(!showCasePicker()); setShowSizePicker(false); setShowFontPicker(false); setShowColorPicker(false); }}
+                                >
+                                    <CaseSensitive size={15} />
+                                </button>
+                                <Show when={showCasePicker()}>
+                                    <div class="rt-font-popover rt-case-popover">
+                                        {TEXT_CASE_MODES.map(mode => (
+                                            <button
+                                                class="rt-font-option"
+                                                data-case={mode}
+                                                onClick={() => { applyCase(mode); setShowCasePicker(false); }}
+                                            >{t(`commands.text-case-short-${mode}` as any)}</button>
+                                        ))}
+                                    </div>
+                                </Show>
+                            </div>
                             <Show when={props.onExpand}>
                                 <span class="rt-toolbar-divider" />
                                 <button class="rt-toolbar-btn" title="Expand Editor" onClick={() => props.onExpand?.()}>
@@ -359,6 +472,36 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                             setSelectedTool('selection');
                                         }
                                         return;
+                                    }
+                                    // Tab / Shift+Tab inside a list: one level deeper / shallower. The
+                                    // browser nests the item in a list inside its parent's list, the
+                                    // shape htmlToSpans reads back as listLevel. Shift+Tab on a top-level
+                                    // item does nothing (outdenting it would turn it into plain text).
+                                    // Outside a list Tab keeps its old meaning: leave the text box.
+                                    // Alt+Shift+↑/↓: baseline shift of the selected words, 2 px a press
+                                    // (Ctrl too: 10 px), as in Illustrator and TraceDraw.
+                                    if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+                                        const step = (e.ctrlKey || e.metaKey ? 10 : 2) * (e.key === 'ArrowUp' ? 1 : -1);
+                                        if (shiftBaseline(step)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+                                    }
+                                    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                                        const sel = window.getSelection();
+                                        const node = sel?.anchorNode;
+                                        const at = node instanceof HTMLElement ? node : node?.parentElement;
+                                        const li = at?.closest('li');
+                                        if (li && editorRef?.contains(li)) {
+                                            e.preventDefault();
+                                            e.stopImmediatePropagation();
+                                            let depth = 0;
+                                            for (let p: HTMLElement | null = li; p && p !== editorRef; p = p.parentElement) {
+                                                if (p.tagName === 'UL' || p.tagName === 'OL') depth++;
+                                            }
+                                            if (e.shiftKey && depth <= 1) return;
+                                            document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+                                            updateActiveFormats();
+                                            syncSpans();
+                                            return;
+                                        }
                                     }
                                     if (e.key === 'Enter') {
                                         // Inside a list, let the browser handle Enter
@@ -406,6 +549,10 @@ const RichTextEditingOverlay: Component<RichTextEditingOverlayProps> = (props) =
                                 color: RenderPipeline.adjustColor(el.textColor || el.strokeColor || '#000000', darkenElementColors()),
                                 'text-align': textAlign,
                                 'line-height': `${lineHeightOf(fontSizeVal, el) * scale}px`,
+                                // All Caps: shown in capitals, typed and stored as typed.
+                                'text-transform': el.allCaps ? 'uppercase' : undefined,
+                                // First-line indent of each paragraph (space after shows once committed).
+                                'text-indent': paragraphFormatOf(el).firstLineIndent ? `${paragraphFormatOf(el).firstLineIndent! * scale}px` : undefined,
                                 filter: 'none',
                             }}
                             onBlur={handleBlur}

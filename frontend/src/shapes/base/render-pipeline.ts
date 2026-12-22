@@ -5,7 +5,7 @@ import { geometryToDs } from "../../utils/geometry-to-ds";
 import { resolveDash } from "../../utils/stroke-dash";
 import { getFontString, measureContainerText, containerTextAvailableWidth } from "../../utils/text-utils";
 import { fittedElement } from "../../utils/text-fit";
-import { layoutRichText, buildSpanFontString, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX } from "../../utils/rich-text-utils";
+import { layoutRichText, buildSpanFontString, spanDrawSize, listMarkerText, listMarkerX, listMarkerStyle, alignedLineX } from "../../utils/rich-text-utils";
 import type { RenderContext } from "./types";
 import { getUIShapeDef } from "../../config/ui-shape-defs";
 import { drawTextAlongPath, getElementTextPath, isClosedShapeForText, textPathOptionsFor, curvedTextColor } from "../../utils/text-on-path";
@@ -1071,7 +1071,7 @@ export class RenderPipeline {
             }
         }
 
-        const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight };
+        const defaults = { fontSize: el.fontSize || 28, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps };
         const layout = layoutRichText(renderer, spans, maxWidth, defaults);
 
         const textAlign = el.textAlign || 'center';
@@ -1127,27 +1127,29 @@ export class RenderPipeline {
                     renderer.fillStyle = this.adjustColor(color, isDarkMode);
                 }
 
-                renderer.fillText(seg.text, xOffset + seg.x, baselineY);
+                // Superscript / subscript / baseline shift move the run off the line's middle.
+                const segY = baselineY + (seg.dy ?? 0);
+                renderer.fillText(seg.text, xOffset + seg.x, segY);
 
                 // Draw underline
                 if (span.underline) {
-                    const fontSize = span.fontSize || defaults.fontSize;
+                    const fontSize = spanDrawSize(span, defaults);
                     renderer.beginPath();
                     renderer.strokeStyle = renderer.fillStyle as string;
                     renderer.lineWidth = Math.max(1, fontSize / 14);
-                    renderer.moveTo(xOffset + seg.x, baselineY + fontSize * 0.35);
-                    renderer.lineTo(xOffset + seg.x + seg.width, baselineY + fontSize * 0.35);
+                    renderer.moveTo(xOffset + seg.x, segY + fontSize * 0.35);
+                    renderer.lineTo(xOffset + seg.x + seg.width, segY + fontSize * 0.35);
                     renderer.stroke();
                 }
 
                 // Draw strikethrough
                 if (span.strikethrough) {
-                    const fontSize = span.fontSize || defaults.fontSize;
+                    const fontSize = spanDrawSize(span, defaults);
                     renderer.beginPath();
                     renderer.strokeStyle = renderer.fillStyle as string;
                     renderer.lineWidth = Math.max(1, fontSize / 14);
-                    renderer.moveTo(xOffset + seg.x, baselineY);
-                    renderer.lineTo(xOffset + seg.x + seg.width, baselineY);
+                    renderer.moveTo(xOffset + seg.x, segY);
+                    renderer.lineTo(xOffset + seg.x + seg.width, segY);
                     renderer.stroke();
                 }
             }

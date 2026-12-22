@@ -1,6 +1,10 @@
 import { currentJoinStyle } from "../utils/join-style";
 import { Show, For, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
-import { store, setStore, toggleNodeTool, pushToHistory, isLayerVisible, isLayerLocked, cutPathAtSelectedAnchors, joinSelectedAnchors } from '../store/app-store';
+import { store, setStore, toggleNodeTool, pushToHistory, isLayerVisible, isLayerLocked, cutPathAtSelectedAnchors, joinSelectedAnchors, setPathCornerRadius, setPathCornerStyle } from '../store/app-store';
+import { cornerFrame, cornerDepth, cornerSizeForDepth, maxCornerRadius, styleOf } from '../utils/path-corners';
+import { editableSubpaths } from '../utils/tool-handlers/selection-handler';
+import { t } from '../i18n';
+import type { CornerStyle } from '../types';
 import { hitTestElement } from '../utils/hit-testing';
 import type { DrawingElement } from '../types';
 import {
@@ -26,6 +30,17 @@ import './node-tool-overlay.css';
  * Selecting a non-path shape converts it to a path on entry, so "make this rectangle
  * curvy" is one click rather than a menu hunt.
  */
+/** A corner widget: where it sits (world), the corner it belongs to, and how to read a drag. */
+interface CornerRing {
+    ref: NodeRef; style: CornerStyle; half: number; bis: { x: number; y: number }; size: number;
+    ax: number; ay: number; x: number; y: number;
+}
+/** Screen px from the middle of the cut to the ring, so it never sits on the anchor. */
+const RING_OFFSET = 14;
+const RING_HIT = 7;
+/** Past this many corners on one path, rings show only on picked anchors (TraceDraw: 32). */
+const MAX_RINGS = 32;
+
 export const NodeToolOverlay = () => {
     const [marquee, setMarquee] = createSignal<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
     const [hover, setHover] = createSignal<NodeRef | null>(null);
@@ -36,6 +51,10 @@ export const NodeToolOverlay = () => {
     // Dragging a Bézier handle is its own gesture: it reshapes ONE anchor's curvature
     // rather than moving the selection.
     let handleDrag: { h: HandleRef; mirror: boolean } | null = null;
+    // Dragging a corner ring: rounds the corner (or the picked corners, or Shift: all of the
+    // path's corners) by how far the ring is pulled along the corner's bisector.
+    let ringDrag: { ring: CornerRing; nodes: NodeRef[] } | null = null;
+    const [cornerTag, setCornerTag] = createSignal<{ x: number; y: number; text: string } | null>(null);
     let marqueeAdditive = false;
     /** This band picks SHAPES, not anchors — set when there was nothing to node-edit. */
     let marqueePicksElements = false;
@@ -109,6 +128,64 @@ export const NodeToolOverlay = () => {
         return best?.ref ?? null;
     };
 
+    /**
+     * Corner rings — TraceDraw's / Illustrator's corner widget. One per roundable corner of
+     * each selected path, on the corner's bisector a fixed distance beyond the middle of the
+     * cut, so pulling it into the corner rounds it and the ring rides on the curve. A path
+     * with many corners shows rings only on picked anchors, or there would be a ring storm.
+     */
+    const rings = createMemo((): CornerRing[] => {
+        store.dirtyRevision;
+        if (!active()) return [];
+        const scale = store.viewState.scale;
+        const out: CornerRing[] = [];
+        for (const id of store.selection) {
+            const el = store.elements.find(e => e.id === id);
+            if (!el || el.type !== 'path' || el.locked) continue;
+            const subs = editableSubpaths(el);
+            const per: CornerRing[] = [];
+            subs.forEach((sp, sub) => sp.anchors.forEach((a, i) => {
+                const f = cornerFrame(sp.anchors, sp.closed, i);
+                if (!f) return;
+                const style = styleOf(a);
+                const max = maxCornerRadius(sp.anchors, sp.closed, i, style);
+                // Too small on screen to round by hand: no ring (TraceDraw's 2 px rule, roomier).
+                if (cornerDepth(style, max, f.half) * scale < 3) return;
+                const depth = cornerDepth(style, a.cornerRadius ?? 0, f.half) + RING_OFFSET / scale;
+                per.push({
+                    ref: { id, sub, i }, style, half: f.half, bis: f.bisector, size: a.cornerRadius ?? 0,
+                    ax: el.x + a.x, ay: el.y + a.y,
+                    x: el.x + a.x + f.bisector.x * depth, y: el.y + a.y + f.bisector.y * depth,
+                });
+            }));
+            out.push(...(per.length > MAX_RINGS ? per.filter(r => isNodeSelected(r.ref)) : per));
+        }
+        return out;
+    });
+
+    const ringAt = (sx: number, sy: number): CornerRing | null => {
+        let best: { r: CornerRing; d: number } | null = null;
+        for (const r of rings()) {
+            const p = toScreen(r.x, r.y);
+            const d = Math.hypot(p.x - sx, p.y - sy);
+            if (d <= RING_HIT && (!best || d < best.d)) best = { r, d };
+        }
+        return best?.r ?? null;
+    };
+
+    /** The corners a ring gesture acts on: Shift = every corner of that path; a picked
+     *  anchor = all picked anchors; otherwise that corner alone. */
+    const ringScope = (r: CornerRing, shift: boolean): NodeRef[] => {
+        if (shift) {
+            const el = store.elements.find(e => e.id === r.ref.id);
+            if (!el) return [r.ref];
+            const all: NodeRef[] = [];
+            editableSubpaths(el).forEach((sp, sub) => sp.anchors.forEach((_a, i) => all.push({ id: r.ref.id, sub, i })));
+            return all;
+        }
+        return isNodeSelected(r.ref) ? [...store.nodeSelection] : [r.ref];
+    };
+
     const onDown = (e: PointerEvent) => {
         if (!active() || e.button !== 0) return;
         const target = e.target as HTMLElement;
@@ -126,6 +203,23 @@ export const NodeToolOverlay = () => {
             pushToHistory();
             // Alt breaks the mirror, so a smooth node can be given a cusp.
             handleDrag = { h: hHit, mirror: !e.altKey };
+            return;
+        }
+
+        const ring = nodeAt(e.clientX, e.clientY) ? null : ringAt(e.clientX, e.clientY);
+        if (ring) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nodes = ringScope(ring, e.shiftKey);
+            const ids = [...new Set(nodes.map(n => n.id))];
+            if (e.altKey) {
+                // Alt-click cycles the corner's shape, as Illustrator's corner widget does.
+                const next: CornerStyle = ring.style === 'round' ? 'scallop' : ring.style === 'scallop' ? 'chamfer' : 'round';
+                setPathCornerStyle(ids, next, { nodes });
+                return;
+            }
+            pushToHistory();       // the whole drag is one undo step
+            ringDrag = { ring, nodes };
             return;
         }
 
@@ -209,6 +303,25 @@ export const NodeToolOverlay = () => {
     const onMove = (e: PointerEvent) => {
         if (!active()) return;
 
+        if (ringDrag) {
+            const { ring, nodes } = ringDrag;
+            const w = toWorld(e);
+            // Distance along the bisector, less the ring's resting offset, is the cut's depth.
+            const along = (w.x - ring.ax) * ring.bis.x + (w.y - ring.ay) * ring.bis.y;
+            const depth = Math.max(0, along - RING_OFFSET / store.viewState.scale);
+            const size = cornerSizeForDepth(ring.style, depth, ring.half);
+            setPathCornerRadius([...new Set(nodes.map(n => n.id))], size, { nodes, history: false });
+            // Read back what the corner took: the setter caps at what the edges can carry.
+            const el = store.elements.find(x => x.id === ring.ref.id);
+            const got = el ? editableSubpaths(el)[ring.ref.sub]?.anchors[ring.ref.i]?.cornerRadius ?? 0 : 0;
+            const value = (Math.round(got * 10) / 10).toString();
+            setCornerTag({
+                x: e.clientX + 14, y: e.clientY + 16,
+                text: ring.style === 'round' ? t('pathCommands.cornerRadiusTag', { value }) : t('pathCommands.cornerDistanceTag', { value }),
+            });
+            return;
+        }
+
         if (handleDrag) {
             const w = toWorld(e);
             moveNodeHandle(handleDrag.h, w.x, w.y, handleDrag.mirror, false);
@@ -280,6 +393,7 @@ export const NodeToolOverlay = () => {
         emptyPressDeselects = false;
         marqueePicksElements = false;
         drag = null; handleDrag = null; setMarquee(null);
+        ringDrag = null; setCornerTag(null);
         clearDrawSnapMarker();
     };
 
@@ -357,6 +471,12 @@ export const NodeToolOverlay = () => {
                             class="node-dot" classList={{ selected: sel(), hover: hot() }} />;
                 }}</For>
 
+                {/* Corner rings: drag into the corner to round it; Alt-click to change its shape. */}
+                <For each={rings()}>{(r) => (
+                    <circle cx={toScreen(r.x, r.y).x} cy={toScreen(r.x, r.y).y} r="4.5" class="corner-ring"
+                        classList={{ rounded: r.size > 0 }} data-corner-ring={`${r.ref.sub}:${r.ref.i}`} />
+                )}</For>
+
                 {/* Bézier handles of the selected anchors — leader line + grip. */}
                 <For each={handles()}>{(hd) => {
                     const a = () => toScreen(hd.ax, hd.ay);
@@ -369,6 +489,10 @@ export const NodeToolOverlay = () => {
                     );
                 }}</For>
             </svg>
+
+            <Show when={cornerTag()}>{(tag) => (
+                <div class="corner-tag" style={{ left: `${tag().x}px`, top: `${tag().y}px` }}>{tag().text}</div>
+            )}</Show>
 
             {/* Rubber band */}
             <Show when={marquee()}>{(m) => (

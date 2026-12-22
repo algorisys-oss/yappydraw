@@ -181,6 +181,14 @@ export function shapeToPath(el: DrawingElement): ShapeToPathResult | null {
     // Geometry is centred at the element centre; element-origin = centre + (w/2, h/2).
     const L = (gx: number, gy: number) => ({ x: gx + hw, y: gy + hh });
 
+    // A shape whose corners are drawn by Live Corners (a scallop- or chamfer-cornered
+    // rectangle, a rounded polygon or star) converts to its corners with the rounding kept
+    // LIVE on each anchor, so it stays adjustable as a path.
+    // (Rounded polygons and stars arrive the same way.)
+    if (geo.type === 'path' && geo.live) {
+        return { closed: geo.live.closed, anchors: geo.live.anchors.map(a => ({ ...a, ...L(a.x, a.y) })) };
+    }
+
     if (geo.type === 'ellipse') {
         const rx = geo.rx, ry = geo.ry, cx = geo.cx, cy = geo.cy;
         const kx = KAPPA * rx, ky = KAPPA * ry;

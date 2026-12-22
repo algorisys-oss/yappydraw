@@ -2,6 +2,123 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A display-only text transform has to reach every measure point, not just the painter (Dec 22 2026)
+
+- **All Caps touches ~20 places because text is measured in ~20 places.** Plain text is drawn
+  from `displayText` but measured by `measureWrappedTextHeight`, `measureMaxLineWidth`,
+  `measureVerticalText` and `measureContainerText`, each fed by different callers (editor
+  autosize, resize, the store's refit, text-fit, linked-frame flow, SVG export). Putting the
+  transform where the function already receives the element (`measureContainerText`, the two
+  `measure*(el)` helpers, `displayText`, `textPathOptionsFor`, the rich layout's defaults)
+  covers most of them at once; only the callers passing bare strings needed `caseText(el, …)`.
+  A miss shows up as a box sized for lowercase with capitals overflowing it.
+- **Superscript/subscript: shrink in the one font-string builder.** `buildSpanFontString` is
+  what layout measures with and what every renderer draws with, so scaling the size there keeps
+  measure and paint in step; the vertical offset rides on the laid-out segment (`dy`), so the
+  three renderers (canvas text, canvas labels, SVG) only add it.
+- **SVG tspans inherit the previous tspan's position.** A raised run that sets `y` moves every
+  run after it unless they set `y` too: give every tspan an absolute `y`.
+- **`createText` sizes from an estimate (length × size × 0.6)**: a test comparing widths must
+  measure first (any font-metric update refits), or the "before" number is fiction.
+
+## Change Case keeps every character in place; per-mode defaults live with the mode (Dec 22 2026)
+
+- **Case mapping must keep string positions, or everything indexed into the text breaks.**
+  Rich-text spans, Touch Type's `charTransforms` and linked-frame splits all index into the
+  string. `"ß".toUpperCase()` is `"SS"`; `"İ".toLowerCase()` is two code units. `utils/text-case`
+  maps per character and keeps a character whose other case has another length, so a case
+  change can be distributed back over spans by length alone.
+- **A text box measured from its text needs a re-fit when the text changes without a font
+  change.** `updateElement` only re-fits on font-metric keys; Change Case passes the element's
+  own `fontFamily` to trigger it, the same trick `refitWhenFontLoads` uses.
+- **Per-mode defaults: the store's defaults always belong to the ACTIVE mode.** Swap them on the
+  way in and out of a mode (saving the outgoing mode's), and nothing has to watch for the user
+  changing the font inside a mode. The first time a mode with its own defaults is seen at
+  startup, the defaults it replaces are saved for Freeform first, or a user's own Freeform font
+  would be lost on the first Pro Vector boot.
+- **The store cannot import the workspace session (the session imports the store), so
+  behaviour the mode decides inside store code goes through a registered hook**
+  (`setOpenViewPolicy`, `setModeTextDefaults`), set by the session when a mode becomes active.
+- **A unit test that "returns early if the setup didn't take" checks nothing.** The first
+  version of the Pro Vector startup test used the wrong storage key and bailed out silently;
+  assert the setup instead.
+
+## Corner rings on polygons; text that follows any corner (Dec 22 2026)
+
+- **Ring placement generalises through `cornerFrame`:** the polygon's sharp points (now
+  exported as `getPolygonCornerPoints`, centre-relative, before rounding) give each corner a
+  bisector and half-angle, and the same `cornerDepth`/`cornerSizeForDepth` pair as rectangles
+  and paths places and reads the ring. Rings only on convex corners (cross product's sign
+  matches the signed area): a star's inner corners round with the points, and ten rings on a
+  small star bury it.
+- **A new widget can land on an old one.** The star's inner-radius handle sits on the centre
+  line, exactly where the top ring travels as roundness grows; the rings listen in the capture
+  phase, so they would have swallowed it. Before adding a draggable overlay, list the handles
+  the shape already has (`handle-detection.ts`), and yield to them on a tie.
+- **Every consumer of a shape's outline needs the new corners, not just the renderer.**
+  Text on a shape's outline (`getOutlinePath`) has its own outline per type; scallops,
+  chamfers and rounded polygons now go through the same Live Corners fillet as the drawing.
+  The same reading turned up `polygon` outlines built from `sides`, a field no element has
+  (it is `polygonSides`), so text on every custom polygon went round a hexagon.
+
+## Rounded polygons: a new field, because the obvious one is already set everywhere (Dec 22 2026)
+
+- **`borderRadius` looked like the field to reuse, and would have rounded every existing
+  polygon.** New elements copy `defaultElementStyles`, which carries `borderRadius: 9`, so
+  triangles and stars in saved drawings already hold 9 and draw sharp because nothing reads it
+  for them. Before giving an existing field a new meaning for more shape types, check what
+  values documents already store, not just the current UI. Polygons got `cornerRoundness`
+  (absent = sharp); a unit test and a spec pin "a star with borderRadius 9 stays sharp".
+- **Round after the points exist, not in each case.** `getShapeGeometry` turns any `points`
+  outline of a roundable type into the filleted path in one pass after the base geometry, so it
+  covers the JS cases, the WASM fast path (which only ever returns sharp points; the rounded
+  diamond had to bypass it) and every consumer of the geometry: fills, clips, booleans, Convert
+  to Path. `PolygonRenderer` draws from its own point list and needs the same rounding, through
+  `fillPath`/`strokePath`-style path calls (`rc.path` + `strokePath`).
+- **One `live` marker on path geometry** (`{ anchors, closed }`) now serves both rounded
+  polygons and styled rectangles: Convert to Path maps the anchors and keeps the corners as
+  Live Corners, so a converted shape stays adjustable.
+- **Properties panel specs must open the panel** (`Yappy.togglePropertyPanel(true)`): without
+  it the labels are simply absent, which reads like a missing control.
+
+## Corner rings: place the widget on the cut, and read the drag as depth (Dec 22 2026)
+
+- **Put the ring at a fixed screen distance beyond the middle of the cut, on the bisector.**
+  A sharp corner's ring then sits 14-20 px inside it, and a rounded one's rides on its curve,
+  so the ring always shows where the corner is now. Pulling it is read back the same way: the
+  pointer's distance along the bisector, minus that offset, is the depth of the cut, and
+  `cornerSizeForDepth` turns depth into a size per shape (round r·(1/sin h − 1), chamfer
+  d·cos h, scallop d). Placement and drag share one formula, so the ring stays under the
+  pointer while you drag it.
+- **Read the size back after setting it.** The setter caps at what the edges can carry, so
+  the readout shows the corner's stored value, not the one asked for.
+- **A square's corner diagonals all pass through its centre.** The spec pulls each ring
+  toward the centre, which makes the same helper work on a rotated rectangle. An earlier
+  version dragged every ring in one fixed direction, which was perpendicular to the bottom-
+  right ring's bisector, so it got depth 0 and looked like the feature was broken.
+- **The rectangle widget listens in the capture phase on window**, like the Node tool, and
+  acts only on a press within 7 px of a ring. Anything else falls through to the canvas.
+
+## Corner shapes: one size, three meanings, and the outline has to reach every consumer (Dec 22 2026)
+
+- **A chamfer and a scallop are sized by distance, a fillet by radius.** On a 90° corner the
+  two agree, which is why rectangles never noticed. On a 60° corner a radius-sized chamfer
+  would cut 1.7x further back than the number says. So `filletAnchors` trims `r` for chamfer
+  and scallop and `r / tan(θ/2)` for round, and `maxCornerRadius` takes the style, or a
+  style switch could leave a corner bigger than its edges allow (`setPathCornerStyle` re-caps).
+- **A rectangle's corners are drawn in five places that must agree:** the renderer (both
+  styles), `shape-geometry` (fill, clip, hit-test, booleans), `shape-to-path`, PowerPoint
+  export and text on a path. Canvas has no primitive for a scallop or a chamfer, so
+  `shape-geometry` returns a `path` geometry for those, and the architectural renderer must
+  `fillPath`/`strokePath` it (the CLAUDE.md render-parity rule). The `path` geometry also
+  carries the rectangle it came from (`rect`), so Convert to Path can emit four corners with
+  LIVE styled radii instead of baking the outline. Text on a path still follows a round
+  outline for a styled rectangle; it reads the radii, not the style.
+- **Test by pixels, at two points.** A 200 px square with 50 px corners: (20,20) from the
+  corner is inside a fillet but cut off by a chamfer and a scallop; (30,30) is inside a fillet
+  and a chamfer but bitten out by a scallop. Two samples tell all three apart, in both render
+  styles, without screenshots.
+
 ## Empty undo steps: drop them at the end of the gesture, not by deferring the push (Dec 22 2026)
 
 - **Deferring the push would have meant touching every handler.** The Select tool pushes at the

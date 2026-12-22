@@ -1,4 +1,5 @@
 import { BUILTIN_FONTS_CSS_URL } from "../config/builtin-fonts";
+import { caseText } from './text-case';
 import { inkbrushWidths, inkbrushPieces } from "./inkbrush-geometry";
 import { hasNib } from "./calligraphy";
 import { displayText } from "./text-thread";
@@ -39,7 +40,7 @@ import {
     type SvgThemeOptions,
 } from "./svg-theme";
 import { buildFilterString } from "./image-filter-utils";
-import { layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment } from "./rich-text-utils";
+import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX, type RichTextSegment, paragraphFormatOf } from "./rich-text-utils";
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
@@ -1388,7 +1389,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             if (el.richText && el.richText.length > 0) {
                 const measureRenderer = getMeasurementRenderer();
                 const availableWidth = Math.max(lw - padding * 2, 20);
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'sans-serif', lineHeight: el.lineHeight, allCaps: el.allCaps, ...paragraphFormatOf(el) };
                 const layout = layoutRichText(measureRenderer, el.richText, availableWidth, defaults);
                 const verticalPadding = Math.max(0, (el.height - layout.totalHeight) / 2);
 
@@ -1419,7 +1420,9 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         tspan.setAttribute('x', `${xOffset + seg.x}`);
                         tspan.setAttribute('fill', seg.span.color || textColor);
                         tspan.setAttribute('font-family', resolveFontFamily(seg.span.fontFamily || el.fontFamily));
-                        tspan.setAttribute('font-size', `${seg.span.fontSize || fontSize}px`);
+                        tspan.setAttribute('font-size', `${spanDrawSize(seg.span, { fontSize })}px`);
+                        // Every run gets its own y, so a raised or lowered one doesn't carry the next.
+                        tspan.setAttribute('y', `${baselineY + (seg.dy ?? 0)}`);
                         if (seg.span.bold) tspan.setAttribute('font-weight', 'bold');
                         if (seg.span.italic) tspan.setAttribute('font-style', 'italic');
                         const deco: string[] = [];
@@ -1755,7 +1758,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             } else if (el.richContainerText && el.richContainerText.length > 0) {
                 // Rich text path
                 const measureRenderer = getMeasurementRenderer();
-                const defaults = { fontSize, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight };
+                const defaults = { fontSize, fontFamily: el.fontFamily || 'hand-drawn', lineHeight: el.lineHeight, allCaps: el.allCaps };
                 const layout = layoutRichText(measureRenderer, el.richContainerText, maxWidth, defaults);
                 const startY = cy - layout.totalHeight / 2;
 
@@ -1784,7 +1787,9 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                         tspan.setAttribute('x', `${xOffset + seg.x}`);
                         tspan.setAttribute('fill', seg.span.color || textColor);
                         tspan.setAttribute('font-family', resolveFontFamily(seg.span.fontFamily || el.fontFamily));
-                        tspan.setAttribute('font-size', `${seg.span.fontSize || fontSize}px`);
+                        tspan.setAttribute('font-size', `${spanDrawSize(seg.span, { fontSize })}px`);
+                        // Every run gets its own y, so a raised or lowered one doesn't carry the next.
+                        tspan.setAttribute('y', `${baselineY + (seg.dy ?? 0)}`);
                         if (seg.span.bold) tspan.setAttribute('font-weight', 'bold');
                         if (seg.span.italic) tspan.setAttribute('font-style', 'italic');
                         const deco: string[] = [];
@@ -1801,7 +1806,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 const lineHeight = lineHeightPx(fontSize, el);
                 const measureRenderer = getMeasurementRenderer();
                 measureRenderer.font = `${fontSize}px ${fontFamily}`;
-                const paragraphs = el.containerText.split('\n');
+                const paragraphs = caseText(el, el.containerText).split('\n');
                 const lines: string[] = [];
                 paragraphs.forEach(para => {
                     if (para === '') lines.push('');

@@ -6,6 +6,7 @@ import { lineHeightPx } from '../text-line-height';
  * Extracted from canvas.tsx handlePointerDown/Move/Up.
  */
 
+import { caseText } from '../text-case';
 import { batch } from 'solid-js';
 import type { DrawingElement } from '../../types';
 import type { PointerState } from '../pointer-state';
@@ -2342,7 +2343,7 @@ function applyResize(
                     // Horizontal resize: recalculate height based on wrapped text
                     // Text lays out in the UNSCALED width when it is horizontally scaled.
                     const layoutWidth = newWidth / (singleEl.textScaleX || 1);
-                    const calculatedHeight = measureWrappedTextHeight(singleEl.text, layoutWidth, fontSize, singleEl.fontFamily, singleEl.letterSpacing, singleEl.lineHeight);
+                    const calculatedHeight = measureWrappedTextHeight(caseText(singleEl, singleEl.text ?? ''), layoutWidth, fontSize, singleEl.fontFamily, singleEl.letterSpacing, singleEl.lineHeight);
                     updates.height = Math.max(calculatedHeight, lineHeightPx(fontSize, singleEl));
                 }
                 // For all other handles (corners and vertical), allow free resize

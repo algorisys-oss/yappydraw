@@ -546,12 +546,14 @@ It works in both places you touch a handle — while *drawing* with the Pen (hol
 
 ### ◜ Live Corners — round the corners of any path
 
-Rectangles have their own **Roundness** and four independent **Corner** sliders. Everything else with corners — pen paths, polygons, stars, triangles, traced artwork, anything you converted to a path — rounds through **Vector Tools → Corners**. Drag the **Radius** slider and the corners fillet live.
+Rectangles have their own **Roundness** and four independent **Corner** sliders, and polygons, triangles and stars have a **Roundness** slider that keeps them live shapes (see *Geometric Shapes*). Everything with corners — pen paths, traced artwork, anything you converted to a path, and polygons or stars whose corners you want to round one by one — rounds through **Vector Tools → Corners**. Drag the **Radius** slider and the corners fillet live.
 
 - **It is non-destructive.** The radius is stored on the anchor and the rounded outline is rebuilt every time the path is drawn — so the anchor you edit is still the original sharp corner. Move it, and the rounding follows. Set the radius back to 0 (or hit **Reset corners**) and the corner returns exactly.
 - **Some corners or all of them.** With nothing but the object selected, every corner rounds. Select individual anchors with the **Nodes** tool first and only those round — the panel header tells you which scope you are in.
 - **Radius is in pixels**, not a percentage. A rectangle's roundness is a percent of its shorter side so it survives resizing; an open path has no “shorter side”, so paths use real units.
 - **It clamps itself.** A corner can never eat more than half of either neighbouring segment, so two rounded corners on a short edge shrink together instead of crossing over. Drag past the limit and it simply maxes out.
+- **Corner rings on the canvas.** With the **Nodes** tool on, every corner that can be rounded shows a small orange ring just inside it (hollow while the corner is sharp, filled once it is rounded). **Drag the ring into the corner** to round it; a readout by the pointer shows the size. The ring of a picked anchor rounds all picked anchors together; hold <kbd>Shift</kbd> as you press to round every corner of the path. <kbd>Alt</kbd>+click a ring for the next corner shape (Round → Scallop → Chamfer). A path with more than 32 corners shows rings only on picked anchors, and corners too small to round by hand show none.
+- **Three corner shapes.** Under the Radius slider, pick **Round** (an arc that softens the corner), **Scallop** (an arc centred on the corner that bites into it) or **Chamfer** (a straight cut). The button applies to the rounded corners in scope and keeps their size; it is also the shape new rounding gets. For Scallop and Chamfer the number is the **distance from the corner** along each side, not a radius.
 - **Corners between curves** round too. The trim distance comes from the angle, so an obtuse elbow and a sharp spike with the same radius look like the same amount of rounding.
 - Applying it to a non-path shape **converts it to a path first** (the same thing Illustrator does to a live shape). Rectangles and diamonds are left alone — they'd lose their own corner controls.
 
@@ -564,8 +566,12 @@ Yappy.setPathCornerRadius(0);               // un-round
 // only certain anchors: {id, sub, i} — sub = subpath index, i = anchor index
 Yappy.setPathCornerRadius(20, [pathId], [{ id: pathId, sub: 0, i: 1 }]);
 
-// read it back: value is null when the scoped corners disagree
-const { value, max, count } = Yappy.getPathCornerRadius();
+// corner shape: 'round' | 'scallop' | 'chamfer'
+Yappy.setPathCornerRadius(10, [pathId], undefined, 'chamfer'); // size and shape together
+Yappy.setPathCornerStyle('scallop');        // restyle, keep the sizes
+
+// read it back: value (and style) are null when the scoped corners disagree
+const { value, max, count, style } = Yappy.getPathCornerRadius();
 ```
 
 ## 📐 On-canvas measurement

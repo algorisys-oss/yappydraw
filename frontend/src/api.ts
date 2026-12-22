@@ -12,7 +12,7 @@ import {
     addDisplayState, updateDisplayState, deleteDisplayState, applyDisplayState, toggleStatePanel,
     applyNextState, applyPreviousState,
     addChildNode, addSiblingNode, toggleCollapseSelection, toggleCollapse,
-    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, repeatOnSimilar,
+    setParent, reorderMindmap, applyMindmapStyling, pasteMindmapOutline, fitMindmapNodeToText, moveMindmapNode, swapMindmapSiblings, setFocusBranch, toggleFocusBranch, setSpotlight, toggleSpotlight, createStrokeText, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, exitCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, setPathCornerRadius, getPathCornerRadius, setPathCornerStyle, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, repeatOnSimilar,
     radialRepeat, gridRepeat, mirrorCopy, transformAgain, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, setTransformEffect, clearTransformEffect, expandTransformEffect, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, spinTurntable360, toggleRevolve, applyFeather, applyGlow, applyScribble, makeClippingMask, makeOpacityMask, releaseClippingMask,
     addAppearanceFill, addAppearanceStroke, setAppearance, clearAppearance, traceImage,
     applyFreeformGradient, setFreeformPoint, addFreeformPoint, removeFreeformPoint, clearFreeformGradient, toggleFreeformEdit,
@@ -30,7 +30,7 @@ import {
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, toggleAlignToArtboard, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
-    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
+    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, changeTextCase, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition, toggleVectorToolsPanel, setShowCanvasProperties,
@@ -236,12 +236,25 @@ interface ElementOptions {
     /** Width of a variable font with a `wdth` axis: a CSS font-stretch keyword, 'ultra-condensed'
      *  … 'normal' … 'ultra-expanded'. No effect on fonts without a width axis. */
     fontStretch?: string;
+    /** All Caps: shown, measured and exported in capitals while `text` keeps the case it was typed
+     *  in (turn it off and the original comes back). To rewrite the text, use `changeTextCase`. */
+    allCaps?: boolean;
+    /** Rich text: px the first line of each paragraph starts in (list items keep their own indent). */
+    paragraphIndent?: number;
+    /** Rich text: px of extra space after each paragraph. */
+    paragraphSpaceAfter?: number;
     /** Per-corner roundness for rectangles (percent of the shorter side, 0-50). A corner
      *  left undefined follows `borderRadius`. */
     radiusTL?: number;
     radiusTR?: number;
     radiusBR?: number;
     radiusBL?: number;
+    /** How rectangle corners are cut: 'round' (default), 'scallop' (an inward quarter circle)
+     *  or 'chamfer' (a straight cut). The radii above give the size, measured along each side. */
+    cornerStyle?: 'round' | 'scallop' | 'chamfer';
+    /** Live corner rounding for triangles, polygons, parallelograms, trapezoids, stars and
+     *  bursts: percent of the shorter side, 0-50 (absent = sharp). Shape from `cornerStyle`. */
+    cornerRoundness?: number;
     letterSpacing?: number;
     /** Line spacing as a multiple of font size (CSS line-height style). Default 1.2. */
     lineHeight?: number;
@@ -686,6 +699,8 @@ export const YappyAPI = {
             radiusTR: options?.radiusTR,
             radiusBR: options?.radiusBR,
             radiusBL: options?.radiusBL,
+            cornerStyle: options?.cornerStyle,
+            cornerRoundness: options?.cornerRoundness,
             letterSpacing: options?.letterSpacing,
             lineHeight: options?.lineHeight,
             textAlign: options?.textAlign ?? defaults.textAlign ?? 'center',
@@ -2588,6 +2603,7 @@ export const YappyAPI = {
      * their glyph, colour, size, numbering style, start, indents and paragraph spacing (as the
      * RichTextSpan `listMarker*` / `listNumber*` / `listIndent` / `paragraphSpaceBefore` fields), and a
      * paragraph aligned differently from its text box keeps that alignment (`paragraphAlign`);
+     * superscript and subscript runs keep it (`script: 'super' | 'sub'`);
      * theme colours, slide-master and layout placeholders and the master's own artwork are
      * resolved. SmartArt becomes a group of the shapes PowerPoint last drew for it (a diagram
      * saved without that drawing keeps its text as an outline). Connectors become lines/arrows
@@ -3727,13 +3743,23 @@ export const YappyAPI = {
      * shapes are converted to paths first — except rectangles and diamonds, which have
      * their own `borderRadius` / `radiusTL…BL` and would lose it. Radii are clamped per
      * corner to what the adjacent segments can carry, so a huge value simply maxes out.
-     * Pass 0 to un-round. Returns affected ids.
+     * Pass 0 to un-round. `style` sets how the corners are cut at the same time ('round',
+     * 'scallop' or 'chamfer'; for the last two `radius` is the distance from the corner);
+     * left out, each corner keeps its own. Returns affected ids.
      */
-    setPathCornerRadius(radius: number, ids?: string[], nodes?: { id: string; sub: number; i: number }[]) {
-        return setPathCornerRadius(ids ?? [...store.selection], radius, nodes ? { nodes } : {});
+    setPathCornerRadius(radius: number, ids?: string[], nodes?: { id: string; sub: number; i: number }[], style?: 'round' | 'scallop' | 'chamfer') {
+        return setPathCornerRadius(ids ?? [...store.selection], radius, { ...(nodes ? { nodes } : {}), ...(style ? { style } : {}) });
+    },
+    /** Live Corners: how the rounded path corners in scope are cut — 'round' (a fillet),
+     *  'scallop' (an arc centred on the corner, biting in) or 'chamfer' (a straight cut).
+     *  Sizes are kept; sharp corners stay sharp. Rectangles use `cornerStyle` via
+     *  `updateElement`. Returns affected ids. */
+    setPathCornerStyle(style: 'round' | 'scallop' | 'chamfer', ids?: string[], nodes?: { id: string; sub: number; i: number }[]) {
+        return setPathCornerStyle(ids ?? [...store.selection], style, nodes ? { nodes } : {});
     },
     /** Current path corner radius: `value` is null when the scoped corners disagree; `max`
-     *  is the largest radius the tightest corner in scope can take. */
+     *  is the largest radius the tightest corner in scope can take; `style` is the rounded
+     *  corners' shared style, or null when they differ or none is rounded. */
     getPathCornerRadius(ids?: string[], nodes?: { id: string; sub: number; i: number }[]) {
         return getPathCornerRadius(ids ?? [...store.selection], nodes);
     },
@@ -5983,6 +6009,14 @@ export const YappyAPI = {
     /** Vertical Type — toggle stacked text orientation and resize the box to fit (top→bottom,
      *  columns right→left). */
     setTextVertical(id: string, on?: boolean) { return setTextVertical(id, on); },
+    /**
+     * Change Case: rewrite the text of `ids` (default: the selection) in Sentence case,
+     * lowercase, UPPERCASE, Title Case or tOGGLE cASE. Rich-text formatting, per-letter
+     * Touch Type and linked frames are kept; shape labels are changed too. One undo step.
+     * Returns how many objects changed. (All Caps — capitals shown, typed text kept — is the
+     * `allCaps` property instead.)
+     */
+    changeTextCase(mode: 'sentence' | 'lower' | 'upper' | 'title' | 'toggle', ids?: string[]) { return changeTextCase(mode, ids); },
     /** Touch Type — select & transform individual glyphs of a single-line text element. */
     toggleTouchType(active?: boolean) { toggleTouchType(active); },
     /** Type on Path — click a line/curve to flow text along it. */

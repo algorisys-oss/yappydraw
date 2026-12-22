@@ -62,8 +62,21 @@ const StartArrowheadIcon: Component<{ type: 'none' | 'arrow' | 'triangle' | 'dia
     </svg>
 );
 
+/** A corner (top-right of a box) cut three ways: Round, Scallop, Chamfer. */
+const CornerIcon = (props: { type: 'round' | 'scallop' | 'chamfer' }) => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        {props.type === 'round' && <path d="M3 3 H8 A5 5 0 0 1 13 8 V13" />}
+        {props.type === 'scallop' && <path d="M3 3 H8 A5 5 0 0 0 13 8 V13" />}
+        {props.type === 'chamfer' && <path d="M3 3 H8 L13 8 V13" />}
+    </svg>
+);
+
 /** Shared icon resolver — maps icon string keys to JSX elements */
 export const getIcon = (icon: string) => {
+    // Corner shapes
+    if (icon === 'cornerRound') return <CornerIcon type="round" />;
+    if (icon === 'cornerScallop') return <CornerIcon type="scallop" />;
+    if (icon === 'cornerChamfer') return <CornerIcon type="chamfer" />;
     // Stroke styles
     if (icon === 'solid') return <StrokeIcon type="solid" />;
     if (icon === 'dashed') return <StrokeIcon type="dashed" />;

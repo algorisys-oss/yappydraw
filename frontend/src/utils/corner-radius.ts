@@ -13,6 +13,8 @@
  * shape's corners are.
  */
 
+import type { CornerStyle } from '../types';
+
 /** Order matches CSS `border-radius` and the canvas `roundRect` array: TL, TR, BR, BL. */
 export type CornerRadii = [number, number, number, number];
 
@@ -63,17 +65,49 @@ export function roundRectRadii(el: RadiusSource, fallback = 0.15): number | Corn
     return r.every(v => v === r[0]) ? r[0] : r;
 }
 
+/** The rectangle's corner style: 'scallop' or 'chamfer' when set, otherwise 'round'. */
+export function rectCornerStyle(el: { cornerStyle?: unknown } | null | undefined): CornerStyle {
+    const s = el?.cornerStyle;
+    return s === 'scallop' || s === 'chamfer' ? s : 'round';
+}
+
+/** Cubic arm for a quarter circle of radius 1. */
+const KAPPA = 0.5522847498307936;
+
 /**
- * SVG path for a rectangle with four independent corners. Quadratic corners, matching the
- * shape this codebase already drew for the uniform case (and what rough.js is handed in
- * sketch mode).
+ * SVG path for a rectangle with four independent corners. Round corners are quadratic,
+ * matching the shape this codebase already drew for the uniform case (and what rough.js is
+ * handed in sketch mode). A chamfer is a straight cut `r` along each side; a scallop is the
+ * quarter circle of radius `r` centred on the corner, so it bites into the shape.
  */
-export function roundedRectPath(x: number, y: number, w: number, h: number, radii: CornerRadii): string {
+export function roundedRectPath(x: number, y: number, w: number, h: number, radii: CornerRadii, style: CornerStyle = 'round'): string {
+    if (style !== 'round') return styledRectPath(x, y, w, h, radii, style);
     const [tl, tr, br, bl] = radii;
     return `M ${x + tl} ${y}`
         + ` L ${x + w - tr} ${y}` + (tr ? ` Q ${x + w} ${y} ${x + w} ${y + tr}` : '')
         + ` L ${x + w} ${y + h - br}` + (br ? ` Q ${x + w} ${y + h} ${x + w - br} ${y + h}` : '')
         + ` L ${x + bl} ${y + h}` + (bl ? ` Q ${x} ${y + h} ${x} ${y + h - bl}` : '')
         + ` L ${x} ${y + tl}` + (tl ? ` Q ${x} ${y} ${x + tl} ${y}` : '')
+        + ' Z';
+}
+
+function styledRectPath(x: number, y: number, w: number, h: number, radii: CornerRadii, style: 'scallop' | 'chamfer'): string {
+    const [tl, tr, br, bl] = radii;
+    // One corner: from the point `r` before it on the incoming side to the point `r` after
+    // it on the outgoing side. (ix, iy) is the unit step back along the incoming side and
+    // (ox, oy) along the outgoing one.
+    const corner = (cx: number, cy: number, r: number, ix: number, iy: number, ox: number, oy: number) => {
+        if (!r) return ` L ${cx} ${cy}`;
+        const ax = cx + ix * r, ay = cy + iy * r, bx = cx + ox * r, by = cy + oy * r;
+        if (style === 'chamfer') return ` L ${ax} ${ay} L ${bx} ${by}`;
+        // Scallop: the arm at each end runs perpendicular to the radius, toward the inside.
+        const k = KAPPA * r;
+        return ` L ${ax} ${ay} C ${ax + ox * k} ${ay + oy * k} ${bx + ix * k} ${by + iy * k} ${bx} ${by}`;
+    };
+    return `M ${x + tl} ${y}`
+        + corner(x + w, y, tr, -1, 0, 0, 1)
+        + corner(x + w, y + h, br, 0, -1, -1, 0)
+        + corner(x, y + h, bl, 1, 0, 0, -1)
+        + corner(x, y, tl, 0, 1, 1, 0)
         + ' Z';
 }

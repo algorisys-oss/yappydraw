@@ -27,6 +27,7 @@ import { lineHeightPx } from './text-line-height';
  * still matches the text it replaced on canvas.
  */
 
+import { caseText } from './text-case';
 import opentype from 'opentype.js';
 import { customFonts } from './custom-fonts';
 import { normalizeFontWeight, normalizeFontStyle, parseFontVariant, styleLabel } from './font-variants';
@@ -331,6 +332,7 @@ export interface OutlineResult {
 export const textElementToOutline = async (el: DrawingElement): Promise<OutlineResult | null> => {
     let text = (el.text ?? '').replace(/\r/g, '');
     if (!text && el.richText?.length) text = el.richText.map(s => s.text).join('');
+    text = caseText(el, text);   // All Caps outlines the capitals that are shown
     if (!text.trim()) return null;
 
     const fontSize = el.fontSize || 20;

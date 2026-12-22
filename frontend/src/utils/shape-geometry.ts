@@ -1,4 +1,7 @@
-import { roundRectRadii } from './corner-radius';
+import { roundRectRadii, cornerRadiiPx, roundedRectPath, rectCornerStyle } from './corner-radius';
+import { polygonCornerPx, polygonCornerAnchors, ROUNDABLE_POLYGON_TYPES } from './polygon-corners';
+import { anchorsToPathData } from './math/path-utils';
+import type { PathAnchor } from '../types';
 import type { DrawingElement, ElementType } from "../types";
 import { isWasmEnabled } from "../wasm/feature-flags";
 import { wasmGetShapeGeometry } from "../wasm/bridge/shape-paths-bridge";
@@ -10,7 +13,7 @@ import { applyTurntable } from "./turntable";
 export type ShapeGeometry =
     | { type: 'rect', x: number, y: number, w: number, h: number, r?: number | [number, number, number, number], shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
     | { type: 'ellipse', cx: number, cy: number, rx: number, ry: number, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
-    | { type: 'path', path: string, evenOdd?: boolean, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
+    | { type: 'path', path: string, evenOdd?: boolean, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean, live?: { anchors: PathAnchor[]; closed: boolean } }
     | { type: 'points', points: { x: number, y: number }[], isClosed?: boolean, shade?: number, noStroke?: boolean, noFill?: boolean, isLid?: boolean, isBackface?: boolean }
     // `outline` is the silhouette of a multi-face solid as one closed SVG path. Nothing
     // renders it — the faces do that — but converters that need "the shape's outline"
@@ -434,7 +437,7 @@ export const getCentredShapeGeometry = (el: DrawingElement): ShapeGeometry | nul
 const pathDataMemo = new WeakMap<object, { mw: number; mh: number; closed: boolean; geometry: ShapeGeometry | null }>();
 
 export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
-    const geo = getBaseShapeGeometry(el);
+    const geo = roundPolygonCorners(el, getBaseShapeGeometry(el));
     // Envelope / mesh warp deforms the sampled outline (non-affine) → a warped path
     // geometry, so both render styles and SVG export pick it up unchanged.
     if (geo && el.warp) {
@@ -442,6 +445,31 @@ export const getShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         if (grid) return warpGeometry(geo, el.width, el.height, grid) as ShapeGeometry;
     }
     return geo;
+};
+
+/**
+ * Live corner rounding for polygons and stars (`cornerRoundness`): their point outline becomes
+ * the filleted path, whatever produced the points (the JS cases below or the WASM fast path).
+ * `live` keeps the corners as Live Corner anchors, so Convert to Path stays adjustable.
+ * Morph frames (`el.points`) are left as they are.
+ */
+const roundPolygonCorners = (el: DrawingElement, geo: ShapeGeometry | null): ShapeGeometry | null => {
+    if (!geo || geo.type !== 'points' || (el.points && el.points.length)) return geo;
+    const r = polygonCornerPx(el);
+    if (!(r > 0) || geo.points.length < 3) return geo;
+    const anchors = polygonCornerAnchors(geo.points, r, rectCornerStyle(el));
+    return { type: 'path', path: anchorsToPathData(anchors, true), live: { anchors, closed: true } };
+};
+
+/**
+ * A roundable polygon's or star's SHARP corners, in the geometry frame (origin = element
+ * centre, before rotation), or null for other shapes and morph frames. The corner rings
+ * place themselves on these, whatever rounding is applied on top.
+ */
+export const getPolygonCornerPoints = (el: DrawingElement): { x: number; y: number }[] | null => {
+    if (!ROUNDABLE_POLYGON_TYPES.has(el.type) || (el.points && el.points.length)) return null;
+    const geo = getBaseShapeGeometry(el);
+    return geo && geo.type === 'points' && geo.points.length >= 3 ? geo.points : null;
 };
 
 const getBaseShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
@@ -515,6 +543,22 @@ const getBaseShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         case 'umlPort':
             // Fills, clip masks and hit-testing all trace this — so per-corner rounding has
             // to be visible here too, or a one-corner-rounded shape would fill as if uniform.
+            {
+                // Scallops and chamfers are not a canvas rect: hand every consumer (fills,
+                // clips, hit-tests, booleans) the real outline. `rect` lets Convert to Path
+                // keep the corners live instead of baking them.
+                const style = rectCornerStyle(el);
+                if (style !== 'round') {
+                    const radii = cornerRadiiPx(el as any, 0.15);
+                    if (radii.some(v => v > 0)) {
+                        const c = (px: number, py: number, r: number): PathAnchor => r > 0
+                            ? { x: px, y: py, kind: 'corner', cornerRadius: r, cornerStyle: style }
+                            : { x: px, y: py, kind: 'corner' };
+                        const anchors = [c(x, y, radii[0]), c(x + w, y, radii[1]), c(x + w, y + h, radii[2]), c(x, y + h, radii[3])];
+                        return { type: 'path', path: roundedRectPath(x, y, w, h, radii, style), live: { anchors, closed: true } };
+                    }
+                }
+            }
             return { type: 'rect', x: x, y: y, w: w, h: h, r: roundRectRadii(el as any, 0.15) };
 
         case 'umlAction':

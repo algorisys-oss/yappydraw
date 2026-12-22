@@ -10,6 +10,7 @@
  *
  * Everything imports in architectural (clean) style: a PowerPoint deck was never hand-drawn.
  */
+import { changeCase } from '../text-case';
 import type { DrawingElement, PathSubpath, PathAnchor, RichTextSpan, TextAlign, PatternFill } from '../../types';
 import type { SlideDocument, Slide as YappySlide, SlideTransition } from '../../types/slide-types';
 import { createSlideDocument, createDefaultSlide } from '../../types/slide-types';
@@ -304,7 +305,7 @@ function textFields(t: TextBody, container: boolean) {
     const ownAlign = (p: Paragraph): TextAlign | undefined => textLen(p) > 0 && (p.align ?? 'l') !== align
         ? (p.align === 'ctr' ? 'center' : p.align === 'r' ? 'right' : 'left') : undefined;
     const uniform = runs.every(r => r.size === first?.size && r.bold === first?.bold && r.italic === first?.italic
-        && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font
+        && r.underline === first?.underline && r.strike === first?.strike && r.font === first?.font && !r.script && !!r.caps === !!first?.caps
         && css(r.color) === css(first?.color)) && !t.paragraphs.some(p => p.bullet)
         && !t.paragraphs.some((_, i) => i > 0 && gapBefore(t, i) > 0)
         && !t.paragraphs.some(ownAlign);
@@ -322,6 +323,7 @@ function textFields(t: TextBody, container: boolean) {
     if (uniform) {
         if (first?.bold) fields.fontWeight = 700;
         if (first?.italic) fields.fontStyle = 'italic';
+        if (first?.caps) fields.allCaps = true;   // the text keeps its case, as in PowerPoint
         if (container) fields.containerText = plain; else fields.text = plain;
         return { fields, rich: false };
     }
@@ -350,6 +352,9 @@ function textFields(t: TextBody, container: boolean) {
             if (r.italic) span.italic = true;
             if (r.underline) span.underline = true;
             if (r.strike) span.strikethrough = true;
+            if (r.script) span.script = r.script;
+            // Spans have no All Caps of their own: a capitalised run keeps its look as capitals.
+            if (r.caps && !r.br) span.text = changeCase(span.text, 'upper');
             if (r.color) span.color = css(r.color);
             if (r.size) span.fontSize = Math.round(r.size * 10) / 10;
             if (r.font) span.fontFamily = fontKey(r.font);

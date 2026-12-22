@@ -11,6 +11,8 @@
  * fit above its bottom padding.
  */
 
+import { caseText } from './text-case';
+
 export const THREAD_PADDING = 4;
 
 export interface ThreadFrame { width: number; height: number }
@@ -56,5 +58,9 @@ export function flowThread(
 }
 
 /** What a text element draws: its thread share when threaded, else its own text. */
-export const displayText = (el: { text?: string; threadText?: string }): string =>
+/** The frame's share of the story as typed: `displayText` without All Caps (for editors and export formats that keep the setting). */
+export const storyText = (el: { text?: string; threadText?: string }): string =>
     typeof el.threadText === 'string' ? el.threadText : (el.text ?? '');
+
+export const displayText = (el: { text?: string; threadText?: string; allCaps?: boolean }): string =>
+    caseText(el, typeof el.threadText === 'string' ? el.threadText : (el.text ?? ''));

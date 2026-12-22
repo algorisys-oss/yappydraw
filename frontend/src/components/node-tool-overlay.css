@@ -123,3 +123,23 @@
     stroke-width: 1.5;
     rx: 1.5;
 }
+
+/* Corner rings: hollow while the corner is sharp, filled once it is rounded. */
+.corner-ring {
+    fill: var(--bg-panel, #fff);
+    stroke: #f59e0b;
+    stroke-width: 1.5;
+}
+.corner-ring.rounded { fill: #f59e0b; stroke: #fff; }
+
+.corner-tag {
+    position: fixed;
+    z-index: 41;
+    pointer-events: none;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font: 500 11px/1.4 system-ui, sans-serif;
+    color: #fff;
+    background: rgba(17, 24, 39, 0.88);
+    white-space: nowrap;
+}
