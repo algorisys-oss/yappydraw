@@ -4,7 +4,7 @@ name: Vector Paths
 icon: "✒️"
 category: Drawing
 description: Pen tool, the Node tool (Direct Selection), Convert to Path, Pathfinder booleans, Outline Stroke, Offset Path, and holes
-keywords: "cut path at anchors break path at nodes shift+b join anchors join nodes shift+j reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
+keywords: "cut path at anchors break path at nodes shift+b join anchors join nodes shift+j join style extend fillet chamfer trim corner reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
 seoTitle: "Vector path editing online — pen tool, nodes and pathfinder"
 seoDescription: "Edit vector paths in the browser: pen tool, node editing, convert to path, pathfinder booleans, outline stroke and offset path."
 ---
@@ -158,7 +158,7 @@ Select a path first — the tool draws anchors for the **selected** path, so wit
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd> | Select every node of the selected path (as in Inkscape) |
 | <kbd>Del</kbd> / <kbd>Backspace</kbd> | Delete the selected nodes (not the whole shape) |
 | <kbd>Shift</kbd>+<kbd>B</kbd> | **Cut Path at Selected Anchors**: a closed path opens at the first and is cut at the rest; an open path is cut at each selected anchor except its two ends |
-| <kbd>Shift</kbd>+<kbd>J</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd> | **Join** two selected end anchors: the two ends of one path close it; ends of two paths make one path. Ends that already meet merge into one anchor; otherwise a straight segment joins them |
+| <kbd>Shift</kbd>+<kbd>J</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd> | **Join** two selected end anchors: the two ends of one path close it; ends of two paths make one path. Ends that already meet merge into one anchor; otherwise they are joined in the **join style** (below): a straight segment by default |
 | <kbd>Esc</kbd> | Clear the node selection; press again to leave the tool |
 
 :::tip
@@ -168,6 +168,26 @@ Pressing <kbd>N</kbd> again leaves the tool, as does the **✕** in the tool-opt
 :::note
 **Cut and Join are also in the right-click Path submenu** while anchors are selected, and in the Command Palette. In the Pro Vector workspace the selection bar shows a **scissors** button with one or more anchors selected and a **link** button with exactly two. Cutting a compound path (a letter *O*, a donut) keeps it one compound path, so its holes stay holes; joining keeps the style and position of the path the first anchor belongs to, even when either path is rotated.
 :::
+
+#### Join styles: Straight, Extend, Fillet, Chamfer
+
+Ends that don't touch can be joined four ways. Pick the style in the Pro Vector workspace, in the
+list beside the **link** button (or beside **Join** in the Pathfinder tab's Path section). Every
+Join uses it: the buttons, <kbd>Shift</kbd>+<kbd>J</kbd>, the right-click menu and the Command
+Palette.
+
+| Style | What it does |
+|---|---|
+| **Straight** | A straight segment from one end to the other (the default). |
+| **Extend** | Carries both ends on along the direction they point until their lines cross, and makes a sharp corner there. If the lines already cross, the ends are trimmed back to the crossing, as long as the end segments are straight. |
+| **Fillet** | Extend, then round that corner with the radius you type. The rounding is a **Live Corner**, so you can change the radius later. |
+| **Chamfer** | Extend, then cut that corner off the distance you type, back along each side. |
+
+- A size larger than the room on either side is reduced to fit.
+- Ends that are parallel, or that point away from each other, can't meet in a corner. Join does
+  nothing and says why.
+- A curved end stays as it is, and a straight piece is added from it to the corner.
+- The style lasts for this session. A new session starts with **Straight**.
 
 :::tip
 Move, resize, rotate, align, snapping, and undo/redo all work on paths exactly as they do for other shapes.
@@ -302,7 +322,7 @@ In the right-click **Path** submenu:
 | --- | --- |
 | **Simplify** <kbd>Ctrl</kbd>+<kbd>L</kbd> | Refits the path with as few curves as keep it within a small distance of the original: real corners stay sharp, straight runs stay straight, curved runs become a few smooth anchors (great after Pathfinder/Outline produce dense corners, and on pencil strokes) |
 | **Smooth** | Rounds off janky corners without dropping anchors — the counterpart to Simplify |
-| **Join Paths** | Connects 2+ open paths into one by chaining nearest endpoints; auto-closes if the free ends meet. To join two particular ends, select those two anchors in the Node tool and press <kbd>Shift</kbd>+<kbd>J</kbd> |
+| **Join Paths** | Connects 2+ open paths into one by chaining nearest endpoints; auto-closes if the free ends meet. Ends that don't touch are joined in the **join style** (see *Join styles* above). To join two particular ends, select those two anchors in the Node tool and press <kbd>Shift</kbd>+<kbd>J</kbd> |
 | **Reverse Path Direction** | Runs the path the other way without changing its shape. Arrowheads and a width profile stay on the same end; text on the path, dashes and the start of a blend follow the new direction |
 | **Make Compound Path** | Combines 2+ selected shapes into one path; overlapping areas become *holes* (even-odd) — the way a donut or the letter “O” is built |
 | **Release Compound Path** | Splits a compound path back into separate, individually editable paths |
@@ -406,6 +426,10 @@ Yappy.joinPaths([p1, p2]);
 
 // Join two particular ends: the end of p1 (anchor 3) to the start of p2 (anchor 0)
 Yappy.joinAnchors([{ id: p1, sub: 0, i: 3 }, { id: p2, sub: 0, i: 0 }]);
+
+// The same, meeting in a corner where the two ends' lines cross, rounded with radius 20
+// (other styles: { kind: 'straight' }, { kind: 'extend' }, { kind: 'chamfer', distance: 15 })
+Yappy.joinAnchors([{ id: p1, sub: 0, i: 3 }, { id: p2, sub: 0, i: 0 }], { kind: 'fillet', radius: 20 });
 
 // Cut a path at its anchors 1 and 4 (Illustrator's Cut Path at Selected Anchor Points)
 Yappy.cutPathAtAnchors([{ id: pathId, sub: 0, i: 1 }, { id: pathId, sub: 0, i: 4 }]);

@@ -1,3 +1,4 @@
+import { currentJoinStyle } from "./join-style";
 import { viewCentreLocal } from "../store/app-store";
 import { autoLayout } from './auto-layout';
 import { listWorkspaceModes, DEFAULT_WORKSPACE_MODE, activeWorkspaceMode, setWorkspaceMode, type WorkspaceModeDef } from "../workspace-modes";
@@ -342,7 +343,7 @@ export const getCommands = (): Command[] => {
         { id: 'action-outlines', label: t('commands.action-outlines'), category: 'Actions', action: () => { void convertTextToOutlines(store.selection); }, shortcut: 'Ctrl+Shift+O' },
         { id: 'action-reverse-path', label: t('pathCommands.reverse'), category: 'Actions', action: () => { void reversePathDirection([...store.selection]); } },
         { id: 'action-cut-at-anchors', label: t('pathCommands.cutAtAnchors'), category: 'Actions', action: () => { void cutPathAtSelectedAnchors(); }, shortcut: 'Shift+B' },
-        { id: 'action-join-anchors', label: t('pathCommands.joinAnchors'), category: 'Actions', action: () => { void joinSelectedAnchors(); }, shortcut: 'Shift+J' },
+        { id: 'action-join-anchors', label: t('pathCommands.joinAnchors'), category: 'Actions', action: () => { void joinSelectedAnchors(undefined, currentJoinStyle()); }, shortcut: 'Shift+J' },
         { id: 'effect-feather', label: t('commands.effect-feather'), category: 'Actions', action: () => applyFeather([...store.selection], 12) },
         { id: 'effect-feather-off', label: t('commands.effect-feather-off'), category: 'Actions', action: () => applyFeather([...store.selection], 0) },
         { id: 'effect-glow', label: t('commands.effect-glow'), category: 'Actions', action: () => applyGlow([...store.selection], { blur: 14 }) },

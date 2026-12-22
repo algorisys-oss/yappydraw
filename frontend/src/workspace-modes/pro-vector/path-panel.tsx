@@ -7,6 +7,8 @@ import { shapeToPath } from "../../utils/shape-to-path";
 import { pxToUnit, type MeasurementUnit } from "../../utils/units";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
+import { currentJoinStyle } from "../../utils/join-style";
+import JoinStylePicker from "./join-style-picker";
 import type { DrawingElement } from "../../types";
 
 const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
@@ -67,10 +69,16 @@ export const PathPanel: Component = () => {
                         {btn(t('workspace.path.outlineStroke'), 'pv-path-outline', () => outlineStroke(ids()))}
                         {btn(t('workspace.path.simplify'), 'pv-path-simplify', () => simplifyPath(ids(), { tolerance: simplifyTolPx() ?? undefined }))}
                         {btn(t('workspace.path.smooth'), 'pv-path-smooth', () => smoothPath(ids()))}
-                        <Show when={openPaths() >= 2}>{btn(t('workspace.path.join'), 'pv-path-join', () => joinPaths(ids()))}</Show>
+                        <Show when={openPaths() >= 2}>{btn(t('workspace.path.join'), 'pv-path-join', () => joinPaths(ids(), currentJoinStyle()))}</Show>
                         <Show when={convertible()}>{btn(t('workspace.path.convert'), 'pv-path-convert', () => convertToPath(ids()))}</Show>
                         <Show when={paths().length > 0}>{btn(t('pathCommands.reverse'), 'pv-path-reverse', () => reversePathDirection(ids()))}</Show>
                     </div>
+                    <Show when={openPaths() >= 2}>
+                        <div class="pv-each-row">
+                            <span class="pv-spacing-title">{t('pathCommands.joinStyle')}</span>
+                            <JoinStylePicker testId="pv-path-join-style" />
+                        </div>
+                    </Show>
                     <div class="pv-each-row">
                         <label class="pv-each-field" title={t('pathCommands.toleranceHint')}>
                             <span class="pv-spacing-title">{t('pathCommands.tolerance')}</span>

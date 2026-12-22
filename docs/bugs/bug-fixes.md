@@ -12268,3 +12268,11 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
   nothing. The extra push is gone.
 - **Test:** `tests/connector-port-tap.spec.ts` (tap adds nothing; drag still draws a bound
   connector; one undo step). The tap and one-step tests failed without the fix.
+
+### Pro Vector node bar: icons drew over the labels beside them (2026-12-22, #522, `feat/join-options`)
+
+- **#522** With anchors picked in the Node tool and the top bar short of room, the node bar's
+  children shrank (the default `flex: 0 1 auto`), so the Average and Align icon buttons drew
+  over their own labels. The bar already scrolls when it is too long; its children now keep
+  their width (`.pv-selection-controls > * { flex: none; }`). Found while adding the join-style
+  picker, which made it worse. Checked by screenshot at 1400 and 1920 px.

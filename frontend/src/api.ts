@@ -82,6 +82,7 @@ import { fontsReady as awaitFontsReady, fontsAreLoaded } from "./utils/font-load
 // api.ts graph. `searchElements` below loads it on demand (same lazy chunk the
 // Elements panel uses), keeping it off the app's startup path.
 import type { DistortParams } from "./utils/path-distort";
+import type { JoinStyle as JoinStyleOption } from "./utils/path-edit";
 import type { AssetHit, SearchElementsOptions } from "./library/elements/search";
 import { setRequestRecording, gifCapturing as gifCapturingSignal, animatedContentBounds, renderRegionFrame, renderRegionGif, type FrameRegion as FrameRegionInfo } from "./utils/recording-manager";
 import { insertStickFigure, recolorStickFigure, getStickAssetsByCategory, getAllStickAssets, STICK_CATEGORIES,
@@ -3786,8 +3787,15 @@ export const YappyAPI = {
     makeCompoundPath(ids: string[]) { return makeCompoundPath(ids); },
     /** Release Compound Path: split a compound path's subpaths into separate paths. Returns new ids. */
     releaseCompoundPath(ids: string[]) { return releaseCompoundPath(ids); },
-    /** Join: connect selected open paths into one by chaining nearest endpoints. Returns new id. */
-    joinPaths(ids: string[]) { return joinPaths(ids); },
+    /**
+     * Join: connect selected open paths into one by chaining nearest endpoints. Returns new id.
+     * `style` says how ends that do not touch meet: `{ kind: 'straight' }` (default, a straight
+     * segment), `{ kind: 'extend' }` (both ends carried on along their tangents to where they
+     * cross), `{ kind: 'fillet', radius }` (that corner rounded, as a Live Corner) or
+     * `{ kind: 'chamfer', distance }` (that corner cut `distance` back along each side). Ends
+     * that are parallel or point apart are refused (`[]`, with a message).
+     */
+    joinPaths(ids: string[], style?: JoinStyleOption) { return joinPaths(ids, style); },
     /**
      * Reverse Path Direction: the shape stays, the anchor order flips. Arrowheads and a width
      * profile stay on the same physical end; text on the path follows the new direction.
@@ -3803,9 +3811,10 @@ export const YappyAPI = {
     /**
      * Join two END anchors (`{ id, sub, i }` refs; default: the Node tool's selection). The two
      * ends of one path close it; ends of two paths make one. Ends that meet merge; otherwise a
-     * straight segment joins them. Returns the new id.
+     * straight segment joins them, or with a `style` (as for `joinPaths`) a corner where their
+     * lines cross. Returns the new id, or `[]` when the ends cannot meet in that style.
      */
-    joinAnchors(nodes?: { id: string; sub: number; i: number }[]) { return joinSelectedAnchors(nodes); },
+    joinAnchors(nodes?: { id: string; sub: number; i: number }[], style?: JoinStyleOption) { return joinSelectedAnchors(nodes, style); },
 
     // Repeat & symmetry (operate on the current selection)
     /** Radial repeat: `count` copies around the selection centre. `radius` pushes them into a ring; `faceCenter` orients each outward. */

@@ -45,7 +45,7 @@ import { getPathSubpaths, PathUtils } from "../utils/math/path-utils";
 import { maxCornerRadius } from "../utils/path-corners";
 import { closestPointOnSubpaths, cutSubpathAt, mapSubpaths, pickCutLocation, lineCrossingsOnSubpaths, eraseFromOpenSubpath, type CutLocation, type CutSubpath } from "../utils/path-cut";
 import { elementMatrix, toDrawn, fromDrawn } from "../utils/element-matrix";
-import { reverseSubpath, reversedIndex, cutSubpathAtAnchors, joinEnds, closeSubpath, endOf } from "../utils/path-edit";
+import { reverseSubpath, reversedIndex, cutSubpathAtAnchors, joinEndsStyled, closeSubpathStyled, endOf, type JoinStyle } from "../utils/path-edit";
 import { simplifySubpath } from "../utils/path-simplify";
 import { getShapeGeometry } from "../utils/shape-geometry";
 import { rasterizeWarpedImage } from "../utils/image-warp";
@@ -12025,12 +12025,22 @@ export const smoothPath = (ids: string[], strength = 0.5, iterations = 2): strin
     return targets.map(t => t.id);
 };
 
+/** How a join style reads in a toast: "", " (extend)", " (fillet 10 px)". */
+const joinStyleNote = (style: JoinStyle): string =>
+    style.kind === 'straight' ? '' :
+    style.kind === 'extend' ? ' (extend)' :
+    style.kind === 'fillet' ? ` (fillet ${+style.radius.toFixed(2)} px)` : ` (chamfer ${+style.distance.toFixed(2)} px)`;
+
 /**
  * Join: connect the selected OPEN paths into a single path by chaining nearest endpoints
  * (each path's anchor list is appended, reversed if that end is closer). If the two free
  * ends meet, the result is closed. Closed paths are ignored.
+ *
+ * `style` says how ends that do not touch are joined: a straight segment (default), or a
+ * corner where their tangent lines cross (`extend`), rounded (`fillet`, a Live Corner) or cut
+ * off (`chamfer`). Ends that cannot meet that way (parallel, pointing apart) refuse the join.
  */
-export const joinPaths = (ids: string[]): string[] => {
+export const joinPaths = (ids: string[], style: JoinStyle = { kind: 'straight' }): string[] => {
     const els = store.elements.filter(e => ids.includes(e.id) && e.type === 'path');
     // Gather open subpaths in world coords.
     const open: PathAnchor[][] = [];
@@ -12065,6 +12075,10 @@ export const joinPaths = (ids: string[]): string[] => {
         if (dist(tailA, next[0]) < 6) {
             tailA.outX = next[0].outX; tailA.outY = next[0].outY;
             chain = chain.concat(next.slice(1));
+        } else if (style.kind !== 'straight') {
+            const r = joinEndsStyled(chain, 'end', next, 'start', style);
+            if (typeof r === 'string') { showToast(`Join${joinStyleNote(style)}: ${r}`, 'info'); return []; }
+            chain = r;
         } else {
             chain = chain.concat(next);
         }
@@ -12084,7 +12098,7 @@ export const joinPaths = (ids: string[]): string[] => {
     pushToHistory();
     setStore('elements', list => [...list.filter(e => !ids.includes(e.id)), path]);
     setStore('selection', [path.id]);
-    showToast(closed ? 'Joined paths (closed)' : 'Joined paths', 'success');
+    showToast((closed ? 'Joined paths (closed)' : 'Joined paths') + joinStyleNote(style), 'success');
     return [path.id];
 };
 
@@ -12152,10 +12166,11 @@ export const cutPathAtSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelect
  * Join two selected END anchors — Illustrator's Join with two end points selected, Inkscape's
  * Join Nodes. The two ends of one open path close it; ends of two different open paths (in one
  * element or two) become one path. Ends that already meet (within half a unit, as drawn) merge
- * into a single anchor; otherwise a straight segment joins them. The result keeps the style and
- * transform of the path the first anchor belongs to. One undo step.
+ * into a single anchor; otherwise a straight segment joins them, or with a corner `style` the
+ * two ends are carried on along their tangents to where they cross (see `joinPaths`). The
+ * result keeps the style and transform of the path the first anchor belongs to. One undo step.
  */
-export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection): string[] => {
+export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection, style: JoinStyle = { kind: 'straight' }): string[] => {
     const bad = (msg = 'Join anchors: select two end anchors of open paths') => { showToast(msg, 'info'); return [] as string[]; };
     if (nodes.length !== 2) return bad();
     const [na, nb] = nodes;
@@ -12189,9 +12204,13 @@ export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection):
     let rings: CutSubpath[];
     if (elA.id === elB.id && na.sub === nb.sub) {
         if (endA === endB) return bad();
-        rings = subsA.map((sp, i) => i === na.sub ? { anchors: closeSubpath(sp.anchors, tol), closed: true } : sp);
+        const closedRing = closeSubpathStyled(spA.anchors, style, tol);
+        if (typeof closedRing === 'string') return bad(`Join anchors${joinStyleNote(style)}: ${closedRing}`);
+        rings = subsA.map((sp, i) => i === na.sub ? { anchors: closedRing, closed: true } : sp);
     } else {
-        const joined = { anchors: joinEnds(spA.anchors, endA, subsBInA[nb.sub].anchors, endB, tol), closed: false };
+        const joinedAnchors = joinEndsStyled(spA.anchors, endA, subsBInA[nb.sub].anchors, endB, style, tol);
+        if (typeof joinedAnchors === 'string') return bad(`Join anchors${joinStyleNote(style)}: ${joinedAnchors}`);
+        const joined = { anchors: joinedAnchors, closed: false };
         rings = [];
         subsA.forEach((sp, i) => {
             if (i === na.sub) rings.push(joined);
@@ -12205,7 +12224,7 @@ export const joinSelectedAnchors = (nodes: NodeRefLite[] = store.nodeSelection):
     pushToHistory();
     setStore('nodeSelection', []);
     replaceElementsPreservingOrder(elA.id === elB.id ? [elA.id] : [elA.id, elB.id], [piece], [piece.id]);
-    showToast(elA.id === elB.id && na.sub === nb.sub ? 'Joined anchors (closed)' : 'Joined anchors', 'success');
+    showToast((elA.id === elB.id && na.sub === nb.sub ? 'Joined anchors (closed)' : 'Joined anchors') + joinStyleNote(style), 'success');
     return [piece.id];
 };
 

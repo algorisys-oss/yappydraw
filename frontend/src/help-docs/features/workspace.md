@@ -105,7 +105,8 @@ the way dedicated vector editors are laid out:
   **Pathfinder** (Unite / Subtract / Intersect / Exclude and the region operations, docked
   instead of floating over the art, plus a **Path** section: Offset Path by a typed distance,
   Outline Stroke, Simplify (with a **Tolerance** field: larger means fewer anchors, 0 means
-  automatic), Smooth, Join, Reverse Path Direction, Make / Release Compound Path, Convert to
+  automatic), Smooth, Join (with a **join style**: Straight, Extend, Fillet or Chamfer; see
+  *Vector Paths*), Reverse Path Direction, Make / Release Compound Path, Convert to
   Path and Create Outlines, each shown when it applies) and **Transform** (Transform Each, below), one
   at a time at full height. Click a tab to switch, or
   focus one and use <kbd>←</kbd> / <kbd>→</kbd>. The showing tab has its own **✕** to close it. A

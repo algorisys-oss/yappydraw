@@ -1,3 +1,4 @@
+import { currentJoinStyle } from "../utils/join-style";
 import { Show, For, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
 import { store, setStore, toggleNodeTool, pushToHistory, isLayerVisible, isLayerLocked, cutPathAtSelectedAnchors, joinSelectedAnchors } from '../store/app-store';
 import { hitTestElement } from '../utils/hit-testing';
@@ -313,7 +314,7 @@ export const NodeToolOverlay = () => {
                 // Shift+B cut at anchors; Shift+J / Ctrl+J join two anchors.
                 e.preventDefault();
                 e.stopPropagation();
-                if (nodeToolKeyCommand(e) === 'cut') cutPathAtSelectedAnchors(); else joinSelectedAnchors();
+                if (nodeToolKeyCommand(e) === 'cut') cutPathAtSelectedAnchors(); else joinSelectedAnchors(undefined, currentJoinStyle());
             } else if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
                 // Ctrl+A means "all NODES of the selected path" here, as it does in
                 // Inkscape's node tool. With no path selected there are no nodes to

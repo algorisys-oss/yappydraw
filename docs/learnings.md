@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Join with extend, fillet and chamfer: one corner construction, three finishes (Dec 22 2026)
+
+- **All three are the same construction.** Carry each end on along its tangent (from its own
+  handle, else the neighbour's handle, else the neighbour anchor) until the two lines cross.
+  Extend stops there; Chamfer cuts back a distance along each side; Fillet puts a Live Corner
+  radius (`cornerRadius`) on the corner, so `filletAnchors` builds the arc and the radius stays
+  editable. Reusing Live Corners avoided writing a second arc fitter.
+- **A straight end may slide, a curved one may not.** Moving a straight segment's end along its
+  own line keeps the shape, which is also what lets lines that already cross be trimmed back
+  (CAD's fillet). Moving a curve's end would change the curve, so a curved end keeps its anchor
+  and gets a straight piece to the corner, and a crossing behind it is refused.
+- **One setting for every entry point.** Shift+J, the node bar, the Path panel, the right-click
+  menu and the palette all read `currentJoinStyle()`; the store commands default to Straight,
+  so scripts and existing callers behave exactly as before. The toast names the style used,
+  because a session setting changes what a key does.
+- **Only `##` headings get ids in help pages.** A link to a `####` anchor renders but goes
+  nowhere; refer to it by name instead.
+
 ## A workspace that switches a feature off must switch off its decorations too (Dec 22 2026)
 
 - **Tab added a mind-map child to any selected shape, in every workspace.** In Pro Vector that
