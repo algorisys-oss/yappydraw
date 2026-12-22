@@ -37,6 +37,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'file-exportShare', keys: 'Ctrl+Shift+E' },
             { key: 'file-recordTimeLapse', keys: 'Ctrl+Shift+T' },
             { key: 'file-commandPalette', keys: 'Ctrl+K' },
+            { key: 'file-findReplace', keys: 'Ctrl+F / Ctrl+H' },
             { key: 'file-quickToolFinder', keys: '/' },
             { key: 'file-newSketch', keys: 'Alt+N' },
         ]

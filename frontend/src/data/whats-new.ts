@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.317', date: '2026-12-22', items: [
+        'Find & Replace: press Ctrl+F (or Ctrl+H to replace) to find text in text boxes, shape labels and UML classes, on this page or every page. Find next shows each match; Replace all is one undo.',
+        'Rich text keeps its bold, colours and fonts when you replace a word inside it. Locked objects are left alone.',
+        'Fonts tab: see every font your document uses and swap one for another everywhere in one step.',
+    ] },
     { version: '0.8.316', date: '2026-12-22', items: [
         'Corner shapes: round, scallop or chamfer the corners of rectangles and paths, and round triangles, polygons and stars.',
         'Corner rings: select or draw a shape and drag the ring inside a corner to round it.',

@@ -2,6 +2,34 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Find & Replace: pages are regions, rich text keeps its runs, and Find keeps the zoom (Dec 22 2026)
+
+- **Every page's elements are in `store.elements`.** `Slide` has no element list: a page is a
+  rectangle on one canvas, and the page an element is on is `ownerSlideIndex` (the rule the
+  exports use). The first draft of the store module read `store.slides[i].elements`, which does
+  not exist; tsc caught it. So "All pages" is a filter, not a walk over page copies, and a
+  replace across pages is one `updateElement` batch and one undo step.
+- **Replace in rich text works on the joined string, then cuts back into the runs.** A match
+  can cross runs ("Ac" bold + "me" plain). `replaceInSpans` finds matches in the joined text
+  and, right to left, puts the replacement in the run where the match starts and removes the
+  rest of the match from the following runs; empty runs are dropped. The replacement takes the
+  formatting of the first run. The plain `text` is rewritten from the new runs, so the two
+  never disagree.
+- **Case-folding must not move positions.** `toLowerCase()` on a whole string can change its
+  length ("İ" becomes two code units), which shifts every later match. Folding per character,
+  keeping the original length when a folded character would change it, keeps match offsets valid
+  in the original text.
+- **`zoomToSelection` is the wrong reveal for Find.** It fits the selection to the screen, so a
+  one-line text box went to 323 %. Find now keeps the zoom: it does nothing when the object is
+  on screen, centres it when it is not, and zooms only when the object is bigger than the view.
+- **A panel that stops key propagation also hides Esc from `onEscapeKey`.** That helper
+  listens on `window` in the bubble phase. The panel stops propagation so typing does not
+  trigger canvas hotkeys, so it must handle Esc itself.
+- **Text boxes refit after a replace** because the patch carries the element's own
+  `fontFamily`, which is a font-metric key and makes `updateElement` re-measure.
+  `{ fontFamily: el.fontFamily, ...patch }` puts it first, so a patch that changes the font
+  (Replace font) still wins.
+
 ## A display-only text transform has to reach every measure point, not just the painter (Dec 22 2026)
 
 - **All Caps touches ~20 places because text is measured in ~20 places.** Plain text is drawn

@@ -3,7 +3,7 @@ id: bulk-editing
 name: Bulk Editing
 icon: "✏️"
 category: Features
-description: Select and edit multiple shapes at once with common property editing
+description: Select and edit multiple shapes at once, and find and replace text and fonts across the document
 ---
 
 # Bulk Editing & Selection
@@ -89,6 +89,40 @@ like it. Recolour one blue box red, and **Repeat on Similar** turns every other 
   to repeat a move.
 - The item appears only when there is something to repeat it on.
 
+## Find & Replace
+
+Press <kbd>Ctrl</kbd>+<kbd>F</kbd> to open **Find & Replace** on the Find box, or
+<kbd>Ctrl</kbd>+<kbd>H</kbd> to open it on the Replace box. It is also in the command palette
+(<kbd>Ctrl</kbd>+<kbd>K</kbd>, "Find & Replace…"). The panel floats at the right, so you can keep
+working on the canvas while it is open. <kbd>Esc</kbd> closes it.
+
+**Text tab**
+
+1. Type in **Find**. The panel lists every object that has a match, with the text around it.
+   It searches text boxes, rich text, the labels inside shapes, and the attribute and method
+   compartments of UML classes. Linked text frames are searched once, as one story.
+2. Tick **Match case** to match capitals exactly, and **Whole words** to skip matches inside
+   longer words ("cat" then does not match "category").
+3. In a document with pages, choose **This page** or **All pages**. Each result shows its page.
+4. Click **Find next** (or press <kbd>Enter</kbd> in Find; <kbd>Shift</kbd>+<kbd>Enter</kbd> goes back),
+   or click a result. The object is selected and brought into view, on its own page.
+5. Type in **Replace with** and click **Replace** for the current object, or **Replace all**.
+   Leave **Replace with** empty to delete the matches.
+
+- **Replace all** is one undo step, also across pages.
+- Rich text keeps its formatting: the replacement takes the font, colour and style of the text
+  where the match starts.
+- Locked objects are listed but not changed. The panel says how many matches it left in them.
+- Text boxes that size to their text resize after a replacement.
+
+**Fonts tab**
+
+The Fonts tab lists every font the text in scope uses, with the number of objects that use it.
+Click a font, pick a new one in **Replace with**, and click **Replace font**. Runs of a rich text
+box in that font change too. This is also one undo step, and locked objects are skipped.
+
+To swap colours across the drawing, use **Recolor Artwork** instead.
+
 ## Typical Workflow
 
 1. **Select by type or property** — Right-click → "Select by Type" → "All Lines & Arrows", or "Select by Same Property" → "Same Fill Color"
@@ -138,5 +172,10 @@ Y.setSelected(['rect-1', 'rect-2']);
 | `selectSimilar(refId?, match?)` | Grow the selection to objects sharing a property (Magic Wand). |
 | `repeatOnSimilar()` | Apply the last style edit to every object that looked like the edited one before it. Returns the ids changed. |
 | `getSelection()` | Return the ids of the currently selected elements. |
+| `findText(query, options?, scope?)` | Find text. `options`: `{ matchCase, wholeWord }`; `scope`: `'page'` (default) or `'document'`. Returns one hit per object and field: `{ slideIndex, elementId, field, count, preview, locked }`. |
+| `replaceText(query, replacement, options?, scope?)` | Replace every match, as one undo step. Returns `{ replaced, elements, skippedLocked }`. |
+| `listDocumentFonts(scope?)` | The fonts in use, with object counts. `scope` defaults to `'document'`. |
+| `replaceFont(from, to, scope?)` | Swap one font for another, rich-text runs included. Returns the number of objects changed. |
+| `openFindReplace(focus?)` | Open the panel, on `'find'` (default) or `'replace'`. |
 | `setSelected(ids)` | Replace the selection with the given ids. |
 | `updateElement(id, patch)` | Apply a property patch to one element (loop for bulk). |
