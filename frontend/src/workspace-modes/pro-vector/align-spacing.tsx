@@ -84,7 +84,7 @@ export const AlignSpacing: Component = () => {
                 <label class="pv-field" title={t('workspace.spacing.gapField')}>
                     <span class="pv-field-label">{t('workspace.spacing.gap')}</span>
                     <span class="pv-field-input" data-testid="pv-space-gap">
-                        <MathNumberInput value={shown()} onCommit={commit} min={0} step={1} title={t('workspace.spacing.gapField')} live={false} />
+                        <MathNumberInput value={shown()} onCommit={commit} min={0} step={1} title={t('workspace.spacing.gapField')} live={false} unit={unit()} />
                     </span>
                     <span class="pv-spacing-unit">{unit()}</span>
                 </label>

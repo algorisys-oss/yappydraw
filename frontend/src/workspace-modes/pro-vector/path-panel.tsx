@@ -56,7 +56,7 @@ export const PathPanel: Component = () => {
                     <div class="pv-each-row">
                         <label class="pv-each-field" title={t('workspace.path.offsetHint')}>
                             <span class="pv-field-input" data-testid="pv-path-offset">
-                                <MathNumberInput value={Math.round(offsetPx() * perPx() * 1000) / 1000} step={1} live={false}
+                                <MathNumberInput value={Math.round(offsetPx() * perPx() * 1000) / 1000} step={1} live={false} unit={unit()}
                                     title={t('workspace.path.offsetHint')}
                                     onCommit={(v) => { if (Number.isFinite(v) && v !== 0) setOffsetPx(v / perPx()); }} />
                             </span>
@@ -83,7 +83,7 @@ export const PathPanel: Component = () => {
                         <label class="pv-each-field" title={t('pathCommands.toleranceHint')}>
                             <span class="pv-spacing-title">{t('pathCommands.tolerance')}</span>
                             <span class="pv-field-input" data-testid="pv-path-simplify-tol">
-                                <MathNumberInput value={simplifyTolPx() === null ? undefined : Math.round(simplifyTolPx()! * perPx() * 1000) / 1000} step={0.5} live={false}
+                                <MathNumberInput value={simplifyTolPx() === null ? undefined : Math.round(simplifyTolPx()! * perPx() * 1000) / 1000} step={0.5} live={false} unit={unit()}
                                     title={t('pathCommands.toleranceHint')}
                                     onCommit={(v) => setSimplifyTolPx(Number.isFinite(v) && v > 0 ? v / perPx() : null)} />
                             </span>

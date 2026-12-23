@@ -33,7 +33,7 @@ export const JoinStylePicker: Component<{ testId: string }> = (props) => {
             <Show when={joinKind() === 'fillet' || joinKind() === 'chamfer'}>
                 <span class="pv-field-input pv-join-size" data-testid={`${props.testId}-size`}
                     title={joinKind() === 'fillet' ? t('pathCommands.joinRadius') : t('pathCommands.joinDistance')}>
-                    <MathNumberInput value={Math.round(size() * perPx() * 1000) / 1000} step={1} live={false}
+                    <MathNumberInput value={Math.round(size() * perPx() * 1000) / 1000} step={1} live={false} unit={unit()}
                         title={joinKind() === 'fillet' ? t('pathCommands.joinRadius') : t('pathCommands.joinDistance')}
                         onCommit={(v) => { if (Number.isFinite(v) && v > 0) setSize(v / perPx()); }} />
                 </span>

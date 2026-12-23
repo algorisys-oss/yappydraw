@@ -43,7 +43,8 @@ export const TransformEachPanel: Component = () => {
         <label class="pv-each-field">
             <span class="pv-each-label">{label}</span>
             <span class="pv-field-input" data-testid={testId}>
-                <MathNumberInput value={get()} onCommit={(v) => { if (Number.isFinite(v)) set(v); }} min={min} step={1} title={label} live={false} />
+                <MathNumberInput value={get()} onCommit={(v) => { if (Number.isFinite(v)) set(v); }} min={min} step={1} title={label} live={false}
+                    unit={suffix === unit() ? unit() : undefined} />
             </span>
             <span class="pv-spacing-unit">{suffix}</span>
         </label>

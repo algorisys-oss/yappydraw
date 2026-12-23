@@ -72,7 +72,7 @@ export const GridSettingsSection = () => {
             <div class="control-row">
                 <label>{t('gridPanel.spacing')}</label>
                 <div style={{ display: 'flex', gap: '4px', 'align-items': 'center' }}>
-                    <MathNumberInput value={inUnit(g().gridSize)} min={0} step={unit() === 'px' ? 1 : 0.5} onCommit={setSpacing} title={t('gridPanel.spacingTitle')} />
+                    <MathNumberInput value={inUnit(g().gridSize)} unit={unit()} min={0} step={unit() === 'px' ? 1 : 0.5} onCommit={setSpacing} title={t('gridPanel.spacingTitle')} />
                     <select value={unit()} aria-label={t('gridPanel.unitLabel')} style={{ width: "64px" }} onChange={(e) => updateGridSettings({ unit: e.currentTarget.value as GridUnit })}>
                         <For each={GRID_UNITS}>{(u) => <option value={u.id}>{u.label}</option>}</For>
                     </select>
@@ -125,11 +125,11 @@ export const GridSettingsSection = () => {
             </Show>
             <div class="control-row">
                 <label title={t('gridPanel.originXTip')}>{t('gridPanel.originX')}</label>
-                <MathNumberInput value={inUnit(g().originX)} step={1} onCommit={(n) => updateGridSettings({ originX: gridUnitToPx(n, unit()) })} />
+                <MathNumberInput value={inUnit(g().originX)} unit={unit()} step={1} onCommit={(n) => updateGridSettings({ originX: gridUnitToPx(n, unit()) })} />
             </div>
             <div class="control-row">
                 <label>{t('gridPanel.originY')}</label>
-                <MathNumberInput value={inUnit(g().originY)} step={1} onCommit={(n) => updateGridSettings({ originY: gridUnitToPx(n, unit()) })} />
+                <MathNumberInput value={inUnit(g().originY)} unit={unit()} step={1} onCommit={(n) => updateGridSettings({ originY: gridUnitToPx(n, unit()) })} />
             </div>
             <div style={{ display: 'flex', gap: '4px', 'margin-top': '4px' }}>
                 <button style={btn} title={t('gridPanel.resetOriginTip')}

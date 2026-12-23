@@ -91,7 +91,7 @@ export const SelectionControls: Component = () => {
         <label class="pv-field" title={title}>
             <span class="pv-field-label">{label}</span>
             <span class="pv-field-input" data-testid={testId}>
-                <MathNumberInput value={get()} onCommit={set} step={1} title={title} live={false} />
+                <MathNumberInput value={get()} onCommit={set} step={1} title={title} live={false} unit={unit()} />
             </span>
         </label>
     );

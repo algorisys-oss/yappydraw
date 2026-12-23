@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.331', date: '2026-12-23', items: [
+        'Number fields take sums with units: type 24mm + 1in, 1in, or 72pt into a size or position, and it is converted for you.',
+    ] },
     { version: '0.8.330', date: '2026-12-23', items: [
         'Node tool: drag the edge between two points to bend it into a curve. The points stay where they are.',
         'Node tool: drag inside the shape to move it, without leaving the tool.',

@@ -56,7 +56,7 @@ export const StrokePanel: Component = () => {
                     <div class="pv-spacing-title">{t('workspace.stroke.weight')}</div>
                     <label class="pv-each-field">
                         <span class="pv-field-input" data-testid="pv-stroke-weight">
-                            <MathNumberInput value={weight()} min={0} step={1} title={t('workspace.stroke.weight')} live={false}
+                            <MathNumberInput value={weight()} min={0} step={1} title={t('workspace.stroke.weight')} live={false} unit={unit()}
                                 onCommit={(v) => { if (Number.isFinite(v) && v >= 0) setStrokeProperty('strokeWidth', v / perPx()); }} />
                         </span>
                         <span class="pv-spacing-unit">{unit()}</span>

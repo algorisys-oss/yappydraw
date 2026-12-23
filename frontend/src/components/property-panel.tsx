@@ -439,8 +439,8 @@ const TransformControls: Component<{ elementId: string }> = (props) => {
     };
     // Math in fields like the rest of the panel (`*2`, `200-50%`, `+10`), committed on
     // Enter/Tab/blur only: was a plain <input type=number>, which can't take an expression.
-    const num = (get: () => number, set: (v: number) => void, title: string, step = 1) => (
-        <MathNumberInput value={get()} onCommit={set} step={step} title={title} live={false} />
+    const num = (get: () => number, set: (v: number) => void, title: string, step = 1, unit?: 'px') => (
+        <MathNumberInput value={get()} onCommit={set} step={step} title={title} live={false} unit={unit} />
     );
     const lbl = { 'min-width': '12px', 'font-size': '11px', color: 'var(--text-secondary)' } as any;
     return (
@@ -449,15 +449,15 @@ const TransformControls: Component<{ elementId: string }> = (props) => {
                 <div class="group-title">TRANSFORM</div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl}>X</label>
-                    {num(() => r2(el()!.x), v => apply({ x: v }), 'X position')}
+                    {num(() => r2(el()!.x), v => apply({ x: v }), 'X position', 1, 'px')}
                     <label style={lbl}>Y</label>
-                    {num(() => r2(el()!.y), v => apply({ y: v }), 'Y position')}
+                    {num(() => r2(el()!.y), v => apply({ y: v }), 'Y position', 1, 'px')}
                 </div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl}>W</label>
-                    {num(() => r2(Math.abs(el()!.width)), v => apply({ width: Math.max(1, v) }), 'Width')}
+                    {num(() => r2(Math.abs(el()!.width)), v => apply({ width: Math.max(1, v) }), 'Width', 1, 'px')}
                     <label style={lbl}>H</label>
-                    {num(() => r2(Math.abs(el()!.height)), v => apply({ height: Math.max(1, v) }), 'Height')}
+                    {num(() => r2(Math.abs(el()!.height)), v => apply({ height: Math.max(1, v) }), 'Height', 1, 'px')}
                 </div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl} title="Rotation">∠</label>
@@ -2523,6 +2523,7 @@ const PropertyPanel: Component = () => {
                             min={prop.min}
                             max={prop.max}
                             step={prop.step}
+                            unit={prop.unit}
                             onEditStart={() => pushToHistory()}
                             onCommit={(n) => handleChange(prop.key, n, activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false)}
                         />

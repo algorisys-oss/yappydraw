@@ -2,6 +2,19 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Units in number fields: the field knows its unit, the number knows its own (Dec 23 2026)
+
+- **The arithmetic was already there** (`utils/eval-expr.ts`, a recursive-descent parser, no
+  `eval`); only units were missing. The parser converts each number at the literal, so
+  `(16mm*2)+4in` works without a separate "dimension" type.
+- **A field opts in with its unit** (`MathNumberInput unit=…`, `PropertyConfig.unit`). Without
+  one a typed unit is REFUSED, not ignored: `1in` in an angle field silently meaning 1° would be
+  worse than the field snapping back.
+- **A decimal comma is read only between digits**, so `1,2,3` and `3,` stay invalid. `1,000`
+  reads as 1.0, the European reading; before this it was refused, so nothing that worked broke.
+- **Six Pro Vector panels each derive `unit()` from `measurementUnit` with the same four
+  lines.** Worth one shared hook next time one of them changes.
+
 ## Bending a segment by dragging it: Inkscape's weights, and a doc that promised it (Dec 23 2026)
 
 - **A help row is a claim, and nothing tested it.** "Drag a segment between two nodes → bends it

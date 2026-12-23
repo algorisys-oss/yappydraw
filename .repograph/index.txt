@@ -1818,7 +1818,7 @@ frontend/src/components/load-export-dialog.tsx | typescript | 293 | Component:2 
 frontend/src/components/mandala-dialog.tsx | typescript | 273 | MandalaRing:28 openMandalaDialog:34 viewCentre:47 cloneRings:53 scaleRings:56 MandalaDialog:63 close:87 apply:90 usePreset:107 patchRing:116 addRing:119 removeRing:123
 frontend/src/components/mascot.tsx | typescript | 131 | Component:1 size:14 spin:15 animated:16
 frontend/src/components/math-number-input.css | - | 56 |
-frontend/src/components/math-number-input.tsx | typescript | 111 | Component:1 display:35 round:39 clamp:40 commit:46 liveCommit:57 bump:67 step:75
+frontend/src/components/math-number-input.tsx | typescript | 114 | Component:1 LengthUnit:2 display:38 round:42 clamp:43 commit:49 liveCommit:60 bump:70 step:78
 frontend/src/components/measure-overlay.css | - | 84 |
 frontend/src/components/measure-overlay.tsx | typescript | 128 | MeasureOverlay:16 toWorld:21 onDown:23 onMove:30 onUp:40 onKey:45 seg:54 metrics:69 unit:77 distLabel:79
 frontend/src/components/menu.css | - | 448 |
@@ -1861,7 +1861,7 @@ frontend/src/components/presentation-controls.tsx | typescript | 292 | Component
 frontend/src/components/presenter-view.tsx | typescript | 233 | isPresenterViewOpen:27 closePresenterView:29 slidePicture:38 pad:49 hms:50 PresenterView:55 nextIndex:68 drawPictures:69 sizeNotes:96 notes:102 isLast:103 clock:104 openPresenterView:187 cleanup:219
 frontend/src/components/print-preview.css | - | 10 |
 frontend/src/components/property-panel.css | - | 814 |
-frontend/src/components/property-panel.tsx | typescript | 3169 | Component:2 PropertyConfig:45 isMixed:73 templates:96 handleClickOutside:98 handlePresent:156 StickFaceActions:258 calls:272 SlideActions:348 handlePreviewTransition:349 nameControls:370 AlignmentControls:382 gapVal:384 el:430 r2:431 apply:432 applyAngle:436 num:442 any:474 el:484 hasStroke:485 preview:486 set:487 el:530 eligible:531 hasStroke:532 current:533 ribbon:536 hasOptions:587 activePaletteId:592 activePalette:593 paletteSwatches:595 swatches:597 ap:697 fills:698 strokes:699 commit:700 editFill:706 editStroke:707 move:708 patValue:723 onPatChange:724 sg:771 stops:772 setSG:773 editStop:774 mesh:802 ids:803 row:822 col:823 pat:858 ids:859 transparentBg:863 isCustom:864 isTexture:867 el:966 id:967 set:968 snap:969 feather:970 glowOn:971 glowBlur:972 glowColor:973 warp:1010 ids:1011 bend:1013 preset:1014 reapply:1015 bendLive:1024 bendCommit:1028 ex:1062 ids:1063 Row:1067 ids:1102 inf:1103 Row:1107 TurntableEditor:1153 els:1154 capable:1155 ids:1156 +73 more
+frontend/src/components/property-panel.tsx | typescript | 3170 | Component:2 PropertyConfig:45 isMixed:73 templates:96 handleClickOutside:98 handlePresent:156 StickFaceActions:258 calls:272 SlideActions:348 handlePreviewTransition:349 nameControls:370 AlignmentControls:382 gapVal:384 el:430 r2:431 apply:432 applyAngle:436 num:442 any:474 el:484 hasStroke:485 preview:486 set:487 el:530 eligible:531 hasStroke:532 current:533 ribbon:536 hasOptions:587 activePaletteId:592 activePalette:593 paletteSwatches:595 swatches:597 ap:697 fills:698 strokes:699 commit:700 editFill:706 editStroke:707 move:708 patValue:723 onPatChange:724 sg:771 stops:772 setSG:773 editStop:774 mesh:802 ids:803 row:822 col:823 pat:858 ids:859 transparentBg:863 isCustom:864 isTexture:867 el:966 id:967 set:968 snap:969 feather:970 glowOn:971 glowBlur:972 glowColor:973 warp:1010 ids:1011 bend:1013 preset:1014 reapply:1015 bendLive:1024 bendCommit:1028 ex:1062 ids:1063 Row:1067 ids:1102 inf:1103 Row:1107 TurntableEditor:1153 els:1154 capable:1155 ids:1156 +73 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 596 | Component:16 QuickPropertyDef:22 CornerIcon:66 getIcon:75 stop:137 handleDocClick:179 isTransparent:196 handleDocClick:247 activeOption:263 isActive:304 toggle:313 an:337 clamp:349 beginEdit:351 commit:356 a:379 is:399 handleDocClick:426 activeLabel:442 categories:446 toggleOpen:518 isOpen:519 isDisabled:550
@@ -1976,7 +1976,7 @@ frontend/src/config/gradient-presets.ts | typescript | 479 | GradientPreset:6 ge
 frontend/src/config/image-filter-presets.ts | typescript | 45 | ImageFilterPreset:1 getImageFilterPreset:43
 frontend/src/config/openbox-presets.ts | typescript | 305 | OpenBoxPreset:8 getOpenBoxPreset:289 getOpenBoxPresetsByCategory:296 getOpenBoxCategories:303
 frontend/src/config/page-size-presets.ts | typescript | 50 | PageSizePreset:5
-frontend/src/config/properties.ts | typescript | 2450 | PropertyConfig:23
+frontend/src/config/properties.ts | typescript | 2466 | PropertyConfig:23
 frontend/src/config/quick-toolbar-config.test.ts | typescript | 61 | keys:10 with:20 and:27 for:34
 frontend/src/config/quick-toolbar-config.ts | typescript | 298 | ElementFamily:10 QuickControlType:13 PresetOption:16 QuickPropertyDef:22 getElementFamily:49 getToolDefaultProperties:278 getQuickPropertiesForType:289
 frontend/src/config/support.test.ts | typescript | 91 | ids:18
@@ -1984,7 +1984,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1196 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1199 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2074,7 +2074,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1561 |
+frontend/src/help-docs/features/workspace.md | - | 1583 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2428,7 +2428,8 @@ frontend/src/utils/embedded-scene.test.ts | typescript | 120 | decode:10
 frontend/src/utils/embedded-scene.ts | typescript | 167 | EditableFormat:18 editableFormat:21 toBase64:37 fromBase64:46 embedSceneInSvg:60 extractSceneFromSvg:72 crc32:82 isPng:96 Chunk:100 embedSceneInPng:124 extractSceneFromPng:150 extractScene:163
 frontend/src/utils/envelope-warp-projective.test.ts | typescript | 113 | gridOf:21
 frontend/src/utils/envelope-warp.ts | typescript | 402 | Pt:20 WarpGrid:21 getWarpGrid:33 defaultWarpGrid:47 catmull:66 subdivideGrid:73 getEffectiveGrid:105 defaultWarpCorners:112 WarpPreset:119 warpPresetGrid:131 verticalSpan:155 silhouetteWarpGrid:176 bilinear:194 invBilinear:202 pointInQuad:224 squareToQuad:242 invert3x3:263 applyH:272 cageHomography:283 meshWarpPoint:297 geoToSubpolylines:338 warpGeometry:387
-frontend/src/utils/eval-expr.ts | typescript | 94 | evaluateNumericExpression:19 parseExpr:72
+frontend/src/utils/eval-expr.test.ts | typescript | 61 |
+frontend/src/utils/eval-expr.ts | typescript | 125 | LengthUnit:26 evaluateNumericExpression:30 parseExpr:103
 frontend/src/utils/exact-boolean/cubic.ts | typescript | 98 | Pt:9 Seg:12 at:32 deriv:38 subCubic:50 splitAt:65 nearestT:73 segBBox:92
 frontend/src/utils/exact-boolean/exact-boolean.test.ts | typescript | 257 | BooleanOp:3 RebuildStats:4 Pt:5 Seg:5 exact:15 cubicsOf:25 worstDeviation:36 area:52
 frontend/src/utils/exact-boolean/index.ts | typescript | 61 | Seg:11 Ring:14 Trace:14 RebuildStats:16 Pt:18 ringsToContours:23 TracedOperands:41 traceOperands:53
@@ -2850,7 +2851,7 @@ frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Com
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
 frontend/src/workspace-modes/pro-vector/toolbox.tsx | typescript | 91 | Component:1 ToolboxEntry:23 plain:35 tool:38 mode:45 withKey:51 ProVectorToolbox:75
 frontend/src/workspace-modes/pro-vector/transform-bounds.test.ts | typescript | 92 | close:10 rect:13
-frontend/src/workspace-modes/pro-vector/transform-each-panel.tsx | typescript | 91 | Component:1 MeasurementUnit:3 TransformEachPanel:27 unit:28 perPx:32 shown:33 spec:35 run:39 none:40 num:42 check:51
+frontend/src/workspace-modes/pro-vector/transform-each-panel.tsx | typescript | 92 | Component:1 MeasurementUnit:3 TransformEachPanel:27 unit:28 perPx:32 shown:33 spec:35 run:39 none:40 num:42 check:52
 frontend/src/workspace-modes/pro-vector/transform-each.test.ts | typescript | 101 | EachSpec:7
 frontend/src/workspace-modes/registry.ts | typescript | 36 | registerWorkspaceMode:22 getWorkspaceMode:29 listWorkspaceModes:34
 frontend/src/workspace-modes/session.test.ts | typescript | 443 | await_import_store:440
@@ -3111,6 +3112,7 @@ tests/node-tool-drag.spec.ts | typescript | 85 | Page:1 setup:7 drag:26
 tests/node-tool-switch-shape.spec.ts | typescript | 127 | boot:14 twoPaths:25 at:36 selection:43 nodeCount:44
 tests/node-tool.spec.ts | typescript | 358 | boot:14 armRectPath:27 nodes:38 handles:39 atNode:48 kinds:154
 tests/nudge-settings.spec.ts | typescript | 86 | Page:1
+tests/number-field-units.spec.ts | typescript | 64 | Page:1 rect:8 typeInto:18
 tests/object-tree.spec.ts | typescript | 180 |
 tests/offline-check.spec.ts | typescript | 87 | Window:6
 tests/onboarding-tour.spec.ts | typescript | 37 |

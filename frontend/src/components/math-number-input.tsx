@@ -1,5 +1,5 @@
 import { type Component, createSignal, createEffect } from "solid-js";
-import { evaluateNumericExpression } from "../utils/eval-expr";
+import { evaluateNumericExpression, type LengthUnit } from "../utils/eval-expr";
 import "./math-number-input.css";
 
 /**
@@ -28,6 +28,9 @@ const MathNumberInput: Component<{
     /** false: commit only on Enter/Tab/blur, never while typing — for edits that aren't safe to
      *  replay digit by digit (a Transform resize rescales points and font size each time). */
     live?: boolean;
+    /** The field holds a length in this unit: a number typed in another unit (`1in`, `24mm + 1in`)
+     *  is converted. Leave unset for angles, counts and ratios, where a typed unit is refused. */
+    unit?: LengthUnit;
 }> = (props) => {
     const [text, setText] = createSignal('');
     const [editing, setEditing] = createSignal(false);
@@ -45,7 +48,7 @@ const MathNumberInput: Component<{
 
     const commit = () => {
         const base = props.value ?? 0;
-        const result = evaluateNumericExpression(text(), base);
+        const result = evaluateNumericExpression(text(), base, { unit: props.unit });
         if (result !== null) props.onCommit(clamp(result));
         setEditing(false);
         setText(display());

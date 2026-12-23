@@ -44,6 +44,9 @@ export interface PropertyConfig {
      * (an arrowhead's real size depends on its stroke), and showing them would mislead.
      */
     showDefaultWhenUnset?: boolean;
+    /** A number field holding a length in world px: a value typed in another unit (`1in`,
+     *  `24mm + 1in`) is converted. Unset for angles, counts, ratios and percentages. */
+    unit?: 'px';
 }
 
 /**
@@ -366,6 +369,7 @@ export const properties: PropertyConfig[] = [
         key: 'pageWidth',
         label: 'Page Width',
         type: 'number',
+        unit: 'px',
         min: 16,
         max: 20000,
         step: 1,
@@ -377,6 +381,7 @@ export const properties: PropertyConfig[] = [
         key: 'pageHeight',
         label: 'Page Height',
         type: 'number',
+        unit: 'px',
         min: 16,
         max: 20000,
         step: 1,
@@ -1169,6 +1174,7 @@ export const properties: PropertyConfig[] = [
         key: 'letterSpacing',
         label: 'Letter Spacing',
         type: 'number',
+        unit: 'px',
         min: -5,
         max: 40,
         step: 0.5,
@@ -1196,6 +1202,7 @@ export const properties: PropertyConfig[] = [
         key: 'textWrapGap',
         label: 'Wrap Gap',
         type: 'number',
+        unit: 'px',
         min: 0,
         max: 500,
         step: 1,
@@ -1250,6 +1257,7 @@ export const properties: PropertyConfig[] = [
         key: 'paragraphIndent',
         label: 'First-line Indent',
         type: 'number',
+        unit: 'px',
         min: 0,
         max: 500,
         step: 1,
@@ -1262,6 +1270,7 @@ export const properties: PropertyConfig[] = [
         key: 'paragraphSpaceAfter',
         label: 'Space After Paragraph',
         type: 'number',
+        unit: 'px',
         min: 0,
         max: 500,
         step: 1,
@@ -1683,6 +1692,7 @@ export const properties: PropertyConfig[] = [
         key: 'startArrowheadSize',
         label: 'Start Size',
         type: 'number',
+        unit: 'px',
         min: 1,
         max: 100,
         group: 'style',
@@ -1713,6 +1723,7 @@ export const properties: PropertyConfig[] = [
         key: 'endArrowheadSize',
         label: 'End Size',
         type: 'number',
+        unit: 'px',
         min: 1,
         max: 100,
         group: 'style',
@@ -1737,6 +1748,7 @@ export const properties: PropertyConfig[] = [
         key: 'elbowRadius',
         label: 'Corner Radius',
         type: 'number',
+        unit: 'px',
         min: 0,
         max: 40,
         group: 'style',
@@ -1751,6 +1763,7 @@ export const properties: PropertyConfig[] = [
         key: 'x',
         label: 'X',
         type: 'number',
+        unit: 'px',
         group: 'dimensions',
         applicableTo: 'all',
         defaultValue: 0
@@ -1759,6 +1772,7 @@ export const properties: PropertyConfig[] = [
         key: 'y',
         label: 'Y',
         type: 'number',
+        unit: 'px',
         group: 'dimensions',
         applicableTo: 'all',
         defaultValue: 0
@@ -1767,6 +1781,7 @@ export const properties: PropertyConfig[] = [
         key: 'width',
         label: 'W',
         type: 'number',
+        unit: 'px',
         group: 'dimensions',
         applicableTo: 'all',
         defaultValue: 0
@@ -1775,6 +1790,7 @@ export const properties: PropertyConfig[] = [
         key: 'height',
         label: 'H',
         type: 'number',
+        unit: 'px',
         group: 'dimensions',
         applicableTo: 'all',
         defaultValue: 0
