@@ -4,6 +4,8 @@
  * Extracted from canvas.tsx getContextMenuItems().
  */
 
+import { invertSelection } from '../store/select-commands';
+import { togglePanel } from '../store/dock-layout';
 import { changeTextCase } from '../store/app-store';
 import { TEXT_CASE_MODES } from './text-case';
 import { currentJoinStyle } from "./join-style";
@@ -1585,6 +1587,8 @@ function buildContextMenuItems(
                 if (samePropertyMenu.length > 0) selectSub.push({ label: 'By Same Property', submenu: samePropertyMenu });
             }
             selectSub.push({ label: 'Similar (Magic Wand)', icon: '🪄', onClick: () => selectSimilar() });
+            selectSub.push({ label: 'Same… (several properties)', onClick: () => togglePanel('selectSame', 'docked') });
+            selectSub.push({ label: 'Invert Selection', onClick: () => { invertSelection(); } });
             items.push({ label: 'Select', icon: '⇱', submenu: selectSub });
         }
 
@@ -1849,6 +1853,7 @@ function buildContextMenuItems(
             { label: 'Paste', shortcut: 'Ctrl+V', onClick: pasteFromClipboard },
             { separator: true },
             { label: 'Select all', shortcut: 'Ctrl+A', onClick: selectAll },
+            { label: 'Invert Selection', onClick: () => { invertSelection(); } },
             { label: 'Select by Type', submenu: buildSelectByTypeMenu() },
             // Right-clicking a locked object hits this branch, not the selection one —
             // nothing is selected, because a locked object cannot be.

@@ -17,6 +17,10 @@ export const ja: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'select-invert': '選択 › 選択範囲を反転',
+        'select-next': '選択 › 次のオブジェクト（重なりの上へ）',
+        'select-previous': '選択 › 前のオブジェクト（重なりの下へ）',
+        'panel-select-same': 'パネル: 同じものを選択（複数のプロパティ）',
         'tool-selection': '選択ツール',
         'tool-eraser': '消しゴムツール',
         'tool-pan': '手のひらツール',
@@ -488,6 +492,8 @@ export const ja: Dictionary = {
         'tools-laserPointer': 'レーザーポインター',
         'tools-lasso': 'なげなわ選択',
         'tools-polygonLasso': '多角形投げ縄：確定／点を戻す／キャンセル',
+        'tools-selectBeneath': '選択中のオブジェクトの下にあるものを選択',
+        'tools-cycleObjects': 'Pro Vector: 重なり順で次／前のオブジェクトを選択',
         'tools-inkOverlay': 'インクオーバーレイ',
         'tools-artboard': 'アートボード (ドラッグで枠、クリックでサイズ)',
         'tools-typeOnPath': 'パス上文字 (パスや図形の輪郭をクリック)',
@@ -1511,6 +1517,23 @@ export const ja: Dictionary = {
         'split-horizontal-in': 'スプリット ↕ 内へ',
         'split-vertical-out': 'スプリット ↔ 外へ',
         'split-vertical-in': 'スプリット ↔ 内へ',
+    },
+    selectSame: {
+        intro: '一致させる項目にチェック。選択中のどれかとすべての項目が一致するオブジェクトを選択します。',
+        fill: '塗り',
+        strokeColor: '線の色',
+        strokeWidth: '線の太さ',
+        type: 'オブジェクトの種類',
+        fontFamily: 'フォント',
+        fontSize: 'フォントサイズ',
+        opacity: '不透明度',
+        size: 'サイズ（幅と高さ、±0.5 px）',
+        searchIn: '検索範囲',
+        scopeAll: 'ページ全体',
+        scopeLayer: 'このレイヤーのみ',
+        select: '選択',
+        needSelection: '比較するオブジェクトを1つ以上選択してください。',
+        result: '{{ count }} 個を選択',
     },
     a11y: {
         menu: '代替テキスト…',

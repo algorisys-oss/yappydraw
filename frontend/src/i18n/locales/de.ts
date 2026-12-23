@@ -17,6 +17,10 @@ export const de: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'select-invert': 'Auswahl › Auswahl umkehren',
+        'select-next': 'Auswahl › Nächstes Objekt (im Stapel nach oben)',
+        'select-previous': 'Auswahl › Vorheriges Objekt (im Stapel nach unten)',
+        'panel-select-same': 'Bedienfeld: Gleiche auswählen (mehrere Eigenschaften)',
         'tool-selection': 'Auswahlwerkzeug',
         'tool-eraser': 'Radiergummi',
         'tool-pan': 'Hand-Werkzeug',
@@ -488,6 +492,8 @@ export const de: Dictionary = {
         'tools-laserPointer': 'Laserpointer',
         'tools-lasso': 'Lasso-Auswahl',
         'tools-polygonLasso': 'Polygon-Lasso: abschließen / Punkt zurück / abbrechen',
+        'tools-selectBeneath': 'Objekt unter dem ausgewählten auswählen',
+        'tools-cycleObjects': 'Pro Vector: nächstes / vorheriges Objekt im Stapel auswählen',
         'tools-inkOverlay': 'Tusche-Overlay',
         'tools-artboard': 'Zeichenflächen-Werkzeug (Rahmen ziehen, klicken für Größen)',
         'tools-typeOnPath': 'Text auf Pfad (Pfad oder Formkontur anklicken)',
@@ -1512,6 +1518,23 @@ export const de: Dictionary = {
         'split-horizontal-in': 'Teilen ↕ nach innen',
         'split-vertical-out': 'Teilen ↔ nach außen',
         'split-vertical-in': 'Teilen ↔ nach innen',
+    },
+    selectSame: {
+        intro: 'Ankreuzen, was übereinstimmen muss. „Auswählen“ nimmt jedes Objekt, das einem der ausgewählten Objekte in allen Punkten gleicht.',
+        fill: 'Füllung',
+        strokeColor: 'Konturfarbe',
+        strokeWidth: 'Konturstärke',
+        type: 'Objektart',
+        fontFamily: 'Schrift',
+        fontSize: 'Schriftgröße',
+        opacity: 'Deckkraft',
+        size: 'Größe (Breite und Höhe, ±0,5 px)',
+        searchIn: 'Suchen in',
+        scopeAll: 'Ganze Seite',
+        scopeLayer: 'Nur diese Ebene',
+        select: 'Auswählen',
+        needSelection: 'Ein oder mehrere Vergleichsobjekte auswählen.',
+        result: '{{ count }} ausgewählt',
     },
     a11y: {
         menu: 'Alternativtext…',

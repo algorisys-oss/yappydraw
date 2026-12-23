@@ -10,6 +10,7 @@ import DockAlignPanel from "./align-panel";
 import DockArrangePanel from "./arrange-panel";
 import DockComicPanel from "./comic-panel";
 import DockPathfinderPanel from "./pathfinder-panel";
+import DockSelectSamePanel from "./select-same-panel";
 // Pro Vector's Transform Each tab. Docked only by that workspace's layout (no menu entry), so it
 // stays behind the same Dev Mode gate as the workspace.
 const TransformEachPanel = lazy(() => import("../../workspace-modes/pro-vector/transform-each-panel"));
@@ -44,6 +45,7 @@ export const PANEL_REGISTRY: PanelDef[] = [
     { id: 'align', title: 'Align & Distribute', tabTitle: 'Align', component: DockAlignPanel },
     { id: 'arrange', title: 'Arrange', component: DockArrangePanel },
     { id: 'pathfinder', title: 'Pathfinder', component: DockPathfinderPanel },
+    { id: 'selectSame', title: 'Select Same', component: DockSelectSamePanel },
     { id: 'transformEach', title: 'Transform Each', tabTitle: 'Transform', component: TransformEachPanel },
     { id: 'pvStroke', title: 'Stroke', component: ProVectorStrokePanel },
     { id: 'history', title: 'History', component: HistoryPanel },

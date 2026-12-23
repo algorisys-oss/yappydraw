@@ -1,3 +1,5 @@
+import { invertSelection, cycleSelection, selectSame } from './store/select-commands';
+import type { SameKey } from './utils/selection-commands';
 import { repeatLastAction, type RepeatResult } from './store/repeat';
 import { scaleAbout as nodeScaleAbout, rotateAbout as nodeRotateAbout } from './utils/node-transform';
 import { nodeTransformMode, setNodeTransformMode } from './store/node-transform-mode';
@@ -6412,6 +6414,16 @@ export const YappyAPI = {
      * selects everything with the same fill, or the same stroke for an unfilled object).
      */
     setSelectTool(shape: SelectVariant) { setSelectVariant(shape); },
+    /** Select what is not selected (groups as one); nothing selected selects everything. Returns the new selection. */
+    invertSelection() { return invertSelection(); },
+    /** Select the next object up the stack (1, Tab in Pro Vector) or down it (−1, Shift+Tab), a group as one; wraps round. */
+    cycleSelection(dir: 1 | -1 = 1) { return cycleSelection(dir); },
+    /**
+     * Select every object that matches one of the selected objects on ALL of `keys`:
+     * 'fill' | 'strokeColor' | 'strokeWidth' | 'type' | 'fontFamily' | 'fontSize' | 'opacity' | 'size'.
+     * `opts.scope` 'layer' keeps to the first selected object's layer; `opts.tolerance` is for size (px).
+     */
+    selectSame(keys: SameKey[], opts?: { scope?: 'all' | 'layer'; tolerance?: number }) { return selectSame(keys, opts); },
     /** The Select group's current shape (meaningful while the Select or Lasso tool is active). */
     getSelectTool(): SelectVariant { return store.selectVariant; },
     moveSelectedElements(dx: number, dy: number) { moveSelectedElements(dx, dy, true); },

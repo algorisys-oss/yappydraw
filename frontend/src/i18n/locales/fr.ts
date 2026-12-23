@@ -39,6 +39,10 @@ export const fr: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'select-invert': 'Sélection › Inverser la sélection',
+        'select-next': 'Sélection › Objet suivant (vers le haut de la pile)',
+        'select-previous': 'Sélection › Objet précédent (vers le bas de la pile)',
+        'panel-select-same': 'Panneau : Sélectionner identiques (plusieurs propriétés)',
         'tool-selection': 'Outil Sélection',
         'tool-eraser': 'Outil Gomme',
         'tool-pan': 'Outil Main',
@@ -503,6 +507,8 @@ export const fr: Dictionary = {
         'tools-laserPointer': 'Pointeur laser',
         'tools-lasso': 'Sélection au lasso',
         'tools-polygonLasso': 'Lasso polygonal : terminer / annuler le point / annuler',
+        'tools-selectBeneath': 'Sélectionner l’objet sous l’objet sélectionné',
+        'tools-cycleObjects': 'Pro Vector : sélectionner l’objet suivant / précédent de la pile',
         'tools-inkOverlay': 'Calque d’encre',
         'tools-artboard': 'Plan de travail (tracer un cadre, clic pour les tailles)',
         'tools-typeOnPath': 'Texte curviligne (clic sur un tracé ou un contour)',
@@ -1533,6 +1539,23 @@ export const fr: Dictionary = {
         'split-horizontal-in': 'Fractionner ↕ vers l’intérieur',
         'split-vertical-out': 'Fractionner ↔ vers l’extérieur',
         'split-vertical-in': 'Fractionner ↔ vers l’intérieur',
+    },
+    selectSame: {
+        intro: 'Cochez ce qui doit correspondre. Sélectionner prend chaque objet qui correspond en tout à l’un des objets sélectionnés.',
+        fill: 'Remplissage',
+        strokeColor: 'Couleur du contour',
+        strokeWidth: 'Épaisseur du contour',
+        type: 'Type d’objet',
+        fontFamily: 'Police',
+        fontSize: 'Taille de police',
+        opacity: 'Opacité',
+        size: 'Taille (largeur et hauteur, ±0,5 px)',
+        searchIn: 'Chercher dans',
+        scopeAll: 'Toute la page',
+        scopeLayer: 'Ce calque seulement',
+        select: 'Sélectionner',
+        needSelection: 'Sélectionnez un ou plusieurs objets de comparaison.',
+        result: '{{ count }} sélectionné(s)',
     },
     a11y: {
         menu: 'Texte de remplacement…',

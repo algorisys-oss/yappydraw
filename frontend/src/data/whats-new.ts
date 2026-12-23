@@ -13,6 +13,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.336', date: '2026-12-23', items: [
+        'Alt+click selects the object beneath the selected one. Click again to go further down; after the bottom it starts at the top.',
+        'Invert Selection, in the right-click menu: selects everything that was not selected.',
+        'Pro Vector: Tab and Shift+Tab step the selection up and down through your objects.',
+        'New Select Same panel: tick fill, stroke, size, font and more, and select every object that matches on all of them.',
+    ] },
     { version: '0.8.335', date: '2026-12-23', items: [
         'Node tool: select two neighbouring points to pick the segment between them. Make it straight (Shift+L) or curved (Shift+U), add a point in its middle (+), or delete it and keep the points.',
     ] },

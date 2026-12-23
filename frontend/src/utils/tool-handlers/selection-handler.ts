@@ -1,3 +1,5 @@
+import { digPick } from '../selection-commands';
+import { unitKeyOf } from '../../store/select-commands';
 import { lineHeightPx } from '../text-line-height';
 /**
  * Selection Handler
@@ -903,6 +905,11 @@ export function selectionOnDown(
     // spinning, so applying it last quietly puts the shape back at its keyframe.
     const frameOverrides = animFrameOverrides();
 
+    // Alt+click (Select tool, no other modifier): collect every hit, top first, to dig.
+    const digging = e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey
+        && store.selectedTool === 'selection' && store.selectVariant !== 'wand';
+    const digHits: string[] = [];
+
     for (const { el, layerVisible } of sortedElements) {
         if (!layerVisible) continue;
         if (!helpers.canInteractWithElement(el)) continue;
@@ -916,10 +923,13 @@ export function selectionOnDown(
         } as DrawingElement : el);
 
         if (hitTestElement(testEl, x, y, threshold, store.elements, elementMap)) {
-            hitId = el.id;
-            break;
+            if (!digging) { hitId = el.id; break; }
+            digHits.push(el.id);
         }
     }
+    // Alt+click digs: the object beneath the selected one under the pointer, round to the top
+    // again after the bottom (with none of them selected, the one beneath the front one).
+    if (digging) hitId = digPick(digHits, store.selection, unitKeyOf);
 
     if (hitId && store.selectedTool === 'selection' && store.selectVariant === 'wand') {
         // Magic Wand: the click picks everything that looks like this object — same fill,

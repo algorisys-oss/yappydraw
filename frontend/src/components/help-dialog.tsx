@@ -63,6 +63,8 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'tools-laserPointer', keys: 'Shift+P' },
             { key: 'tools-lasso', keys: 'Shift+L' },
             { key: 'tools-polygonLasso', keys: 'Enter / Backspace / Esc' },
+            { key: 'tools-selectBeneath', keys: 'Alt+Click' },
+            { key: 'tools-cycleObjects', keys: 'Tab / Shift+Tab' },
             { key: 'tools-inkOverlay', keys: 'Alt+I' },
             { key: 'tools-artboard', keys: 'Shift+O' },
             { key: 'tools-typeOnPath', keys: 'Alt+T' },

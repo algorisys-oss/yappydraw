@@ -1,3 +1,4 @@
+import { invertSelection, cycleSelection } from '../store/select-commands';
 import { runRepeatLastAction } from '../store/repeat';
 import { currentJoinStyle } from "./join-style";
 import { openFindReplace } from "../components/find-replace-dialog";
@@ -403,6 +404,10 @@ export const getCommands = (): Command[] => {
         { id: 'select-same-opacity', label: t('commands.select-same-opacity'), category: 'Tools', action: () => selectSimilar(undefined, 'opacity') },
         { id: 'select-same-strokeweight', label: t('commands.select-same-strokeweight'), category: 'Tools', action: () => selectSimilar(undefined, 'strokeWidth') },
         { id: 'select-same-type', label: t('commands.select-same-type'), category: 'Tools', action: () => selectSimilar(undefined, 'type') },
+        { id: 'select-invert', label: t('commands.select-invert'), category: 'Tools', action: () => { invertSelection(); } },
+        { id: 'select-next', label: t('commands.select-next'), category: 'Tools', action: () => { cycleSelection(1); } },
+        { id: 'select-previous', label: t('commands.select-previous'), category: 'Tools', action: () => { cycleSelection(-1); } },
+        { id: 'panel-select-same', label: t('commands.panel-select-same'), category: 'View', action: () => togglePanel('selectSame', 'docked') },
         { id: 'tool-knife', label: t('commands.tool-knife'), category: 'Tools', action: () => toggleCutTool(true) },
         { id: 'tool-width', label: t('commands.tool-width'), category: 'Tools', action: () => toggleWidthTool(true) },
         { id: 'action-width-reset', label: t('commands.action-width-reset'), category: 'Actions', action: () => clearWidthProfile([...store.selection]) },

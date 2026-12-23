@@ -17,6 +17,10 @@ export const es: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'select-invert': 'Seleccionar › Invertir selección',
+        'select-next': 'Seleccionar › Objeto siguiente (subiendo en la pila)',
+        'select-previous': 'Seleccionar › Objeto anterior (bajando en la pila)',
+        'panel-select-same': 'Panel: Seleccionar iguales (varias propiedades)',
         'tool-selection': 'Herramienta de selección',
         'tool-eraser': 'Herramienta borrador',
         'tool-pan': 'Herramienta mano',
@@ -488,6 +492,8 @@ export const es: Dictionary = {
         'tools-laserPointer': 'Puntero láser',
         'tools-lasso': 'Selección con lazo',
         'tools-polygonLasso': 'Lazo poligonal: terminar / deshacer punto / cancelar',
+        'tools-selectBeneath': 'Seleccionar el objeto debajo del seleccionado',
+        'tools-cycleObjects': 'Pro Vector: seleccionar el objeto siguiente / anterior de la pila',
         'tools-inkOverlay': 'Capa de tinta',
         'tools-artboard': 'Mesa de trabajo (arrastra un marco, clic para tamaños)',
         'tools-typeOnPath': 'Texto en trazado (clic en un trazado o contorno)',
@@ -1511,6 +1517,23 @@ export const es: Dictionary = {
         'split-horizontal-in': 'Dividir ↕ hacia dentro',
         'split-vertical-out': 'Dividir ↔ hacia fuera',
         'split-vertical-in': 'Dividir ↔ hacia dentro',
+    },
+    selectSame: {
+        intro: 'Marca lo que debe coincidir. Seleccionar toma cada objeto que coincide en todo con uno de los seleccionados.',
+        fill: 'Relleno',
+        strokeColor: 'Color del trazo',
+        strokeWidth: 'Grosor del trazo',
+        type: 'Tipo de objeto',
+        fontFamily: 'Fuente',
+        fontSize: 'Tamaño de fuente',
+        opacity: 'Opacidad',
+        size: 'Tamaño (ancho y alto, ±0,5 px)',
+        searchIn: 'Buscar en',
+        scopeAll: 'Toda la página',
+        scopeLayer: 'Solo esta capa',
+        select: 'Seleccionar',
+        needSelection: 'Selecciona uno o más objetos para comparar.',
+        result: '{{ count }} seleccionados',
     },
     a11y: {
         menu: 'Texto alternativo…',

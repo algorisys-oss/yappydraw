@@ -1,3 +1,4 @@
+import { cycleSelection } from './store/select-commands';
 import { viewCentreLocal, isDevMode } from "./store/app-store";
 import { finishPolygonLasso, abandonPolygonLasso, backPolygonLasso } from './utils/tool-handlers/selection-handler';
 import { mindmapChromeHidden } from './utils/mindmap-chrome';
@@ -1030,10 +1031,12 @@ const App: Component = () => {
             (window as any).__nodeTextEdit?.startEditing(store.selection[0], { selectAll: true });
           }
         } else if (key === 'tab') {
-          if (store.selection.length === 1 && mindmapChromeHidden()) {
-            // The workspace (Pro Vector) has mind-map keys off: Tab must not link a new child to
-            // the selected artwork. Still swallowed, so focus doesn't jump to the next control.
+          if (store.selection.length >= 1 && mindmapChromeHidden()) {
+            // The workspace (Pro Vector) has mind-map keys off, so Tab / Shift+Tab step the
+            // selection up / down the stack (a group as one). With nothing selected Tab is left
+            // to move the keyboard focus, so it can always leave the canvas.
             e.preventDefault();
+            cycleSelection(e.shiftKey ? -1 : 1);
           } else if (store.selection.length === 1) {
             e.preventDefault();
             // Reflow instantly (not animated): editing opens immediately, so the node

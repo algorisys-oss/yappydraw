@@ -79,6 +79,54 @@ When a single element is selected, right-click to access the **Select by Same Pr
 | Stroke Style | Same Stroke Style: dashed (3) |
 | Drawing Style | Same Drawing Style: sketch (8) |
 
+## Select Same: several properties at once
+
+**Select by Same Property** matches one property. The **Select Same** panel matches several:
+tick everything that must be the same, and **Select** picks every object that matches one of
+the selected objects on all of them.
+
+1. Select one or more objects to compare with.
+2. Open the panel: right-click → **Select** → **Same… (several properties)**, or the Command
+   Palette → *Panel: Select Same*. The panel docks on the right and stays open.
+3. Tick what must match: **Fill**, **Stroke colour**, **Stroke width**, **Kind of object**,
+   **Font**, **Font size**, **Opacity**, **Size** (width and height, within 0.5 px).
+   **Fill** and **Kind of object** are ticked to start with.
+4. Choose **Search**: **The whole page** or **This layer only** (the layer of the first selected
+   object), then press **Select**. The panel shows how many objects it selected.
+
+- Each object must match **one** of the selected objects on **every** ticked property. With a
+  red rectangle and a blue ellipse selected, Fill + Kind of object picks red rectangles and blue
+  ellipses, never red ellipses.
+- No fill, `transparent` and `none` count as the same fill. Colours match whatever their case.
+- Locked objects, hidden or locked layers and (in an animation) objects not on the current frame
+  stay out.
+- From a script: `Yappy.selectSame(['fill', 'type'], { scope: 'layer', tolerance: 0.5 })`
+  (keys: `fill`, `strokeColor`, `strokeWidth`, `type`, `fontFamily`, `fontSize`, `opacity`,
+  `size`). It returns the new selection.
+
+## Invert Selection, the object beneath, and stepping through objects
+
+| How | What it does |
+| --- | --- |
+| Right-click → **Invert Selection** (on the canvas, or in the **Select** submenu of a selection) | Selects every object that is not selected and deselects the ones that were. Nothing selected: selects everything. |
+| <kbd>Alt</kbd>+click (Select tool) | Selects the object **beneath** the selected one, under the pointer. Click again for the next one down; after the bottom one it goes back to the top. With none of the objects under the pointer selected, the first <kbd>Alt</kbd>+click takes the one behind the front object. |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> (Pro Vector) | Selects the next object up / down the stack, round again after the last. |
+| Command Palette → *Select › Next object* / *Previous object* | The same as Tab / Shift+Tab, in any workspace. |
+
+- A group counts as one object for all of these (inside a group you entered with a
+  double-click, its members do). Locked objects and hidden or locked layers are skipped.
+- Invert Selection has no key: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> opens the browser's
+  developer tools, and <kbd>Shift</kbd>+<kbd>1</kbd> recalls a selection group (below). Run it from
+  the right-click menu or the Command Palette (*Select › Invert Selection*).
+- <kbd>Tab</kbd> only steps through objects while something is selected. Press
+  <kbd>Esc</kbd> to deselect, and Tab moves the keyboard focus out of the canvas again.
+- In Freeform, <kbd>Tab</kbd> with one object selected still adds a mind-map child. Use the
+  Command Palette entries there.
+- Move the object you reached with <kbd>Alt</kbd>+click with the arrow keys, or drag it where
+  nothing covers it: a drag on the spot where you clicked picks the top object again.
+- From a script: `Yappy.invertSelection()`, `Yappy.cycleSelection(1)` (up) or
+  `Yappy.cycleSelection(-1)` (down). Both return the new selection.
+
 ## Selection Groups
 
 Save a selection under a number and get it back with one key, however many objects it holds or

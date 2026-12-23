@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Selection commands: units, not elements, and keys that are already somebody's (Dec 23 2026)
+
+- **Every "whole object" command works on units** (an element, or the group one click would
+  select, `unitGroupId`). Tab over raw elements would select one member of a group, which no
+  click can do; Alt+click digging over raw elements would spend a click on each member of the
+  same group. One pure `selectionUnits` feeds invert, cycle and dig, so they agree.
+- **Check a key against the browser, not just the app.** Ctrl+Shift+I (Photoshop's Inverse)
+  opens Chrome's developer tools, and Shift+1 (Inkscape's `!`) is taken by selection groups,
+  so Invert Selection ships without a key rather than with a broken one.
+- **Tab must stay escapable.** Taking Tab only while something is selected (Pro Vector) keeps
+  keyboard focus navigation working: Esc to deselect, then Tab moves the focus again.
+- **Test setup can lie.** Two "different" stroke widths were the same because the default is
+  already 4; a fake group failed because the API is `groupSelection`, not `groupSelected`. Read
+  the state back before trusting a fixture.
+
 ## Segment commands: "selected" means both ends, and a key may mean two things (Dec 23 2026)
 
 - **A segment is selected when both its nodes are** (Inkscape's rule). It needs no new

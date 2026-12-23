@@ -24,6 +24,10 @@ export const en = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'select-invert': 'Select › Invert Selection',
+        'select-next': 'Select › Next object (up the stack)',
+        'select-previous': 'Select › Previous object (down the stack)',
+        'panel-select-same': 'Panel: Select Same (several properties at once)',
         'tool-selection': 'Selection Tool',
         'tool-eraser': 'Eraser Tool',
         'tool-pan': 'Pan Tool',
@@ -495,6 +499,8 @@ export const en = {
         'tools-laserPointer': 'Laser Pointer',
         'tools-lasso': 'Lasso select',
         'tools-polygonLasso': 'Polygon lasso: finish / undo point / cancel',
+        'tools-selectBeneath': 'Select the object beneath the selected one',
+        'tools-cycleObjects': 'Pro Vector: select the next / previous object in the stack',
         'tools-inkOverlay': 'Ink Overlay',
         'tools-artboard': 'Artboard tool (drag a frame, click for sizes)',
         'tools-typeOnPath': 'Type on Path (click a path or shape outline)',
@@ -1537,6 +1543,23 @@ export const en = {
         'split-horizontal-in': 'Split ↕ in',
         'split-vertical-out': 'Split ↔ out',
         'split-vertical-in': 'Split ↔ in',
+    },
+    selectSame: {
+        intro: 'Tick what must match. Select picks every object that matches one of the selected objects on all of them.',
+        fill: 'Fill',
+        strokeColor: 'Stroke colour',
+        strokeWidth: 'Stroke width',
+        type: 'Kind of object',
+        fontFamily: 'Font',
+        fontSize: 'Font size',
+        opacity: 'Opacity',
+        size: 'Size (width and height, ±0.5 px)',
+        searchIn: 'Search',
+        scopeAll: 'The whole page',
+        scopeLayer: 'This layer only',
+        select: 'Select',
+        needSelection: 'Select one or more objects to compare with.',
+        result: '{{ count }} selected',
     },
     a11y: {
         menu: 'Alt Text…',
