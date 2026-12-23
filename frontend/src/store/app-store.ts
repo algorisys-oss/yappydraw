@@ -10065,7 +10065,45 @@ export const duplicateSelectionBy = (dx: number, dy: number): string[] => {
     setStore('elements', [...store.elements, ...newElements]);
     setStore('selection', newElements.map(el => el.id));
     recordTransform({ dx, dy });
+    lastDuplicate = selectedElements.map(el => [el.id, idMap.get(el.id)!] as [string, string]);
     return newElements.map(el => el.id);
+};
+
+/** The last duplicate's [original id, copy id] pairs, for smart duplicate. */
+let lastDuplicate: Array<[string, string]> | null = null;
+
+/**
+ * The offset smart duplicate would use: when the selection is exactly the last duplicate's
+ * copies, and every copy sits the same distance from its original, that distance. Null
+ * otherwise (the selection is something else, an original was deleted, or the copies were
+ * moved by different amounts).
+ */
+export const smartDuplicateOffset = (): { dx: number; dy: number } | null => {
+    const pairs = lastDuplicate;
+    if (!pairs?.length || pairs.length !== store.selection.length) return null;
+    const sel = new Set(store.selection);
+    if (pairs.some(([, c]) => !sel.has(c))) return null;
+    let d: { dx: number; dy: number } | null = null;
+    for (const [s, c] of pairs) {
+        const src = store.elements.find(e => e.id === s), copy = store.elements.find(e => e.id === c);
+        if (!src || !copy) return null;
+        const dx = copy.x - src.x, dy = copy.y - src.y;
+        if (!d) d = { dx, dy };
+        else if (Math.abs(d.dx - dx) > 1e-6 || Math.abs(d.dy - dy) > 1e-6) return null;
+    }
+    return d;
+};
+
+/**
+ * Duplicate (Ctrl+D), smart: duplicate the selection, then move the copy where you want it, and
+ * the next Ctrl+D puts a new copy the same distance further on (TraceDraw's and CorelDRAW's smart
+ * duplicate). The first copy, or a copy of anything else, lands 20 screen px down and right.
+ * One undo step. Returns the new ids.
+ */
+export const smartDuplicate = (): string[] => {
+    const off = 20 / store.viewState.scale;
+    const d = smartDuplicateOffset() ?? { dx: off, dy: off };
+    return duplicateSelectionBy(d.dx, d.dy);
 };
 
 /**

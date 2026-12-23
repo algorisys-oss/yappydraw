@@ -12377,3 +12377,13 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   step and never stops.
 - **Tests:** `store/repeat.test.ts` › "style edits past the undo depth cap" fails on the old
   test (the plan carried both the earlier stroke change and the new fill) and passes now.
+
+### The right-click Duplicate was not Ctrl+D (2026-12-23, #531, `dev`)
+
+- **#531** The context menu's **Duplicate** showed "Ctrl+D" but ran `duplicateElement` once per
+  selected id, a different function: one undo step per object, the copies kept the originals'
+  `groupIds` (so a copied group joined the original group), and each copy replaced the
+  selection while the loop was still walking it. With a group of two selected, one copy was
+  left selected. It now runs `smartDuplicate()`, the same function as Ctrl+D.
+- **Tests:** `tests/smart-duplicate.spec.ts` › "the right-click Duplicate copies a group as a new
+  group, in one undo step" fails on the old code (1 object selected, not 2) and passes now.

@@ -322,7 +322,7 @@ setTimeout(() => {                       // let the image load first
 | Flower / mandala | Select one petal → *Repeat → Radial*, Count 8, Radius ~120, Face center on. |
 | Pattern swatch | Select a motif → *Repeat → Grid*, e.g. 4 × 6, Gap 16. |
 | Symmetric emblem | Draw the left half → *Mirror Copy →* → select both → Pathfinder Unite. |
-| Linear array | Duplicate (<kbd>Ctrl</kbd>+<kbd>D</kbd>) → drag/nudge the copy → <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> a few times. |
+| Linear array | Duplicate (<kbd>Ctrl</kbd>+<kbd>D</kbd>) → drag/nudge the copy → <kbd>Ctrl</kbd>+<kbd>D</kbd> (smart duplicate) or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> a few times. |
 
 ## Scripting (API)
 

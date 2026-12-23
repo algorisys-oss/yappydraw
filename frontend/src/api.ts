@@ -1,4 +1,5 @@
 import { repeatLastAction, type RepeatResult } from './store/repeat';
+import { smartDuplicate } from './store/app-store';
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont, textStatsIn } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
@@ -3303,6 +3304,13 @@ export const YappyAPI = {
 
     // Transformation
     duplicate(id: string) { duplicateElement(id); },
+    /**
+     * Duplicate the selection, as Ctrl+D does (one undo step; groups and connectors are copied as
+     * copies). Smart: when the selection is the last duplicate's copies, moved away from their
+     * originals, the new copy goes the same distance further on; otherwise 20 screen px down and
+     * right. Returns the new ids.
+     */
+    duplicateSelection(): string[] { return smartDuplicate(); },
     toggleTheme() { toggleTheme(); },
 
     /**

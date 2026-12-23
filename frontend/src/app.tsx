@@ -16,7 +16,7 @@ import {
   setActiveDsOpsElement, updateGlobalSettings, togglePenStabilization, rotateView, resetRotation,
   transformAgain, convertTextToOutlines, fitArtboardToSelection, toggleSymmetry, setSymmetryCenter, toggleSymmetryEditing,
   toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool,
-  duplicateSelectionBy,
+  smartDuplicate,
 } from './store/app-store';
 import { storeSelectionGroup, recallSelectionGroup } from './store/selection-groups';
 import { showToast } from './components/toast';
@@ -831,8 +831,8 @@ const App: Component = () => {
           if (store.selection.length > 0) transformAgain();
         } else if (key === 'd') {
           e.preventDefault();
-          const offset = 20 / store.viewState.scale;
-          duplicateSelectionBy(offset, offset);
+          // Smart duplicate: after moving the copy, the next Ctrl+D repeats that offset.
+          smartDuplicate();
         } else if (key === 'l' && e.shiftKey) {
           e.preventDefault();
           if (store.selection.length > 0) {

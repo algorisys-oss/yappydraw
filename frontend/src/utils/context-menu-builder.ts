@@ -17,7 +17,7 @@ import { replaceImageOn } from './image-actions';
 import { saveMindmapOutline } from './mindmap-outline';
 import {
     store, setStore, pushToHistory, updateElement, selectAll,
-    duplicateElement, groupSelected, ungroupSelected, makeClippingMask, makeOpacityMask, releaseClippingMask, createSymbol, createPatternFromSelection, detachInstance, enterSymbolEdit, startEyedropper, createGraphicStyle, addArtboard, deleteArtboard, openArtboardDialog, duplicateArtboard, fitArtboardToSelection, detachTextFromShape, isOutlineTextShape,
+    smartDuplicate, groupSelected, ungroupSelected, makeClippingMask, makeOpacityMask, releaseClippingMask, createSymbol, createPatternFromSelection, detachInstance, enterSymbolEdit, startEyedropper, createGraphicStyle, addArtboard, deleteArtboard, openArtboardDialog, duplicateArtboard, fitArtboardToSelection, detachTextFromShape, isOutlineTextShape,
     blendShapes, blendAlongPath, blendShapesMorph,
     toggleRecolorPanel, toggleBehaviorsPanel, isDevMode,
     toggleShapeBuilder,
@@ -475,7 +475,9 @@ function buildContextMenuItems(
             { label: 'Copy', shortcut: 'Ctrl+C', onClick: copyToClipboard },
             { label: 'Paste', shortcut: 'Ctrl+V', onClick: pasteFromClipboard },
             { label: 'Cut', shortcut: 'Ctrl+X', onClick: cutToClipboard },
-            { label: 'Duplicate', shortcut: 'Ctrl+D', onClick: () => store.selection.forEach(id => duplicateElement(id)) },
+            // The same command as Ctrl+D (one undo step, groups and connectors copied as copies).
+            // It used to copy each object on its own, with the copies joining the originals' groups.
+            { label: 'Duplicate', shortcut: 'Ctrl+D', onClick: () => { smartDuplicate(); } },
             { label: 'Select all', shortcut: 'Ctrl+A', onClick: selectAll },
             { separator: true }
         );

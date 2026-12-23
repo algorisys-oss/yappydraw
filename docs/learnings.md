@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Smart duplicate: read the offset from where the copy is, not from what moved it (Dec 23 2026)
+
+- **The offset is "copy minus original", measured when Ctrl+D is pressed.** Remembering the
+  [original, copy] id pairs is enough: however the copy got moved (drag, arrows, the X field,
+  Align), its position now says what to repeat. Nothing in the move paths needed changing.
+- **Only while the selection is exactly those copies, all the same distance away.** Anything
+  else (another selection, a deleted original, copies moved apart) falls back to the 20 px
+  default, so a surprise offset never appears on an unrelated object.
+- **A menu item that shows a shortcut must call the shortcut's function.** The context menu's
+  Duplicate showed "Ctrl+D" and ran a different, older per-element copy (#531). Grep the
+  shortcut's label as well as the function name when changing what a key does.
+
 ## Repeat (Ctrl+R): record what a drag did, not what the code thought it did (Dec 23 2026)
 
 - **Classify a gesture from frames before and after.** A drag goes through a dozen code paths

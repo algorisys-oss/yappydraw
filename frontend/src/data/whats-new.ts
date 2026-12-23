@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.327', date: '2026-12-23', items: [
+        'Smart duplicate: press Ctrl+D, move the copy, and every further Ctrl+D places the next copy the same distance on. Evenly spaced rows in seconds.',
+        'Right-click → Duplicate now does exactly what Ctrl+D does, so a copied group stays a group of its own.',
+    ] },
     { version: '0.8.326', date: '2026-12-23', items: [
         'Repeat with Ctrl+R: move, turn, resize or restyle one shape, select another and press Ctrl+R to do the same to it.',
     ] },
