@@ -12337,3 +12337,32 @@ Found while adding scatter, bubble, radar and stock charts (PPTX parity P4a):
 - **Tests:** `tests/find-replace.spec.ts` (one match), `tests/missing-fonts.spec.ts` ("1
   object", phone width); all three fail without the fix.
 
+
+### Pro Vector UI review: Brainstorm chrome, banners under the dock, a status bar that named the wrong tool (2026-12-23, #529, `dev`)
+
+Found by using every tool in the Pro Vector toolbox on real shapes and reading the screenshots.
+
+- **#529a** A plain rectangle in Pro Vector opened Properties with **Mindmap Actions** and
+  **Auto Layout** (the section treats any rectangle, circle or text as a possible map root),
+  and drew the four green quick-connect arrows. The workspace already hid the ＋/collapse
+  handles and the Tab/Enter keys; these two were missed. Now the section reads the same
+  `mindmapChromeHidden()` flag, and a new `quickConnect` hide flag removes the arrows from both
+  the renderer and the hit test (an invisible arrow that still grabbed would be worse).
+- **#529b** The Knife, Width, Shape Builder, Measure and Artboard banners, the Node bar and the
+  Pen options bar used `left: 50%` of the window, so with a 480 px inspector dock their centre
+  sat 217 px right of the canvas centre and the dock covered their right end. They now use
+  `--canvas-cx` (published with the other dock insets). The empty-canvas welcome used `inset: 0`
+  and the window width (two columns into an 850 px canvas); it is now bounded by the docks and
+  lists the features a workspace chooses (`welcomeFeatures`). The Pen options bar showed for
+  any selected path and stacked on top of the Width and Measure banners; it now steps aside
+  while a banner tool is on.
+- **#529c** The status bar showed "Select" and Select's keys while Node, Knife, Width, Shape
+  Builder, Measure or Artboard was on (they are modes on the Select tool), raw ids for
+  `polygon`, `star`, `crop`, `path`, and "Circle" where the toolbox says "Ellipse". Polygon,
+  Crop and Pen had no hints. Its hint and paint sections faded out mid-word ("La…",
+  "Space+Dr"); they now wrap so whole items drop out.
+- **#529d** Toolbox badges showed Freeform's digits (Rectangle: tooltip "(R)", badge "2").
+  `M` picked the mind-map Cloud, which the toolbox has no button for. Badges now show the
+  tooltip's letter; Pro Vector binds `M` (Rectangle), `C` (Knife / Scissors) and `Shift+W`
+  (Width), Illustrator's keys.
+- **Tests:** `tests/pro-vector-ui-polish.spec.ts` (6 tests); all 6 fail on the old code.

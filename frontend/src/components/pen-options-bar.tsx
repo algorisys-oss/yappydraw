@@ -15,7 +15,11 @@ const PenOptionsBar: Component = () => {
         store.selection.length === 1 &&
         store.elements.find(e => e.id === store.selection[0])?.type === 'path';
 
-    const visible = () => store.selectedTool === 'path' || selectedPath();
+    // A tool with its own hint banner (Measure, Width, Knife, Shape Builder, Artboard) owns
+    // the top-centre spot; showing this too stacked the two and hid part of the hint.
+    const bannerTool = () => store.measureActive || store.widthToolActive || store.cutToolActive
+        || store.shapeBuilderActive || store.artboardToolActive;
+    const visible = () => !bannerTool() && (store.selectedTool === 'path' || selectedPath());
 
     return (
         <Show when={visible()}>

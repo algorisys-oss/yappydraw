@@ -10,7 +10,7 @@ import { normalizePoints } from './render-element';
 import { isElementHiddenByHierarchy } from './hierarchy';
 import { isFocusInert } from './mindmap-focus';
 import { isMindmapNodeType, mindmapChildren } from './mindmap-layout';
-import { mindmapChromeHidden } from './mindmap-chrome';
+import { mindmapChromeHidden, quickConnectHidden } from './mindmap-chrome';
 import { getPathSubpaths } from './math/path-utils';
 import { getCustomPivot } from './transform-pivot';
 import { getWarpGrid } from './envelope-warp';
@@ -531,7 +531,7 @@ export function getHandleAtPosition(
 
         // Check Connector Handles (only for non-line/arrow shapes, plus unbound polyline shapes)
         const isPolylineShape = el.type === 'line' && el.curveType === 'elbow' && !el.startBinding && !el.endBinding;
-        if ((el.type !== 'line' && el.type !== 'arrow') || isPolylineShape) {
+        if (((el.type !== 'line' && el.type !== 'arrow') || isPolylineShape) && !quickConnectHidden()) {
             const connectorSize = 14 / scale;
             const connectorOffset = 32 / scale;
 

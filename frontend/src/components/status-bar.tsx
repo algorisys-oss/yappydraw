@@ -26,7 +26,7 @@ const SHAPE_TOOLS = [
     'rectangle', 'circle', 'diamond', 'shape', 'infra', 'sketchnote', 'people',
     'status', 'cloudInfra', 'dataMetrics', 'connectionRel', 'wireframe',
     'technical', 'uml', 'math', 'mindmap',
-    'star', 'hexagon', 'parallelogram', 'capsule', 'speechBubble',
+    'star', 'polygon', 'hexagon', 'parallelogram', 'capsule', 'speechBubble',
 ];
 const CONNECTOR_TOOLS = ['line', 'arrow', 'bezier', 'polyline'];
 const DRAWING_TOOLS = ['fineliner', 'inkbrush', 'marker'];
@@ -38,7 +38,55 @@ function isMindmapNode(el: any): boolean {
     return store.elements.some(e => e.parentId === el.id);
 }
 
+/**
+ * The tool modes layered on the Select tool (Node, Knife, Width, Shape Builder, Measure,
+ * Artboard). `selectedTool` stays 'selection' while one is on, so the status bar has to ask
+ * for it separately, or it names "Select" and lists Select's keys.
+ */
+export type OverlayTool = 'node' | 'cut' | 'width' | 'shapeBuilder' | 'measure' | 'artboard';
+export function activeOverlayTool(): OverlayTool | null {
+    if (store.nodeToolActive) return 'node';
+    if (store.cutToolActive) return 'cut';
+    if (store.widthToolActive) return 'width';
+    if (store.shapeBuilderActive) return 'shapeBuilder';
+    if (store.measureActive) return 'measure';
+    if (store.artboardToolActive) return 'artboard';
+    return null;
+}
+
+const ESC: Hint = { key: 'Esc', action: '' };
+function overlayHints(mode: OverlayTool): Hint[] {
+    const exit = { ...ESC, action: t('hintAction.exitTool') };
+    switch (mode) {
+        case 'node': return [
+            { key: 'Click', action: t('hintAction.selectAnchor') },
+            { key: 'Drag', action: t('hintAction.moveAnchor') },
+            { key: 'Shift+Drag', action: t('hintAction.noSnap') },
+            exit,
+        ];
+        case 'cut': return [
+            { key: 'Drag', action: t('hintAction.knifeCut') },
+            { key: 'Click', action: t('hintAction.splitPath') },
+            exit,
+        ];
+        case 'width': return [{ key: 'Drag', action: t('hintAction.varyWidth') }, exit];
+        case 'shapeBuilder': return [
+            { key: 'Drag', action: t('hintAction.mergeRegions') },
+            { key: 'Alt+Drag', action: t('hintAction.deleteRegions') },
+            exit,
+        ];
+        case 'measure': return [{ key: 'Drag', action: t('hintAction.measure') }, exit];
+        case 'artboard': return [
+            { key: 'Drag', action: t('hintAction.drawArtboard') },
+            { key: 'Shift', action: t('hintAction.constrain') },
+            exit,
+        ];
+    }
+}
+
 function getContextHints(tool: string, hasSelection: boolean): Hint[] {
+    const overlay = activeOverlayTool();
+    if (overlay) return overlayHints(overlay);
     if (tool === 'selection' || tool === 'lasso') {
         if (hasSelection) {
             const hints: Hint[] = [
@@ -87,6 +135,12 @@ function getContextHints(tool: string, hasSelection: boolean): Hint[] {
     if (tool === 'table') return [{ key: 'Drag', action: t('hintAction.drawTable') }];
     if (tool === 'image') return [{ key: 'Click', action: t('hintAction.placeImage') }];
     if (tool === 'video') return [{ key: 'Click', action: t('hintAction.insertVideo') }];
+    if (tool === 'crop') return [{ key: 'Click', action: t('hintAction.cropImage') }];
+    if (tool === 'path') return [
+        { key: 'Click', action: t('hintAction.cornerPoint') },
+        { key: 'Drag', action: t('hintAction.curvePoint') },
+        { key: 'Shift', action: t('hintAction.constrainAngle') },
+    ];
     return [];
 }
 
@@ -97,6 +151,7 @@ function getContextHints(tool: string, hasSelection: boolean): Hint[] {
  */
 const TOOL_LABEL_KEYS = [
         'selection', 'lasso', 'pan', 'rectangle', 'circle', 'diamond', 'line', 'arrow', 'bezier', 'polyline', 'text', 'image', 'eraser', 'fineliner', 'inkbrush', 'marker', 'ink', 'laser', 'shape', 'infra', 'math', 'sketchnote', 'people', 'status', 'cloudInfra', 'dataMetrics', 'connectionRel', 'wireframe', 'technical', 'uml', 'mindmap', 'table',
+        'polygon', 'star', 'crop', 'path',
 ] as const;
 type ToolLabelKey = (typeof TOOL_LABEL_KEYS)[number];
 const isToolLabelKey = (v: string): v is ToolLabelKey => (TOOL_LABEL_KEYS as readonly string[]).includes(v);
@@ -139,8 +194,11 @@ const StatusBar: Component = () => {
 
     const selectionWords = () => { void store.dirtyRevision; return store.selection.length ? textStatsIn('selection').words : 0; };
 
-    const toolLabel = () =>
-        isToolLabelKey(store.selectedTool) ? t(`toolLabel.${store.selectedTool}`) : store.selectedTool;
+    const toolLabel = () => {
+        const overlay = activeOverlayTool();
+        if (overlay) return t(`toolLabel.${overlay}`);
+        return isToolLabelKey(store.selectedTool) ? t(`toolLabel.${store.selectedTool}`) : store.selectedTool;
+    };
 
     return (
         <div class="status-bar">

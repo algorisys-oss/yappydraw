@@ -49,7 +49,7 @@ import { setPointUndoHandler } from "../utils/point-undo";
 import { findPenEditTarget, applyPenEditTarget } from "../utils/tool-handlers/pen-edit-target";
 import { penCursor } from "../utils/pen-cursor";
 import { snapDrawPoint, clearDrawSnapMarker, drawSnapMarker } from "../utils/draw-snap-store";
-import { mindmapChromeHidden } from "../utils/mindmap-chrome";
+import { mindmapChromeHidden, quickConnectHidden } from "../utils/mindmap-chrome";
 import { penOnDown as penPathDown, penOnMove as penPathMove, penOnUp as penPathUp, penFinalize as penPathFinalize, penUndo as penPathUndo, findPenResumeTarget } from "../utils/tool-handlers/pen-path-handler";
 import { selectionOnDown, selectionOnMove, selectionOnUp, convertPathAnchor, deletePathAnchor, insertPathAnchorAt, canInsertPathAnchor } from "../utils/tool-handlers/selection-handler";
 import { getSelectionBoundingBox, getPathHandleAtPosition } from "../utils/handle-detection";
@@ -906,6 +906,7 @@ const Canvas: Component = () => {
         pointSnap();
         drawSnapMarker();
         mindmapChromeHidden();   // a workspace switch shows or hides the mind-map handles
+        quickConnectHidden();
         measureGuides();
         // Redraw on reactive changes
         scheduleDraw();

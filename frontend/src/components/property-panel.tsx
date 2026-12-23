@@ -1,3 +1,4 @@
+import { mindmapChromeHidden } from '../utils/mindmap-chrome';
 import { type Component, Show, createMemo, For, createSignal, createEffect, Index, batch, onCleanup, createUniqueId } from "solid-js";
 import { bumpDirtyRevision } from "../store/app-store";
 import FreeformGradientEditor from "./freeform-gradient-editor";
@@ -143,6 +144,9 @@ const MindmapActions: Component<{ elementId: string }> = (props) => {
     });
 
     const isMindmapNode = createMemo(() => {
+        // A workspace with mind-map editing off (Pro Vector) shows no map actions: a plain
+        // rectangle there is artwork, and these sections pushed Transform below the fold.
+        if (mindmapChromeHidden()) return false;
         const e = el();
         if (!e) return false;
         const startTypes: string[] = ['text', 'cloud', 'circle', 'rectangle', 'stickyNote', 'diamond'];

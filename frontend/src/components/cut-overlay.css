@@ -25,7 +25,8 @@
 .cut-hint {
     position: absolute;
     top: 64px;
-    left: 50%;
+    left: var(--canvas-cx, 50%);
+    max-width: calc(var(--canvas-w, 100vw) - 24px);
     transform: translateX(-50%);
     display: flex;
     align-items: center;

@@ -1719,7 +1719,7 @@ frontend/src/components/bpmn-tool-group.tsx | typescript | 241 | Component:1 Bpm
 frontend/src/components/brand-kit-panel.css | - | 88 |
 frontend/src/components/brand-kit-panel.tsx | typescript | 171 | Component:1 BrandKitPanel:36 mutate:52 handleNew:62 handleDelete:69 handleLogoUpload:78 handleInsertLogo:87
 frontend/src/components/canvas-toolbar.tsx | typescript | 135 | Component:1 CanvasToolbar:7 resetHideTimeout:11 toolBtnStyle:33
-frontend/src/components/canvas.tsx | typescript | 3208 | Component:1 TextEditingContext:73 CanvasEventContext:75 MeasureSegment:80 CropHandle:81 Canvas:101 setEditingId:224 flushPenPoints:271 handleResize:300 canvasCursor:366 revertRightDrag:406 openCanvasContextMenu:414 finishRightDrag:426 choose:440 buildAnchorMenu:462 eyedropperHitAt:500 samplePixelHex:520 scheduleDraw:542 draw:548 and:869 Box:938 stringSet:941 pad:983 viewportTransform:991 getWorldCoordinates:1000 getWheelCtx:1008 onWheel:1014 normalizePencil:1017 applyMasterProjection:1053 canInteractWithElement:1063 checkBinding:1090 refreshLinePoints:1093 refreshBoundLine:1096 commitText:1115 commitRichText:1123 isPenDrawingTool:1165 pickStylusTouch:1174 findTouchById:1182 finalizeTouchStroke:1190 smartShapeEnabled:1220 cancelShapeHold:1224 resetActiveStroke:1232 fireShapeHold:1243 armShapeHold:1301 noteShapeMove:1309 beginTouchPenStroke:1325 handleTouchStart:1345 handleTouchMove:1376 handleTouchEnd:1429 isTouchBlockedByGesture:1472 cancelLongPress:1493 clearUndoRepeat:1540 fitView:1545 armUndoRepeat:1549 cancelInflightForGesture:1570 beginGesture:1597 updateGesture:1628 endGesture:1679 fireTap:1686 handleTouchStartGesture:1692 handleTouchMoveGesture:1727 handleTouchEndGesture:1812 handlePointerDown:1859 move:1884 up:1894 selectionRect:2096 artboardForRect:2107 updateMeasureHover:2122 handlePointerMove:2138 handlePointerUp:2328 handleDoubleClick:2419 onPenSpace:2566 onFontsLoaded:2592 clearMeasureOnAltUp:2601 handleCropKeys:2631 handlePolylineKeys:2662 handlePenKeys:2680 handleDragLabelKeys:2712 releasePointer:2744 releaseAllPointers:2757 +2 more
+frontend/src/components/canvas.tsx | typescript | 3209 | Component:1 TextEditingContext:73 CanvasEventContext:75 MeasureSegment:80 CropHandle:81 Canvas:101 setEditingId:224 flushPenPoints:271 handleResize:300 canvasCursor:366 revertRightDrag:406 openCanvasContextMenu:414 finishRightDrag:426 choose:440 buildAnchorMenu:462 eyedropperHitAt:500 samplePixelHex:520 scheduleDraw:542 draw:548 and:869 Box:939 stringSet:942 pad:984 viewportTransform:992 getWorldCoordinates:1001 getWheelCtx:1009 onWheel:1015 normalizePencil:1018 applyMasterProjection:1054 canInteractWithElement:1064 checkBinding:1091 refreshLinePoints:1094 refreshBoundLine:1097 commitText:1116 commitRichText:1124 isPenDrawingTool:1166 pickStylusTouch:1175 findTouchById:1183 finalizeTouchStroke:1191 smartShapeEnabled:1221 cancelShapeHold:1225 resetActiveStroke:1233 fireShapeHold:1244 armShapeHold:1302 noteShapeMove:1310 beginTouchPenStroke:1326 handleTouchStart:1346 handleTouchMove:1377 handleTouchEnd:1430 isTouchBlockedByGesture:1473 cancelLongPress:1494 clearUndoRepeat:1541 fitView:1546 armUndoRepeat:1550 cancelInflightForGesture:1571 beginGesture:1598 updateGesture:1629 endGesture:1680 fireTap:1687 handleTouchStartGesture:1693 handleTouchMoveGesture:1728 handleTouchEndGesture:1813 handlePointerDown:1860 move:1885 up:1895 selectionRect:2097 artboardForRect:2108 updateMeasureHover:2123 handlePointerMove:2139 handlePointerUp:2329 handleDoubleClick:2420 onPenSpace:2567 onFontsLoaded:2593 clearMeasureOnAltUp:2602 handleCropKeys:2632 handlePolylineKeys:2663 handlePenKeys:2681 handleDragLabelKeys:2713 releasePointer:2745 releaseAllPointers:2758 +2 more
 frontend/src/components/chart-data-dialog.css | - | 183 |
 frontend/src/components/chart-data-dialog.tsx | typescript | 226 | Component:1 ChartSpec:5 openChartData:18 closeChartData:24 chartDataOpen:25 parseCell:28 parseBlock:36 ChartDataDialog:39 onKey:44 write:50 setCategory:55 setSeriesName:56 setValue:57 clears:59 setSeriesKind:60 setSecondary:62 setSize:64 bubble:67 newRowLabel:68 addRow:69 addSeries:70 removeRow:71 removeSeries:75 pasteAt:82 setKind:112 kindLabel:115 legendLabel:116
 frontend/src/components/choice-dialog-state.ts | typescript | 38 | Choice:13 PendingChoice:19 askChoice:29 answerChoice:34
@@ -1741,7 +1741,7 @@ frontend/src/components/context-menu.tsx | typescript | 197 | Component:1 MenuIt
 frontend/src/components/crop-bar.tsx | typescript | 68 | Component:11 CropBar:15 btn:21
 frontend/src/components/curve-tool-overlay.css | - | 25 |
 frontend/src/components/curve-tool-overlay.tsx | typescript | 78 | CurveToolOverlay:14 active:18 toWorld:19 finish:22 onDown:28 onMove:39 onKey:43 previewD:54 dots:62
-frontend/src/components/cut-overlay.css | - | 65 |
+frontend/src/components/cut-overlay.css | - | 66 |
 frontend/src/components/cut-overlay.tsx | typescript | 169 | WorldPt:20 CutOverlay:25 zoom:36 scissorsTarget:38 updateHover:47 active:56 toWorld:57 onDown:59 constrained:67 onMove:73 onUp:83 onKey:110 markerScreen:121 trailScreen:128 lineScreen:133
 frontend/src/components/data-metrics-tool-group.tsx | typescript | 198 | Component:1 DataMetricsToolGroup:83 handler:91 getActiveTool:101 handleToolClick:110 as:118 as:124 handleRightClick:132 toggleMenu:137 activeTool:144 isActive:145
 frontend/src/components/design-size-dialog.css | - | 115 |
@@ -1819,7 +1819,7 @@ frontend/src/components/mandala-dialog.tsx | typescript | 273 | MandalaRing:28 o
 frontend/src/components/mascot.tsx | typescript | 131 | Component:1 size:14 spin:15 animated:16
 frontend/src/components/math-number-input.css | - | 56 |
 frontend/src/components/math-number-input.tsx | typescript | 111 | Component:1 display:35 round:39 clamp:40 commit:46 liveCommit:57 bump:67 step:75
-frontend/src/components/measure-overlay.css | - | 83 |
+frontend/src/components/measure-overlay.css | - | 84 |
 frontend/src/components/measure-overlay.tsx | typescript | 128 | MeasureOverlay:16 toWorld:21 onDown:23 onMove:30 onUp:40 onKey:45 seg:54 metrics:69 unit:77 distLabel:79
 frontend/src/components/menu.css | - | 448 |
 frontend/src/components/menu.tsx | typescript | 1732 | Component:1 SaveIntent:99 handleSaveRequest:101 isUnnamedDrawing:119 quickSaveToGallery:124 proceed:146 Menu:161 handleUnsavedCancel:199 handleUnsavedDiscard:204 handleUnsavedSave:211 onPaletteEscape:228 performSave:239 is:290 handleLoad:337 handleResetView:357 loadTemplateAction:362 handleTemplateSelect:402 handleOpenJson:411 handleLoadJsonText:491 handleExportHtml:507 handleExportExcalidraw:523 handleExportRocket:544 handleDeployToRocket:577 handleResize:626 hooks:1413
@@ -1836,7 +1836,7 @@ frontend/src/components/new-animation-signal.ts | typescript | 4 |
 frontend/src/components/new-game-dialog.css | - | 55 |
 frontend/src/components/new-game-dialog.tsx | typescript | 100 | Component:11 Choice:23 slingshotScript:25 flappyScript:26 loadCodeGame:27 NewGameDialog:50 pick:53
 frontend/src/components/new-game-signal.ts | typescript | 4 |
-frontend/src/components/node-tool-overlay.css | - | 145 |
+frontend/src/components/node-tool-overlay.css | - | 146 |
 frontend/src/components/node-tool-overlay.tsx | typescript | 512 | NodeRef:14 CornerRing:34 NodeToolOverlay:44 active:64 toWorld:77 toScreen:78 handleAt:94 elementAt:109 nodeAt:121 ringAt:166 ringScope:178 onDown:189 onMove:303 onUp:389 onKey:405 p:460 sel:461 hot:462 a:482 p:483
 frontend/src/components/object-tree.css | - | 92 |
 frontend/src/components/object-tree.tsx | typescript | 255 | Component:13 TreeNode:23 buildObjectTree:35 onRowDragOver:64 onRowDrop:73 isExpanded:85 toggleExpanded:86 selectIds:92 commitRename:100 startRename:106 ids:211
@@ -1849,7 +1849,7 @@ frontend/src/components/path-eraser-overlay.tsx | typescript | 62 | PathEraserOv
 frontend/src/components/patterns-panel.css | - | 88 |
 frontend/src/components/patterns-panel.tsx | typescript | 95 | Component:1 isCustom:18 draw:20 PatternsPanel:50 startRename:54 commitRename:55
 frontend/src/components/pen-options-bar.css | - | 65 |
-frontend/src/components/pen-options-bar.tsx | typescript | 36 | Component:1 PenOptionsBar:13 selectedPath:14 visible:18
+frontend/src/components/pen-options-bar.tsx | typescript | 40 | Component:1 PenOptionsBar:13 selectedPath:14 bannerTool:20 visible:22
 frontend/src/components/pen-tool-group.css | - | 119 |
 frontend/src/components/pen-tool-group.tsx | typescript | 125 | Component:1 PenType:9 PenToolGroup:36 handler:44 getCurrentPenTool:54 isPenToolActive:58 handleSelectPen:62 handleRightClick:68 toggleMenu:73
 frontend/src/components/perspective-grid-overlay.css | - | 67 |
@@ -1861,7 +1861,7 @@ frontend/src/components/presentation-controls.tsx | typescript | 292 | Component
 frontend/src/components/presenter-view.tsx | typescript | 233 | isPresenterViewOpen:27 closePresenterView:29 slidePicture:38 pad:49 hms:50 PresenterView:55 nextIndex:68 drawPictures:69 sizeNotes:96 notes:102 isLast:103 clock:104 openPresenterView:187 cleanup:219
 frontend/src/components/print-preview.css | - | 10 |
 frontend/src/components/property-panel.css | - | 814 |
-frontend/src/components/property-panel.tsx | typescript | 3165 | Component:1 PropertyConfig:44 isMixed:72 templates:95 handleClickOutside:97 handlePresent:152 StickFaceActions:254 calls:268 SlideActions:344 handlePreviewTransition:345 nameControls:366 AlignmentControls:378 gapVal:380 el:426 r2:427 apply:428 applyAngle:432 num:438 any:470 el:480 hasStroke:481 preview:482 set:483 el:526 eligible:527 hasStroke:528 current:529 ribbon:532 hasOptions:583 activePaletteId:588 activePalette:589 paletteSwatches:591 swatches:593 ap:693 fills:694 strokes:695 commit:696 editFill:702 editStroke:703 move:704 patValue:719 onPatChange:720 sg:767 stops:768 setSG:769 editStop:770 mesh:798 ids:799 row:818 col:819 pat:854 ids:855 transparentBg:859 isCustom:860 isTexture:863 el:962 id:963 set:964 snap:965 feather:966 glowOn:967 glowBlur:968 glowColor:969 warp:1006 ids:1007 bend:1009 preset:1010 reapply:1011 bendLive:1020 bendCommit:1024 ex:1058 ids:1059 Row:1063 ids:1098 inf:1099 Row:1103 TurntableEditor:1149 els:1150 capable:1151 ids:1152 +73 more
+frontend/src/components/property-panel.tsx | typescript | 3169 | Component:2 PropertyConfig:45 isMixed:73 templates:96 handleClickOutside:98 handlePresent:156 StickFaceActions:258 calls:272 SlideActions:348 handlePreviewTransition:349 nameControls:370 AlignmentControls:382 gapVal:384 el:430 r2:431 apply:432 applyAngle:436 num:442 any:474 el:484 hasStroke:485 preview:486 set:487 el:530 eligible:531 hasStroke:532 current:533 ribbon:536 hasOptions:587 activePaletteId:592 activePalette:593 paletteSwatches:595 swatches:597 ap:697 fills:698 strokes:699 commit:700 editFill:706 editStroke:707 move:708 patValue:723 onPatChange:724 sg:771 stops:772 setSG:773 editStop:774 mesh:802 ids:803 row:822 col:823 pat:858 ids:859 transparentBg:863 isCustom:864 isTexture:867 el:966 id:967 set:968 snap:969 feather:970 glowOn:971 glowBlur:972 glowColor:973 warp:1010 ids:1011 bend:1013 preset:1014 reapply:1015 bendLive:1024 bendCommit:1028 ex:1062 ids:1063 Row:1067 ids:1102 inf:1103 Row:1107 TurntableEditor:1153 els:1154 capable:1155 ids:1156 +73 more
 frontend/src/components/puppet-warp-overlay.css | - | 36 |
 frontend/src/components/puppet-warp-overlay.tsx | typescript | 110 | PuppetWarpOverlay:12 target:19 warpable:20 active:21 notice:23 toWorld:24 pinWorld:27 hitPin:33 onDown:42 onMove:63 onUp:70 onKey:76 pinDots:81
 frontend/src/components/quick-controls.tsx | typescript | 596 | Component:16 QuickPropertyDef:22 CornerIcon:66 getIcon:75 stop:137 handleDocClick:179 isTransparent:196 handleDocClick:247 activeOption:263 isActive:304 toggle:313 an:337 clamp:349 beginEdit:351 commit:356 a:379 is:399 handleDocClick:426 activeLabel:442 categories:446 toggleOpen:518 isOpen:519 isDisabled:550
@@ -1887,7 +1887,7 @@ frontend/src/components/scene-timeline.tsx | typescript | 255 | Component:1 Face
 frontend/src/components/scroll-back-button.tsx | typescript | 136 | Component:9 ScrollBackButtonProps:13 ScrollBackButton:17 handleScrollBack:66
 frontend/src/components/settings-dialog.css | - | 350 |
 frontend/src/components/settings-dialog.tsx | typescript | 676 | Component:1 SettingsDialogProps:13 SettingsDialog:48 categories:54 languageOptions:61 handleKeyDown:103 defaults:114 CloudSettingsContent:604 handleSignIn:617 handleSignOut:629
-frontend/src/components/shape-builder-overlay.css | - | 105 |
+frontend/src/components/shape-builder-overlay.css | - | 106 |
 frontend/src/components/shape-builder-overlay.tsx | typescript | 277 | ShapeFace:5 ShapeBuilderOverlay:18 del:23 active:34 toWorld:35 computeTouched:38 computeTouchedRect:64 inBox:67 onDown:103 onMove:123 onUp:140 onCancel:157 onKey:163 onAltDown:167 onAltUp:168 onBlur:171 strokeScreen:188 touchedPath:191 marqueeScreen:211 touchedBoxes:219
 frontend/src/components/shape-tool-group.tsx | typescript | 213 | Component:1 ShapeToolGroup:102 handler:110 getActiveShapeTool:120 handleToolClick:133 as:141 as:147 handleRightClick:155 toggleMenu:160 activeTool:167 isActive:168
 frontend/src/components/sidebar.tsx | typescript | 21 | Component:1
@@ -1903,8 +1903,8 @@ frontend/src/components/speaker-notes-panel.css | - | 58 |
 frontend/src/components/speaker-notes-panel.tsx | typescript | 67 | Component:1 SpeakerNotesPanel:16 storeNotes:23 onInput:31
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
-frontend/src/components/status-bar.css | - | 347 |
-frontend/src/components/status-bar.tsx | typescript | 426 | Component:3 Hint:23 isMindmapNode:34 getContextHints:41 ToolLabelKey:101 isToolLabelKey:102 StatusBar:104 handleZoomIn:107 handleZoomOut:112 zoomToCenter:117 resetZoom:131 rotationDeg:136 selectionWords:140 toolLabel:142
+frontend/src/components/status-bar.css | - | 353 |
+frontend/src/components/status-bar.tsx | typescript | 484 | Component:3 Hint:23 isMindmapNode:34 OverlayTool:46 activeOverlayTool:47 overlayHints:58 getContextHints:87 ToolLabelKey:156 isToolLabelKey:157 StatusBar:159 handleZoomIn:162 handleZoomOut:167 zoomToCenter:172 resetZoom:186 rotationDeg:191 selectionWords:195 toolLabel:197
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 78 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
@@ -1958,11 +1958,11 @@ frontend/src/components/video-overlay.css | - | 70 |
 frontend/src/components/video-overlay.tsx | typescript | 223 | Component:1 onDragStart:74 onDragMove:88 onDragEnd:96 toggleLock:103 close:109 VideoOverlay:196 handleKeyDown:198
 frontend/src/components/video-url-dialog.css | - | 183 |
 frontend/src/components/video-url-dialog.tsx | typescript | 138 | Component:2 VideoProvider:5 VideoUrlDialogProps:9 VideoUrlDialog:16 handleSubmit:58 handleKeyDown:64
-frontend/src/components/welcome-screen.tsx | typescript | 168 | Component:1 DrawingMeta:4 WelcomeFeatureKey:6 WelcomeScreen:13 isVisible:14 handler:28 openRecent:38 features:53
+frontend/src/components/welcome-screen.tsx | typescript | 176 | Component:1 DrawingMeta:4 WelcomeFeatureKey:6 WelcomeScreen:15 isVisible:16 width:31 handler:33 openRecent:43 features:58
 frontend/src/components/whats-new-dialog.css | - | 142 |
 frontend/src/components/whats-new-dialog.tsx | typescript | 85 | Component:7 WhatsNewDialog:20 onKey:27
 frontend/src/components/whats-new-state.ts | typescript | 34 | openWhatsNew:16 closeWhatsNew:17 lastSeenVersion:19 markWhatsNewSeen:22 hasUnseenWhatsNew:30
-frontend/src/components/width-tool-overlay.css | - | 39 |
+frontend/src/components/width-tool-overlay.css | - | 40 |
 frontend/src/components/width-tool-overlay.tsx | typescript | 92 | WidthToolOverlay:14 active:19 toWorld:20 candidatePaths:22 onDown:28 onMove:44 onUp:45 onKey:62 guide:71
 frontend/src/components/wireframe-tool-group.tsx | typescript | 260 | Component:1 UIShapeCategory:6 as:68 WireframeToolGroup:85 handler:93 getActiveTool:103 handleToolClick:116 handleRightClick:138 toggleMenu:143 activeTool:150 isActive:151 as:211
 frontend/src/components/word-count-panel.tsx | typescript | 104 | TextStats:11 openWordCount:18 Stats:21 Column:22 WordCountPanel:32 follow:36 paged:43 fmt:55
@@ -2074,7 +2074,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1475 |
+frontend/src/help-docs/features/workspace.md | - | 1496 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2106,11 +2106,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 2070 |
-frontend/src/i18n/locales/en.ts | typescript | 2102 | Dictionary:2102
-frontend/src/i18n/locales/es.ts | typescript | 2069 |
-frontend/src/i18n/locales/fr.ts | typescript | 2091 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 2069 |
+frontend/src/i18n/locales/de.ts | typescript | 2097 |
+frontend/src/i18n/locales/en.ts | typescript | 2129 | Dictionary:2129
+frontend/src/i18n/locales/es.ts | typescript | 2096 |
+frontend/src/i18n/locales/fr.ts | typescript | 2118 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 2096 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 627 |
@@ -2398,7 +2398,7 @@ frontend/src/utils/dimension-geometry.test.ts | typescript | 93 | DimensionAnnot
 frontend/src/utils/dimension-geometry.ts | typescript | 111 | MeasurementUnit:16 DimensionMeasure:18 DimensionAnnotation:20 DimBox:30 Pt:32 DimensionGeometry:34 dimensionGeometry:55 dimensionLabel:107
 frontend/src/utils/dimension-renderer.ts | typescript | 115 | DimBox:9 DimensionAnnotation:9 Pt:9 effectiveBox:15 arrowhead:26 renderDimensions:37
 frontend/src/utils/dimension-svg.ts | typescript | 84 | DimensionAnnotation:10 Pt:10 arrowhead:28 appendDimensionSvg:36
-frontend/src/utils/dock-layout.ts | typescript | 235 | toolbarInset:55 isPhoneWidth:77 statusBarHeight:82 Insets:87 Rect:88 dockInsets:91 canvasViewport:159 canvasCenterClient:176 canvasCenterWorld:195 publishDockVars:211
+frontend/src/utils/dock-layout.ts | typescript | 239 | toolbarInset:55 isPhoneWidth:77 statusBarHeight:82 Insets:87 Rect:88 dockInsets:91 canvasViewport:159 canvasCenterClient:176 canvasCenterWorld:195 publishDockVars:211
 frontend/src/utils/document-io.test.ts | typescript | 159 | fullDoc:44 tooNew:111 walk:142
 frontend/src/utils/document-io.ts | typescript | 88 | buildSlideDocument:22 normalizeDocument:67 gzipString:72 gunzipBytes:78 decodeDocumentBytes:84
 frontend/src/utils/doodles/curves.ts | typescript | 150 | Pt:11 smoothThrough:20
@@ -2518,7 +2518,7 @@ frontend/src/utils/metafile/svg.ts | typescript | 267 | Encoded:14 pathD:35 SvgO
 frontend/src/utils/metafile/text.ts | typescript | 177 | Font:9 HAlign:31 VAlign:33 Text:36 Rgba8:59 align:74 decodeBytes:85 decodeUtf16:105 byteChar:131 high:142
 frontend/src/utils/metafile/wmf.ts | typescript | 335 | P:6 Brush:7 LogFont:7 Frame:14 isWmf:21 parseWmf:28 record:95 createPen:183 createBrush:189 dibPatternBrush:201 font:215 extTextOut:240 textOut:258 rect16:271 polypolygon:286 dibBitblt:304 dibStretchblt:317 dibBlit:326
 frontend/src/utils/migration.ts | typescript | 379 | DocumentTooNewError:248{constructor:250}
-frontend/src/utils/mindmap-chrome.ts | typescript | 14 | setMindmapChromeHidden:14
+frontend/src/utils/mindmap-chrome.ts | typescript | 23 | setMindmapChromeHidden:14 setQuickConnectHidden:23
 frontend/src/utils/mindmap-focus.test.ts | typescript | 138 | node:14 branch:17
 frontend/src/utils/mindmap-focus.ts | typescript | 125 | setFocusFilter:120 isFocusInert:125
 frontend/src/utils/mindmap-layout.test.ts | typescript | 270 | LayoutDirection:16 MindmapNode:16 tree:23 Box:38 layout:40 overlaps:60 bbox:73
@@ -2812,12 +2812,12 @@ frontend/src/wasm/bridge/wasm-loader.ts | typescript | 136 | WasmFeature:4 WasmE
 frontend/src/wasm/feature-flags.ts | typescript | 119 | WasmFeature:4 WasmFlags:13 isWasmEnabled:38 isWasmAvailable:43 enableWasm:48 enableFeature:53 disableFeature:58 disableWasm:63 getWasmFlags:68 applyOverrides:74
 frontend/src/wasm/vite-plugin-as.ts | typescript | 89 | compileAssemblyScript:14 assemblyScriptPlugin:37
 frontend/src/workspace-modes/index.ts | typescript | 25 |
-frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 117 | NodeAlignMode:9 Box:16 EachSpec:16 FramePatch:16 selectedElements:24 currentBounds:29 applyPatches:34 rotateSelection:42 rotateSelection90:48 scaleSelectionBy:54 transformEachSelection:65 setStrokeProperty:87 alignSelectedNodes:101
+frontend/src/workspace-modes/pro-vector/actions.ts | typescript | 128 | NodeAlignMode:9 Box:16 EachSpec:16 FramePatch:16 selectedElements:24 currentBounds:29 applyPatches:34 rotateSelection:42 rotateSelection90:48 scaleSelectionBy:54 transformEachSelection:65 setStrokeProperty:87 alignSelectedNodes:101 toggleSelectMode:123
 frontend/src/workspace-modes/pro-vector/align-spacing.tsx | typescript | 104 | Component:1 MeasurementUnit:11 AlignTarget:18 AlignSpacing:26 unit:27 perPx:31 shown:32 commit:33 target:35 pick:36 minDistribute:41
 frontend/src/workspace-modes/pro-vector/index.ts | typescript | 31 |
 frontend/src/workspace-modes/pro-vector/join-style-picker.tsx | typescript | 46 | Component:1 MeasurementUnit:4 JoinKind:7 unit:17 perPx:21 size:22 setSize:23
-frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 99 | canTransform:19
-frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 54 |
+frontend/src/workspace-modes/pro-vector/keymap.ts | typescript | 115 | canTransform:20
+frontend/src/workspace-modes/pro-vector/mode.ts | typescript | 57 |
 frontend/src/workspace-modes/pro-vector/node-align.test.ts | typescript | 61 | path:5 world:7
 frontend/src/workspace-modes/pro-vector/node-align.ts | typescript | 93 | NodeAlignMode:11 NodeRef:17 Pt:19 toWorld:22 fromWorld:30 alignNodes:45
 frontend/src/workspace-modes/pro-vector/node-bar.tsx | typescript | 59 | Component:1 NodeBar:21 btn:22
@@ -2825,7 +2825,7 @@ frontend/src/workspace-modes/pro-vector/outline.test.ts | typescript | 67 | clos
 frontend/src/workspace-modes/pro-vector/outline.ts | typescript | 353 | Pt:23 cubicTurns:29 cubicExtremes:55 OutlineSeg:64 OutlineRun:70 runsFromPolylineData:86 outlineRuns:110 Rect:181 Mat:187 BoxAcc:209{add:211 result:216} turnedOutlineBox:224 runsBox:229 StrokeCap:246 StrokeJoin:247 startTangent:258 endTangent:263 addStrokedRun:281 frameRun:335 turnedStrokeBox:345
 frontend/src/workspace-modes/pro-vector/path-panel.tsx | typescript | 115 | Component:1 MeasurementUnit:7 PathPanel:27 ids:32 paths:33 convertible:34 pathish:35 openPaths:36 compound:37 hasText:38 unit:40 perPx:44 btn:46
 frontend/src/workspace-modes/pro-vector/preview-bounds.ts | typescript | 23 | setPreviewBounds:19
-frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 251 |
+frontend/src/workspace-modes/pro-vector/pro-vector.css | - | 258 |
 frontend/src/workspace-modes/pro-vector/ref-point-picker.tsx | typescript | 27 | Component:1
 frontend/src/workspace-modes/pro-vector/ref-point.ts | typescript | 30 | RefPointId:8 setRefPointId:25
 frontend/src/workspace-modes/pro-vector/selection-controls.tsx | typescript | 244 | Component:1 MeasurementUnit:10 SelectionControls:29 ratioOn:42 visible:43 unit:45 perPx:49 show:50 toPx:51 ref:54 setPos:56 setSize:64 rotate:76 setAngle:81 ids:88 field:90 relayout:149 watch:176 onDoc:179
@@ -2839,14 +2839,14 @@ frontend/src/workspace-modes/pro-vector/stroke-props.test.ts | typescript | 35 |
 frontend/src/workspace-modes/pro-vector/stroke-props.ts | typescript | 36 | supportsKey:13 supporting:20 sharedValue:29
 frontend/src/workspace-modes/pro-vector/swatch-strip.tsx | typescript | 53 | Component:1 SwatchStrip:16 swatches:17 paint:20
 frontend/src/workspace-modes/pro-vector/swatches.ts | typescript | 37 | StripSwatch:6 hslToHex:11 stripSwatches:24
-frontend/src/workspace-modes/pro-vector/toolbox.tsx | typescript | 94 | Component:1 ToolboxEntry:22 plain:33 tool:36 mode:43 withKey:54 ProVectorToolbox:78
+frontend/src/workspace-modes/pro-vector/toolbox.tsx | typescript | 91 | Component:1 ToolboxEntry:23 plain:35 tool:38 mode:45 withKey:51 ProVectorToolbox:75
 frontend/src/workspace-modes/pro-vector/transform-bounds.test.ts | typescript | 92 | close:10 rect:13
 frontend/src/workspace-modes/pro-vector/transform-each-panel.tsx | typescript | 91 | Component:1 MeasurementUnit:3 TransformEachPanel:27 unit:28 perPx:32 shown:33 spec:35 run:39 none:40 num:42 check:51
 frontend/src/workspace-modes/pro-vector/transform-each.test.ts | typescript | 101 | EachSpec:7
 frontend/src/workspace-modes/registry.ts | typescript | 36 | registerWorkspaceMode:22 getWorkspaceMode:29 listWorkspaceModes:34
 frontend/src/workspace-modes/session.test.ts | typescript | 443 | await_import_store:440
-frontend/src/workspace-modes/session.ts | typescript | 364 | DockLayout:14 PanelDockState:14 readHintSeen:35 dismissWorkspaceHint:42 viewportWidth:49 workspaceFitsScreen:57 TextDefaults:66 readTextDefaults:68 writeTextDefaults:80 applyText:87 switchTextDefaults:98 initTextDefaults:112 setActive:126 workspaceInsets:145 KeyLike:151 workspaceKeyBinding:154 handleWorkspaceKey:164 readLayouts:172 writeLayouts:182 persistMode:186 markRoot:190 captureLayout:198 isLayout:202 defaultLayoutFor:208 applyLayout:232 setWorkspaceMode:244 switchTo:258 fitWorkspaceToScreen:280 watchScreenWidth:305 announceFit:316 resetWorkspaceLayout:326 initWorkspaceMode:339 __resetWorkspaceSessionForTests:353
-frontend/src/workspace-modes/types.ts | typescript | 123 | WorkspaceSlotName:27 WorkspaceHideable:34 WorkspacePanelSpec:37 WorkspaceLayoutSpec:45 WorkspaceLayout:56 WorkspaceKeyBinding:67 WorkspaceInsets:85 WorkspaceModeDef:87
+frontend/src/workspace-modes/session.ts | typescript | 365 | DockLayout:14 PanelDockState:14 readHintSeen:35 dismissWorkspaceHint:42 viewportWidth:49 workspaceFitsScreen:57 TextDefaults:66 readTextDefaults:68 writeTextDefaults:80 applyText:87 switchTextDefaults:98 initTextDefaults:112 setActive:126 workspaceInsets:146 KeyLike:152 workspaceKeyBinding:155 handleWorkspaceKey:165 readLayouts:173 writeLayouts:183 persistMode:187 markRoot:191 captureLayout:199 isLayout:203 defaultLayoutFor:209 applyLayout:233 setWorkspaceMode:245 switchTo:259 fitWorkspaceToScreen:281 watchScreenWidth:306 announceFit:317 resetWorkspaceLayout:327 initWorkspaceMode:340 __resetWorkspaceSessionForTests:354
+frontend/src/workspace-modes/types.ts | typescript | 130 | WorkspaceSlotName:28 WorkspaceHideable:36 WorkspacePanelSpec:39 WorkspaceLayoutSpec:47 WorkspaceLayout:58 WorkspaceKeyBinding:69 WorkspaceInsets:87 WorkspaceModeDef:89
 frontend/src/workspace-modes/workspace-labels.ts | typescript | 17 | modeLabel:9 modeDescription:14
 frontend/src/workspace-modes/workspace-slot.tsx | typescript | 20 | Component:1 comp:12
 frontend/src/workspace-modes/workspace-switcher.css | - | 102 |
@@ -3138,6 +3138,7 @@ tests/presenter-view.spec.ts | typescript | 71 | Window:10
 tests/print-preview.spec.ts | typescript | 79 | Page:1
 tests/pro-vector-defaults.spec.ts | typescript | 73 | boot:8 openIn:44
 tests/pro-vector-no-mindmap.spec.ts | typescript | 71 | boot:10 count:19 children:21 clickPlusOf:24
+tests/pro-vector-ui-polish.spec.ts | typescript | 254 | Page:1
 tests/productivity-features.spec.ts | typescript | 116 |
 tests/propeak-1.spec.ts | typescript | 281 | sleep:51 setCur:68 ease:70 moveToClient:71 moveTo:75 clickFx:76 findBtn:85 cue:92 ensureTool:105 place:112 think:115 estW:119 tctr:120 line:124 typeAt:126 swoosh:133 at:134 refURL:155
 tests/propeak-2.spec.ts | typescript | 233 | two:6 sleep:49 setCur:66 ease:68 moveToClient:69 moveTo:73 clickFx:74 findBtn:83 cue:93 ensureTool:105 place:112 think:115 estW:116 tctr:117 centre:121 pR:137
@@ -3198,7 +3199,7 @@ tests/social-export.spec.ts | typescript | 133 | Page:1 Window:6 exportAndSample
 tests/solid-block.spec.ts | typescript | 38 |
 tests/spacing-guides.spec.ts | typescript | 106 | w2v:16
 tests/speaker-notes.spec.ts | typescript | 74 | Window:10
-tests/status-bar-fits.spec.ts | typescript | 46 |
+tests/status-bar-fits.spec.ts | typescript | 49 |
 tests/stick-anim-demo-check.spec.ts | typescript | 46 | Window:6
 tests/stick-animation-speed.spec.ts | typescript | 140 | Window:10 Region:20
 tests/stick-face.spec.ts | typescript | 628 | Window:13

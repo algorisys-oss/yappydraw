@@ -10,6 +10,7 @@
  * docs/workspace-modes-plan.md.
  */
 import type { Component } from "solid-js";
+import type { WelcomeFeatureKey } from "../i18n";
 import type { DockLayout, DockZone } from "../store/dock-layout";
 import type { DrawingElement, FontFamily } from "../types";
 
@@ -29,9 +30,10 @@ export type WorkspaceSlotName = 'toolOptions' | 'canvasBottom' | 'statusBar' | '
 /**
  * Shell features a mode can switch off while it is active. `mindmapEditing`: the mind-map decorations on linked
  * shapes (＋ add child, collapse) and the keys that grow a map (Tab, and Enter on a linked shape);
- * see utils/mindmap-chrome.ts.
+ * see utils/mindmap-chrome.ts. `quickConnect`: the green arrows around a selected shape that drag out a
+ * connected copy.
  */
-export type WorkspaceHideable = 'quickToolbar' | 'mindmapEditing';
+export type WorkspaceHideable = 'quickToolbar' | 'mindmapEditing' | 'quickConnect';
 
 /** A panel a mode docks when you enter it for the first time (or reset it). */
 export interface WorkspacePanelSpec {
@@ -120,4 +122,9 @@ export interface WorkspaceModeDef {
      * magnified past 100%), else 100%.
      */
     openView?: 'fit';
+    /**
+     * What the empty-canvas welcome lists, in order. Omitted = the full list. A mode that
+     * hides diagram and mind-map tools should not advertise them.
+     */
+    welcomeFeatures?: WelcomeFeatureKey[];
 }

@@ -121,8 +121,15 @@
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    /* Drop whole readouts when short of room ("4 p", "La…" before): see .status-hints. */
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+.pv-status > * {
+    height: 100%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
 }
 .pv-paint { display: inline-flex; align-items: center; gap: 3px; }
 .pv-paint-label { font-size: 10px; }

@@ -2,6 +2,29 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pro Vector UI review: centre on the canvas, not the window (Dec 23 2026)
+
+- **`left: 50%` is the window's middle, and a dock moves the canvas's.** Twenty-odd tool banners
+  were written before side docks existed. With Pro Vector's 480 px inspector they sat 217 px off
+  the canvas centre and lost their right end under the dock. The fix is one published variable,
+  `--canvas-cx`, set next to `--dock-left/right` in `publishDockVars()`. The same check applies
+  to anything sized by `window.innerWidth`: the welcome laid out two columns for a 1400 px window
+  in an 850 px canvas.
+- **A spec that reads the dock variables right after a mode switch reads the old ones.** The
+  dock publishes its insets after layout; the first run of the banner test compared against the
+  window centre and failed for that reason, not for the bug. Wait for the dock, then assert it is
+  really there (`right < innerWidth - 300`) so the test cannot pass against no dock.
+- **A mode on top of a tool needs its own name in every readout.** Node, Knife, Width and the
+  rest leave `selectedTool` at `'selection'`, so anything keyed only on `selectedTool` (the
+  status bar's name and hints) describes Select. `activeOverlayTool()` in `status-bar.tsx` is
+  the one place that asks.
+- **Hide the hit test with the drawing.** The quick-connect arrows are drawn in
+  `selection-renderer.ts` and grabbed in `handle-detection.ts`; hiding only the drawing leaves
+  an invisible handle that still starts a connector. The spec drags from where the arrow was.
+- **Truncate whole items, not characters.** A flex row with `flex-wrap: wrap`, items one bar
+  tall and `overflow: hidden` drops whatever does not fit onto a clipped second row. A fade mask
+  cut "Space+Drag" to "Space+Dr".
+
 ## Small Caps and Kerning: a canvas in the page inherits the page's font rules (Dec 23 2026)
 
 - **`font-synthesis: none` on `:root` reached the canvas.** A canvas that is in the document

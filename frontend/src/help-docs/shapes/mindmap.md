@@ -26,7 +26,7 @@ Create hierarchical mind maps for brainstorming, note-taking, and organizing ide
 
 ## Keyboard Shortcuts
 
-In the **Pro Vector** workspace these keys don't add nodes, and the **＋** and collapse handles are hidden, so vector artwork can't turn into a mind map by accident. Build maps in **Freeform**.
+In the **Pro Vector** workspace these keys don't add nodes, and the **＋** and collapse handles, the green quick-connect arrows and the Properties panel's **Mindmap Actions** and **Auto Layout** sections are hidden, so vector artwork can't turn into a mind map by accident. Build maps in **Freeform**.
 
 :::shortcuts
 Tab | Add child node (opens text editing)
