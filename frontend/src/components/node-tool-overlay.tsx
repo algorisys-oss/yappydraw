@@ -202,6 +202,10 @@ export const NodeToolOverlay = () => {
         // on the node selection (`data-keeps-nodes`, e.g. Pro Vector's Average/Align bar) —
         // a press there is not a click on empty canvas, so it must not clear the anchors.
         if (target.closest('.tool-options-bar, [data-keeps-nodes]')) return;
+        // The listener is on the window (capture, to beat the canvas), so it also hears presses
+        // on the panels, toolbars and menus. Only a press in the drawing area is Node tool
+        // input: a click on a panel tab is not "a click on empty canvas" (bug #534).
+        if (!target.closest('.canvas-drop-zone')) return;
 
         // Handles sit on top of anchors — they're what you reach for to bend a curve,
         // and they're often right next to their own anchor.

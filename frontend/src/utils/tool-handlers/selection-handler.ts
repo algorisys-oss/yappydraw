@@ -11,7 +11,8 @@ import { batch } from 'solid-js';
 import type { DrawingElement } from '../../types';
 import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
-import { store, updateElement, setStore, pushToHistory, isLayerVisible, toggleCollapse, addChildNode, setShowCanvasProperties, bumpDirtyRevision, deleteElements, exitGroupIsolationAll } from '../../store/app-store';
+import { store, updateElement, setStore, pushToHistory, isLayerVisible, toggleCollapse, addChildNode, setShowCanvasProperties, bumpDirtyRevision, deleteElements, exitGroupIsolationAll, selectSimilar } from '../../store/app-store';
+import { ellipsePolygon, polygonLassoActive, startPolygonLasso, addPolygonLassoVertex, takePolygonLasso, closesPolygon, polygonLassoPreview, cancelPolygonLasso, undoPolygonLassoVertex, polygonLassoVertices, type Pt } from '../select-shapes';
 import { setTransformPivot, getElementPivot, getCustomPivot } from '../transform-pivot';
 import { hitTestElement } from '../hit-testing';
 import { getHandleAtPosition, getSelectionBoundingBox } from '../handle-detection';
@@ -180,6 +181,82 @@ function initMoveState(
 
 // ─── Pointer Down: Selection ────────────────────────────────────────
 
+// ─── Select tool group: shared area-select rules ───────────────────────
+
+/**
+ * What an area-select may pick: the same gate the narrow-phase hit test uses. Without it a
+ * sweep reaches locked elements, hidden/locked layers and — in Animation mode — the cels of
+ * OTHER frames (onion-skin ghosts). Inside an isolated group it stays inside the group.
+ */
+function areaSelectable(el: DrawingElement, helpers: PointerHelpers): boolean {
+    return helpers.canInteractWithElement(el) && isLayerVisible(el.layerId)
+        && isInIsolatedGroup(el, store.isolatedGroupIds);
+}
+
+/**
+ * Grow an area-select to whole groups — the Figma/Illustrator standard, and what clicking
+ * already did. Inside an isolated group the unit is one level in, so a marquee there still
+ * picks individual members.
+ */
+function expandToWholeGroups(ids: string[], helpers: PointerHelpers): string[] {
+    const out = new Set<string>();
+    for (const id of ids) {
+        const el = store.elements.find(x => x.id === id);
+        const groupId = el ? unitGroupId(el, store.isolatedGroupIds) : null;
+        if (!groupId) { out.add(id); continue; }
+        for (const member of store.elements) {
+            // Locked members / hidden layers stay out: unselectable by every other route.
+            if (member.groupIds?.includes(groupId) && areaSelectable(member, helpers)) out.add(member.id);
+        }
+    }
+    return [...out];
+}
+
+/** Lasso, polygon lasso and ellipse marquee: select what has its centre inside `pts`. */
+function selectInsidePolygon(pts: Pt[], additive: boolean, helpers: PointerHelpers): void {
+    if (pts.length < 3) return;
+    const ids: string[] = [];
+    store.elements.forEach(el => {
+        if (!areaSelectable(el, helpers)) return;
+        if (isPointInPolygon({ x: el.x + el.width / 2, y: el.y + el.height / 2 }, pts)) ids.push(el.id);
+    });
+    const units = expandToWholeGroups(ids, helpers);
+    setStore('selection', additive ? [...new Set([...store.selection, ...units])] : units);
+}
+
+/** The area-select drawn as a polygon (freehand lasso, or the ellipse marquee). */
+const lassoShaped = () => store.selectedTool === 'lasso'
+    || (store.selectedTool === 'selection' && store.selectVariant === 'ellipse');
+const polygonMode = () => store.selectedTool === 'lasso' && store.selectVariant === 'polygon';
+
+/** The polygon lasso's last click, kept so Enter can finish it without a pointer event. */
+let polygonHelpers: PointerHelpers | null = null;
+let polygonSignals: PointerSignals | null = null;
+let polygonAdditive = false;
+
+/** Close the polygon lasso and select inside it. Returns false if none was in progress. */
+export function finishPolygonLasso(): boolean {
+    if (!polygonLassoActive()) return false;
+    const pts = takePolygonLasso();
+    if (polygonHelpers) selectInsidePolygon(pts, polygonAdditive, polygonHelpers);
+    polygonSignals?.setLassoPoints(null);
+    return true;
+}
+/** Drop the polygon lasso without selecting (Esc, or the tool changed). */
+export function abandonPolygonLasso(): boolean {
+    if (!polygonLassoActive()) return false;
+    cancelPolygonLasso();
+    polygonSignals?.setLassoPoints(null);
+    return true;
+}
+/** Drop the polygon lasso's last vertex (Backspace) and redraw. Returns false if none was in progress. */
+export function backPolygonLasso(): boolean {
+    if (!polygonLassoActive()) return false;
+    undoPolygonLassoVertex();
+    polygonSignals?.setLassoPoints(polygonLassoActive() ? polygonLassoVertices() : null);
+    return true;
+}
+
 export function selectionOnDown(
     e: PointerEvent,
     x: number,
@@ -188,6 +265,18 @@ export function selectionOnDown(
     helpers: PointerHelpers,
     signals: PointerSignals
 ): void {
+    // Polygon lasso in progress: every click is a vertex, wherever it lands (over a shape
+    // too). A double-click or a click on the first point closes it.
+    if (polygonLassoActive()) {
+        if (!polygonMode()) { abandonPolygonLasso(); }
+        else {
+            polygonHelpers = helpers; polygonSignals = signals;
+            if (e.detail >= 2 || closesPolygon({ x, y }, 8 / store.viewState.scale)) finishPolygonLasso();
+            else { addPolygonLassoVertex({ x, y }); signals.setLassoPoints(polygonLassoPreview({ x, y })); }
+            return;
+        }
+    }
+
     // Hit-test the POSED elements — inside an animation tween span the canvas
     // draws the shape (and therefore its handles) at the interpolated pose, so
     // testing the raw store finds nothing where the user can plainly see a handle.
@@ -832,6 +921,18 @@ export function selectionOnDown(
         }
     }
 
+    if (hitId && store.selectedTool === 'selection' && store.selectVariant === 'wand') {
+        // Magic Wand: the click picks everything that looks like this object — same fill,
+        // or same stroke for an object with no fill. Shift/Ctrl adds to the selection.
+        const ref = store.elements.find(el => el.id === hitId);
+        const filled = !!ref?.backgroundColor && ref.backgroundColor !== 'transparent' && ref.backgroundColor !== 'none';
+        const before = [...store.selection];
+        const got = selectSimilar(hitId, filled ? 'fill' : 'stroke');
+        if (e.shiftKey || e.ctrlKey || e.metaKey) setStore('selection', [...new Set([...before, ...got])]);
+        pState.isDragging = false;
+        return;
+    }
+
     if (hitId) {
         const hitEl = store.elements.find(e => e.id === hitId);
         let idsToSelect = [hitId];
@@ -943,17 +1044,27 @@ export function selectionOnDown(
             }
         }
 
+        // Polygon lasso: the first click starts it; it lives across presses (select-shapes.ts).
+        // Before the empty-click deselect below: the selection stays until the polygon closes
+        // (finishing replaces it), so Esc on a half-placed polygon loses nothing.
+        if (polygonMode()) {
+            polygonHelpers = helpers; polygonSignals = signals;
+            polygonAdditive = e.shiftKey || e.ctrlKey || e.metaKey;
+            startPolygonLasso({ x, y });
+            signals.setLassoPoints([{ x, y }]);
+            return;
+        }
         if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
             // A click on genuinely empty canvas steps back out of the group.
             if (store.isolatedGroupIds.length > 0) exitGroupIsolationAll();
             setStore('selection', []);
             setShowCanvasProperties(false);
         }
-        // Start Selection Box or Lasso
+        // Start Selection Box, Lasso or Ellipse
         pState.isSelecting = true;
         pState.startX = x;
         pState.startY = y;
-        if (store.selectedTool === 'lasso') {
+        if (lassoShaped()) {
             pState.lassoPoints = [{ x, y }];
             signals.setLassoPoints([{ x, y }]);
         } else {
@@ -1036,9 +1147,19 @@ export function selectionOnMove(
         }
     }
 
+    // Polygon lasso: the outline follows the pointer to the next vertex.
+    if (polygonLassoActive()) {
+        if (polygonMode()) signals.setLassoPoints(polygonLassoPreview({ x, y }));
+        else abandonPolygonLasso();
+    }
+
     // Selection box / lasso drag
     if (pState.isSelecting) {
-        if (store.selectedTool === 'lasso') {
+        if (store.selectedTool === 'selection' && store.selectVariant === 'ellipse') {
+            const pts = ellipsePolygon(pState.startX, pState.startY, x, y, { circle: e.shiftKey, fromCentre: e.altKey });
+            pState.lassoPoints = pts;
+            signals.setLassoPoints(pts);
+        } else if (store.selectedTool === 'lasso') {
             const pts = pState.lassoPoints;
             const last = pts[pts.length - 1];
             if (Math.hypot(x - last.x, y - last.y) > 3 / store.viewState.scale) {
@@ -2780,58 +2901,13 @@ export function selectionOnUp(
         // bounds would stretch across a pose the playhead isn't even on.
         // Inside an isolated group, an area-select stays inside it — sweeping up
         // the artwork you deliberately stepped into would defeat the mode.
-        const selectable = (el: DrawingElement) =>
-            helpers.canInteractWithElement(el) && isLayerVisible(el.layerId)
-            && isInIsolatedGroup(el, store.isolatedGroupIds);
+        const selectable = (el: DrawingElement) => areaSelectable(el, helpers);
 
-        /**
-         * Grow an area-select to whole groups — the Figma/Illustrator standard, and
-         * what clicking already did here. Touching part of a group with a marquee
-         * selects the group, so the two gestures no longer disagree about what a
-         * group is (you could previously rubber-band three shapes out of a group and
-         * drag them away from their siblings).
-         *
-         * Inside an isolated group the unit is one level in, so a marquee there still
-         * picks individual members — which is the whole point of stepping inside.
-         */
-        const expandToGroups = (ids: string[]): string[] => {
-            const out = new Set<string>();
-            for (const id of ids) {
-                const el = store.elements.find(x => x.id === id);
-                const groupId = el ? unitGroupId(el, store.isolatedGroupIds) : null;
-                if (!groupId) { out.add(id); continue; }
-                for (const member of store.elements) {
-                    // Locked members / hidden layers stay out: they're unselectable by
-                    // every other route, and dragging a selection that contains one
-                    // would move something the user cannot see or grab.
-                    if (member.groupIds?.includes(groupId) && selectable(member)) out.add(member.id);
-                }
-            }
-            return [...out];
-        };
+        const expandToGroups = (ids: string[]): string[] => expandToWholeGroups(ids, helpers);
 
-        if (store.selectedTool === 'lasso') {
-            // Lasso selection: point-in-polygon test on element centers
-            const pts = pState.lassoPoints;
-            if (pts.length >= 3) {
-                const selectedIds: string[] = [];
-                store.elements.forEach(el => {
-                    if (!selectable(el)) return;
-                    const cx = el.x + el.width / 2;
-                    const cy = el.y + el.height / 2;
-                    if (isPointInPolygon({ x: cx, y: cy }, pts)) {
-                        selectedIds.push(el.id);
-                    }
-                });
-                const units = expandToGroups(selectedIds);
-                if (e.shiftKey || e.ctrlKey || e.metaKey) {
-                    const existing = new Set(store.selection);
-                    units.forEach(id => existing.add(id));
-                    setStore('selection', Array.from(existing));
-                } else {
-                    setStore('selection', units);
-                }
-            }
+        if (lassoShaped()) {
+            // Lasso / ellipse marquee: the elements whose centre is inside the outline.
+            selectInsidePolygon(pState.lassoPoints, e.shiftKey || e.ctrlKey || e.metaKey, helpers);
             pState.lassoPoints = [];
             signals.setLassoPoints(null);
         } else {

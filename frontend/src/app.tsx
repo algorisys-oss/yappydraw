@@ -1,4 +1,5 @@
 import { viewCentreLocal, isDevMode } from "./store/app-store";
+import { finishPolygonLasso, abandonPolygonLasso, backPolygonLasso } from './utils/tool-handlers/selection-handler';
 import { mindmapChromeHidden } from './utils/mindmap-chrome';
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
@@ -265,6 +266,15 @@ const App: Component = () => {
       // The Node tool's anchor commands (Shift+B, Shift+J, Ctrl+J on two anchors) belong to its
       // own listener, which runs after this one: without this, Shift+B picked the Bezier tool.
       if (nodeToolKeyCommand(e)) return;
+
+      // Polygon lasso in progress: Enter closes it, Esc drops it, Backspace takes back the
+      // last point. Before everything else, or Backspace would delete the selection.
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const done = e.key === 'Enter' ? finishPolygonLasso()
+          : e.key === 'Escape' ? abandonPolygonLasso()
+          : e.key === 'Backspace' ? backPolygonLasso() : false;
+        if (done) { e.preventDefault(); e.stopPropagation(); return; }
+      }
 
       // Animation mode: the FRAME clipboard. Ctrl+Alt rather than plain Ctrl —
       // Ctrl+C/V must keep copying ELEMENTS, which is what you want far more

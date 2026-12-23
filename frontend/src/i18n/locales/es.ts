@@ -486,6 +486,8 @@ export const es: Dictionary = {
         'tools-bezierCurve': 'Curva Bézier',
         'tools-panMode': 'Modo mano',
         'tools-laserPointer': 'Puntero láser',
+        'tools-lasso': 'Selección con lazo',
+        'tools-polygonLasso': 'Lazo poligonal: terminar / deshacer punto / cancelar',
         'tools-inkOverlay': 'Capa de tinta',
         'tools-artboard': 'Mesa de trabajo (arrastra un marco, clic para tamaños)',
         'tools-typeOnPath': 'Texto en trazado (clic en un trazado o contorno)',
@@ -933,6 +935,15 @@ export const es: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        ellipseSelect: 'Selección elíptica',
+        circle: 'Círculo',
+        fromCentre: 'Desde el centro',
+        addPoint: 'Añadir un punto',
+        finishShape: 'Terminar',
+        undoPoint: 'Deshacer punto',
+        cancel: 'Cancelar',
+        selectSimilar: 'Seleccionar similares',
+        addToSelection: 'Añadir a la selección',
         duplicate: 'Duplicar',
         constrain: 'Restringir',
         delete: 'Eliminar',
@@ -983,6 +994,12 @@ export const es: Dictionary = {
      * key (plan §3.3, D4). Only the name and any trailing explanation are prose.
      */
     toolbarTool: {
+        selectBox: 'Seleccionar (rectángulo)',
+        selectEllipse: 'Selección elíptica',
+        selectLasso: 'Lazo',
+        selectPolygon: 'Lazo poligonal',
+        selectWand: 'Varita mágica',
+        selectGroupHint: 'vuelve a hacer clic para más formas de selección',
         selection: 'Selección',
         path: 'Pluma / Trazado vectorial',
         pathHelp: 'haz clic para añadir puntos, arrastra para curvar',

@@ -501,6 +501,8 @@ export const fr: Dictionary = {
         'tools-bezierCurve': 'Courbe de Bézier',
         'tools-panMode': 'Mode Main',
         'tools-laserPointer': 'Pointeur laser',
+        'tools-lasso': 'Sélection au lasso',
+        'tools-polygonLasso': 'Lasso polygonal : terminer / annuler le point / annuler',
         'tools-inkOverlay': 'Calque d’encre',
         'tools-artboard': 'Plan de travail (tracer un cadre, clic pour les tailles)',
         'tools-typeOnPath': 'Texte curviligne (clic sur un tracé ou un contour)',
@@ -945,6 +947,15 @@ export const fr: Dictionary = {
      * stays literal in status-bar.tsx (plan §3.3).
      */
     hintAction: {
+        ellipseSelect: 'Sélection elliptique',
+        circle: 'Cercle',
+        fromCentre: 'Depuis le centre',
+        addPoint: 'Ajouter un point',
+        finishShape: 'Terminer',
+        undoPoint: 'Annuler le point',
+        cancel: 'Annuler',
+        selectSimilar: 'Sélectionner les semblables',
+        addToSelection: 'Ajouter à la sélection',
         duplicate: 'Dupliquer',
         constrain: 'Contraindre',
         delete: 'Supprimer',
@@ -993,6 +1004,12 @@ export const fr: Dictionary = {
      * it is assembled in toolbar.tsx (plan §3.3, D4).
      */
     toolbarTool: {
+        selectBox: 'Sélection (rectangle)',
+        selectEllipse: 'Sélection elliptique',
+        selectLasso: 'Lasso',
+        selectPolygon: 'Lasso polygonal',
+        selectWand: 'Baguette magique',
+        selectGroupHint: 'cliquez à nouveau pour d’autres formes de sélection',
         selection: 'Sélection',
         path: 'Plume / tracé vectoriel',
         pathHelp: 'cliquez pour ajouter des points, faites glisser pour courber',

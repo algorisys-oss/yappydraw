@@ -486,6 +486,8 @@ export const ja: Dictionary = {
         'tools-bezierCurve': 'ベジェ曲線',
         'tools-panMode': '手のひらモード',
         'tools-laserPointer': 'レーザーポインター',
+        'tools-lasso': 'なげなわ選択',
+        'tools-polygonLasso': '多角形投げ縄：確定／点を戻す／キャンセル',
         'tools-inkOverlay': 'インクオーバーレイ',
         'tools-artboard': 'アートボード (ドラッグで枠、クリックでサイズ)',
         'tools-typeOnPath': 'パス上文字 (パスや図形の輪郭をクリック)',
@@ -933,6 +935,15 @@ export const ja: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        ellipseSelect: '楕円選択',
+        circle: '円',
+        fromCentre: '中心から',
+        addPoint: '点を追加',
+        finishShape: '確定',
+        undoPoint: '点を戻す',
+        cancel: 'キャンセル',
+        selectSimilar: '類似を選択',
+        addToSelection: '選択に追加',
         duplicate: '複製',
         constrain: '固定',
         delete: '削除',
@@ -983,6 +994,12 @@ export const ja: Dictionary = {
      * key (plan §3.3, D4). Only the name and any trailing explanation are prose.
      */
     toolbarTool: {
+        selectBox: '選択（矩形）',
+        selectEllipse: '楕円選択',
+        selectLasso: '投げ縄',
+        selectPolygon: '多角形投げ縄',
+        selectWand: '自動選択ツール',
+        selectGroupHint: 'もう一度クリックすると他の選択形状',
         selection: '選択',
         path: 'ペン／ベクターパス',
         pathHelp: 'クリックで点を追加、ドラッグで曲線に',

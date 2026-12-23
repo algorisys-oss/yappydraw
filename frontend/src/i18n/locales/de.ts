@@ -486,6 +486,8 @@ export const de: Dictionary = {
         'tools-bezierCurve': 'Bézierkurve',
         'tools-panMode': 'Hand-Modus',
         'tools-laserPointer': 'Laserpointer',
+        'tools-lasso': 'Lasso-Auswahl',
+        'tools-polygonLasso': 'Polygon-Lasso: abschließen / Punkt zurück / abbrechen',
         'tools-inkOverlay': 'Tusche-Overlay',
         'tools-artboard': 'Zeichenflächen-Werkzeug (Rahmen ziehen, klicken für Größen)',
         'tools-typeOnPath': 'Text auf Pfad (Pfad oder Formkontur anklicken)',
@@ -933,6 +935,15 @@ export const de: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        ellipseSelect: 'Ellipsenauswahl',
+        circle: 'Kreis',
+        fromCentre: 'Von der Mitte',
+        addPoint: 'Punkt setzen',
+        finishShape: 'Abschließen',
+        undoPoint: 'Punkt zurück',
+        cancel: 'Abbrechen',
+        selectSimilar: 'Ähnliche auswählen',
+        addToSelection: 'Zur Auswahl hinzufügen',
         duplicate: 'Duplizieren',
         constrain: 'Beschränken',
         delete: 'Löschen',
@@ -983,6 +994,12 @@ export const de: Dictionary = {
      * key (plan §3.3, D4). Only the name and any trailing explanation are prose.
      */
     toolbarTool: {
+        selectBox: 'Auswahl (Rechteck)',
+        selectEllipse: 'Ellipsenauswahl',
+        selectLasso: 'Lasso',
+        selectPolygon: 'Polygon-Lasso',
+        selectWand: 'Zauberstab',
+        selectGroupHint: 'erneut klicken für weitere Auswahlformen',
         selection: 'Auswahl',
         path: 'Zeichenstift / Vektorpfad',
         pathHelp: 'klicken zum Setzen von Punkten, ziehen zum Kurven',

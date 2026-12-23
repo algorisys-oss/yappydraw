@@ -1,5 +1,5 @@
 import { repeatLastAction, type RepeatResult } from './store/repeat';
-import { smartDuplicate, toggleAllSnapping } from './store/app-store';
+import { smartDuplicate, toggleAllSnapping, setSelectVariant, type SelectVariant } from './store/app-store';
 import { nudgeStep, NUDGE_KEYS } from './utils/nudge';
 import { bendGrabbedSegment } from './utils/node-editing';
 import { editableSubpaths as editableSubpathsOf } from './utils/tool-handlers/selection-handler';
@@ -3105,7 +3105,12 @@ export const YappyAPI = {
     /** Which channel the Fill & Stroke control (and the palette's eyedropper) is aimed at. */
     setActivePaint(channel: PaintChannel) { setActivePaint(channel); },
     activePaint() { return store.activePaint; },
-    /** Object > Path > Clean Up: delete stray points, empty text & unpainted objects. */
+    /**
+     * Clean Up (whole drawing): delete stray points (no size, or a path/polyline with fewer than
+     * two points), empty text, and plain shapes with no fill, stroke, image fill or text. Images,
+     * charts, symbol instances and other self-drawing objects are kept. Locked objects are kept.
+     * One undo step. Returns the number removed.
+     */
     cleanUp() { return cleanUpElements(); },
     /** Delete swatches not used by any element. */
     deleteUnusedSwatches() { return deleteUnusedSwatches(); },
@@ -5679,7 +5684,8 @@ export const YappyAPI = {
     // --- Dimension annotations (precision-measurement Phase 5) ---
     // Persistent CAD-style dimension lines that attach to an element and auto-update
     // as it moves/resizes. Rendered as a world-space overlay; saved with the document.
-    /** Add a width/height dimension to an element (default the selection). Returns its id. */
+    /** Add a dimension ('width' | 'height' | 'radius' | 'diameter' | 'angle') to an element
+     *  (default the selection). Radius and diameter are for circles. Returns its id. */
     addDimension(targetId?: string, measure: DimensionMeasure = 'width', offset = 24) {
         const id = targetId ?? store.selection[0];
         return id ? storeAddDimension(id, measure, offset) : null;
@@ -6368,6 +6374,14 @@ export const YappyAPI = {
 
     // Tool Selection
     setSelectedTool(tool: ElementType | 'selection') { setSelectedTool(tool); },
+    /**
+     * Pick a shape from the Select tool group: 'box' (the plain Select tool), 'ellipse',
+     * 'lasso', 'polygon' (click to click; Enter/double-click finishes) or 'wand' (a click
+     * selects everything with the same fill, or the same stroke for an unfilled object).
+     */
+    setSelectTool(shape: SelectVariant) { setSelectVariant(shape); },
+    /** The Select group's current shape (meaningful while the Select or Lasso tool is active). */
+    getSelectTool(): SelectVariant { return store.selectVariant; },
     moveSelectedElements(dx: number, dy: number) { moveSelectedElements(dx, dy, true); },
 
     // Template

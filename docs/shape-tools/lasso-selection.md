@@ -322,7 +322,7 @@ if (tool !== 'selection' && tool !== 'lasso' && tool !== 'pan' && tool !== 'eras
 | `src/utils/canvas-renderer.ts` | 56, 668-670 | Overlay params + render call |
 | `src/components/canvas.tsx` | 133, 239, 315, 442, 461, 495, 550 | Signal + routing |
 | `src/store/app-store.ts` | 3, ~551-566 | `ToolType` usage + behavior exceptions |
-| `src/components/toolbar.tsx` | 26 | Toolbar button |
+| `src/components/select-tool-group.tsx` | — | Toolbar button: Lasso is in the Select group (v0.8.332), with Polygon lasso |
 | `src/components/status-bar.tsx` | 9 | Label |
 | `src/config/quick-toolbar-config.ts` | 34 | Tool registration |
 | `src/app.tsx` | 345-347 | Keyboard shortcut |

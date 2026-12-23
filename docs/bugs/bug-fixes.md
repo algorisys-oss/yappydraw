@@ -12400,3 +12400,29 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   empty canvas.
 - **Tests:** `tests/node-tool-drag.spec.ts`: the 4 drag tests fail on the old overlay and pass
   now; `utils/segment-bend.test.ts` (5) covers the math.
+
+### Clean Up deleted Pen paths and borderless images (2026-12-23, #533, `dev`)
+
+- **#533** *Clean Up (stray points, empty text, unpainted)* treated a `path` without a `points`
+  array as a stray point. Pen paths keep their geometry in `pathAnchors` / `pathSubpaths` and
+  have no `points`, so **every Pen path was deleted**, filled or not. A 3-point polyline went too
+  (`points.length < 4` counted `{x,y}` objects as if they were flat numbers).
+- **#533b** "Unpainted" (no fill and no stroke) was applied to every type, so an image, chart,
+  table or symbol instance with its border off was deleted although it draws its own content.
+  It now applies only to plain shapes and paths.
+- Found while documenting the command, which had no help page. The rules moved to
+  `utils/clean-up.ts` (pure).
+- **Tests:** `tests/clean-up.spec.ts` fails on the old code (4 removed, including the Pen path and
+  the image; 2 now); `utils/clean-up.test.ts` (8).
+
+### Node tool: clicking a side-panel tab lost the selection (2026-12-23, #534, `dev`)
+
+- **#534** Reported: with several shapes selected, switching the right panel from Properties to
+  Layers or Stroke cleared the selection. It happened only with the **Node tool** on. Its
+  pointer listener sits on the window (capture phase, to get presses before the canvas), so it
+  also heard presses on panels, toolbars and the status bar. Such a press hit no anchor or shape,
+  so it ran the "click on empty canvas" path, which deselects on release. Presses outside the
+  drawing area (`.canvas-drop-zone`) are now ignored by the Node tool.
+- **Tests:** `tests/node-tool-drag.spec.ts` "a click on the side panel's tabs keeps the selection",
+  in freeform (status bar click) and Pro Vector (Layers/Stroke/Properties tabs). Both fail on the
+  old overlay (2 selected, then none) and pass now; a click on empty canvas still deselects.

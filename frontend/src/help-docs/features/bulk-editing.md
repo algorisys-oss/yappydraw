@@ -21,6 +21,34 @@ When you select multiple shapes (Shift+click or drag a selection box), the Prope
 
 The panel header shows **Selection (N)** with the count, and a summary of selected element types (e.g., "3 rectangle, 2 arrow"). Alignment and distribution controls are also available at the top of the panel.
 
+## The Select tool group: box, ellipse, lasso, polygon lasso, Magic Wand
+
+The **Select** button at the top of the toolbar is a group of five ways to select. Click it to
+use the shape it shows; click it **again** while it is active to open the list and pick another.
+The button then shows the shape you picked, and comes back to it after you use other tools.
+
+| Shape | How it works |
+| --- | --- |
+| **Select (box)** <kbd>V</kbd> | Click an object, or drag a rectangle: everything the rectangle **touches** is selected. |
+| **Ellipse select** | Drag an ellipse: everything whose **centre** is inside it. Hold <kbd>Shift</kbd> for a circle, <kbd>Alt</kbd> to drag it out from the centre. |
+| **Lasso** <kbd>Shift</kbd>+<kbd>L</kbd> | Drag a freehand loop: everything whose **centre** is inside it. |
+| **Polygon lasso** | Click point by point to outline an area, for straight-edged selections. **Double-click**, press <kbd>Enter</kbd>, or click the first point again to finish; <kbd>Backspace</kbd> takes back the last point and <kbd>Esc</kbd> cancels, leaving the selection as it was. Every click adds a point, even over a shape. |
+| **Magic Wand** | Click an object: everything with the **same fill colour** is selected (the same stroke colour, for an object with no fill). It doesn't move what it picks. |
+
+With every shape, hold <kbd>Shift</kbd> or <kbd>Ctrl</kbd> to **add** to the selection you have.
+An object in a group brings its group. Locked objects and objects on hidden or locked layers are
+never picked. The status bar shows the keys for the shape in use.
+
+Lasso and Polygon lasso run on the Lasso tool, so you can move or edit what they picked right
+away; press <kbd>V</kbd> to go back to the plain Select tool. The group is in the full toolbar,
+the short Brainstorm toolbar and Pro Vector's toolbox (Teaching mode keeps a plain Select
+button).
+
+```
+Yappy.setSelectTool('polygon');   // 'box' | 'ellipse' | 'lasso' | 'polygon' | 'wand'
+Yappy.getSelectTool();            // → 'polygon'
+```
+
 ## Select by Type
 
 Right-click the canvas or any element to access the **Select by Type** submenu. This lets you quickly select all elements of a certain category or shape type.

@@ -1,4 +1,5 @@
 import { batch, createSignal } from "solid-js";
+import { isCleanUpTarget } from '../utils/clean-up';
 import { richParagraphSizing } from '../utils/rich-text-utils';
 import { changeCase, changeCaseSpans, caseText, type TextCaseMode } from '../utils/text-case';
 import { createStore, reconcile, unwrap } from "solid-js/store";
@@ -326,6 +327,12 @@ interface AppState {
 
     // Remaining Global State
     selectedTool: ToolType;
+    /**
+     * Which selection shape the Select group uses. 'box' / 'ellipse' / 'wand' run on the
+     * Select tool, 'lasso' / 'polygon' on the Lasso tool. Picking a tool any other way resets
+     * it to that tool's plain variant (see setSelectedTool).
+     */
+    selectVariant: SelectVariant;
     toolLocked: boolean; // When true, tool stays active after drawing
     selection: string[]; // IDs of selected elements
     defaultElementStyles: Partial<DrawingElement>; // Styles for new elements
@@ -665,6 +672,7 @@ const initialState: AppState = {
     canvasTexture: 'none',
     isPreviewing: false,
     selectedTool: readDefaultTool(),
+    selectVariant: 'box',
     toolLocked: false, // When true, tool stays active after drawing (double-click to lock)
     selectedUmlType: 'umlClass',
     selectedBpmnType: 'bpmnStartEvent',
@@ -2054,6 +2062,18 @@ export const setCursorPosition = (pos: { x: number; y: number }) => {
     }
 };
 
+/** The Select tool group's shapes: rectangle marquee, ellipse marquee, freehand lasso,
+ *  polygon lasso (click to click) and Magic Wand (click an object, get its look-alikes). */
+export type SelectVariant = 'box' | 'ellipse' | 'lasso' | 'polygon' | 'wand';
+export const SELECT_VARIANTS: SelectVariant[] = ['box', 'ellipse', 'lasso', 'polygon', 'wand'];
+
+/** Pick a shape from the Select group: switches to the Select or Lasso tool and sets the shape. */
+export const setSelectVariant = (v: SelectVariant) => {
+    const tool = v === 'lasso' || v === 'polygon' ? 'lasso' : 'selection';
+    setSelectedTool(tool);
+    if (store.selectedTool === tool) setStore('selectVariant', v);   // refused (Teaching mode): leave it
+};
+
 export const setSelectedTool = (tool: ToolType) => {
     // Teaching mode: one guard here covers every route to a hidden tool at once — the
     // keyboard shortcuts (P, Shift+M and the rest are bound app-wide), the command
@@ -2078,6 +2098,8 @@ export const setSelectedTool = (tool: ToolType) => {
 
     // 2. Switch tool and reset lock
     setStore('selectedTool', tool);
+    // The plain variant of the Select group; setSelectVariant sets the others after this.
+    setStore('selectVariant', tool === 'lasso' ? 'lasso' : 'box');
     setStore('toolLocked', false);
     // The Pen's "continue from here" ring belongs to the Pen only — leaving the tool must
     // take it with it, or it hangs on the canvas over whatever the next tool is doing.
@@ -4398,22 +4420,7 @@ export const swapFillStroke = (ids?: string[]) => {
  * unpainted objects (no fill AND no stroke). Returns the number removed.
  */
 export const cleanUpElements = (): number => {
-    const isUnpainted = (e: DrawingElement) => {
-        const noFill = !e.backgroundColor || e.backgroundColor === 'transparent' || e.backgroundColor === 'none';
-        const noStroke = !e.strokeColor || e.strokeColor === 'transparent' || e.strokeColor === 'none' || (e.strokeWidth ?? 0) <= 0;
-        const noImage = !e.backgroundImage;
-        const noText = !(e.containerText && e.containerText.trim()) && !(e.text && String(e.text).trim());
-        return noFill && noStroke && noImage && noText;
-    };
-    const isEmptyText = (e: DrawingElement) =>
-        e.type === 'text' && !(e.containerText && e.containerText.trim()) && !(e.text && String(e.text).trim());
-    const isStray = (e: DrawingElement) =>
-        (Math.abs(e.width) < 0.5 && Math.abs(e.height) < 0.5) ||
-        ((e.type === 'path' || e.type === 'polyline') && (!e.points || e.points.length < 4));
-
-    const doomed = store.elements.filter(e =>
-        !e.locked && (isEmptyText(e) || isStray(e) || isUnpainted(e)),
-    ).map(e => e.id);
+    const doomed = store.elements.filter(isCleanUpTarget).map(e => e.id);
     if (doomed.length === 0) { showToast('Nothing to clean up', 'info'); return 0; }
     deleteElements(doomed);
     showToast(`Cleaned up ${doomed.length} stray object${doomed.length === 1 ? '' : 's'}`, 'success');

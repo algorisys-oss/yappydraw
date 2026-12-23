@@ -3,7 +3,7 @@ import { store, setSelectedTool, addElement, setStore, togglePenStabilization, u
 import { generateId } from "../utils/id-generator";
 import { addImagePlaceholder } from "../utils/image-actions";
 import type { ToolType } from "../types";
-import { MousePointer2, Eraser, Image as ImageIcon, Video, Zap, Highlighter, Lasso, Crop, Pen, PenTool, Minus, MoveUpRight, Square, Diamond, Circle, Type, PanelLeftClose, PanelLeftOpen, Spline, PersonStanding, Brush, PanelLeft, PanelTop, PanelRight, PanelBottom, Move, Frame } from "lucide-solid";
+import { MousePointer2, Eraser, Image as ImageIcon, Video, Zap, Highlighter, Crop, Pen, PenTool, Minus, MoveUpRight, Square, Diamond, Circle, Type, PanelLeftClose, PanelLeftOpen, Spline, PersonStanding, Brush, PanelLeft, PanelTop, PanelRight, PanelBottom, Move, Frame } from "lucide-solid";
 import { isPanelOpen } from "../store/dock-layout";
 import { isPhoneWidth } from "../utils/dock-layout";
 import { t, type ToolbarToolKey, type DockPositionKey, type DockActionKey } from "../i18n";
@@ -11,6 +11,7 @@ import { activeWorkspaceModeDef, WorkspaceSlot } from "../workspace-modes";
 
 const BRUSH_TOOLS: ToolType[] = ['fineliner', 'inkbrush', 'marker'];
 import PenToolGroup from "./pen-tool-group";
+import SelectToolGroup from "./select-tool-group";
 import TextToolGroup from "./text-tool-group";
 import ShapeToolGroup from "./shape-tool-group";
 import SketchnoteToolGroup from "./sketchnote-tool-group";
@@ -60,14 +61,10 @@ const toolTitle = (tool: ToolEntry): string => {
     return tool.helpKey ? `${base} — ${t(`toolbarTool.${tool.helpKey}`)}` : base;
 };
 
-const navTools: ToolEntry[] = [
-    { type: 'selection', icon: MousePointer2, labelKey: 'selection', hint: 'V or 1', hotkey: '1' },
-];
 
-// Lasso & Crop tools (rendered after connector/line toolgroup)
+// Pen & Crop tools (rendered after the text group; the Lasso is in the Select group)
 const selectUtilTools: ToolEntry[] = [
     { type: 'path', icon: PenTool, labelKey: 'path', hint: 'P', helpKey: 'pathHelp', hotkey: 'P' },
-    { type: 'lasso', icon: Lasso, labelKey: 'lasso', hint: 'Shift+L' },
     { type: 'crop', icon: Crop, labelKey: 'crop', hint: 'Shift+C' },
 ];
 
@@ -536,6 +533,9 @@ const Toolbar: Component = () => {
                         // user's chosen pen back to the Fineliner.
                         const type = () => (tool.penGroup ? (store.selectedPenType as ToolType) : tool.type);
                         const Icon = () => (tool.penGroup ? PEN_ICONS[store.selectedPenType] ?? tool.icon : tool.icon);
+                        // Brainstorm's Select is the whole Select group; Teaching mode keeps the
+                        // plain button (it limits the tools on purpose).
+                        if (tool.type === 'selection' && !teachingMode()) return <SelectToolGroup badge={tool.hotkey} />;
                         return (
                             <button
                                 class={`toolbar-btn ${store.selectedTool === type() ? 'active' : ''}`}
@@ -553,21 +553,8 @@ const Toolbar: Component = () => {
             ) : (
                 /* ── Full Mode: all tool groups ── */
                 <>
-                    {/* Selection (Pan is in the top bar) */}
-                    <For each={navTools}>
-                        {(tool) => (
-                            <button
-                                class={`toolbar-btn ${store.selectedTool === tool.type ? 'active' : ''}`}
-                                onClick={() => handleToolClick(tool.type)}
-                                onContextMenu={handleRightClick}
-                                onDblClick={handleRightClick}
-                                title={toolTitle(tool)}
-                            >
-                                <tool.icon size={16} />
-                                {tool.hotkey && <span class="hotkey-badge">{tool.hotkey}</span>}
-                            </button>
-                        )}
-                    </For>
+                    {/* Selection group: box, ellipse, lasso, polygon lasso, Magic Wand (Pan is in the top bar) */}
+                    <SelectToolGroup badge="1" />
 
                     {/* Pen Tool Group (Fine Liner, Ink Brush, Marker) */}
                     <PenToolGroup />
@@ -608,7 +595,7 @@ const Toolbar: Component = () => {
                     {/* Text Tool Group (Text, Rich Text) */}
                     <TextToolGroup />
 
-                    {/* Lasso & Crop */}
+                    {/* Pen & Crop */}
                     <For each={selectUtilTools}>
                         {(tool) => (
                             <button

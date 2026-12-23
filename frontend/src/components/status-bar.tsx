@@ -106,6 +106,19 @@ function getContextHints(tool: string, hasSelection: boolean): Hint[] {
             }
             return hints;
         }
+        // The Select group's other shapes say how they are used.
+        const v = store.selectVariant;
+        if (tool === 'lasso' && v === 'polygon') return [
+            { key: 'Click', action: t('hintAction.addPoint') }, { key: 'Enter', action: t('hintAction.finishShape') },
+            { key: 'Backspace', action: t('hintAction.undoPoint') }, { key: 'Esc', action: t('hintAction.cancel') },
+        ];
+        if (tool === 'selection' && v === 'ellipse') return [
+            { key: 'Drag', action: t('hintAction.ellipseSelect') }, { key: 'Shift', action: t('hintAction.circle') },
+            { key: 'Alt', action: t('hintAction.fromCentre') },
+        ];
+        if (tool === 'selection' && v === 'wand') return [
+            { key: 'Click', action: t('hintAction.selectSimilar') }, { key: 'Shift+Click', action: t('hintAction.addToSelection') },
+        ];
         return tool === 'lasso'
             ? [{ key: 'Drag', action: t('hintAction.lassoSelect') }, { key: 'Space+Drag', action: t('hintAction.pan') }]
             : [{ key: 'Click', action: t('hintAction.select') }, { key: 'Drag', action: t('hintAction.boxSelect') }, { key: 'Space+Drag', action: t('hintAction.pan') }];

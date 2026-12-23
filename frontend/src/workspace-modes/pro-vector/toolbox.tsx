@@ -1,4 +1,5 @@
-import { For, type Component } from "solid-js";
+import { For, Show, type Component } from "solid-js";
+import SelectToolGroup from "../../components/select-tool-group";
 import {
     MousePointer2, Spline, PenTool, Pencil, Minus, Square, Circle, Hexagon, Star, Type, Eraser,
     Ruler, Crop, Frame, Scissors, PenLine, Combine,
@@ -74,6 +75,11 @@ export const PRO_VECTOR_TOOLS: ToolboxEntry[] = [
 
 export const ProVectorToolbox: Component = () => (
     <For each={PRO_VECTOR_TOOLS}>{(entry) => (
+        <Show when={entry.id !== 'selection'} fallback={
+            // Select is a group: box, ellipse, lasso, polygon lasso, Magic Wand.
+            <SelectToolGroup testId="pv-tool-selection" badge="V"
+                active={() => (store.selectedTool === 'selection' || store.selectedTool === 'lasso') && plain()} />
+        }>
         <button
             class="toolbar-btn"
             classList={{ active: entry.active() }}
@@ -85,6 +91,7 @@ export const ProVectorToolbox: Component = () => (
             <entry.icon size={16} />
             {entry.hotkey && <span class="hotkey-badge">{entry.hotkey}</span>}
         </button>
+        </Show>
     )}</For>
 );
 

@@ -2,6 +2,37 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## The Select tool group: one polygon test for three shapes, and a gesture that outlives a press (Dec 23 2026)
+
+- **Ellipse, lasso and polygon lasso are all "a polygon, then centre-inside"**: the ellipse
+  marquee is a 64-point polygon fed to the lasso's existing test (`select-shapes.ts`), so the
+  three agree about what they catch. The box keeps its touch-to-select rule; the help says so.
+- **A variant, not five tool types.** `ToolType` checks for `'selection'`/`'lasso'` sit in a
+  dozen places (style saving, deselect-on-switch, non-drawing lists). Adding tool types would
+  have meant auditing all of them; `store.selectVariant` rides on the two existing tools, and
+  `setSelectedTool` resets it so every other way of picking a tool gets the plain variant.
+- **The polygon lasso spans many presses**, and the pointer state is reset on every release,
+  so its vertices live in a module (`select-shapes.ts`), and Enter/Esc/Backspace are handled
+  first in the global key handler (Backspace would otherwise delete the selection).
+- **Start a multi-click gesture before the empty-click deselect.** The polygon's first click is
+  on empty canvas, and the existing "click on nothing clears the selection" ran first, so Esc
+  could not give the old selection back.
+- **A group button for the most-used tool must not open a menu on every click.** First click
+  activates the shape shown; a click while active opens the list.
+
+## Documenting a feature means running it: three of four "doc gaps" hid bugs (Dec 23 2026)
+
+- **Clean Up deleted every Pen path** (#533): it counted `points`, and Pen paths keep anchors.
+  A geometry check must count vertices where each shape keeps them (`pathAnchors`,
+  `pathSubpaths`, `points` as objects or flat numbers); `vertexCount()` in `utils/clean-up.ts`.
+- **"No fill and no stroke" is not "invisible"** for images, charts, tables and symbol instances,
+  which draw their own content. A sweep that deletes by paint must allowlist the shapes drawn
+  only by paint.
+- **Stroke gradients**: sketch style and SVG export both drop them, though a code comment said
+  SVG keeps them. Logged in todo.md rather than documented as working.
+- **An agent's "missing" is a lead, not a finding**: the dimensions it reported as undocumented
+  were documented. Grep the docs yourself before writing.
+
 ## Units in number fields: the field knows its unit, the number knows its own (Dec 23 2026)
 
 - **The arithmetic was already there** (`utils/eval-expr.ts`, a recursive-descent parser, no

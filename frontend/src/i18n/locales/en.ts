@@ -493,6 +493,8 @@ export const en = {
         'tools-bezierCurve': 'Bezier Curve',
         'tools-panMode': 'Pan Mode',
         'tools-laserPointer': 'Laser Pointer',
+        'tools-lasso': 'Lasso select',
+        'tools-polygonLasso': 'Polygon lasso: finish / undo point / cancel',
         'tools-inkOverlay': 'Ink Overlay',
         'tools-artboard': 'Artboard tool (drag a frame, click for sizes)',
         'tools-typeOnPath': 'Type on Path (click a path or shape outline)',
@@ -940,6 +942,15 @@ export const en = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        ellipseSelect: 'Ellipse select',
+        circle: 'Circle',
+        fromCentre: 'From centre',
+        addPoint: 'Add a point',
+        finishShape: 'Finish',
+        undoPoint: 'Undo point',
+        cancel: 'Cancel',
+        selectSimilar: 'Select similar',
+        addToSelection: 'Add to selection',
         duplicate: 'Duplicate',
         constrain: 'Constrain',
         delete: 'Delete',
@@ -990,6 +1001,12 @@ export const en = {
      * key (plan §3.3, D4). Only the name and any trailing explanation are prose.
      */
     toolbarTool: {
+        selectBox: 'Select (box)',
+        selectEllipse: 'Ellipse select',
+        selectLasso: 'Lasso',
+        selectPolygon: 'Polygon lasso',
+        selectWand: 'Magic Wand',
+        selectGroupHint: 'click again for more selection shapes',
         selection: 'Selection',
         path: 'Pen / Vector Path',
         pathHelp: 'click to add points, drag to curve',

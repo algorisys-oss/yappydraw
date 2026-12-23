@@ -145,6 +145,34 @@ Each fill/stroke takes `color`, `opacity` (0–1) and, for strokes, `width` and 
 
 A stacked fill can be a **pattern**, not just a solid colour. In the **APPEARANCE** section of the Properties panel, each fill row has a type dropdown: pick a built-in motif (Stripes, Grid, Dots, Checker, Crosshatch) or a saved **★ library pattern** to paint that fill with a clipped, tiling pattern. Layer a pattern over a base gradient, or stack two patterns, for richer textures — on a single object. The fill's colour doubles as the pattern's foreground. Pattern stack-fills render on canvas in both styles and export to SVG as real tiling `<pattern>`s in Architectural style (Sketch SVG approximates them with the foreground colour).
 
+### Gradient on the stroke
+
+Paint an object's **outline with a gradient** instead of one colour. Select the object, open the
+**APPEARANCE** section of the Properties panel and tick **Gradient stroke**. It starts from the
+current stroke colour to white; then set:
+
+- the **start** and **end** colours (the two swatches),
+- the **angle** in degrees (linear only: 0 runs left to right, 90 top to bottom),
+- **Linear** or **Radial** (radial runs from the centre outward).
+
+Untick it to go back to the solid stroke colour, which is kept underneath all along. The gradient
+spans the object's box, so a thick outline shows the whole run.
+
+:::note
+**Architectural style only.** A **sketch**-style object keeps its solid stroke colour, because
+the hand-drawn stroke can't be painted with a gradient yet. Switch the object's *Drawing Style* to
+Architectural to see it. **SVG export** also draws the solid stroke colour for now; PNG export
+shows the gradient.
+:::
+
+```
+const Y = window.Yappy;
+Y.setStrokeGradient({ colors: ['#e11d48', '#2563eb'], angle: 0 });            // selection
+Y.setStrokeGradient({ type: 'radial', stops: [{ offset: 0, color: '#facc15' },
+  { offset: 0.5, color: '#f97316' }, { offset: 1, color: '#7c3aed' }] }, [id]);  // 3 stops
+Y.clearStrokeGradient();                                                       // back to solid
+```
+
 ### Graphic Styles
 
 Save an object's whole look — fill, stroke, gradient/mesh, appearance stack, shadow, opacity — as a named **graphic style**, then apply it to other objects in one click. Open the panel with **Alt+G** (or Menu → Panels → **Graphic Styles**): the **+** saves the selection's style; click a card (or its 🎨) to apply it to the current selection; ↻ redefines it from the selection; 🗑 deletes it. Styles are stored in the document, so they travel with the file. (Right-click → **Save as Graphic Style**; API `createGraphicStyle`/`applyGraphicStyle`.)

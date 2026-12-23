@@ -4,7 +4,7 @@ name: Vector Paths
 icon: "✒️"
 category: Drawing
 description: Pen tool, the Node tool (Direct Selection), Convert to Path, Pathfinder booleans, Outline Stroke, Offset Path, and holes
-keywords: "bend edge drag segment curve pull edge to curve move shape node tool cut path at anchors break path at nodes shift+b join anchors join nodes shift+j join style extend fillet chamfer trim corner reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
+keywords: "clean up stray points empty text unpainted bend edge drag segment curve pull edge to curve move shape node tool cut path at anchors break path at nodes shift+b join anchors join nodes shift+j join style extend fillet chamfer trim corner reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
 seoTitle: "Vector path editing online — pen tool, nodes and pathfinder"
 seoDescription: "Edit vector paths in the browser: pen tool, node editing, convert to path, pathfinder booleans, outline stroke and offset path."
 ---
@@ -344,6 +344,21 @@ Y.simplifyPath([pathId], { tolerance: 4 });   // stay within 4 px; fewer anchors
 Y.smoothPath();            // same, but rounds corners instead of dropping anchors
 ```
 
+### Clean Up: remove stray points and invisible leftovers
+
+Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) → **Clean Up (stray points, empty text,
+unpainted)** sweeps the whole drawing (not just the selection) and deletes what can't be seen or
+used, typically the leftovers of imported files and of editing:
+
+- **Stray points**: objects with no size at all, and paths or polylines with fewer than two points.
+- **Empty text**: text boxes with no words in them.
+- **Unpainted shapes**: plain shapes and paths with no fill, no stroke, no image fill and no text.
+  Images, video, charts, tables, symbol instances and icons draw their own content, so they are
+  never removed this way, even with the border off.
+
+Locked objects are kept. A message says how many were removed, and <kbd>Ctrl</kbd>+<kbd>Z</kbd>
+brings them all back in one step. Scripted: `Yappy.cleanUp()` returns the number removed.
+
 ## Exporting as Vector
 
 Export to **SVG** (Export dialog → SVG) writes every shape and path as a real, scalable *&lt;path>* — including compound holes (even-odd), rotation, and flips. Sketch-style shapes export as vector rough strokes; architectural shapes export as clean paths. The result opens losslessly in Illustrator, Inkscape, or any browser, with no pixelation.
@@ -448,6 +463,9 @@ Yappy.simplifyPath([pathId]);
 
 // Smooth anchors (strength 0..1, iterations). No ids -> current selection.
 Yappy.smoothPath([pathId], 0.5, 2);
+
+// Delete stray points, empty text and unpainted plain shapes (whole drawing). Returns the count.
+Yappy.cleanUp();
 ```
 
 ### Node editing

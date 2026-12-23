@@ -13,6 +13,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.332', date: '2026-12-23', items: [
+        'One Select button, five ways to select: box, ellipse, lasso, polygon lasso and Magic Wand. Click Select again while it is on to pick another.',
+        'Magic Wand: click a shape to select everything with the same colour. Polygon lasso: click point by point, press Enter to finish.',
+        'Fixed: with the Node tool on, switching the side panel between Properties, Layers and Stroke no longer drops your selection.',
+        'Fixed: Clean Up no longer deletes pen paths or images without a border.',
+    ] },
     { version: '0.8.331', date: '2026-12-23', items: [
         'Number fields take sums with units: type 24mm + 1in, 1in, or 72pt into a size or position, and it is converted for you.',
     ] },

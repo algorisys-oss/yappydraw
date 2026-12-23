@@ -238,4 +238,4 @@ Y.createSwatchInfoSheet({ columns: 4 });      // labelled chips on the canvas
 
 ## See also
 
-Stroke gradients, the Appearance editor, Recolor Artwork and tracing live under **Masks, Appearance & Trace**. Pucker/Bloat, Twirl, Roughen, ZigZag and the other distort effects live under **Illustrator-class Tools**.
+Stroke gradients (*Gradient on the stroke*), the Appearance editor, Recolor Artwork and tracing live under **Masks, Appearance & Trace**. Pucker/Bloat, Twirl, Roughen, ZigZag and the other distort effects live under **Illustrator-class Tools**.
