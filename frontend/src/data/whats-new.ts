@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.325', date: '2026-12-23', items: [
+        'Pro Vector is tidier: no mind-map buttons or green connect arrows on your artwork, and tool hints no longer hide under the side panel.',
+        'The status bar now names the tool you are using, Node, Knife, Width and the rest, and shows its keys.',
+        'New Pro Vector keys: M for Rectangle, C for Knife / Scissors, Shift+W for Width. Toolbox buttons show the same letter as their tooltip.',
+    ] },
     { version: '0.8.324', date: '2026-12-23', items: [
         'Small Caps: show lower-case letters as small capitals, for headings and labels with a classic look. Your text keeps the case you typed.',
         'Kerning on or off: switch off the font\'s letter-pair adjustments when you need every letter spaced by its own width.',
