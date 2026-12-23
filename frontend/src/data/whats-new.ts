@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.330', date: '2026-12-23', items: [
+        'Node tool: drag the edge between two points to bend it into a curve. The points stay where they are.',
+        'Node tool: drag inside the shape to move it, without leaving the tool.',
+    ] },
     { version: '0.8.329', date: '2026-12-23', items: [
         'Alt+Q turns snapping off for free placement, and on again. Grid and smart snapping switch together, and come back just as you had them.',
     ] },

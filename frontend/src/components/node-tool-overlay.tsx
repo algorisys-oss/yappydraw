@@ -1,9 +1,10 @@
 import { currentJoinStyle } from "../utils/join-style";
 import { Show, For, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
-import { store, setStore, toggleNodeTool, pushToHistory, isLayerVisible, isLayerLocked, cutPathAtSelectedAnchors, joinSelectedAnchors, setPathCornerRadius, setPathCornerStyle } from '../store/app-store';
+import { store, setStore, toggleNodeTool, pushToHistory, moveSelectedElements, recordTransform, isLayerVisible, isLayerLocked, cutPathAtSelectedAnchors, joinSelectedAnchors, setPathCornerRadius, setPathCornerStyle } from '../store/app-store';
 import { cornerFrame, cornerDepth, cornerSizeForDepth, maxCornerRadius, styleOf } from '../utils/path-corners';
 import { editableSubpaths } from '../utils/tool-handlers/selection-handler';
 import { t } from '../i18n';
+import { recordRepeat } from '../store/repeat-record';
 import type { CornerStyle } from '../types';
 import { hitTestElement } from '../utils/hit-testing';
 import type { DrawingElement } from '../types';
@@ -11,6 +12,7 @@ import {
     selectedPathNodes, setNodeSelection, toggleNodeInSelection, clearNodeSelection,
     isNodeSelected, moveSelectedNodes, deleteSelectedNodes,
     allNodesOfSelection, selectedNodeHandles, moveNodeHandle, nodeToolKeyCommand,
+    segmentAt, bendGrabbedSegment, type SegmentGrab,
     type NodeRef, type HandleRef,
 } from '../utils/node-editing';
 import { insertPathAnchorAt, convertPathAnchor, deletePathAnchor } from '../utils/tool-handlers/selection-handler';
@@ -54,6 +56,13 @@ export const NodeToolOverlay = () => {
     // Dragging a corner ring: rounds the corner (or the picked corners, or Shift: all of the
     // path's corners) by how far the ring is pulled along the corner's bisector.
     let ringDrag: { ring: CornerRing; nodes: NodeRef[] } | null = null;
+    // Dragging a segment (the line between two anchors): bends it, the grabbed point
+    // following the pointer. `moved` turns true past a few px; only then is history pushed,
+    // so a plain click on an edge is still just a click.
+    // Dragging the body of a path being edited moves the whole shape (Illustrator's Direct
+    // Selection does the same). Box-selecting anchors starts on empty canvas instead.
+    let bodyDrag: { last: { x: number; y: number }; dx: number; dy: number; x0: number; y0: number; moved: boolean } | null = null;
+    let segDrag: { g: SegmentGrab; x0: number; y0: number; w0: { x: number; y: number }; moved: boolean } | null = null;
     const [cornerTag, setCornerTag] = createSignal<{ x: number; y: number; text: string } | null>(null);
     let marqueeAdditive = false;
     /** This band picks SHAPES, not anchors — set when there was nothing to node-edit. */
@@ -264,6 +273,26 @@ export const NodeToolOverlay = () => {
             }
         }
 
+        // Press on a segment of a path being edited (no modifier): drag bends it.
+        if (!e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            const w = toWorld(e);
+            const g = segmentAt(w.x, w.y, HIT / store.viewState.scale);
+            if (g) {
+                e.preventDefault();
+                e.stopPropagation();
+                segDrag = { g, x0: e.clientX, y0: e.clientY, w0: w, moved: false };
+                return;
+            }
+        }
+
+        const under = elementAt(e.clientX, e.clientY);
+        if (under && !e.shiftKey && !e.altKey && store.selection.includes(under.id) && !under.locked) {
+            e.preventDefault();
+            e.stopPropagation();
+            bodyDrag = { last: toWorld(e), dx: 0, dy: 0, x0: e.clientX, y0: e.clientY, moved: false };
+            return;
+        }
+
         // Clicked a DIFFERENT shape: make it the one being edited, without leaving the
         // tool. Every branch here stopPropagation()s, so the canvas never saw the click —
         // switching shapes meant exiting the Node tool, selecting, and re-entering. This
@@ -319,6 +348,30 @@ export const NodeToolOverlay = () => {
                 x: e.clientX + 14, y: e.clientY + 16,
                 text: ring.style === 'round' ? t('pathCommands.cornerRadiusTag', { value }) : t('pathCommands.cornerDistanceTag', { value }),
             });
+            return;
+        }
+
+        if (bodyDrag) {
+            if (!bodyDrag.moved) {
+                if (Math.hypot(e.clientX - bodyDrag.x0, e.clientY - bodyDrag.y0) < 3) return;
+                bodyDrag.moved = true;
+                pushToHistory();   // the whole move is one undo step
+            }
+            const w = toWorld(e);
+            const dx = w.x - bodyDrag.last.x, dy = w.y - bodyDrag.last.y;
+            moveSelectedElements(dx, dy, false);
+            bodyDrag.dx += dx; bodyDrag.dy += dy; bodyDrag.last = w;
+            return;
+        }
+
+        if (segDrag) {
+            if (!segDrag.moved) {
+                if (Math.hypot(e.clientX - segDrag.x0, e.clientY - segDrag.y0) < 3) return;
+                segDrag.moved = true;
+                pushToHistory();   // the whole bend is one undo step
+            }
+            const w = toWorld(e);
+            bendGrabbedSegment(segDrag.g, w.x - segDrag.w0.x, w.y - segDrag.w0.y);
             return;
         }
 
@@ -387,6 +440,16 @@ export const NodeToolOverlay = () => {
     };
 
     const onUp = () => {
+        // A click on an edge that never became a bend drops the anchor selection, as a
+        // click on the path's body does.
+        if (segDrag && !segDrag.moved) clearNodeSelection();
+        // One drag is one move for Repeat (Ctrl+R) and Transform Again, not its last few px.
+        if (bodyDrag?.moved) {
+            recordTransform({ dx: bodyDrag.dx, dy: bodyDrag.dy });
+            recordRepeat({ kind: 'move', dx: bodyDrag.dx, dy: bodyDrag.dy });
+        } else if (bodyDrag) clearNodeSelection();
+        bodyDrag = null;
+        segDrag = null;
         // Second stage of the empty-space deselect: this press hit nothing, had no anchors
         // to drop, and never became a drag — so it means "let go of the path too".
         if (emptyPressDeselects && store.selection.length > 0) setStore('selection', []);

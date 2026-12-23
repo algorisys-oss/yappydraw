@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Bending a segment by dragging it: Inkscape's weights, and a doc that promised it (Dec 23 2026)
+
+- **A help row is a claim, and nothing tested it.** "Drag a segment between two nodes → bends it
+  into a curve" sat in the Logo toolkit page for 170 releases with no code behind it. When a doc
+  lists a gesture, there should be a spec that performs it.
+- **The math (Inkscape `CurveDragPoint::dragged`):** moving P1 by o0 and P2 by o1 moves B(t) by
+  3t(1-t)^2·o0 + 3t^2(1-t)·o1. Split the drag with a weight w(t) (0 near P0, 1/2 at the middle, 1
+  near P3) and set o0 = (1-w)·d / (3t(1-t)^2), o1 = w·d / (3t^2(1-t)): B(t) then moves by exactly
+  d. Clamp t to 0.1..0.9, or a grab at an anchor flings the handle to infinity.
+- **Compute every frame from the press-time snapshot**, not from the last frame: the grabbed
+  `t` is only valid on the original curve, and accumulating small bends drifts.
+- **A drag that calls `moveSelectedElements` per pointermove records a few-px Repeat move.**
+  Record the total once on release.
+
 ## Alt+Q snapping switch: remember what was on, and match the physical key (Dec 23 2026)
 
 - **Two switches make up "snapping".** `snapToGrid`, and `objectSnapping` (Smart Snapping), which

@@ -12387,3 +12387,16 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   left selected. It now runs `smartDuplicate()`, the same function as Ctrl+D.
 - **Tests:** `tests/smart-duplicate.spec.ts` › "the right-click Duplicate copies a group as a new
   group, in one undo step" fails on the old code (1 object selected, not 2) and passes now.
+
+### Node tool: an edge could not be bent, and the shape could not be moved (2026-12-23, #532, `dev`)
+
+- **#532** The Node tool help (Logo toolkit page) said "Drag a segment between two nodes → bends
+  it into a curve" from v0.8.159, but nothing implemented it: a press on an edge fell through to
+  the anchor marquee, so the drag only drew a box. Dragging an edge now bends it (the grabbed
+  point follows the pointer; the anchors stay; Inkscape's weighting between the two handles).
+- **#532b** Reported with a screenshot: in the Node tool, dragging the shape itself drew the
+  same marquee, so the shape could not be moved without leaving the tool. A drag inside a
+  selected shape now moves it, as Illustrator's Direct Selection does; the marquee starts on
+  empty canvas.
+- **Tests:** `tests/node-tool-drag.spec.ts`: the 4 drag tests fail on the old overlay and pass
+  now; `utils/segment-bend.test.ts` (5) covers the math.

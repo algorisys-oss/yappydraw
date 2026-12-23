@@ -2053,7 +2053,7 @@ export function deletePathAnchor(id: string, sub: number, i: number): void {
  * t along it. Returns null if the nearest point is farther than `tol`. Segments are the
  * cubic between consecutive anchors (plus the closing segment for closed subpaths).
  */
-function findClosestPathSegment(el: DrawingElement, subs: EditSub[], wx: number, wy: number, tol: number):
+export function findClosestPathSegment(el: DrawingElement, subs: EditSub[], wx: number, wy: number, tol: number):
     { sub: number; seg: number; t: number } | null {
     const lx = wx - el.x, ly = wy - el.y; // element-local
     let best: { sub: number; seg: number; t: number; d: number } | null = null;

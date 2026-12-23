@@ -13,7 +13,8 @@
  */
 
 import { store, setStore, pushToHistory, bumpDirtyRevision } from '../store/app-store';
-import { editableSubpaths, writeEditableSubpaths, type EditSub } from './tool-handlers/selection-handler';
+import { editableSubpaths, writeEditableSubpaths, findClosestPathSegment, type EditSub } from './tool-handlers/selection-handler';
+import { bendSegment } from './segment-bend';
 import { setAnchorHandle } from './anchor-handle';
 
 /** One anchor, addressed across the whole document. */
@@ -266,6 +267,52 @@ export const moveNodeHandle = (
     setAnchorHandle(a, h.which, wx - (el.x + a.x), wy - (el.y + a.y), { breakPair: !mirror });
 
     writeEditableSubpaths(h.ref.id, el.x, el.y, subs);
+    bumpDirtyRevision();
+    return true;
+};
+
+/** A segment grabbed for bending: which one, where along it, and the path as it was at the press. */
+export interface SegmentGrab {
+    id: string; sub: number; seg: number; t: number;
+    baseX: number; baseY: number; base: EditSub[];
+}
+
+/**
+ * The segment of a selected path under a world point, or null. `tol` is in world units.
+ * Snapshots the path, so a drag can always be computed from where it started.
+ */
+export const segmentAt = (wx: number, wy: number, tol: number): SegmentGrab | null => {
+    for (let k = store.selection.length - 1; k >= 0; k--) {
+        const el = store.elements.find(e => e.id === store.selection[k]);
+        if (!el || el.locked) continue;
+        const subs = editableSubpaths(el);
+        if (!subs.length) continue;
+        const hit = findClosestPathSegment(el, subs, wx, wy, tol);
+        if (hit) return { id: el.id, sub: hit.sub, seg: hit.seg, t: hit.t, baseX: el.x, baseY: el.y, base: subs };
+    }
+    return null;
+};
+
+/**
+ * Bend the grabbed segment so the point that was under the pointer moves by (dx, dy) from
+ * where it was at the press. The two end anchors stay put; their handles on this segment
+ * move (Inkscape's weighting, see segment-bend.ts). A smooth anchor keeps its other handle in
+ * line, so the curve stays smooth through it. No history: the caller pushes once per drag.
+ */
+export const bendGrabbedSegment = (g: SegmentGrab, dx: number, dy: number): boolean => {
+    const subs: EditSub[] = g.base.map(sp => ({ closed: sp.closed, anchors: sp.anchors.map(a => ({ ...a })) }));
+    const sp = subs[g.sub];
+    if (!sp) return false;
+    const n = sp.anchors.length;
+    const a = sp.anchors[g.seg], b = sp.anchors[(g.seg + 1) % n];
+    if (!a || !b || a === b) return false;
+    const p0 = { x: a.x, y: a.y }, p3 = { x: b.x, y: b.y };
+    const p1 = { x: a.x + (a.outX ?? 0), y: a.y + (a.outY ?? 0) };
+    const p2 = { x: b.x + (b.inX ?? 0), y: b.y + (b.inY ?? 0) };
+    const r = bendSegment(p0, p1, p2, p3, g.t, dx, dy);
+    setAnchorHandle(a, 'out', r.p1.x - a.x, r.p1.y - a.y);
+    setAnchorHandle(b, 'in', r.p2.x - b.x, r.p2.y - b.y);
+    writeEditableSubpaths(g.id, g.baseX, g.baseY, subs);
     bumpDirtyRevision();
     return true;
 };

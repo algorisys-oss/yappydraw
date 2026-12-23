@@ -179,7 +179,8 @@ Click a node to select it, <kbd>Shift</kbd>-click to add or remove one, or **dra
 | **Corner** / **Smooth** | changes the node type across the whole selection |
 | **Delete** (or <kbd>Del</kbd>) | removes every selected node |
 | <kbd>Alt</kbd>-click a segment | inserts a node at that point |
-| Drag a segment between two nodes | bends it into a curve |
+| Drag a segment between two nodes | bends it into a curve; the nodes stay put |
+| Drag inside the shape | moves the whole shape, without leaving the mode |
 | Drag a smooth node's **handle** | bends the curve; the opposite handle mirrors |
 | <kbd>Alt</kbd>-drag a handle | breaks the mirror — gives a smooth node a cusp |
 

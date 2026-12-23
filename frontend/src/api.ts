@@ -1,6 +1,9 @@
 import { repeatLastAction, type RepeatResult } from './store/repeat';
 import { smartDuplicate, toggleAllSnapping } from './store/app-store';
 import { nudgeStep, NUDGE_KEYS } from './utils/nudge';
+import { bendGrabbedSegment } from './utils/node-editing';
+import { editableSubpaths as editableSubpathsOf } from './utils/tool-handlers/selection-handler';
+import { pushToHistory as pushHistoryStep } from './store/app-store';
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont, textStatsIn } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
@@ -6218,6 +6221,22 @@ export const YappyAPI = {
     /** Show every anchor of the selected path(s) and edit them directly. The Selection tool
      *  deliberately shows none — anchors belong to this tool (`N`, or double-click a path). */
     toggleNodeTool(active?: boolean) { toggleNodeTool(active); },
+    /**
+     * Bend one segment of a path, as dragging it with the Node tool does: the point at `t`
+     * (0..1 along segment `segment`, which runs from anchor `segment` to the next) moves by
+     * (dx, dy); the anchors stay and their handles on that segment change. `t` is kept within
+     * 0.1..0.9. `sub` picks the subpath of a compound path. One undo step. Returns false if
+     * the path or segment does not exist.
+     */
+    bendSegment(id: string, segment: number, dx: number, dy: number, t = 0.5, sub = 0): boolean {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) return false;
+        const base = editableSubpathsOf(el);
+        const sp = base[sub];
+        if (!sp || !Number.isInteger(segment) || segment < 0 || segment >= (sp.closed ? sp.anchors.length : sp.anchors.length - 1)) return false;
+        pushHistoryStep();
+        return bendGrabbedSegment({ id, sub, seg: segment, t, baseX: el.x, baseY: el.y, base }, dx, dy);
+    },
     /**
      * Average or align the picked anchors (Illustrator's Object ▸ Path ▸ Average, Inkscape's node
      * align), as one undo step, measured as they appear on screen. `mode`: `'average'` (one

@@ -539,6 +539,8 @@ It works in both places you touch a handle — while *drawing* with the Pen (hol
 | Break the handle pair (cusp) | <kbd>Alt</kbd>-drag the *handle* | Long-press the anchor → *Make Corner*, then drag each handle |
 | Delete anchor | <kbd>Ctrl/⌘</kbd>-click the anchor | Long-press the anchor → *Delete Anchor* |
 | Insert anchor | <kbd>Alt</kbd>-click the path outline | Long-press the outline → *Insert Point Here* |
+| Bend an edge into a curve | Drag the edge between two anchors | Drag the edge |
+| Move the whole shape | Drag inside it | Drag inside it |
 | Constrain handles 90°/45° | Hold <kbd>Shift</kbd> while dragging | **90°/45°** toggle, or second-finger contact |
 | Constrain segment to 45° (Pen, while drawing) | Hold <kbd>Shift</kbd> between clicks | **90°/45°** toggle, or second-finger contact |
 

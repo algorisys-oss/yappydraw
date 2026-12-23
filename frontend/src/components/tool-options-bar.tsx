@@ -101,7 +101,7 @@ export const ToolOptionsBar: Component = () => {
                         ? 'Select a shape to edit — only paths carry anchors'
                         : convertible().length === store.selection.length
                             ? 'No anchors: this is not an editable path yet — press Convert to Path'
-                            : 'Alt-click a segment to add a node · drag a handle to bend (Alt = cusp)'}
+                            : 'Drag an edge to bend it · drag inside to move · Alt-click an edge to add a node'}
                 </span>
                 <button class="tob-close" onClick={() => toggleNodeTool(false)} title="Exit (Esc)">✕</button>
             </Show>

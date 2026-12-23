@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6989 | RepeatResult:1 Theme:14 PaintChannel:31 ShowAction:53 SvgExportOptions:59 MandalaRing:67 DoodleKind:71 DoodleLayer:71 DoodleParams:71 DoodleRole:71 DoodleSpec:71 FrameRegion:97 FrameRegionInfo:97 as:97 HarmonyType:109 PlayOptions:114 PlaySpec:114 PlayTargets:114 TexPart:116 AxesOptions:123 AxesSpec:123 PlotFn:123 VectorFieldOptions:123 VectorFn:123 DrawOp:125 TinyflyShape:129 DimensionMeasure:137 ElementOptions:223 normalizeElementType:516 plotRuns:547 addTinyflyClip:563 createTinyflyShape:586 DoodleOptions:613 normalizeDoodleSubpaths:624 doodleLayers:639 doodleRoleStyle:652 doodleKeyOf:673 doodleMembers:679 ElementType:932 Window:6978
+frontend/src/api.ts | typescript | 7008 | RepeatResult:1 Theme:17 PaintChannel:34 ShowAction:56 SvgExportOptions:62 MandalaRing:70 DoodleKind:74 DoodleLayer:74 DoodleParams:74 DoodleRole:74 DoodleSpec:74 FrameRegion:100 FrameRegionInfo:100 as:100 HarmonyType:112 PlayOptions:117 PlaySpec:117 PlayTargets:117 TexPart:119 AxesOptions:126 AxesSpec:126 PlotFn:126 VectorFieldOptions:126 VectorFn:126 DrawOp:128 TinyflyShape:132 DimensionMeasure:140 ElementOptions:226 normalizeElementType:519 plotRuns:550 addTinyflyClip:566 createTinyflyShape:589 DoodleOptions:616 normalizeDoodleSubpaths:627 doodleLayers:642 doodleRoleStyle:655 doodleKeyOf:676 doodleMembers:682 ElementType:935 Window:6997
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1825 | Component:3 App:135 moves:187 onPenMove:188 hidePen:192 handleKeyUp:239 handleKeyDown:249 along:753 as:992 the:1047 handleFullscreenChange:1171 handleBeforeUnload:1180 handlePaste:1184 of:1298 isInternalPanelDrag:1301 handleGlobalDragEnter:1304 handleGlobalDragOver:1318 showDropFallbackPrompt:1336 cleanup:1366 outsideClick:1394 isImageFile:1406 first:1407 must:1420 extractDropData:1422 processExtractedDrop:1477 handleGlobalDrop:1607 handleDocumentDrop:1653
 frontend/src/assets/solid.svg | - | 1 |
@@ -1837,7 +1837,7 @@ frontend/src/components/new-game-dialog.css | - | 55 |
 frontend/src/components/new-game-dialog.tsx | typescript | 100 | Component:11 Choice:23 slingshotScript:25 flappyScript:26 loadCodeGame:27 NewGameDialog:50 pick:53
 frontend/src/components/new-game-signal.ts | typescript | 4 |
 frontend/src/components/node-tool-overlay.css | - | 146 |
-frontend/src/components/node-tool-overlay.tsx | typescript | 512 | NodeRef:14 CornerRing:34 NodeToolOverlay:44 active:64 toWorld:77 toScreen:78 handleAt:94 elementAt:109 nodeAt:121 ringAt:166 ringScope:178 onDown:189 onMove:303 onUp:389 onKey:405 p:460 sel:461 hot:462 a:482 p:483
+frontend/src/components/node-tool-overlay.tsx | typescript | 575 | SegmentGrab:15 NodeRef:16 CornerRing:36 NodeToolOverlay:46 active:73 toWorld:86 toScreen:87 handleAt:103 elementAt:118 nodeAt:130 ringAt:175 ringScope:187 onDown:198 onMove:332 onUp:442 onKey:468 p:523 sel:524 hot:525 a:545 p:546
 frontend/src/components/object-tree.css | - | 92 |
 frontend/src/components/object-tree.tsx | typescript | 255 | Component:13 TreeNode:23 buildObjectTree:35 onRowDragOver:64 onRowDrop:73 isExpanded:85 toggleExpanded:86 selectIds:92 commitRename:100 startRename:106 ids:211
 frontend/src/components/onboarding-tour.css | - | 158 |
@@ -1984,7 +1984,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1192 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1196 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2065,8 +2065,8 @@ frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
-frontend/src/help-docs/features/illustrator-tools.md | - | 622 |
-frontend/src/help-docs/features/logo-toolkit.md | - | 362 |
+frontend/src/help-docs/features/illustrator-tools.md | - | 624 |
+frontend/src/help-docs/features/logo-toolkit.md | - | 363 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 376 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
 frontend/src/help-docs/features/qr-code.md | - | 124 |
@@ -2092,7 +2092,7 @@ frontend/src/help-docs/shapes/mindmap.md | - | 295 |
 frontend/src/help-docs/shapes/sketchnote.md | - | 203 |
 frontend/src/help-docs/shapes/table.md | - | 435 |
 frontend/src/help-docs/shapes/uml.md | - | 220 |
-frontend/src/help-docs/shapes/vector-paths.md | - | 506 |
+frontend/src/help-docs/shapes/vector-paths.md | - | 509 |
 frontend/src/help-docs/shapes/wireframing.md | - | 171 |
 frontend/src/help-docs/vite-plugin-help-md.ts | typescript | 76 | helpMarkdownPlugin:28
 frontend/src/i18n/__fixtures__/pre-i18n-hotkeys.json | - | 391 |
@@ -2536,7 +2536,7 @@ frontend/src/utils/missing-fonts.test.ts | typescript | 31 | el:4
 frontend/src/utils/missing-fonts.ts | typescript | 51 | MissingFont:15 isFontAvailable:28 fontKeysOf:33 findMissingFonts:42
 frontend/src/utils/morph.test.ts | typescript | 67 | el:4 by:52
 frontend/src/utils/morph.ts | typescript | 164 | Origin:19 startsHidden:28 morphPairs:43
-frontend/src/utils/node-editing.ts | typescript | 271 | EditSub:16 NodeRef:20 editSelected:68 HandleRef:211
+frontend/src/utils/node-editing.ts | typescript | 318 | EditSub:16 NodeRef:21 editSelected:69 HandleRef:212 SegmentGrab:275
 frontend/src/utils/node-tool-chrome.test.ts | typescript | 139 | recordingCtx:25
 frontend/src/utils/nudge.test.ts | typescript | 35 |
 frontend/src/utils/nudge.ts | typescript | 27 | NudgeKind:8 clampNudge:18 nudgeStep:25
@@ -2649,6 +2649,8 @@ frontend/src/utils/safe-storage.ts | typescript | 48 | readJson:16 readJsonArray
 frontend/src/utils/save-file.ts | typescript | 89 | SaveOpts:19
 frontend/src/utils/scribble.test.ts | typescript | 59 | inside:9 segments:23
 frontend/src/utils/scribble.ts | typescript | 80 | Pt:12 scribbleStrokes:14
+frontend/src/utils/segment-bend.test.ts | typescript | 47 |
+frontend/src/utils/segment-bend.ts | typescript | 45 | Pt:10 bendWeight:17 bendSegment:28 cubicAt:41
 frontend/src/utils/select-tool-path-nodes.test.ts | typescript | 104 | recordingCtx:22
 frontend/src/utils/selection-overlay-state.test.ts | typescript | 91 | statefulCtx:18
 frontend/src/utils/selection-renderer.ts | typescript | 1124 | isLabelDraggable:26 drawDeleteHandle:39 ElementOverlayOptions:62 renderPathAnchors:89 renderElementOverlays:145 drawElementOverlays:159
@@ -3105,6 +3107,7 @@ tests/mp4-record-check.spec.ts | typescript | 33 |
 tests/next-batch.spec.ts | typescript | 76 |
 tests/node-api-doc-accuracy.spec.ts | typescript | 58 |
 tests/node-overlay-early-origin.spec.ts | typescript | 35 |
+tests/node-tool-drag.spec.ts | typescript | 85 | Page:1 setup:7 drag:26
 tests/node-tool-switch-shape.spec.ts | typescript | 127 | boot:14 twoPaths:25 at:36 selection:43 nodeCount:44
 tests/node-tool.spec.ts | typescript | 358 | boot:14 armRectPath:27 nodes:38 handles:39 atNode:48 kinds:154
 tests/nudge-settings.spec.ts | typescript | 86 | Page:1
