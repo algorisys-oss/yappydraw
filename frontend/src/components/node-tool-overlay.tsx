@@ -12,12 +12,15 @@ import {
     selectedPathNodes, setNodeSelection, toggleNodeInSelection, clearNodeSelection,
     isNodeSelected, moveSelectedNodes, deleteSelectedNodes,
     allNodesOfSelection, selectedNodeHandles, moveNodeHandle, nodeToolKeyCommand, nodeNudgeKey,
+    selectedNodesFrame, snapshotSelectedNodes, transformNodesFrom, flipSelectedNodes, type NodeTransformBase,
     segmentAt, bendGrabbedSegment, type SegmentGrab,
     type NodeRef, type HandleRef,
 } from '../utils/node-editing';
 import { insertPathAnchorAt, convertPathAnchor, deletePathAnchor } from '../utils/tool-handlers/selection-handler';
 import { worldToWindow, windowToWorld } from '../utils/overlay-transform';
 import { snapDrawPoint, clearDrawSnapMarker } from '../utils/draw-snap-store';
+import { nodeTransformMode } from '../store/node-transform-mode';
+import { FRAME_HANDLES, handlePoint, scaleDrag, rotateDrag, type Frame, type FrameHandle } from '../utils/node-transform';
 import './node-tool-overlay.css';
 
 /**
@@ -63,6 +66,8 @@ export const NodeToolOverlay = () => {
     // Selection does the same). Box-selecting anchors starts on empty canvas instead.
     let bodyDrag: { last: { x: number; y: number }; dx: number; dy: number; x0: number; y0: number; moved: boolean } | null = null;
     let segDrag: { g: SegmentGrab; x0: number; y0: number; w0: { x: number; y: number }; moved: boolean } | null = null;
+    // A drag on the transform frame round the selected nodes: from a snapshot, so it never compounds.
+    let frameDrag: { h: FrameHandle; frame: Frame; start: { x: number; y: number }; base: NodeTransformBase; moved: boolean } | null = null;
     const [cornerTag, setCornerTag] = createSignal<{ x: number; y: number; text: string } | null>(null);
     let marqueeAdditive = false;
     /** This band picks SHAPES, not anchors — set when there was nothing to node-edit. */
@@ -93,6 +98,25 @@ export const NodeToolOverlay = () => {
     });
 
     const HIT = 9; // screen px
+
+    /** The transform frame (Scale / Rotate mode, two or more nodes), in world space. */
+    const frame = createMemo(() => (active() && nodeTransformMode() !== 'off' ? selectedNodesFrame() : null));
+    /** Its handles on screen, set 10 px out from the frame so they never sit on a node. */
+    const frameHandles = createMemo(() => {
+        const f = frame();
+        if (!f) return [];
+        const a = toScreen(f.x0, f.y0), b = toScreen(f.x1, f.y1);
+        const sf = { x0: Math.min(a.x, b.x) - 10, y0: Math.min(a.y, b.y) - 10, x1: Math.max(a.x, b.x) + 10, y1: Math.max(a.y, b.y) + 10 };
+        return FRAME_HANDLES.map(h => ({ h, ...handlePoint(sf, h) }));
+    });
+    const frameHandleAt = (sx: number, sy: number): FrameHandle | null => {
+        let best: { h: FrameHandle; d: number } | null = null;
+        for (const fh of frameHandles()) {
+            const d = Math.hypot(fh.x - sx, fh.y - sy);
+            if (d <= HIT && (!best || d < best.d)) best = { h: fh.h, d };
+        }
+        return best?.h ?? null;
+    };
 
     /** Handles of the selected anchors, world space. Drawn and hit-tested above nodes. */
     const handles = createMemo(() => {
@@ -216,6 +240,16 @@ export const NodeToolOverlay = () => {
             pushToHistory();
             // Alt breaks the mirror, so a smooth node can be given a cusp.
             handleDrag = { h: hHit, mirror: !e.altKey };
+            return;
+        }
+
+        // The transform frame's handles (Scale / Rotate mode) sit outside the nodes.
+        const fh = frameHandleAt(e.clientX, e.clientY);
+        const f = frame();
+        if (fh && f) {
+            e.preventDefault();
+            e.stopPropagation();
+            frameDrag = { h: fh, frame: f, start: toWorld(e), base: snapshotSelectedNodes(), moved: false };
             return;
         }
 
@@ -355,6 +389,21 @@ export const NodeToolOverlay = () => {
             return;
         }
 
+        if (frameDrag) {
+            if (!frameDrag.moved) {
+                frameDrag.moved = true;
+                pushToHistory();   // the whole drag is one undo step
+            }
+            const cur = toWorld(e);
+            const m = nodeTransformMode() === 'rotate'
+                // Shift turns in 15° steps.
+                ? rotateDrag(frameDrag.frame, frameDrag.h, frameDrag.start, cur, { snapDeg: e.shiftKey ? 15 : undefined })
+                // Shift lets a corner scale each way on its own; Alt scales about the middle.
+                : scaleDrag(frameDrag.frame, frameDrag.h, frameDrag.start, cur, { free: e.shiftKey, fromCentre: e.altKey });
+            transformNodesFrom(frameDrag.base, m);
+            return;
+        }
+
         if (bodyDrag) {
             if (!bodyDrag.moved) {
                 if (Math.hypot(e.clientX - bodyDrag.x0, e.clientY - bodyDrag.y0) < 3) return;
@@ -454,6 +503,7 @@ export const NodeToolOverlay = () => {
         } else if (bodyDrag) clearNodeSelection();
         bodyDrag = null;
         segDrag = null;
+        frameDrag = null;
         // Second stage of the empty-space deselect: this press hit nothing, had no anchors
         // to drop, and never became a drag — so it means "let go of the path too".
         if (emptyPressDeselects && store.selection.length > 0) setStore('selection', []);
@@ -502,7 +552,10 @@ export const NodeToolOverlay = () => {
                 // Shift+B cut at anchors; Shift+J / Ctrl+J join two anchors.
                 e.preventDefault();
                 e.stopPropagation();
-                if (nodeToolKeyCommand(e) === 'cut') cutPathAtSelectedAnchors(); else joinSelectedAnchors(undefined, currentJoinStyle());
+                const cmd = nodeToolKeyCommand(e);
+                if (cmd === 'cut') cutPathAtSelectedAnchors();
+                else if (cmd === 'flipH' || cmd === 'flipV') flipSelectedNodes(cmd === 'flipH' ? 'h' : 'v');
+                else joinSelectedAnchors(undefined, currentJoinStyle());
             } else if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
                 // Ctrl+A means "all NODES of the selected path" here, as it does in
                 // Inkscape's node tool. With no path selected there are no nodes to
@@ -550,6 +603,24 @@ export const NodeToolOverlay = () => {
                     <circle cx={toScreen(r.x, r.y).x} cy={toScreen(r.x, r.y).y} r="4.5" class="corner-ring"
                         classList={{ rounded: r.size > 0 }} data-corner-ring={`${r.ref.sub}:${r.ref.i}`} />
                 )}</For>
+
+                {/* The transform frame round the selected nodes, and its eight handles. */}
+                <Show when={frameHandles().length > 0}>
+                    {(() => {
+                        const box = () => {
+                            const hs = frameHandles();
+                            return { x: hs[0].x, y: hs[0].y, w: hs[4].x - hs[0].x, h: hs[4].y - hs[0].y };
+                        };
+                        return <rect x={box().x} y={box().y} width={box().w} height={box().h} class="node-frame" />;
+                    })()}
+                    <For each={frameHandles()}>{(fh) => (
+                        nodeTransformMode() === 'rotate' && fh.h.length === 2
+                            ? <circle cx={fh.x} cy={fh.y} r="5" class="node-frame-handle rotate" data-frame-handle={fh.h} />
+                            : nodeTransformMode() === 'rotate'
+                                ? <path d={`M${fh.x - 6} ${fh.y}L${fh.x} ${fh.y - 4}L${fh.x + 6} ${fh.y}L${fh.x} ${fh.y + 4}Z`} class="node-frame-handle skew" data-frame-handle={fh.h} />
+                                : <rect x={fh.x - 4.5} y={fh.y - 4.5} width="9" height="9" class="node-frame-handle" data-frame-handle={fh.h} />
+                    )}</For>
+                </Show>
 
                 {/* Bézier handles of the selected anchors — leader line + grip. */}
                 <For each={handles()}>{(hd) => {

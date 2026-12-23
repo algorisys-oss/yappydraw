@@ -18,6 +18,20 @@
     min-width: 0;
 }
 .tool-options-bar::-webkit-scrollbar { height: 0; }
+/* Overflow: items keep their size (a squeezed pill is unreadable) and the bar scrolls; the
+   side with more fades out, so it is plain that there is more (the wheel scrolls it). */
+.tool-options-bar > * { flex-shrink: 0; }
+.tool-options-bar > .tob-shrink {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tool-options-bar.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.tool-options-bar.more-left { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.tool-options-bar.more-left.more-right {
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
 
 .tob-title { font-weight: 600; color: #6366f1; }
 .tob-label { color: var(--text-secondary); }

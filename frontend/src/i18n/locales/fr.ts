@@ -516,6 +516,7 @@ export const fr: Dictionary = {
         'editor-nodeToolDeleteOneNode': 'Outil Nœud : supprimer un nœud',
         'editor-nodeToolSelectAllNodes': 'Outil Nœud : sélectionner tous les nœuds',
         'editor-nodeToolNudgeNodes': 'Outil Nœud : déplacer les nœuds sélectionnés',
+        'editor-nodeToolFlipNodes': 'Outil Nœud : retourner les nœuds sélectionnés',
         'editor-nodeToolDeleteSelectedNodes': 'Outil Nœud : supprimer les nœuds sélectionnés',
         'editor-nodeToolAddANodeOnA': 'Outil Nœud : ajouter un nœud sur un segment',
         'editor-nodeToolEditADifferentShape': 'Outil Nœud : modifier une autre forme (sans quitter l’outil)',
@@ -1822,6 +1823,10 @@ export const fr: Dictionary = {
         cancel: 'Annuler',
     },
     pathCommands: {
+        nodeScale: 'Mettre à l’échelle les nœuds : un cadre autour des nœuds sélectionnés ; les coins mettent à l’échelle, les côtés étirent (Maj : libre, Alt : depuis le centre)',
+        nodeRotate: 'Faire pivoter les nœuds : les coins font pivoter les nœuds sélectionnés, les côtés les inclinent (Maj : pas de 15°)',
+        nodeFlipH: 'Retourner les nœuds sélectionnés horizontalement (Maj+H)',
+        nodeFlipV: 'Retourner les nœuds sélectionnés verticalement (Maj+V)',
         reverse: 'Inverser le sens du tracé',
         cutAtAnchors: 'Couper le tracé aux points sélectionnés',
         joinAnchors: 'Joindre les points sélectionnés',

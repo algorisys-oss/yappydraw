@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Node transforms: drag from a snapshot, and a hidden scrollbar hides features (Dec 23 2026)
+
+- **A frame drag recomputes from the press-time snapshot** (`snapshotSelectedNodes` →
+  `transformNodesFrom(base, m)`), never from the previous frame. Applying each move's delta to
+  the already-moved nodes compounds rounding, and for a scale it is simply wrong (×1.1 per
+  event is not ×1.1 overall). Same pattern as the segment bend.
+- **Handles are offsets, so they take only the linear part** of the matrix
+  (`transformAnchor`): translating a handle offset would detach it from its anchor.
+- **Guard the flat frame.** Two nodes on a horizontal line have zero height; the scale ratio
+  for y divides by zero. The axis with no extent stays at 1.
+- **`overflow-x: auto` with the scrollbar hidden is a trap**: everything past the edge simply
+  does not exist for the user. The Node bar had lost its own Exit ✕ that way before the new
+  buttons arrived; measuring `scrollWidth` against `clientWidth` at a laptop width found it.
+  A fade on the side with more, plus wheel scrolling, makes the overflow visible.
+
 ## Node tool arrow keys: two window-capture listeners, so the first one must step aside (Dec 23 2026)
 
 - `app.tsx`'s global key handler and the Node tool's key handler both listen on the window in

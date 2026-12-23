@@ -4,7 +4,7 @@ name: Vector Paths
 icon: "✒️"
 category: Drawing
 description: Pen tool, the Node tool (Direct Selection), Convert to Path, Pathfinder booleans, Outline Stroke, Offset Path, and holes
-keywords: "arrow keys nudge nodes move anchors with keyboard clean up stray points empty text unpainted bend edge drag segment curve pull edge to curve move shape node tool cut path at anchors break path at nodes shift+b join anchors join nodes shift+j join style extend fillet chamfer trim corner reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
+keywords: "scale nodes rotate nodes flip nodes reflect nodes mirror nodes skew nodes transform selected nodes stretch nodes node transform frame scaleSelectedNodes rotateSelectedNodes flipSelectedNodes shift+h shift+v arrow keys nudge nodes move anchors with keyboard clean up stray points empty text unpainted bend edge drag segment curve pull edge to curve move shape node tool cut path at anchors break path at nodes shift+b join anchors join nodes shift+j join style extend fillet chamfer trim corner reverse path direction reverse path simplify tolerance direct selection direct select white arrow node tool nodes anchor anchors anchor point control point handle handles bezier bézier edit points edit path reshape path marquee select nodes N key pen tool P corner smooth convert anchor insert point delete point subpath compound path hole donut pathfinder boolean unite subtract intersect exclude divide trim merge crop outline stroke offset path simplify convert to path switch shape while editing shift click add path straight line straight lines constrain segment 15 degrees fixed angle horizontal vertical 45 clock method noderef toggleNodeTool setNodeSelection allNodesOfSelection getPathNodes getNodeHandles moveSelectedNodes setSelectedNodesKind deleteSelectedNodes scripting api pause pen resume pen continue path continue from last anchor reopen path pick up where I left off unfinished path open path end anchor endpoint extend path close the shape later open stroke leave path open finish open ctrl click alt click photoshop click away drop the pen undo last point point level undo remove last anchor backspace ctrl z while drawing rubber band rubberband blue guide construction path preview see what I am drawing no stroke none fill only invisible path outline preview snap snapping snap to node snap to point intersection crossing midpoint centre center quadrant perpendicular tangent on path smart snapping precise drawing"
 seoTitle: "Vector path editing online — pen tool, nodes and pathfinder"
 seoDescription: "Edit vector paths in the browser: pen tool, node editing, convert to path, pathfinder booleans, outline stroke and offset path."
 ---
@@ -162,11 +162,38 @@ Select a path first — the tool draws anchors for the **selected** path, so wit
 | <kbd>Del</kbd> / <kbd>Backspace</kbd> | Delete the selected nodes (not the whole shape) |
 | <kbd>Shift</kbd>+<kbd>B</kbd> | **Cut Path at Selected Anchors**: a closed path opens at the first and is cut at the rest; an open path is cut at each selected anchor except its two ends |
 | <kbd>Shift</kbd>+<kbd>J</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd> | **Join** two selected end anchors: the two ends of one path close it; ends of two paths make one path. Ends that already meet merge into one anchor; otherwise they are joined in the **join style** (below): a straight segment by default |
+| <kbd>Shift</kbd>+<kbd>H</kbd> / <kbd>Shift</kbd>+<kbd>V</kbd> | **Flip the selected nodes** (two or more) left↔right / top↔bottom about their middle. The rest of the path stays |
 | <kbd>Esc</kbd> | Clear the node selection; press again to leave the tool |
 
 :::tip
 Pressing <kbd>N</kbd> again leaves the tool, as does the **✕** in the tool-options bar. Scripted: `Yappy.toggleNodeTool(true)` / ` Yappy.toggleNodeTool(false)`.
 :::
+
+### Scale, rotate and flip the selected nodes
+
+Select two or more nodes, then use the four buttons in the Node tool's options bar, after
+*Delete*:
+
+| Button | What it does |
+| --- | --- |
+| **Scale nodes** | Draws a frame round the selected nodes. Drag a **corner** handle to scale them in proportion about the opposite corner; drag a **side** to stretch them one way. Hold <kbd>Shift</kbd> to scale each way on its own, <kbd>Alt</kbd> to scale about the middle |
+| **Rotate nodes** | The frame's **corners** (round handles) turn the nodes about the frame's middle; hold <kbd>Shift</kbd> for 15° steps. Its **sides** (diamond handles) skew them along that side |
+| **Flip horizontally / vertically** | Mirror the selected nodes about their middle (<kbd>Shift</kbd>+<kbd>H</kbd> / <kbd>Shift</kbd>+<kbd>V</kbd>) |
+
+Only the selected nodes move, and their curve handles turn and stretch with them; the rest of
+the path stays where it is. Each drag or flip is one undo step. Scale and Rotate are switches:
+click the lit button again to hide the frame. The frame sits a little outside the nodes, so
+its handles never cover one.
+
+If the options bar is too narrow for all its buttons, its edge fades out: scroll it with the
+mouse wheel to reach the rest.
+
+```js
+Y.scaleSelectedNodes(1.5);          // ×1.5 about their middle (or scaleSelectedNodes(sx, sy, origin))
+Y.rotateSelectedNodes(30);          // 30° clockwise about their middle
+Y.flipSelectedNodes('h');           // 'h' or 'v'
+Y.setNodeTransformMode('scale');    // show the frame: 'off' | 'scale' | 'rotate'
+```
 
 :::note
 **Cut and Join are also in the right-click Path submenu** while anchors are selected, and in the Command Palette. In the Pro Vector workspace the selection bar shows a **scissors** button with one or more anchors selected and a **link** button with exactly two. Cutting a compound path (a letter *O*, a donut) keeps it one compound path, so its holes stay holes; joining keeps the style and position of the path the first anchor belongs to, even when either path is rotated.
@@ -505,6 +532,10 @@ Y.toggleNodeTool(false);
 | `moveSelectedNodes(dx, dy)` | Move every selected anchor by the same delta |
 | `setSelectedNodesKind(kind)` | `'corner'` or `'smooth'` for the selection |
 | `deleteSelectedNodes()` | Delete the selected anchors |
+| `scaleSelectedNodes(sx, sy?, origin?)` | Scale the selected anchors (two or more) about their middle or `origin` |
+| `rotateSelectedNodes(degrees, origin?)` | Turn them clockwise about their middle or `origin` |
+| `flipSelectedNodes('h' \| 'v')` | Mirror them about their middle |
+| `setNodeTransformMode(mode)` / `getNodeTransformMode()` | The Node tool's frame: `'off'`, `'scale'` or `'rotate'` |
 | `createPath(anchors, opts?)` | New single-subpath path; `opts.closed` fills it |
 | `createMultiPath(subpaths, opts?)` | Multi-subpath path (holes / islands, even-odd) |
 | `getPath(id)` | Read anchors + `closed`, or `subpaths` |

@@ -1,4 +1,6 @@
 import { repeatLastAction, type RepeatResult } from './store/repeat';
+import { scaleAbout as nodeScaleAbout, rotateAbout as nodeRotateAbout } from './utils/node-transform';
+import { nodeTransformMode, setNodeTransformMode } from './store/node-transform-mode';
 import { smartDuplicate, toggleAllSnapping, setSelectVariant, type SelectVariant } from './store/app-store';
 import { nudgeStep, NUDGE_KEYS } from './utils/nudge';
 import { bendGrabbedSegment } from './utils/node-editing';
@@ -79,6 +81,7 @@ import { toExcalidraw, fromExcalidraw } from "./utils/excalidraw-io";
 import {
     setNodeSelection, allNodesOfSelection, selectedPathNodes, selectedNodeHandles,
     moveSelectedNodes, setSelectedNodesKind, deleteSelectedNodes,
+    selectedNodesFrame, transformSelectedNodes, flipSelectedNodes,
 } from "./utils/node-editing";
 import { PAGE_SIZE_PRESETS, getPagePreset } from "./config/page-size-presets";
 import { CANVAS_THEMES } from "./config/canvas-themes";
@@ -6262,6 +6265,28 @@ export const YappyAPI = {
     getNodeHandles() { return selectedNodeHandles(); },
     /** Move every selected anchor by the same delta (element-origin units). The arrow keys do this in the Node tool, by the nudge distances. */
     moveSelectedNodes(dx: number, dy: number) { return moveSelectedNodes(dx, dy, true); },
+    /**
+     * Scale the selected nodes (two or more) by (sx, sy) about their middle, or about
+     * `origin` (world). Their handles scale with them; the rest of the path stays. One undo step.
+     */
+    scaleSelectedNodes(sx: number, sy: number = sx, origin?: { x: number; y: number }) {
+        const f = selectedNodesFrame();
+        if (!f || !Number.isFinite(sx) || !Number.isFinite(sy)) return false;
+        const o = origin ?? { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2 };
+        return transformSelectedNodes(nodeScaleAbout(o.x, o.y, sx, sy));
+    },
+    /** Turn the selected nodes (two or more) by `degrees` (clockwise) about their middle, or `origin`. */
+    rotateSelectedNodes(degrees: number, origin?: { x: number; y: number }) {
+        const f = selectedNodesFrame();
+        if (!f || !Number.isFinite(degrees)) return false;
+        const o = origin ?? { x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2 };
+        return transformSelectedNodes(nodeRotateAbout(o.x, o.y, degrees * Math.PI / 180));
+    },
+    /** Flip the selected nodes (two or more) about their middle: 'h' left↔right, 'v' top↔bottom. */
+    flipSelectedNodes(dir: 'h' | 'v') { return flipSelectedNodes(dir); },
+    /** The Node tool's transform frame: 'off', 'scale' (corners scale, sides stretch) or 'rotate' (corners turn, sides skew). */
+    setNodeTransformMode(mode: 'off' | 'scale' | 'rotate') { setNodeTransformMode(mode); },
+    getNodeTransformMode() { return nodeTransformMode(); },
     /** Make every selected anchor a corner or a smooth node. */
     setSelectedNodesKind(kind: 'corner' | 'smooth') { return setSelectedNodesKind(kind); },
     /** Delete every selected anchor (a subpath is never taken below 2). */

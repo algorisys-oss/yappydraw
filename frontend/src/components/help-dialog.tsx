@@ -81,6 +81,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'editor-nodeToolSelectAllNodes', keys: 'Ctrl+A' },
             { key: 'editor-nodeToolDeleteSelectedNodes', keys: 'Del' },
             { key: 'editor-nodeToolNudgeNodes', keys: 'Arrow / Shift+Arrow / Ctrl+Arrow' },
+            { key: 'editor-nodeToolFlipNodes', keys: 'Shift+H / Shift+V' },
             { key: 'editor-nodeToolAddANodeOnA', keys: 'Alt+Click' },
             { key: 'editor-nodeToolEditADifferentShape', keys: 'Click the shape' },
             { key: 'editor-nodeToolEditSeveralShapesAtOnce', keys: 'Shift+Click a shape' },

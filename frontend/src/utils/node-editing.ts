@@ -17,6 +17,7 @@ import { editableSubpaths, writeEditableSubpaths, findClosestPathSegment, type E
 import { bendSegment } from './segment-bend';
 import { setAnchorHandle } from './anchor-handle';
 import { arrowNudge } from './nudge';
+import { transformAnchor, frameOf, flipFrame, type Affine, type Frame } from './node-transform';
 
 /** One anchor, addressed across the whole document. */
 export interface NodeRef { id: string; sub: number; i: number }
@@ -37,12 +38,64 @@ export const clearNodeSelection = () => setStore('nodeSelection', []);
  *  - Shift+B: Cut Path at Selected Anchors (Inkscape's Break Path).
  *  - Shift+J or Ctrl/Cmd+J with exactly two anchors: Join them (Inkscape / Illustrator).
  */
-export const nodeToolKeyCommand = (e: KeyboardEvent): 'cut' | 'join' | null => {
+export const nodeToolKeyCommand = (e: KeyboardEvent): 'cut' | 'join' | 'flipH' | 'flipV' | null => {
     if (!store.nodeToolActive || store.nodeSelection.length === 0 || e.altKey) return null;
     const mod = e.ctrlKey || e.metaKey;
     if (e.code === 'KeyB' && e.shiftKey && !mod) return 'cut';
+    // Shift+H / Shift+V flip the selected nodes, as they flip a selected shape elsewhere.
+    if (e.shiftKey && !mod && store.nodeSelection.length >= 2 && (e.code === 'KeyH' || e.code === 'KeyV')) return e.code === 'KeyH' ? 'flipH' : 'flipV';
     if (e.code === 'KeyJ' && store.nodeSelection.length === 2 && ((e.shiftKey && !mod) || (mod && !e.shiftKey))) return 'join';
     return null;
+};
+
+/** The box round the selected nodes (world), or null with fewer than two. */
+export const selectedNodesFrame = (): Frame | null => {
+    if (store.nodeSelection.length < 2) return null;
+    const pts: { x: number; y: number }[] = [];
+    for (const ref of store.nodeSelection) {
+        const el = store.elements.find(e => e.id === ref.id);
+        const a = el ? editableSubpaths(el)[ref.sub]?.anchors[ref.i] : undefined;
+        if (el && a) pts.push({ x: el.x + a.x, y: el.y + a.y });
+    }
+    return pts.length >= 2 ? frameOf(pts) : null;
+};
+
+/** Transform every selected node (and its handles) by `m`, world coordinates. */
+export const transformSelectedNodes = (m: Affine, record = true): boolean =>
+    editSelected(store.nodeSelection, (a, _sp, ref) => {
+        const el = store.elements.find(e => e.id === ref.id)!;
+        transformAnchor(a, el.x, el.y, m);
+    }, record);
+
+/** Flip the selected nodes about their middle (two or more nodes). */
+export const flipSelectedNodes = (dir: 'h' | 'v'): boolean => {
+    const f = selectedNodesFrame();
+    return f ? transformSelectedNodes(flipFrame(f, dir)) : false;
+};
+
+/** The selected nodes' paths as they are now: a drag transforms from this, not cumulatively. */
+export interface NodeTransformBase { refs: NodeRef[]; els: Map<string, { x: number; y: number; subs: EditSub[] }> }
+export const snapshotSelectedNodes = (): NodeTransformBase => {
+    const els = new Map<string, { x: number; y: number; subs: EditSub[] }>();
+    for (const ref of store.nodeSelection) {
+        if (els.has(ref.id)) continue;
+        const el = store.elements.find(e => e.id === ref.id);
+        if (el) els.set(ref.id, { x: el.x, y: el.y, subs: editableSubpaths(el) });
+    }
+    return { refs: [...store.nodeSelection], els };
+};
+/** Write `base` transformed by `m`: the selected nodes move, the rest of each path stays. */
+export const transformNodesFrom = (base: NodeTransformBase, m: Affine): void => {
+    for (const [id, b] of base.els) {
+        const subs: EditSub[] = b.subs.map(sp => ({ closed: sp.closed, anchors: sp.anchors.map(a => ({ ...a })) }));
+        for (const ref of base.refs) {
+            if (ref.id !== id) continue;
+            const a = subs[ref.sub]?.anchors[ref.i];
+            if (a) transformAnchor(a, b.x, b.y, m);
+        }
+        writeEditableSubpaths(id, b.x, b.y, subs);
+    }
+    bumpDirtyRevision();
 };
 
 /**

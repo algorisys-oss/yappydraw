@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.334', date: '2026-12-23', items: [
+        'Node tool: select a few points and switch on Scale or Rotate in the options bar. A frame appears round them: drag its corners to scale or turn just those points, its sides to stretch or skew them.',
+        'Flip the selected points with Shift+H or Shift+V.',
+        'The Node tool options bar no longer hides buttons off the edge: a fade shows there is more, and the mouse wheel scrolls it.',
+    ] },
     { version: '0.8.333', date: '2026-12-23', items: [
         'Node tool: the arrow keys move the selected points, by 1 px, 10 px with Shift or 0.1 px with Ctrl. With no point selected they move the shape, as before.',
     ] },

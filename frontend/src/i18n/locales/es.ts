@@ -501,6 +501,7 @@ export const es: Dictionary = {
         'editor-nodeToolDeleteOneNode': 'Herramienta nodo: eliminar un nodo',
         'editor-nodeToolSelectAllNodes': 'Herramienta nodo: seleccionar todos los nodos',
         'editor-nodeToolNudgeNodes': 'Herramienta nodo: mover los nodos seleccionados',
+        'editor-nodeToolFlipNodes': 'Herramienta nodo: voltear los nodos seleccionados',
         'editor-nodeToolDeleteSelectedNodes': 'Herramienta nodo: eliminar los nodos seleccionados',
         'editor-nodeToolAddANodeOnA': 'Herramienta nodo: añadir un nodo en un segmento',
         'editor-nodeToolEditADifferentShape': 'Herramienta nodo: editar otra forma (sin salir de la herramienta)',
@@ -1800,6 +1801,10 @@ export const es: Dictionary = {
         cancel: 'Cancelar',
     },
     pathCommands: {
+        nodeScale: 'Escalar nodos: un marco alrededor de los nodos seleccionados; las esquinas escalan, los lados estiran (Mayús: libre, Alt: desde el centro)',
+        nodeRotate: 'Girar nodos: las esquinas giran los nodos seleccionados, los lados los inclinan (Mayús: pasos de 15°)',
+        nodeFlipH: 'Voltear los nodos seleccionados en horizontal (Mayús+H)',
+        nodeFlipV: 'Voltear los nodos seleccionados en vertical (Mayús+V)',
         reverse: 'Invertir dirección del trazado',
         cutAtAnchors: 'Cortar trazado en los anclajes seleccionados',
         joinAnchors: 'Unir anclajes seleccionados',

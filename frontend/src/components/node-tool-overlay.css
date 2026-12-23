@@ -144,3 +144,22 @@
     background: rgba(17, 24, 39, 0.88);
     white-space: nowrap;
 }
+
+/* The transform frame round the selected nodes (Scale / Rotate in the options bar). */
+.node-frame {
+    fill: none;
+    stroke: #6366f1;
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+    opacity: 0.8;
+}
+.node-frame-handle {
+    fill: var(--bg-panel, #fff);
+    stroke: #6366f1;
+    stroke-width: 1.5;
+}
+.node-frame-handle.rotate,
+.node-frame-handle.skew {
+    fill: #6366f1;
+    stroke: var(--bg-panel, #fff);
+}

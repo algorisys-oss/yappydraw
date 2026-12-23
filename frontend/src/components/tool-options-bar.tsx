@@ -1,12 +1,15 @@
-import { Show, For, createSignal, createMemo, createEffect, type Component } from 'solid-js';
+import { Show, For, createSignal, createMemo, createEffect, onMount, onCleanup, type Component } from 'solid-js';
 import {
     store, setSymmetryMode, toggleSymmetryEditing, updateGlobalSettings,
     toggleNodeTool, convertToPath, updateDefaultStyles,
 } from '../store/app-store';
 import {
     setNodeSelection, clearNodeSelection, setSelectedNodesKind,
-    deleteSelectedNodes, allNodesOfSelection,
+    deleteSelectedNodes, allNodesOfSelection, flipSelectedNodes,
 } from '../utils/node-editing';
+import { nodeTransformMode, toggleNodeTransformMode } from '../store/node-transform-mode';
+import { Scaling, RotateCw, FlipHorizontal2, FlipVertical2 } from 'lucide-solid';
+import { t } from '../i18n';
 import { getElementFamily, getToolDefaultProperties } from '../config/quick-toolbar-config';
 import { QuickControl } from './quick-controls';
 import './tool-options-bar.css';
@@ -63,8 +66,36 @@ export const ToolOptionsBar: Component = () => {
     // may not even show.
     createEffect(() => { store.selectedTool; setOpenKey(null); });
 
+    // When the bar's content is wider than its slot it scrolls sideways (its scrollbar is
+    // hidden): fade the side that has more, and let the wheel scroll it, so nothing past the
+    // edge is lost without a trace.
+    let barRef: HTMLDivElement | undefined;
+    const [more, setMore] = createSignal({ left: false, right: false });
+    const measure = () => {
+        const b = barRef;
+        if (!b) return;
+        const hidden = b.scrollWidth - b.clientWidth;   // px that do not fit
+        const left = b.scrollLeft >= 1, right = hidden - b.scrollLeft >= 1;
+        const cur = more();
+        if (cur.left !== left || cur.right !== right) setMore({ left, right });
+    };
+    const onWheel = (e: WheelEvent) => {
+        const b = barRef;
+        if (!b || b.scrollWidth <= b.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        b.scrollLeft += e.deltaY;
+        e.preventDefault();
+    };
+    onMount(() => {
+        const ro = new ResizeObserver(measure);
+        if (barRef) ro.observe(barRef);
+        const mo = new MutationObserver(() => queueMicrotask(measure));
+        if (barRef) mo.observe(barRef, { childList: true, subtree: true, characterData: true });
+        onCleanup(() => { ro.disconnect(); mo.disconnect(); });
+    });
+
     return (
-        <div class="tool-options-bar">
+        <div class="tool-options-bar" ref={barRef} classList={{ 'more-left': more().left, 'more-right': more().right }}
+            onScroll={measure} onWheel={onWheel}>
             {/* ── Node tool ─────────────────────────────────────────────── */}
             <Show when={store.nodeToolActive}>
                 <span class="tob-title">Nodes</span>
@@ -90,20 +121,37 @@ export const ToolOptionsBar: Component = () => {
                 <button disabled={nodeCount() === 0} onClick={() => deleteSelectedNodes()}
                     title="Delete the selected nodes (Del)">Delete</button>
 
+                {/* Transform the selected nodes as a group: a frame round them to scale or rotate,
+                    and flips about their middle. */}
+                <span class="tob-sep" />
+                <button classList={{ 'is-on': nodeTransformMode() === 'scale' }} aria-pressed={nodeTransformMode() === 'scale'}
+                    data-testid="node-transform-scale" onClick={() => toggleNodeTransformMode('scale')}
+                    title={t('pathCommands.nodeScale')} aria-label={t('pathCommands.nodeScale')}><Scaling size={14} /></button>
+                <button classList={{ 'is-on': nodeTransformMode() === 'rotate' }} aria-pressed={nodeTransformMode() === 'rotate'}
+                    data-testid="node-transform-rotate" onClick={() => toggleNodeTransformMode('rotate')}
+                    title={t('pathCommands.nodeRotate')} aria-label={t('pathCommands.nodeRotate')}><RotateCw size={14} /></button>
+                <button disabled={nodeCount() < 2} data-testid="node-flip-h" onClick={() => flipSelectedNodes('h')}
+                    title={t('pathCommands.nodeFlipH')} aria-label={t('pathCommands.nodeFlipH')}><FlipHorizontal2 size={14} /></button>
+                <button disabled={nodeCount() < 2} data-testid="node-flip-v" onClick={() => flipSelectedNodes('v')}
+                    title={t('pathCommands.nodeFlipV')} aria-label={t('pathCommands.nodeFlipV')}><FlipVertical2 size={14} /></button>
+
+                <button class="tob-close" onClick={() => toggleNodeTool(false)} title="Exit (Esc)">✕</button>
                 <span class="tob-sep" />
                 {/* The hint has to describe the state you are actually in. It used to always
                     read "Alt-click a segment to add a node", which is nonsense when the
                     selection is a rectangle: rectangles carry no anchors, so the overlay draws
                     nothing and the tool looks broken. Only a `path` has nodes — say so, and
                     point at the Convert to Path button sitting right there. */}
-                <span class="tob-hint">
-                    {store.selection.length === 0
+                {/* Last, and the one thing that gives way: it shrinks and ends in "…" before any
+                    button is pushed out of view (the full text is its tooltip). */}
+                {(() => {
+                    const hint = () => store.selection.length === 0
                         ? 'Select a shape to edit — only paths carry anchors'
                         : convertible().length === store.selection.length
                             ? 'No anchors: this is not an editable path yet — press Convert to Path'
-                            : 'Drag an edge to bend it · drag inside to move · Alt-click an edge to add a node'}
-                </span>
-                <button class="tob-close" onClick={() => toggleNodeTool(false)} title="Exit (Esc)">✕</button>
+                            : 'Drag an edge to bend it · drag inside to move · Alt-click an edge to add a node';
+                    return <span class="tob-hint tob-shrink" title={hint()}>{hint()}</span>;
+                })()}
             </Show>
 
             {/* ── The active tool's defaults ────────────────────────────── */}

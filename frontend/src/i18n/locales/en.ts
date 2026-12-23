@@ -508,6 +508,7 @@ export const en = {
         'editor-nodeToolDeleteOneNode': 'Node tool: delete one node',
         'editor-nodeToolSelectAllNodes': 'Node tool: select all nodes',
         'editor-nodeToolNudgeNodes': 'Node tool: move the selected nodes',
+        'editor-nodeToolFlipNodes': 'Node tool: flip the selected nodes',
         'editor-nodeToolDeleteSelectedNodes': 'Node tool: delete selected nodes',
         'editor-nodeToolAddANodeOnA': 'Node tool: add a node on a segment',
         'editor-nodeToolEditADifferentShape': 'Node tool: edit a different shape (stay in the tool)',
@@ -1827,6 +1828,10 @@ export const en = {
         cancel: 'Cancel',
     },
     pathCommands: {
+        nodeScale: 'Scale nodes: a frame round the selected nodes; corners scale, sides stretch (Shift: free, Alt: from the middle)',
+        nodeRotate: 'Rotate nodes: corners turn the selected nodes, sides skew them (Shift: 15° steps)',
+        nodeFlipH: 'Flip the selected nodes horizontally (Shift+H)',
+        nodeFlipV: 'Flip the selected nodes vertically (Shift+V)',
         reverse: 'Reverse Path Direction',
         cutAtAnchors: 'Cut Path at Selected Anchors',
         joinAnchors: 'Join Selected Anchors',

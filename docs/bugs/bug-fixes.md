@@ -12426,3 +12426,13 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
 - **Tests:** `tests/node-tool-drag.spec.ts` "a click on the side panel's tabs keeps the selection",
   in freeform (status bar click) and Pro Vector (Layers/Stroke/Properties tabs). Both fail on the
   old overlay (2 selected, then none) and pass now; a click on empty canvas still deselects.
+
+### The Node tool's options bar hid its own buttons off-screen (2026-12-23, #535, `dev`)
+
+- **#535** The options bar's content was ~970 px wide (a 380 px hint sentence before the Exit
+  ✕), but the bar gets 560 px in freeform and 370 px in Pro Vector at a 1300 px window. It
+  scrolled sideways with its scrollbar hidden, so the ✕ (and, once added, the node transform
+  buttons) were out of view with nothing to show they existed. Now the hint is last and
+  shrinks to "…" first (full text in its tooltip), the ✕ comes before it, the side with more
+  fades out, and the mouse wheel scrolls the bar.
+- **Tests:** `tests/node-transform.spec.ts` "a crowded options bar…" fails on the old bar.

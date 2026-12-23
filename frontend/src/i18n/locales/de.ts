@@ -501,6 +501,7 @@ export const de: Dictionary = {
         'editor-nodeToolDeleteOneNode': 'Knotenwerkzeug: einen Knoten löschen',
         'editor-nodeToolSelectAllNodes': 'Knotenwerkzeug: alle Knoten auswählen',
         'editor-nodeToolNudgeNodes': 'Knotenwerkzeug: ausgewählte Knoten verschieben',
+        'editor-nodeToolFlipNodes': 'Knotenwerkzeug: ausgewählte Knoten spiegeln',
         'editor-nodeToolDeleteSelectedNodes': 'Knotenwerkzeug: ausgewählte Knoten löschen',
         'editor-nodeToolAddANodeOnA': 'Knotenwerkzeug: einen Knoten auf einem Segment hinzufügen',
         'editor-nodeToolEditADifferentShape': 'Knotenwerkzeug: eine andere Form bearbeiten (im Werkzeug bleiben)',
@@ -1801,6 +1802,10 @@ export const de: Dictionary = {
         cancel: 'Abbrechen',
     },
     pathCommands: {
+        nodeScale: 'Knoten skalieren: Rahmen um die ausgewählten Knoten; Ecken skalieren, Seiten strecken (Umschalt: frei, Alt: von der Mitte)',
+        nodeRotate: 'Knoten drehen: Ecken drehen die ausgewählten Knoten, Seiten neigen sie (Umschalt: 15°-Schritte)',
+        nodeFlipH: 'Ausgewählte Knoten horizontal spiegeln (Umschalt+H)',
+        nodeFlipV: 'Ausgewählte Knoten vertikal spiegeln (Umschalt+V)',
         reverse: 'Pfadrichtung umkehren',
         cutAtAnchors: 'Pfad an ausgewählten Ankerpunkten schneiden',
         joinAnchors: 'Ausgewählte Ankerpunkte verbinden',

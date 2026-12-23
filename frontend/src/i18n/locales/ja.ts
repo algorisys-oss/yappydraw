@@ -501,6 +501,7 @@ export const ja: Dictionary = {
         'editor-nodeToolDeleteOneNode': 'ノードツール: ノードを 1 つ削除',
         'editor-nodeToolSelectAllNodes': 'ノードツール: すべてのノードを選択',
         'editor-nodeToolNudgeNodes': 'ノードツール: 選択したノードを移動',
+        'editor-nodeToolFlipNodes': 'ノードツール: 選択したノードを反転',
         'editor-nodeToolDeleteSelectedNodes': 'ノードツール: 選択中のノードを削除',
         'editor-nodeToolAddANodeOnA': 'ノードツール: セグメント上にノードを追加',
         'editor-nodeToolEditADifferentShape': 'ノードツール: 別のシェイプを編集（ツールはそのまま）',
@@ -1800,6 +1801,10 @@ export const ja: Dictionary = {
         cancel: 'キャンセル',
     },
     pathCommands: {
+        nodeScale: 'ノードを拡大縮小：選択したノードを囲む枠。角で拡大縮小、辺で伸縮（Shift：自由、Alt：中心から）',
+        nodeRotate: 'ノードを回転：角で選択したノードを回転、辺で傾斜（Shift：15°刻み）',
+        nodeFlipH: '選択したノードを左右反転（Shift+H）',
+        nodeFlipV: '選択したノードを上下反転（Shift+V）',
         reverse: 'パスの方向を反転',
         cutAtAnchors: '選択したアンカーでパスを切断',
         joinAnchors: '選択したアンカーを連結',
