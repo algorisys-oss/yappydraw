@@ -40,15 +40,21 @@
     flex: 1;
 }
 
-/* The shortcut hints are tips, not controls: on a narrower window they give way first (clipped
-   with a soft fade) instead of pushing the version and the About / Privacy / Terms links off
+/* The shortcut hints are tips, not controls: on a narrower window they give way first (whole
+   hints drop out) instead of pushing the version and the About / Privacy / Terms links off
    the right edge, which they did anywhere from 769px to ~1250px. */
 .status-hints {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    /* Whole hints give way, never half of one ("Space+Dr…"): each hint is a full bar tall and
+       the row wraps, so a hint that does not fit moves to a second row that is clipped. */
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+.status-hints > .status-hint {
+    height: 100%;
+    flex-shrink: 0;
 }
 
 .status-label {

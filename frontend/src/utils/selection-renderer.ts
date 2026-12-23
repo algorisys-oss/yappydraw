@@ -6,7 +6,7 @@
  */
 
 import type { DrawingElement } from '../types';
-import { mindmapChromeHidden } from './mindmap-chrome';
+import { mindmapChromeHidden, quickConnectHidden } from './mindmap-chrome';
 import { normalizePoints } from './render-element';
 import { getOrganicBranchPolygon, rotatePoint } from './geometry';
 import { getDescendants } from './hierarchy';
@@ -744,7 +744,7 @@ function drawElementOverlays(
         // ports — a swarm of green arrows. Connecting is meaningful from one shape,
         // not every child of a group, so gate on selectionLength === 1.
         const isPolylineShape = el.type === 'line' && el.curveType === 'elbow' && !el.startBinding && !el.endBinding;
-        if (((el.type !== 'line' && el.type !== 'arrow') || isPolylineShape) && selectedTool === 'selection' && selectionLength === 1) {
+        if (((el.type !== 'line' && el.type !== 'arrow') || isPolylineShape) && selectedTool === 'selection' && selectionLength === 1 && !quickConnectHidden()) {
             const connectorSize = 14 / scale;
             const connectorOffset = 32 / scale;
 

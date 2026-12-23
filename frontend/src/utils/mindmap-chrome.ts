@@ -12,3 +12,12 @@ import { createSignal } from 'solid-js';
 const [hidden, setHidden] = createSignal(false);
 export const mindmapChromeHidden = hidden;
 export const setMindmapChromeHidden = (v: boolean) => setHidden(v);
+
+/**
+ * Whether the quick-connect handles are switched off: the four green arrows around a single
+ * selected shape that drag out a connected copy. They are diagram chrome; a vector workspace
+ * hides them so they do not crowd the artwork's handles.
+ */
+const [qcHidden, setQcHidden] = createSignal(false);
+export const quickConnectHidden = qcHidden;
+export const setQuickConnectHidden = (v: boolean) => setQcHidden(v);

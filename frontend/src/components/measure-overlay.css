@@ -70,7 +70,8 @@
 .measure-hint {
     position: absolute;
     top: 64px;
-    left: 50%;
+    left: var(--canvas-cx, 50%);
+    max-width: calc(var(--canvas-w, 100vw) - 24px);
     transform: translateX(-50%);
     padding: 5px 12px;
     font-size: 12px;

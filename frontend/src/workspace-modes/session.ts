@@ -13,7 +13,7 @@ import { createSignal } from "solid-js";
 import { store, toggleRulers, updateDefaultStyles, setOpenViewPolicy, setModeTextDefaults } from "../store/app-store";
 import { replaceDockLayout, snapshotDockLayout, type DockLayout, type PanelDockState } from "../store/dock-layout";
 import { setAlignBoxProvider } from "../utils/alignment";
-import { setMindmapChromeHidden } from "../utils/mindmap-chrome";
+import { setMindmapChromeHidden, setQuickConnectHidden } from "../utils/mindmap-chrome";
 import { DEFAULT_WORKSPACE_MODE, getWorkspaceMode } from "./registry";
 import type { WorkspaceHideable, WorkspaceInsets, WorkspaceKeyBinding, WorkspaceLayout, WorkspaceModeDef } from "./types";
 
@@ -129,6 +129,7 @@ function setActive(id: string) {
     setModeTextDefaults(() => getWorkspaceMode(active())?.textDefaults);
     setAlignBoxProvider(getWorkspaceMode(id)?.alignBox ?? null);
     setMindmapChromeHidden(!!getWorkspaceMode(id)?.hides?.includes('mindmapEditing'));
+    setQuickConnectHidden(!!getWorkspaceMode(id)?.hides?.includes('quickConnect'));
 }
 
 /** Id of the active mode (reactive). */

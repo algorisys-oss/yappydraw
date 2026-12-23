@@ -218,7 +218,7 @@ Select some **artwork plus a shape on top**, then right-click → **Envelope: Ma
 
 ## ✂️ Knife & Scissors
 
-Right-click → **Knife / Scissors** to enter the cut tool (in the Pro Vector workspace it is also in the toolbox on the left). It does two things depending on your gesture:
+Right-click → **Knife / Scissors** to enter the cut tool (in the Pro Vector workspace it is also in the toolbox on the left, key <kbd>C</kbd>). It does two things depending on your gesture:
 
 - **Knife** — *drag across* one or more objects and it cuts **along the path you draw**, curves and all. A filled shape is divided only where your stroke goes right through it; a stroke that stops inside a shape leaves it whole, and a loop drawn inside a shape cuts that piece out. Hold <kbd>Alt</kbd> while you drag for a **straight cut** instead (add <kbd>Shift</kbd> for 45° steps); a straight cut is extended across the shapes it touches, so it divides them even if it ends inside. With nothing selected the Knife cuts everything it crosses; with a selection it only cuts those. <br />**Filled shapes** are sliced into separate, fully-closed pieces. **Lines and open paths keep their nature**: they're split at each crossing into shorter lines rather than being turned into filled shapes, so cutting a drawn stroke gives you two strokes. The crossings are found on the curve itself, so a stroke that bulges across the knife line is cut where it really crosses. One knife drag across the same wavy line several times cuts it at every crossing, and the whole drag is a single undo step.
 - **Scissors** — *click once on a path*, and it cuts **exactly where you clicked**, including in the middle of a curve. A closed shape opens there into a single open path; an open path splits into two. Non-path shapes are converted to a path first.
@@ -602,11 +602,11 @@ const { value, max, count, style } = Yappy.getPathCornerRadius();
 | Live Paint Bucket (K) | Right-click → Live Paint Bucket (click regions) |
 | Effect → Distort & Transform / Liquify | Right-click → Distort & Transform |
 | Knife | Cut tool — drag along the cut (Alt+drag: straight line) |
-| Scissors (C) | Cut tool — click a path |
+| Scissors (C) | Cut tool — click a path (key C in Pro Vector) |
 | Spiral / Arc / Rectangular & Polar Grid | Right-click empty canvas → Insert |
 | Vertical Type | Right-click text → Vertical Type |
 | Symbol Sprayer (Shift+S) | Symbols panel → spray-can |
-| Width Tool (Shift+W) | Right-click path → Width Tool |
+| Width Tool (Shift+W) | Right-click path → Width Tool (Shift+W in Pro Vector) |
 | Curvature (Shift+~) | Command Palette → Curvature |
 | Reshape | Command Palette → Reshape |
 | Blob Brush (Shift+B) | Command Palette → Blob Brush |

@@ -41,7 +41,8 @@
     /* Below the transform/angle HUD, which also floats top-centre — at 64px the HUD
        sat on top of the bar and hid the Smooth and Delete buttons. */
     top: 112px;
-    left: 50%;
+    left: var(--canvas-cx, 50%);
+    max-width: calc(var(--canvas-w, 100vw) - 24px);
     transform: translateX(-50%);
     z-index: 41;
     display: flex;

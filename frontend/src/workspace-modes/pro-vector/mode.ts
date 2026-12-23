@@ -41,7 +41,8 @@ export const proVectorMode: WorkspaceModeDef = {
     // The selection controls bar does the floating toolbar's job, docked instead of over the art.
     // No mind-map decorations or keys: Tab on a selected shape used to add a mind-map child,
     // linking the two and hanging ＋ and collapse handles on both.
-    hides: ['quickToolbar', 'mindmapEditing'],
+    // The green quick-connect arrows go too: they are diagram chrome, not vector handles.
+    hides: ['quickToolbar', 'mindmapEditing', 'quickConnect'],
     keymap: proVectorKeymap,
     // Align and distribute measure what you see — the same box as the X/Y/W/H bar — so a
     // rotated square aligns by its visible corner and a diagonal line by its drawn ends. With
@@ -51,4 +52,6 @@ export const proVectorMode: WorkspaceModeDef = {
     // at 24 pt (= 32 px at 96 dpi), and a drawing opens fitted to its page.
     textDefaults: { fontFamily: 'sans-serif', fontSize: 32 },
     openView: 'fit',
+    // Only what this workspace's own tools do: no diagrams, mind maps, slides or games.
+    welcomeFeatures: ['shapes', 'freehand', 'styles', 'color', 'fills', 'export', 'privacy'],
 };

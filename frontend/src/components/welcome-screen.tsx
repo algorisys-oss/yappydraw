@@ -4,6 +4,8 @@ import { YappyMascot } from './mascot';
 import { listDrawings, openDrawing, type DrawingMeta } from '../storage/drawings-store';
 import { setShowDrawingsGallery } from './drawings-gallery-signal';
 import { t, type WelcomeFeatureKey } from '../i18n';
+import { activeWorkspaceModeDef } from '../workspace-modes';
+import { dockInsets } from '../utils/dock-layout';
 
 /**
  * Welcome screen — shown on an empty canvas. A single bold call to action over a
@@ -23,7 +25,10 @@ export const WelcomeScreen: Component = () => {
         if (store.elements.length > 0 && !store.welcomeDismissed) setStore('welcomeDismissed', true);
     });
 
-    const [width, setWidth] = createSignal(window.innerWidth);
+    // The canvas area's width, not the window's: docked panels take the rest, and a layout
+    // sized for the whole window spilled under them (two columns into an 850px canvas).
+    const [winWidth, setWidth] = createSignal(window.innerWidth);
+    const width = () => { const i = dockInsets(); return Math.max(0, winWidth() - i.left - i.right); };
     createEffect(() => {
         const handler = () => setWidth(window.innerWidth);
         window.addEventListener('resize', handler);
@@ -50,14 +55,17 @@ export const WelcomeScreen: Component = () => {
     ];
     /** Features hidden unless Dev Mode is on — promising something the menu doesn't offer is worse than saying nothing. */
     const DEV_ONLY_FEATURES = new Set<WelcomeFeatureKey>(['games']);
-    const features = () => FEATURE_ORDER
+    const features = () => (activeWorkspaceModeDef().welcomeFeatures ?? FEATURE_ORDER)
         .filter((key) => !DEV_ONLY_FEATURES.has(key) || isDevMode())
         .map((key) => t(`welcomeFeatures.${key}`));
 
     return (
         <Show when={isVisible()}>
             <div style={{
-                position: 'absolute', inset: '0', 'pointer-events': 'none', 'z-index': '10',
+                // Centred on the canvas between the docks, not on the window.
+                position: 'absolute', top: 'var(--dock-top, 0px)', bottom: 'var(--dock-bottom, 0px)',
+                left: 'var(--dock-left, 0px)', right: 'var(--dock-right, 0px)',
+                'pointer-events': 'none', 'z-index': '10',
                 display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'justify-content': 'center',
                 padding: '24px', 'text-align': 'center', 'font-family': 'Inter, sans-serif', overflow: 'hidden',
             }}>

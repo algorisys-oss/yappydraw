@@ -11,9 +11,10 @@
 import {
     store, bringToFront, sendToBack, moveSelectionZIndex, setElementsVisible, showAllElements,
     makeClippingMask, releaseClippingMask, makeCompoundPath, releaseCompoundPath, joinPaths,
+    setSelectedTool, toggleCutTool, toggleWidthTool,
 } from "../../store/app-store";
 import type { WorkspaceKeyBinding } from "../types";
-import { rotateSelection, scaleSelectionBy, alignSelectedNodes, ROTATE_STEP, SCALE_STEP_PX } from "./actions";
+import { rotateSelection, scaleSelectionBy, alignSelectedNodes, toggleSelectMode, ROTATE_STEP, SCALE_STEP_PX } from "./actions";
 
 /** Objects are selected and no other mode owns the keyboard right now. */
 function canTransform(): boolean {
@@ -95,5 +96,20 @@ export const proVectorKeymap: WorkspaceKeyBinding[] = [
     {
         code: 'KeyJ', mod: true, keys: 'Ctrl+J', labelKey: 'workspace.keys.join',
         run: () => { if (!canTransform() || store.selection.length < 2) return false; joinPaths(ids()); },
+    },
+    // ── Tool keys (Illustrator's letters, where Yappy's are taken or missing) ──────
+    {
+        // Illustrator's Rectangle key. In the shell M places a mind-map Cloud, a shape this
+        // workspace has no button for, so the key picked a tool the toolbox could not show.
+        code: 'KeyM', keys: 'M', labelKey: 'workspace.keys.rectangleTool',
+        run: () => { if (store.appMode === 'presentation') return false; setSelectedTool('rectangle'); },
+    },
+    {
+        code: 'KeyC', keys: 'C', labelKey: 'workspace.keys.knifeTool',
+        run: () => { if (store.appMode === 'presentation') return false; toggleSelectMode(() => store.cutToolActive, (on) => toggleCutTool(on)); },
+    },
+    {
+        code: 'KeyW', shift: true, keys: 'Shift+W', labelKey: 'workspace.keys.widthTool',
+        run: () => { if (store.appMode === 'presentation') return false; toggleSelectMode(() => store.widthToolActive, (on) => toggleWidthTool(on)); },
     },
 ];

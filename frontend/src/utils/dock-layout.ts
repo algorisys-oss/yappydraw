@@ -216,6 +216,10 @@ export function publishDockVars(): void {
     r.setProperty('--dock-right', `${i.right}px`);
     r.setProperty('--dock-top', `${i.top}px`);
     r.setProperty('--dock-bottom', `${i.bottom}px`);
+    // The visible canvas between the side docks: its centre and width. Tool hint banners
+    // centre on this, not on the window, or a docked panel cuts their right end off.
+    r.setProperty('--canvas-cx', `calc(${i.left}px + (100vw - ${i.left + i.right}px) / 2)`);
+    r.setProperty('--canvas-w', `calc(100vw - ${i.left + i.right}px)`);
     // Published separately: side docks stop above the status bar, and need its height
     // rather than the whole bottom inset (which may include more chrome later).
     r.setProperty('--statusbar-h', `${statusBarHeight()}px`);

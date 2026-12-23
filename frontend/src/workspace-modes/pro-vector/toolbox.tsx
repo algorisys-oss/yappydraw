@@ -4,9 +4,10 @@ import {
     Ruler, Crop, Frame, Scissors, PenLine, Combine,
 } from "lucide-solid";
 import {
-    store, setSelectedTool, toggleNodeTool, toggleMeasure, toggleArtboardTool, exitAllToolModes,
+    store, setSelectedTool, toggleNodeTool, toggleMeasure, toggleArtboardTool,
     toggleCutTool, toggleWidthTool, toggleShapeBuilder,
 } from "../../store/app-store";
+import { toggleSelectMode } from "./actions";
 import type { ToolType } from "../../types";
 import { t } from "../../i18n";
 
@@ -23,7 +24,8 @@ interface ToolboxEntry {
     id: string;
     icon: Component<{ size?: number }>;
     title: () => string;
-    /** The key that already picks it, shown as the badge. */
+    /** The key that picks it, shown as the badge: the same key the tooltip names (the
+     *  digits that also work are Brainstorm's, and showing both read as two shortcuts). */
     hotkey?: string;
     active: () => boolean;
     run: () => void;
@@ -43,32 +45,27 @@ const tool = (type: ToolType, icon: ToolboxEntry['icon'], title: () => string, h
 const mode = (id: string, icon: ToolboxEntry['icon'], title: () => string, isOn: () => boolean, set: (on: boolean) => void, hotkey?: string): ToolboxEntry => ({
     id, icon, title, hotkey,
     active: isOn,
-    run: () => {
-        const was = isOn();
-        if (store.selectedTool !== 'selection') setSelectedTool('selection');
-        else exitAllToolModes();
-        if (!was) set(true);
-    },
+    run: () => toggleSelectMode(isOn, set),
 });
 
 const withKey = (label: string, key?: string) => (key ? `${label} (${key})` : label);
 
 export const PRO_VECTOR_TOOLS: ToolboxEntry[] = [
-    tool('selection', MousePointer2, () => withKey(t('toolbarTool.selection'), 'V'), '1'),
+    tool('selection', MousePointer2, () => withKey(t('toolbarTool.selection'), 'V'), 'V'),
     mode('node', Spline, () => withKey(t('workspace.tools.node'), 'N'), () => store.nodeToolActive, (on) => toggleNodeTool(on), 'N'),
     tool('path', PenTool, () => withKey(t('toolbarTool.path'), 'P'), 'P'),
     tool('fineliner', Pencil, () => withKey(t('workspace.tools.pencil'), '7'), '7'),
-    tool('line', Minus, () => withKey(t('toolbarTool.line'), 'L'), '6'),
-    tool('rectangle', Square, () => withKey(t('toolbarTool.rectangle'), 'R'), '2'),
-    tool('circle', Circle, () => withKey(t('toolbarTool.circle'), 'O'), '4'),
+    tool('line', Minus, () => withKey(t('toolbarTool.line'), 'L'), 'L'),
+    tool('rectangle', Square, () => withKey(t('toolbarTool.rectangle'), 'R'), 'R'),
+    tool('circle', Circle, () => withKey(t('toolbarTool.circle'), 'O'), 'O'),
     tool('polygon', Hexagon, () => t('workspace.tools.polygon')),
     tool('star', Star, () => t('workspace.tools.star')),
-    tool('text', Type, () => withKey(t('toolbarTool.text'), 'T'), '8'),
-    tool('eraser', Eraser, () => withKey(t('toolbarTool.eraser'), 'E'), '0'),
+    tool('text', Type, () => withKey(t('toolbarTool.text'), 'T'), 'T'),
+    tool('eraser', Eraser, () => withKey(t('toolbarTool.eraser'), 'E'), 'E'),
     // The path tools a vector editor keeps in its toolbox; until now they were only in the
     // Vector Tools panel, so this workspace's own column had no way to cut a path.
-    mode('cut', Scissors, () => t('workspace.tools.cut'), () => store.cutToolActive, (on) => toggleCutTool(on)),
-    mode('width', PenLine, () => t('workspace.tools.width'), () => store.widthToolActive, (on) => toggleWidthTool(on)),
+    mode('cut', Scissors, () => withKey(t('workspace.tools.cut'), 'C'), () => store.cutToolActive, (on) => toggleCutTool(on), 'C'),
+    mode('width', PenLine, () => withKey(t('workspace.tools.width'), 'Shift+W'), () => store.widthToolActive, (on) => toggleWidthTool(on)),
     mode('shapeBuilder', Combine, () => withKey(t('workspace.tools.shapeBuilder'), 'Shift+M'), () => store.shapeBuilderActive, (on) => toggleShapeBuilder(on)),
     mode('measure', Ruler, () => t('workspace.tools.measure'), () => store.measureActive, (on) => toggleMeasure(on)),
     tool('crop', Crop, () => withKey(t('toolbarTool.crop'), 'Shift+C')),

@@ -5,7 +5,7 @@
  *
  * Each action is one undo step.
  */
-import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace, normalizePathElement } from "../../store/app-store";
+import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace, normalizePathElement, setSelectedTool, exitAllToolModes } from "../../store/app-store";
 import { alignNodes, type NodeAlignMode } from "./node-align";
 import { currentRefPoint } from "./ref-point";
 import { supporting } from "./stroke-props";
@@ -115,3 +115,14 @@ export function alignSelectedNodes(mode: NodeAlignMode): boolean {
     return true;
 }
 
+
+/**
+ * Switch a tool mode that sits on the Select tool (Node, Knife, Width…): back to Select, then
+ * the mode on, or off if it was on. Shared by the toolbox buttons and the mode's keys.
+ */
+export function toggleSelectMode(isOn: () => boolean, set: (on: boolean) => void): void {
+    const was = isOn();
+    if (store.selectedTool !== 'selection') setSelectedTool('selection');
+    else exitAllToolModes();
+    if (!was) set(true);
+}
