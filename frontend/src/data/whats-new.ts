@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.329', date: '2026-12-23', items: [
+        'Alt+Q turns snapping off for free placement, and on again. Grid and smart snapping switch together, and come back just as you had them.',
+    ] },
     { version: '0.8.328', date: '2026-12-23', items: [
         'Choose how far the arrow keys move your selection: Settings → Pen & Input has a step for the arrow, Shift+arrow and Ctrl+arrow, in px, mm or inches.',
     ] },

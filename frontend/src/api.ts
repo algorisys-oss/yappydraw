@@ -1,5 +1,5 @@
 import { repeatLastAction, type RepeatResult } from './store/repeat';
-import { smartDuplicate } from './store/app-store';
+import { smartDuplicate, toggleAllSnapping } from './store/app-store';
 import { nudgeStep, NUDGE_KEYS } from './utils/nudge';
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont, textStatsIn } from './store/find-replace';
@@ -3150,6 +3150,11 @@ export const YappyAPI = {
         setStore("gridSettings", (s) => ({ ...s, ...settings }));
     },
 
+    /**
+     * Alt+Q: all snapping (Snap to Grid and Smart Snapping) off, or back on with exactly the ones
+     * that were on. Returns whether snapping is on afterwards.
+     */
+    toggleSnapping(): boolean { return toggleAllSnapping(); },
     /** Set the grid spacing in a unit: `setGridSpacing(5, 'mm')`. Also sets the panel's unit. */
     setGridSpacing(value: number, unit: 'px' | 'mm' | 'cm' | 'in' = 'px') {
         const px = gridUnitToPx(value, unit);

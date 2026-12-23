@@ -2,6 +2,20 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Alt+Q snapping switch: remember what was on, and match the physical key (Dec 23 2026)
+
+- **Two switches make up "snapping".** `snapToGrid`, and `objectSnapping` (Smart Snapping), which
+  also gates guide snapping and the Pen/Node point snaps. Alt+Q turns both off and remembers
+  which were on; the next press restores exactly those, so a grid-only user does not get Smart
+  Snapping switched on behind their back.
+- **The memory is used once.** If the user turns a switch back on by hand, Alt+Q is an "off"
+  again and forgets the old state, rather than restoring something stale later.
+- **Match Alt shortcuts on `e.code`.** Option+Q types "œ" on a Mac, so `e.key` is never "q".
+- **Grid snapping moves by whole cells.** `gridSnapDelta` keeps an object's offset from the
+  lines, so after an unsnapped 37 px move the next snapped drag moves exactly 50 px and the
+  object stays 37 px off the lines. A test that checks `x % gridSize` after free placement is
+  wrong; check the drag distance.
+
 ## Nudge distances: store world px, show the user's unit, refuse in place (Dec 23 2026)
 
 - **Store in world px, convert only at the field.** The arrow handlers read one number per key

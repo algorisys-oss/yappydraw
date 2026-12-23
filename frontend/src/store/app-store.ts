@@ -6058,6 +6058,31 @@ export const toggleSnapToGrid = () => {
     setStore('gridSettings', 'snapToGrid', !store.gridSettings.snapToGrid);
 };
 
+/** Which snapping switches Alt+Q turned off, so the next Alt+Q turns the same ones back on. */
+let snappingBeforeOff: { snapToGrid: boolean; objectSnapping: boolean } | null = null;
+
+/** Whether any snapping is on: Snap to Grid, or Smart Snapping (objects, guides, points). */
+export const anySnappingOn = (): boolean => !!store.gridSettings.snapToGrid || store.gridSettings.objectSnapping !== false;
+
+/**
+ * Alt+Q: all snapping off, or back on (TraceDraw's snapping switch). Off remembers which of Snap
+ * to Grid and Smart Snapping were on; on restores exactly those, or Smart Snapping alone (the
+ * default) when nothing was remembered, e.g. both were already off when the document opened.
+ * Returns whether snapping is on afterwards. Holding Shift while dragging still skips snapping
+ * for one drag.
+ */
+export const toggleAllSnapping = (): boolean => {
+    if (anySnappingOn()) {
+        snappingBeforeOff = { snapToGrid: !!store.gridSettings.snapToGrid, objectSnapping: store.gridSettings.objectSnapping !== false };
+        setStore('gridSettings', { snapToGrid: false, objectSnapping: false });
+        return false;
+    }
+    const restore = snappingBeforeOff ?? { snapToGrid: false, objectSnapping: true };
+    snappingBeforeOff = null;
+    setStore('gridSettings', restore);
+    return true;
+};
+
 export const updateGridSettings = (updates: Partial<GridSettings>) => {
     setStore('gridSettings', updates as any);
 };

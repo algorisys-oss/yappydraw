@@ -12,7 +12,7 @@ import { listWorkspaceModes, DEFAULT_WORKSPACE_MODE, activeWorkspaceMode, setWor
 import { modeLabel } from "../workspace-modes/workspace-labels";
 import { STROKE_FONTS, loadStrokeFont, layoutStrokeText } from './stroke-fonts';
 import {
-    store, setStore, setSelectedTool, toggleGrid, toggleSnapToGrid, toggleZenMode, toggleOutlineView, toggleTrimView,
+    store, setStore, setSelectedTool, toggleGrid, toggleSnapToGrid, toggleAllSnapping, toggleZenMode, toggleOutlineView, toggleTrimView,
     swapFillStroke, cleanUpElements, deleteUnusedSwatches, pasteOnAllArtboards,
     duplicateArtboard, fitArtboardToArtwork, fitArtboardToSelection, shuffleSelectionColors,
     convertToShape, splitIntoGrid, convertToGuides, toggleObjectCropMarks,
@@ -481,6 +481,9 @@ export const getCommands = (): Command[] => {
         { id: 'grid-style-diagonal', label: t('commands.grid-style-diagonal'), category: 'View', action: () => setGridStyle('diagonal') },
         { id: 'grid-style-isometric', label: t('commands.grid-style-isometric'), category: 'View', action: () => setGridStyle('isometric') },
         { id: 'view-snap', label: t('commands.view-snap'), category: 'View', action: () => toggleSnapToGrid(), shortcut: 'Shift+;' },
+        { id: 'view-snapping-toggle', label: t('commands.view-snapping-toggle'), category: 'View', shortcut: 'Alt+Q', action: () => {
+            showToast(t(toggleAllSnapping() ? 'commands.view-snapping-on' : 'commands.view-snapping-off'), 'info');
+        } },
         { id: 'view-zen', label: t('commands.view-zen'), category: 'View', action: () => toggleZenMode(), shortcut: 'Alt+Z' },
         // One entry per registered workspace mode. Behind Dev Mode while workspaces are new, but
         // always listed once you're in a non-default mode so the palette can take you back.

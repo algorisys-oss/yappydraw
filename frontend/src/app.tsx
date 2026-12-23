@@ -16,7 +16,7 @@ import {
   setActiveDsOpsElement, updateGlobalSettings, togglePenStabilization, rotateView, resetRotation,
   transformAgain, convertTextToOutlines, fitArtboardToSelection, toggleSymmetry, setSymmetryCenter, toggleSymmetryEditing,
   toggleNodeTool, exitAllToolModes, toggleTypeOnPath, toggleArtboardTool,
-  smartDuplicate,
+  smartDuplicate, toggleAllSnapping,
 } from './store/app-store';
 import { storeSelectionGroup, recallSelectionGroup } from './store/selection-groups';
 import { showToast } from './components/toast';
@@ -81,7 +81,7 @@ import { parseClipboardTableData, defaultColWidths, defaultRowHeights, getNextCe
 import { screenToWorld } from './utils/viewport-transforms';
 import { parseOutline } from './utils/mindmap-layout';
 import { nextMindmapNode, isMindmapNode, mindmapSiblingInDirection } from './utils/mindmap-navigation';
-import { currentLocale } from './i18n';
+import { currentLocale, t } from './i18n';
 import { setCommandUiPort } from './commands/ui-port';
 import { registerPaletteCommands } from './commands/adapt-palette';
 import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder } from './store/app-store';
@@ -714,6 +714,12 @@ const App: Component = () => {
             if (store.symmetry.mode === 'off') setSymmetryCenter(cx, cy);
             toggleSymmetry();
           }
+        } else if (code === 'KeyQ' && !e.shiftKey) {
+          // Alt+Q = snapping on/off (grid and smart snapping). By physical key: Option+Q types
+          // "œ" on a Mac, so `key` is not "q" there.
+          e.preventDefault();
+          const on = toggleAllSnapping();
+          showToast(t(on ? 'commands.view-snapping-on' : 'commands.view-snapping-off'), 'info');
         } else if (code === 'KeyZ' || key === 'z') {
           e.preventDefault();
           const nextZen = !store.zenMode;

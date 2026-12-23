@@ -1672,9 +1672,9 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 6984 | RepeatResult:1 Theme:14 PaintChannel:31 ShowAction:53 SvgExportOptions:59 MandalaRing:67 DoodleKind:71 DoodleLayer:71 DoodleParams:71 DoodleRole:71 DoodleSpec:71 FrameRegion:97 FrameRegionInfo:97 as:97 HarmonyType:109 PlayOptions:114 PlaySpec:114 PlayTargets:114 TexPart:116 AxesOptions:123 AxesSpec:123 PlotFn:123 VectorFieldOptions:123 VectorFn:123 DrawOp:125 TinyflyShape:129 DimensionMeasure:137 ElementOptions:223 normalizeElementType:516 plotRuns:547 addTinyflyClip:563 createTinyflyShape:586 DoodleOptions:613 normalizeDoodleSubpaths:624 doodleLayers:639 doodleRoleStyle:652 doodleKeyOf:673 doodleMembers:679 ElementType:932 Window:6973
+frontend/src/api.ts | typescript | 6989 | RepeatResult:1 Theme:14 PaintChannel:31 ShowAction:53 SvgExportOptions:59 MandalaRing:67 DoodleKind:71 DoodleLayer:71 DoodleParams:71 DoodleRole:71 DoodleSpec:71 FrameRegion:97 FrameRegionInfo:97 as:97 HarmonyType:109 PlayOptions:114 PlaySpec:114 PlayTargets:114 TexPart:116 AxesOptions:123 AxesSpec:123 PlotFn:123 VectorFieldOptions:123 VectorFn:123 DrawOp:125 TinyflyShape:129 DimensionMeasure:137 ElementOptions:223 normalizeElementType:516 plotRuns:547 addTinyflyClip:563 createTinyflyShape:586 DoodleOptions:613 normalizeDoodleSubpaths:624 doodleLayers:639 doodleRoleStyle:652 doodleKeyOf:673 doodleMembers:679 ElementType:932 Window:6978
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1819 | Component:3 App:135 moves:187 onPenMove:188 hidePen:192 handleKeyUp:239 handleKeyDown:249 along:747 as:986 the:1041 handleFullscreenChange:1165 handleBeforeUnload:1174 handlePaste:1178 of:1292 isInternalPanelDrag:1295 handleGlobalDragEnter:1298 handleGlobalDragOver:1312 showDropFallbackPrompt:1330 cleanup:1360 outsideClick:1388 isImageFile:1400 first:1401 must:1414 extractDropData:1416 processExtractedDrop:1471 handleGlobalDrop:1601 handleDocumentDrop:1647
+frontend/src/app.tsx | typescript | 1825 | Component:3 App:135 moves:187 onPenMove:188 hidePen:192 handleKeyUp:239 handleKeyDown:249 along:753 as:992 the:1047 handleFullscreenChange:1171 handleBeforeUnload:1180 handlePaste:1184 of:1298 isInternalPanelDrag:1301 handleGlobalDragEnter:1304 handleGlobalDragOver:1318 showDropFallbackPrompt:1336 cleanup:1366 outsideClick:1394 isImageFile:1406 first:1407 must:1420 extractDropData:1422 processExtractedDrop:1477 handleGlobalDrop:1607 handleDocumentDrop:1653
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1801,7 +1801,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 520 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:297 Props:316 HelpDialog:321 handleKeyDown:373
+frontend/src/components/help-dialog.tsx | typescript | 521 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:298 Props:317 HelpDialog:322 handleKeyDown:374
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -1984,7 +1984,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1189 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1192 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2074,7 +2074,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1554 |
+frontend/src/help-docs/features/workspace.md | - | 1561 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2106,11 +2106,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 2107 |
-frontend/src/i18n/locales/en.ts | typescript | 2139 | Dictionary:2139
-frontend/src/i18n/locales/es.ts | typescript | 2106 |
-frontend/src/i18n/locales/fr.ts | typescript | 2128 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 2106 |
+frontend/src/i18n/locales/de.ts | typescript | 2111 |
+frontend/src/i18n/locales/en.ts | typescript | 2143 | Dictionary:2143
+frontend/src/i18n/locales/es.ts | typescript | 2110 |
+frontend/src/i18n/locales/fr.ts | typescript | 2132 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 2110 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 627 |
@@ -2234,7 +2234,7 @@ frontend/src/store/anim-pegs.test.ts | typescript | 134 | stubNode:16 kfs:46 set
 frontend/src/store/anim-timing.test.ts | typescript | 172 | stubNode:17 row:46 setup:48 select:70
 frontend/src/store/anim-tween-split.test.ts | typescript | 200 | stubNode:21 setupTween:52 form:57
 frontend/src/store/app-store.test.ts | typescript | 104 | seed:71
-frontend/src/store/app-store.ts | typescript | 12841 | TextCaseMode:3 LayoutDirection:37 OutlineNode:37 BooleanOp:42 Poly:42 ShapeFace:42 DistortKind:43 DistortParams:43 CutLocation:51 CutSubpath:51 JoinStyle:53 AssetMeta:70 WarpPreset:78 LayoutGridSpec:83 LayoutText:84 SlideLayoutId:84 ChartSpec:86 SymmetryMode:91 SymmetryOp:91 StrokeTextOptions:95 PathPoint:99 TextPathPreset:100 Theme:102 ResolvedTheme:103 loadPerspectiveGrid:155 DefaultToolChoice:185 PointerStyle:293 PaintChannel:310 AppState:312 BP:2532 LayoutGuideTarget:6422 AlignBox:6735 AlignmentType:6735 DistributionEdge:6735 DistributionType:6735 TextPathOpts:7642 CharPatch:8030 CharPatchArg:8033 SelBBox:9516 LastTransform:10033 RegionPathfinderOp:10682 SelectSimilarMatch:10823 buildPathFromPoly:11847 syncCompoundOperands:11895 compoundParts:11911 buildCompoundPath:11920 WorldSub:12148 normalizeWorldSubs:12151 makePathFromWorldSubs:12166 elementToWorldSubs:12187 NodeRefLite:12523 startInkCleanupIfNeeded:12780
+frontend/src/store/app-store.ts | typescript | 12866 | TextCaseMode:3 LayoutDirection:37 OutlineNode:37 BooleanOp:42 Poly:42 ShapeFace:42 DistortKind:43 DistortParams:43 CutLocation:51 CutSubpath:51 JoinStyle:53 AssetMeta:70 WarpPreset:78 LayoutGridSpec:83 LayoutText:84 SlideLayoutId:84 ChartSpec:86 SymmetryMode:91 SymmetryOp:91 StrokeTextOptions:95 PathPoint:99 TextPathPreset:100 Theme:102 ResolvedTheme:103 loadPerspectiveGrid:155 DefaultToolChoice:185 PointerStyle:293 PaintChannel:310 AppState:312 BP:2532 LayoutGuideTarget:6447 AlignBox:6760 AlignmentType:6760 DistributionEdge:6760 DistributionType:6760 TextPathOpts:7667 CharPatch:8055 CharPatchArg:8058 SelBBox:9541 LastTransform:10058 RegionPathfinderOp:10707 SelectSimilarMatch:10848 buildPathFromPoly:11872 syncCompoundOperands:11920 compoundParts:11936 buildCompoundPath:11945 WorldSub:12173 normalizeWorldSubs:12176 makePathFromWorldSubs:12191 elementToWorldSubs:12212 NodeRefLite:12548 startInkCleanupIfNeeded:12805
 frontend/src/store/artboard-variations.test.ts | typescript | 267 | stubNode:15 base:41 circle:120 carrier:121 measure:163 glyphs:164
 frontend/src/store/dev-mode.test.ts | typescript | 100 | docWith:85
 frontend/src/store/dock-layout.ts | typescript | 292 | DockZone:9 PanelDockState:11 DockLayout:20 load:37 persist:48 panelState:52 isPanelOpen:55 togglePanel:68 hidePanel:79 setPanelOpen:89 dockPanel:96 dockPanelAt:107
@@ -2262,6 +2262,7 @@ frontend/src/store/repeat.ts | typescript | 146 | RepeatAction:10 FramePatch:11 
 frontend/src/store/selection-groups.ts | typescript | 62 | usable:18 storeSelectionGroup:26 addToSelectionGroup:35 recallSelectionGroup:43 listSelectionGroups:55 clearSelectionGroups:60
 frontend/src/store/set-element-transform.test.ts | typescript | 114 | el:26 curve:83
 frontend/src/store/smart-duplicate.test.ts | typescript | 106 | stubNode:10 base:35 pos:41
+frontend/src/store/snapping-toggle.test.ts | typescript | 76 | stubNode:10 set:35 now:36
 frontend/src/store/teaching-mode.test.ts | typescript | 136 |
 frontend/src/store/text-threads.test.ts | typescript | 40 | t:15
 frontend/src/store/text-threads.ts | typescript | 210 | threadChains:38 threadHeadOf:68 reflowThreads:74 linkTextThread:125 unlinkTextThread:161 threadSelectedText:180 initTextThreadSync:192
@@ -2376,7 +2377,7 @@ frontend/src/utils/color-management.test.ts | typescript | 122 | ColorEngine:5
 frontend/src/utils/color-management.ts | typescript | 215 | PrintProfileId:19 PrintProfileInfo:21 Cmyk:51 Rgb:53 ColorEngine:55{rgbToCmyk:59 cmykToRgb:60 proof:62 imageToCmyk:67 proofLut:73} Lcms:77 createColorEngine:83 parseRgb:162 loadColorEngine:196
 frontend/src/utils/color-utils.test.ts | typescript | 107 |
 frontend/src/utils/color-utils.ts | typescript | 227 | OKLCH:5 RGB:11 oklchToP3:21 formatOKLCH:67 formatP3:74 isInP3Gamut:82 gammaEncode:92 gammaDecode:99
-frontend/src/utils/command-registry.ts | typescript | 676 | WorkspaceModeDef:11 ShapeKey:55 Command:65
+frontend/src/utils/command-registry.ts | typescript | 679 | WorkspaceModeDef:11 ShapeKey:55 Command:65
 frontend/src/utils/connector-geometry.test.ts | typescript | 305 | deg:4 sameAngle:6 arrow:13 bind:60 departure:68 arrivalAway:69
 frontend/src/utils/connector-geometry.ts | typescript | 400 | JumpPoint:30 Pt:32 ConnectorGeometry:34 polylineMidpoint:68 outwardAngle:102 dedupe:112 connectorGeometry:126 AnchorEdge:220 anchorEdge:249 defaultControlPoints:282 ElbowCommand:330 runWithJumps:342 elbowPathCommands:359 elbowCommandsToPath:387 synthesiseElbow:396
 frontend/src/utils/connector-jumps.test.ts | typescript | 88 | conn:7
@@ -3203,6 +3204,7 @@ tests/slingshot-repro.spec.ts | typescript | 85 | Window:5 shoot:44
 tests/small-caps-kerning.spec.ts | typescript | 113 | boot:7 row:16 el:17 svg:18 shot:19 ink:98
 tests/smart-duplicate.spec.ts | typescript | 78 | Page:1
 tests/smooth-path.spec.ts | typescript | 35 | dev:27
+tests/snapping-toggle.spec.ts | typescript | 57 | Page:1
 tests/snapping.spec.ts | typescript | 143 |
 tests/social-export.spec.ts | typescript | 133 | Page:1 Window:6 exportAndSample:18
 tests/solid-block.spec.ts | typescript | 38 |
