@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.326', date: '2026-12-23', items: [
+        'Repeat with Ctrl+R: move, turn, resize or restyle one shape, select another and press Ctrl+R to do the same to it.',
+    ] },
     { version: '0.8.325', date: '2026-12-23', items: [
         'Pro Vector is tidier: no mind-map buttons or green connect arrows on your artwork, and tool hints no longer hide under the side panel.',
         'The status bar now names the tool you are using, Node, Knife, Width and the rest, and shows its keys.',

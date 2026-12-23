@@ -51,6 +51,7 @@ import { penCursor } from "../utils/pen-cursor";
 import { snapDrawPoint, clearDrawSnapMarker, drawSnapMarker } from "../utils/draw-snap-store";
 import { mindmapChromeHidden, quickConnectHidden } from "../utils/mindmap-chrome";
 import { penOnDown as penPathDown, penOnMove as penPathMove, penOnUp as penPathUp, penFinalize as penPathFinalize, penUndo as penPathUndo, findPenResumeTarget } from "../utils/tool-handlers/pen-path-handler";
+import { beginRepeatGesture, endRepeatGesture } from "../store/repeat";
 import { selectionOnDown, selectionOnMove, selectionOnUp, convertPathAnchor, deletePathAnchor, insertPathAnchorAt, canInsertPathAnchor } from "../utils/tool-handlers/selection-handler";
 import { getSelectionBoundingBox, getPathHandleAtPosition } from "../utils/handle-detection";
 import { RESIZE_ANCHOR_SIGNS } from "../utils/resize-box";
@@ -2048,6 +2049,8 @@ const Canvas: Component = () => {
                 }, LONG_PRESS_MS);
             }
             selectionOnDown(e, x, y, pState, pHelpers, pSignals);
+            // Remember the selection's frames, so the drag can be repeated with Ctrl+R.
+            if (!store.nodeToolActive && e.button === 0 && pState.isDragging) beginRepeatGesture(pState.draggingHandle);
             return;
         }
 
@@ -2394,6 +2397,7 @@ const Canvas: Component = () => {
         if (store.selectedTool === 'selection' || store.selectedTool === 'lasso') {
             const { x: upX, y: upY } = getWorldCoordinates(e.clientX, e.clientY);
             selectionOnUp(e, upX, upY, pState, pHelpers, pSignals);
+            endRepeatGesture();
             const rd = rightDrag; rightDrag = null;
             if (rd && e.button === 2) finishRightDrag(rd, e);
             // A click (or a drag that moved nothing) opened a step and edited nothing: drop it,

@@ -95,8 +95,17 @@ export const pushToHistory = () => {
         txn.pushed = true;
     }
     engine!.push(txn?.label ?? null);
+    stepSerial++;
     sync();
 };
+
+/**
+ * How many steps have been opened this session. Unlike `undoStackLength` it never stops
+ * growing, so it tells two steps apart even once the stack is full at its depth cap (where the
+ * length stays at 50 and a "same length = same step" test sees every new step as the old one).
+ */
+let stepSerial = 0;
+export const historyStep = (): number => stepSerial;
 
 /**
  * Run `fn` as one named, atomic history step.

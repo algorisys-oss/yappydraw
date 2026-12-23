@@ -28,6 +28,7 @@ import Canvas from './components/canvas';
 import { RulerOverlay } from './components/ruler-overlay';
 import { RepeatDialog } from './components/repeat-dialog';
 import { FindReplaceDialog, openFindReplace } from './components/find-replace-dialog';
+import { runRepeatLastAction } from './store/repeat';
 import { MissingFontsDialog } from './components/missing-fonts-dialog';
 import { GlyphPanel } from './components/glyph-panel';
 import { WordCountPanel } from './components/word-count-panel';
@@ -845,6 +846,12 @@ const App: Component = () => {
           e.preventDefault();
           const n = unlockAllElements();
           showToast(n ? `Unlocked ${n} object${n === 1 ? '' : 's'}` : 'Nothing is locked', n ? 'success' : 'info');
+        } else if ((key === 'r' || code === 'KeyR') && !e.shiftKey && !e.altKey && store.selection.length > 0) {
+          // Ctrl+R = Repeat: the last move, turn, resize or style change, on the selection
+          // (TraceDraw's Edit ▸ Repeat). Only taken with a selection, so with nothing selected
+          // the key stays the browser's reload, as Ctrl+Shift+R does below.
+          e.preventDefault();
+          runRepeatLastAction();
         } else if ((key === 'r' || code === 'KeyR') && e.shiftKey && !e.altKey && (store.selection.length > 0 || store.artboards.length > 0)) {
           // Ctrl+Shift+R = Resize Artboard to Selection (Inkscape's "resize page to drawing or
           // selection"). Only taken when there is something to fit — otherwise the key stays the

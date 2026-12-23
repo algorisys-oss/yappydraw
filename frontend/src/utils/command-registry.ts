@@ -1,3 +1,4 @@
+import { runRepeatLastAction } from '../store/repeat';
 import { currentJoinStyle } from "./join-style";
 import { openFindReplace } from "../components/find-replace-dialog";
 import { openMissingFonts } from "../components/missing-fonts-dialog";
@@ -461,6 +462,7 @@ export const getCommands = (): Command[] => {
         { id: 'action-symmetry-move', label: t('commands.action-symmetry-move'), category: 'Actions', shortcut: 'Alt+Shift+Y', action: () => toggleSymmetryEditing() },
         { id: 'action-symmetry-mirror', label: t('commands.action-symmetry-mirror'), category: 'Actions', action: () => mirrorAcrossSymmetry() },
         { id: 'action-transform-again', label: t('commands.action-transform-again'), category: 'Actions', action: () => transformAgain(), shortcut: 'Ctrl+Shift+D' },
+        { id: 'action-repeat-last', label: t('commands.action-repeat-last'), category: 'Actions', action: () => { runRepeatLastAction(); }, shortcut: 'Ctrl+R' },
         { id: 'action-lock', label: t('commands.action-lock'), category: 'Actions', action: () => {
             const isLocked = store.selection.some(id => store.elements.find(e => e.id === id)?.locked);
             lockSelected(!isLocked);

@@ -56,6 +56,7 @@ import { openMandalaDialog } from '../components/mandala-dialog';
 import { openDoodleDialog, selectedDoodleId } from '../components/doodle-dialog';
 import { YappyAPI } from '../api';
 import { t } from '../i18n';
+import { repeatableAction, runRepeatLastAction } from '../store/repeat';
 import { openAltText } from '../components/accessibility-dialogs';
 import { refreshConnectors } from './binding-logic';
 import { autoLayout, autoLayoutCandidates } from './auto-layout';
@@ -569,6 +570,7 @@ function buildContextMenuItems(
             label: 'Repeat & Mirror', icon: '⟳', submenu: [
                 { label: 'Repeat (Radial / Grid)…', icon: '⊞', onClick: () => openRepeatDialog() },
                 { label: 'Transform Again', icon: '⤸', shortcut: 'Ctrl+Shift+D', onClick: () => transformAgain() },
+                ...(repeatableAction() ? [{ label: t('commands.action-repeat-last'), icon: '↻', shortcut: 'Ctrl+R', onClick: () => { runRepeatLastAction(); } }] : []),
                 { separator: true },
                 { label: 'Mirror Copy →', icon: '⇆', onClick: () => mirrorCopy('horizontal') },
                 { label: 'Mirror Copy ↓', icon: '⇅', onClick: () => mirrorCopy('vertical') },

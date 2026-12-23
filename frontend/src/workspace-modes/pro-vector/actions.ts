@@ -7,6 +7,7 @@
  */
 import { store, pushToHistory, setElementTransform, updateElement, cloneSelectionInPlace, normalizePathElement, setSelectedTool, exitAllToolModes } from "../../store/app-store";
 import { alignNodes, type NodeAlignMode } from "./node-align";
+import { recordRepeat } from "../../store/repeat-record";
 import { currentRefPoint } from "./ref-point";
 import { supporting } from "./stroke-props";
 import type { DrawingElement } from "../../types";
@@ -41,20 +42,26 @@ export function applyPatches(patches: FramePatch[]): boolean {
 /** Turn the selection about its centre. `angle` in radians, positive = clockwise on screen. */
 export function rotateSelection(angle: number): boolean {
     const b = currentBounds();
-    return !!b && applyPatches(rotatePatches(selectedElements() as any, b, angle));
+    const ok = !!b && applyPatches(rotatePatches(selectedElements() as any, b, angle));
+    if (ok) recordRepeat({ kind: 'rotate', angle });
+    return ok;
 }
 
 /** Quarter turn — exact, so four of them land back where they started. */
 export function rotateSelection90(dir: 1 | -1): boolean {
     const b = currentBounds();
-    return !!b && applyPatches(rotate90Patches(selectedElements() as any, b, dir));
+    const ok = !!b && applyPatches(rotate90Patches(selectedElements() as any, b, dir));
+    if (ok) recordRepeat({ kind: 'rotate', angle: dir * Math.PI / 2 });
+    return ok;
 }
 
 /** Grow (`stepPx` > 0) or shrink the selection about its centre, keeping its proportions. */
 export function scaleSelectionBy(stepPx: number): boolean {
     const b = currentBounds();
     const f = b ? stepScaleFactor(b, stepPx) : null;
-    return !!b && f !== null && applyPatches(scaleAboutCentrePatches(selectedElements() as any, b, f));
+    const ok = !!b && f !== null && applyPatches(scaleAboutCentrePatches(selectedElements() as any, b, f));
+    if (ok) recordRepeat({ kind: 'scale', sx: f!, sy: f!, fx: 0.5, fy: 0.5 });
+    return ok;
 }
 
 /**

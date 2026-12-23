@@ -98,6 +98,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'editor-delete', keys: 'Del' },
             { key: 'editor-duplicate', keys: 'Ctrl+D' },
             { key: 'editor-transformAgain', keys: 'Ctrl+Shift+D' },
+            { key: 'editor-repeat', keys: 'Ctrl+R' },
             { key: 'editor-rightDragMenu', keys: 'Right-drag element' },
             { key: 'editor-saveSelectionGroup', keys: 'Ctrl+Shift+1-9' },
             { key: 'editor-recallSelectionGroup', keys: 'Shift+1-9' },

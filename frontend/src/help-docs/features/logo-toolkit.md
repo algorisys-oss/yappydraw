@@ -49,6 +49,7 @@ Select one or more elements (or a group), then open **Repeat & Mirror** from the
 | **Mirror Copy →** | — | Duplicates the selection reflected across its *right* edge, so the mirror sits adjacent and forms a horizontally-symmetric pair. |
 | **Mirror Copy ↓** | — | Same, reflected across the *bottom* edge (vertical symmetry). |
 | **Transform Again** | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Clones the selection and replays your last move or duplicate. Duplicate (<kbd>Ctrl</kbd>+<kbd>D</kbd>) once and nudge it, or right-drag and choose *Copy Here*, then press Transform Again repeatedly to step-and-repeat in the same direction. |
+| **Repeat** | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Does your last move, turn, resize or style change again, to whatever is selected now. No copy is made. Nudge one shape, select another and press <kbd>Ctrl</kbd>+<kbd>R</kbd> to give it the same nudge. |
 
 :::tip
 **Build a symmetric mark fast:** draw one half, run *Mirror Copy →*, then select both halves and use *Pathfinder → Unite* (in the Vector Paths tools) to weld them into a single clean shape.

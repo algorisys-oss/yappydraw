@@ -85,8 +85,11 @@ like it. Recolour one blue box red, and **Repeat on Similar** turns every other 
 - Locked objects and objects on hidden layers are left alone.
 - It is one undo step.
 - Only style is repeated. Moves and resizes are not, since copying a position would pile the
-  objects on top of each other; use **Transform Again** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>)
-  to repeat a move.
+  objects on top of each other. To repeat a move, a turn or a resize on objects you pick, select
+  them and press **Repeat** (<kbd>Ctrl</kbd>+<kbd>R</kbd>, see *Workspace*); to step-and-repeat
+  copies, use **Transform Again** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>).
+- **Repeat** (<kbd>Ctrl</kbd>+<kbd>R</kbd>) also repeats a style change, on the objects you
+  selected rather than on the ones that looked alike.
 - The item appears only when there is something to repeat it on.
 
 ## Find & Replace
@@ -171,6 +174,7 @@ Y.setSelected(['rect-1', 'rect-2']);
 | --- | --- |
 | `selectSimilar(refId?, match?)` | Grow the selection to objects sharing a property (Magic Wand). |
 | `repeatOnSimilar()` | Apply the last style edit to every object that looked like the edited one before it. Returns the ids changed. |
+| `repeatLastAction()` | Repeat (<kbd>Ctrl</kbd>+<kbd>R</kbd>): the last move, turn, resize or style change, on the current selection. Returns `'done'`, `'nothing-recorded'`, `'no-selection'` or `'no-change'`. |
 | `getSelection()` | Return the ids of the currently selected elements. |
 | `findText(query, options?, scope?)` | Find text. `options`: `{ matchCase, wholeWord }`; `scope`: `'page'` (default) or `'document'`. Returns one hit per object and field: `{ slideIndex, elementId, field, count, preview, locked }`. |
 | `replaceText(query, replacement, options?, scope?)` | Replace every match, as one undo step. Returns `{ replaced, elements, skippedLocked }`. |

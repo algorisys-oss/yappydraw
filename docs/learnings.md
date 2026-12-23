@@ -2,6 +2,24 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Repeat (Ctrl+R): record what a drag did, not what the code thought it did (Dec 23 2026)
+
+- **Classify a gesture from frames before and after.** A drag goes through a dozen code paths
+  (body move, eight handles, group rotate, snapping, Alt-resize). Instrumenting each would miss
+  one. Instead the canvas saves the selection's frames at pointer-down and compares at
+  pointer-up: one shared shift is a move, one shared angle change with sizes kept is a turn,
+  sizes changed with angles kept is a resize, about whichever box edge stayed put.
+- **Say which gesture you expect, and drop the rest.** A node edit or a table-column drag also
+  changes a frame's size. The handle grabbed at pointer-down decides what may be recorded
+  (body → move, rotate handle → turn, box handle → resize), so those never replay as a resize.
+- **Reuse the store's record of the last style edit.** Repeat on Similar already kept "the
+  edited object's style before the change", so the change is "now minus before". The Repeat
+  itself is muted, or pressing Ctrl+R twice would record the repeat as the new edit.
+- **`undoStackLength` is not a step id.** It stops at the depth cap. Anything that needs to tell
+  two steps apart should use `historyStep()` (#530).
+- **Ctrl+R is the browser's Reload.** It is taken only with a selection, the rule
+  Ctrl+Shift+R (Resize Artboard to Selection) already followed, so an empty canvas still reloads.
+
 ## Pro Vector UI review: centre on the canvas, not the window (Dec 23 2026)
 
 - **`left: 50%` is the window's middle, and a dock moves the canvas's.** Twenty-odd tool banners

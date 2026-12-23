@@ -5,7 +5,9 @@ import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
     initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
     getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
+    historyStep,
 } from './history';
+import { recordRepeat } from './repeat-record';
 import { buildRegistry as buildHistoryRegistry } from './history/registry';
 import { TIMELINE as TIMELINE_SHAPE } from './history/shapes';
 import { getElementsOnSlide } from "../utils/slide-utils";
@@ -1795,10 +1797,15 @@ const noteStyleEdit = (id: string, updates: Partial<DrawingElement>) => {
     let touches = false;
     for (const k in updates) if (STYLE_KEYS.has(k)) { touches = true; break; }
     if (!touches) return;
-    const step = store.undoStackLength;
+    // A counter, not `undoStackLength`: the length stops at the depth cap (50), after which
+    // every new edit looked like the same step and Repeat on Similar kept a stale edit.
+    const step = historyStep();
     if (lastStyleEdit && lastStyleEdit.step === step) return;
     const el = store.elements.find(e => e.id === id);
-    if (el) lastStyleEdit = { id, step, type: el.type, before: getStyleSnapshot(el) };
+    if (el) {
+        lastStyleEdit = { id, step, type: el.type, before: getStyleSnapshot(el) };
+        recordRepeat({ kind: 'style' });
+    }
 };
 const styleKey = (v: unknown) => JSON.stringify(v ?? null);
 
@@ -1820,6 +1827,34 @@ export const repeatOnSimilarPlan = (): { changes: Partial<DrawingElement>; ids: 
         .map(e => e.id);
     return { changes: changes as Partial<DrawingElement>, ids };
 };
+
+/**
+ * Repeat (Ctrl+R) for a style change: apply the last style edit's changes to `ids`, without
+ * that counting as a new edit (so pressing Repeat again keeps repeating the same change).
+ * Opens one undo step, and only when something changes. Returns how many objects changed.
+ */
+export const applyLastStyleEditTo = (ids: string[]): number => {
+    const plan = repeatOnSimilarPlan();
+    if (!plan) return 0;
+    let n = 0;
+    repeatingOnSimilar = true;
+    try {
+        for (const id of ids) {
+            const el = store.elements.find(e => e.id === id);
+            if (!el || el.locked) continue;
+            const diff: Record<string, unknown> = {};
+            for (const [k, v] of Object.entries(plan.changes)) if (styleKey((el as any)[k]) !== styleKey(v)) diff[k] = v;
+            if (!Object.keys(diff).length) continue;
+            if (n === 0) pushToHistory();
+            updateElement(id, diff as Partial<DrawingElement>);
+            n++;
+        }
+    } finally { repeatingOnSimilar = false; }
+    return n;
+};
+
+/** Whether the last style edit can still be repeated (its object exists and it changed something). */
+export const hasRepeatableStyleEdit = (): boolean => repeatOnSimilarPlan() !== null;
 
 /**
  * Repeat on Similar: apply the last style edit to every other object that looked the way the
@@ -1940,8 +1975,9 @@ export const moveSelectedElements = (dx: number, dy: number, recordHistory = fal
         // A curve's control points are absolute; they move with it, as a mouse drag does (#489).
         ...(el.controlPoints ? { controlPoints: el.controlPoints.map(cp => ({ x: cp.x + dx, y: cp.y + dy })) } : {}),
     }));
-    // Remember as the replayable transform for Transform Again (Ctrl+Shift+D).
+    // Remember as the replayable transform for Transform Again (Ctrl+Shift+D), and for Repeat.
     recordTransform({ dx, dy });
+    recordRepeat({ kind: 'move', dx, dy });
     bumpDirtyRevision();
 };
 

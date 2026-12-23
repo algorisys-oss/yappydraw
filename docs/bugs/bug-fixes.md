@@ -12366,3 +12366,14 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   tooltip's letter; Pro Vector binds `M` (Rectangle), `C` (Knife / Scissors) and `Shift+W`
   (Width), Illustrator's keys.
 - **Tests:** `tests/pro-vector-ui-polish.spec.ts` (6 tests); all 6 fail on the old code.
+
+### Repeat on Similar remembered a stale edit once the undo list was full (2026-12-23, #530, `dev`)
+
+- **#530** `noteStyleEdit` told one edit from the next by `store.undoStackLength`: "same length,
+  same step". The length stops growing at the depth cap (50), so after 50 undoable edits every
+  new style edit looked like part of the old step and was ignored. Repeat on Similar then
+  replayed the older change, and now that Ctrl+R Repeat uses the same record it would too.
+  It now uses `historyStep()`, a counter in `store/history/index.ts` that grows on every opened
+  step and never stops.
+- **Tests:** `store/repeat.test.ts` › "style edits past the undo depth cap" fails on the old
+  test (the plan carried both the earlier stroke change and the new fill) and passes now.

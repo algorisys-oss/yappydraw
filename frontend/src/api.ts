@@ -1,3 +1,4 @@
+import { repeatLastAction, type RepeatResult } from './store/repeat';
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont, textStatsIn } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
@@ -3873,6 +3874,13 @@ export const YappyAPI = {
     mirrorCopy(axis: 'horizontal' | 'vertical') { mirrorCopy(axis); },
     /** Transform Again: clone the selection and replay the last move/duplicate transform (step-and-repeat). */
     transformAgain() { transformAgain(); },
+    /**
+     * Repeat (Ctrl+R): do the last move, turn, resize or style change again, to the CURRENT
+     * selection (no copy is made; that is Transform Again). Returns `'done'`,
+     * `'nothing-recorded'`, `'no-selection'` or `'no-change'` (the selection already looks
+     * like that). One undo step.
+     */
+    repeatLastAction(): RepeatResult { return repeatLastAction(); },
     // ── Symmetry (live mirror / quadrant / mandala drawing) ──
     // While a mode is active, EVERY drawing tool replicates what you draw through
     // the symmetry transforms; the copies are grouped with the original.
