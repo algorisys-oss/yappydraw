@@ -82,6 +82,7 @@ import {
     setNodeSelection, allNodesOfSelection, selectedPathNodes, selectedNodeHandles,
     moveSelectedNodes, setSelectedNodesKind, deleteSelectedNodes,
     selectedNodesFrame, transformSelectedNodes, flipSelectedNodes,
+    setSelectedSegmentsKind, addNodesToSelectedSegments, deleteSelectedSegments,
 } from "./utils/node-editing";
 import { PAGE_SIZE_PRESETS, getPagePreset } from "./config/page-size-presets";
 import { CANVAS_THEMES } from "./config/canvas-themes";
@@ -6284,6 +6285,12 @@ export const YappyAPI = {
     },
     /** Flip the selected nodes (two or more) about their middle: 'h' left↔right, 'v' top↔bottom. */
     flipSelectedNodes(dir: 'h' | 'v') { return flipSelectedNodes(dir); },
+    /** Make the selected segments (both ends selected) straight lines or curves. One undo step. */
+    setSelectedSegmentsKind(kind: 'line' | 'curve') { return setSelectedSegmentsKind(kind); },
+    /** A node in the middle of each selected segment; the new nodes join the selection. */
+    addNodesToSelectedSegments() { return addNodesToSelectedSegments(); },
+    /** Delete the selected segments, keeping their nodes: the path opens or splits there. */
+    deleteSelectedSegments() { return deleteSelectedSegments(); },
     /** The Node tool's transform frame: 'off', 'scale' (corners scale, sides stretch) or 'rotate' (corners turn, sides skew). */
     setNodeTransformMode(mode: 'off' | 'scale' | 'rotate') { setNodeTransformMode(mode); },
     getNodeTransformMode() { return nodeTransformMode(); },

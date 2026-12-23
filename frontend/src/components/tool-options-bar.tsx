@@ -6,9 +6,10 @@ import {
 import {
     setNodeSelection, clearNodeSelection, setSelectedNodesKind,
     deleteSelectedNodes, allNodesOfSelection, flipSelectedNodes,
+    selectedSegmentCount, setSelectedSegmentsKind, addNodesToSelectedSegments, deleteSelectedSegments,
 } from '../utils/node-editing';
 import { nodeTransformMode, toggleNodeTransformMode } from '../store/node-transform-mode';
-import { Scaling, RotateCw, FlipHorizontal2, FlipVertical2 } from 'lucide-solid';
+import { Scaling, RotateCw, FlipHorizontal2, FlipVertical2, Slash, Spline, DiamondPlus, Unlink2 } from 'lucide-solid';
 import { t } from '../i18n';
 import { getElementFamily, getToolDefaultProperties } from '../config/quick-toolbar-config';
 import { QuickControl } from './quick-controls';
@@ -60,6 +61,7 @@ export const ToolOptionsBar: Component = () => {
      */
     const family = () => getElementFamily(store.selectedTool as any);
     const toolProps = createMemo(() => getToolDefaultProperties(store.selectedTool as any));
+    const segCount = createMemo(() => (store.nodeToolActive ? selectedSegmentCount() : 0));
     const showToolProps = () => !store.nodeToolActive && toolProps().length > 0;
 
     // A popover left open across a tool change would be editing a property the new tool
@@ -120,6 +122,17 @@ export const ToolOptionsBar: Component = () => {
                     title="Make the selected nodes smooth">Smooth</button>
                 <button disabled={nodeCount() === 0} onClick={() => deleteSelectedNodes()}
                     title="Delete the selected nodes (Del)">Delete</button>
+
+                {/* Segments: those with both ends selected. */}
+                <span class="tob-sep" />
+                <button disabled={segCount() === 0} data-testid="seg-to-line" onClick={() => setSelectedSegmentsKind('line')}
+                    title={t('pathCommands.segToLine')} aria-label={t('pathCommands.segToLine')}><Slash size={14} /></button>
+                <button disabled={segCount() === 0} data-testid="seg-to-curve" onClick={() => setSelectedSegmentsKind('curve')}
+                    title={t('pathCommands.segToCurve')} aria-label={t('pathCommands.segToCurve')}><Spline size={14} /></button>
+                <button disabled={segCount() === 0} data-testid="seg-add-nodes" onClick={() => addNodesToSelectedSegments()}
+                    title={t('pathCommands.segAddNodes')} aria-label={t('pathCommands.segAddNodes')}><DiamondPlus size={14} /></button>
+                <button disabled={segCount() === 0} data-testid="seg-delete" onClick={() => deleteSelectedSegments()}
+                    title={t('pathCommands.segDelete')} aria-label={t('pathCommands.segDelete')}><Unlink2 size={14} /></button>
 
                 {/* Transform the selected nodes as a group: a frame round them to scale or rotate,
                     and flips about their middle. */}

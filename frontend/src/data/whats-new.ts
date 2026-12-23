@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.335', date: '2026-12-23', items: [
+        'Node tool: select two neighbouring points to pick the segment between them. Make it straight (Shift+L) or curved (Shift+U), add a point in its middle (+), or delete it and keep the points.',
+    ] },
     { version: '0.8.334', date: '2026-12-23', items: [
         'Node tool: select a few points and switch on Scale or Rotate in the options bar. A frame appears round them: drag its corners to scale or turn just those points, its sides to stretch or skew them.',
         'Flip the selected points with Shift+H or Shift+V.',

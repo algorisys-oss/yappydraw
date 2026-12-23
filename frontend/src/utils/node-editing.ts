@@ -12,11 +12,12 @@
  * `editableSubpaths`; callers converting from world must subtract the element's x/y.
  */
 
-import { store, setStore, pushToHistory, bumpDirtyRevision } from '../store/app-store';
+import { store, setStore, pushToHistory, bumpDirtyRevision, withCommandHistory, deleteElements } from '../store/app-store';
 import { editableSubpaths, writeEditableSubpaths, findClosestPathSegment, type EditSub } from './tool-handlers/selection-handler';
 import { bendSegment } from './segment-bend';
 import { setAnchorHandle } from './anchor-handle';
 import { arrowNudge } from './nudge';
+import { selectedSegments, segmentsToLine, segmentsToCurve, addNodesToSegments, deleteSegments } from './segment-ops';
 import { transformAnchor, frameOf, flipFrame, type Affine, type Frame } from './node-transform';
 
 /** One anchor, addressed across the whole document. */
@@ -38,14 +39,134 @@ export const clearNodeSelection = () => setStore('nodeSelection', []);
  *  - Shift+B: Cut Path at Selected Anchors (Inkscape's Break Path).
  *  - Shift+J or Ctrl/Cmd+J with exactly two anchors: Join them (Inkscape / Illustrator).
  */
-export const nodeToolKeyCommand = (e: KeyboardEvent): 'cut' | 'join' | 'flipH' | 'flipV' | null => {
+export const nodeToolKeyCommand = (e: KeyboardEvent): 'cut' | 'join' | 'flipH' | 'flipV' | 'toLine' | 'toCurve' | 'addNodes' | null => {
     if (!store.nodeToolActive || store.nodeSelection.length === 0 || e.altKey) return null;
     const mod = e.ctrlKey || e.metaKey;
     if (e.code === 'KeyB' && e.shiftKey && !mod) return 'cut';
     // Shift+H / Shift+V flip the selected nodes, as they flip a selected shape elsewhere.
     if (e.shiftKey && !mod && store.nodeSelection.length >= 2 && (e.code === 'KeyH' || e.code === 'KeyV')) return e.code === 'KeyH' ? 'flipH' : 'flipV';
+    // With a segment selected (both its ends): Shift+L line, Shift+U curve, + a node in the
+    // middle. Otherwise these keys keep their usual meaning (Shift+L picks the Lasso).
+    if (!mod && store.nodeSelection.length >= 2 && ((e.shiftKey && (e.code === 'KeyL' || e.code === 'KeyU')) || e.key === '+' || e.code === 'NumpadAdd')
+        && selectedSegmentCount() > 0) {
+        return e.code === 'KeyL' ? 'toLine' : e.code === 'KeyU' ? 'toCurve' : 'addNodes';
+    }
     if (e.code === 'KeyJ' && store.nodeSelection.length === 2 && ((e.shiftKey && !mod) || (mod && !e.shiftKey))) return 'join';
     return null;
+};
+
+/** The selected node indices, by element and subpath. */
+const selectionBySub = (): Map<string, Map<number, Set<number>>> => {
+    const m = new Map<string, Map<number, Set<number>>>();
+    for (const r of store.nodeSelection) {
+        let subs = m.get(r.id);
+        if (!subs) m.set(r.id, (subs = new Map()));
+        let set = subs.get(r.sub);
+        if (!set) subs.set(r.sub, (set = new Set()));
+        set.add(r.i);
+    }
+    return m;
+};
+
+/** How many segments have both their ends selected (what the segment commands act on). */
+export const selectedSegmentCount = (): number => {
+    let n = 0;
+    for (const [id, subs] of selectionBySub()) {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) continue;
+        const sps = editableSubpaths(el);
+        for (const [sub, sel] of subs) if (sps[sub]) n += selectedSegments(sps[sub], sel).length;
+    }
+    return n;
+};
+
+/** Make the selected segments straight lines ('line') or curves ('curve'). One undo step. */
+export const setSelectedSegmentsKind = (kind: 'line' | 'curve'): boolean => {
+    const writes: { id: string; x: number; y: number; subs: EditSub[] }[] = [];
+    for (const [id, subs] of selectionBySub()) {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) continue;
+        const sps = editableSubpaths(el);
+        let changed = false;
+        for (const [sub, sel] of subs) {
+            const sp = sps[sub];
+            if (!sp) continue;
+            const segs = selectedSegments(sp, sel);
+            if (kind === 'line' ? segmentsToLine(sp, segs) : segmentsToCurve(sp, segs)) changed = true;
+        }
+        if (changed) writes.push({ id, x: el.x, y: el.y, subs: sps });
+    }
+    if (writes.length === 0) return false;
+    pushToHistory();
+    for (const w of writes) writeEditableSubpaths(w.id, w.x, w.y, w.subs);
+    bumpDirtyRevision();
+    return true;
+};
+
+/**
+ * A node in the middle of each selected segment. The new nodes join the selection, so doing
+ * it again halves the same stretch again (a square with every node selected: 4, 8, 16 nodes).
+ */
+export const addNodesToSelectedSegments = (): boolean => {
+    const writes: { id: string; x: number; y: number; subs: EditSub[] }[] = [];
+    const nextSel: NodeRef[] = [];
+    for (const [id, subs] of selectionBySub()) {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) continue;
+        const sps = editableSubpaths(el);
+        let changed = false;
+        for (const [sub, sel] of subs) {
+            const sp = sps[sub];
+            if (!sp) continue;
+            const segs = selectedSegments(sp, sel);
+            if (segs.length === 0) { for (const i of sel) nextSel.push({ id, sub, i }); continue; }
+            const r = addNodesToSegments(sp, segs, sel);
+            sp.anchors = r.anchors;
+            for (const i of r.selected) nextSel.push({ id, sub, i });
+            changed = true;
+        }
+        if (changed) writes.push({ id, x: el.x, y: el.y, subs: sps });
+    }
+    if (writes.length === 0) return false;
+    pushToHistory();
+    for (const w of writes) writeEditableSubpaths(w.id, w.x, w.y, w.subs);
+    setStore('nodeSelection', nextSel);
+    bumpDirtyRevision();
+    return true;
+};
+
+/**
+ * Delete the selected segments; their nodes stay. An open path splits there, a closed one
+ * opens there, and a path left with no segment at all is deleted. One undo step.
+ */
+export const deleteSelectedSegments = (): boolean => {
+    const writes: { id: string; x: number; y: number; subs: EditSub[] }[] = [];
+    const gone: string[] = [];
+    for (const [id, subs] of selectionBySub()) {
+        const el = store.elements.find(e => e.id === id);
+        if (!el) continue;
+        const sps = editableSubpaths(el);
+        let changed = false;
+        const out: EditSub[] = [];
+        sps.forEach((sp, sub) => {
+            const sel = subs.get(sub);
+            const segs = sel ? selectedSegments(sp, sel) : [];
+            if (segs.length === 0) { out.push(sp); return; }
+            changed = true;
+            out.push(...deleteSegments(sp, segs));
+        });
+        if (!changed) continue;
+        if (out.length === 0) gone.push(id); else writes.push({ id, x: el.x, y: el.y, subs: out });
+    }
+    if (writes.length === 0 && gone.length === 0) return false;
+    withCommandHistory('Delete Segment', () => {
+        pushToHistory();
+        for (const w of writes) writeEditableSubpaths(w.id, w.x, w.y, w.subs);
+        if (gone.length) deleteElements(gone);
+        setStore('nodeSelection', []);
+    });
+    bumpDirtyRevision();
+    return true;
 };
 
 /** The box round the selected nodes (world), or null with fewer than two. */

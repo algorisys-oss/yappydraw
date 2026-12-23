@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Segment commands: "selected" means both ends, and a key may mean two things (Dec 23 2026)
+
+- **A segment is selected when both its nodes are** (Inkscape's rule). It needs no new
+  selection state, and the closing segment of a closed path (last node → first) has to be
+  included explicitly, or a square's fourth side can never be straightened.
+- **A key with a second meaning in one context must fall back cleanly.** Shift+L is the Lasso;
+  in the Node tool with a selected segment it straightens the segment. The predicate
+  (`nodeToolKeyCommand`) returns the command only when there is a segment to act on, so with
+  none the key reaches the global handler and still picks the Lasso. A test covers both.
+- **Deleting may delete the element, which records its own undo step.** Wrapping the path
+  writes and `deleteElements` in `withCommandHistory` keeps it one step.
+
 ## Node transforms: drag from a snapshot, and a hidden scrollbar hides features (Dec 23 2026)
 
 - **A frame drag recomputes from the press-time snapshot** (`snapshotSelectedNodes` →

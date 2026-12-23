@@ -31,7 +31,7 @@ The button then shows the shape you picked, and comes back to it after you use o
 | --- | --- |
 | **Select (box)** <kbd>V</kbd> | Click an object, or drag a rectangle: everything the rectangle **touches** is selected. |
 | **Ellipse select** | Drag an ellipse: everything whose **centre** is inside it. Hold <kbd>Shift</kbd> for a circle, <kbd>Alt</kbd> to drag it out from the centre. |
-| **Lasso** <kbd>Shift</kbd>+<kbd>L</kbd> | Drag a freehand loop: everything whose **centre** is inside it. |
+| **Lasso** <kbd>Shift</kbd>+<kbd>L</kbd> | Drag a freehand loop: everything whose **centre** is inside it. (In the Node tool with a segment selected, <kbd>Shift</kbd>+<kbd>L</kbd> straightens the segment instead.) |
 | **Polygon lasso** | Click point by point to outline an area, for straight-edged selections. **Double-click**, press <kbd>Enter</kbd>, or click the first point again to finish; <kbd>Backspace</kbd> takes back the last point and <kbd>Esc</kbd> cancels, leaving the selection as it was. Every click adds a point, even over a shape. |
 | **Magic Wand** | Click an object: everything with the **same fill colour** is selected (the same stroke colour, for an object with no fill). It doesn't move what it picks. |
 

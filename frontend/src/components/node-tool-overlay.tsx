@@ -13,6 +13,7 @@ import {
     isNodeSelected, moveSelectedNodes, deleteSelectedNodes,
     allNodesOfSelection, selectedNodeHandles, moveNodeHandle, nodeToolKeyCommand, nodeNudgeKey,
     selectedNodesFrame, snapshotSelectedNodes, transformNodesFrom, flipSelectedNodes, type NodeTransformBase,
+    setSelectedSegmentsKind, addNodesToSelectedSegments,
     segmentAt, bendGrabbedSegment, type SegmentGrab,
     type NodeRef, type HandleRef,
 } from '../utils/node-editing';
@@ -555,6 +556,8 @@ export const NodeToolOverlay = () => {
                 const cmd = nodeToolKeyCommand(e);
                 if (cmd === 'cut') cutPathAtSelectedAnchors();
                 else if (cmd === 'flipH' || cmd === 'flipV') flipSelectedNodes(cmd === 'flipH' ? 'h' : 'v');
+                else if (cmd === 'toLine' || cmd === 'toCurve') setSelectedSegmentsKind(cmd === 'toLine' ? 'line' : 'curve');
+                else if (cmd === 'addNodes') addNodesToSelectedSegments();
                 else joinSelectedAnchors(undefined, currentJoinStyle());
             } else if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
                 // Ctrl+A means "all NODES of the selected path" here, as it does in
