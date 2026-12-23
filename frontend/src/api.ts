@@ -1,5 +1,6 @@
 import { repeatLastAction, type RepeatResult } from './store/repeat';
 import { smartDuplicate } from './store/app-store';
+import { nudgeStep, NUDGE_KEYS } from './utils/nudge';
 import { viewCentreWorld, setIsExportOpen } from "./store/app-store";
 import { findInDocument, replaceAllInDocument, listDocumentFonts, replaceDocumentFont, textStatsIn } from './store/find-replace';
 import { openFindReplace } from './components/find-replace-dialog';
@@ -3426,6 +3427,20 @@ export const YappyAPI = {
     /** Display unit for all measurement readouts (HUD / Measure / dimensions): 'px' | 'mm' | 'in'. */
     setMeasurementUnit(unit: 'px' | 'mm' | 'in') { updateGlobalSettings({ measurementUnit: unit }); try { localStorage.setItem('measurementUnit', unit); } catch { /* ignore */ } },
     getMeasurementUnit() { return store.globalSettings.measurementUnit ?? 'px'; },
+    /**
+     * Arrow-key nudge distances, in world px (Settings → Input): `normal` for an arrow
+     * (default 1), `large` for Shift+arrow (10), `fine` for Ctrl/Cmd+arrow (0.1). Pass only the
+     * ones to change; values are kept between 0.001 and 1000. Remembered in this browser.
+     */
+    setNudgeDistances(d: { normal?: number; large?: number; fine?: number }) {
+        const u: Record<string, number> = {};
+        for (const k of ['normal', 'large', 'fine'] as const) if (d?.[k] !== undefined) u[NUDGE_KEYS[k]] = d[k]!;
+        updateGlobalSettings(u as any);
+    },
+    /** The current nudge distances in world px: `{ normal, large, fine }`. */
+    getNudgeDistances() {
+        return { normal: nudgeStep(store.globalSettings, 'normal'), large: nudgeStep(store.globalSettings, 'large'), fine: nudgeStep(store.globalSettings, 'fine') };
+    },
 
     /**
      * The live W×H / X,Y badge under the selection (the "dimensions" HUD). **Default off** —

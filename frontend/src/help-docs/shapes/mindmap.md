@@ -35,7 +35,7 @@ Space | Toggle collapse/expand
 Delete | Delete the node and its whole subtree
 Arrow Keys | Navigate between nodes (follows the layout)
 Alt+Shift+Arrow | Reorder the node within its branch
-Alt+Arrow | Nudge the node 1px (bare arrows navigate)
+Alt+Arrow | Nudge the node by the nudge distance, 1 px unless changed in Settings (bare arrows navigate)
 Shift+F | Focus this branch / show the whole map again
 F2 | Edit node text
 :::

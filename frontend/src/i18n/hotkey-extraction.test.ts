@@ -34,6 +34,10 @@ const INTENTIONAL_EDITS: Record<string, { now: string; why: string }> = {
         now: 'Navigate Mindmap (follows the layout)',
         why: 'Mindmap arrow keys used to be hardcoded left=parent, which only described horizontal-right; they now resolve the relative from actual node positions, so the direction depends on the layout (bug #411/#417)',
     },
+    'editor-nudgeCoarseFine': {
+        now: 'Nudge — large / fine (10 px / 0.1 px unless changed in Settings)',
+        why: 'v0.8.328: the nudge distances became settings (Settings → Pen & Input), so 10 px / 0.1 px are now defaults, not fixed',
+    },
 };
 
 describe("shortcut descriptions survived extraction", () => {

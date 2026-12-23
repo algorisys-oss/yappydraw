@@ -29,6 +29,7 @@ import { RulerOverlay } from './components/ruler-overlay';
 import { RepeatDialog } from './components/repeat-dialog';
 import { FindReplaceDialog, openFindReplace } from './components/find-replace-dialog';
 import { runRepeatLastAction } from './store/repeat';
+import { nudgeStep } from './utils/nudge';
 import { MissingFontsDialog } from './components/missing-fonts-dialog';
 import { GlyphPanel } from './components/glyph-panel';
 import { WordCountPanel } from './components/word-count-panel';
@@ -673,9 +674,9 @@ const App: Component = () => {
             const neighbour = mindmapSiblingInDirection(only.id, dir, store.elements);
             if (neighbour) swapMindmapSiblings(only.id, neighbour);
           } else {
-            // Alt+Arrow — plain 1px nudge. On a mind-map node that's the only way left to move
-            // it by keyboard, since bare arrows navigate the tree (Shift gives 10px, Ctrl 0.1px).
-            const amt = 1;
+            // Alt+Arrow — the plain nudge (Settings → Input, default 1 px). On a mind-map node
+            // that's the only way left to move it by keyboard, since bare arrows navigate the tree.
+            const amt = nudgeStep(store.globalSettings, 'normal');
             moveSelectedElements(
               dir === 'left' ? -amt : dir === 'right' ? amt : 0,
               dir === 'up' ? -amt : dir === 'down' ? amt : 0,
@@ -792,9 +793,10 @@ const App: Component = () => {
           e.preventDefault();
           simplifyPath([...store.selection]);
         } else if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key) && store.selection.length > 0) {
-          // Ctrl/Cmd + Arrow = fine nudge (0.1px), Illustrator's small-increment.
+          // Ctrl/Cmd + Arrow = fine nudge (Settings → Input, default 0.1 px), Illustrator's
+          // small increment.
           e.preventDefault();
-          const amt = 0.1;
+          const amt = nudgeStep(store.globalSettings, 'fine');
           let dx = 0, dy = 0;
           if (key === 'arrowup') dy = -amt;
           else if (key === 'arrowdown') dy = amt;
@@ -989,9 +991,9 @@ const App: Component = () => {
                 const next = Math.max(pointSpec.min, Math.min(pointSpec.max, cur + (key === 'arrowup' ? 1 : -1)));
                 if (next !== cur) { pushToHistory(); updateElement(only.id, { [pointSpec.f]: next }); }
               } else {
-                // Default nudge behavior. Shift = coarse (10px); otherwise 1px.
-                // (Ctrl/Cmd fine-nudge is handled in the Ctrl/Meta block.)
-                const nudgeAmount = e.shiftKey ? 10 : 1;
+                // Default nudge: Shift = large (default 10 px), otherwise normal (default 1 px),
+                // both set in Settings → Input. (Ctrl/Cmd fine nudge is in the Ctrl/Meta block.)
+                const nudgeAmount = nudgeStep(store.globalSettings, e.shiftKey ? 'large' : 'normal');
                 let dx = 0, dy = 0;
                 if (key === 'arrowup') dy = -nudgeAmount;
                 else if (key === 'arrowdown') dy = nudgeAmount;

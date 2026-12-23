@@ -9,6 +9,17 @@ import {
     t, currentLocale, setLocale, readyLocales, pseudoLocaleAvailable, PSEUDO_LOCALE,
 } from "../i18n";
 import "./settings-dialog.css";
+import { nudgeStep, NUDGE_KEYS, type NudgeKind } from "../utils/nudge";
+import { pxToUnit, unitToPx, type MeasurementUnit } from "../utils/units";
+
+const NUDGE_ROWS: ReadonlyArray<{ kind: NudgeKind; label: 'settings.nudge' | 'settings.nudgeLarge' | 'settings.nudgeFine'; title: 'settings.nudgeTitle' | 'settings.nudgeLargeTitle' | 'settings.nudgeFineTitle' }> = [
+    { kind: 'normal', label: 'settings.nudge', title: 'settings.nudgeTitle' },
+    { kind: 'large', label: 'settings.nudgeLarge', title: 'settings.nudgeLargeTitle' },
+    { kind: 'fine', label: 'settings.nudgeFine', title: 'settings.nudgeFineTitle' },
+];
+const unit = (): MeasurementUnit => (store.globalSettings.measurementUnit ?? 'px') as MeasurementUnit;
+/** A nudge step in the measurement unit, without float noise (0.1 px stays "0.1", 1 px is "0.2646" mm). */
+const nudgeShown = (kind: NudgeKind): string => String(+pxToUnit(nudgeStep(store.globalSettings, kind), unit()).toFixed(4));
 
 interface SettingsDialogProps {
     isOpen: boolean;
@@ -296,6 +307,31 @@ const SettingsDialog: Component<SettingsDialogProps> = (props) => {
                                 <span class="settings-toggle-slider" />
                             </label>
                         </div>
+
+                        <For each={NUDGE_ROWS}>{(row) => (
+                            <div class="settings-row">
+                                <label title={t(row.title)}>{t(row.label)}</label>
+                                <div style={{ display: 'flex', 'align-items': 'center', gap: '8px' }}>
+                                    {/* Stored in world px, shown and typed in the measurement unit. The
+                                        field snaps back to what was stored, as History depth does, so a
+                                        rejected value does not sit in the box looking accepted. */}
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        class="settings-short"
+                                        data-nudge={row.kind}
+                                        value={nudgeShown(row.kind)}
+                                        onChange={(e) => {
+                                            const v = e.currentTarget.valueAsNumber;
+                                            if (Number.isFinite(v) && v > 0) updateGlobalSettings({ [NUDGE_KEYS[row.kind]]: unitToPx(v, unit()) });
+                                            e.currentTarget.value = nudgeShown(row.kind);
+                                        }}
+                                    />
+                                    <span style={{ color: 'var(--text-secondary, #888)', 'font-size': '12px' }}>{unit()}</span>
+                                </div>
+                            </div>
+                        )}</For>
 
                         <div class="settings-row">
                             <label title={t("settings.smartShapesTitle")}>{t("settings.smartShapes")}</label>

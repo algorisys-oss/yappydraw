@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.328', date: '2026-12-23', items: [
+        'Choose how far the arrow keys move your selection: Settings → Pen & Input has a step for the arrow, Shift+arrow and Ctrl+arrow, in px, mm or inches.',
+    ] },
     { version: '0.8.327', date: '2026-12-23', items: [
         'Smart duplicate: press Ctrl+D, move the copy, and every further Ctrl+D places the next copy the same distance on. Evenly spaced rows in seconds.',
         'Right-click → Duplicate now does exactly what Ctrl+D does, so a copied group stays a group of its own.',

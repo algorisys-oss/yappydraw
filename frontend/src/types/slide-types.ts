@@ -153,6 +153,9 @@ export interface GlobalSettings {
     timelapseCaptureWidth?: number;    // Longest-edge resolution (px) for captured time-lapse frames (default 1024)
     timelapseTargetDuration?: number;  // Target length (seconds) for the exported time-lapse video (default 30)
     historyDepth?: number;             // Max undo states retained (default 50)
+    nudgeStep?: number;                // Arrow-key nudge, world px (default 1; utils/nudge.ts)
+    nudgeStepLarge?: number;           // Shift+arrow nudge, world px (default 10)
+    nudgeStepFine?: number;            // Ctrl/Cmd+arrow nudge, world px (default 0.1)
     bleed?: number;                    // Print bleed margin (px) drawn around artboards; >0 also shows crop marks
     measurementUnit?: 'px' | 'mm' | 'in'; // Display unit for measurement readouts (HUD/Measure/dimensions). Default px.
     exportIncludeDimensions?: boolean;    // Opt-in: bake dimension annotations into PNG/JPG/SVG/PDF exports. Default off.

@@ -2,6 +2,21 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Nudge distances: store world px, show the user's unit, refuse in place (Dec 23 2026)
+
+- **Store in world px, convert only at the field.** The arrow handlers read one number per key
+  (`nudgeStep(settings, kind)`); the Settings field converts with `pxToUnit` / the new
+  `unitToPx`. A setting stored in mm would have needed converting in every handler.
+- **Clamp in `updateGlobalSettings`, then write the field back from the store** (as History
+  depth does). A refused `-2` snaps back to `5` instead of sitting in the box looking accepted.
+- **Round the shown value, not the stored one.** 1 px is 0.26458… mm; the field shows `0.2646`
+  (`+v.toFixed(4)`), and the store keeps the exact px.
+- **The 160 px `min-width` on every settings number field beat an inline `width: 80px`.** On a
+  390 px phone the unit label was pushed out of the dialog. A `settings-short` class resets it.
+- **A hotkey label that names a value goes stale when the value becomes a setting.** The help
+  list said "coarse (10px) / fine (0.1px)"; `hotkey-extraction.test.ts` keeps the pre-i18n text
+  frozen, so the reworded label is listed there as an intentional edit with its reason.
+
 ## Smart duplicate: read the offset from where the copy is, not from what moved it (Dec 23 2026)
 
 - **The offset is "copy minus original", measured when Ctrl+D is pressed.** Remembering the

@@ -45,3 +45,10 @@ export function formatArea(pxArea: number, unit: MeasurementUnit = 'px'): string
     const n = d === 0 ? String(Math.round(a)) : a.toFixed(d);
     return `${n} ${unit}²`;
 }
+
+/** The given unit's scalar value → world px (the inverse of `pxToUnit`). */
+export function unitToPx(v: number, unit: MeasurementUnit): number {
+    if (unit === 'mm') return (v / MM_PER_IN) * PX_PER_IN;
+    if (unit === 'in') return v * PX_PER_IN;
+    return v;
+}

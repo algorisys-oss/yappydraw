@@ -8,6 +8,7 @@ import {
     historyStep,
 } from './history';
 import { recordRepeat } from './repeat-record';
+import { clampNudge, NUDGE_KEYS } from '../utils/nudge';
 import { buildRegistry as buildHistoryRegistry } from './history/registry';
 import { TIMELINE as TIMELINE_SHAPE } from './history/shapes';
 import { getElementsOnSlide } from "../utils/slide-utils";
@@ -795,6 +796,9 @@ const initialState: AppState = {
         timelapseCaptureWidth: parseInt(localStorage.getItem('timelapseCaptureWidth') ?? '1024', 10) || 1024,
         timelapseTargetDuration: parseInt(localStorage.getItem('timelapseTargetDuration') ?? '30', 10) || 30,
         historyDepth: clampHistoryDepth(parseInt(localStorage.getItem('historyDepth') ?? '', 10) || HISTORY_DEPTH_DEFAULT),
+        nudgeStep: clampNudge(localStorage.getItem('nudgeStep'), 'normal'),
+        nudgeStepLarge: clampNudge(localStorage.getItem('nudgeStepLarge'), 'large'),
+        nudgeStepFine: clampNudge(localStorage.getItem('nudgeStepFine'), 'fine'),
         bleed: parseFloat(localStorage.getItem('bleed') ?? '0') || 0,
         measurementUnit: ((localStorage.getItem('measurementUnit') as 'px' | 'mm' | 'in') || 'px'),
         exportIncludeDimensions: (localStorage.getItem('exportIncludeDimensions') ?? '0') !== '0',
@@ -2194,6 +2198,14 @@ export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
     // and localStorage disagreeing until the next reload.
     if (updates.historyDepth !== undefined) {
         updates = { ...updates, historyDepth: clampHistoryDepth(updates.historyDepth) };
+    }
+    for (const kind of ['normal', 'large', 'fine'] as const) {
+        const key = NUDGE_KEYS[kind];
+        if (updates[key] !== undefined) {
+            const v = clampNudge(updates[key], kind);
+            updates = { ...updates, [key]: v };
+            try { localStorage.setItem(key, String(v)); } catch { /* ignore */ }
+        }
     }
     setStore("globalSettings", (s) => ({ ...s, ...updates }));
 
