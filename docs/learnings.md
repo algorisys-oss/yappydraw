@@ -2,6 +2,15 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Node tool arrow keys: two window-capture listeners, so the first one must step aside (Dec 23 2026)
+
+- `app.tsx`'s global key handler and the Node tool's key handler both listen on the window in
+  the capture phase, and the global one runs first. A Node tool key therefore needs an explicit
+  "not mine" check in `app.tsx` (`nodeToolKeyCommand`, now `nodeNudgeKey`): otherwise the
+  arrows moved the whole shape before the Node tool saw them. Both sides call the same
+  predicate, so they cannot disagree about whose key it is.
+- A held arrow key is one undo step: only the press with `e.repeat === false` records history.
+
 ## The Select tool group: one polygon test for three shapes, and a gesture that outlives a press (Dec 23 2026)
 
 - **Ellipse, lasso and polygon lasso are all "a polygon, then centre-inside"**: the ellipse

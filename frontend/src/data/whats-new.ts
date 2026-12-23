@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.333', date: '2026-12-23', items: [
+        'Node tool: the arrow keys move the selected points, by 1 px, 10 px with Shift or 0.1 px with Ctrl. With no point selected they move the shape, as before.',
+    ] },
     { version: '0.8.332', date: '2026-12-23', items: [
         'One Select button, five ways to select: box, ellipse, lasso, polygon lasso and Magic Wand. Click Select again while it is on to pick another.',
         'Magic Wand: click a shape to select everything with the same colour. Polygon lasso: click point by point, press Enter to finish.',

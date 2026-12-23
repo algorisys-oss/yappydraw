@@ -1674,7 +1674,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api.ts | typescript | 7022 | RepeatResult:1 SelectVariant:2 Theme:17 PaintChannel:34 ShowAction:56 SvgExportOptions:62 MandalaRing:70 DoodleKind:74 DoodleLayer:74 DoodleParams:74 DoodleRole:74 DoodleSpec:74 FrameRegion:100 FrameRegionInfo:100 as:100 HarmonyType:112 PlayOptions:117 PlaySpec:117 PlayTargets:117 TexPart:119 AxesOptions:126 AxesSpec:126 PlotFn:126 VectorFieldOptions:126 VectorFn:126 DrawOp:128 TinyflyShape:132 DimensionMeasure:140 ElementOptions:226 normalizeElementType:519 plotRuns:550 addTinyflyClip:566 createTinyflyShape:589 DoodleOptions:616 normalizeDoodleSubpaths:627 doodleLayers:642 doodleRoleStyle:655 doodleKeyOf:676 doodleMembers:682 ElementType:935 Window:7011
 frontend/src/app.css | - | 27 |
-frontend/src/app.tsx | typescript | 1835 | Component:4 App:136 moves:188 onPenMove:189 hidePen:193 handleKeyUp:240 handleKeyDown:250 along:763 as:1002 the:1057 handleFullscreenChange:1181 handleBeforeUnload:1190 handlePaste:1194 of:1308 isInternalPanelDrag:1311 handleGlobalDragEnter:1314 handleGlobalDragOver:1328 showDropFallbackPrompt:1346 cleanup:1376 outsideClick:1404 isImageFile:1416 first:1417 must:1430 extractDropData:1432 processExtractedDrop:1487 handleGlobalDrop:1617 handleDocumentDrop:1663
+frontend/src/app.tsx | typescript | 1837 | Component:4 App:136 moves:188 onPenMove:189 hidePen:193 handleKeyUp:240 handleKeyDown:250 along:765 as:1004 the:1059 handleFullscreenChange:1183 handleBeforeUnload:1192 handlePaste:1196 of:1310 isInternalPanelDrag:1313 handleGlobalDragEnter:1316 handleGlobalDragOver:1330 showDropFallbackPrompt:1348 cleanup:1378 outsideClick:1406 isImageFile:1418 first:1419 must:1432 extractDropData:1434 processExtractedDrop:1489 handleGlobalDrop:1619 handleDocumentDrop:1665
 frontend/src/assets/solid.svg | - | 1 |
 frontend/src/brand/brand-kits.ts | typescript | 229 | listBrandKits:38 persist:42 saveBrandKit:48 deleteBrandKit:55 createBrandKit:62 parseColor:76 luminance:94 extractBrandColorsFromDocument:108 ApplyBrandOptions:147 applyBrandKit:155
 frontend/src/brand/font-pairing.ts | typescript | 80 | PairFont:12 FontPairing:19 resolvePairFont:46 applyFontPairing:56
@@ -1801,7 +1801,7 @@ frontend/src/components/grid-settings-section.tsx | typescript | 159 | GridUnit:
 frontend/src/components/group-isolation-banner.css | - | 51 |
 frontend/src/components/group-isolation-banner.tsx | typescript | 58 | GroupIsolationBanner:16 onKey:18 depth:32 memberCount:33
 frontend/src/components/help-dialog.css | - | 233 |
-frontend/src/components/help-dialog.tsx | typescript | 523 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:300 Props:319 HelpDialog:324 handleKeyDown:376
+frontend/src/components/help-dialog.tsx | typescript | 524 | HotkeyKey:5 ShortcutEntry:11 ShortcutCategory:17 LocalizedCategory:23 parseKeys:301 Props:320 HelpDialog:325 handleKeyDown:377
 frontend/src/components/history-panel.css | - | 68 |
 frontend/src/components/history-panel.tsx | typescript | 43 | Component:1 HistoryPanel:12
 frontend/src/components/infra-tool-group.tsx | typescript | 129 | Component:1 InfraToolGroup:23 handler:31 getActiveTool:41 handleToolClick:50 as:58 as:64 handleRightClick:72 toggleMenu:77 activeTool:84 isActive:85
@@ -1837,7 +1837,7 @@ frontend/src/components/new-game-dialog.css | - | 55 |
 frontend/src/components/new-game-dialog.tsx | typescript | 100 | Component:11 Choice:23 slingshotScript:25 flappyScript:26 loadCodeGame:27 NewGameDialog:50 pick:53
 frontend/src/components/new-game-signal.ts | typescript | 4 |
 frontend/src/components/node-tool-overlay.css | - | 146 |
-frontend/src/components/node-tool-overlay.tsx | typescript | 579 | SegmentGrab:15 NodeRef:16 CornerRing:36 NodeToolOverlay:46 active:73 toWorld:86 toScreen:87 handleAt:103 elementAt:118 nodeAt:130 ringAt:175 ringScope:187 onDown:198 onMove:336 onUp:446 onKey:472 p:527 sel:528 hot:529 a:549 p:550
+frontend/src/components/node-tool-overlay.tsx | typescript | 586 | SegmentGrab:15 NodeRef:16 CornerRing:36 NodeToolOverlay:46 active:73 toWorld:86 toScreen:87 handleAt:103 elementAt:118 nodeAt:130 ringAt:175 ringScope:187 onDown:198 onMove:336 onUp:446 onKey:472 p:534 sel:535 hot:536 a:556 p:557
 frontend/src/components/object-tree.css | - | 92 |
 frontend/src/components/object-tree.tsx | typescript | 255 | Component:13 TreeNode:23 buildObjectTree:35 onRowDragOver:64 onRowDrop:73 isExpanded:85 toggleExpanded:86 selectIds:92 commitRename:100 startRename:106 ids:211
 frontend/src/components/onboarding-tour.css | - | 158 |
@@ -1906,7 +1906,7 @@ frontend/src/components/speaker-notes-panel.tsx | typescript | 67 | Component:1 
 frontend/src/components/state-panel.css | - | 164 |
 frontend/src/components/state-panel.tsx | typescript | 110 | Component:1 StatePanel:6 handleAdd:10 handleReset:19 handlePlayAll:25 handleStopPlayback:43
 frontend/src/components/status-bar.css | - | 353 |
-frontend/src/components/status-bar.tsx | typescript | 497 | Component:3 Hint:23 isMindmapNode:34 OverlayTool:46 activeOverlayTool:47 overlayHints:58 getContextHints:87 ToolLabelKey:169 isToolLabelKey:170 StatusBar:172 handleZoomIn:175 handleZoomOut:180 zoomToCenter:185 resetZoom:199 rotationDeg:204 selectionWords:208 toolLabel:210
+frontend/src/components/status-bar.tsx | typescript | 498 | Component:3 Hint:23 isMindmapNode:34 OverlayTool:46 activeOverlayTool:47 overlayHints:58 getContextHints:88 ToolLabelKey:170 isToolLabelKey:171 StatusBar:173 handleZoomIn:176 handleZoomOut:181 zoomToCenter:186 resetZoom:200 rotationDeg:205 selectionWords:209 toolLabel:211
 frontend/src/components/status-tool-group.tsx | typescript | 154 | Component:1 StatusToolGroup:48 handler:56 getActiveTool:66 handleToolClick:75 as:83 as:89 handleRightClick:97 toggleMenu:102 activeTool:109 isActive:110
 frontend/src/components/stick-face-controls.css | - | 78 |
 frontend/src/components/stick-face-controls.tsx | typescript | 350 | Component:15 FaceOpts:20 TrouserStyle:23 TalkMode:27 FaceHairChoice:28 thumb:40 partThumb:49 legThumb:69 topThumb:79 StickFaceControls:94 pref:95 rigIds:129 keying:137 apply:140
@@ -1986,7 +1986,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1205 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1208 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2076,7 +2076,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1583 |
+frontend/src/help-docs/features/workspace.md | - | 1585 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2094,7 +2094,7 @@ frontend/src/help-docs/shapes/mindmap.md | - | 295 |
 frontend/src/help-docs/shapes/sketchnote.md | - | 203 |
 frontend/src/help-docs/shapes/table.md | - | 435 |
 frontend/src/help-docs/shapes/uml.md | - | 220 |
-frontend/src/help-docs/shapes/vector-paths.md | - | 527 |
+frontend/src/help-docs/shapes/vector-paths.md | - | 528 |
 frontend/src/help-docs/shapes/wireframing.md | - | 171 |
 frontend/src/help-docs/vite-plugin-help-md.ts | typescript | 76 | helpMarkdownPlugin:28
 frontend/src/i18n/__fixtures__/pre-i18n-hotkeys.json | - | 391 |
@@ -2108,11 +2108,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 2128 |
-frontend/src/i18n/locales/en.ts | typescript | 2160 | Dictionary:2160
-frontend/src/i18n/locales/es.ts | typescript | 2127 |
-frontend/src/i18n/locales/fr.ts | typescript | 2149 | de:123
-frontend/src/i18n/locales/ja.ts | typescript | 2127 |
+frontend/src/i18n/locales/de.ts | typescript | 2130 |
+frontend/src/i18n/locales/en.ts | typescript | 2162 | Dictionary:2162
+frontend/src/i18n/locales/es.ts | typescript | 2129 |
+frontend/src/i18n/locales/fr.ts | typescript | 2151 | de:123
+frontend/src/i18n/locales/ja.ts | typescript | 2129 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 627 |
@@ -2541,10 +2541,10 @@ frontend/src/utils/missing-fonts.test.ts | typescript | 31 | el:4
 frontend/src/utils/missing-fonts.ts | typescript | 51 | MissingFont:15 isFontAvailable:28 fontKeysOf:33 findMissingFonts:42
 frontend/src/utils/morph.test.ts | typescript | 67 | el:4 by:52
 frontend/src/utils/morph.ts | typescript | 164 | Origin:19 startsHidden:28 morphPairs:43
-frontend/src/utils/node-editing.ts | typescript | 318 | EditSub:16 NodeRef:21 editSelected:69 HandleRef:212 SegmentGrab:275
+frontend/src/utils/node-editing.ts | typescript | 327 | EditSub:16 NodeRef:22 editSelected:78 HandleRef:221 SegmentGrab:284
 frontend/src/utils/node-tool-chrome.test.ts | typescript | 139 | recordingCtx:25
-frontend/src/utils/nudge.test.ts | typescript | 35 |
-frontend/src/utils/nudge.ts | typescript | 27 | NudgeKind:8 clampNudge:18 nudgeStep:25
+frontend/src/utils/nudge.test.ts | typescript | 57 | k:38
+frontend/src/utils/nudge.ts | typescript | 41 | NudgeKind:8 clampNudge:18 nudgeStep:25 arrowNudge:33
 frontend/src/utils/object-context-actions.ts | typescript | 520 | selectPastedElements:20 copyToClipboard:30 cutToClipboard:48 getViewportCenter:54 pasteImageFromBlob:57 done:61 pasteAsTextElement:138 pasteYappyElements:251 tryPasteYappyJson:313 pasteFromClipboard:328 flipSelected:365 lockSelected:405 unlockElements:439 unlockAllElements:449 lockedElementCount:453 getStyleSnapshot:459 copyStyle:508 pasteStyle:514
 frontend/src/utils/object-label.test.ts | typescript | 84 | member:15
 frontend/src/utils/object-label.ts | typescript | 92 | elementLabel:50 groupNameOf:69 groupLabel:79 allHidden:85 allLocked:90
@@ -3115,6 +3115,7 @@ tests/mono-logo.spec.ts | typescript | 256 | two:5 sleep:66 setCur:79 ease:80 mo
 tests/mp4-record-check.spec.ts | typescript | 33 |
 tests/next-batch.spec.ts | typescript | 76 |
 tests/node-api-doc-accuracy.spec.ts | typescript | 58 |
+tests/node-arrow-nudge.spec.ts | typescript | 78 | Page:1 setup:8
 tests/node-overlay-early-origin.spec.ts | typescript | 35 |
 tests/node-tool-drag.spec.ts | typescript | 118 | Page:1 setup:7 drag:26
 tests/node-tool-switch-shape.spec.ts | typescript | 127 | boot:14 twoPaths:25 at:36 selection:43 nodeCount:44

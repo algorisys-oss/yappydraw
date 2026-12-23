@@ -6260,7 +6260,7 @@ export const YappyAPI = {
     getPathNodes() { return selectedPathNodes(); },
     /** Bezier handles of the selected nodes, world space — `{ h, x, y, ax, ay }`. */
     getNodeHandles() { return selectedNodeHandles(); },
-    /** Move every selected anchor by the same delta (element-origin units). */
+    /** Move every selected anchor by the same delta (element-origin units). The arrow keys do this in the Node tool, by the nudge distances. */
     moveSelectedNodes(dx: number, dy: number) { return moveSelectedNodes(dx, dy, true); },
     /** Make every selected anchor a corner or a smooth node. */
     setSelectedNodesKind(kind: 'corner' | 'smooth') { return setSelectedNodesKind(kind); },

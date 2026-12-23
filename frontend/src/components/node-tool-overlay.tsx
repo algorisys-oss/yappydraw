@@ -11,7 +11,7 @@ import type { DrawingElement } from '../types';
 import {
     selectedPathNodes, setNodeSelection, toggleNodeInSelection, clearNodeSelection,
     isNodeSelected, moveSelectedNodes, deleteSelectedNodes,
-    allNodesOfSelection, selectedNodeHandles, moveNodeHandle, nodeToolKeyCommand,
+    allNodesOfSelection, selectedNodeHandles, moveNodeHandle, nodeToolKeyCommand, nodeNudgeKey,
     segmentAt, bendGrabbedSegment, type SegmentGrab,
     type NodeRef, type HandleRef,
 } from '../utils/node-editing';
@@ -491,6 +491,13 @@ export const NodeToolOverlay = () => {
                 e.preventDefault();
                 e.stopPropagation(); // don't let the canvas delete the whole element
                 deleteSelectedNodes();
+            } else if (nodeNudgeKey(e)) {
+                // Arrows move the selected anchors by the nudge steps (Shift large, Ctrl fine).
+                // A held key is one undo step: only the first press records.
+                e.preventDefault();
+                e.stopPropagation();
+                const d = nodeNudgeKey(e)!;
+                moveSelectedNodes(d.dx, d.dy, !e.repeat);
             } else if (nodeToolKeyCommand(e)) {
                 // Shift+B cut at anchors; Shift+J / Ctrl+J join two anchors.
                 e.preventDefault();

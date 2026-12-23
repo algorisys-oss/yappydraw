@@ -515,6 +515,7 @@ export const fr: Dictionary = {
         'editor-nodeToolConvertANodeCornerSmooth': 'Outil Nœud : convertir un nœud sommet ↔ lissé',
         'editor-nodeToolDeleteOneNode': 'Outil Nœud : supprimer un nœud',
         'editor-nodeToolSelectAllNodes': 'Outil Nœud : sélectionner tous les nœuds',
+        'editor-nodeToolNudgeNodes': 'Outil Nœud : déplacer les nœuds sélectionnés',
         'editor-nodeToolDeleteSelectedNodes': 'Outil Nœud : supprimer les nœuds sélectionnés',
         'editor-nodeToolAddANodeOnA': 'Outil Nœud : ajouter un nœud sur un segment',
         'editor-nodeToolEditADifferentShape': 'Outil Nœud : modifier une autre forme (sans quitter l’outil)',
@@ -947,6 +948,7 @@ export const fr: Dictionary = {
      * stays literal in status-bar.tsx (plan §3.3).
      */
     hintAction: {
+        nudgeAnchors: 'Décaler les ancres',
         ellipseSelect: 'Sélection elliptique',
         circle: 'Cercle',
         fromCentre: 'Depuis le centre',

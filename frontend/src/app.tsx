@@ -130,7 +130,7 @@ import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
 import { initCloudStorage } from './storage/cloud';
 import { initWorkspaceMode, WorkspaceSlot, handleWorkspaceKey } from './workspace-modes';
 import { activeWorkspaceMode } from './workspace-modes/session';
-import { nodeToolKeyCommand } from './utils/node-editing';
+import { nodeToolKeyCommand, nodeNudgeKey } from './utils/node-editing';
 
 
 const App: Component = () => {
@@ -266,6 +266,8 @@ const App: Component = () => {
       // The Node tool's anchor commands (Shift+B, Shift+J, Ctrl+J on two anchors) belong to its
       // own listener, which runs after this one: without this, Shift+B picked the Bezier tool.
       if (nodeToolKeyCommand(e)) return;
+      // Arrows with anchors picked in the Node tool move the anchors, in the tool's own listener.
+      if (nodeNudgeKey(e)) return;
 
       // Polygon lasso in progress: Enter closes it, Esc drops it, Backspace takes back the
       // last point. Before everything else, or Backspace would delete the selection.

@@ -25,3 +25,17 @@ export function clampNudge(n: unknown, kind: NudgeKind): number {
 export function nudgeStep(settings: Partial<Record<(typeof NUDGE_KEYS)[NudgeKind], number>> | undefined, kind: NudgeKind): number {
     return clampNudge(settings?.[NUDGE_KEYS[kind]], kind);
 }
+
+/**
+ * The move an arrow key asks for: Shift = large, Ctrl/Cmd = fine, otherwise the normal step.
+ * Null for any other key, and with Alt held (Alt+arrow is taken elsewhere).
+ */
+export function arrowNudge(
+    e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean },
+    settings: Parameters<typeof nudgeStep>[0],
+): { dx: number; dy: number } | null {
+    const dir = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key];
+    if (!dir || e.altKey) return null;
+    const step = nudgeStep(settings, e.ctrlKey || e.metaKey ? 'fine' : e.shiftKey ? 'large' : 'normal');
+    return { dx: dir[0] * step + 0, dy: dir[1] * step + 0 };   // + 0: no -0
+}

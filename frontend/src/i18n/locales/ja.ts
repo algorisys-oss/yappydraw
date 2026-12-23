@@ -500,6 +500,7 @@ export const ja: Dictionary = {
         'editor-nodeToolConvertANodeCornerSmooth': 'ノードツール: ノードをコーナー ↔ スムーズに変換',
         'editor-nodeToolDeleteOneNode': 'ノードツール: ノードを 1 つ削除',
         'editor-nodeToolSelectAllNodes': 'ノードツール: すべてのノードを選択',
+        'editor-nodeToolNudgeNodes': 'ノードツール: 選択したノードを移動',
         'editor-nodeToolDeleteSelectedNodes': 'ノードツール: 選択中のノードを削除',
         'editor-nodeToolAddANodeOnA': 'ノードツール: セグメント上にノードを追加',
         'editor-nodeToolEditADifferentShape': 'ノードツール: 別のシェイプを編集（ツールはそのまま）',
@@ -935,6 +936,7 @@ export const ja: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        nudgeAnchors: 'アンカーを移動',
         ellipseSelect: '楕円選択',
         circle: '円',
         fromCentre: '中心から',

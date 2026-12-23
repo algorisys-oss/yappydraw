@@ -500,6 +500,7 @@ export const es: Dictionary = {
         'editor-nodeToolConvertANodeCornerSmooth': 'Herramienta nodo: convertir un nodo de vértice ↔ suave',
         'editor-nodeToolDeleteOneNode': 'Herramienta nodo: eliminar un nodo',
         'editor-nodeToolSelectAllNodes': 'Herramienta nodo: seleccionar todos los nodos',
+        'editor-nodeToolNudgeNodes': 'Herramienta nodo: mover los nodos seleccionados',
         'editor-nodeToolDeleteSelectedNodes': 'Herramienta nodo: eliminar los nodos seleccionados',
         'editor-nodeToolAddANodeOnA': 'Herramienta nodo: añadir un nodo en un segmento',
         'editor-nodeToolEditADifferentShape': 'Herramienta nodo: editar otra forma (sin salir de la herramienta)',
@@ -935,6 +936,7 @@ export const es: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        nudgeAnchors: 'Mover anclas',
         ellipseSelect: 'Selección elíptica',
         circle: 'Círculo',
         fromCentre: 'Desde el centro',

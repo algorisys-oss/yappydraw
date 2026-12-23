@@ -507,6 +507,7 @@ export const en = {
         'editor-nodeToolConvertANodeCornerSmooth': 'Node tool: convert a node corner ↔ smooth',
         'editor-nodeToolDeleteOneNode': 'Node tool: delete one node',
         'editor-nodeToolSelectAllNodes': 'Node tool: select all nodes',
+        'editor-nodeToolNudgeNodes': 'Node tool: move the selected nodes',
         'editor-nodeToolDeleteSelectedNodes': 'Node tool: delete selected nodes',
         'editor-nodeToolAddANodeOnA': 'Node tool: add a node on a segment',
         'editor-nodeToolEditADifferentShape': 'Node tool: edit a different shape (stay in the tool)',
@@ -942,6 +943,7 @@ export const en = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        nudgeAnchors: 'Nudge anchors',
         ellipseSelect: 'Ellipse select',
         circle: 'Circle',
         fromCentre: 'From centre',

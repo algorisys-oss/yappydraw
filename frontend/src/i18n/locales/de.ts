@@ -500,6 +500,7 @@ export const de: Dictionary = {
         'editor-nodeToolConvertANodeCornerSmooth': 'Knotenwerkzeug: Knoten von Ecke ↔ weich umwandeln',
         'editor-nodeToolDeleteOneNode': 'Knotenwerkzeug: einen Knoten löschen',
         'editor-nodeToolSelectAllNodes': 'Knotenwerkzeug: alle Knoten auswählen',
+        'editor-nodeToolNudgeNodes': 'Knotenwerkzeug: ausgewählte Knoten verschieben',
         'editor-nodeToolDeleteSelectedNodes': 'Knotenwerkzeug: ausgewählte Knoten löschen',
         'editor-nodeToolAddANodeOnA': 'Knotenwerkzeug: einen Knoten auf einem Segment hinzufügen',
         'editor-nodeToolEditADifferentShape': 'Knotenwerkzeug: eine andere Form bearbeiten (im Werkzeug bleiben)',
@@ -935,6 +936,7 @@ export const de: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        nudgeAnchors: 'Ankerpunkte verschieben',
         ellipseSelect: 'Ellipsenauswahl',
         circle: 'Kreis',
         fromCentre: 'Von der Mitte',

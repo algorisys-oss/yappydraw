@@ -1,5 +1,5 @@
-import { describe, it, expect } from "bun:test";
-import { clampNudge, nudgeStep, NUDGE_DEFAULTS, NUDGE_MAX, NUDGE_MIN } from "./nudge";
+import { describe, it, test, expect } from "bun:test";
+import { arrowNudge, clampNudge, nudgeStep, NUDGE_DEFAULTS, NUDGE_MAX, NUDGE_MIN } from "./nudge";
 import { pxToUnit, unitToPx } from "./units";
 
 describe("nudge distances", () => {
@@ -31,5 +31,27 @@ describe("unitToPx", () => {
     it("1 mm is 96 / 25.4 px and 1 in is 96 px", () => {
         expect(unitToPx(1, 'mm')).toBeCloseTo(96 / 25.4, 12);
         expect(unitToPx(1, 'in')).toBe(96);
+    });
+});
+
+describe('arrowNudge: which step an arrow key moves', () => {
+    const k = (key: string, m: Partial<{ shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) =>
+        ({ key, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, ...m });
+    const s = { nudgeStep: 2, nudgeStepLarge: 20, nudgeStepFine: 0.5 };
+    test('arrow alone moves the normal step, in its direction', () => {
+        expect(arrowNudge(k('ArrowLeft'), s)).toEqual({ dx: -2, dy: 0 });
+        expect(arrowNudge(k('ArrowRight'), s)).toEqual({ dx: 2, dy: 0 });
+        expect(arrowNudge(k('ArrowUp'), s)).toEqual({ dx: 0, dy: -2 });
+        expect(arrowNudge(k('ArrowDown'), s)).toEqual({ dx: 0, dy: 2 });
+    });
+    test('Shift is the large step, Ctrl or Cmd the fine one; defaults with no settings', () => {
+        expect(arrowNudge(k('ArrowRight', { shiftKey: true }), s)).toEqual({ dx: 20, dy: 0 });
+        expect(arrowNudge(k('ArrowRight', { ctrlKey: true }), s)).toEqual({ dx: 0.5, dy: 0 });
+        expect(arrowNudge(k('ArrowDown', { metaKey: true }), undefined)).toEqual({ dx: 0, dy: 0.1 });
+        expect(arrowNudge(k('ArrowDown'), undefined)).toEqual({ dx: 0, dy: 1 });
+    });
+    test('not an arrow, or Alt held: no nudge', () => {
+        expect(arrowNudge(k('a'), s)).toBeNull();
+        expect(arrowNudge(k('ArrowLeft', { altKey: true }), s)).toBeNull();
     });
 });

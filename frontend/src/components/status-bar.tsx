@@ -62,6 +62,7 @@ function overlayHints(mode: OverlayTool): Hint[] {
             { key: 'Click', action: t('hintAction.selectAnchor') },
             { key: 'Drag', action: t('hintAction.moveAnchor') },
             { key: 'Shift+Drag', action: t('hintAction.noSnap') },
+            { key: '←→↑↓', action: t('hintAction.nudgeAnchors') },
             exit,
         ];
         case 'cut': return [

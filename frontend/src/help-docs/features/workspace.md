@@ -1055,6 +1055,8 @@ for each:
   `1` for a 1 mm nudge.
 - A value must be more than 0 (up to 1000 px); anything else is refused and the field shows the
   value in use again.
+- In the **Node tool**, with nodes selected, the same keys and distances move the **nodes**
+  instead of the shape.
 - They are per-browser preferences, like the two above. Guides keep their own step (1 px on
   screen, 10 px with Shift).
 - Scripting: `Yappy.setNudgeDistances({ normal: 2, large: 20, fine: 0.25 })` (world px) and

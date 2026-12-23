@@ -16,6 +16,7 @@ import { store, setStore, pushToHistory, bumpDirtyRevision } from '../store/app-
 import { editableSubpaths, writeEditableSubpaths, findClosestPathSegment, type EditSub } from './tool-handlers/selection-handler';
 import { bendSegment } from './segment-bend';
 import { setAnchorHandle } from './anchor-handle';
+import { arrowNudge } from './nudge';
 
 /** One anchor, addressed across the whole document. */
 export interface NodeRef { id: string; sub: number; i: number }
@@ -43,6 +44,14 @@ export const nodeToolKeyCommand = (e: KeyboardEvent): 'cut' | 'join' | null => {
     if (e.code === 'KeyJ' && store.nodeSelection.length === 2 && ((e.shiftKey && !mod) || (mod && !e.shiftKey))) return 'join';
     return null;
 };
+
+/**
+ * Arrow keys in the Node tool with anchors selected: the move for the selected anchors (the
+ * same steps as moving a shape, Settings → Input), or null when the arrows are not the Node
+ * tool's (no anchors picked: they move the shape as usual).
+ */
+export const nodeNudgeKey = (e: KeyboardEvent): { dx: number; dy: number } | null =>
+    store.nodeToolActive && store.nodeSelection.length > 0 ? arrowNudge(e, store.globalSettings) : null;
 
 /** Shift-click semantics: add when absent, remove when present. */
 export const toggleNodeInSelection = (ref: NodeRef) => {
