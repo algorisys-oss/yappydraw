@@ -2,6 +2,31 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Guides in every tool: one snap function, and an overlay that took the press (Dec 24 2026)
+
+- **Put a new snap target where every tool already asks.** Drawing tools, the Pen, the Node
+  tool, the 3-point tool and the canvas hover all call `snapDrawPoint`, so ruler guides went into
+  `findDrawSnap` once and reached all of them. Only the resize handle needed its own code,
+  because it snaps an edge, not the pointer.
+- **A guide is a one-axis snap; keep the other axis honest.** A point near one guide moves only
+  across it. Callers skip the grid for any snapped point, so the free axis is put on the grid in
+  the store layer, and only on a square, unturned grid, where one coordinate has a grid line of
+  its own.
+- **Snap a handle's edge, not the pointer.** The pointer grabs a handle a few pixels off its
+  edge, so snapping the pointer leaves the edge that far from the guide. The edge sits at its
+  start plus the drag, even when scaling from the centre, which is what `snapResizeToGuides`
+  measures.
+- **An overlay that catches pointers can silently block a feature.** The first spec run drew
+  no rectangle at all: the guide's 7 px hit strip took the press, in every tool. Snapping a
+  shape onto a guide is pointless if you cannot press on the guide, so only the selection tool
+  grabs guides now (#537), and a handle under a guide wins: the press is re-dispatched to the
+  canvas, which captures the pointer, so the drag follows.
+- **Guides are DOM lines above the canvas.** Anything the canvas draws along a guide (a plus
+  marker, even with a white halo) is painted over by the guide's own 1 px line. The guide snap
+  marker is a filled dot for that reason; check a marker by screenshot, not by reading the code.
+- **A two-point line stores no `points`.** Its ends are (x, y) and (x + width, y + height); a
+  spec that read `points` failed with the code right.
+
 ## Segment Delete: one parameter names the same place twice (Dec 24 2026)
 
 - **Find crossings on the drawn copy, cut the stored one.** The target's subpaths are mapped

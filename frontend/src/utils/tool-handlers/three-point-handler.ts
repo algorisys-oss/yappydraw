@@ -8,13 +8,15 @@
  * Esc at any point drops the shape. A base shorter than 5 px drops it too.
  *
  * The element is created by drawOnDown at the press, so snapping, layer, styles and the
- * undo step are the normal tool's.
+ * undo step are the normal tool's. The base's end and the third point snap like any drawing
+ * point (other shapes' points, ruler guides); Ctrl's 15° steps on the base skip that.
  */
 import { createSignal } from 'solid-js';
 import { store, updateElement, deleteElements } from '../../store/app-store';
 import { threePointMode, THREE_POINT_TOOLS } from '../../store/three-point-mode';
 import { threePointRect, threePointEllipse, circleAround, constrainBase, type Pt, type Box } from '../three-point';
 import { drawOnDown, drawOnUp } from './draw-handler';
+import { snapDrawPoint, clearDrawSnapMarker } from '../draw-snap-store';
 import type { PointerState } from '../pointer-state';
 import type { PointerHelpers, PointerSignals } from '../pointer-helpers';
 
@@ -29,13 +31,18 @@ const MIN_BASE = 5;
 
 const apply = (bx: Box) => { if (g) updateElement(g.id, { x: bx.x, y: bx.y, width: bx.width, height: bx.height, angle: bx.angle }); };
 const shapeFor = (c: Pt): Box => (g!.type === 'circle' ? threePointEllipse : threePointRect)(g!.a, g!.b, c);
+/** The pointer, snapped as a drawing point; the shape being drawn is not a target. */
+const snapped = (x: number, y: number): Pt => {
+    const s = snapDrawPoint(x, y, { exclude: g ? [g.id] : [] });
+    return s ? { x: s.x, y: s.y } : { x, y };
+};
 
 export function threePointActive(): boolean { return g !== null; }
 
 /** A press: starts the base, or (waiting for the third point) finishes the shape. */
 export function threePointOnDown(x: number, y: number, pState: PointerState, helpers: PointerHelpers, signals: PointerSignals): boolean {
     if (g && g.stage === 'height') {
-        apply(shapeFor({ x, y }));
+        apply(shapeFor(snapped(x, y)));
         finish(pState, helpers, signals);
         return true;
     }
@@ -52,10 +59,11 @@ export function threePointOnDown(x: number, y: number, pState: PointerState, hel
 export function threePointOnMove(x: number, y: number, ctrl: boolean): boolean {
     if (!g) return false;
     if (g.stage === 'base') {
-        g.b = ctrl ? constrainBase(g.a, { x, y }) : { x, y };
+        if (ctrl) clearDrawSnapMarker();
+        g.b = ctrl ? constrainBase(g.a, { x, y }) : snapped(x, y);
         apply(shapeFor(g.b));          // flat: the third point on the base itself
     } else {
-        apply(shapeFor({ x, y }));
+        apply(shapeFor(snapped(x, y)));
     }
     return true;
 }
@@ -94,6 +102,7 @@ export function cancelThreePoint(pState?: PointerState): boolean {
     const id = g.id;
     g = null;
     setStage(null);
+    clearDrawSnapMarker();
     deleteElements([id]);
     if (pState) { pState.isDrawing = false; pState.currentId = null; }
     return true;

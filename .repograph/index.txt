@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 7115 | RepeatResult:5 SelectVariant:8 Theme:23 PaintChannel:40 ShowAction:62 SvgExportOptions:68 MandalaRing:76 DoodleKind:80 DoodleLayer:80 DoodleParams:80 DoodleRole:80 DoodleSpec:80 FrameRegion:108 FrameRegionInfo:108 as:108 HarmonyType:120 PlayOptions:125 PlaySpec:125 PlayTargets:125 TexPart:127 AxesOptions:134 AxesSpec:134 PlotFn:134 VectorFieldOptions:134 VectorFn:134 DrawOp:136 TinyflyShape:140 DimensionMeasure:148 ElementOptions:234 normalizeElementType:527 plotRuns:558 addTinyflyClip:574 createTinyflyShape:597 DoodleOptions:624 normalizeDoodleSubpaths:635 doodleLayers:650 doodleRoleStyle:663 doodleKeyOf:684 doodleMembers:690 ElementType:943 Window:7104
+frontend/src/api.ts | typescript | 7120 | RepeatResult:5 SelectVariant:8 Theme:23 PaintChannel:40 ShowAction:62 SvgExportOptions:68 MandalaRing:76 DoodleKind:80 DoodleLayer:80 DoodleParams:80 DoodleRole:80 DoodleSpec:80 FrameRegion:108 FrameRegionInfo:108 as:108 HarmonyType:120 PlayOptions:125 PlaySpec:125 PlayTargets:125 TexPart:127 AxesOptions:134 AxesSpec:134 PlotFn:134 VectorFieldOptions:134 VectorFn:134 DrawOp:136 TinyflyShape:140 DimensionMeasure:148 ElementOptions:234 normalizeElementType:527 plotRuns:558 addTinyflyClip:574 createTinyflyShape:597 DoodleOptions:624 normalizeDoodleSubpaths:635 doodleLayers:650 doodleRoleStyle:663 doodleKeyOf:684 doodleMembers:690 ElementType:943 Window:7109
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1848 | Component:6 App:140 moves:192 onPenMove:193 hidePen:197 handleKeyUp:244 handleKeyDown:254 along:772 as:1011 the:1068 handleFullscreenChange:1192 handleBeforeUnload:1201 handlePaste:1205 of:1319 isInternalPanelDrag:1322 handleGlobalDragEnter:1325 handleGlobalDragOver:1339 showDropFallbackPrompt:1357 cleanup:1387 outsideClick:1415 isImageFile:1427 first:1428 must:1441 extractDropData:1443 processExtractedDrop:1498 handleGlobalDrop:1628 handleDocumentDrop:1674
 frontend/src/assets/solid.svg | - | 1 |
@@ -1881,7 +1881,7 @@ frontend/src/components/rich-text-editing-overlay.css | - | 208 |
 frontend/src/components/rich-text-editing-overlay.tsx | typescript | 683 | Component:7 TextCaseMode:20 RichTextEditingOverlayProps:24 RichTextEditingOverlay:59 closePickers:67 activeTextElement:76 updateActiveFormats:82 shiftBaseline:102 wrapSelection:131 applyUnderlineStyle:153 applyHighlight:164 syncSpans:169 execFormat:176 applyFontSize:198 applyCase:218 handleCommit:252 handleBlur:260 handleDocClick:277 blockMiddle:649
 frontend/src/components/rocket-settings-dialog.css | - | 183 |
 frontend/src/components/rocket-settings-dialog.tsx | typescript | 183 | Component:6 RocketConfig:8 RocketSettingsDialogProps:14 RocketSettingsDialog:19 handleKeyDown:39 handleDone:50 handleTest:60
-frontend/src/components/ruler-overlay.tsx | typescript | 348 | niceStep:17 DragState:25 RulerOverlay:47 size:53 theme:56 palette:57 worldToScreenX:65 worldToScreenY:66 screenToWorldX:67 screenToWorldY:68 drawRuler:70 onWindowPointerMove:154 onWindowPointerUp:170 startCreate:183 startMove:196 onWindowPointerDown:219 onKeyDown:224 screen:282 selected:283
+frontend/src/components/ruler-overlay.tsx | typescript | 371 | niceStep:18 DragState:26 RulerOverlay:48 size:54 theme:57 palette:58 worldToScreenX:66 worldToScreenY:67 screenToWorldX:68 screenToWorldY:69 drawRuler:71 onWindowPointerMove:155 onWindowPointerUp:171 startCreate:184 passToHandle:202 startMove:214 onWindowPointerDown:238 onKeyDown:243 screen:301 selected:302 grab:306
 frontend/src/components/save-dialog.css | - | 119 |
 frontend/src/components/save-dialog.tsx | typescript | 83 | Component:2 SaveDialogProps:7 SaveDialog:14 handleSave:30 handleKeyDown:37
 frontend/src/components/scene-timeline.css | - | 86 |
@@ -1989,7 +1989,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1235 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1239 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2079,7 +2079,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 184 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1585 |
+frontend/src/help-docs/features/workspace.md | - | 1592 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2097,7 +2097,7 @@ frontend/src/help-docs/shapes/mindmap.md | - | 295 |
 frontend/src/help-docs/shapes/sketchnote.md | - | 203 |
 frontend/src/help-docs/shapes/table.md | - | 435 |
 frontend/src/help-docs/shapes/uml.md | - | 220 |
-frontend/src/help-docs/shapes/vector-paths.md | - | 587 |
+frontend/src/help-docs/shapes/vector-paths.md | - | 588 |
 frontend/src/help-docs/shapes/wireframing.md | - | 171 |
 frontend/src/help-docs/vite-plugin-help-md.ts | typescript | 76 | helpMarkdownPlugin:28
 frontend/src/i18n/__fixtures__/pre-i18n-hotkeys.json | - | 391 |
@@ -2427,9 +2427,9 @@ frontend/src/utils/doodles/truchet.ts | typescript | 86 | buildTruchet:21
 frontend/src/utils/draggable-panel.ts | typescript | 54 | makeDraggable:13 draggablePanel:49
 frontend/src/utils/draw-context.test.ts | typescript | 223 | close:4 recorder:153 emit:156
 frontend/src/utils/draw-context.ts | typescript | 363 | Matrix:13 finite:25 PathBuilder:30{save:41 restore:42 translate:43 scale:44 rotate:45 transform:50 setTransform:51 resetTransform:52 beginPath:55 moveTo:57 lineTo:66 bezierCurveTo:75 quadraticCurveTo:81 arc:94 arcNegative:99 ellipse:103 rect:136 closePath:142 if:152} DrawStyle:214 DrawPaint:224 DrawEmit:231 DrawContext:243{constructor:259 save:261 restore:262 setLineDash:268 getLineDash:269 setSourceRgb:272 setSourceRgba:273 setLineWidth:278 setLineCap:279 setLineJoin:280 newPath:281 curveTo:282 rectangle:283 fillRect:286 strokeRect:287 fill:289 stroke:290 fillPreserve:291 strokePreserve:292 style:294 paint:301 paintShape:312 restoreSubpath:319 segTo:329} DrawOp:347 runDrawOps:354
-frontend/src/utils/draw-snap-store.ts | typescript | 54 | DrawSnap:15 DrawSnapScene:15 sceneFor:27 snapDrawPoint:49
-frontend/src/utils/draw-snap.test.ts | typescript | 189 | offOutline:8
-frontend/src/utils/draw-snap.ts | typescript | 214 | Affine:21 Pt:22 Seg:22 DrawSnapKind:26 DrawSnap:28 Box:36 DrawSnapScene:45 openPolyline:65 contoursOfGeometry:72 snapContours:86 SceneOptions:106 buildDrawSnapScene:114 roots:131 findDrawSnap:154
+frontend/src/utils/draw-snap-store.ts | typescript | 75 | DrawSnap:15 DrawSnapScene:15 SnapGuide:15 sceneFor:28 snapDrawPoint:58 withGridOnFreeAxis:70
+frontend/src/utils/draw-snap.test.ts | typescript | 238 | offOutline:8
+frontend/src/utils/draw-snap.ts | typescript | 241 | Affine:21 Pt:22 Seg:22 DrawSnapKind:27 DrawSnap:29 SnapGuide:41 Box:43 DrawSnapScene:52 openPolyline:72 contoursOfGeometry:79 snapContours:93 SceneOptions:113 buildDrawSnapScene:121 roots:138 findDrawSnap:161
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
 frontend/src/utils/editable-image.ts | typescript | 46 | currentDrawingBytes:12 renderEditableImage:21 openEditableImage:41
 frontend/src/utils/element-bounds.ts | typescript | 76 | Bounds:12 elementAABB:19 elementsBounds:62
@@ -2480,8 +2480,8 @@ frontend/src/utils/grid-lattice-rotation.test.ts | typescript | 131 | close:7 ce
 frontend/src/utils/grid-lattice.test.ts | typescript | 114 | onLattice:50
 frontend/src/utils/grid-lattice.ts | typescript | 185 | GridStyle:20 gridFamilyAngles:32 isAngledGrid:42 latticeSnap:54 GridGeometry:97 GridUnit:107 gridUnitToPx:120 pxToGridUnit:125 rotatedGridFamilies:134 gridSnap:142 gridSnapDelta:161 isMajorLine:166 gridDrawStep:177
 frontend/src/utils/group-utils.ts | typescript | 130 | unitGroupId:18 nextIsolationGroup:35 isInIsolatedGroup:46 getGroupBoundingBox:55 isPointInGroupBounds:91 getGroupsSortedByPriority:105
-frontend/src/utils/guide-snapping.test.ts | typescript | 38 | v:5 h:6
-frontend/src/utils/guide-snapping.ts | typescript | 56 | GuideSnapResult:11 snapBoxToGuides:24
+frontend/src/utils/guide-snapping.test.ts | typescript | 63 | v:5 h:6
+frontend/src/utils/guide-snapping.ts | typescript | 112 | GuideSnapResult:11 snapBoxToGuides:24 nearestGuide:62 snapResizeToGuides:88
 frontend/src/utils/handle-detection.ts | typescript | 598 | unrotatePoint:22 getPathHandleAtPosition:35 getSelectionBoundingBox:73 getDeleteHandlePosition:106 getHandleAtPosition:146 TEXT_MOVE_ELIGIBLE:593
 frontend/src/utils/hard-refresh.ts | typescript | 44 | hardRefresh:16
 frontend/src/utils/hierarchy.ts | typescript | 68 | getDescendants:44 isDescendantOf:65
@@ -2699,7 +2699,7 @@ frontend/src/utils/slide-ownership.test.ts | typescript | 85 | pages:19 box:24
 frontend/src/utils/slide-utils.ts | typescript | 95 |
 frontend/src/utils/small-caps-kerning.test.ts | typescript | 50 | makeCtx:20
 frontend/src/utils/snap-helpers.ts | typescript | 18 | snapToGrid:8 snapDimension:15
-frontend/src/utils/snap-renderer.ts | typescript | 340 | MeasurementUnit:10 renderSnappingGuides:15 renderSpacingGuides:44 renderPointSnapMarker:128 renderMeasureGaps:163 renderSizeReadout:231 renderDrawSnapMarker:285
+frontend/src/utils/snap-renderer.ts | typescript | 353 | MeasurementUnit:10 renderSnappingGuides:15 renderSpacingGuides:44 renderPointSnapMarker:128 renderMeasureGaps:163 renderSizeReadout:231 renderDrawSnapMarker:286
 frontend/src/utils/social-export.test.ts | typescript | 100 | fake:64
 frontend/src/utils/social-export.ts | typescript | 95 | SocialTarget:8 shapeMatches:52 socialTargetsForPage:60 Encoder:69 encodeWithinBudget:75 socialFileName:90
 frontend/src/utils/spacing.ts | typescript | 255 | SpacingGuide:3 SpacingResult:13
@@ -2758,10 +2758,10 @@ frontend/src/utils/tool-handlers/pen-parity.test.ts | typescript | 183 | stubNod
 frontend/src/utils/tool-handlers/pen-path-handler.ts | typescript | 632 | snap:48 constrainHandleVec:59 placeAnchor:84 writePenElement:117 penDropIfOrphaned:164 resetPen:170 firstAnchorWorld:188 penConstructionHit:198 PenResumeTarget:218 canResume:235 findPenResumeTarget:249 reverseAnchors:265 penResume:280 penOnDown:308 penOnMove:476 penOnUp:574 penFinalize:587 penUndo:619
 frontend/src/utils/tool-handlers/perspective-snap-draw.test.ts | typescript | 299 | stubNode:25 offRay:57 live:60 cage:159 worldAnchors:249 endDrag:253
 frontend/src/utils/tool-handlers/polyline-handler.ts | typescript | 232 | polylineSnapOpts:17 polylineOnDown:27 polylineOnMove:112 polylineOnUp:169 polylineFinalize:175 polylineUndo:213
-frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 3224 | Pt:17 SnappingGuide:30 getMeasureRenderer:62 captureInitialPositions:72 scaleEraseStrokes:100 scalePathAnchors:123 scalePathSubpaths:136 cloneSubpaths:141 captureMoveSet:149 initMoveState:171 areaSelectable:193 expandToWholeGroups:203 selectInsidePolygon:218 finishPolygonLasso:240 abandonPolygonLasso:248 backPolygonLasso:255 selectionOnDown:262 selectionOnMove:1088 handleResize:1535 isTextCornerHandle:1788 textCornerScaleUpdates:1798 handleControlPointDrag:1820 handlePerspectiveBlockControl:1919 handlePolypointDrag:1988 EditSub:2042 editableSubpaths:2045 writeEditableSubpaths:2061 handlePathNodeDrag:2090 convertPathAnchor:2141 deletePathAnchor:2170 findClosestPathSegment:2187 canInsertPathAnchor:2222 insertPathAnchorAt:2230 snapDraggedCoordinate:2277 handleSegmentDrag:2284 finishElbowEdit:2340 commitElbowPoints:2361 applyResize:2370 handle3DViewAngle:2586 handleMove:2632 selectionOnUp:2873 any:2993 as:2993
+frontend/src/utils/tool-handlers/selection-handler.ts | typescript | 3242 | Pt:17 SnappingGuide:30 getMeasureRenderer:63 captureInitialPositions:73 scaleEraseStrokes:101 scalePathAnchors:124 scalePathSubpaths:137 cloneSubpaths:142 captureMoveSet:150 initMoveState:172 areaSelectable:194 expandToWholeGroups:204 selectInsidePolygon:219 finishPolygonLasso:241 abandonPolygonLasso:249 backPolygonLasso:256 selectionOnDown:263 selectionOnMove:1089 handleResize:1536 isTextCornerHandle:1806 textCornerScaleUpdates:1816 handleControlPointDrag:1838 handlePerspectiveBlockControl:1937 handlePolypointDrag:2006 EditSub:2060 editableSubpaths:2063 writeEditableSubpaths:2079 handlePathNodeDrag:2108 convertPathAnchor:2159 deletePathAnchor:2188 findClosestPathSegment:2205 canInsertPathAnchor:2240 insertPathAnchorAt:2248 snapDraggedCoordinate:2295 handleSegmentDrag:2302 finishElbowEdit:2358 commitElbowPoints:2379 applyResize:2388 handle3DViewAngle:2604 handleMove:2650 selectionOnUp:2891 any:3011 as:3011
 frontend/src/utils/tool-handlers/selection-marquee.test.ts | typescript | 196 | stubNode:38 el:68 makeSignals:74 makeHelpers:100 upEvent:115 marqueeOverEverything:121 lassoOverEverything:180
 frontend/src/utils/tool-handlers/text-editing-handler.ts | typescript | 542 | TableEditingCell:26 EditingPropertyType:35 TextEditingContext:37 commitText:58 commitRichText:202 handleDoubleClick:268
-frontend/src/utils/tool-handlers/three-point-handler.ts | typescript | 100 | Box:16 Pt:16 Stage:21 Gesture:22 threePointActive:33 threePointOnDown:36 threePointOnMove:52 threePointOnUp:64 finish:82 cancelThreePoint:92
+frontend/src/utils/tool-handlers/three-point-handler.ts | typescript | 109 | Box:17 Pt:17 Stage:23 Gesture:24 threePointActive:40 threePointOnDown:43 threePointOnMove:59 threePointOnUp:72 finish:90 cancelThreePoint:100
 frontend/src/utils/transform-effect.ts | typescript | 93 | effectiveCopies:21 hasTransformEffect:27 transformCopy:41 transformEffectRenderCopies:83
 frontend/src/utils/transform-pivot.ts | typescript | 48 | selectionKey:23 setTransformPivot:28 clearTransformPivot:33 getCustomPivot:38 getElementPivot:46
 frontend/src/utils/turntable.test.ts | typescript | 49 | shape:5
@@ -3082,6 +3082,7 @@ tests/graphic-styles.spec.ts | typescript | 45 | S:10
 tests/grid-angled.spec.ts | typescript | 160 | boot:14
 tests/grid-customization.spec.ts | typescript | 205 | boot:13
 tests/group-isolation.spec.ts | typescript | 172 | makeGroup:23 get:37 get:62 get:113
+tests/guide-snap-tools.spec.ts | typescript | 146 | Page:1 boot:8 drag:29
 tests/help-doc-recovery.spec.ts | typescript | 56 |
 tests/help-docs.spec.ts | typescript | 23 |
 tests/helpers/command-skip.ts | typescript | 34 |

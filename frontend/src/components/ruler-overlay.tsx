@@ -8,6 +8,7 @@ import {
     canvasOrigin, canvasSize,
     worldToWindowAxisX, worldToWindowAxisY, windowToWorldAxisX, windowToWorldAxisY,
 } from '../utils/overlay-transform';
+import { getHandleAtPosition } from '../utils/handle-detection';
 
 // Thickness of each ruler strip in CSS pixels.
 export const RULER_SIZE = 22;
@@ -193,7 +194,25 @@ export const RulerOverlay = () => {
         drag = { id, axis, creating: true, group: false, lastX: e.clientX, lastY: e.clientY };
     };
 
+    /**
+     * A selected object's handle under the press wins over the guide: an edge snapped onto a guide
+     * puts its handles under the guide's strip, and they must stay draggable. The press is handed
+     * to the canvas, which captures the pointer, so the rest of the drag goes there too.
+     */
+    const passToHandle = (e: PointerEvent): boolean => {
+        if (!store.selection.length) return false;
+        const wx = screenToWorldX(e.clientX), wy = screenToWorldY(e.clientY);
+        if (!getHandleAtPosition(wx, wy, store.elements, store.selection, store.viewState.scale)) return false;
+        const canvas = document.querySelector('.canvas-drop-zone canvas');
+        if (!canvas) return false;
+        e.preventDefault();
+        e.stopPropagation();
+        canvas.dispatchEvent(new PointerEvent('pointerdown', e));
+        return true;
+    };
+
     const startMove = (id: string, axis: 'h' | 'v', e: PointerEvent) => {
+        if (passToHandle(e)) return;
         if (store.guidesLocked) return;
         e.preventDefault();
         e.stopPropagation();
@@ -281,6 +300,10 @@ export const RulerOverlay = () => {
                     {(g) => {
                         const screen = () => g.axis === 'h' ? worldToScreenY(g.pos) : worldToScreenX(g.pos);
                         const selected = () => store.selectedGuideIds.includes(g.id);
+                        // Only the selection tool grabs a guide (as in Illustrator). With a drawing
+                        // tool the press goes through to the canvas, so a shape can start ON a
+                        // guide, which it snaps to; the 7 px strip used to take that press.
+                        const grab = () => (store.selectedTool === 'selection' ? 'auto' : 'none');
                         return (
                             <div
                                 title={`${g.axis === 'h' ? 'Y' : 'X'} = ${g.pos}\nClick to select · Shift+click to add · Delete to remove\n(drag to ruler to remove)`}
@@ -292,7 +315,7 @@ export const RulerOverlay = () => {
                                     width: `${Math.max(0, size().w - RULER_SIZE)}px`,
                                     top: `${screen() - 3}px`, height: '7px',
                                     cursor: store.guidesLocked ? 'default' : 'row-resize',
-                                    'pointer-events': 'auto',
+                                    'pointer-events': grab(),
                                     display: 'flex', 'align-items': 'center',
                                 } : {
                                     position: 'fixed',
@@ -300,7 +323,7 @@ export const RulerOverlay = () => {
                                     height: `${Math.max(0, size().h - RULER_SIZE)}px`,
                                     left: `${screen() - 3}px`, width: '7px',
                                     cursor: store.guidesLocked ? 'default' : 'col-resize',
-                                    'pointer-events': 'auto',
+                                    'pointer-events': grab(),
                                     display: 'flex', 'justify-content': 'center',
                                 }}
                             >

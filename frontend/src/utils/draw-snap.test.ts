@@ -187,3 +187,52 @@ describe("draw snapping: open strokes stay open", () => {
         expect(findDrawSnap(buildDrawSnapScene([f]), { x: 200, y: 103 }, 8)).toBeNull();
     });
 });
+
+describe("draw snapping: ruler guides", () => {
+    const vg = (pos: number) => ({ axis: 'v' as const, pos });
+    const hg = (pos: number) => ({ axis: 'h' as const, pos });
+    const empty = buildDrawSnapScene([]);
+
+    it("moves a point straight onto a vertical guide, keeping its y", () => {
+        const s = findDrawSnap(empty, { x: 205, y: 77 }, 8, null, [vg(200)])!;
+        expect(s).toEqual({ x: 200, y: 77, kind: 'guide', guideX: 200 });
+    });
+
+    it("lands on the crossing of two guides", () => {
+        const s = findDrawSnap(empty, { x: 196, y: 54 }, 8, null, [vg(200), hg(50), hg(80)])!;
+        expect(s).toEqual({ x: 200, y: 50, kind: 'guide', guideX: 200, guideY: 50 });
+    });
+
+    it("ignores guides out of reach, and the nearest of two in reach wins", () => {
+        expect(findDrawSnap(empty, { x: 220, y: 0 }, 8, null, [vg(200)])).toBeNull();
+        expect(findDrawSnap(empty, { x: 205, y: 0 }, 8, null, [vg(200), vg(207)])!.x).toBe(207);
+    });
+
+    it("takes where the guide crosses an outline near the pointer", () => {
+        // A circle round (0, 0), r = 100; the guide at x = 60 crosses it at y = ±80.
+        const scene = buildDrawSnapScene([circle(0, 0, 100)]);
+        const s = findDrawSnap(scene, { x: 64, y: -85 }, 8, null, [vg(60)])!;
+        expect(s.kind).toBe('intersection');
+        expect(s.guideX).toBe(60);
+        expect(near(s.x, 60, 1e-6)).toBe(true);
+        expect(near(s.y, -80, 0.05)).toBe(true);
+    });
+
+    it("an object's own point beats a guide; a guide beats the bare outline", () => {
+        const scene = buildDrawSnapScene([rect(100, 100, 200, 100)]);
+        // Corner (300, 100) and a guide at x = 297 both in reach: the corner.
+        expect(findDrawSnap(scene, { x: 299, y: 103 }, 8, null, [vg(297)])!.kind).toBe('node');
+        // On the top edge, between corner and midpoint, with a guide in reach: the guide's
+        // crossing with the edge, not the nearest point on the edge.
+        const s = findDrawSnap(scene, { x: 152, y: 102 }, 8, null, [vg(150)])!;
+        expect(s).toMatchObject({ kind: 'intersection', guideX: 150 });
+        expect(near(s.x, 150)).toBe(true); expect(near(s.y, 100)).toBe(true);
+        // Inside the box near the edge, a guide but no crossing in reach: the guide.
+        const g = findDrawSnap(scene, { x: 152, y: 120 }, 8, null, [hg(125)])!;
+        expect(g).toEqual({ x: 152, y: 125, kind: 'guide', guideY: 125 });
+    });
+
+    it("no guides passed: unchanged", () => {
+        expect(findDrawSnap(empty, { x: 205, y: 77 }, 8)).toBeNull();
+    });
+});

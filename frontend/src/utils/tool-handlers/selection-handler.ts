@@ -28,7 +28,8 @@ import { snapWaypoint } from '../waypoint-snap';
 import { getWarpGrid, defaultWarpGrid } from '../envelope-warp';
 import { cylinderCapRatioForDistance } from '../shape-geometry';
 import { getSnappingGuides, type SnappingGuide } from '../object-snapping';
-import { snapBoxToGuides } from '../guide-snapping';
+import { snapBoxToGuides, snapResizeToGuides } from '../guide-snapping';
+import { activeSnapGuides, drawSnapEnabled, DRAW_SNAP_PX } from '../draw-snap-store';
 import { getSpacingGuides } from '../spacing';
 import { getPointSnap } from '../point-snapping';
 import { getIntersectionPoints } from '../path-intersection';
@@ -1732,6 +1733,23 @@ function handleResize(
     // pinning the opposite anchor. Alt+Shift rather than plain Alt because Alt on
     // its own is already the 3D view-angle drag (below) and the path-handle break.
     const fromCenter = e.altKey && !!isConstrained;
+
+    // Ruler guides pull the edge(s) the handle moves, ahead of the grid on that axis. Measured
+    // from the raw pointer, so the grid's rounding can't push an edge out of a guide's reach.
+    // Only on an unturned box (a turned one's edges are not vertical or horizontal), and not on a
+    // proportional corner. Off with snapping (Alt+Q), like every other snap.
+    if (!resizeAngle && drawSnapEnabled() && pState.draggingHandle !== 'rotate' && TRANSFORM_HANDLES.has(pState.draggingHandle ?? '')) {
+        const raw = snapResizeToGuides(pState.draggingHandle!, {
+            x: pState.initialElementX, y: pState.initialElementY,
+            width: pState.initialElementWidth, height: pState.initialElementHeight,
+        }, x - pState.startX, y - pState.startY, activeSnapGuides(), DRAW_SNAP_PX / store.viewState.scale, !isConstrained);
+        if (raw.x !== null) dx = raw.dx;
+        if (raw.y !== null) dy = raw.dy;
+        signals.setSnappingGuides([
+            ...(raw.x !== null ? [{ type: 'vertical' as const, coordinate: raw.x, elementIds: [] }] : []),
+            ...(raw.y !== null ? [{ type: 'horizontal' as const, coordinate: raw.y, elementIds: [] }] : []),
+        ]);
+    }
 
     const resized = computeResizeBox({
         handle: pState.draggingHandle!,

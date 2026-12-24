@@ -12448,3 +12448,14 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   workspace switch without waiting for it, and got null 1 run in 4 at load average 10. It now
   waits for the canvas.
 
+
+### Pressing on a ruler guide with a drawing tool grabbed the guide (2026-12-24, #537, `dev`)
+
+- **#537** Every guide has a 7 px hit strip above the canvas that caught the press in every
+  tool. With the Rectangle, Pen or any drawing tool, a press within 3 px of a guide selected and
+  dragged the guide and drew nothing, which is exactly where you press to start a shape on a
+  guide. The same strip also covered a selected object's handles once its edge sat on a guide,
+  so resizing pulled the guide instead. Now only the selection tool grabs a guide (as in
+  Illustrator), and a press on a selected object's handle is handed to the canvas.
+- **Tests:** `tests/guide-snap-tools.spec.ts` "the selection tool still grabs a guide; a drawing
+  tool draws through it" and the resize test's corner drag fail on the old strip.

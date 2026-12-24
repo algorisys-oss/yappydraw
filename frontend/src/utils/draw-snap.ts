@@ -22,8 +22,9 @@ import { elementAffine, geometryContours, pathContoursWithClosure, type Affine }
 import { at, deriv, lineSeg, nearestT, segBBox, type Pt, type Seg } from './exact-boolean/cubic';
 import { getCentredShapeGeometry } from './shape-geometry';
 import { intersectSegs } from './exact-boolean/intersect';
+import { nearestGuide } from './guide-snapping';
 
-export type DrawSnapKind = 'node' | 'intersection' | 'centre' | 'midpoint' | 'perpendicular' | 'tangent' | 'path';
+export type DrawSnapKind = 'node' | 'intersection' | 'centre' | 'midpoint' | 'perpendicular' | 'tangent' | 'guide' | 'path';
 
 export interface DrawSnap {
     x: number;
@@ -31,7 +32,13 @@ export interface DrawSnap {
     kind: DrawSnapKind;
     /** For perpendicular and tangent: the point it was measured from (the marker draws the line). */
     from?: Pt;
+    /** The ruler guide(s) the point sits on: a vertical guide's x, a horizontal guide's y. */
+    guideX?: number;
+    guideY?: number;
 }
+
+/** A ruler guide, as far as snapping cares: `'v'` at world x = pos, `'h'` at world y = pos. */
+export interface SnapGuide { axis: 'h' | 'v'; pos: number }
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -51,7 +58,7 @@ export interface DrawSnapScene {
 }
 
 const RANK: Record<DrawSnapKind, number> = {
-    node: 0, intersection: 1, centre: 2, midpoint: 3, perpendicular: 4, tangent: 5, path: 9,
+    node: 0, intersection: 1, centre: 2, midpoint: 3, perpendicular: 4, tangent: 5, guide: 8, path: 9,
 };
 
 /**
@@ -151,7 +158,8 @@ function roots(f: (t: number) => number): number[] {
  * The snap for pointer `p`, or null. `threshold` is in world units (callers divide a screen
  * distance by the zoom). `from` is the previous point, for perpendicular and tangent.
  */
-export function findDrawSnap(scene: DrawSnapScene, p: Pt, threshold: number, from?: Pt | null): DrawSnap | null {
+export function findDrawSnap(scene: DrawSnapScene, p: Pt, threshold: number, from?: Pt | null,
+    guides?: readonly SnapGuide[]): DrawSnap | null {
     let best: DrawSnap | null = null, bd = Infinity;
     const consider = (c: DrawSnap) => {
         const d = Math.hypot(c.x - p.x, c.y - p.y);
@@ -199,6 +207,25 @@ export function findDrawSnap(scene: DrawSnapScene, p: Pt, threshold: number, fro
         }
     }
     if (best) return best;
+
+    // Ruler guides, after every point of an object and before "on the outline". Two guides in
+    // reach: their crossing. One: where it crosses an outline near the pointer, else the point
+    // moved straight onto the guide (the other axis stays where the pointer is).
+    if (guides?.length) {
+        const gx = nearestGuide(p.x, 'v', guides, threshold);
+        const gy = nearestGuide(p.y, 'h', guides, threshold);
+        if (gx !== null && gy !== null) return { x: gx, y: gy, kind: 'guide', guideX: gx, guideY: gy };
+        if (gx !== null || gy !== null) {
+            const span = 2 * threshold;
+            const line = gx !== null
+                ? lineSeg({ x: gx, y: p.y - span }, { x: gx, y: p.y + span }, 0, 0)
+                : lineSeg({ x: p.x - span, y: gy! }, { x: p.x + span, y: gy! }, 0, 0);
+            const on = gx !== null ? { guideX: gx } : { guideY: gy! };
+            for (const s of near) for (const h of intersectSegs(s, line)) consider({ x: h.p.x, y: h.p.y, kind: 'intersection', ...on });
+            if (best) return best;
+            return gx !== null ? { x: gx, y: p.y, kind: 'guide', guideX: gx } : { x: p.x, y: gy!, kind: 'guide', guideY: gy! };
+        }
+    }
 
     // Onto the outline itself.
     for (const s of near) {

@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.340', date: '2026-12-24', items: [
+        'Ruler guides now snap in every tool: draw a shape, a line or Pen points onto a guide, drag a node onto one, or resize an edge onto one. Near two guides you land on their crossing.',
+        'With a drawing tool you can now start right on a guide; only the selection tool moves guides. A selected shape\'s handle on a guide can be dragged as usual.',
+    ] },
     { version: '0.8.339', date: '2026-12-24', items: [
         'New Segment Delete tool: click part of a line and it is removed up to the places where it crosses other lines. Trim overshoots off construction lines in one click each.',
         'Drag a box to remove every part it touches, or Alt+drag a stroke to remove every part it crosses. Find it in the Pro Vector toolbox, the Vector Tools panel or the Command Palette.',

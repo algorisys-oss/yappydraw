@@ -54,3 +54,59 @@ export function snapBoxToGuides(
     }
     return res;
 }
+
+/**
+ * The guide on `axis` nearest to `value` within `threshold`, or null. `axis: 'v'` guides sit at an
+ * x, `'h'` guides at a y. Used for single points (a drawing tool's point, a resize handle's edge).
+ */
+export function nearestGuide(
+    value: number,
+    axis: 'h' | 'v',
+    guides: readonly Pick<Guide, 'axis' | 'pos'>[],
+    threshold: number,
+): number | null {
+    if (!(threshold > 0) || !Number.isFinite(value)) return null;
+    let at: number | null = null, bd = Infinity;
+    for (const g of guides) {
+        if (g.axis !== axis || !Number.isFinite(g.pos)) continue;
+        const d = Math.abs(g.pos - value);
+        if (d <= threshold && d < bd) { bd = d; at = g.pos; }
+    }
+    return at;
+}
+
+const LEFT = new Set(['tl', 'bl', 'lm']), RIGHT = new Set(['tr', 'br', 'rm']);
+const TOP = new Set(['tl', 'tr', 'tm']), BOTTOM = new Set(['bl', 'br', 'bm']);
+
+/**
+ * A resize handle's drag, with the edge(s) it moves pulled onto ruler guides. `initial` is the box
+ * before the drag, `dx`/`dy` the handle's movement; the dragged edge sits at its start plus that,
+ * also when scaling from the centre (`computeResizeBox`). Each axis snaps on its own, so a corner
+ * can land on two guides. `corners: false` leaves corner handles alone: a proportional corner
+ * derives one axis from the other, and pulling both would bend the ratio.
+ */
+export function snapResizeToGuides(
+    handle: string,
+    initial: { x: number; y: number; width: number; height: number },
+    dx: number,
+    dy: number,
+    guides: readonly Pick<Guide, 'axis' | 'pos'>[],
+    threshold: number,
+    corners = true,
+): GuideSnapResult {
+    const res: GuideSnapResult = { dx, dy, x: null, y: null };
+    if (!guides.length) return res;
+    const corner = handle.length === 2 && handle[1] !== 'm';
+    if (corner && !corners) return res;
+    const ex = LEFT.has(handle) ? initial.x : RIGHT.has(handle) ? initial.x + initial.width : null;
+    const ey = TOP.has(handle) ? initial.y : BOTTOM.has(handle) ? initial.y + initial.height : null;
+    if (ex !== null) {
+        const at = nearestGuide(ex + dx, 'v', guides, threshold);
+        if (at !== null) { res.dx = at - ex; res.x = at; }
+    }
+    if (ey !== null) {
+        const at = nearestGuide(ey + dy, 'h', guides, threshold);
+        if (at !== null) { res.dy = at - ey; res.y = at; }
+    }
+    return res;
+}

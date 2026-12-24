@@ -3182,7 +3182,8 @@ export const YappyAPI = {
      * (world px), `gridColor`, `gridOpacity` and `style`. (`objectSnapping` is Smart Snapping: it
      * covers dragging objects, and also the Pen's anchors and the Node tool's dragged anchor, which
      * snap to other shapes' nodes, crossings, midpoints, centres, perpendicular/tangent points and
-     * outlines.)
+     * outlines. It also switches ruler-guide snapping, which pulls moves, new shapes' corners,
+     * line ends, Pen, 3-point and Node-tool points, and resize handles.)
      * - `angle` — rotate the whole grid, in degrees; snapping follows it.
      * - `originX` / `originY` — the world point the lattice and axes pass through.
      * - `majorEvery` — draw every Nth line stronger (0/1 = off).
@@ -4018,7 +4019,11 @@ export const YappyAPI = {
     toggleMinimap(visible?: boolean) { toggleMinimap(visible); },
     /** Show/hide the edge rulers + guide system (Alt+R). */
     toggleRulers(visible?: boolean) { toggleRulers(visible); },
-    /** Add a ruler guide. axis 'h' = horizontal line at world y=pos; 'v' = vertical line at world x=pos. Returns the guide id. */
+    /**
+     * Add a ruler guide. axis 'h' = horizontal line at world y=pos; 'v' = vertical line at world x=pos.
+     * Returns the guide id. Shown guides snap in every tool while Smart Snapping is on (see
+     * `updateGridSettings`); only the selection tool drags a guide by pointer.
+     */
     addGuide(axis: 'h' | 'v', pos: number) { return addGuide(axis, pos); },
     /** Move an existing guide to a new world coordinate. */
     updateGuide(id: string, pos: number) { updateGuide(id, pos); },

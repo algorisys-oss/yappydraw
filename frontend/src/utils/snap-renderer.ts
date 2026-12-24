@@ -272,19 +272,20 @@ export function renderSizeReadout(
 /** What each drawing snap is called next to its marker. */
 const DRAW_SNAP_LABEL: Record<string, string> = {
     node: 'node', intersection: 'intersect', centre: 'centre', midpoint: 'midpoint',
-    perpendicular: 'perpendicular', tangent: 'tangent', path: 'path',
+    perpendicular: 'perpendicular', tangent: 'tangent', guide: 'guide', path: 'path',
 };
 
 /**
  * Marker for a drawing snap (Pen anchor, Node-tool drag; see `draw-snap.ts`). Each kind has its
  * own glyph, so what the point will land on reads at a glance: square = node, × = intersection,
  * circle with dot = centre, triangle = midpoint, ⊥ = perpendicular, circle with line = tangent,
- * small diamond = on the path. Perpendicular and tangent also draw the line they are measured
- * along, from the previous anchor. A label names it.
+ * filled dot = on a ruler guide, small diamond = on the path. Perpendicular and tangent also draw the
+ * line they are measured along, from the previous anchor; a point on a ruler guide (a guide snap,
+ * or where the guide crosses an outline) highlights that guide. A label names it.
  */
 export function renderDrawSnapMarker(
     ctx: CanvasRenderingContext2D,
-    m: { x: number; y: number; kind: string; from?: { x: number; y: number } },
+    m: { x: number; y: number; kind: string; from?: { x: number; y: number }; guideX?: number; guideY?: number },
     scale: number,
 ): void {
     const s = 5 / scale, { x, y } = m;
@@ -292,6 +293,12 @@ export function renderDrawSnapMarker(
     ctx.strokeStyle = '#ff00ff';
     ctx.fillStyle = '#ff00ff';
     ctx.lineWidth = 1.5 / scale;
+    if (m.guideX !== undefined || m.guideY !== undefined) {
+        renderSnappingGuides(ctx, [
+            ...(m.guideX !== undefined ? [{ type: 'vertical' as const, coordinate: m.guideX, elementIds: [] }] : []),
+            ...(m.guideY !== undefined ? [{ type: 'horizontal' as const, coordinate: m.guideY, elementIds: [] }] : []),
+        ], scale);
+    }
     if (m.from && (m.kind === 'perpendicular' || m.kind === 'tangent')) {
         ctx.save();
         ctx.setLineDash([4 / scale, 3 / scale]);
@@ -318,6 +325,12 @@ export function renderDrawSnapMarker(
         case 'perpendicular':
             ctx.moveTo(x - s, y + s); ctx.lineTo(x + s, y + s);
             ctx.moveTo(x, y + s); ctx.lineTo(x, y - s);
+            break;
+        case 'guide':
+            // A filled dot: the guides are DOM lines drawn ABOVE the canvas, so a glyph along
+            // them (a plus) disappears under them. No other kind is filled.
+            ctx.arc(x, y, s * 0.8, 0, Math.PI * 2);
+            ctx.fill();
             break;
         case 'tangent':
             ctx.arc(x, y + s * 0.4, s * 0.7, 0, Math.PI * 2);
