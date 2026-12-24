@@ -182,19 +182,19 @@ the way dedicated vector editors are laid out:
     **link** button joins them (<kbd>Shift</kbd>+<kbd>J</kbd> or <kbd>Ctrl</kbd>+<kbd>J</kbd>).
     These keys work in the Node tool in every workspace.
 - **A vector toolbox on the left.** Select, **Node** (edit a path's anchors), Pen, Pencil, Line,
-  Rectangle, Ellipse, **Polygon**, **Star**, Text, Eraser, **Knife / Scissors**, **Width**,
+  Rectangle, Ellipse, **Polygon**, **Star**, Text, Eraser, **Knife / Scissors**, **Segment Delete**, **Width**,
   **Shape Builder** (<kbd>Shift+M</kbd>), **Measure**, Crop and Artboard — the tools vector work
   uses, one click each. The letter on a button is its key, the same one its tooltip names:
   <kbd>V</kbd> <kbd>N</kbd> <kbd>P</kbd> <kbd>7</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>O</kbd>
   <kbd>T</kbd> <kbd>E</kbd> and <kbd>C</kbd> (Knife / Scissors); Width is <kbd>Shift+W</kbd>, Crop
   <kbd>Shift+C</kbd>, Artboard <kbd>Shift+O</kbd>. (The number keys Freeform uses still work.)
-  Node, Knife / Scissors, Width, Shape Builder, Measure and Artboard are modes on the Select tool:
+  Node, Knife / Scissors, Segment Delete, Width, Shape Builder, Measure and Artboard are modes on the Select tool:
   click once to switch on, again to switch off. It takes the place of
   the short (Brainstorm) tool list; the toolbar's toggle at the top still opens every tool group.
 - **The status bar names the tool that is on** (Node, Knife, Width, Polygon…) and lists its keys,
   for the modes on the Select tool too. When the window is short of room, whole hints drop out
   rather than being cut off mid-word.
-- **Tool hints sit on the canvas.** The banners the Knife, Width, Shape Builder, Measure and
+- **Tool hints sit on the canvas.** The banners the Knife, Segment Delete, Width, Shape Builder, Measure and
   Artboard tools show, and the empty-canvas welcome, centre on the canvas between the docks, so
   the inspectors never hide their right end. The Pen options bar (90°/45°) steps aside while one
   of those banners is up. The welcome lists only what this workspace does.

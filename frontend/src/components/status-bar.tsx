@@ -45,10 +45,11 @@ function isMindmapNode(el: any): boolean {
  * Artboard). `selectedTool` stays 'selection' while one is on, so the status bar has to ask
  * for it separately, or it names "Select" and lists Select's keys.
  */
-export type OverlayTool = 'node' | 'cut' | 'width' | 'shapeBuilder' | 'measure' | 'artboard';
+export type OverlayTool = 'node' | 'cut' | 'segmentDelete' | 'width' | 'shapeBuilder' | 'measure' | 'artboard';
 export function activeOverlayTool(): OverlayTool | null {
     if (store.nodeToolActive) return 'node';
     if (store.cutToolActive) return 'cut';
+    if (store.segmentDeleteActive) return 'segmentDelete';
     if (store.widthToolActive) return 'width';
     if (store.shapeBuilderActive) return 'shapeBuilder';
     if (store.measureActive) return 'measure';
@@ -70,6 +71,12 @@ function overlayHints(mode: OverlayTool): Hint[] {
         case 'cut': return [
             { key: 'Drag', action: t('hintAction.knifeCut') },
             { key: 'Click', action: t('hintAction.splitPath') },
+            exit,
+        ];
+        case 'segmentDelete': return [
+            { key: 'Click', action: t('hintAction.segmentDeleteClick') },
+            { key: 'Drag', action: t('hintAction.segmentDeleteBox') },
+            { key: 'Alt+Drag', action: t('hintAction.segmentDeleteStroke') },
             exit,
         ];
         case 'width': return [{ key: 'Drag', action: t('hintAction.varyWidth') }, exit];

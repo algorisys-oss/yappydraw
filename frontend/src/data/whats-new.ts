@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.339', date: '2026-12-24', items: [
+        'New Segment Delete tool: click part of a line and it is removed up to the places where it crosses other lines. Trim overshoots off construction lines in one click each.',
+        'Drag a box to remove every part it touches, or Alt+drag a stroke to remove every part it crosses. Find it in the Pro Vector toolbox, the Vector Tools panel or the Command Palette.',
+        'On a phone, the Knife tool\'s hint now wraps, so its Done button is no longer off the edge of the screen.',
+    ] },
     { version: '0.8.338', date: '2026-12-24', items: [
         'Draw a rectangle or an ellipse at any angle: switch on 3-point in the Rectangle or Ellipse tool bar, drag one edge (or axis), then click to set the height.',
         'Hold Ctrl for 15° steps, or with the ellipse let go with Ctrl held for a circle round the point you pressed. Esc cancels.',

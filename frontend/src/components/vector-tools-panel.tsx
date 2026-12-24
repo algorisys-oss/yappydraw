@@ -2,7 +2,7 @@ import { viewCentreWorld } from "../store/app-store";
 import { type Component, For, Show, createSignal } from 'solid-js';
 import {
     store,
-    toggleShapeBuilder, toggleLivePaint, toggleCutTool, toggleWidthTool, toggleCurveTool,
+    toggleShapeBuilder, toggleLivePaint, toggleCutTool, toggleSegmentDelete, toggleWidthTool, toggleCurveTool,
     toggleReshapeTool, toggleBlobBrush, togglePathEraser, togglePuppetWarp, togglePerspectiveGrid,
     toggleSymbolSprayer, toggleSymbolism, toggleSliceTool, selectSimilar,
     setTextVertical, toggleTouchType, toggleTypeOnPath, openDistortDialog, exitAllToolModes, toggleNodeTool,
@@ -13,7 +13,7 @@ import {
     Combine, PaintBucket, Spline, Waypoints, Scissors, PenLine, Brush, Eraser,
     Frame, Grid3x3, SprayCan, Sparkles, Crop, Wand2,
     Type, AlignVerticalJustifyCenter, TextCursor, Tornado, Grid2x2, Target, Sun, Waves, PlusCircle, Flower,
-    Grip, CloudDrizzle, Move3d} from 'lucide-solid';
+    Grip, CloudDrizzle, Move3d, Slash} from 'lucide-solid';
 import { openMandalaDialog } from './mandala-dialog';
 import './vector-tools-panel.css';
 import { t } from '../i18n';
@@ -88,6 +88,7 @@ const VectorToolsPanel: Component = () => {
                 { label: 'Curvature', icon: Spline, active: () => store.curveToolActive, run: modeRun(() => store.curveToolActive, () => toggleCurveTool(true)) },
                 { label: 'Reshape', icon: Move3d, active: () => store.reshapeToolActive, run: modeRun(() => store.reshapeToolActive, () => toggleReshapeTool(true)) },
                 { label: 'Knife / Scissors', icon: Scissors, active: () => store.cutToolActive, run: modeRun(() => store.cutToolActive, () => toggleCutTool(true)) },
+                { label: t('segmentDelete.name'), icon: Slash, active: () => store.segmentDeleteActive, run: modeRun(() => store.segmentDeleteActive, () => toggleSegmentDelete(true)) },
                 { label: 'Width', icon: PenLine, active: () => store.widthToolActive, run: modeRun(() => store.widthToolActive, () => toggleWidthTool(true)) },
             ],
         },

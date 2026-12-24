@@ -64,3 +64,25 @@
 .cut-marker.snapped circle { fill: #ef4444; }
 .cut-marker.blocked circle { stroke: #9ca3af; }
 .cut-marker line { stroke: #9ca3af; stroke-width: 1.5; }
+
+/* Segment Delete: the stretch a click would remove, and the drag box. */
+.segdel-preview {
+    fill: none;
+    stroke: #ef4444;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.75;
+}
+.segdel-box { fill: rgba(239, 68, 68, 0.06); }
+
+/* On a phone the one-line hint ran off the right edge and took the Done button with it (the
+   only way out without a keyboard). Let it wrap inside the canvas instead. */
+@media (max-width: 600px) {
+    .cut-hint {
+        white-space: normal;
+        width: calc(var(--canvas-w, 100vw) - 24px);
+        line-height: 1.35;
+    }
+    .cut-done { flex: none; }
+}

@@ -53,6 +53,7 @@ import { RectCornerWidget } from './components/rect-corner-widget';
 import { EllipseArcWidget } from './components/ellipse-arc-widget';
 import { ShapeBuilderOverlay } from './components/shape-builder-overlay';
 import { CutOverlay } from './components/cut-overlay';
+import { SegmentDeleteOverlay } from './components/segment-delete-overlay';
 import { SymbolSprayerOverlay } from './components/symbol-sprayer-overlay';
 import { LivePaintOverlay } from './components/live-paint-overlay';
 import { WidthToolOverlay } from './components/width-tool-overlay';
@@ -1779,6 +1780,7 @@ const App: Component = () => {
         <TransformHud />
         <ShapeBuilderOverlay />
         <CutOverlay />
+        <SegmentDeleteOverlay />
         <SymbolSprayerOverlay />
         <LivePaintOverlay />
         <WidthToolOverlay />

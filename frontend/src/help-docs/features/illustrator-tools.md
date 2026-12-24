@@ -3,8 +3,8 @@ id: illustrator-tools
 name: Illustrator-class Tools
 icon: "🪄"
 category: Design
-description: Combine shapes (Unite/Subtract/Intersect/Exclude), Shape Builder, Magic Wand, Liquify, Knife & Scissors, generative shapes, and the Symbol Sprayer — with API examples
-keywords: pathfinder panel docked pathfinder panel-pathfinder exact curves keeps curves no polygon unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife freehand knife straight knife alt drag scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
+description: Combine shapes (Unite/Subtract/Intersect/Exclude), Shape Builder, Magic Wand, Liquify, Knife & Scissors, Segment Delete, generative shapes, and the Symbol Sprayer — with API examples
+keywords: segment delete delete between crossings trim line trim overshoot remove stretch virtual segment intersections segmentDelete toggleSegmentDelete pathfinder panel docked pathfinder panel-pathfinder exact curves keeps curves no polygon unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife freehand knife straight knife alt drag scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
 ---
 
 # Illustrator-class Tools
@@ -251,6 +251,37 @@ Yappy.splitPath(circle, { x: 370.7, y: 229.3 });   // opens exactly there
 
 // snap the cut to an anchor within 8 units of the point, as a click in the tool does at 100%
 Yappy.splitPath(path, { x: 396, y: 402 }, { snapRadius: 8 });
+```
+
+## ⟋ Segment Delete — remove a line between its crossings
+
+Turn on **Segment Delete** from the Pro Vector toolbox (the slash button after Knife / Scissors), from the **Path** group of the Vector Tools panel, or from the Command Palette (*Segment Delete*). It removes the **stretch** of a line between the places where the line crosses something: another object's outline, another part of the same object, or itself. It is the quick way to trim the overshoot off construction lines, or to clear out the parts of a sketch you drew too long.
+
+- **Click a stretch** and it goes, as far as the crossings at its ends (or the end of the line). Before you click, the stretch under the pointer is drawn in red, so you see exactly what will go. The click picks the nearest outline within 5 screen pixels; of two at the same distance, the one on top.
+- **Drag a box** and every stretch the box touches goes, on all objects at once. A short drag that reaches nothing acts as a click where you pressed.
+- **<kbd>Alt</kbd>+drag** a freehand stroke and every stretch it crosses goes.
+
+What is left:
+
+- **The object stays one object, with its id.** A line that loses its middle stretch keeps both ends as one path with two pieces. Use **Release Compound Path** to separate them.
+- **A closed outline that loses a stretch opens**, and what is left runs on over its start point as one piece. A closed outline that nothing crosses is a single stretch, so a click removes it whole. An object with nothing left is deleted.
+- **Paths, lines, arrows, Pencil strokes and the basic shapes** (rectangle, ellipse, polygon, star, diamond, triangle and the like) can lose stretches; a shape becomes a path when it does. Diagram shapes with text inside, such as UML classes, are left alone.
+- **Every visible object cuts**, including locked ones; text and pictures do not. Locked objects and objects on locked or hidden layers lose nothing.
+- **Curves stay curves.** The cut lands on the curve itself, and what is left traces the original exactly.
+- **A fill still closes across the gap.** An open path with a fill is filled as if it were closed, the same as after a Scissors cut. Set the fill to none if you want just the outline.
+
+One click or drag is one undo step. Press <kbd>Esc</kbd> or **Done** to leave the tool.
+
+```
+// two cutters across a line, then remove the stretch between them
+const line = Yappy.createPath([{ x: 200, y: 300, kind: 'corner' }, { x: 600, y: 300, kind: 'corner' }], { closed: false });
+Yappy.createPath([{ x: 300, y: 200, kind: 'corner' }, { x: 300, y: 400, kind: 'corner' }], { closed: false });
+Yappy.createPath([{ x: 500, y: 200, kind: 'corner' }, { x: 500, y: 400, kind: 'corner' }], { closed: false });
+Yappy.segmentDelete({ at: { x: 400, y: 300 } });              // → 1 object changed: the line keeps 200–300 and 500–600
+
+Yappy.segmentDelete({ rect: { x: 280, y: 280, width: 40, height: 40 } });   // every stretch the box touches
+Yappy.segmentDelete({ stroke: [{ x: 250, y: 280 }, { x: 250, y: 320 }] }); // every stretch the stroke crosses
+Yappy.toggleSegmentDelete(true);                               // the tool itself
 ```
 
 ## ➕ Generative Shapes — Spiral, Arc, Grids
@@ -605,6 +636,7 @@ const { value, max, count, style } = Yappy.getPathCornerRadius();
 | Effect → Distort & Transform / Liquify | Right-click → Distort & Transform |
 | Knife | Cut tool — drag along the cut (Alt+drag: straight line) |
 | Scissors (C) | Cut tool — click a path (key C in Pro Vector) |
+| *(no Illustrator equivalent; TraceDraw / Inkscape-style)* Segment delete | Segment Delete — click the stretch between crossings |
 | Spiral / Arc / Rectangular & Polar Grid | Right-click empty canvas → Insert |
 | Vertical Type | Right-click text → Vertical Type |
 | Symbol Sprayer (Shift+S) | Symbols panel → spray-can |

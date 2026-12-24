@@ -12436,3 +12436,15 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   shrinks to "…" first (full text in its tooltip), the ✕ comes before it, the side with more
   fades out, and the mouse wheel scrolls the bar.
 - **Tests:** `tests/node-transform.spec.ts` "a crowded options bar…" fails on the old bar.
+
+### The Knife's hint banner hid its Done button on a phone (2026-12-24, #536, `dev`)
+
+- **#536** `.cut-hint` is one line (`white-space: nowrap`), and the Knife's hint is ~700 px
+  long. At a 390 px window it ran off the right edge, and the **Done** button with it, which is
+  the only way out of the tool without a keyboard. Found while checking the new Segment Delete
+  banner, which shares the style. Under 600 px the banner now wraps inside the canvas.
+- **Tests:** checked by screenshot at 390 px (Knife and Segment Delete share the rule).
+- Also: `tests/pro-vector-ui-polish.spec.ts` test 1 read the canvas from the DOM 300 ms after a
+  workspace switch without waiting for it, and got null 1 run in 4 at load average 10. It now
+  waits for the canvas.
+

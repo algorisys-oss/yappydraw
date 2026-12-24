@@ -2,11 +2,11 @@ import { For, Show, type Component } from "solid-js";
 import SelectToolGroup from "../../components/select-tool-group";
 import {
     MousePointer2, Spline, PenTool, Pencil, Minus, Square, Circle, Hexagon, Star, Type, Eraser,
-    Ruler, Crop, Frame, Scissors, PenLine, Combine,
+    Ruler, Crop, Frame, Scissors, PenLine, Combine, Slash,
 } from "lucide-solid";
 import {
     store, setSelectedTool, toggleNodeTool, toggleMeasure, toggleArtboardTool,
-    toggleCutTool, toggleWidthTool, toggleShapeBuilder,
+    toggleCutTool, toggleSegmentDelete, toggleWidthTool, toggleShapeBuilder,
 } from "../../store/app-store";
 import { toggleSelectMode } from "./actions";
 import type { ToolType } from "../../types";
@@ -34,7 +34,7 @@ interface ToolboxEntry {
 
 /** No overlay mode (node, measure, artboard…) is layered on top of the tool. */
 const plain = () => !store.nodeToolActive && !store.measureActive && !store.artboardToolActive
-    && !store.cutToolActive && !store.widthToolActive && !store.shapeBuilderActive;
+    && !store.cutToolActive && !store.segmentDeleteActive && !store.widthToolActive && !store.shapeBuilderActive;
 
 const tool = (type: ToolType, icon: ToolboxEntry['icon'], title: () => string, hotkey?: string): ToolboxEntry => ({
     id: type, icon, title, hotkey,
@@ -66,6 +66,7 @@ export const PRO_VECTOR_TOOLS: ToolboxEntry[] = [
     // The path tools a vector editor keeps in its toolbox; until now they were only in the
     // Vector Tools panel, so this workspace's own column had no way to cut a path.
     mode('cut', Scissors, () => withKey(t('workspace.tools.cut'), 'C'), () => store.cutToolActive, (on) => toggleCutTool(on), 'C'),
+    mode('segmentDelete', Slash, () => t('workspace.tools.segmentDelete'), () => store.segmentDeleteActive, (on) => toggleSegmentDelete(on)),
     mode('width', PenLine, () => withKey(t('workspace.tools.width'), 'Shift+W'), () => store.widthToolActive, (on) => toggleWidthTool(on)),
     mode('shapeBuilder', Combine, () => withKey(t('workspace.tools.shapeBuilder'), 'Shift+M'), () => store.shapeBuilderActive, (on) => toggleShapeBuilder(on)),
     mode('measure', Ruler, () => t('workspace.tools.measure'), () => store.measureActive, (on) => toggleMeasure(on)),

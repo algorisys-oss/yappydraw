@@ -267,7 +267,7 @@ export const BooleanOpsToolbar: Component = () => {
         // Any tool that owns the canvas (Shape Builder, Live Paint, knife, warp…) gets
         // the space to itself — a floating strip over the artwork would be in the way
         // exactly when you're working closely with it.
-        if (store.shapeBuilderActive || store.livePaintActive || store.cutToolActive
+        if (store.shapeBuilderActive || store.livePaintActive || store.cutToolActive || store.segmentDeleteActive
             || store.puppetWarpActive || store.widthToolActive || store.curveToolActive
             || store.blobBrushActive || store.pathEraserActive || store.reshapeToolActive
             || store.appMode === 'presentation' || store.cropModeElementId) return null;

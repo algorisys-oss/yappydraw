@@ -402,6 +402,8 @@ interface AppState {
     shapeBuilderActive: boolean;
     /** Knife/Scissors cut mode: drag a line to slice shapes, click a path to split it (transient). */
     cutToolActive: boolean;
+    /** Segment Delete mode: click a stretch of a path to remove it up to the crossings (transient). */
+    segmentDeleteActive: boolean;
     /** Symbol Sprayer mode + the symbol it sprays (transient). */
     sprayerActive: boolean;
     sprayerSymbolId: string | null;
@@ -840,6 +842,7 @@ const initialState: AppState = {
     measureActive: false,
     shapeBuilderActive: false,
     cutToolActive: false,
+    segmentDeleteActive: false,
     sprayerActive: false,
     sprayerSymbolId: null,
     livePaintActive: false,
@@ -1434,6 +1437,7 @@ export const toggleTeachingMode = (on?: boolean) => {
         setPanelOpen('vectorTools', false);
         setStore('shapeBuilderActive', false);
         setStore('cutToolActive', false);
+        setStore('segmentDeleteActive', false);
         setStore('measureActive', false);
         if (!isToolAllowed(store.selectedTool)) setSelectedTool('selection');
     } else {
@@ -7641,6 +7645,7 @@ export const toggleShapeBuilder = (active?: boolean) => {
 };
 
 export const toggleCutTool = (active?: boolean) => setStore('cutToolActive', v => active ?? !v);
+export const toggleSegmentDelete = (active?: boolean) => setStore('segmentDeleteActive', v => active ?? !v);
 
 // ── Live Paint ───────────────────────────────────────────────────────────────
 // A Live Paint group is a set of source outline shapes (tagged livePaintGroupId).
@@ -7659,7 +7664,7 @@ export const toggleTypeOnPath = (active?: boolean) => setStore('typeOnPathActive
 /** Turn off every blocking tool-mode overlay (used for exclusive tool activation). Leaves the
  *  non-blocking Perspective Grid aid alone. */
 export const exitAllToolModes = () => {
-    const flags = ['cutToolActive', 'shapeBuilderActive', 'livePaintActive', 'widthToolActive', 'curveToolActive',
+    const flags = ['cutToolActive', 'segmentDeleteActive', 'shapeBuilderActive', 'livePaintActive', 'widthToolActive', 'curveToolActive',
         'touchTypeActive', 'typeOnPathActive', 'artboardToolActive', 'sliceToolActive', 'symbolismActive', 'reshapeToolActive',
         'nodeToolActive',
         'blobBrushActive', 'pathEraserActive', 'puppetWarpActive', 'measureActive'] as const;
@@ -8930,7 +8935,7 @@ export const spraySymbolInstances = (symbolId: string, pts: { x: number; y: numb
  * — which is exactly how Pathfinder > Unite crashed the whole editor (see
  * `paintColorIsMixed`). Batching them makes that state unobservable.
  */
-const replaceElementsPreservingOrder = (consumedIds: string[], created: DrawingElement[], select?: string[]) => {
+export const replaceElementsPreservingOrder = (consumedIds: string[], created: DrawingElement[], select?: string[]) => {
     const consumed = new Set(consumedIds);
     batch(() => {
         setStore('elements', list => {
@@ -8965,7 +8970,7 @@ const isOpenStrokeGeometry = (el: DrawingElement): boolean => {
 };
 
 /** An element's subpaths in its own (untransformed, element-local) frame; shapes are converted. */
-const localSubpaths = (el: DrawingElement): CutSubpath[] => {
+export const localSubpaths = (el: DrawingElement): CutSubpath[] => {
     const subs = getPathSubpaths(el);
     if (subs.length) return subs;
     const r = shapeToPath(el);
@@ -8977,7 +8982,7 @@ const localSubpaths = (el: DrawingElement): CutSubpath[] => {
  * scale. The map is affine, so a (sub, seg, t) found on these names the same place on the
  * stored anchors (see `mapSubpaths`).
  */
-const drawnSubpaths = (el: DrawingElement, subs: CutSubpath[] = localSubpaths(el)): CutSubpath[] => {
+export const drawnSubpaths = (el: DrawingElement, subs: CutSubpath[] = localSubpaths(el)): CutSubpath[] => {
     // `as any`: DrawingElement has no index signature; elementMatrix only reads the transform fields.
     const t = el as any, m = elementMatrix(t);
     return mapSubpaths(subs, p => toDrawn(t, { x: el.x + p.x, y: el.y + p.y }, m));
@@ -8992,7 +8997,7 @@ const drawnSubpaths = (el: DrawingElement, subs: CutSubpath[] = localSubpaths(el
  * turn about a different centre than the whole did and jump. Moving it by (I − M)(c − c′),
  * where c and c′ are the old and new centres, puts every point back where it was drawn.
  */
-const pieceFromSubpaths = (el: DrawingElement, subs: CutSubpath[], batchIds: Set<string>): DrawingElement | null => {
+export const pieceFromSubpaths = (el: DrawingElement, subs: CutSubpath[], batchIds: Set<string>): DrawingElement | null => {
     const kept = subs.filter(sp => sp.anchors.length >= 2);
     if (!kept.length) return null;
     // Bound the handle tips too, not just the anchors. A curve bulges outside the hull of

@@ -1,4 +1,5 @@
 import { threePointMode, setThreePointMode } from './store/three-point-mode';
+import { segmentDeleteAt, segmentDeleteInRect, segmentDeleteAlongStroke } from './store/segment-delete';
 import { invertSelection, cycleSelection, selectSame } from './store/select-commands';
 import type { SameKey } from './utils/selection-commands';
 import { repeatLastAction, type RepeatResult } from './store/repeat';
@@ -47,7 +48,7 @@ import {
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
     alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, toggleAlignToArtboard, enterGroupIsolation, exitGroupIsolation, exitGroupIsolationAll,
-    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, changeTextCase, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, applyTextPathPreset, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
+    setElementsVisible, toggleElementVisible, showAllElements, setElementName, setGroupName, moveElementsNextTo, startEyedropper, applyEyedropperFrom, cancelEyedropper, startColorEyedropper, elementPickColor, blendShapes, blendAlongPath, blendShapesMorph, toggleRecolorPanel, getSelectionColors, recolorSelectionColor, adjustSelectionColors, toggleMeasure, toggleShapeBuilder, openDistortDialog, setShowPathfinderBar, togglePathfinderBar, toggleTeachingMode, selectSimilar, applyDistort, toggleCutTool, toggleSegmentDelete, knifeCut, knifeCutPath, splitPathAt, toggleLivePaint, makeLivePaint, livePaintFillAt, releaseLivePaint, livePaintFaceAt, deleteLivePaintFaceAt, toggleWidthTool, setWidthPoint, clearWidthProfile, setWidthProfilePreset, getWidthProfilePreset, setTextVertical, changeTextCase, toggleTouchType, setCharTransform, clearCharTransforms, toggleTypeOnPath, attachTextToPath, applyTextPathPreset, putTextOnOutline, detachTextFromShape, textPathObjectOf, isOutlineTextShape, exitAllToolModes, toggleSliceTool, setChartData, toggleSymbolism, setSymbolismMode, applySymbolism, toggleCurveTool, commitCurvature, toggleReshapeTool, toggleNodeTool, toggleBlobBrush, commitBlobStroke, togglePathEraser, commitPathErase, togglePuppetWarp, addPuppetPin, movePuppetPin, removePuppetPin, togglePerspectiveGrid, setPerspectiveGrid, resetPerspectiveGrid, projectToPlane,
     setCanvasBackgroundColor, setCanvasTexture, zoomToFitSlide,
     setSelectedTool, loadTemplate, loadPresentationTemplate, loadDesignTemplate, moveSelectedElements,
     toggleMainToolbar, toggleUtilityToolbar, toggleSlideToolbar, setSlideToolbarPosition, toggleVectorToolsPanel, setShowCanvasProperties,
@@ -2480,18 +2481,18 @@ export const YappyAPI = {
      *   Y.unlockAll();             // free everything again (Ctrl+Alt+2 in the UI)
      */
     /**
+     * The Rectangle and Ellipse tools' 3-point mode: drag a base line, then click a third point
+     * (a rectangle's side and height; an ellipse's axis and half its other axis).
+     */
+    setThreePointMode(on: boolean) { setThreePointMode(on); },
+    getThreePointMode(): boolean { return threePointMode(); },
+    /**
      * Draw ellipses (`circle` elements) as a pie, an open arc or a ring, live. Angles in degrees,
      * counter-clockwise from +x (0 = right, 90 = top); equal start and end = a whole turn.
      * `inner` is a ring's hole, percent of the radius (1–95). `kind: 'ellipse'` makes it whole
      * again (the angles are kept). Other element types are left alone. One undo step.
      * Returns the ids changed.
      */
-    /**
-     * The Rectangle and Ellipse tools' 3-point mode: drag a base line, then click a third point
-     * (a rectangle's side and height; an ellipse's axis and half its other axis).
-     */
-    setThreePointMode(on: boolean) { setThreePointMode(on); },
-    getThreePointMode(): boolean { return threePointMode(); },
     setEllipseArc(ids: string[], opts: { kind?: 'ellipse' | 'pie' | 'arc' | 'ring'; start?: number; end?: number; inner?: number }): string[] {
         const changed = ids.filter(id => store.elements.find(e => e.id === id)?.type === 'circle');
         if (changed.length === 0) return [];
@@ -6051,6 +6052,25 @@ export const YappyAPI = {
     openEffectDialog(kind: 'pucker' | 'bloat' | 'twirl' | 'zigzag' | 'crystallize' | 'roughen' | 'scribble', ids?: string[]) { openDistortDialog(kind, ids ?? [...store.selection]); },
     /** Toggle the Knife/Scissors cut tool (drag a line to slice, click a path to split). */
     toggleCutTool(active?: boolean) { toggleCutTool(active); },
+    /** Toggle the Segment Delete tool (click a stretch of a line to remove it up to the crossings). */
+    toggleSegmentDelete(active?: boolean) { toggleSegmentDelete(active); },
+    /**
+     * Segment Delete — remove the stretch of a line between the places where it crosses another
+     * outline or itself (or an open end). A closed outline nothing crosses goes whole.
+     *  • `{ at: {x, y} }` removes the stretch nearest that world point, within `tolerance`
+     *    (world units, default 5 / zoom — five screen pixels);
+     *  • `{ rect: {x, y, width, height} }` removes every stretch the box touches;
+     *  • `{ stroke: [{x, y}, …] }` removes every stretch the stroke crosses.
+     * Every visible object cuts; paths, lines, strokes and the basic shapes can lose stretches
+     * (shapes become paths). A closed outline that loses a stretch opens; an object with nothing
+     * left is deleted. Locked objects and hidden layers are left alone. One undo step.
+     * Returns how many objects changed.
+     */
+    segmentDelete(target: { at: { x: number; y: number }; tolerance?: number } | { rect: { x: number; y: number; width: number; height: number } } | { stroke: { x: number; y: number }[] }): number {
+        if ('at' in target) return segmentDeleteAt(target.at, target.tolerance ?? 5 / (store.viewState.scale || 1));
+        if ('rect' in target) { const r = target.rect; return segmentDeleteInRect({ x0: Math.min(r.x, r.x + r.width), y0: Math.min(r.y, r.y + r.height), x1: Math.max(r.x, r.x + r.width), y1: Math.max(r.y, r.y + r.height) }); }
+        return segmentDeleteAlongStroke(target.stroke);
+    },
     /**
      * Knife — slice shapes along the line p0→p1 into pieces (targets default to selection / all crossed).
      * Filled shapes are divided along the line, each piece keeping the shape's own curves cut at the

@@ -2,6 +2,29 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Segment Delete: one parameter names the same place twice (Dec 24 2026)
+
+- **Find crossings on the drawn copy, cut the stored one.** The target's subpaths are mapped
+  into world space (rotation, flip, slant) with `drawnSubpaths`; that map is affine, so a
+  global parameter s = segment + t found there names the same point on the stored anchors.
+  The cut is then made on the untouched local anchors, and nothing moves.
+- **Chords find a crossing, the curve places it.** Flattening (32 chords a segment) finds
+  where two outlines cross; the chord's fraction is not the curve's t, so each hit is refined
+  by a golden-section search on the cubic before the split. Without it the cut lands a pixel
+  or two off on a strong curve.
+- **Insert every cut point first, then keep runs of anchors.** Splitting one segment at two
+  crossings needs the second t re-scaled into the right-hand half ((t − done) / (1 − done)).
+  After that, removing stretches is index bookkeeping: kept stretches whose ends meet join
+  into one run, and a closed ring is rotated to start after a removed stretch, so the piece
+  that runs over the start point comes out whole.
+- **Find all crossings before changing anything.** A box removes stretches on several
+  objects; if the first removal happened first, the second object would see one cutter fewer
+  and its stretches would change under the box.
+- **Same object, same id.** `pieceFromSubpaths` mints a new id; Segment Delete puts the old one
+  back, because the object is the same one with less of it (names, links and selection survive).
+- **Playwright calls a horizontal SVG polyline hidden.** Its box has zero height. Assert
+  `toBeAttached()` and check its points, not `toBeVisible()`.
+
 ## 3-point shapes: a gesture that outlives the button (Dec 24 2026)
 
 - **Reuse the draw handler at both ends, own only the middle.** The 3-point handler calls
