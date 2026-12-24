@@ -1,3 +1,5 @@
+import { threePointMode, THREE_POINT_TOOLS } from '../store/three-point-mode';
+import { threePointStage } from '../utils/tool-handlers/three-point-handler';
 import { viewCentreLocal } from "../store/app-store";
 import { mindmapChromeHidden } from '../utils/mindmap-chrome';
 import { type Component, Show, For, createSignal, lazy } from "solid-js";
@@ -129,6 +131,16 @@ function getContextHints(tool: string, hasSelection: boolean): Hint[] {
     }
     if (tool === 'mindmap') {
         return [{ key: 'Click', action: t('hintAction.placeMindmap') }, { key: 'Alt+Drag', action: t('hintAction.moveRootNode') }];
+    }
+    // 3-point rectangle / ellipse: what the next press or move does.
+    if (THREE_POINT_TOOLS.has(tool) && threePointMode()) {
+        const st = threePointStage();
+        if (st === 'height') return [{ key: 'Move', action: t('hintAction.threePointHeight') }, { key: 'Click', action: t('hintAction.finishShape') }, { key: 'Esc', action: t('hintAction.cancel') }];
+        return [
+            { key: 'Drag', action: t('hintAction.threePointBase') },
+            { key: 'Ctrl', action: tool === 'circle' && st === 'base' ? t('hintAction.threePointCircle') : t('hintAction.constrainAngle') },
+            { key: 'Esc', action: t('hintAction.cancel') },
+        ];
     }
     if (SHAPE_TOOLS.includes(tool)) {
         // "Type" is type-to-label: characters typed while the drag is still in flight go

@@ -9,6 +9,7 @@ import {
     selectedSegmentCount, setSelectedSegmentsKind, addNodesToSelectedSegments, deleteSelectedSegments,
 } from '../utils/node-editing';
 import { nodeTransformMode, toggleNodeTransformMode } from '../store/node-transform-mode';
+import { threePointMode, toggleThreePointMode, THREE_POINT_TOOLS } from '../store/three-point-mode';
 import { Scaling, RotateCw, FlipHorizontal2, FlipVertical2, Slash, Spline, DiamondPlus, Unlink2 } from 'lucide-solid';
 import { t } from '../i18n';
 import { getElementFamily, getToolDefaultProperties } from '../config/quick-toolbar-config';
@@ -186,6 +187,18 @@ export const ToolOptionsBar: Component = () => {
                         />
                     )}</For>
                 </div>
+            </Show>
+
+            {/* ── Rectangle / Ellipse: 3-point mode ────────────────────── */}
+            <Show when={!store.nodeToolActive && THREE_POINT_TOOLS.has(store.selectedTool)}>
+                <span class="tob-sep" />
+                <button
+                    classList={{ 'is-on': threePointMode() }}
+                    data-testid="three-point-toggle"
+                    aria-pressed={threePointMode()}
+                    onClick={() => toggleThreePointMode()}
+                    title={store.selectedTool === 'circle' ? t('threePoint.ellipseTitle') : t('threePoint.rectTitle')}
+                >{t('threePoint.toggle')}</button>
             </Show>
 
             {/* ── Freehand extras ───────────────────────────────────────── */}

@@ -96,6 +96,7 @@ const SHORTCUT_DATA: ShortcutCategory[] = [
             { key: 'editor-cornerRingAll', keys: 'Shift+Drag a corner ring' },
             { key: 'editor-cornerRingOne', keys: 'Ctrl+Drag a corner ring' },
             { key: 'editor-cornerRingShape', keys: 'Alt+Click a corner ring' },
+            { key: 'editor-threePointCtrl', keys: '3-point: Ctrl+Drag the base' },
             { key: 'editor-ellipseArc', keys: 'Drag an ellipse’s ◇ handle' },
             { key: 'editor-ellipseArcSteps', keys: 'Ctrl+Drag an ellipse’s ◇ handle' },
             { key: 'editor-nodeToolPickShapesWhenNoneIs', keys: 'Drag on empty space' },

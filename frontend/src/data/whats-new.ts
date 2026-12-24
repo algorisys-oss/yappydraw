@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.338', date: '2026-12-24', items: [
+        'Draw a rectangle or an ellipse at any angle: switch on 3-point in the Rectangle or Ellipse tool bar, drag one edge (or axis), then click to set the height.',
+        'Hold Ctrl for 15° steps, or with the ellipse let go with Ctrl held for a circle round the point you pressed. Esc cancels.',
+    ] },
     { version: '0.8.337', date: '2026-12-24', items: [
         'Turn an ellipse into a pie, an open arc or a ring: select it and drag the small diamond handle round (inside for a pie, outside for an arc), or pick Shape in the Properties panel. It stays editable.',
         'Hold Ctrl while dragging for 15° steps. A ring has a third handle that sets the size of its hole.',

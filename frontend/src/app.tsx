@@ -1,3 +1,4 @@
+import { cancelThreePoint } from './utils/tool-handlers/three-point-handler';
 import { cycleSelection } from './store/select-commands';
 import { viewCentreLocal, isDevMode } from "./store/app-store";
 import { finishPolygonLasso, abandonPolygonLasso, backPolygonLasso } from './utils/tool-handlers/selection-handler';
@@ -270,6 +271,9 @@ const App: Component = () => {
       if (nodeToolKeyCommand(e)) return;
       // Arrows with anchors picked in the Node tool move the anchors, in the tool's own listener.
       if (nodeNudgeKey(e)) return;
+
+      // A 3-point rectangle / ellipse in progress: Esc drops it (and keeps the tool).
+      if (e.key === 'Escape' && cancelThreePoint()) { e.preventDefault(); e.stopPropagation(); return; }
 
       // Polygon lasso in progress: Enter closes it, Esc drops it, Backspace takes back the
       // last point. Before everything else, or Backspace would delete the selection.

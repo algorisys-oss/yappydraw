@@ -39,6 +39,7 @@ export const fr: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'tool-three-point': 'Outils › Rectangle / ellipse 3 points (activer / désactiver)',
         'select-invert': 'Sélection › Inverser la sélection',
         'select-next': 'Sélection › Objet suivant (vers le haut de la pile)',
         'select-previous': 'Sélection › Objet précédent (vers le bas de la pile)',
@@ -536,6 +537,7 @@ export const fr: Dictionary = {
         'editor-cornerRingAll': 'Arrondir tous les coins du tracé',
         'editor-cornerRingOne': 'Arrondir seulement ce coin d\'un rectangle',
         'editor-cornerRingShape': 'Forme de coin suivante : Arrondi, Festonné, Chanfrein',
+        'editor-threePointCtrl': 'Rectangle / ellipse 3 points : base par pas de 15° (ellipse : cercle autour du point de départ)',
         'editor-ellipseArc': 'Ellipse : ouvrir un secteur (dedans) ou un arc (dehors) ; la poignée intérieure d’un anneau règle le trou',
         'editor-ellipseArcSteps': 'Secteur / arc d’ellipse : angle par pas de 15°',
         'editor-nodeToolPickShapesWhenNoneIs': 'Outil Nœud : choisir des formes quand aucune n’est chargée',
@@ -959,6 +961,9 @@ export const fr: Dictionary = {
      * stays literal in status-bar.tsx (plan §3.3).
      */
     hintAction: {
+        threePointHeight: 'Régler la hauteur',
+        threePointBase: 'Tracer la base',
+        threePointCircle: 'Cercle autour du point de départ',
         nudgeAnchors: 'Décaler les ancres',
         ellipseSelect: 'Sélection elliptique',
         circle: 'Cercle',
@@ -1541,6 +1546,11 @@ export const fr: Dictionary = {
         'split-horizontal-in': 'Fractionner ↕ vers l’intérieur',
         'split-vertical-out': 'Fractionner ↔ vers l’extérieur',
         'split-vertical-in': 'Fractionner ↔ vers l’intérieur',
+    },
+    threePoint: {
+        toggle: '3 points',
+        rectTitle: 'Rectangle 3 points : tracez un côté, puis cliquez pour la hauteur',
+        ellipseTitle: 'Ellipse 3 points : tracez un axe, puis cliquez pour sa largeur (Ctrl : un cercle autour du point de départ)',
     },
     ellipseArc: {
         angleTag: '{{kind}} : {{value}}°',

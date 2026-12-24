@@ -163,6 +163,34 @@ Yappy.createElement('circle', 0, 0, 120, 120, { ellipseKind: 'arc', arcStart: 0,
 `setEllipseArc(ids, opts)` changes only ellipses, makes one undo step and returns the ids it
 changed.
 
+## 3-point rectangle and ellipse
+
+Draw a rectangle or an ellipse at any angle, starting from one of its edges or axes, without
+rotating it afterwards.
+
+1. Pick the **Rectangle** or the **Ellipse** tool and switch on **3-point** in the tool
+   options bar at the top. (Or open the Command Palette and run *Tools › 3-point rectangle /
+   ellipse*: it also picks the Rectangle tool when another tool is active.)
+2. **Drag the base.** For a rectangle the base is one side. For an ellipse it is an axis, from
+   one end to the other, through the centre. Hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) to
+   turn the base in 15° steps.
+3. **Let go, then move the pointer.** The shape grows from the base and follows the pointer:
+   the rectangle's height, or half the ellipse's other axis (the ellipse grows to both sides of
+   its base alike).
+4. **Click** to finish. The new shape is selected. The tool stays armed for the next one,
+   as after any shape, unless *Settings → Input → Keep tool active* is off.
+
+- **Ctrl with the ellipse:** hold <kbd>Ctrl</kbd> when you let go of the base to make a
+  **circle** round the point where you pressed, with the base as its radius. It is finished at
+  once, with no third click.
+- <kbd>Esc</kbd> drops the shape in progress and keeps the tool. A base shorter than 5 px
+  draws nothing. Changing tools also drops it.
+- The status bar says what the next press or move does.
+- The shape is an ordinary rotated rectangle or ellipse: its rotation is the base's angle,
+  and it can be resized, rounded or turned into a pie like any other.
+- The switch applies to both tools and lasts until you switch it off; it is not saved with
+  the drawing. From a script: `Yappy.setThreePointMode(true)`, `Yappy.getThreePointMode()`.
+
 ## Diamond
 
 The classic decision shape in flowcharts. Diamonds typically represent yes/no questions
@@ -307,6 +335,8 @@ Yappy.unthreadText(firstId);           // split after firstId
 :::shortcuts
 Shift + Drag | Constrain proportions
 Alt + Drag | Draw from center
+Ctrl + Drag the base | 3-point: 15° steps (ellipse: a circle round the press point)
+Esc | 3-point: drop the shape in progress
 S | Cycle stroke style
 F | Cycle fill style
 :::

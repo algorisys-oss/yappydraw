@@ -2,6 +2,22 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## 3-point shapes: a gesture that outlives the button (Dec 24 2026)
+
+- **Reuse the draw handler at both ends, own only the middle.** The 3-point handler calls
+  `drawOnDown` at the press (snapping, layer, styles, the undo step) and `drawOnUp` at the
+  third click (selection, keep-tool, the tiny-shape discard), and only replaces the moves.
+  So the new tool inherits every rule of the old one without copying any of it.
+- **Between the release and the third click no button is down, so the canvas must not think
+  it is drawing.** `pState.isDrawing` stays true after `drawOnDown`; left that way, hover,
+  the shortcut gate and the "Escape puts a shape tool down" rule would all treat the wait as a
+  drag. The handler clears it on the base's release and sets it back just before `drawOnUp`.
+- **A box is enough.** A rotated rectangle or ellipse is its centre, size and angle; the base
+  and the third point give all three directly, so the result is an ordinary element (resize,
+  corners, pie handles all work) rather than a path.
+- **Status bar, not options bar, for a running hint.** The options bar was already full for
+  the shape tools; a stage hint added there sat past the edge (seen only in the screenshot).
+
 ## Live pie / arc / ring: the fill is drawn in more than one place (Dec 24 2026)
 
 - **Passing `fill: undefined` to rough.js is not "no fill" in this app.** Hatch, gradient,

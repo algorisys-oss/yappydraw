@@ -1,3 +1,4 @@
+import { toggleThreePointMode, THREE_POINT_TOOLS } from '../store/three-point-mode';
 import { invertSelection, cycleSelection } from '../store/select-commands';
 import { runRepeatLastAction } from '../store/repeat';
 import { currentJoinStyle } from "./join-style";
@@ -404,6 +405,7 @@ export const getCommands = (): Command[] => {
         { id: 'select-same-opacity', label: t('commands.select-same-opacity'), category: 'Tools', action: () => selectSimilar(undefined, 'opacity') },
         { id: 'select-same-strokeweight', label: t('commands.select-same-strokeweight'), category: 'Tools', action: () => selectSimilar(undefined, 'strokeWidth') },
         { id: 'select-same-type', label: t('commands.select-same-type'), category: 'Tools', action: () => selectSimilar(undefined, 'type') },
+        { id: 'tool-three-point', label: t('commands.tool-three-point'), category: 'Tools', action: () => { toggleThreePointMode(); if (!THREE_POINT_TOOLS.has(store.selectedTool)) setSelectedTool('rectangle'); } },
         { id: 'select-invert', label: t('commands.select-invert'), category: 'Tools', action: () => { invertSelection(); } },
         { id: 'select-next', label: t('commands.select-next'), category: 'Tools', action: () => { cycleSelection(1); } },
         { id: 'select-previous', label: t('commands.select-previous'), category: 'Tools', action: () => { cycleSelection(-1); } },

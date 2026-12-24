@@ -17,6 +17,7 @@ export const de: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'tool-three-point': 'Werkzeuge › 3-Punkt-Rechteck / -Ellipse (an / aus)',
         'select-invert': 'Auswahl › Auswahl umkehren',
         'select-next': 'Auswahl › Nächstes Objekt (im Stapel nach oben)',
         'select-previous': 'Auswahl › Vorheriges Objekt (im Stapel nach unten)',
@@ -521,6 +522,7 @@ export const de: Dictionary = {
         'editor-cornerRingAll': 'Alle Ecken des Pfads abrunden',
         'editor-cornerRingOne': 'Nur diese Ecke eines Rechtecks abrunden',
         'editor-cornerRingShape': 'Nächste Eckenform: Rund, Bogen nach innen, Fase',
+        'editor-threePointCtrl': '3-Punkt-Rechteck / -Ellipse: Basis in 15°-Schritten (Ellipse: Kreis um den Startpunkt)',
         'editor-ellipseArc': 'Ellipse: Kreissegment (innen) oder Bogen (außen) öffnen; der innere Griff eines Rings stellt das Loch ein',
         'editor-ellipseArcSteps': 'Ellipse Segment / Bogen: Winkel in 15°-Schritten',
         'editor-nodeToolPickShapesWhenNoneIs': 'Knotenwerkzeug: Formen wählen, wenn keine geladen ist',
@@ -947,6 +949,9 @@ export const de: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        threePointHeight: 'Höhe festlegen',
+        threePointBase: 'Basis ziehen',
+        threePointCircle: 'Kreis um den Startpunkt',
         nudgeAnchors: 'Ankerpunkte verschieben',
         ellipseSelect: 'Ellipsenauswahl',
         circle: 'Kreis',
@@ -1520,6 +1525,11 @@ export const de: Dictionary = {
         'split-horizontal-in': 'Teilen ↕ nach innen',
         'split-vertical-out': 'Teilen ↔ nach außen',
         'split-vertical-in': 'Teilen ↔ nach innen',
+    },
+    threePoint: {
+        toggle: '3 Punkte',
+        rectTitle: '3-Punkt-Rechteck: eine Seite ziehen, dann klicken für die Höhe',
+        ellipseTitle: '3-Punkt-Ellipse: eine Achse ziehen, dann klicken für die Breite (Strg: Kreis um den Startpunkt)',
     },
     ellipseArc: {
         angleTag: '{{kind}}: {{value}}°',

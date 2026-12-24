@@ -1,3 +1,5 @@
+import { threePointOnDown, threePointOnMove, threePointOnUp, cancelThreePoint } from '../utils/tool-handlers/three-point-handler';
+import { threePointMode } from '../store/three-point-mode';
 import { type Component, onMount, createEffect, onCleanup, createSignal, Show, untrack, batch, on } from "solid-js";
 import { printPreviewFrame, registerPrintPreviewOverlay, printPreviewActive, printPreviewProfile, setPrintPreview } from '../utils/print-preview';
 import { t } from '../i18n';
@@ -2090,6 +2092,8 @@ const Canvas: Component = () => {
         }
         if (store.selectedTool === 'path' || pState.isPenBuilding) { penPathDown(x, y, pState, pHelpers, e.shiftKey || pState.secondaryContact || store.penConstrain, e.altKey, e.ctrlKey || e.metaKey, e.altKey); scheduleDraw(); return; }
 
+        // 3-point rectangle / ellipse: the press starts the base, or is the third click.
+        if (threePointOnDown(x, y, pState, pHelpers, pSignals)) { scheduleDraw(); return; }
         drawOnDown(x, y, pState, pHelpers);
         smartShape.arm(pState.currentId); // no-op unless a pen tool + enabled
     };
@@ -2173,6 +2177,8 @@ const Canvas: Component = () => {
         if (presentationOnMove(e, pState, pHelpers)) return;
         let { x, y } = getWorldCoordinates(e.clientX, e.clientY);
         setCursorPosition({ x: Math.round(x), y: Math.round(y) });
+        // A 3-point shape follows the pointer with or without a button held.
+        if (threePointOnMove(x, y, e.ctrlKey || e.metaKey)) { scheduleDraw(); return; }
 
         // Armed eyedropper: preview what a click here would pick — the exact colour in colour
         // mode (same rules as the click), the fill + stroke it would copy in style mode.
@@ -2373,6 +2379,7 @@ const Canvas: Component = () => {
         }
 
         if (presentationOnUp(e, pState)) return;
+        if (threePointOnUp(e.ctrlKey || e.metaKey, pState, pHelpers, pSignals)) { scheduleDraw(); return; }
         if (store.selectedTool === 'pan') { panOnUp(pState, pHelpers); return; }
         if (store.selectedTool === 'laser') { laserOnUp(pState, pHelpers); return; }
         if (store.selectedTool === 'eraser') { eraserOnUp(pState); return; }
@@ -2679,6 +2686,9 @@ const Canvas: Component = () => {
             }
         };
         window.addEventListener('keydown', handlePolylineKeys, true);
+
+        // A 3-point shape in progress is dropped when the tool changes or the mode goes off.
+        createEffect(on([() => store.selectedTool, threePointMode], () => { if (cancelThreePoint(pState)) scheduleDraw(); }, { defer: true }));
 
         // Pen (vector path) keyboard shortcuts: Enter/Escape to finish, Backspace to step
         // back one anchor (Ctrl+Z does the same, via the point-undo registry above).

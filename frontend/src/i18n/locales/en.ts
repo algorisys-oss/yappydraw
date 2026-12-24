@@ -24,6 +24,7 @@ export const en = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'tool-three-point': 'Tools › 3-point rectangle / ellipse (on / off)',
         'select-invert': 'Select › Invert Selection',
         'select-next': 'Select › Next object (up the stack)',
         'select-previous': 'Select › Previous object (down the stack)',
@@ -528,6 +529,7 @@ export const en = {
         'editor-cornerRingAll': 'Round every corner of the path',
         'editor-cornerRingOne': 'Round only that corner of a rectangle',
         'editor-cornerRingShape': 'Next corner shape: Round, Scallop, Chamfer',
+        'editor-threePointCtrl': '3-point rectangle / ellipse: base in 15° steps (ellipse: a circle round the press point)',
         'editor-ellipseArc': 'Ellipse: open a pie (inside) or an arc (outside); a ring’s inner handle sets the hole',
         'editor-ellipseArcSteps': 'Ellipse pie / arc: angle in 15° steps',
         'editor-nodeToolPickShapesWhenNoneIs': 'Node tool: pick shapes when none is loaded',
@@ -954,6 +956,9 @@ export const en = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        threePointHeight: 'Set the height',
+        threePointBase: 'Draw the base',
+        threePointCircle: 'A circle round the press point',
         nudgeAnchors: 'Nudge anchors',
         ellipseSelect: 'Ellipse select',
         circle: 'Circle',
@@ -1545,6 +1550,11 @@ export const en = {
         'split-horizontal-in': 'Split ↕ in',
         'split-vertical-out': 'Split ↔ out',
         'split-vertical-in': 'Split ↔ in',
+    },
+    threePoint: {
+        toggle: '3-point',
+        rectTitle: '3-point rectangle: drag one side, then click to set the height',
+        ellipseTitle: '3-point ellipse: drag an axis, then click to set its width (Ctrl: a circle round the press point)',
     },
     ellipseArc: {
         angleTag: '{{kind}}: {{value}}°',

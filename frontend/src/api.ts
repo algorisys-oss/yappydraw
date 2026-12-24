@@ -1,3 +1,4 @@
+import { threePointMode, setThreePointMode } from './store/three-point-mode';
 import { invertSelection, cycleSelection, selectSame } from './store/select-commands';
 import type { SameKey } from './utils/selection-commands';
 import { repeatLastAction, type RepeatResult } from './store/repeat';
@@ -2485,6 +2486,12 @@ export const YappyAPI = {
      * again (the angles are kept). Other element types are left alone. One undo step.
      * Returns the ids changed.
      */
+    /**
+     * The Rectangle and Ellipse tools' 3-point mode: drag a base line, then click a third point
+     * (a rectangle's side and height; an ellipse's axis and half its other axis).
+     */
+    setThreePointMode(on: boolean) { setThreePointMode(on); },
+    getThreePointMode(): boolean { return threePointMode(); },
     setEllipseArc(ids: string[], opts: { kind?: 'ellipse' | 'pie' | 'arc' | 'ring'; start?: number; end?: number; inner?: number }): string[] {
         const changed = ids.filter(id => store.elements.find(e => e.id === id)?.type === 'circle');
         if (changed.length === 0) return [];

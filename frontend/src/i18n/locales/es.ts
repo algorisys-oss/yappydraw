@@ -17,6 +17,7 @@ export const es: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'tool-three-point': 'Herramientas › Rectángulo / elipse de 3 puntos (activar / desactivar)',
         'select-invert': 'Seleccionar › Invertir selección',
         'select-next': 'Seleccionar › Objeto siguiente (subiendo en la pila)',
         'select-previous': 'Seleccionar › Objeto anterior (bajando en la pila)',
@@ -521,6 +522,7 @@ export const es: Dictionary = {
         'editor-cornerRingAll': 'Redondear todas las esquinas del trazado',
         'editor-cornerRingOne': 'Redondear solo esa esquina de un rectángulo',
         'editor-cornerRingShape': 'Siguiente forma de esquina: Redonda, Festón, Chaflán',
+        'editor-threePointCtrl': 'Rectángulo / elipse de 3 puntos: base en pasos de 15° (elipse: círculo alrededor del punto inicial)',
         'editor-ellipseArc': 'Elipse: abrir un sector (dentro) o un arco (fuera); el tirador interior de un anillo fija el hueco',
         'editor-ellipseArcSteps': 'Sector / arco de elipse: ángulo en pasos de 15°',
         'editor-nodeToolPickShapesWhenNoneIs': 'Herramienta nodo: elegir formas cuando no hay ninguna cargada',
@@ -947,6 +949,9 @@ export const es: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        threePointHeight: 'Fijar la altura',
+        threePointBase: 'Trazar la base',
+        threePointCircle: 'Círculo alrededor del punto inicial',
         nudgeAnchors: 'Mover anclas',
         ellipseSelect: 'Selección elíptica',
         circle: 'Círculo',
@@ -1519,6 +1524,11 @@ export const es: Dictionary = {
         'split-horizontal-in': 'Dividir ↕ hacia dentro',
         'split-vertical-out': 'Dividir ↔ hacia fuera',
         'split-vertical-in': 'Dividir ↔ hacia dentro',
+    },
+    threePoint: {
+        toggle: '3 puntos',
+        rectTitle: 'Rectángulo de 3 puntos: arrastra un lado y haz clic para fijar la altura',
+        ellipseTitle: 'Elipse de 3 puntos: arrastra un eje y haz clic para fijar su ancho (Ctrl: un círculo alrededor del punto inicial)',
     },
     ellipseArc: {
         angleTag: '{{kind}}: {{value}}°',

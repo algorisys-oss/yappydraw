@@ -17,6 +17,7 @@ export const ja: Dictionary = {
      * Every id in the registry must have an entry here.
      */
     commands: {
+        'tool-three-point': 'ツール › 3点長方形／楕円（オン／オフ）',
         'select-invert': '選択 › 選択範囲を反転',
         'select-next': '選択 › 次のオブジェクト（重なりの上へ）',
         'select-previous': '選択 › 前のオブジェクト（重なりの下へ）',
@@ -521,6 +522,7 @@ export const ja: Dictionary = {
         'editor-cornerRingAll': 'パスのすべての角を丸める',
         'editor-cornerRingOne': '長方形のその角だけを丸める',
         'editor-cornerRingShape': '次の角の形: 丸、内丸、面取り',
+        'editor-threePointCtrl': '3点長方形／楕円: 基準線を15°刻み（楕円: 押した点を中心とする円）',
         'editor-ellipseArc': '楕円: 内側で扇形、外側で円弧に開く。リングの内側ハンドルで穴の大きさ',
         'editor-ellipseArcSteps': '楕円の扇形／円弧: 15°刻みの角度',
         'editor-nodeToolPickShapesWhenNoneIs': 'ノードツール: 何も読み込まれていないときにシェイプを選ぶ',
@@ -947,6 +949,9 @@ export const ja: Dictionary = {
      * combos do: they are bound to physical keys (plan §3.3).
      */
     hintAction: {
+        threePointHeight: '高さを決める',
+        threePointBase: '基準線を引く',
+        threePointCircle: '押した点を中心とする円',
         nudgeAnchors: 'アンカーを移動',
         ellipseSelect: '楕円選択',
         circle: '円',
@@ -1519,6 +1524,11 @@ export const ja: Dictionary = {
         'split-horizontal-in': 'スプリット ↕ 内へ',
         'split-vertical-out': 'スプリット ↔ 外へ',
         'split-vertical-in': 'スプリット ↔ 内へ',
+    },
+    threePoint: {
+        toggle: '3点',
+        rectTitle: '3点長方形: 1辺をドラッグし、クリックで高さを決定',
+        ellipseTitle: '3点楕円: 軸をドラッグし、クリックで幅を決定（Ctrl: 押した点を中心とする円）',
     },
     ellipseArc: {
         angleTag: '{{kind}}: {{value}}°',
