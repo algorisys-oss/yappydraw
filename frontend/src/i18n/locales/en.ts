@@ -528,6 +528,8 @@ export const en = {
         'editor-cornerRingAll': 'Round every corner of the path',
         'editor-cornerRingOne': 'Round only that corner of a rectangle',
         'editor-cornerRingShape': 'Next corner shape: Round, Scallop, Chamfer',
+        'editor-ellipseArc': 'Ellipse: open a pie (inside) or an arc (outside); a ring’s inner handle sets the hole',
+        'editor-ellipseArcSteps': 'Ellipse pie / arc: angle in 15° steps',
         'editor-nodeToolPickShapesWhenNoneIs': 'Node tool: pick shapes when none is loaded',
         'editor-nodeToolLeaveTheTool': 'Node tool: leave the tool',
         'editor-drawASquarePerfectCircle': 'Draw a Square / Perfect Circle (hold while drawing)',
@@ -1543,6 +1545,14 @@ export const en = {
         'split-horizontal-in': 'Split ↕ in',
         'split-vertical-out': 'Split ↔ out',
         'split-vertical-in': 'Split ↔ in',
+    },
+    ellipseArc: {
+        angleTag: '{{kind}}: {{value}}°',
+        holeTag: 'Hole: {{value}}%',
+        kind_ellipse: 'Ellipse',
+        kind_pie: 'Pie',
+        kind_arc: 'Arc',
+        kind_ring: 'Ring',
     },
     selectSame: {
         intro: 'Tick what must match. Select picks every object that matches one of the selected objects on all of them.',

@@ -521,6 +521,8 @@ export const es: Dictionary = {
         'editor-cornerRingAll': 'Redondear todas las esquinas del trazado',
         'editor-cornerRingOne': 'Redondear solo esa esquina de un rectángulo',
         'editor-cornerRingShape': 'Siguiente forma de esquina: Redonda, Festón, Chaflán',
+        'editor-ellipseArc': 'Elipse: abrir un sector (dentro) o un arco (fuera); el tirador interior de un anillo fija el hueco',
+        'editor-ellipseArcSteps': 'Sector / arco de elipse: ángulo en pasos de 15°',
         'editor-nodeToolPickShapesWhenNoneIs': 'Herramienta nodo: elegir formas cuando no hay ninguna cargada',
         'editor-nodeToolLeaveTheTool': 'Herramienta nodo: salir de la herramienta',
         'editor-drawASquarePerfectCircle': 'Dibujar un cuadrado / círculo perfecto (mantener mientras dibujas)',
@@ -1517,6 +1519,14 @@ export const es: Dictionary = {
         'split-horizontal-in': 'Dividir ↕ hacia dentro',
         'split-vertical-out': 'Dividir ↔ hacia fuera',
         'split-vertical-in': 'Dividir ↔ hacia dentro',
+    },
+    ellipseArc: {
+        angleTag: '{{kind}}: {{value}}°',
+        holeTag: 'Hueco: {{value}} %',
+        kind_ellipse: 'Elipse',
+        kind_pie: 'Sector',
+        kind_arc: 'Arco',
+        kind_ring: 'Anillo',
     },
     selectSame: {
         intro: 'Marca lo que debe coincidir. Seleccionar toma cada objeto que coincide en todo con uno de los seleccionados.',

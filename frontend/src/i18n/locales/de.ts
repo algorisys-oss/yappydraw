@@ -521,6 +521,8 @@ export const de: Dictionary = {
         'editor-cornerRingAll': 'Alle Ecken des Pfads abrunden',
         'editor-cornerRingOne': 'Nur diese Ecke eines Rechtecks abrunden',
         'editor-cornerRingShape': 'Nächste Eckenform: Rund, Bogen nach innen, Fase',
+        'editor-ellipseArc': 'Ellipse: Kreissegment (innen) oder Bogen (außen) öffnen; der innere Griff eines Rings stellt das Loch ein',
+        'editor-ellipseArcSteps': 'Ellipse Segment / Bogen: Winkel in 15°-Schritten',
         'editor-nodeToolPickShapesWhenNoneIs': 'Knotenwerkzeug: Formen wählen, wenn keine geladen ist',
         'editor-nodeToolLeaveTheTool': 'Knotenwerkzeug: Werkzeug verlassen',
         'editor-drawASquarePerfectCircle': 'Quadrat / perfekten Kreis zeichnen (beim Zeichnen gedrückt halten)',
@@ -1518,6 +1520,14 @@ export const de: Dictionary = {
         'split-horizontal-in': 'Teilen ↕ nach innen',
         'split-vertical-out': 'Teilen ↔ nach außen',
         'split-vertical-in': 'Teilen ↔ nach innen',
+    },
+    ellipseArc: {
+        angleTag: '{{kind}}: {{value}}°',
+        holeTag: 'Loch: {{value}} %',
+        kind_ellipse: 'Ellipse',
+        kind_pie: 'Kreissegment',
+        kind_arc: 'Bogen',
+        kind_ring: 'Ring',
     },
     selectSame: {
         intro: 'Ankreuzen, was übereinstimmen muss. „Auswählen“ nimmt jedes Objekt, das einem der ausgewählten Objekte in allen Punkten gleicht.',

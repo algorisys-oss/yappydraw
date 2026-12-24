@@ -1,3 +1,4 @@
+import { isArcKind } from './ellipse-arc';
 import { BUILTIN_FONTS_CSS_URL } from "../config/builtin-fonts";
 import { wrapTextBox, flowPlainLines, alignedTextTop, type FlowLine } from './text-wrap';
 import { caseText } from './text-case';
@@ -1349,7 +1350,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             node = buildUmlClassNode(el);
         } else if (el.type === 'rectangle' && !archClean) {
             node = rc.rectangle(el.x, el.y, el.width, el.height, options);
-        } else if (el.type === 'circle' && !archClean) {
+        } else if (el.type === 'circle' && !archClean && !isArcKind(el)) {
             node = rc.ellipse(el.x + el.width / 2, el.y + el.height / 2, Math.abs(el.width), Math.abs(el.height), options);
         } else if (el.type === 'diamond' && !archClean) {
             const dcx = el.x + el.width / 2;
@@ -1661,7 +1662,9 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 grp.appendChild(inner);
                 // Solid colour, or a real <linearGradient>/<radialGradient>/<pattern>
                 // (gradient & mesh fills) appended to <defs> → true-vector fill.
-                const fill = svgFillPaint(el, defs, el.id);
+                // An open arc is a line: no fill (its geometry says so).
+                const noFill = geo?.type === 'path' && !!geo.noFill;
+                const fill = noFill ? 'none' : svgFillPaint(el, defs, el.id);
                 const strokeVisible = el.strokeColor && el.strokeColor !== 'transparent' && el.strokeColor !== 'none' && el.strokeWidth > 0;
                 const isSketch = (el.renderStyle ?? 'sketch') === 'sketch';
                 // Stroke alignment: SVG has no `stroke-alignment` attribute, so mirror the
@@ -1711,7 +1714,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 for (const d of ds) {
                     if (isSketch) {
                         // rough.js produces a vector (sketchy) <g> from the path data.
-                        const rNode = rc.path(d, { ...options, fillStyle: el.fillStyle });
+                        const rNode = rc.path(d, { ...options, fillStyle: el.fillStyle, ...(noFill ? { fill: undefined } : {}) });
                         inner.appendChild(rNode);
                     } else {
                         const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');

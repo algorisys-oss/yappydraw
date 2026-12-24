@@ -456,6 +456,60 @@ export const properties: PropertyConfig[] = [
         defaultValue: 0
     },
     {
+        // Ellipse drawn as a pie, an open arc or a ring (utils/ellipse-arc.ts). Live: drag the
+        // angle handles on the canvas too (components/ellipse-arc-widget.tsx).
+        key: 'ellipseKind',
+        label: 'Shape',
+        type: 'select',
+        options: [
+            { label: 'Ellipse', value: 'ellipse' },
+            { label: 'Pie (wedge)', value: 'pie' },
+            { label: 'Arc (open line)', value: 'arc' },
+            { label: 'Ring', value: 'ring' }
+        ],
+        group: 'style',
+        applicableTo: ['circle'],
+        defaultValue: 'ellipse'
+    },
+    {
+        key: 'arcStart',
+        label: 'Start Angle (°)',
+        type: 'number',
+        min: -360,
+        max: 720,
+        step: 1,
+        group: 'style',
+        applicableTo: ['circle'],
+        visibleWhen: (el) => el.ellipseKind === 'pie' || el.ellipseKind === 'arc' || el.ellipseKind === 'ring',
+        showDefaultWhenUnset: true,
+        defaultValue: 0
+    },
+    {
+        key: 'arcEnd',
+        label: 'End Angle (°)',
+        type: 'number',
+        min: -360,
+        max: 720,
+        step: 1,
+        group: 'style',
+        applicableTo: ['circle'],
+        visibleWhen: (el) => el.ellipseKind === 'pie' || el.ellipseKind === 'arc' || el.ellipseKind === 'ring',
+        showDefaultWhenUnset: true,
+        defaultValue: 270
+    },
+    {
+        key: 'ringInner',
+        label: 'Hole (% of radius)',
+        type: 'slider',
+        min: 1,
+        max: 95,
+        step: 1,
+        group: 'style',
+        applicableTo: ['circle'],
+        visibleWhen: (el) => el.ellipseKind === 'ring',
+        defaultValue: 50
+    },
+    {
         // How rounded corners are cut. Not "Corner Style": that label is the stroke's join.
         key: 'cornerStyle',
         label: 'Corner Shape',

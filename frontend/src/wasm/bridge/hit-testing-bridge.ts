@@ -2,6 +2,7 @@
 // Maps DrawingElement shape types to WASM enum values and provides
 // WASM-accelerated hitTestElement with JS fallback for complex shapes.
 
+import { isArcKind, hitEllipseArcElement } from '../../utils/ellipse-arc';
 import type { DrawingElement } from '../../types';
 import { getWasmExports } from './wasm-loader';
 import {
@@ -62,7 +63,8 @@ export function wasmHitTestElement(
   const w = getWasmExports();
   if (!w) return false;
 
-  const shapeType = getShapeTypeEnum(el.type);
+  // A pie, arc or ring is not the WASM ellipse: broad phase there, narrow phase in JS.
+  const shapeType = el.type === 'circle' && isArcKind(el) ? SHAPE_COMPLEX : getShapeTypeEnum(el.type);
 
   // Un-rotate point to local space
   const cx = el.x + el.width / 2;
@@ -113,6 +115,7 @@ function jsNarrowPhase(
 ): boolean {
   // Editable vector path: shared narrow phase (identical to the JS-only path).
   // `p` is un-rotated world space; hitTestPathElement wants element-centred-local.
+  if (el.type === 'circle' && isArcKind(el)) return hitEllipseArcElement(el, p, threshold);
   if (el.type === 'path') {
     return hitTestPathElement(el, p.x - (el.x + el.width / 2), p.y - (el.y + el.height / 2), threshold);
   }

@@ -536,6 +536,8 @@ export const fr: Dictionary = {
         'editor-cornerRingAll': 'Arrondir tous les coins du tracé',
         'editor-cornerRingOne': 'Arrondir seulement ce coin d\'un rectangle',
         'editor-cornerRingShape': 'Forme de coin suivante : Arrondi, Festonné, Chanfrein',
+        'editor-ellipseArc': 'Ellipse : ouvrir un secteur (dedans) ou un arc (dehors) ; la poignée intérieure d’un anneau règle le trou',
+        'editor-ellipseArcSteps': 'Secteur / arc d’ellipse : angle par pas de 15°',
         'editor-nodeToolPickShapesWhenNoneIs': 'Outil Nœud : choisir des formes quand aucune n’est chargée',
         'editor-nodeToolLeaveTheTool': 'Outil Nœud : quitter l’outil',
         'editor-drawASquarePerfectCircle': 'Tracer un carré / un cercle parfait (maintenir pendant le tracé)',
@@ -1539,6 +1541,14 @@ export const fr: Dictionary = {
         'split-horizontal-in': 'Fractionner ↕ vers l’intérieur',
         'split-vertical-out': 'Fractionner ↔ vers l’extérieur',
         'split-vertical-in': 'Fractionner ↔ vers l’intérieur',
+    },
+    ellipseArc: {
+        angleTag: '{{kind}} : {{value}}°',
+        holeTag: 'Trou : {{value}} %',
+        kind_ellipse: 'Ellipse',
+        kind_pie: 'Secteur',
+        kind_arc: 'Arc',
+        kind_ring: 'Anneau',
     },
     selectSame: {
         intro: 'Cochez ce qui doit correspondre. Sélectionner prend chaque objet qui correspond en tout à l’un des objets sélectionnés.',

@@ -163,3 +163,11 @@
     fill: #6366f1;
     stroke: var(--bg-panel, #fff);
 }
+
+/* Pie / arc / ring angle handles on a selected ellipse (ellipse-arc-widget.tsx). */
+.arc-handle {
+    /* White in both themes: a dark panel colour vanished on a dark-filled ellipse. */
+    fill: #fff;
+    stroke: #0284c7;
+    stroke-width: 1.5;
+}

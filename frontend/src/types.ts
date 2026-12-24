@@ -962,6 +962,16 @@ export interface DrawingElement {
     tailX?: number;
     tailY?: number;
     innerRadius?: number;
+    /**
+     * Ellipse (`circle`) drawn as a pie, an open arc or a ring (utils/ellipse-arc.ts). Live:
+     * the angles stay editable. Absent = a whole ellipse.
+     */
+    ellipseKind?: 'ellipse' | 'pie' | 'arc' | 'ring';
+    /** Pie / arc / ring start and end, degrees counter-clockwise from +x (y up). Defaults 0 and 270. */
+    arcStart?: number;
+    arcEnd?: number;
+    /** Ring: inner radius, percent of the outer one (1–95, default 50). */
+    ringInner?: number;
     tailPosition?: number; // Tail position percentage (0-100, default: 20)
     drawInnerBorder?: boolean; // Toggle for double border
     innerBorderColor?: string; // Optional color (defaults to strokeColor if null)

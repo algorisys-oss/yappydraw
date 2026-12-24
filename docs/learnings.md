@@ -2,6 +2,25 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Live pie / arc / ring: the fill is drawn in more than one place (Dec 24 2026)
+
+- **Passing `fill: undefined` to rough.js is not "no fill" in this app.** Hatch, gradient,
+  dot, image and pattern fills are drawn by `RenderPipeline.applyComplexFills`, clipped to
+  `getShapeGeometry`, before the renderer's own `renderSketch` runs (that is what stopped
+  hatching bleeding past outlines). An open shape has to opt out there too; the sketch arc
+  came out hatched until it did. Only a screenshot showed it: the architectural render, which
+  has no hatch pass, was right.
+- **A sketch screenshot with `roughness: 0` is an architectural screenshot.** The API's
+  default roughness is 0, so the first "sketch" capture was identical to the clean one and
+  proved nothing. Set roughness (and a hatch fill) when checking sketch parity.
+- **Live geometry flows further than the renderer.** Returning `path` geometry for a pie gave
+  SVG export, Convert to Path, Pathfinder and the clipped fills the right outline with no
+  extra code; `definePath` (draw-in, flow) still needed its own tracing, because it must
+  append to the current path and cannot use path data.
+- **Handles go off the outline.** An ellipse's 0°, 90°, 180° and 270° points are exactly where
+  the resize handles are, so the angle handles sit 14 px inside (pie) or outside (arc). That
+  also gives the gesture its meaning: the side of the outline the pointer is on picks pie or arc.
+
 ## Selection commands: units, not elements, and keys that are already somebody's (Dec 23 2026)
 
 - **Every "whole object" command works on units** (an element, or the group one click would

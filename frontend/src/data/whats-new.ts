@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.337', date: '2026-12-24', items: [
+        'Turn an ellipse into a pie, an open arc or a ring: select it and drag the small diamond handle round (inside for a pie, outside for an arc), or pick Shape in the Properties panel. It stays editable.',
+        'Hold Ctrl while dragging for 15° steps. A ring has a third handle that sets the size of its hole.',
+    ] },
     { version: '0.8.336', date: '2026-12-23', items: [
         'Alt+click selects the object beneath the selected one. Click again to go further down; after the bottom it starts at the top.',
         'Invert Selection, in the right-click menu: selects everything that was not selected.',

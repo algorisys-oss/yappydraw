@@ -110,10 +110,58 @@ their aspect ratio, but you can create ellipses by adjusting width and height in
 | **Fill Style** | Solid, hachure, cross-hatch, or none |
 | **Stroke Width** | Border thickness |
 | **Opacity** | Transparency level (0-100%) |
+| **Shape** | Ellipse, Pie (wedge), Arc (open line) or Ring. See below |
 
 :::tip Tip: Perfect Circles
 Hold <kbd>Shift</kbd> while drawing to maintain a 1:1 aspect ratio.
 :::
+
+### Pie, arc and ring
+
+An ellipse can be drawn as a **pie** (a wedge), an **arc** (an open curve with no fill) or a
+**ring** (a band with a hole, whole or in part). The shape stays a live ellipse: you can change
+the angles at any time, and set **Shape** back to **Ellipse** to make it whole again.
+
+**On the canvas.** Select one ellipse. Small diamond handles appear.
+
+- A whole ellipse has one handle just inside its right edge. Drag it round the shape: it opens
+  into a **pie** while the pointer is inside the outline, and into an **arc** when the pointer
+  is outside it. The other end of the gap stays where the handle started (0°).
+- A pie or an arc has a handle at each end, inside the outline for a pie and outside for an
+  arc. Drag either one. Drag across the outline to change a pie into an arc, or back.
+- A ring has a handle at each end on its band, and a third handle on the inner edge. Drag
+  that one to make the hole bigger or smaller.
+- Hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag to move in 15° steps. Bring one
+  end to within 3° of the other to close the shape again.
+- A label next to the pointer shows the shape and the angle (or the hole) as you drag.
+- The handles show only when the ellipse is at least 40 px across on screen. Zoom in to edit
+  a small one.
+
+**In the Properties panel.** **Shape** picks **Ellipse**, **Pie (wedge)**, **Arc (open line)**
+or **Ring**. **Start Angle (°)** and **End Angle (°)** then set the ends. A new pie, arc or
+ring runs from 0° to 270°. For a ring, **Hole (% of radius)** sets the hole (default 50).
+
+- Angles are in degrees, counter-clockwise from the right: 0° is the right side of the
+  ellipse, 90° the top, 180° the left and 270° the bottom. The shape runs counter-clockwise
+  from the start angle to the end angle.
+- The same start and end angle make a whole turn: a whole ring (a donut), or a pie that looks
+  like an ellipse.
+- Both drawing styles (sketch and architectural), SVG export, Convert to Path and Pathfinder
+  use the real outline. Clicks in the gap or the hole go through to what is underneath.
+- **Double Border** is not drawn on a pie, an arc or a ring.
+
+From a script:
+
+```
+const id = Yappy.createCircle(100, 100, 200, 200);
+Yappy.setEllipseArc([id], { kind: 'pie', start: 90, end: 0 });      // a three-quarter pie
+Yappy.setEllipseArc([id], { kind: 'ring', start: 0, end: 0, inner: 60 }); // a whole ring
+// or set the fields directly: ellipseKind, arcStart, arcEnd, ringInner
+Yappy.createElement('circle', 0, 0, 120, 120, { ellipseKind: 'arc', arcStart: 0, arcEnd: 180 });
+```
+
+`setEllipseArc(ids, opts)` changes only ellipses, makes one undo step and returns the ids it
+changed.
 
 ## Diamond
 

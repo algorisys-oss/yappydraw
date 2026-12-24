@@ -251,6 +251,7 @@ export function computeElementHash(el: DrawingElement): string {
     if (el.viewAngle !== undefined) h += `|va${el.viewAngle}`;
     if (el.taper !== undefined) h += `|tp${el.taper}`;
     if (el.innerRadius !== undefined) h += `|ir${el.innerRadius}`;
+    if (el.ellipseKind) h += `|ek${el.ellipseKind}|${el.arcStart ?? ''}|${el.arcEnd ?? ''}|${el.ringInner ?? ''}`;
 
     // Double border
     if (el.drawInnerBorder) h += `|ib${el.innerBorderColor || ''}${el.innerBorderDistance || 0}`;

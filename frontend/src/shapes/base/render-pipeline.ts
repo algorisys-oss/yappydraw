@@ -331,6 +331,9 @@ export class RenderPipeline {
     static applyComplexFills(context: RenderContext, cx: number, cy: number) {
         const { renderer, element: el } = context;
         const fillStyle = el.fillStyle;
+        // An ellipse drawn as an open arc is a line: no fill of any kind (its geometry says
+        // `noFill`). Checked by type, so other shapes don't pay for a geometry build here.
+        if (el.type === 'circle' && el.ellipseKind === 'arc') return;
 
         const useGradient = (['linear', 'radial', 'conic'].includes(fillStyle as string)) ||
             ((el.gradientType as any) !== 'none' && el.gradientType !== undefined);

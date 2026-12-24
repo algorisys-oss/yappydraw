@@ -4,6 +4,7 @@
  * Pure function — no store access, no side effects.
  */
 
+import { isArcKind, hitEllipseArcElement } from './ellipse-arc';
 import type { DrawingElement } from '../types';
 import {
     rotatePoint,
@@ -195,6 +196,7 @@ function hitTestGeometry(
         // 2*dx/w + 2*dy/h <= 1
         return (2 * dx / el.width) + (2 * dy / el.height) <= 1;
     } else if (el.type === 'circle') {
+        if (isArcKind(el)) return hitEllipseArcElement(el, p, threshold);
         return isPointInEllipse(p, el.x, el.y, el.width, el.height, threshold);
     } else if (el.type === 'line' || el.type === 'arrow') {
         const endX = el.x + el.width;

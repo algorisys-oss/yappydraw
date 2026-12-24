@@ -521,6 +521,8 @@ export const ja: Dictionary = {
         'editor-cornerRingAll': 'パスのすべての角を丸める',
         'editor-cornerRingOne': '長方形のその角だけを丸める',
         'editor-cornerRingShape': '次の角の形: 丸、内丸、面取り',
+        'editor-ellipseArc': '楕円: 内側で扇形、外側で円弧に開く。リングの内側ハンドルで穴の大きさ',
+        'editor-ellipseArcSteps': '楕円の扇形／円弧: 15°刻みの角度',
         'editor-nodeToolPickShapesWhenNoneIs': 'ノードツール: 何も読み込まれていないときにシェイプを選ぶ',
         'editor-nodeToolLeaveTheTool': 'ノードツール: ツールを終了',
         'editor-drawASquarePerfectCircle': '正方形／正円を描く（描画中に押したまま）',
@@ -1517,6 +1519,14 @@ export const ja: Dictionary = {
         'split-horizontal-in': 'スプリット ↕ 内へ',
         'split-vertical-out': 'スプリット ↔ 外へ',
         'split-vertical-in': 'スプリット ↔ 内へ',
+    },
+    ellipseArc: {
+        angleTag: '{{kind}}: {{value}}°',
+        holeTag: '穴: {{value}}%',
+        kind_ellipse: '楕円',
+        kind_pie: '扇形',
+        kind_arc: '円弧',
+        kind_ring: 'リング',
     },
     selectSame: {
         intro: '一致させる項目にチェック。選択中のどれかとすべての項目が一致するオブジェクトを選択します。',

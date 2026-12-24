@@ -1,3 +1,4 @@
+import { arcParams, ellipseArcPath } from './ellipse-arc';
 import { roundRectRadii, cornerRadiiPx, roundedRectPath, rectCornerStyle } from './corner-radius';
 import { polygonCornerPx, polygonCornerAnchors, ROUNDABLE_POLYGON_TYPES } from './polygon-corners';
 import { anchorsToPathData } from './math/path-utils';
@@ -579,8 +580,15 @@ const getBaseShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         // but tolerate any that slipped in via the API or an old doc so they still render
         // and participate in Pathfinder/boolean geometry instead of vanishing.
         case 'ellipse' as ElementType:
-        case 'oval' as ElementType:
+        case 'oval' as ElementType: {
+            // A pie, arc or ring is path geometry (Pathfinder, outline, SVG export follow it).
+            const ap = arcParams(el);
+            if (ap.kind !== 'ellipse') {
+                const ar = ellipseArcPath(w / 2, h / 2, ap);
+                return { type: 'path', path: ar.d, ...(ar.evenOdd ? { evenOdd: true } : {}), ...(ar.closed ? {} : { noFill: true }) } as ShapeGeometry;
+            }
             return { type: 'ellipse', cx: 0, cy: 0, rx: w / 2, ry: h / 2 };
+        }
 
         case 'umlRequiredInterface': {
             // Semicircle arc (socket) opening to the right

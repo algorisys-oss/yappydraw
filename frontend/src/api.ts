@@ -2478,6 +2478,28 @@ export const YappyAPI = {
      *   Y.setLocked([bg], true);   // pin a background image out of the way
      *   Y.unlockAll();             // free everything again (Ctrl+Alt+2 in the UI)
      */
+    /**
+     * Draw ellipses (`circle` elements) as a pie, an open arc or a ring, live. Angles in degrees,
+     * counter-clockwise from +x (0 = right, 90 = top); equal start and end = a whole turn.
+     * `inner` is a ring's hole, percent of the radius (1–95). `kind: 'ellipse'` makes it whole
+     * again (the angles are kept). Other element types are left alone. One undo step.
+     * Returns the ids changed.
+     */
+    setEllipseArc(ids: string[], opts: { kind?: 'ellipse' | 'pie' | 'arc' | 'ring'; start?: number; end?: number; inner?: number }): string[] {
+        const changed = ids.filter(id => store.elements.find(e => e.id === id)?.type === 'circle');
+        if (changed.length === 0) return [];
+        pushToHistory();
+        for (const id of changed) {
+            const patch: Partial<DrawingElement> = {};
+            if (opts.kind !== undefined) patch.ellipseKind = opts.kind;
+            if (opts.start !== undefined) patch.arcStart = opts.start;
+            if (opts.end !== undefined) patch.arcEnd = opts.end;
+            if (opts.inner !== undefined) patch.ringInner = Math.min(95, Math.max(1, opts.inner));
+            updateElement(id, patch, false);
+        }
+        return changed;
+    },
+
     setLocked(ids: string[], locked: boolean) {
         ids.forEach(id => updateElement(id, { locked }));
     },
