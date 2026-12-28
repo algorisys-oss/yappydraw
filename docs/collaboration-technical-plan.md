@@ -1,9 +1,11 @@
 # Real-time collaboration: technical plan
 
-Status: **TODO, on hold. Nothing built.** Written 2026-12-18. The design debt in
-`docs/design-debt.md` is revisited first; this plan is picked up after that, and may change as a result.
+Status: **Active for the peer-to-peer phases (P0, L1–L3). The hosted phases (P1–P4) stay on
+hold.** Written 2026-12-18, revised 2026-12-25 for D4: free live sessions run peer-to-peer in the
+host's browser, before any server exists. The design is in §5a and the order of work in §7.
+Built so far: the undo rework (§3.2).
 Companion to `docs/collaboration-plan.md`, which holds the business and licence decisions
-(D1–D3). This file covers the client side; the server is in `docs/backend-plan.md`. Where the two meet, `collaboration-plan.md` wins.
+(D1–D4). This file covers the client side; the server is in `docs/backend-plan.md`. Where the two meet, `collaboration-plan.md` wins.
 
 ## 0. Where we start
 
@@ -164,10 +166,11 @@ interface RecordChange {
     before: unknown | ABSENT;    // ABSENT = the step created it
     after: unknown | ABSENT;     // ABSENT = the step deleted it
 }
-interface OrderChange {          // P0 only; replaced by orderKey in collaboration (§3.3)
+interface OrderChange {          // one record's orderKey (§3.3)
     collection: CollectionKey;
-    before: string[];            // id sequence
-    after: string[];
+    id: string;
+    before: string | undefined;  // undefined = the record does not exist on that side
+    after: string | undefined;
 }
 interface HistoryEntry {
     label: string | null;
@@ -289,8 +292,8 @@ Nothing above needs a server. P3 adds three rules:
   of the step is still undone. Redo applies the same rule in reverse.
 - **Undo becomes a normal local edit for sync:** the records it writes go out as an ordinary
   `changes` message, with new versions.
-- `OrderChange` is dropped once `orderKey` exists (§3.3): order is then just a field on each
-  record, and travels in `RecordChange`.
+- `OrderChange` now holds one record's `orderKey` before and after, not the whole id sequence
+  (§3.3), so undoing a move leaves the order of every other record alone.
 
 Edge cases to settle in P3, not P0:
 - Undoing the deletion of an element whose layer or group a peer has since deleted. The plan:
@@ -345,25 +348,55 @@ history stacks behave, so each gets a look and a test:
 a one-line follow-up once the memory measurement is in.
 
 ### 3.3 Ids and order
-- **Ids:** keep the readable prefix and add a short per-session client tag:
-  `rect-7.k3f`. `generateId` scans only ids with this client's tag. Existing documents keep
-  their ids. **To check in P0:** anything that parses ids by pattern (the DSL, `api.ts`,
-  `generateId` callers, tests) must accept the suffix.
+- **Ids (built 2026-12-25, `utils/id-generator.ts`):** the readable prefix plus a short client
+  tag, `rect-7.k3f`. The tag is random per page load and never stored, because duplicating a tab
+  copies `sessionStorage`. The number counts past **every** client's ids, so numbers stay
+  distinct in a document. Existing documents keep their ids. tinyfly clip ids carry the tag too.
+  **For L1:** two of eight people share a tag about once in 1,200 sessions, so the host must
+  check tags at `hello` and have the newcomer pick another (`setClientTag`) before any edit.
   Server-side ids (users, documents, links, client ids) are UUIDv7, but that is a separate
-  choice (`backend-plan.md` §5). Whether element ids should be UUIDv7 too is an open question.
-- **Order:** each record gets a fractional index string (`orderKey`) inside its layer.
-  The array stays the render order and is sorted from `orderKey` on load and on every remote
-  change. Concurrent moves then both survive.
+  choice (`backend-plan.md` §5). Element ids stay readable (decided 2026-12-25).
+- **Order (built 2026-12-25, `store/history/order-keys.ts`):** each record has a fractional
+  index string, its `orderKey`. Moving a shape changes that shape's key only, so concurrent
+  moves both survive. Three choices differ from the first sketch:
+  - **Keys live in a table beside the document, not on the records.** About 200 places write
+    `store.elements`; none has to know about keys, and a copied or rebuilt element cannot carry
+    a wrong one. The wire format already has `orderKey` beside `data` (`backend-plan.md` §5).
+  - **The array is the truth locally.** `update()` compares ids at each history step and gives
+    new keys to the fewest records that explain the new order. Never sort a loaded file by saved
+    keys: an older build may have reordered the array and left the keys behind.
+  - **One key across the whole list, not one per layer.** Layers still stack by `Layer.order`.
+    That covers every history collection (slides, layers, swatches…) with the same code.
+
+  **For L1/L2:** the host sends its keys with the snapshot, and a guest puts them in with
+  `set()`. Sync keeps its own copy of the last sent table and compares it with `update()`. A
+  remote change goes into both the document and the table, sorted with `compareByKey` (equal
+  keys go by id). Two clients adding at the same spot do pick equal keys; the next `update()`
+  repairs that, so let only the host send such repairs. `Layer.order` is still a number per
+  layer: after a remote layer change, renumber it from the sorted list (`normalizedLayers`).
 
 ### 3.4 Assets
-Images and fonts are uploaded once, stored by SHA-256, and referenced as `asset:<hash>`. The
-element keeps its `dataURL` for solo and offline use. The server strips it on upload and
-peers fetch the blob. Local saves and exports keep inlining data, so a `.yappy` file stays
-self-contained.
+**Built 2026-12-25, `utils/doc-assets.ts`.** `detachAssets` takes every embedded file (a `data:`
+URL of 2 KB or more, in any field) out of a document, names it by SHA-256 and leaves
+`asset:<hash>`. `attachAssets` puts the files back exactly. References exist only where something
+stores or sends both halves:
+- **The live store, `.yappy` files and exports keep files inline.** In memory every copy of an
+  element shares one string, so there is nothing to save, and a file must stay self-contained.
+  So assets need **no document format change**.
+- **Version history** stores each file once (`yappy:version-asset:<hash>`) for up to 15 versions.
+- **Autosave and the gallery still store files inline.** They hold the main copy of someone's
+  work, and an older build in another tab could not read references. Change them only with that
+  solved.
+- **For L1/L2:** the client detaches before sending, sends a file once per session, and attaches
+  on arrival. A peer checks that received bytes match the hash. `crypto.subtle` needs https or
+  localhost; without it `detachAssets` returns null.
 
 ### 3.5 Document format v5
-`SlideDocument` is `version: 4` (`types/slide-types.ts`). v5 adds `version`,
-`versionNonce` and `orderKey` to every record, plus the asset table. The migration in
+`SlideDocument` is `version: 4` (`types/slide-types.ts`). v5 was to add
+`version`, `versionNonce`, `orderKey` and an asset table. Two of those turned out not to need it:
+the array already holds the order (§3.3) and files stay inline (§3.4). `version` and
+`versionNonce` are left, and belong to a session rather than a file. **Decide at the start of L1
+whether v5 is needed at all.** If it is, the migration in
 `utils/migration.ts` fills the new fields. `DocumentTooNewError` already protects an older
 build from overwriting a v5 document. Peers on mismatched builds are refused at handshake
 with "reload to update", not left to corrupt the document.
@@ -390,10 +423,72 @@ room, email + password sign-in first (other providers later), a server-side enti
 self-hosters, and milestones B0–B4 matched to the phases below. It runs on a local Ubuntu
 machine first; production hosting is decided after measuring.
 
+## 5a. Peer-to-peer live sessions (D4)
+
+### Shape of it
+- **Star, not mesh.** Each guest connects to the host only. The host's browser plays the
+  server's part from §4: it assigns `seq`, sends `ack` / `reject` / `broadcast`, keeps a short
+  change log and relays presence. One authority means the same last-writer-wins rule as the
+  hosted server, and no peer-to-peer merge problem.
+- **One protocol, two transports.** The sync code talks to a `Transport` interface.
+  `WebRtcTransport` comes first; `WebSocketTransport` (hosted) comes later. No sync code may
+  know which one it is using. `hello` carries a room proof here instead of an account token.
+- **Limit: 8 people**, host included. The host uploads every change to every guest.
+
+### Connecting
+- **Library: try Trystero first** (MIT, 0.27.0 on 2026-12-25). It does the handshake over
+  public Nostr, MQTT or BitTorrent relays. L1 starts with a spike that checks: bundle size
+  (lazy-loaded, nothing added for solo users), whether a star is possible when it connects
+  every peer to every other, relay failover, and custom relay and TURN settings. If it cannot
+  do a star, write a small signalling client instead.
+- **Several relays at once.** On 2026-12-25 one of the three public MQTT brokers InkStudio uses
+  (`test.mosquitto.org`) refused a connection, so no single relay may be required.
+- **Settings:** own relay URLs and own TURN server, for people on strict networks.
+- **Failure is explained:** after a timeout, say the network blocked the connection and what to
+  try. Never leave a spinner.
+
+### Invite link and security
+- The link is `https://yappydraw.com/#…` with a room id and a random secret (128 bits or more)
+  in the **fragment**, which browsers do not send to the web host. It must fit the app's
+  existing hash routes (`navigation.ts`, `index.tsx`). Clear it from the address bar after
+  joining.
+- The secret encrypts the handshake and never reaches a relay. Set it as the Trystero password:
+  the default key is derived from the app and room ids alone.
+- **View-only and edit use different secrets.** The host decides each guest's role and drops
+  `changes` from a viewer. Hiding the tools in the guest's UI is not enforcement.
+- The host can remove a guest and can end the session. Ending it, or resetting the link, makes
+  a new secret.
+- **Peers are untrusted.** Check message size, rate, ids and record shape before applying
+  anything. Imported SVG, HTML and links from a peer go through the same sanitising as a file
+  from a stranger.
+
+### Session life
+- **Host leaves:** guests see "The host left", keep the last state read-only, and can save it as
+  their own drawing if the host allowed copies. No automatic new host in the first version.
+- **Host reloads or crashes:** autosave restores the document, and the room is kept in
+  `sessionStorage` so the host can resume it. Guests retry for a while, then rejoin with a full
+  snapshot, because the change log is gone.
+- **Host's tab in the background:** browsers slow timers there and phones may suspend the tab.
+  Drive the host from incoming messages, not timers, and warn before hosting on a phone.
+- **A guest's own work is safe:** joining opens the session beside their current document and
+  never replaces their autosave.
+
+### Live timing
+§3.1 emits changes when a history step closes, but a step closes only at the **next** push or
+undo. Peers would always be one edit behind. Sync therefore keeps **its own baseline** over the
+same registry, and diffs shortly after the document stops changing, and at least a few times a
+second during a drag. Undo steps are not affected.
+
+### Desktop app
+On Linux the desktop app uses WebKitGTK, where WebRTC is off by default (`enable-webrtc`,
+2.38+). Until that is checked, detect a missing `RTCPeerConnection` and say sessions need the
+browser version.
+
 ## 6. Client changes, by file
 
-- `frontend/src/sync/` (new): `diff.ts`, `protocol.ts`, `connection.ts` (WebSocket,
-  backoff, offline queue), `presence.ts`, `apply-remote.ts` (apply a broadcast without
+- `frontend/src/sync/` (new): `diff.ts`, `protocol.ts`, `transport.ts` (the interface),
+  `webrtc-transport.ts`, `host.ts` (the host's authority role, §5a), `connection.ts` (later:
+  WebSocket, backoff, offline queue), `presence.ts`, `apply-remote.ts` (apply a broadcast without
   creating a local undo entry, through `withoutHistory`).
 - `store/app-store.ts`: history entries become diffs (3.2); hook `pushToHistory` to emit
   changes when connected.
@@ -410,11 +505,28 @@ machine first; production hosting is decided after measuring.
 
 ## 7. Phases
 
-Each phase ships on its own and leaves solo use unchanged.
+Each phase ships on its own and leaves solo use unchanged. **Order: P0 → L1 → L2 → L3.** The hosted
+phases P1–P4 keep their names (`backend-plan.md` refers to them) and stay on hold.
+
+### Now: groundwork and peer-to-peer
 
 | Phase | Delivers | Exit criteria |
 |---|---|---|
-| **P0 Client groundwork** (no server) | Diff-based local undo (§3.2), unique ids, `orderKey`, format v5 + migration, asset hashing. | The full unit suite passes. A new test round-trips every collection through diff, apply and inverse to the same document. A memory comparison shows history is no larger than before. |
+| **P0 Client groundwork** | Done: diff-based undo (§3.2), unique ids and `orderKey` (§3.3), asset hashing (§3.4). Left: decide whether format v5 is needed (§3.5). | The full unit suite passes. Two stores creating shapes at the same time never share an id. v4 files open, look identical and keep their ids and order. A test round-trips every collection through diff, apply and inverse. |
+| **L1 View-only live session** | Transport spike, Share dialog, invite link, guests see the host's canvas live, names and cursors, follow the host's view and slides. | Two browsers on **different networks** connect through public relays, and still do with one relay blocked. A guest's `changes` are refused by the host. A failed connection explains itself. Host reload resumes the session. |
+| **L2 Co-editing** | Edit links, `changes` / `ack` / `broadcast`, undo of own changes only (§3.2.5), selection highlights, remove a guest, up to 8 people. | A Playwright spec with one host and two guests making concurrent edits ends identical on all three. Drop-and-rejoin loses no accepted edit. Undo never reverts a peer's edit. |
+| **L3 Reliability** (only if L1/L2 use shows the need) | TURN through a small credential function, our own handshake relay. | A guest behind a network that blocks direct connections can join. |
+
+L3 is the first phase that needs an account with a provider. Cloudflare TURN lists 1,000 GB a month
+free (checked 2026-12-25); check again before relying on it. We collect no telemetry, so the need is judged
+from user reports.
+
+### Later: hosted server (on hold)
+
+P2 and P3 mostly become "the L1/L2 features over `WebSocketTransport`".
+
+| Phase | Delivers | Exit criteria |
+|---|---|---|
 | **P1 Accounts + view-only link** | Server, email + password accounts, "Share → anyone with the link can view", read-only viewer. The `todo.md` Canva-parity item. | A link opens in a clean browser with no account. Revoking it works. Entitlement is enforced on our host and off on a self-hosted instance. |
 | **P2 Presence** | Live cursors, selection highlights, follow mode. Everyone can *see* everyone; only the owner edits. | Two browsers show each other's cursor within 200 ms on the same network. Peers leave cleanly on tab close. |
 | **P3 Co-editing** | `changes` / `broadcast`, conflict resolution, offline queue, rejoin. | A Playwright spec with two contexts and concurrent edits ends identical on both. Kill-and-rejoin loses nothing. Undo never reverts a peer's edit. |
@@ -445,7 +557,9 @@ collisions on paste between tabs.
    start? Decide after P2 with real use.
 2. What terms apply to the server source given to founders (D3)? They must be written before
    the first invite.
-3. Which hosting provider and region? Choose once P1 costs are measured.
+3. Hosted phases only: which hosting provider and region? Choose once P1 costs are measured.
 4. Should share links for Drive-stored documents be a P1 stopgap (`todo.md` mentions one), or
    skipped in favour of the server?
-5. Does the id client tag need to stay hidden from the DSL and the API, or can it show?
+5. ~~Id format.~~ Decided 2026-12-25: readable with a visible client tag, not UUIDv7 (§3.3).
+6. L1: does Trystero support a host-and-guests star, or do we write the signalling client?
+7. L2: should the host be able to hand the session to a guest before leaving?

@@ -33,6 +33,7 @@ const LayerPanel: Component = () => {
     const [dropTarget, setDropTarget] = createSignal<DropAt | null>(null);
     const [contextMenu, setContextMenu] = createSignal<{ x: number; y: number; layerId: string } | null>(null);
     let longPressTimer: number | null = null;
+    let fading = false; // the opacity slider is being dragged: the whole drag is one undo step
 
     // ─── Procreate-style iPad swipe gestures on layer rows ──────────────
     //   swipe LEFT  → reveal an action tray (Lock / Duplicate / Delete)
@@ -171,7 +172,7 @@ const LayerPanel: Component = () => {
         e.stopPropagation();
         const layer = store.layers.find(l => l.id === id);
         if (layer) {
-            updateLayer(id, { visible: !layer.visible });
+            updateLayer(id, { visible: !layer.visible }, true);
         }
     };
 
@@ -179,7 +180,7 @@ const LayerPanel: Component = () => {
         e.stopPropagation();
         const layer = store.layers.find(l => l.id === id);
         if (layer) {
-            updateLayer(id, { locked: !layer.locked });
+            updateLayer(id, { locked: !layer.locked }, true);
         }
     };
 
@@ -205,7 +206,7 @@ const LayerPanel: Component = () => {
     const saveRename = (id: string) => {
         const newName = editingName().trim();
         if (newName && newName !== store.layers.find(l => l.id === id)?.name) {
-            updateLayer(id, { name: newName });
+            updateLayer(id, { name: newName }, true);
         }
         setEditingId(null);
         setEditingName('');
@@ -516,8 +517,10 @@ const LayerPanel: Component = () => {
                                 value={store.layers.find(l => l.id === store.activeLayerId)?.opacity ?? 1}
                                 onInput={(e) => {
                                     const val = parseFloat(e.currentTarget.value);
-                                    updateLayer(store.activeLayerId, { opacity: val });
+                                    updateLayer(store.activeLayerId, { opacity: val }, !fading);
+                                    fading = true;
                                 }}
+                                onChange={() => { fading = false; }}
                                 title={`Opacity: ${Math.round((store.layers.find(l => l.id === store.activeLayerId)?.opacity ?? 1) * 100)}%`}
                             />
                         </div>

@@ -295,6 +295,25 @@ describe("change-set engine: what it changes", () => {
         expect(store.elements.find(e => e.id === 'bulk7')!.x).toBe(0);
     });
 
+    it("undoing a reorder rewrites no shape: order is a key beside the record", () => {
+        const before = ['e1', 'e2', 'e3'].map(rawEl);
+        pushToHistory();
+        setStore('elements', els => [els[1], els[2], els[0]]);
+        undo();
+        expect(store.elements.map(e => e.id)).toEqual(['e1', 'e2', 'e3']);
+        expect(['e1', 'e2', 'e3'].map(rawEl)).toEqual(before);
+        ['e1', 'e2', 'e3'].forEach((id, i) => expect(rawEl(id)).toBe(before[i]));
+        redo();
+        expect(store.elements.map(e => e.id)).toEqual(['e2', 'e3', 'e1']);
+    });
+
+    it("order keys stay out of the document", () => {
+        pushToHistory();
+        setStore('elements', els => [els[2], els[0], els[1]]);
+        undo(); redo();
+        expect(JSON.stringify(unwrap(store).elements)).not.toContain('orderKey');
+    });
+
     it("the snapshot engine, for comparison, copies the whole document per step", () => {
         S.setHistoryEngine('snapshot', false);
         setStore('elements', els => [...els, ...Array.from({ length: 500 }, (_, i) => el('bulk' + i))]);

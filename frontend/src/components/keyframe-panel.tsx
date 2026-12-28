@@ -1,10 +1,14 @@
 import { viewCentreWorld } from "../store/app-store";
 import { type Component, For, Show, createMemo, createEffect, createSignal, onCleanup } from 'solid-js';
 import { store, setStore, toggleKeyframePanel, pushToHistory, updateElement } from '../store/app-store';
+import { shortIdLabel } from '../utils/id-generator';
 import { evaluateCompositionAt } from '../utils/animation/composition-evaluator';
 import type { PropertyTrack, TimedKeyframe, BezierEase } from '../types/motion-types';
 import { Play, Pause, RotateCcw, Repeat, X, KeyRound, Diamond, Trash2, Crosshair } from 'lucide-solid';
+import { createPanelHeight } from './panel-resize-grip';
 import './keyframe-panel.css';
+
+const size = createPanelHeight('yappy:keyframePanelHeight', 230);
 
 type PropKind = 'number' | 'angle' | 'opacity' | 'color';
 interface PropDef { key: string; label: string; kind: PropKind }
@@ -235,8 +239,8 @@ const KeyframePanel: Component = () => {
 
     // ---- Transform parenting (pick-whip) --------------------------------
     const elLabel = (el: any): string =>
-        el.isNullObject ? `⊕ Null ${String(el.id).slice(-4)}`
-            : (el.name || (el.text ? String(el.text).slice(0, 14) : `${el.type} ${String(el.id).slice(-4)}`));
+        el.isNullObject ? `⊕ Null ${shortIdLabel(String(el.id))}`
+            : (el.name || (el.text ? String(el.text).slice(0, 14) : `${el.type} ${shortIdLabel(String(el.id))}`));
     // Candidate parents: any element except self and any of its own descendants (avoids cycles).
     const parentCandidates = createMemo(() => {
         const id = focusId();
@@ -418,7 +422,9 @@ const KeyframePanel: Component = () => {
 
     return (
         <Show when={store.showKeyframePanel}>
-            <div class="keyframe-panel" tabindex="0" ref={bodyRef} onKeyDown={onKeyDown}>
+            <div class="keyframe-panel" tabindex="0" ref={bodyRef} onKeyDown={onKeyDown}
+                style={size.style()}>
+                <size.Grip />
                 <div class="kf-bar">
                     <div class="kf-title"><KeyRound size={14} /> Keyframes</div>
                     <button class="kf-btn" title="Restart" onClick={restart}><RotateCcw size={15} /></button>

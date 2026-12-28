@@ -35,6 +35,7 @@ import { runRepeatLastAction } from './store/repeat';
 import { nudgeStep } from './utils/nudge';
 import { MissingFontsDialog } from './components/missing-fonts-dialog';
 import { GlyphPanel } from './components/glyph-panel';
+import { AddPagesDialog, openAddPages } from './components/add-pages-dialog';
 import { WordCountPanel } from './components/word-count-panel';
 import { LayoutGuidesDialog } from './components/layout-guides-dialog';
 import { MandalaDialog } from './components/mandala-dialog';
@@ -105,6 +106,7 @@ const ChoiceDialog = lazy(() => import('./components/choice-dialog'));
 const QuickToolbar = lazy(() => import('./components/quick-toolbar').then(m => ({ default: m.QuickToolbar })));
 const SlideNavigator = lazy(() => import('./components/slide-navigator').then(m => ({ default: m.SlideNavigator })));
 const SpeakerNotesPanel = lazy(() => import('./components/speaker-notes-panel').then(m => ({ default: m.SpeakerNotesPanel })));
+const PageTabs = lazy(() => import('./components/page-tabs').then(m => ({ default: m.PageTabs })));
 const SlideControlToolbar = lazy(() => import('./components/slide-control-toolbar').then(m => ({ default: m.SlideControlToolbar })));
 const PresentationControls = lazy(() => import('./components/presentation-controls').then(m => ({ default: m.PresentationControls })));
 const CanvasToolbar = lazy(() => import('./components/canvas-toolbar').then(m => ({ default: m.CanvasToolbar })));
@@ -495,9 +497,17 @@ const App: Component = () => {
         target.tagName === 'SELECT' ||
         target.isContentEditable ||
         // `.dock-tabs`: a focused dock tab switches tabs with the arrow keys (Pro Vector's tabbed dock).
-        !!target.closest?.('.fp-trigger, .fp-popup, .gf-modal, [role="dialog"], .dock-tabs');
+        // `.page-tabs`: likewise, and Delete there deletes the page, not the selected objects.
+        !!target.closest?.('.fp-trigger, .fp-popup, .gf-modal, [role="dialog"], .dock-tabs, .page-tabs');
 
-      if (isInputFocused) {
+      // Undo and redo still work from a control with no typing to undo: a dropdown or slider you
+      // have just changed keeps the focus, and Ctrl+Z did nothing until you clicked elsewhere.
+      const undoKey = (e.ctrlKey || e.metaKey) && !e.altKey && ['z', 'y'].includes(e.key.toLowerCase());
+      const typesText = target.isContentEditable || target.tagName === 'TEXTAREA'
+        || (target.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'color', 'button'].includes((target as HTMLInputElement).type));
+      const documentUndo = undoKey && !typesText && !target.closest?.('[role="dialog"], .gf-modal');
+
+      if (isInputFocused && !documentUndo) {
         // Let the browser handle standard text editing shortcuts (Ctrl+A, C, V, Z, etc.)
         return;
       }
@@ -811,7 +821,8 @@ const App: Component = () => {
           if (e.shiftKey) ungroupSelected(); else groupSelected();
         } else if (key === 'm') {
           e.preventDefault();
-          addSlide();
+          // A plain drawing has no pages to add one to yet: ask how to start.
+          if (store.docType === 'infinite') openAddPages(); else addSlide();
         } else if (key === 'l' && !e.shiftKey && store.selection.length > 0) {
           // Ctrl+L = Simplify (Inkscape parity). Guarded on !shiftKey so the
           // existing Ctrl+Shift+L lock/unlock below still wins.
@@ -1733,6 +1744,7 @@ const App: Component = () => {
             <AnimationModeBar />
             <AnimationTimeline />
             <StatusBar />
+            <Show when={store.docType === 'design'}><PageTabs /></Show>
             {/* The active workspace mode's strip under the canvas (Pro Vector's palette). */}
             <WorkspaceSlot name="canvasBottom" />
           </Show>
@@ -1757,6 +1769,7 @@ const App: Component = () => {
         <MissingFontsDialog />
         <GlyphPanel />
         <WordCountPanel />
+        <AddPagesDialog />
         <LayoutGuidesDialog />
         <MandalaDialog />
         <DoodleDialog />

@@ -5,7 +5,10 @@ import { tinyflyClipEnd } from '../utils/animation/tinyfly-clips';
 import { getClip, CLIP_LIST, getFigureSequence, setFigureSequence, getFigureFaceKeys, moveFigureFaceKey, removeFigureFaceKey, faceHairSvg, FACE_STYLES, type FaceKey } from '../library/stick-figures';
 import { t } from '../i18n';
 import { Play, Pause, RotateCcw, Repeat, X, Film, MonitorPlay } from 'lucide-solid';
+import { createPanelHeight } from './panel-resize-grip';
 import './scene-timeline.css';
+
+const size = createPanelHeight('yappy:sceneTimelineHeight', 190);
 
 /** Block colour per motion clip. */
 const CLIP_COLOR: Record<string, string> = {
@@ -150,7 +153,8 @@ const SceneTimeline: Component = () => {
 
     return (
         <Show when={store.showSceneTimeline}>
-            <div class="scene-timeline">
+            <div class="scene-timeline" style={size.style()}>
+                <size.Grip />
                 <div class="st-bar">
                     <div class="st-title"><Film size={14} /> Scene Timeline</div>
                     <button class="st-btn" title="Restart" onClick={restart}><RotateCcw size={15} /></button>

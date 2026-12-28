@@ -59,6 +59,27 @@ export const getElementsOnSlide = (
     return elements.filter(el => ownerSlideIndex(el, slides) === slideIndex);
 };
 
+/** The page whose centre is closest to the element's, for artwork no page owns. -1 with no pages. */
+export const nearestSlideIndex = (
+    el: { x: number; y: number; width?: number; height?: number },
+    slides: Slide[]
+): number => {
+    const cx = el.x + (el.width || 0) / 2, cy = el.y + (el.height || 0) / 2;
+    let best = Infinity, index = -1;
+    slides.forEach((s, i) => {
+        const d = Math.hypot(cx - s.spatialPosition.x - s.dimensions.width / 2, cy - s.spatialPosition.y - s.dimensions.height / 2);
+        if (d < best) { best = d; index = i; }
+    });
+    return index;
+};
+
+/** The fields that change when an element moves. A curve's control points are absolute (#489). */
+export const movedBy = (el: DrawingElement, dx: number, dy: number): Partial<DrawingElement> => ({
+    x: el.x + dx,
+    y: el.y + dy,
+    ...(el.controlPoints ? { controlPoints: el.controlPoints.map(cp => ({ x: cp.x + dx, y: cp.y + dy })) } : {}),
+});
+
 /**
  * Project a master layer element's position to the active slide.
  *

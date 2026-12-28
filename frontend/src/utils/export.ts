@@ -11,10 +11,11 @@ import { setLabelScene, connectorLabelPlacement, estimateLabelSize } from './con
 import { lineHeightPx } from './text-line-height';
 import { store, isLayerVisible, elementsInRenderOrder } from "../store/app-store";
 import { unwrap } from "solid-js/store";
-import { isPagedDocType } from '../types/slide-types';
+import { isPagedDocType, type Slide } from '../types/slide-types';
 import { saveBlob, saveCanvas } from './save-file';
 import { getSocialTarget, shapeMatches, encodeWithinBudget, socialFileName } from './social-export';
 import { ownerSlideIndex, projectMasterPosition } from './slide-utils';
+import { resolvePages, type PageSelection } from './page-range';
 import { altTextsOf, writeAltTexts } from './pdf-alt-text';
 import { hasFields, resolveFieldText } from './slide-fields';
 import { renderElement } from "./render-element";
@@ -529,15 +530,30 @@ function geometryToDs(geo: ShapeGeometry): { ds: string[]; evenOdd: boolean } {
 
 
 /**
- * Render every page of a paged doc (design / slides) into one canvas — the
+ * The pages an export writes, in order, each with the elements it owns (one page owns each
+ * element: the same rule the editor uses, so a shape straddling the gutter between two pages is
+ * not dropped from both). Every element is looked up once, whatever the number of pages.
+ */
+const pagesToExport = (elements: DrawingElement[], pages?: PageSelection): { slide: Slide; elements: DrawingElement[] }[] => {
+    const chosen = resolvePages(pages, store.slides.length)?.map(i => store.slides[i].id);
+    const sorted = [...store.slides].sort((a, b) => a.order - b.order);
+    const all = sorted.map(slide => ({ slide, elements: [] as DrawingElement[] }));
+    const raw = sorted.map(s => unwrap(s));     // tracked reads are far slower, and this is every object by every page
+    for (const el of elements) all[ownerSlideIndex(unwrap(el), raw)]?.elements.push(el);
+    return chosen ? all.filter(p => chosen.includes(p.slide.id)) : all;
+};
+
+/**
+ * Render every page of a paged doc (design / slides), or those in `pages`, into one canvas — the
  * whole-document PNG/JPG export. Each page is drawn at its exact page bounds
  * (clipped, with its own background) and the pages are stacked vertically with
  * a gap, so the *entire* design is exported, not just the crop around elements.
  * The widest page sets the canvas width; narrower pages are centred.
  */
 const PAGED_EXPORT_GAP = 40; // world-unit gap between stacked pages
-function renderPagedDocToCanvas(scale: number, whiteBackground: boolean): HTMLCanvasElement | null {
-    const sortedSlides = [...store.slides].sort((a, b) => a.order - b.order);
+function renderPagedDocToCanvas(scale: number, whiteBackground: boolean, selection?: PageSelection): HTMLCanvasElement | null {
+    const pages = pagesToExport(exportScene().filter(isExportable), selection);
+    const sortedSlides = pages.map(p => p.slide);
     if (sortedSlides.length === 0) return null;
 
     const maxW = Math.max(...sortedSlides.map(s => s.dimensions.width));
@@ -558,7 +574,7 @@ function renderPagedDocToCanvas(scale: number, whiteBackground: boolean): HTMLCa
 
     const rc = rough.canvas(canvas);
     let destY = 0;
-    for (const [pageIdx, slide] of sortedSlides.entries()) {
+    for (const { slide, elements } of pages) {
         const { width: sW, height: sH } = slide.dimensions;
         const { x: sX, y: sY } = slide.spatialPosition;
         const destX = (maxW - sW) / 2; // centre narrower pages
@@ -568,11 +584,7 @@ function renderPagedDocToCanvas(scale: number, whiteBackground: boolean): HTMLCa
         ctx.translate(destX - sX, destY - sY);
         ctx.beginPath(); ctx.rect(sX, sY, sW, sH); ctx.clip();
         renderSlideBackground(ctx, rc, slide, sX, sY, sW, sH, store.theme);
-        for (const el of exportScene()) {
-            if (el.isClipMask || !isExportable(el)) continue;
-            // One page owns each element, and only that page draws it — an overlap test
-            // put a shape hanging over an edge on the neighbouring page as well.
-            if (ownerSlideIndex(el, sortedSlides) !== pageIdx) continue;
+        for (const el of elements) {
             try { renderElWithEffects(rc, ctx, el); } catch { /* skip */ }
         }
         ctx.restore();
@@ -596,8 +608,8 @@ function renderPagedDocToCanvas(scale: number, whiteBackground: boolean): HTMLCa
  */
 const documentBackground = (): string => store.canvasBackgroundColor || '#ffffff';
 
-export const exportToPng = async (scale: number, background: boolean, onlySelected: boolean) => {
-    const canvas = await renderPngCanvas(scale, background, onlySelected);
+export const exportToPng = async (scale: number, background: boolean, onlySelected: boolean, pages?: PageSelection) => {
+    const canvas = await renderPngCanvas(scale, background, onlySelected, pages);
     if (!canvas) return;
     // Save — prompts for a name and folder where the browser supports it (see save-file.ts).
     const paged = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
@@ -610,12 +622,12 @@ export const exportToPng = async (scale: number, background: boolean, onlySelect
  * its visual bounds — or, for paged documents, every page at full page bounds. Undefined when
  * there is nothing to draw. Shared by Export PNG and the editable `.yappy.png` save.
  */
-export const renderPngCanvas = async (scale: number, background: boolean, onlySelected: boolean): Promise<HTMLCanvasElement | undefined> => {
+export const renderPngCanvas = async (scale: number, background: boolean, onlySelected: boolean, pages?: PageSelection): Promise<HTMLCanvasElement | undefined> => {
     await ensureExportImages();
     // Paged docs (design / slides): export every page at full page bounds with its
     // background, not just the element-bounding-box crop.
     if (isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected) {
-        return renderPagedDocToCanvas(scale, background) ?? undefined;
+        return renderPagedDocToCanvas(scale, background, pages) ?? undefined;
     }
 
     let elements = exportScene().filter(isExportable); // drops hidden elements and null objects (adjustment layers still render their filter)
@@ -938,11 +950,11 @@ export const exportPageForPlatform = async (
     };
 };
 
-export const exportToJpg = async (scale: number, onlySelected: boolean) => {
+export const exportToJpg = async (scale: number, onlySelected: boolean, pages?: PageSelection) => {
     await ensureExportImages();
     // Paged docs (design / slides): export every page at full page bounds.
     if (isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected) {
-        const canvas = renderPagedDocToCanvas(scale, true); // JPEG has no transparency
+        const canvas = renderPagedDocToCanvas(scale, true, pages); // JPEG has no transparency
         if (!canvas) return;
         await saveCanvas(canvas, store.docType === 'design' ? 'yappy_design.jpg' : 'yappy_slides.jpg', 'image/jpeg', 0.92);
         return;
@@ -1030,6 +1042,8 @@ export const copyCanvasAsPng = async (scale: number) => {
 };
 
 export interface SvgExportOptions extends SvgThemeOptions {
+    /** Only these pages of a paged document, cropped exactly to them: page numbers ('1-3, 5') or indexes ([0, 2]). */
+    pages?: PageSelection;
     /**
      * Wrap every element in a bare `<g data-yappy-id="…">` so an animation library can
      * target it. The wrapper has no transform: the element's own rotate/flip stays on the
@@ -1260,13 +1274,19 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
     // Paged docs (design / slides): include the full page area so the entire
     // design is exported, not just the element-bounding box.
     const paged = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
+    const pages = paged ? pagesToExport(elements, themeOpts?.pages) : [];
+    if (themeOpts?.pages !== undefined && paged) {
+        const kept = new Set(pages.flatMap(p => p.elements));
+        elements = elements.filter(el => kept.has(el));
+    }
     if (elements.length === 0 && !paged) return;
 
     // Calculate Bounds
-    const __eb = elementsBounds(elements);
+    const cropToPages = paged && themeOpts?.pages !== undefined;
+    const __eb = cropToPages ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity } : elementsBounds(elements);
     let minX = __eb.minX, minY = __eb.minY, maxX = __eb.maxX, maxY = __eb.maxY;
     if (paged) {
-        store.slides.forEach(s => {
+        pages.forEach(({ slide: s }) => {
             minX = Math.min(minX, s.spatialPosition.x);
             minY = Math.min(minY, s.spatialPosition.y);
             maxX = Math.max(maxX, s.spatialPosition.x + s.dimensions.width);
@@ -1274,7 +1294,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
         });
     }
 
-    const padding = 2;   // tight crop — avoid a transparent border (visual bounds already include stroke/effects)
+    const padding = cropToPages ? 0 : 2;   // tight crop — avoid a transparent border (visual bounds already include stroke/effects)
     const width = maxX - minX + padding * 2;
     const height = maxY - minY + padding * 2;
 
@@ -1311,7 +1331,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
     // colours export exactly; gradient/texture/image backgrounds fall back to the
     // page's base colour (full vector parity for those is out of scope here).
     if (paged) {
-        [...store.slides].sort((a, b) => a.order - b.order).forEach(s => {
+        pages.forEach(({ slide: s }) => {
             const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
             rect.setAttribute('x', `${s.spatialPosition.x}`);
             rect.setAttribute('y', `${s.spatialPosition.y}`);
@@ -2078,6 +2098,8 @@ const pdfImage = (canvas: HTMLCanvasElement, background: boolean) =>
         : { data: canvas.toDataURL('image/png'), format: 'PNG' as const };
 
 export interface PdfExportOptions {
+    /** Only these pages of a paged document: page numbers ('1-3, 5') or indexes ([0, 2]). */
+    pages?: PageSelection;
     /**
      * `true` (the default): real vector paths and selectable, embedded-font text, built from
      * the SVG export. `false`: the older raster PDF — one bitmap per page at `scale`.
@@ -2120,21 +2142,20 @@ const exportToVectorPdf = async (background: boolean, onlySelected: boolean, dow
     // prints to the cut instead of leaving a white sliver.
     const bleed = pdfx ? Math.max(0, store.globalSettings.bleed ?? 0) : 0;
     // Wrappers carry each element's id, which is how a page drops the elements it doesn't own.
-    const built = buildExportSvg(onlySelected, { elementIds: isSlides, rasterEffects: true });
+    const built = buildExportSvg(onlySelected, { elementIds: isSlides, rasterEffects: true, pages: isSlides ? options.pages : undefined });
     if (!built) return;
     const { svg, originX, originY, elements } = built;
 
     let regions: PdfPageRegion[];
     if (isSlides) {
-        const sortedSlides = [...store.slides].sort((a, b) => a.order - b.order);
-        regions = sortedSlides.map((slide, pageIdx) => ({
+        regions = pagesToExport(elements, options.pages).map(({ slide, elements: own }) => ({
             x: slide.spatialPosition.x - bleed,
             y: slide.spatialPosition.y - bleed,
             width: slide.dimensions.width + bleed * 2,
             height: slide.dimensions.height + bleed * 2,
-            keep: new Set(elements.filter(el => ownerSlideIndex(el, sortedSlides) === pageIdx).map(el => el.id)),
+            keep: new Set(own.map(el => el.id)),
             background: background ? (slide.backgroundColor || (store.theme !== 'light' ? '#121212' : '#ffffff')) : null,
-            alt: altTextsOf(elements.filter(el => ownerSlideIndex(el, sortedSlides) === pageIdx)),
+            alt: altTextsOf(own),
         }));
     } else {
         const w = Number(svg.getAttribute('width'));
@@ -2175,8 +2196,8 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
 
     if (isSlides) {
         // Multi-page: one page per slide
-        const sortedSlides = [...store.slides].sort((a, b) => a.order - b.order);
-        const firstSlide = sortedSlides[0];
+        const pages = pagesToExport(allElements, options.pages);
+        const firstSlide = pages[0].slide;
         const { width: pw, height: ph } = firstSlide.dimensions;
         const orientation = pw >= ph ? 'landscape' : 'portrait';
 
@@ -2187,16 +2208,10 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
             hotfixes: ['px_scaling'],
         });
 
-        for (let i = 0; i < sortedSlides.length; i++) {
-            const slide = sortedSlides[i];
+        for (let i = 0; i < pages.length; i++) {
+            const { slide, elements: slideElements } = pages[i];
             const { width: sW, height: sH } = slide.dimensions;
             const { x: sX, y: sY } = slide.spatialPosition;
-
-            // One page owns each element — the same rule the editor and the PNG
-            // exporter use, so a shape straddling the gutter between two pages is not
-            // dropped from every page by a bare centre test.
-            const pageIdx = sortedSlides.indexOf(slide);
-            const slideElements = allElements.filter(el => ownerSlideIndex(el, sortedSlides) === pageIdx);
 
             // Create offscreen canvas
             const canvas = document.createElement('canvas');
@@ -2295,7 +2310,7 @@ export type PptxMode = 'editable' | 'pictures';
  */
 export const exportToPptx = async (
     scale: number, background: boolean, onlySelected: boolean,
-    mode: PptxMode = 'editable', download = true,
+    mode: PptxMode = 'editable', download = true, pageSelection?: PageSelection,
 ): Promise<Blob | undefined> => {
     await ensureExportImages();
     // Hidden objects never reach a PDF/PPTX page (see isExportable).
@@ -2309,14 +2324,11 @@ export const exportToPptx = async (
     const isSlides = isPagedDocType(store.docType) && store.slides.length > 0 && !onlySelected;
     const pages: PageInput[] = [];
     if (isSlides) {
-        const sortedSlides = [...store.slides].sort((a, b) => a.order - b.order);
-        sortedSlides.forEach((slide, pageIdx) => {
-            // One page owns each element — the same rule the editor and the PNG exporter use, so
-            // a shape straddling the gutter between two pages is not dropped from every page.
+        pagesToExport(allElements, pageSelection).forEach(({ slide, elements }) => {
             const { width: w, height: h } = slide.dimensions;
             pages.push({
                 x: slide.spatialPosition.x, y: slide.spatialPosition.y, w, h, name: slide.name, slide,
-                elements: allElements.filter(el => ownerSlideIndex(el, sortedSlides) === pageIdx),
+                elements,
                 layers: store.layers,
             });
         });
@@ -2339,7 +2351,7 @@ export const exportToPptx = async (
     const report: import("./pptx/from-yappy").ConvertReport = { native: 0, pictures: 0 };
     const hooks = {
         rasterize: (els: DrawingElement[]) => rasterizePosed(els, Math.max(2, scale)),
-        rasterizeBackground: (slide: import('../types/slide-types').Slide) => {
+        rasterizeBackground: (slide: Slide) => {
             const { width: w, height: h } = slide.dimensions;
             const k = Math.max(0.05, Math.min(scale, MAX_RASTER_EDGE / Math.max(w, h)));
             const canvas = document.createElement('canvas');

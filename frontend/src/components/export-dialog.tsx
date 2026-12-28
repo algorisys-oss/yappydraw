@@ -5,6 +5,7 @@ import { isPagedDocType } from "../types/slide-types";
 import { exportToPng, exportToSvg, exportToPdf, exportToPptx, exportPageToPng, exportToJpg, ensureExportImages, exportPageForPlatform, type PptxMode } from "../utils/export";
 import { socialTargetsForPage, type SocialTarget } from "../utils/social-export";
 import { t, currentLocale } from "../i18n";
+import { parsePageRange, resolvePages, type PageSelection } from "../utils/page-range";
 import type { PrintProfileId } from "../utils/color-management";
 import { formatFileSize } from "../i18n/format";
 import { showToast } from "./toast";
@@ -31,7 +32,13 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     const [scale, setScale] = createSignal<number>(2);
     const [hasBackground, setHasBackground] = createSignal(true);
     const [onlySelected, setOnlySelected] = createSignal(store.selection.length > 0);
-    const [currentPageOnly, setCurrentPageOnly] = createSignal(false);
+    const [pageScope, setPageScope] = createSignal<'all' | 'current' | 'range'>('all');
+    const [rangeText, setRangeText] = createSignal('');
+    const hasPageChoice = () => isPaged() && !onlySelected() && !isVideo();
+    const rangeInvalid = () => hasPageChoice() && pageScope() === 'range' && !parsePageRange(rangeText(), store.slides.length);
+    /** The pages to export; undefined means all of them. */
+    const chosenPages = (): PageSelection | undefined =>
+        !hasPageChoice() || pageScope() === 'all' ? undefined : pageScope() === 'current' ? [store.activeSlideIndex] : rangeText();
     const [videoSeconds, setVideoSeconds] = createSignal(5);
     // Matches exportPageGif's own default and its 5–30 clamp.
     const [gifFps, setGifFps] = createSignal(12);
@@ -74,6 +81,8 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     createEffect(() => {
         if (props.isOpen) {
             setOnlySelected(untrack(() => store.selection.length) > 0);
+            setPageScope('all');
+            setRangeText('');
             // Animation docs: default to GIF at the timeline's own length and rate
             // (frameCount/fps), so "Export" means "export my animation" verbatim.
             untrack(() => {
@@ -102,25 +111,31 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     });
 
     const handleExport = async () => {
+        if (rangeInvalid()) return;
+        const pages = chosenPages();
+        // One page on its own is drawn at its exact size and saved under its own name.
+        const list = resolvePages(pages, store.slides.length);
+        const singlePage = list?.length === 1 ? list[0] : undefined;
         // Decode all images first so nothing exports blank (esp. exportPageToPng, which is sync).
         await ensureExportImages();
         if (format() === 'png') {
-            if (currentPageOnly() && isPaged() && !onlySelected()) {
-                exportPageToPng(store.activeSlideIndex, scale());
+            if (singlePage !== undefined) {
+                exportPageToPng(singlePage, scale());
             } else {
-                exportToPng(scale(), hasBackground(), onlySelected());
+                exportToPng(scale(), hasBackground(), onlySelected(), pages);
             }
         } else if (format() === 'jpg') {
-            if (currentPageOnly() && isPaged() && !onlySelected()) {
-                exportPageToPng(store.activeSlideIndex, scale(), true, 'jpeg');
+            if (singlePage !== undefined) {
+                exportPageToPng(singlePage, scale(), true, 'jpeg');
             } else {
-                exportToJpg(scale(), onlySelected());
+                exportToJpg(scale(), onlySelected(), pages);
             }
         } else if (format() === 'svg') {
-            exportToSvg(onlySelected());
+            exportToSvg(onlySelected(), { pages });
         } else if (format() === 'pdf') {
             try {
                 await exportToPdf(scale(), hasBackground(), onlySelected(), {
+                    pages,
                     vector: pdfVector(),
                     colorMode: pdfVector() && pdfCmyk() ? 'cmyk' : 'rgb',
                     profile: pdfProfile(),
@@ -133,7 +148,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
             }
         } else if (format() === 'pptx') {
             try {
-                await exportToPptx(scale(), hasBackground(), onlySelected(), pptxMode());
+                await exportToPptx(scale(), hasBackground(), onlySelected(), pptxMode(), true, pages);
             } catch (err) {
                 showToast(t('pptxExport.failed', { message: err instanceof Error ? err.message : String(err) }), 'error', 10000);
             }
@@ -260,16 +275,25 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                             </label>
                         </div>
 
-                        <Show when={isPaged() && (format() === 'png' || format() === 'jpg')}>
+                        <Show when={hasPageChoice()}>
                             <div class="option-group">
-                                <label class="checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={currentPageOnly()}
-                                        onChange={(e) => setCurrentPageOnly(e.currentTarget.checked)}
-                                    />
-                                    Current {pageNoun()} Only (exact {pageNoun().toLowerCase()} bounds)
-                                </label>
+                                <label>{t(store.docType === 'slides' ? 'pageExport.slides' : 'pageExport.pages')}</label>
+                                <div class="scale-group">
+                                    <For each={store.slides.length > 1 ? ['all', 'current', 'range'] as const : ['all', 'current'] as const}>
+                                        {(scope) => (
+                                            <button class={`scale-btn ${pageScope() === scope ? 'active' : ''}`} aria-pressed={pageScope() === scope}
+                                                onClick={() => setPageScope(scope)}>{t(`pageExport.${scope}`)}</button>
+                                        )}
+                                    </For>
+                                </div>
+                                <Show when={pageScope() === 'range'}>
+                                    <input type="text" class="pdf-title-input" aria-label={t('pageExport.range')} aria-invalid={rangeInvalid()}
+                                        placeholder={t('pageExport.placeholder')} value={rangeText()}
+                                        ref={(el) => queueMicrotask(() => el.focus())}
+                                        onInput={(e) => setRangeText(e.currentTarget.value)} />
+                                    <span class="hint">{rangeText().trim() && rangeInvalid()
+                                        ? t('pageExport.invalid', { n: store.slides.length }) : t('pageExport.hint')}</span>
+                                </Show>
                             </div>
                         </Show>
 
@@ -384,7 +408,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
 
                     <div class="export-actions">
                         <button class="cancel-btn" onClick={props.onClose}>Cancel</button>
-                        <button class="export-confirm-btn" onClick={handleExport}>
+                        <button class="export-confirm-btn" onClick={handleExport} disabled={rangeInvalid()}>
                             Export
                         </button>
                     </div>

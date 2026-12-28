@@ -12459,3 +12459,86 @@ Found by using every tool in the Pro Vector toolbox on real shapes and reading t
   Illustrator), and a press on a selected object's handle is handed to the canvas.
 - **Tests:** `tests/guide-snap-tools.spec.ts` "the selection tool still grabs a guide; a drawing
   tool draws through it" and the resize test's corner drag fail on the old strip.
+
+
+### Page commands lost, moved or doubled artwork (2026-12-28, #538–#542, `feat/pages-any-document`)
+
+Found by reading the page commands before giving plain drawings pages; each was reproduced by a
+failing test first (`frontend/src/store/pages.test.ts`).
+
+- **#538** Resizing pages moved the later pages but left their artwork behind, so it ended up on
+  another page or on none. Artwork now moves with its page, curve control points included.
+- **#539** Deleting a page deleted slide-master artwork drawn on it, which removed it from every
+  page. It now moves to the same place on a page that stays. Delete also used its own centre test
+  and left behind objects the page owned by overlap.
+- **#540** Duplicating a page doubled the master artwork, left the copies in the original's
+  groups, left curve control points behind, and put the artwork off the new page when the source
+  page was not on the top row.
+- **#541** A new page could land on an existing page (after a reorder) or on artwork parked beside
+  the pages, which it then adopted.
+- **#542** Undoing a page resize did not last: the next autosave wrote the undone size back.
+  Changing Document Type in the canvas properties was not undoable at all.
+- **#543** Magic Resize never scaled pen paths, compound paths or eraser marks, and scaled a
+  curve's control points about the canvas origin, so on any page but the first they flew off. A
+  page-filling path kept its old points. It now uses the shared `utils/geometry-scale.ts`.
+- **#544** Document Type in the canvas properties changed the type and left artboards or pages
+  behind. It now converts them, as Add Pages and Remove Pages do (`changeDocType`). A deck switched
+  to a drawing keeps its frames and notes, so it can be switched back.
+- **Performance:** `generateId` scanned the whole document for every id. `idBatch()` scans once per
+  type per step. On 10,000 objects and 50 pages, duplicating a 200-object page went from 516 ms to
+  20 ms.
+
+### 545. Making a page narrower put its artwork on the next page
+
+- **Cause.** `setPageSize` lays the pages out again 80px apart. An object near the right side of a
+  1920px page kept its place, so when the page became 1080px wide the object sat on the page now
+  beside it, and that page owned it.
+- **Fix.** `resizePages` leaves room for whatever reaches past a page's sides. Such an object stays
+  beside its own page and a message says how many there are. For the rest of the session the page
+  they came from is remembered (`leftBehindBy`), so growing the page takes them back.
+- Master artwork that no longer fits its page moves to one it fits. Off every page its position on
+  the other pages was worked out from the wrong corner.
+- Setting the size a page already has is no longer an undo step.
+- **Tests:** `store/pages.test.ts`.
+
+### 546. Exporting pages looked every object up once per page
+
+- **Cause.** The PNG/JPG export rebuilt the whole posed scene for each page, and the PDF and
+  PowerPoint exports tested every object against every page for each page.
+- **Fix.** `pagesToExport` sorts the objects into pages once, and every format uses it.
+
+### 547. Icons in the frame timeline and Keyframes panel were invisible
+
+- **Symptom.** Add layer, Add sound, New scene and the show, lock and delete buttons on each layer
+  were empty boxes. So was the diamond that adds a keyframe on each row of the Keyframes panel.
+- **Cause.** The global `button` rule in `index.css` sets `padding: 8px 12px`. These buttons are
+  20-22px wide, so the padding left the icon 0px.
+- **Fix.** `padding: 0` on `.atl-icon` and `.kf-stopwatch`, and their icons no longer shrink.
+
+### 548. Animation edits that could not be undone, or took several undos
+
+- A layer's name, visibility and lock (timeline and Layers panel), layer opacity, a figure's pose,
+  and a movie clip's loop and start frame recorded no history. `updateLayer` takes `recordHistory`
+  for edits a user makes. A slider drag is one step.
+- Adding, editing, reordering, staggering or clearing animations on several selected objects made
+  one step per object. Each is now one step (`withCommandHistory`).
+- `Ctrl+Z` did nothing while a dropdown, slider or checkbox had the focus, because the key handler
+  left it to the browser as if you were typing. Only controls that hold text keep it now.
+- Escape while renaming a layer in the timeline keeps the old name.
+
+### 549. The Keyframes and Scene Timeline panels: fixed height, left side hidden in paged documents
+
+- Both had a fixed height. They now have a drag handle on the top edge (`PanelResizeGrip`).
+- In a slides or design document the page list covered their left 240px: Play, Restart and the
+  property names. The Scene Timeline also ran under the toolbar and status bar. Both now start
+  beside the page list and sit above the page tabs.
+- **Tests for #547-#549:** `tests/animation-panel-fixes.spec.ts`. The first six were run against the
+  old code and all failed there.
+
+### 550. Page thumbnails froze a large document
+
+- **Cause.** Each thumbnail tested every object against every page, through tracked store reads. With
+  50 pages and 10,000 objects, drawing the missing thumbnails blocked the app for about 34 seconds.
+- **Fix.** `thumbnailScene` sorts the objects into pages once, from the raw store, and the pages are
+  drawn one per task. Resizing pages reads the raw store too (2.9 s to 0.9 s on that document), and
+  a resized page's thumbnail is redrawn instead of keeping its old shape.

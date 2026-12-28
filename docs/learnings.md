@@ -2,6 +2,82 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pages in any drawing (Dec 28 2026)
+
+- **Ownership by position means every page move is an artwork move.** A page owns what sits on it,
+  so resizing, deleting, duplicating or adding a page must also decide where the artwork goes. Four
+  page commands each answered that with their own centre test, and each was wrong somewhere. They
+  now share `ownerSlideIndex`, `movedBy` and `cloneElementsAt`.
+- **Mirrored fields need restoring too.** `store.dimensions` copies the active page's size and is
+  not in history, so autosave wrote an undone resize straight back onto the page.
+- **Making many ids in one step: use `idBatch()`.** `generateId` scans the whole document each time
+  and cannot see records you are still building, so in a loop it is slow and can repeat an id. My
+  first shared clone helper doubled the time of Duplicate Page; only a benchmark against `dev`
+  showed it.
+- **Position can't say where parked artwork came from.** An object left behind by a page that
+  shrank may be nearer to the next page, so turning a page to portrait and back lost it. The page
+  it fell off has to be remembered; "nearest page" is only a fallback.
+- **Profile what happens after the command, too.** Resizing 50 pages took 3 seconds, and the
+  thumbnails it left to redraw took 34. Only a profile that ran past the command showed them.
+- **A benchmark must prove it measured the real document.** Importing a module by its plain URL gave
+  a second copy of the store, with no pages, and reported 0 ms. Check the state is the app's own.
+
+## Small buttons and the global padding (Dec 28 2026)
+
+- The global `button` padding is 12px a side, so any button under about 40px wide needs
+  `padding: 0`, or a flex child like an icon shrinks to nothing. Nothing fails: the button is there
+  and works. `tests/animation-panel-fixes.spec.ts` measures the icons.
+- **A focused control is not always a text field.** Global shortcuts that step aside for inputs should
+  step aside only for the keys that control uses.
+
+## Images stored once per content (Dec 25 2026)
+
+- **Find where the copies are before changing a format.** The plan was a new document format with
+  an asset table. In memory every copy of an element already shares one image string. The waste
+  was in version history, which wrote the whole photo 15 times. Splitting files off only where
+  they are stored fixed that with no format change and no migration.
+- **Make a new storage layout unreadable to old code, not half-readable.** An older build in
+  another tab would have opened a version with references and shown blank images. Storing an
+  object where the old build expects a string makes it fail cleanly.
+- **Clearing unused files needs a lock.** One tab can delete a file as unused while another saves
+  a version that needs it. `navigator.locks` covers all tabs. It also fixed version saves that
+  overlapped: each read the list, and the last writer dropped the others' entries.
+- **A test picture of "random" pixels may not be random.** A generator that overflowed a double
+  repeated itself, and the PNG shrank to 7 KB. Assert the size the test depends on.
+
+## Stacking order as one key per shape (Dec 25 2026)
+
+- **Find the one place that already sees every change.** About 200 call sites write the element
+  list. Setting an order key at each would have been 200 chances to forget one. The undo engine
+  compares ids at every step anyway, so it works out the keys there and no call site changed.
+- **The records that did not move are the longest rising run of old keys.** Re-key the rest. A
+  move to the front is then one key, however many shapes it passes.
+- **Keep derived data off the record when records get copied.** Duplicate, paste, symbols and
+  shape rebuilds all spread the element. A key on it would travel along and be wrong.
+- **Recalculating is not restoring.** A step with duplicate ids stores its list whole. Undoing it
+  first recalculated the keys from the list: right order, different keys, so the older steps, which
+  are written in terms of the old keys, then sorted wrongly. The step now stores its keys. Only the
+  random snapshot-versus-diff test found this; every hand-written case passed.
+- **Never sort a loaded file by a saved order key** while builds that ignore the key can edit the
+  file. They reorder the array and leave the key behind.
+
+## Ids that two clients can both make (Dec 25 2026)
+
+First step of peer-to-peer collaboration (P0). `generateId` now returns `rect-7.k3f`: the number
+is still "highest + 1", and the tag belongs to one page load.
+
+- **Count every client's ids, tag with your own.** The plan said to count only this client's ids.
+  That would restart at `rect-1` in every session and fill a drawing with look-alikes. Counting
+  all of them keeps numbers distinct, and the tag alone carries the uniqueness.
+- **Do not keep the tag in `sessionStorage`.** Duplicating a browser tab copies it, which gives
+  two live clients the same tag: the exact case the tag exists for.
+- **Three characters is not enough on its own.** Eight people have about a 0.1% chance of sharing
+  a tag, so a session host must check tags when a guest joins (`setClientTag`).
+- **Look for code that shows an id, not only code that parses it.** Nothing parsed ids in a way
+  the tag broke, but the Keyframes panel labelled shapes with `id.slice(-4)`, which would have
+  become `.k3f` for every shape. `shortIdLabel` replaces it.
+- **Look for id makers that skip the generator.** tinyfly clips counted their own `tfly-1`.
+
 ## Guides in every tool: one snap function, and an overlay that took the press (Dec 24 2026)
 
 - **Put a new snap target where every tool already asks.** Drawing tools, the Pen, the Node

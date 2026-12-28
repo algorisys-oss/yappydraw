@@ -96,7 +96,8 @@ Select one object, then right-click → **Select Similar (Magic Wand)** to grab 
 Yappy.selectSimilar();
 
 // match by stroke colour instead, from a specific object
-Yappy.selectSimilar('rect-3', 'stroke');
+const [refId] = Yappy.getSelection();
+Yappy.selectSimilar(refId, 'stroke');
 
 // match BOTH fill and stroke
 Yappy.selectSimilar(undefined, 'both');

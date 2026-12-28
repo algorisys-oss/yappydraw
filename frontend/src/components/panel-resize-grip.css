@@ -1,0 +1,32 @@
+/* Drag handle along the top edge of a bottom panel (PanelResizeGrip). */
+.panel-resize-top {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    right: 0;
+    height: 8px;
+    cursor: ns-resize;
+    touch-action: none; /* a finger drag resizes instead of scrolling the page */
+    z-index: 1;
+}
+/* A resting mark: an invisible strip is not found. */
+.panel-resize-top::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border-color);
+    pointer-events: none;
+}
+.panel-resize-top:hover::before,
+.panel-resize-top:active::before {
+    background: var(--accent-color, #6366f1);
+    width: 56px;
+}
+@media (pointer: coarse) {
+    .panel-resize-top { top: -12px; height: 20px; }
+}

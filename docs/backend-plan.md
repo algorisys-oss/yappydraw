@@ -1,11 +1,13 @@
 # Backend plan: collaboration server (Rust + Axum)
 
-Status: **TODO, on hold. Nothing built.** Written 2026-12-18. The client design debt in
-`docs/design-debt.md` is revisited first; this plan is picked up after that.
+Status: **TODO, on hold. Nothing built.** Written 2026-12-18. Since 2026-12-25 (D4 in
+`docs/collaboration-plan.md`) free live sessions ship first, peer-to-peer, with no server. This
+server follows, for links that work when the host is away, stored documents and accounts. The
+peer-to-peer host speaks the protocol in section 7, so change that section with both in mind.
 
 Related docs:
-- `docs/collaboration-plan.md`: business and licence decisions (D1–D3). It wins on any conflict.
-- `docs/collaboration-technical-plan.md`: the client side (sync model, undo, ids, phases P0–P4).
+- `docs/collaboration-plan.md`: business and licence decisions (D1–D4). It wins on any conflict.
+- `docs/collaboration-technical-plan.md`: the client side (sync model, undo, ids, phases P0, L1–L3 and P1–P4).
 
 This doc covers the server: what it is, how it is built, and how to run it on a local Ubuntu
 machine before any hosting decision.
@@ -392,8 +394,8 @@ with B0–B1.
 
 ## 16. Open questions
 
-1. **Element ids:** should the client also move element ids to UUIDv7 (see
-   `collaboration-technical-plan.md` §3.3), or keep readable ids with a client tag?
+1. ~~**Element ids.**~~ Decided 2026-12-25: readable ids with a client tag, `rect-7.k3f`
+   (`collaboration-technical-plan.md` §3.3). The server treats them as opaque strings.
 2. **Which JWT crate?** Choose at B1 after checking current maintenance.
 3. **API hostname:** `api.yappydraw.com` on a VPS, or a path behind the same host. The static
    site is on Hostinger, so a separate host is likely.

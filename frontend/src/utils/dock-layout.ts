@@ -73,6 +73,13 @@ export const SPEAKER_NOTES_H = 150;
 export const speakerNotesDocked = (): boolean =>
     store.docType === 'slides' && store.showSpeakerNotes && store.appMode !== 'presentation' && !store.zenMode;
 
+/** Height of the page tab strip above the status bar (design documents). */
+export const PAGE_TABS_H = 30;
+
+/** Is the page tab strip on screen? A phone has no room for it; the Pages panel does the job there. */
+export const pageTabsShown = (): boolean =>
+    store.docType === 'design' && store.showPageTabs && store.appMode !== 'presentation' && !store.zenMode && !isPhoneWidth();
+
 /** True on phone-width viewports (see PHONE_MAX_WIDTH). */
 export function isPhoneWidth(): boolean {
     return typeof window !== 'undefined' && window.innerWidth <= PHONE_MAX_WIDTH;
@@ -128,6 +135,8 @@ export function dockInsets(): Insets {
     // The speaker-notes pane takes the bottom edge, as PowerPoint's does: the slide re-fits
     // above it instead of its lower part sitting under the notes.
     if (speakerNotesDocked()) out.bottom += SPEAKER_NOTES_H;
+
+    if (pageTabsShown()) out.bottom += PAGE_TABS_H;
 
     // Dockable panels (store/dock-layout.ts) already computed their own reserved widths
     // in layoutInsets(), but nothing consumed them — Phase A groundwork that was never
@@ -224,6 +233,9 @@ export function publishDockVars(): void {
     // rather than the whole bottom inset (which may include more chrome later).
     r.setProperty('--statusbar-h', `${statusBarHeight()}px`);
     r.setProperty('--speaker-notes-h', `${SPEAKER_NOTES_H}px`);
+    r.setProperty('--page-tabs-h', `${PAGE_TABS_H}px`);
+    // Under a workspace mode's own strip, which sits at the top of the bottom chrome.
+    r.setProperty('--page-tabs-bottom', `${statusBarHeight() + toolbarInset('bottom')}px`);
     r.setProperty('--topbar-h', `${TOP_BAR_H}px`);
     // The TOOLBAR's own edge contribution, separate from the totals above. Panel dock
     // zones need this rather than --dock-left/right: those already include the panel

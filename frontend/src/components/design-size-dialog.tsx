@@ -13,6 +13,8 @@ export interface DesignSizeDialogProps {
     onPick: (size: { width: number, height: number }) => void;
     /** Dialog heading; defaults to "New Design" (also used for Magic Resize). */
     title?: string;
+    /** An extra choice above the presets that needs no size, e.g. "Fit to artwork". */
+    fit?: { label: string; onPick: () => void };
 }
 
 /**
@@ -56,6 +58,13 @@ const DesignSizeDialog: Component<DesignSizeDialogProps> = (props) => {
                             <button aria-label={t('common.close')} class="dsd-close" type="button" onClick={props.onClose}><X size={18} /></button>
                         </div>
                         <div class="dsd-body">
+                            <Show when={props.fit}>
+                                {(fit) => (
+                                    <div class="dsd-category">
+                                        <button class="dsd-create" type="button" onClick={() => { fit().onPick(); props.onClose(); }}>{fit().label}</button>
+                                    </div>
+                                )}
+                            </Show>
                             <For each={PAGE_PRESET_CATEGORIES}>
                                 {(cat) => (
                                     <div class="dsd-category">

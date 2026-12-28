@@ -8,6 +8,9 @@ rewritten with nobody affected.
 contribution of any amount with published thresholds (see `data/founders.ts`), and D1 and
 D3 changed with it. Both revisions are marked below with what they replaced and why.
 
+**Extended 2026-12-25** with D4: free live sessions run peer-to-peer, with no server of ours,
+and ship before the hosted server.
+
 How it gets built: `docs/collaboration-technical-plan.md` (client) and
 `docs/backend-plan.md` (server, Rust + Axum), both drafted 2026-12-18.
 
@@ -118,6 +121,36 @@ What the reversal costs, all of which is recorded in `data/founders.ts`:
   benefit has deleted itself. D2 was a licence rule with a modest consequence; it is now the
   thing this benefit rests on.
 
+## D4 — Free live sessions are peer-to-peer, hosted by the user (2026-12-25)
+
+**Anyone can start a live session for free. It runs in the host's browser and lasts only while
+the host is online.** Drawing data goes directly between the participants over encrypted
+WebRTC. Free public relays are used only to introduce the peers to each other.
+
+Why: we have no production server, and this gives everyone real collaboration without one.
+InkStudio (GPL-3.0) works the same way; we borrow the idea, not its code.
+
+| Free, peer-to-peer | Hosted, later |
+|---|---|
+| Live session while the host is online | Links that work when the host is away |
+| Cursors, follow mode, co-editing | Stored shared documents, accounts |
+| About 8 people | Larger rooms, roles enforced by a server |
+
+What this does to the earlier decisions:
+- **D1 holds.** The free/paid line is still compute we rent. A peer-to-peer session costs us
+  nothing per user, so it is free for everyone, with no entitlement check.
+- **D2 holds.** The host code is part of the AGPL client. The private server must not reuse it:
+  it re-implements the same protocol. A handshake relay of ours would be separate too.
+- **D3 is unaffected.** Founders still get the hosted server's source when that server exists.
+
+What we must tell users, in the Share dialog and in Help:
+- The session ends when the host leaves. Guests can keep a copy if the host allows it.
+- Participants can see each other's IP address.
+- Some strict office and mobile networks will not connect.
+
+Public relays are test services with no uptime promise. The free feature is therefore
+best-effort, and must never be described as guaranteed.
+
 ## Already published (2026-09-04)
 
 The offer was updated ahead of the code, so that nobody buys a founding place under wording
@@ -143,6 +176,10 @@ That is the whole reason D1 draws the line where it does — if that sentence ha
 rewriting, the plan would have been wrong.
 
 ## What still has to happen when collaboration ships
+
+- When the first **peer-to-peer** phase ships (D4), every page listed above that says
+  collaboration does not exist yet becomes wrong. Update them in that release, and keep
+  "the hosted server does not exist yet" where it is still true.
 
 - The founder discount is permanent, so entitlement has to outlive any one billing system —
   it is a property of the member, not a promotion with an end date. There is no free year to

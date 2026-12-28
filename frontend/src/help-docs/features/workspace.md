@@ -515,8 +515,10 @@ Open the **Layers** panel and click the **box icon** on a layer row to list the 
 :::
 
 :::tip
-A renamed object keeps its *id*. The name is a label for you; the id is what scripts address (`Yappy.renameElement` changes that instead). Hiding is not deleting — hidden objects are saved with the document, and `Yappy.showAllElements()` brings everything back.
+A renamed object keeps its *id*. The name is a label for you; the id is what scripts address (you can edit it under **GENERAL** in the Properties panel). Hiding is not deleting — hidden objects are saved with the document, and `Yappy.showAllElements()` brings everything back.
 :::
+
+**What an id looks like.** A new object gets an id such as `rect-7.k3f`: a short type, a number, and a three-character tag that changes each time you open YappyDraw. The tag keeps ids unique when two tabs or two people add objects to the same drawing. Objects in older drawings keep the ids they have (`rect-7`). In a script, use the id a create method returns, or rename the object to an id of your own; don't build ids like `rect-1` by counting.
 
 ```
 Yappy.setElementsVisible([id], false);  // hide (accepts group ids too)
@@ -1152,7 +1154,8 @@ match it.
 On the infinite canvas the export is a **tight crop of your artwork** — the box is the visual
 bounds of everything exported (rotation, stroke width, shadows, glow and 3D depth included),
 with 2px of padding, so the drawing fills the image rather than sitting in a corner of it.
-Paged documents (Design, Slides, Game, Animation) export at their page bounds instead.
+Paged documents (Design, Slides, Game, Animation) export at their page bounds instead, and **Pages** in the Export dialog picks all pages, the
+current one or a range such as `1-3, 5` (see Design Studio ▸ *Exporting some of the pages*).
 
 What is *excluded* is what the canvas is not showing you:
 
@@ -1269,6 +1272,7 @@ await Yappy.exportPDF();                                  // vector, downloads y
 const blob = await Yappy.exportPDF({ download: false });  // get the file without saving it
 await Yappy.exportPDF({ vector: false, scale: 3 });       // the Image PDF at 3×
 await Yappy.exportPDF({ onlySelected: true, background: false });
+await Yappy.exportPDF({ pages: '1-3, 5' });               // some pages of a paged document
 await Yappy.exportPDF({ colorMode: 'cmyk', profile: 'gracol' }); // print PDF, US coated
 ```
 
@@ -1340,6 +1344,7 @@ From a script:
 ```js
 await Yappy.exportPPTX();                               // editable, saves the file
 await Yappy.exportPPTX({ mode: 'pictures', scale: 3 }); // one sharp image per slide
+await Yappy.exportPPTX({ pages: '2-' });                // slide 2 to the end
 const blob = await Yappy.exportPPTX({ download: false }); // just the file, as a Blob
 ```
 

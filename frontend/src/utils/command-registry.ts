@@ -3,6 +3,8 @@ import { invertSelection, cycleSelection } from '../store/select-commands';
 import { runRepeatLastAction } from '../store/repeat';
 import { currentJoinStyle } from "./join-style";
 import { openFindReplace } from "../components/find-replace-dialog";
+import { openAddPages } from "../components/add-pages-dialog";
+import { removePages } from "../store/pages";
 import { openMissingFonts } from "../components/missing-fonts-dialog";
 import { openGlyphs } from "../components/glyph-panel";
 import { openWordCount } from "../components/word-count-panel";
@@ -25,7 +27,7 @@ import {
     toggleSymmetry, toggleSymmetryAxis, setSymmetryMode, toggleSymmetryEditing,
     setSymmetryCenter, mirrorAcrossSymmetry,
     moveSelectionZIndex, undo, redo, deleteElements, toggleTheme,
-    setActiveLayer, clearHistory, addLayer, setViewState, togglePresentationMode, toggleSpeakerNotes, insertChart,
+    setActiveLayer, clearHistory, addLayer, setViewState, togglePresentationMode, toggleSpeakerNotes, togglePageTabs, setPageOrientation, insertChart,
     updateGlobalSettings, togglePenStabilization,
     repeatOnSimilar, toggleShapeBuilder, togglePathfinderBar, setGridStyle, setWidthProfilePreset, toggleLivePaint, makeLivePaint, releaseLivePaint, selectSimilar, openDistortDialog,
     toggleCutTool, toggleSegmentDelete, toggleWidthTool, clearWidthProfile, toggleSymbolSprayer, setTextVertical,
@@ -428,6 +430,8 @@ export const getCommands = (): Command[] => {
         { id: 'action-missing-fonts', label: t('commands.action-missing-fonts'), category: 'Actions', action: () => openMissingFonts() },
         { id: 'action-word-count', label: t('commands.action-word-count'), category: 'Actions', action: () => openWordCount() },
         { id: 'action-glyphs', label: t('commands.action-glyphs'), category: 'Actions', shortcut: 'Ctrl+Alt+G', action: () => openGlyphs() },
+        { id: 'action-add-pages', label: t('commands.action-add-pages'), category: 'Actions', shortcut: 'Ctrl+M', action: () => openAddPages() },
+        { id: 'action-remove-pages', label: t('commands.action-remove-pages'), category: 'Actions', action: () => { removePages(); } },
         { id: 'action-find-replace', label: t('commands.action-find-replace'), category: 'Actions', shortcut: 'Ctrl+F', action: () => openFindReplace('find') },
         ...TEXT_CASE_MODES.map(mode => ({ id: `text-case-${mode}`, label: t(`commands.text-case-${mode}` as any), category: 'Actions' as const, action: () => { changeTextCase(mode); } })),
         { id: 'action-vertical-type', label: t('commands.action-vertical-type'), category: 'Actions', action: () => { const id = store.selection[0]; if (id) setTextVertical(id); } },
@@ -562,6 +566,9 @@ export const getCommands = (): Command[] => {
         { id: 'insert-chart', label: t('commands.insert-chart'), category: 'Actions', action: () => { const id = insertChart(); openChartData(id); } },
         { id: 'check-accessibility', label: t('commands.check-accessibility'), category: 'Actions', action: () => openAccessibilityCheck() },
         { id: 'edit-alt-text', label: t('commands.edit-alt-text'), category: 'Actions', action: () => { if (store.selection.length === 1) openAltText(store.selection[0]); } },
+        { id: 'toggle-page-tabs', label: t('commands.toggle-page-tabs'), category: 'View', action: () => togglePageTabs() },
+        { id: 'page-portrait', label: t('commands.page-portrait'), category: 'Actions', action: () => { if (store.docType === 'design') setPageOrientation('portrait', false); } },
+        { id: 'page-landscape', label: t('commands.page-landscape'), category: 'Actions', action: () => { if (store.docType === 'design') setPageOrientation('landscape', false); } },
         { id: 'toggle-speaker-notes', label: t('commands.toggle-speaker-notes'), category: 'View', action: () => toggleSpeakerNotes() },
 
         // File

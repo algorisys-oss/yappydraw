@@ -148,11 +148,13 @@ const AnimationTimeline: Component = () => {
         const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
             setResizing(false);
             try { localStorage.setItem('animTimelineHeight', String(bodyMax())); } catch { /* ignore */ }
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
     };
 
     const tl = () => store.animTimeline;
@@ -912,8 +914,10 @@ const AnimationTimeline: Component = () => {
         const el = store.elements.find(e => e.id === store.selection[0]);
         return el?.type === 'stickRig' ? el : null;
     };
+    let posing = false; // the phase slider is being dragged: the whole drag is one undo step
     /** Pin the figure's pose on this cel: clip + phase, playback frozen. */
     const setFigurePose = (el: import('../types').DrawingElement, patch: { clip?: string; previewPhase?: number; facing?: 1 | -1 }) => {
+        if (!posing) pushToHistory();
         updateElement(el.id, { stickRig: { ...(el.stickRig ?? { clip: 'idle' }), playing: false, ...patch } } as any);
     };
 
@@ -1049,7 +1053,8 @@ const AnimationTimeline: Component = () => {
                                 <input type="range" min="0" max="0.99" step="0.01" class="atl-pose-phase"
                                     title="Cycle phase — the exact moment of the clip this cel holds"
                                     value={fig().stickRig?.previewPhase ?? 0}
-                                    onInput={(e) => setFigurePose(fig(), { previewPhase: Number(e.currentTarget.value) })} />
+                                    onInput={(e) => { setFigurePose(fig(), { previewPhase: Number(e.currentTarget.value) }); posing = true; }}
+                                    onChange={() => { posing = false; }} />
                                 <button class="atl-btn" title="Flip the figure's facing"
                                     onClick={() => setFigurePose(fig(), { facing: (fig().stickRig?.facing ?? 1) === 1 ? -1 : 1 })}>flip</button>
                             </span>
@@ -1061,14 +1066,14 @@ const AnimationTimeline: Component = () => {
                             <span class="atl-frameprops">
                                 <span class="atl-fp-title">Clip</span>
                                 <select class="atl-select" title="How the clip's timeline plays" value={inst().loopMode ?? 'loop'}
-                                    onChange={(e) => updateElement(inst().id, { loopMode: e.currentTarget.value as any })}>
+                                    onChange={(e) => updateElement(inst().id, { loopMode: e.currentTarget.value as any }, true)}>
                                     <option value="loop">loop</option>
                                     <option value="once">play once</option>
                                     <option value="single">single frame</option>
                                 </select>
                                 <label class="atl-num" title="Clip-local frame playback starts at (1-based)">
                                     <input type="number" min="1" value={(inst().firstFrame ?? 0) + 1}
-                                        onChange={(e) => updateElement(inst().id, { firstFrame: Math.max(0, Number(e.currentTarget.value) - 1) })} />
+                                        onChange={(e) => updateElement(inst().id, { firstFrame: Math.max(0, Number(e.currentTarget.value) - 1) }, true)} />
                                 </label>
                             </span>
                         )}
@@ -1144,15 +1149,15 @@ const AnimationTimeline: Component = () => {
                                         <span class="atl-layer-name" onDblClick={() => setRenamingId(layer.id)} title="Double-click to rename">{layer.name}</span>
                                     }>
                                         <input class="atl-rename" value={layer.name} autofocus
-                                            onBlur={(e) => { updateLayer(layer.id, { name: e.currentTarget.value || layer.name }); setRenamingId(null); }}
-                                            onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); if (e.key === 'Escape') setRenamingId(null); }} />
+                                            onBlur={(e) => { const name = e.currentTarget.value.trim(); if (name && name !== layer.name) updateLayer(layer.id, { name }, true); setRenamingId(null); }}
+                                            onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); if (e.key === 'Escape') { e.currentTarget.value = layer.name; setRenamingId(null); } }} />
                                     </Show>
                                     <button class="atl-icon" title={layer.visible ? 'Hide layer' : 'Show layer'}
-                                        onClick={(e) => { e.stopPropagation(); updateLayer(layer.id, { visible: !layer.visible }); }}>
+                                        onClick={(e) => { e.stopPropagation(); updateLayer(layer.id, { visible: !layer.visible }, true); }}>
                                         <Show when={layer.visible} fallback={<EyeOff size={12} />}><Eye size={12} /></Show>
                                     </button>
                                     <button class="atl-icon" title={layer.locked ? 'Unlock layer' : 'Lock layer'}
-                                        onClick={(e) => { e.stopPropagation(); updateLayer(layer.id, { locked: !layer.locked }); }}>
+                                        onClick={(e) => { e.stopPropagation(); updateLayer(layer.id, { locked: !layer.locked }, true); }}>
                                         <Show when={layer.locked} fallback={<LockOpen size={12} />}><Lock size={12} /></Show>
                                     </button>
                                     <button class="atl-icon atl-danger" title="Delete layer (and its frames)"

@@ -157,6 +157,7 @@ Click **Scene timeline** in the panel, or choose **Menu → Panels → Scene Tim
 - Click a track's **label** to select that figure on the canvas.
 - **Reorder a step** — drag a block left/right to change the order of actions.
 - **Resize a step** — drag the right edge of a block to change how long that motion runs (snaps to ½ second).
+- **Make the panel taller** — drag its top edge; the height is remembered. Double-click the edge to reset it.
 - **Sync to slides** — on a slides/pages document, toggle the monitor-play button (“Restart the scene when the slide/page changes”) so each slide plays its animation fresh.
 
 :::tip

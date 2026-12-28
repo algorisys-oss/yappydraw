@@ -1,3 +1,4 @@
+import { unwrap } from 'solid-js/store';
 import { store } from "../store/app-store";
 
 const TYPE_ABBREVIATIONS: Record<string, string> = {
@@ -38,93 +39,103 @@ const TYPE_ABBREVIATIONS: Record<string, string> = {
     // Fallbacks will take first 4 chars
 };
 
+/** A generated id's suffix: `7` (older documents) or `7.k3f` (number + client tag). */
+const SUFFIX = /^([1-9]\d*)(?:\.[a-z][a-z0-9]{2})?$/;
+const TAG = /^[a-z][a-z0-9]{2}$/;
+
+/** A random client tag: three characters, the first a letter so it never reads as a decimal. */
+export const newClientTag = (): string => {
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
+    const any = letters + '0123456789';
+    const pick = (from: string) => from[Math.floor(Math.random() * from.length)];
+    return pick(letters) + pick(any) + pick(any);
+};
+
+// One per page load, never stored: a duplicated tab copies sessionStorage, and would then
+// share the tag with the tab it came from.
+let tag = newClientTag();
+
+/** The tag this client puts on every id it makes. */
+export const clientTag = (): string => tag;
+
+/** Replace the tag. For a live session whose host finds two people with the same one, and for tests. */
+export const setClientTag = (next: string): void => {
+    if (!TAG.test(next)) throw new Error(`Invalid client tag: ${next}`);
+    tag = next;
+};
+
+/** The distinguishing end of an id, for a label: `rect-12.k3f` → `12.k3f`. */
+export const shortIdLabel = (id: string): string => {
+    const end = id.substring(id.lastIndexOf('-') + 1);
+    return SUFFIX.test(end) && end.length <= 10 ? end : id.slice(-4);
+};
+
+/** `rectangle` → `rect-`: the 4-character abbreviation ids of this type start with. */
+const prefixOf = (type: string): string =>
+    `${(TYPE_ABBREVIATIONS[type] || type.substring(0, 4).toLowerCase()).padEnd(4, '_')}-`;
+
+/** The number in an id with this prefix, or 0. */
+const numberIn = (id: string | undefined, prefix: string): number =>
+    id?.startsWith(prefix) ? Number(SUFFIX.exec(id.substring(prefix.length))?.[1] ?? 0) : 0;
+
 /**
- * Generates a human-readable, sequential ID for a given element type.
- * e.g., 'rectangle' -> 'rect-1'
+ * The highest number any id with this prefix has in the document. One pass over the raw store:
+ * reading every element through Solid's proxies made this most of the cost of a duplicate.
+ */
+const highestInDocument = (prefix: string): number => {
+    const doc = unwrap(store) as any;
+    let max = 0;
+    const see = (id: string | undefined) => { const n = numberIn(id, prefix); if (n > max) max = n; };
+    // Guides live in their own collection, not in `elements`. Without them every guide got
+    // `guid-1`, so `updateGuide`/`removeGuide` — which match by id — moved or deleted EVERY
+    // guide at once, and a guide selection could never address one line.
+    for (const key of ['layers', 'slides', 'states', 'artboards', 'symbols', 'swatches', 'graphicStyles', 'patterns', 'dimensionAnnotations', 'guides']) {
+        for (const r of doc[key] ?? []) see(r.id);
+    }
+    // Live Paint groups, equations (`Yappy.tex`) and groups / clips / traces have no record of
+    // their own: their ids are tags on elements. Unseen, a new group re-used an old one's id and
+    // the two were cross-wired (two flares selecting together, two equations merging).
+    for (const e of doc.elements) {
+        see(e.id);
+        if (e.livePaintGroupId) see(e.livePaintGroupId);
+        if (e.texGroupId) see(e.texGroupId);
+        if (e.groupIds) for (const g of e.groupIds) see(g);
+    }
+    return max;
+};
+
+/**
+ * Generates a human-readable ID for a given element type, unique across clients.
+ * e.g., 'rectangle' -> 'rect-1.k3f'
  *
- * Strategy: "Max + 1"
- * It scans all existing elements in the store that start with `{abbr}-`.
- * It parses the suffix number, finds the maximum, and allows the next ID to be max + 1.
- * This ensures uniqueness without needing persistent state counters.
+ * The number is "max + 1" over every id with the same `{abbr}-` prefix, whoever made it, so
+ * numbers stay distinct inside a document. The tag (`k3f`) belongs to this page load, so two
+ * people or two tabs that both reach 7 at the same moment still get different ids.
  *
  * @param batchIds - Optional set to track IDs generated in the same batch
  *   (e.g. pasting/duplicating multiple elements before they're added to the store).
  *   The set is mutated: the new ID is added to it automatically.
  */
 export const generateId = (type: string, batchIds?: Set<string>): string => {
-    // 1. Get 4-char abbreviation
-    let abbr = TYPE_ABBREVIATIONS[type];
-    if (!abbr) {
-        // Fallback: lowercase and take first 4 chars
-        abbr = type.substring(0, 4).toLowerCase();
-    }
-
-    // Ensure 4 chars padded if short (e.g. 'ink' -> 'ink_')
-    if (abbr.length < 4) {
-        abbr = abbr.padEnd(4, '_');
-    }
-
-    const prefix = `${abbr}-`;
-
-    let max = 0;
-
-    const scanMax = (items: { id: string }[]) => {
-        items.forEach(item => {
-            if (item.id?.startsWith(prefix)) {
-                const suffix = item.id.substring(prefix.length);
-                const num = parseInt(suffix, 10);
-                if (!isNaN(num) && String(num) === suffix) {
-                    if (num > max) max = num;
-                }
-            }
-        });
-    };
-
-    // Scan all store collections
-    scanMax(store.elements);
-    if (store.layers) scanMax(store.layers);
-    if (store.slides) scanMax(store.slides);
-    if (store.states) scanMax(store.states);
-    if (store.artboards) scanMax(store.artboards);
-    if (store.symbols) scanMax(store.symbols);
-    if (store.swatches) scanMax(store.swatches);
-    if (store.graphicStyles) scanMax(store.graphicStyles);
-    if (store.patterns) scanMax(store.patterns);
-    if (store.dimensionAnnotations) scanMax(store.dimensionAnnotations);
-    // Guides live in their own collection, not in `elements`. Without this every guide got
-    // `guid-1`, so `updateGuide`/`removeGuide` — which match by id — moved or deleted EVERY
-    // guide at once, and a guide selection could never address one line.
-    if (store.guides) scanMax(store.guides);
-    // Live Paint group ids live on a `livePaintGroupId` tag (not an `.id` field), so they're
-    // invisible to the element scan — without this a new group after reload re-uses the same
-    // id and cross-wires two groups. Scan the tags too.
-    scanMax(store.elements.filter(e => (e as any).livePaintGroupId).map(e => ({ id: (e as any).livePaintGroupId })));
-    // Same story for equation group ids (`Yappy.tex`): `texGroupId` is a tag, not an
-    // element `.id`, so without this the second equation on a canvas re-uses the first's
-    // group — `texPart()` then returns glyphs from both, and `texTransform()` sees one
-    // merged equation instead of a source and a target.
-    scanMax(store.elements.filter(e => (e as any).texGroupId).map(e => ({ id: (e as any).texGroupId })));
-    // Group / clip / trace ids live in element.groupIds[] (not as an element `.id`), so the
-    // element scan above can't see them. Without this every new group re-uses grup-1 and
-    // cross-wires separate groups — e.g. two flares select together. Scan the tags too.
-    const groupIdTags: { id: string }[] = [];
-    store.elements.forEach(e => (e.groupIds || []).forEach(g => groupIdTags.push({ id: g })));
-    scanMax(groupIdTags);
-
-    // Also scan batch IDs for same-batch uniqueness
-    if (batchIds) {
-        batchIds.forEach(id => {
-            if (id.startsWith(prefix)) {
-                const suffix = id.substring(prefix.length);
-                const num = parseInt(suffix, 10);
-                if (!isNaN(num) && String(num) === suffix) {
-                    if (num > max) max = num;
-                }
-            }
-        });
-    }
-
-    const newId = `${prefix}${max + 1}`;
+    const prefix = prefixOf(type);
+    let max = highestInDocument(prefix);
+    if (batchIds) for (const id of batchIds) max = Math.max(max, numberIn(id, prefix));
+    const newId = `${prefix}${max + 1}.${tag}`;
     if (batchIds) batchIds.add(newId);
     return newId;
+};
+
+/**
+ * An id maker for one step that creates many records. It scans the document once per type and
+ * then counts, where `generateId` scans it for every id. Use one for the whole step, and do not
+ * keep it: it does not see ids made elsewhere after its first of a type.
+ */
+export const idBatch = (): ((type: string) => string) => {
+    const last = new Map<string, number>();
+    return type => {
+        const prefix = prefixOf(type);
+        const n = (last.get(prefix) ?? highestInDocument(prefix)) + 1;
+        last.set(prefix, n);
+        return `${prefix}${n}.${tag}`;
+    };
 };

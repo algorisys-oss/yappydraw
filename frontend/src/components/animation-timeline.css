@@ -33,7 +33,11 @@
     right: 0;
     height: 8px;
     cursor: ns-resize;
+    touch-action: none; /* a finger drag resizes instead of scrolling the page */
     z-index: 1;
+}
+@media (pointer: coarse) {
+    .atl-resize { top: -12px; height: 20px; }
 }
 .atl-resize:hover, .atl-resize.dragging {
     background: linear-gradient(to bottom, transparent 2px, var(--accent-color, #6366f1) 3px, var(--accent-color, #6366f1) 5px, transparent 6px);
@@ -222,6 +226,8 @@
     justify-content: center;
     width: 20px;
     height: 20px;
+    padding: 0; /* the global button padding is wider than this button, and squeezed the icon to 0px */
+    box-shadow: none;
     border: none;
     border-radius: 5px;
     background: transparent;
@@ -231,6 +237,7 @@
     flex: 0 0 auto;
     transition: opacity 0.12s, background 0.12s, color 0.12s;
 }
+.atl-icon svg { flex: none; }
 .atl-icon:hover,
 .atl-icon:focus-visible {
     background: var(--bg-secondary);

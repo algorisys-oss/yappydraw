@@ -144,3 +144,7 @@ Y.deleteArtboard(id);            // remove one frame
 | `fitArtboardToSelection(id?, pad?)` | Resize a frame exactly to the selection (Ctrl+Shift+R); `pad` defaults to 0. |
 | `listArtboards()` | Return all frames as plain objects. |
 | `exportArtboard(id, scale?)` | Download a PNG of just that region. |
+
+## Turn artboards into pages
+
+**Menu → New → Add Pages…** (or <kbd>Ctrl+M</kbd>) turns every artboard into a page, in place, so you get the Pages panel and a PDF with one page per artboard. **Remove Pages** turns them back. See **Design Studio ▸ Pages in a plain drawing**.

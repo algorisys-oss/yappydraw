@@ -354,6 +354,24 @@ export const properties: PropertyConfig[] = [
     },
     // Page size (design documents only — filtered in property-panel)
     {
+        key: 'pageSizeScope',
+        label: 'Resize',
+        type: 'select',
+        options: [{ label: 'All Pages', value: 'all' }, { label: 'This Page', value: 'page' }],
+        group: 'slide',
+        applicableTo: ['slide'],
+        defaultValue: 'all'
+    },
+    {
+        key: 'pageOrientation',
+        label: 'Orientation',
+        type: 'select',
+        options: [{ label: 'Portrait', value: 'portrait' }, { label: 'Landscape', value: 'landscape' }, { label: 'Square', value: 'square' }],
+        group: 'slide',
+        applicableTo: ['slide'],
+        defaultValue: 'portrait'
+    },
+    {
         key: 'pageSizePreset',
         label: 'Page Size',
         type: 'select',

@@ -7,7 +7,7 @@ import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleComicPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleKeyframePanel, toggleSceneTimeline, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
-    toggleMainToolbar, toggleSlideNavigator, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript, updateGlobalSettings, toggleCommandPalette, toggleVectorToolsPanel, toggleShapeBuilder, togglePathfinderBar, setSelectedTool, toggleTeachingMode, isDevMode,
+    toggleMainToolbar, toggleSlideNavigator, togglePageTabs, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript, updateGlobalSettings, toggleCommandPalette, toggleVectorToolsPanel, toggleShapeBuilder, togglePathfinderBar, setSelectedTool, toggleTeachingMode, isDevMode,
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
 import { isPanelOpen } from "../store/dock-layout"; // History/Swatches migrated to the dock (Phase D)
@@ -21,7 +21,7 @@ const TOPBAR_FULL_MIN_WIDTH = 700;
 import {
     Menu as MenuIcon, FolderOpen, FilePlus, Trash2, Maximize,
     Moon, Sun, Focus, Monitor, Download, Layout, Settings,
-    Layers, Check, Play, Pause, Square, Camera, Video, Palette, Undo2, Redo2, MoreVertical, FileText,
+    Layers, Check, Play, Pause, Square, Camera, Video, Palette, Undo2, Redo2, MoreVertical, FileText, Files,
     Sparkles, Key, Ruler, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes, PersonStanding, Gamepad2, Workflow, ChevronDown, Code, Network
 , Clapperboard, SlidersHorizontal, HelpCircle, Proportions, Command, Combine, Hand, Blend, GraduationCap, Heart, Info, Waves
 } from "lucide-solid";
@@ -71,6 +71,8 @@ import { migrateToSlideFormat, isSlideDocument, DocumentTooNewError } from "../u
 import { buildSlideDocument } from "../utils/document-io";
 import { isPagedDocType } from "../types/slide-types";
 import DesignSizeDialog from "./design-size-dialog";
+import { openAddPages } from "./add-pages-dialog";
+import { removePages } from "../store/pages";
 import type { Template } from "../types/template-types";
 import { YappyAPI } from "../api";
 import { loadRocketConfig, hasRocketConfig, rocketLogin, rocketEnsureApp, rocketImportSchema } from "../ai/rocket-settings";
@@ -873,6 +875,18 @@ const Menu: Component = () => {
                                         <Sparkles size={15} />
                                         <span class="label">{t('menu.randomWords')}</span>
                                     </button>
+                                    <Show when={store.docType === 'infinite'}>
+                                        <button class="menu-item" onClick={() => { openAddPages(); setIsMenuOpen(false); }}>
+                                            <Files size={16} />
+                                            <span class="label">{t('menu.addPages')}</span>
+                                        </button>
+                                    </Show>
+                                    <Show when={store.docType === 'design'}>
+                                        <button class="menu-item" onClick={() => { removePages(); setIsMenuOpen(false); }}>
+                                            <Files size={16} />
+                                            <span class="label">{t('menu.removePages')}</span>
+                                        </button>
+                                    </Show>
                                     <Show when={isPagedDocType(store.docType)}>
                                         <button class="menu-item" onClick={() => { setIsMagicResizeOpen(true); setIsMenuOpen(false); }}>
                                             <Maximize size={16} />
@@ -1262,6 +1276,15 @@ const Menu: Component = () => {
                                             <span class="label">{store.docType === 'design' ? 'Pages Panel' : 'Slide Panel'}</span>
                                             <div class="menu-item-right">
                                                 <Show when={store.showSlideNavigator}><Check size={14} class="check-icon" /></Show>
+                                            </div>
+                                        </div>
+                                    </Show>
+                                    <Show when={store.docType === 'design'}>
+                                        <div class="menu-item" onClick={() => { togglePageTabs(); setIsMenuOpen(false); }}>
+                                            <Layout size={16} />
+                                            <span class="label">{t('pageTabs.region')}</span>
+                                            <div class="menu-item-right">
+                                                <Show when={store.showPageTabs}><Check size={14} class="check-icon" /></Show>
                                             </div>
                                         </div>
                                     </Show>

@@ -226,7 +226,8 @@ const Y = window.Yappy;
 Y.selectSimilar();
 
 // match a different property (from a specific reference object)
-Y.selectSimilar('rect-3', 'stroke');   // 'fill' | 'stroke' | 'both' |
+const [refId] = Y.getSelection();
+Y.selectSimilar(refId, 'stroke');      // 'fill' | 'stroke' | 'both' |
                                        // 'fontFamily' | 'fontSize' | 'opacity' |
                                        // 'strokeWidth' | 'type'
 ```
@@ -243,7 +244,9 @@ Y.getSelection().forEach(id =>
 );
 
 // or set the selection explicitly by id
-Y.setSelected(['rect-1', 'rect-2']);
+const a = Y.createRectangle(100, 100, 120, 80);   // create methods return the id
+const b = Y.createRectangle(260, 100, 120, 80);
+Y.setSelected([a, b]);
 ```
 
 | Method | What it does |

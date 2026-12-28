@@ -9,17 +9,18 @@
 import type { Engine, EngineDeps, HistoryRow } from './engine';
 import { createSnapshotEngine } from './engine-snapshot';
 import { createDiffEngine } from './engine-diff';
+import { createOrderKeys } from './order-keys';
 
 export type HistoryEngineKind = 'snapshot' | 'diff';
 export const DEFAULT_HISTORY_ENGINE: HistoryEngineKind = 'diff';
 const ENGINE_KEY = 'yappy:historyEngine';
 
-export interface HistoryInit extends EngineDeps {
+export interface HistoryInit extends Omit<EngineDeps, 'orderKeys'> {
     /** Publish the stack lengths to the store. */
     setLengths(undo: number, redo: number): void;
 }
 
-let deps: HistoryInit | null = null;
+let deps: (HistoryInit & EngineDeps) | null = null;
 let engine: Engine | null = null;
 let kind: HistoryEngineKind = DEFAULT_HISTORY_ENGINE;
 
@@ -28,7 +29,7 @@ const sync = () => deps!.setLengths(engine!.undoLength(), engine!.redoLength());
 
 /** Called once by app-store, after the store exists. */
 export function initHistory(d: HistoryInit) {
-    deps = d;
+    deps = { ...d, orderKeys: createOrderKeys() };
     let saved: string | null = null;
     try { saved = globalThis.localStorage?.getItem(ENGINE_KEY) ?? null; } catch { /* private mode */ }
     kind = saved === 'snapshot' || saved === 'diff' ? saved : DEFAULT_HISTORY_ENGINE;

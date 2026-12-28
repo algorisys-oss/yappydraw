@@ -13,6 +13,16 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.341', date: '2026-12-28', items: [
+        'Any drawing can now have pages: Menu → Add Pages…. If it has artboards, each becomes a page where it stands. Remove Pages turns them back.',
+        'Page tabs along the bottom: click to switch, double-click to rename, drag to reorder, right-click for more.',
+        'Change the size or turn one page or all of them. The artwork stays with its page.',
+        'Export the pages you want: all, the current one, or a range like 1-3, 5. Works for PNG, JPG, SVG, PDF and PowerPoint.',
+        'Animation: the add-layer button and the other small timeline icons are visible again.',
+        'Animation: undo now covers layer names, visibility and lock, figure poses and clip settings, and Ctrl+Z works right after you use a dropdown or slider.',
+        'The Keyframes and Scene Timeline panels can be made taller: drag the top edge.',
+        'Documents with many pages stay responsive while their thumbnails are drawn.',
+    ] },
     { version: '0.8.340', date: '2026-12-24', items: [
         'Ruler guides now snap in every tool: draw a shape, a line or Pen points onto a guide, drag a node onto one, or resize an edge onto one. Near two guides you land on their crossing.',
         'With a drawing tool you can now start right on a guide; only the selection tool moves guides. A selected shape\'s handle on a guide can be dragged as usual.',

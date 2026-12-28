@@ -6,11 +6,15 @@ import {
 } from '../store/app-store';
 import { sequenceAnimator } from '../utils/animation/sequence-animator';
 import { getElementsOnSlide } from '../utils/slide-utils';
+import { PAGE_TABS_H, pageTabsShown, statusBarHeight } from '../utils/dock-layout';
 import {
     Zap, GripVertical, X,
     MonitorPlay, ChevronLeft, ChevronRight, NotebookPen
 } from 'lucide-solid';
 import { t } from '../i18n';
+
+/** Its height, for keeping it clear of the page tabs. */
+const TOOLBAR_H = 66;
 
 export const SlideControlToolbar: Component = () => {
     let toolbarRef: HTMLDivElement | undefined;
@@ -85,7 +89,9 @@ export const SlideControlToolbar: Component = () => {
     };
 
     return (
-        <Show when={isMultiPageDocType(store.docType) && store.showSlideToolbar && store.appMode !== 'presentation'}>
+        <Show when={isMultiPageDocType(store.docType) && store.showSlideToolbar && store.appMode !== 'presentation'
+            /* It floats above everything, so it would cover the dialog's Export button. */
+            && !store.showExportDialog}>
             <div
                 ref={toolbarRef}
                 onPointerDown={handlePointerDown}
@@ -94,7 +100,10 @@ export const SlideControlToolbar: Component = () => {
                 style={{
                     position: 'fixed',
                     left: `${store.slideToolbarPosition.x}px`,
-                    top: `${store.slideToolbarPosition.y}px`,
+                    // Never over the page tabs, which take the strip it floats in by default.
+                    top: pageTabsShown()
+                        ? `min(${store.slideToolbarPosition.y}px, calc(100vh - ${statusBarHeight() + PAGE_TABS_H + TOOLBAR_H + 8}px))`
+                        : `${store.slideToolbarPosition.y}px`,
                     display: 'flex',
                     'align-items': 'center',
                     gap: '4px',

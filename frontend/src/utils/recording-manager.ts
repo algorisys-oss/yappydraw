@@ -5,6 +5,7 @@
  */
 
 import { createSignal, createEffect, untrack } from "solid-js";
+import { unwrap } from "solid-js/store";
 import { store, setStore, isLayerVisible, updateSlideThumbnail } from "../store/app-store";
 import { isExportable, elementsBounds, ensureExportImages } from "./export";
 import { VideoRecorder, type VideoFormat } from "./video-recorder";
@@ -623,7 +624,29 @@ export function setupRecording(getCanvasRef: () => HTMLCanvasElement | undefined
 
     // ─── Thumbnail Capture ──────────────────────────────────────────────
 
-    const captureThumbnail = (index: number = store.activeSlideIndex) => {
+    /**
+     * The artwork each page's thumbnail draws, per visible layer in drawing order: `pages[i]` for
+     * page i, or `all` for a master layer, which every page shows. Sorted once for all the pages:
+     * asking per page checks every object against every page each time, and with 50 pages and
+     * 10,000 objects that froze the app for half a minute. Reads the raw store, since a tracked
+     * read costs many times more.
+     */
+    const thumbnailScene = () => {
+        const raw = unwrap(store.elements), slides = unwrap(store.slides);
+        const layers = [...store.layers].sort((a, b) => a.order - b.order).filter(l => isLayerVisible(l.id))
+            .map(layer => ({ layer, all: [] as DrawingElement[], pages: slides.map(() => [] as DrawingElement[]) }));
+        const byId = new Map(layers.map(l => [l.layer.id, l]));
+        raw.forEach((el, i) => {
+            const on = byId.get(el.layerId);
+            // Same gate as the exporters: the thumbnail previews the page as it will export.
+            if (!on || !isExportable(el)) return;
+            if (on.layer.isMaster) on.all.push(store.elements[i]);
+            else on.pages[ownerSlideIndex(el, slides)]?.push(store.elements[i]);
+        });
+        return layers;
+    };
+
+    const captureThumbnail = (index: number = store.activeSlideIndex, scene = thumbnailScene()) => {
         const canvasRef = getCanvasRef();
         if (!canvasRef) return;
 
@@ -667,20 +690,13 @@ export function setupRecording(getCanvasRef: () => HTMLCanvasElement | undefined
         tCtx.clip();
 
         // Render elements
-        const sortedLayers = [...store.layers].sort((a, b) => a.order - b.order);
-
-        sortedLayers.forEach(layer => {
-            if (!isLayerVisible(layer.id)) return;
-            // Same gate as the exporters: the thumbnail previews the page as it will export.
-            const layerElements = store.elements.filter(el => el.layerId === layer.id && isExportable(el));
-            layerElements.forEach(el => {
+        scene.forEach(({ layer, all, pages }) => {
+            (layer.isMaster ? all : pages[index] ?? []).forEach(el => {
                 let renderEl = el;
                 // Project master layer elements to the active slide's spatial position
                 if (layer.isMaster && slide) {
                     const projected = projectMasterPosition(el, slide, store.slides);
                     renderEl = { ...el, x: projected.x, y: projected.y };
-                } else if (ownerSlideIndex(el, store.slides) !== index) {
-                    return; // belongs to another page (or to none)
                 }
                 if (renderEl.type === 'text' && hasFields(renderEl.text)) {
                     renderEl = { ...renderEl, text: resolveFieldText(renderEl.text, { slideNumber: index + 1, totalSlides: store.slides.length }) };
@@ -712,10 +728,18 @@ export function setupRecording(getCanvasRef: () => HTMLCanvasElement | undefined
         window.clearTimeout(thumbTimeout);
         thumbTimeout = window.setTimeout(() => {
             untrack(() => {
-                captureThumbnail();
-                store.slides.forEach((s, i) => {
-                    if (!s.thumbnail && i !== store.activeSlideIndex) captureThumbnail(i);
-                });
+                const scene = thumbnailScene();
+                captureThumbnail(store.activeSlideIndex, scene);
+                // One page per task, so the app stays responsive. The next edit cancels the rest
+                // (same timer) and starts again with what is still missing.
+                const missing = store.slides.flatMap((s, i) => !s.thumbnail && i !== store.activeSlideIndex ? [i] : []);
+                const next = () => {
+                    const i = missing.shift();
+                    if (i === undefined) return;
+                    untrack(() => captureThumbnail(i, scene));
+                    thumbTimeout = window.setTimeout(next, 0);
+                };
+                thumbTimeout = window.setTimeout(next, 0);
             });
         }, 1000); // 1s throttle for thumbnails
     });

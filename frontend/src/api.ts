@@ -1,4 +1,5 @@
 import { threePointMode, setThreePointMode } from './store/three-point-mode';
+import { addPages, removePages } from './store/pages';
 import { segmentDeleteAt, segmentDeleteInRect, segmentDeleteAlongStroke } from './store/segment-delete';
 import { invertSelection, cycleSelection, selectSame } from './store/select-commands';
 import type { SameKey } from './utils/selection-commands';
@@ -43,7 +44,7 @@ import {
     setSymmetryRings, setSymmetryRingSpacing,
     setSymmetryAngleDeg, setSymmetryCenter, noteMandalaArmedSymmetry, setSymmetryEditing, toggleSymmetryEditing,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, insertChart, replaceChart, setSlideHidden, setSlideSection, setSlideAdvanceAfter, setSlideShowLoop, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
+    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, insertChart, replaceChart, setSlideHidden, setSlideSection, setSlideAdvanceAfter, setSlideShowLoop, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setPageOrientation, renameSlide, togglePageTabs, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
@@ -66,6 +67,7 @@ import { openAltText, openAccessibilityCheck, checkDocument } from './components
 import { SLIDE_LAYOUTS } from './utils/slide-layouts';
 import { openPresenterView, closePresenterView, isPresenterViewOpen } from './components/presenter-view';
 import { exportToSvg, exportToPdf, exportToPptx, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
+import type { PageSelection } from "./utils/page-range";
 import { saveBlob } from "./utils/save-file";
 import { socialTargetsForPage, SOCIAL_TARGETS } from "./utils/social-export";
 import { GRID_STYLES, gridSnap, gridUnitToPx } from "./utils/grid-lattice";
@@ -206,7 +208,7 @@ import {
 } from "./utils/object-context-actions";
 import { listAssets, getAssetElements, renameAsset, deleteAsset } from "./storage/asset-library";
 import { isPanelOpen, setZoneTabbed, isZoneTabbed } from "./store/dock-layout";
-import { generateId } from "./utils/id-generator";
+import { clientTag, generateId } from "./utils/id-generator";
 import { detectVideoProvider, getEmbedURL, getPosterURL } from "./utils/video-utils";
 import { forceAutoSave, clearAutoSave } from "./storage/auto-save";
 import { setRequestTimelapse, toggleTimelapse as toggleTimelapseAction, exportTimelapse as exportTimelapseAction, setTimelapsePlayerOpen } from "./utils/timelapse-manager";
@@ -580,9 +582,9 @@ function addTinyflyClip(def: TimelineDefinition, opts: { bind?: Record<string, s
     }
     const taken = new Set(store.tinyflyClips.map(c => c.id));
     let n = store.tinyflyClips.length + 1;
-    while (taken.has(`tfly-${n}`)) n++;
+    while (taken.has(`tfly-${n}.${clientTag()}`)) n++;
     const clip: TinyflyClip = {
-        id: `tfly-${n}`,
+        id: `tfly-${n}.${clientTag()}`,
         name: opts.name || def.name || def.id || `tinyfly ${n}`,
         definition: JSON.parse(JSON.stringify(def)),
         bindings,
@@ -2541,6 +2543,9 @@ export const YappyAPI = {
      * Pass `{ elementIds: true }` to wrap each element in a `<g data-yappy-id="…">`
      * so an animation library can target it (tinyfly, GSAP, CSS). The wrapper has no
      * transform of its own, so animating it composes with the shape's rotation.
+     * Pass `{ pages: '1-3, 5' }` (page numbers) or `{ pages: [0, 2] }` (indexes) to export only
+     * those pages of a paged document, cropped exactly to them. A page that isn't there throws.
+     *
      * For SVG without the download, use the CDN SDK's `toSVG()`.
      */
     exportSVG(onlySelected = false, options?: SvgExportOptions): string | undefined {
@@ -2613,13 +2618,17 @@ export const YappyAPI = {
      * "Yappy drawing"). Run a preflight before sending it to press.
      *
      *   await Yappy.exportPDF({ pdfx: true, title: 'Spring poster' });
+     *
+     * `pages` exports only some pages: numbers as text (`'1-3, 5'`, `'4-'`) or indexes (`[0, 2]`).
+     *
+     *   await Yappy.exportPDF({ pages: '2-4' });
      */
     exportPDF(options: {
         vector?: boolean; onlySelected?: boolean; background?: boolean; scale?: number; download?: boolean;
-        colorMode?: 'rgb' | 'cmyk'; profile?: 'fogra39' | 'gracol'; pdfx?: boolean; title?: string;
+        colorMode?: 'rgb' | 'cmyk'; profile?: 'fogra39' | 'gracol'; pdfx?: boolean; title?: string; pages?: PageSelection;
     } = {}): Promise<Blob | undefined> {
-        const { vector = true, onlySelected = false, background = true, scale = 2, download = true, colorMode = 'rgb', profile, pdfx, title } = options;
-        return exportToPdf(scale, background, onlySelected, { vector, download, colorMode, profile, pdfx, title });
+        const { vector = true, onlySelected = false, background = true, scale = 2, download = true, colorMode = 'rgb', profile, pdfx, title, pages } = options;
+        return exportToPdf(scale, background, onlySelected, { vector, download, colorMode, profile, pdfx, title, pages });
     },
 
     /**
@@ -2647,12 +2656,13 @@ export const YappyAPI = {
      *
      *   await Yappy.exportPPTX();                              // editable
      *   await Yappy.exportPPTX({ mode: 'pictures', scale: 3 }); // one sharp image per slide
+     *   await Yappy.exportPPTX({ pages: '1-3, 5' });            // some pages: numbers, or indexes [0, 2]
      */
     exportPPTX(options: {
-        mode?: 'editable' | 'pictures'; onlySelected?: boolean; background?: boolean; scale?: number; download?: boolean;
+        mode?: 'editable' | 'pictures'; onlySelected?: boolean; background?: boolean; scale?: number; download?: boolean; pages?: PageSelection;
     } = {}): Promise<Blob | undefined> {
-        const { mode = 'editable', onlySelected = false, background = true, scale = 2, download = true } = options;
-        return exportToPptx(scale, background, onlySelected, mode, download);
+        const { mode = 'editable', onlySelected = false, background = true, scale = 2, download = true, pages } = options;
+        return exportToPptx(scale, background, onlySelected, mode, download, pages);
     },
 
     /**
@@ -4172,6 +4182,8 @@ export const YappyAPI = {
     /** Open the "About YappyDraw" dialog — version, authorship, licence and links. */
     showAbout() { void import('./components/about-dialog').then(m => m.openAbout()); },
     toggleSlideNavigator(visible?: boolean) { toggleSlideNavigator(visible); },
+    /** Show/hide the page tabs under the canvas (design documents). */
+    togglePageTabs(visible?: boolean) { togglePageTabs(visible); },
     toggleMainToolbar(visible?: boolean) { toggleMainToolbar(visible); },
     toggleUtilityToolbar(visible?: boolean) { toggleUtilityToolbar(visible); },
     toggleSlideToolbar(visible?: boolean) { toggleSlideToolbar(visible); },
@@ -4363,8 +4375,33 @@ export const YappyAPI = {
         const resolved = typeof size === 'string' ? getPagePreset(size) : size;
         resetToNewDocument('design', resolved ? { width: resolved.width, height: resolved.height } : undefined);
     },
-    /** Resize pages in a design document (all pages by default). */
-    setPageSize(width: number, height: number, applyAll: boolean = true) { setPageSize(width, height, applyAll); },
+    /**
+     * Give a plain drawing pages: it becomes a design document over the same artwork, in one undo
+     * step. Its artboards become the pages, in place (then `size` is not used). Without artboards
+     * it gets one page: a preset id or {width, height}, centred on the artwork, or fitted to the
+     * artwork when `size` is left out. Returns false for a document that already has pages.
+     */
+    addPages(size?: string | { width: number, height: number }): boolean {
+        const resolved = typeof size === 'string' ? getPagePreset(size) : size;
+        if (size !== undefined && !resolved) throw new Error(`Unknown page size: ${size}`);
+        return addPages(resolved);
+    },
+    /** Turn a design document back into a plain drawing, with an artboard where each page was.
+     *  Master artwork is copied onto every artboard. One undo step. Returns false for other documents. */
+    removePages(): boolean { return removePages(); },
+    /**
+     * Resize pages in a design document: all of them, or with `applyAll: false` one page
+     * (`pageIndex`, by default the current one). Each page's artwork moves with it; artwork that no
+     * longer fits stays beside its page.
+     */
+    setPageSize(width: number, height: number, applyAll: boolean = true, pageIndex?: number) { setPageSize(width, height, applyAll, pageIndex); },
+    /** Turn all pages, or with `applyAll: false` one page, to 'portrait' or 'landscape'. Square pages stay as they are. */
+    setPageOrientation(orientation: 'portrait' | 'landscape', applyAll: boolean = true, pageIndex?: number) {
+        if (orientation !== 'portrait' && orientation !== 'landscape') throw new Error(`Unknown orientation: ${orientation}`);
+        setPageOrientation(orientation, applyAll, pageIndex);
+    },
+    /** Rename a page or slide. One undo step. */
+    renameSlide(index: number, name: string) { renameSlide(index, name); },
     /** Magic Resize: repurpose the design to another size — page backgrounds
      *  stretch to fill, everything else scales uniformly (fonts included) and
      *  keeps its relative position. Pass a preset id (e.g. 'instagram-story')

@@ -17,6 +17,7 @@ import { batch } from 'solid-js';
 import { store, setStore, pushToHistory, bumpDirtyRevision, saveActiveSlide, zoomToFitSlide } from '../store/app-store';
 import { isPagedDocType } from '../types/slide-types';
 import type { DrawingElement } from '../types';
+import { scalePoints, scalePathAnchors, scalePathSubpaths, scaleEraseStrokes } from './geometry-scale';
 
 const PAGE_GAP = 80;
 const BACKGROUND_COVERAGE = 0.85;
@@ -27,11 +28,15 @@ const EDGE_ANCHOR_FRACTION = 0.08;
 
 interface Rect { x: number; y: number; width: number; height: number }
 
-const scalePoints = (points: any, s: number): any => {
-    if (!Array.isArray(points) || s === 1) return points;
-    if (typeof points[0] === 'number') return (points as number[]).map(n => n * s);
-    return (points as { x: number; y: number }[]).map(p => ({ ...p, x: p.x * s, y: p.y * s }));
-};
+/** An element's freeform geometry scaled with its box. All of it is relative to the element's
+ *  origin except a curve's control points, which are absolute. */
+const scaledGeometry = (el: DrawingElement, x: number, y: number, sx: number, sy: number): Partial<DrawingElement> => ({
+    ...(el.points ? { points: scalePoints(el.points, sx, sy) } : {}),
+    ...(el.controlPoints ? { controlPoints: el.controlPoints.map(p => ({ x: x + (p.x - el.x) * sx, y: y + (p.y - el.y) * sy })) } : {}),
+    ...(el.pathAnchors ? { pathAnchors: scalePathAnchors(el.pathAnchors, sx, sy) as DrawingElement['pathAnchors'] } : {}),
+    ...(el.pathSubpaths ? { pathSubpaths: scalePathSubpaths(el.pathSubpaths, sx, sy) as DrawingElement['pathSubpaths'] } : {}),
+    ...(el.eraseStrokes ? { eraseStrokes: scaleEraseStrokes(el.eraseStrokes, sx, sy) } : {}),
+});
 
 /** Map one element from its old page rect onto the new page rect. */
 function mapElement(el: DrawingElement, oldPage: Rect, newPage: Rect): Partial<DrawingElement> {
@@ -43,7 +48,10 @@ function mapElement(el: DrawingElement, oldPage: Rect, newPage: Rect): Partial<D
     const coverage = (el.width * el.height) / (oldPage.width * oldPage.height);
     if (coverage >= BACKGROUND_COVERAGE) {
         // Background: stretch to fill the new page
-        return { x: newPage.x, y: newPage.y, width: newPage.width, height: newPage.height };
+        return {
+            x: newPage.x, y: newPage.y, width: newPage.width, height: newPage.height,
+            ...scaledGeometry(el, newPage.x, newPage.y, newPage.width / (el.width || 1), newPage.height / (el.height || 1)),
+        };
     }
 
     const s = Math.min(newPage.width / oldPage.width, newPage.height / oldPage.height);
@@ -77,10 +85,8 @@ function mapElement(el: DrawingElement, oldPage: Rect, newPage: Rect): Partial<D
         y = newPage.y + relY * newPage.height - h / 2;
     }
 
-    const patch: Partial<DrawingElement> = { x, y, width: w, height: h };
+    const patch: Partial<DrawingElement> = { x, y, width: w, height: h, ...scaledGeometry(el, x, y, s, s) };
     if (el.fontSize) patch.fontSize = Math.max(4, el.fontSize * s);
-    if (el.points) (patch as any).points = scalePoints(el.points, s);
-    if ((el as any).controlPoints) (patch as any).controlPoints = scalePoints((el as any).controlPoints, s);
     return patch;
 }
 

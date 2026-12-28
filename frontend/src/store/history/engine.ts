@@ -1,6 +1,7 @@
 /** What an undo engine implements. `history/index.ts` owns everything the two share:
  *  `withoutHistory` suspension, `withCommandHistory` transactions, and the store's lengths. */
 import type { CollectionSpec } from './registry';
+import type { OrderKeys } from './order-keys';
 
 export interface HistoryRow { index: number; count: number; isCurrent: boolean; label: string | null }
 
@@ -32,6 +33,8 @@ export interface Engine {
 
 export interface EngineDeps {
     registry: CollectionSpec[];
+    /** Every record's place in its list (order-keys.ts). Outlives an engine. */
+    orderKeys: OrderKeys;
     /** The raw document (for element counts). */
     raw(): any;
     selection(): string[];

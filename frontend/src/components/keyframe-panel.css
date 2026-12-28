@@ -12,7 +12,6 @@
     right: var(--toolbar-right, 0px);
     /* Sits above the status bar, and clears the toolbar when IT is the bottom dock. */
     bottom: calc(var(--statusbar-h, 28px) + var(--toolbar-bottom, 0px));
-    height: 230px;
     background: var(--bg-panel);
     border-top: 1px solid var(--border-color);
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
@@ -70,8 +69,10 @@
 .kf-stopwatch {
     display: inline-flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; flex: 0 0 auto; border-radius: 5px;
+    padding: 0; /* the global button padding squeezed the diamond to 0px */
     border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); cursor: pointer;
 }
+.kf-stopwatch svg { flex: none; }
 .kf-stopwatch:hover { border-color: var(--accent-color, #6366f1); color: var(--accent-color, #6366f1); }
 .kf-pname { flex: 1; font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kf-pval { font-size: 10.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }

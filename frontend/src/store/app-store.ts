@@ -12,7 +12,7 @@ import { recordRepeat } from './repeat-record';
 import { clampNudge, NUDGE_KEYS } from '../utils/nudge';
 import { buildRegistry as buildHistoryRegistry } from './history/registry';
 import { TIMELINE as TIMELINE_SHAPE } from './history/shapes';
-import { getElementsOnSlide } from "../utils/slide-utils";
+import { getElementsOnSlide, movedBy, nearestSlideIndex, ownerSlideIndex } from "../utils/slide-utils";
 // Store-free module (types + pure helpers only), so this edge introduces no cycle.
 import { assertReadableVersion, setDocumentExtras } from "../utils/migration";
 // Dockable-panel system (Phase D): migrated panels are toggled through the dock store so the
@@ -80,7 +80,7 @@ import { defaultWarpGrid, getWarpGrid, warpPresetGrid, silhouetteWarpGrid, type 
 import { animationEngine } from "../utils/animation/animation-engine";
 import { slideTransitionManager } from "../utils/animation/slide-transition-manager";
 import { slideBuildManager } from '../utils/animation/slide-build-manager';
-import { generateId } from "../utils/id-generator"; // New Import
+import { generateId, idBatch } from "../utils/id-generator"; // New Import
 import { layoutGuidePositions, DEFAULT_LAYOUT_GRID, type LayoutGridSpec } from "../utils/layout-guides";
 import { layoutElements, paletteFor, isSlideLayout, type SlideLayoutId, type LayoutText } from '../utils/slide-layouts';
 import { firstShowIndex, nextShowIndex, prevShowIndex } from '../utils/show-order';
@@ -570,6 +570,8 @@ interface AppState {
     showSlideToolbar: boolean;
     /** The speaker-notes strip under the canvas (slides documents). A view toggle, not saved. */
     showSpeakerNotes: boolean;
+    /** The page tab strip under the canvas (design documents). */
+    showPageTabs: boolean;
     showMainToolbar: boolean;
     slideToolbarPosition: { x: number, y: number };
     showExportDialog: boolean;
@@ -930,6 +932,7 @@ const initialState: AppState = {
     showSlideNavigator: true,
     showSlideToolbar: true,
     showSpeakerNotes: false,
+    showPageTabs: true,
     showMainToolbar: true,
     slideToolbarPosition: { x: window.innerWidth / 2 - 150, y: window.innerHeight - 80 },
     showExportDialog: false,
@@ -1043,11 +1046,29 @@ const selectableAfterRestore = (ids: string[], elements: DrawingElement[]): stri
     });
 };
 
+/**
+ * After undo or redo: keep a real page active, and the canvas fields that mirror it in step.
+ * `saveActiveSlide` (every autosave) writes those fields back onto the active page, so a stale
+ * `dimensions` put an undone page resize straight back.
+ */
+const syncActivePageAfterRestore = () => {
+    if (!store.slides.length) return;
+    if (!store.slides[store.activeSlideIndex]) {
+        enterSlide(Math.max(0, Math.min(store.activeSlideIndex, store.slides.length - 1)));
+    } else {
+        const { width, height } = store.slides[store.activeSlideIndex].dimensions;
+        if (store.dimensions.width !== width || store.dimensions.height !== height) setStore("dimensions", { width, height });
+    }
+};
+
 initHistory({
     registry: buildHistoryRegistry({ raw: () => unwrap(store), setStore, setAnimTimeline, reconcile }),
     raw: () => unwrap(store),
     selection: () => store.selection,
-    restoreSelection: ids => setStore("selection", selectableAfterRestore(ids, store.elements)),
+    restoreSelection: ids => {
+        setStore("selection", selectableAfterRestore(ids, store.elements));
+        syncActivePageAfterRestore();
+    },
     maxDepth: () => clampHistoryDepth(store.globalSettings.historyDepth ?? HISTORY_DEPTH_DEFAULT),
     batch: fn => batch(fn),
     setLengths: (u, r) => { setStore("undoStackLength", u); setStore("redoStackLength", r); },
@@ -2880,9 +2901,21 @@ export const pageNoun = (): 'Page' | 'Slide' => store.docType === 'design' ? 'Pa
 /** Horizontal gap between paged frames on the spatial canvas. */
 const PAGE_GAP = 80;
 
-/** Spatial X to the right of a frame (size-aware so wide pages never overlap). */
-const nextSpatialX = (slide?: Slide): number =>
-    slide ? slide.spatialPosition.x + slide.dimensions.width + PAGE_GAP : 0;
+/**
+ * Where a new page's left edge goes: right of every page, and right of any artwork parked beside
+ * them. The last page in ORDER is not always the rightmost one (pages get reordered, and pages
+ * made from artboards keep the artboards' places), and a page that lands on parked artwork
+ * adopts it, because a page owns whatever sits on it.
+ */
+const nextPageX = (): number => {
+    if (!store.slides.length) return 0;
+    let right = Math.max(...store.slides.map(s => s.spatialPosition.x + s.dimensions.width));
+    for (const el of store.elements) {
+        if (ownerSlideIndex(el, store.slides) >= 0) continue;
+        right = Math.max(right, el.x, el.x + (el.width || 0));
+    }
+    return right + PAGE_GAP;
+};
 
 /** New pages inherit the active page's dimensions in design docs (uniform page size). */
 const newPageDimensions = (): { width: number, height: number } | undefined => {
@@ -2891,14 +2924,35 @@ const newPageDimensions = (): { width: number, height: number } | undefined => {
     return active ? { ...active.dimensions } : undefined;
 };
 
+/** Layers whose artwork shows on every page. */
+const masterLayerIds = () => new Set(store.layers.filter(l => l.isMaster).map(l => l.id));
+
+/**
+ * Independent copies of `els`, moved by (dx, dy): fresh element AND group ids (a copy that kept
+ * its group ids was selected together with the original), connector bindings remapped within the
+ * copy, and absolute control points moved with it. For a duplicated page or artboard.
+ */
+export const cloneElementsAt = (els: DrawingElement[], dx: number, dy: number, nextId = idBatch()): DrawingElement[] => {
+    const idMap = new Map<string, string>();
+    for (const e of els) {
+        idMap.set(e.id, nextId(e.type));
+        for (const gid of e.groupIds ?? []) if (!idMap.has(gid)) idMap.set(gid, nextId('group'));
+    }
+    const copies = els.map(e => {
+        const c = JSON.parse(JSON.stringify(e)) as DrawingElement;
+        Object.assign(c, movedBy(c, dx, dy), { id: idMap.get(e.id)! });
+        if (c.groupIds) c.groupIds = c.groupIds.map(g => idMap.get(g) ?? g);
+        return c;
+    });
+    return remapElementBindings(copies, idMap);
+};
+
 export const addSlide = () => {
     pushToHistory();
     saveActiveSlide();
 
     const nextIndex = store.slides.length;
-    // Position new slide to the right of the last one
-    const lastSlide = store.slides[store.slides.length - 1];
-    const newX = nextSpatialX(lastSlide);
+    const newX = nextPageX();
 
     const newSlide = createDefaultSlide(undefined, `${pageNoun()} ${nextIndex + 1}`, newX, 0, newPageDimensions());
     newSlide.order = nextIndex;
@@ -3010,9 +3064,7 @@ export const insertNewSlide = (targetIndex: number, position: 'before' | 'after'
     saveActiveSlide();
 
     // 1. Determine new slide position (Spatially always at the end to avoid collision)
-    const sortedByX = [...store.slides].sort((a, b) => a.spatialPosition.x - b.spatialPosition.x);
-    const lastSlide = sortedByX[sortedByX.length - 1];
-    const newX = nextSpatialX(lastSlide);
+    const newX = nextPageX();
 
     const insertionIndex = position === 'before' ? targetIndex : targetIndex + 1;
 
@@ -3051,63 +3103,17 @@ export const duplicateSlide = (index: number) => {
 
     const sourceSlide = store.slides[index];
     const { x: sX, y: sY } = sourceSlide.spatialPosition;
-    const { width: sW, height: sH } = sourceSlide.dimensions;
 
-    // 1. Identify source elements (center logic)
-    const sourceElements = store.elements.filter(el => {
-        const cx = el.x + (el.width || 0) / 2;
-        const cy = el.y + (el.height || 0) / 2;
-        return cx >= sX && cx <= sX + sW && cy >= sY && cy <= sY + sH;
-    });
+    // 1. The page's own artwork. Master artwork already shows on every page, the copy included.
+    const masters = masterLayerIds();
+    const sourceElements = getElementsOnSlide(index, store.elements, store.slides).filter(el => !masters.has(el.layerId));
 
-    // 2. Setup new slide position (to the right of all)
-    const lastSlide = store.slides.reduce((prev, current) => {
-        return (prev.spatialPosition.x > current.spatialPosition.x) ? prev : current;
-    });
-    const newX = nextSpatialX(lastSlide);
-    const offset = { x: newX - sX, y: 0 };
+    // 2. The copy goes on the top row, to the right of everything
+    const newX = nextPageX();
 
-    // 3. Clone elements with ID mapping
-    const idMap = new Map<string, string>();
-    const batchIds = new Set<string>();
-    sourceElements.forEach(el => idMap.set(el.id, generateId(el.type, batchIds)));
-
-    const newElements = sourceElements.map(el => {
-        const newId = idMap.get(el.id)!;
-        // Deep copy
-        const newEl: DrawingElement = JSON.parse(JSON.stringify(el));
-        newEl.id = newId;
-        newEl.x += offset.x;
-        newEl.y += offset.y;
-        newEl.seed = Math.floor(Math.random() * 2147483647);
-
-        // Map internal bindings
-        if (newEl.startBinding && idMap.has(newEl.startBinding.elementId)) {
-            newEl.startBinding.elementId = idMap.get(newEl.startBinding.elementId)!;
-        } else if (newEl.startBinding) {
-            newEl.startBinding = undefined; // Drop external bindings
-        }
-
-        if (newEl.endBinding && idMap.has(newEl.endBinding.elementId)) {
-            newEl.endBinding.elementId = idMap.get(newEl.endBinding.elementId)!;
-        } else if (newEl.endBinding) {
-            newEl.endBinding = undefined;
-        }
-
-        if (newEl.boundElements) {
-            newEl.boundElements = newEl.boundElements
-                .filter(b => idMap.has(b.id))
-                .map(b => ({ ...b, id: idMap.get(b.id)! }));
-        }
-
-        if (newEl.parentId && idMap.has(newEl.parentId)) {
-            newEl.parentId = idMap.get(newEl.parentId)!;
-        } else if (newEl.parentId) {
-            newEl.parentId = undefined;
-        }
-
-        return newEl;
-    });
+    // 3. Clone the artwork onto it
+    const newElements = cloneElementsAt(sourceElements, newX - sX, -sY)
+        .map(el => ({ ...el, seed: Math.floor(Math.random() * 2147483647) }));
 
     // 4. Create new slide frame
     const newSlide: Slide = {
@@ -3144,19 +3150,16 @@ export const deleteSlide = (index: number) => {
 
     pushToHistory();
 
-    // Identify elements whose center lies inside the deleted slide's bounds
+    // The page's own artwork goes with it. Master artwork shows on every page, so it stays: it
+    // moves to the same place on a page that remains (off every page, it would show on none).
     const deletedSlide = store.slides[index];
-    const { x: sX, y: sY } = deletedSlide.spatialPosition;
-    const { width: sW, height: sH } = deletedSlide.dimensions;
-    const orphanIds = new Set(
-        store.elements
-            .filter(el => {
-                const cx = el.x + (el.width || 0) / 2;
-                const cy = el.y + (el.height || 0) / 2;
-                return cx >= sX && cx <= sX + sW && cy >= sY && cy <= sY + sH;
-            })
-            .map(el => el.id)
-    );
+    const heir = store.slides[index + 1] ?? store.slides[index - 1];
+    const masters = masterLayerIds();
+    const owned = getElementsOnSlide(index, store.elements, store.slides);
+    const orphanIds = new Set(owned.filter(el => !masters.has(el.layerId)).map(el => el.id));
+    const masterIds = new Set(owned.filter(el => masters.has(el.layerId)).map(el => el.id));
+    const masterDx = heir.spatialPosition.x - deletedSlide.spatialPosition.x;
+    const masterDy = heir.spatialPosition.y - deletedSlide.spatialPosition.y;
 
     // Clone distinct from store
     const newSlides = store.slides
@@ -3176,6 +3179,9 @@ export const deleteSlide = (index: number) => {
     const deletingActive = index === store.activeSlideIndex;
 
     batch(() => {
+        if (masterIds.size > 0) {
+            setStore("elements", el => masterIds.has(el.id), el => movedBy(el, masterDx, masterDy));
+        }
         if (orphanIds.size > 0) {
             setStore("elements", els => els.filter(el => !orphanIds.has(el.id)));
         }
@@ -3219,6 +3225,15 @@ export const reorderSlides = (fromIndex: number, toIndex: number) => {
         setStore("slides", newSlides);
         setStore("activeSlideIndex", newActiveIndex);
     });
+};
+
+/** Rename a page or slide. One undo step; a blank name is ignored. */
+export const renameSlide = (index: number, name: string) => {
+    const next = String(name ?? '').trim().slice(0, 120);
+    if (!store.slides[index] || !next || store.slides[index].name === next) return;
+    pushToHistory();
+    setStore('slides', index, 'name', next);
+    bumpDirtyRevision();
 };
 
 /**
@@ -3641,6 +3656,7 @@ export const onDocumentLoaded = (fn: () => void): (() => void) => {
 // --- Document Type Actions ---
 
 export const setDocType = (type: DocType) => {
+    if (type !== store.docType) pushToHistory();
     batch(() => {
         setStore("docType", type);
         setStore("showSlideNavigator", isPagedDocType(type));
@@ -3648,41 +3664,120 @@ export const setDocType = (type: DocType) => {
 };
 
 /**
- * Resize pages in a design document. Applies to the active page, or all pages
- * when `applyAll` is true. Pages are re-laid-out spatially afterwards so
- * resized frames never overlap their neighbours.
+ * Artwork that fell off its page when the page shrank: the page, and where the object was left.
+ * An object that has moved since is ordinary parked artwork. For this session only.
  */
-export const setPageSize = (width: number, height: number, applyAll: boolean = true) => {
-    if (!isPagedDocType(store.docType)) return;
-    const w = Math.max(16, Math.round(width));
-    const h = Math.max(16, Math.round(height));
+const leftBehindBy = new Map<string, { pageId: string; x: number; y: number }>();
+
+/**
+ * Give pages new sizes (`sizeOf` returns null for a page that keeps its own) and lay them out
+ * left to right again. Each page's artwork moves with it. One undo step; none if no size changes.
+ *
+ * Artwork parked beyond a page's right or bottom edge keeps its distance from that edge, so a
+ * page that grows does not adopt it. The exception is artwork that was on the page until it
+ * shrank: that keeps its place from the page's corner, so growing the page takes it back.
+ */
+const resizePages = (sizeOf: (s: Slide, i: number) => { width: number; height: number } | null) => {
+    // Raw, not reactive: a tracked read costs many times more, over every object and page.
+    const before = unwrap(store.slides), elements = unwrap(store.elements);
+    const next = before.map((s, i) => {
+        const size = sizeOf(s, i);
+        const resized = !!size && (size.width !== s.dimensions.width || size.height !== s.dimensions.height);
+        return { ...s, dimensions: size ?? { ...s.dimensions }, spatialPosition: { ...s.spatialPosition }, ...(resized && { thumbnail: undefined }) };
+    });
+    if (next.every((s, i) => s.dimensions.width === before[i].dimensions.width && s.dimensions.height === before[i].dimensions.height)) return;
 
     pushToHistory();
 
-    const ordered = store.slides.map(s => ({ ...s, dimensions: { ...s.dimensions }, spatialPosition: { ...s.spatialPosition } }));
-    ordered.forEach((s, i) => {
-        if (applyAll || i === store.activeSlideIndex) {
-            s.dimensions = { width: w, height: h };
+    // Where each object goes, relative to a page: its owner, or the nearest page if it is parked.
+    const masters = masterLayerIds();
+    const over = next.map(() => ({ left: 0, right: 0 }));   // how far artwork reaches past each page's sides
+    const fallen: number[] = [];
+    let newlyFallen = 0;
+    const homes = elements.map((el, i) => {
+        const owner = ownerSlideIndex(el, before);
+        const mark = owner < 0 ? leftBehindBy.get(el.id) : undefined;
+        const origin = mark && mark.x === el.x && mark.y === el.y ? before.findIndex(s => s.id === mark.pageId) : -1;
+        let page = owner >= 0 ? owner : origin >= 0 ? origin : nearestSlideIndex(el, before);
+        if (page < 0) return null;
+        const from = before[page];
+        const w = el.width || 0, h = el.height || 0;
+        const rx = el.x - from.spatialPosition.x, ry = el.y - from.spatialPosition.y;
+        const holds = (d: { width: number; height: number }) =>
+            rx + w / 2 >= 0 && rx + w / 2 <= d.width && ry + h / 2 >= 0 && ry + h / 2 <= d.height;
+        let growX = 0, growY = 0;
+        if (origin >= 0) {
+            if (!holds(next[page].dimensions)) fallen.push(i);
+        } else if (owner < 0) {
+            if (rx >= from.dimensions.width) growX = next[page].dimensions.width - from.dimensions.width;
+            if (ry >= from.dimensions.height) growY = next[page].dimensions.height - from.dimensions.height;
+        } else if (holds(from.dimensions) && !holds(next[page].dimensions)) {
+            // Master artwork shows on every page from wherever it is kept, so keep it on a page it fits.
+            const fits = masters.has(el.layerId) ? next.findIndex(s => holds(s.dimensions)) : -1;
+            if (fits >= 0) page = fits; else { fallen.push(i); newlyFallen++; }
         }
+        // Artwork past a page's side must not end up on the page beside it. Artwork that already
+        // reached over another page, or is level with none, needs no room made for it.
+        const x1 = rx + growX + Math.min(0, w), x2 = rx + growX + Math.max(0, w);
+        const right = x2 - next[page].dimensions.width;
+        if (x1 < 0 || right > 0) {
+            const top = el.y + Math.min(0, h), bottom = el.y + Math.max(0, h);
+            const left = el.x + Math.min(0, w), end = el.x + Math.max(0, w);
+            const beside = (s: Slide) => top < s.spatialPosition.y + s.dimensions.height && bottom > s.spatialPosition.y;
+            const touches = (s: Slide) => beside(s) && left < s.spatialPosition.x + s.dimensions.width && end > s.spatialPosition.x;
+            if (next.some((s, j) => j !== page && beside(s)) && !before.some((s, j) => j !== page && touches(s))) {
+                over[page].left = Math.max(over[page].left, -x1);
+                over[page].right = Math.max(over[page].right, right);
+            }
+        }
+        return { page, dx: growX - from.spatialPosition.x, dy: next[page].spatialPosition.y + growY - from.spatialPosition.y };
     });
-    // Re-layout left-to-right in order with a fixed gap
+
     let x = 0;
-    ordered.forEach(s => {
-        s.spatialPosition = { x, y: s.spatialPosition.y };
-        // Invalidate any saved viewport for the old position
-        s.lastViewState = undefined;
-        x += s.dimensions.width + 80;
+    next.forEach((s, i) => {
+        s.spatialPosition.x = x;
+        s.lastViewState = undefined;    // a view saved for the old place
+        const reach = over[i].right + (over[i + 1]?.left ?? 0);
+        x += s.dimensions.width + Math.max(PAGE_GAP, reach ? reach + 16 : 0);
+    });
+    const moved = elements.map((el, i) => {
+        const home = homes[i];
+        if (!home) return el;
+        const dx = next[home.page].spatialPosition.x + home.dx;
+        return dx || home.dy ? { ...el, ...movedBy(el, dx, home.dy) } : el;
     });
 
     batch(() => {
-        setStore("slides", ordered);
-        const active = ordered[store.activeSlideIndex];
-        if (active) {
-            setStore("dimensions", { ...active.dimensions });
-        }
+        setStore("slides", next);
+        setStore("elements", moved);
+        const active = next[store.activeSlideIndex];
+        if (active) setStore("dimensions", { ...active.dimensions });
     });
     zoomToFitSlide();
     bumpDirtyRevision();
+    for (const i of fallen) leftBehindBy.set(moved[i].id, { pageId: next[homes[i]!.page].id, x: moved[i].x, y: moved[i].y });
+    if (newlyFallen) showToast(t('pages.leftBehind', { n: newlyFallen }), 'info', 5000);
+};
+
+/**
+ * Resize every page, or with `applyAll` false one page (`pageIndex`, by default the active one).
+ * Artwork that no longer fits stays beside its page, on the pasteboard.
+ */
+export const setPageSize = (width: number, height: number, applyAll: boolean = true, pageIndex = store.activeSlideIndex) => {
+    if (!isPagedDocType(store.docType) || !Number.isFinite(width) || !Number.isFinite(height)) return;
+    const size = { width: Math.max(16, Math.round(width)), height: Math.max(16, Math.round(height)) };
+    resizePages((_, i) => applyAll || i === pageIndex ? { ...size } : null);
+};
+
+/**
+ * Turn every page, or one page, to portrait or landscape by swapping its width and height.
+ * Square pages have no orientation. Turning a page there and back puts its artwork back on it.
+ */
+export const setPageOrientation = (orientation: 'portrait' | 'landscape', applyAll: boolean = true, pageIndex = store.activeSlideIndex) => {
+    if (!isPagedDocType(store.docType)) return;
+    resizePages(({ dimensions: d }, i) =>
+        (applyAll || i === pageIndex) && (orientation === 'portrait' ? d.width > d.height : d.height > d.width)
+            ? { width: d.height, height: d.width } : null);
 };
 
 // --- State Morphing Actions ---
@@ -4067,30 +4162,13 @@ export const duplicateArtboard = (id?: string, gap = 40, count = 1): string | nu
     // Copies go past every frame already in this row — a second "Duplicate" used to land
     // exactly on top of the first copy, since both measured from the source.
     const firstX = nextArtboardSlot(src.y, src.height, gap, src.x + src.width);
-    const batchIds = new Set<string>(store.elements.map(e => e.id));
+    const nextId = idBatch();
     const newAbs: Artboard[] = [];
     const clones: DrawingElement[] = [];
     for (let i = 0; i < n; i++) {
         const dx = firstX + i * (src.width + gap) - src.x, dy = 0;
-        newAbs.push({ ...src, id: generateId('ab' as any), name: n > 1 ? `${src.name} ${i + 2}` : `${src.name} copy`, x: src.x + dx, y: src.y + dy });
-        // Each copy is its own design: fresh element AND group ids (a copy used to stay grouped
-        // with the original, so selecting one variation selected both), connector bindings
-        // remapped within the copy, and absolute bezier control points moved with it — the
-        // same treatment paste gives (pasteYappyElements).
-        const idMap = new Map<string, string>();
-        for (const e of inside) {
-            const nid = generateId(e.type, batchIds); batchIds.add(nid); idMap.set(e.id, nid);
-            for (const gid of e.groupIds ?? []) if (!idMap.has(gid)) { const g = generateId('group' as any, batchIds); batchIds.add(g); idMap.set(gid, g); }
-        }
-        const copy = inside.map(e => {
-            const c = JSON.parse(JSON.stringify(e)) as DrawingElement;
-            c.id = idMap.get(e.id)!;
-            c.x = e.x + dx; c.y = e.y + dy;
-            if (c.controlPoints) c.controlPoints = c.controlPoints.map(cp => ({ x: cp.x + dx, y: cp.y + dy }));
-            if (c.groupIds) c.groupIds = c.groupIds.map(g => idMap.get(g) ?? g);
-            return c;
-        });
-        clones.push(...remapElementBindings(copy, idMap));
+        newAbs.push({ ...src, id: nextId('ab'), name: n > 1 ? `${src.name} ${i + 2}` : `${src.name} copy`, x: src.x + dx, y: src.y + dy });
+        clones.push(...cloneElementsAt(inside, dx, dy, nextId));
     }
     pushToHistory();
     setStore('artboards', list => [...list, ...newAbs]);
@@ -5755,11 +5833,12 @@ export const setLayerBlendMode = (id: string, blendMode: BlendMode) => {
     bumpDirtyRevision();
 };
 
-export const updateLayer = (id: string, updates: Partial<Layer>) => {
+/** Change a layer. Pass `recordHistory` for an edit the user should be able to undo. */
+export const updateLayer = (id: string, updates: Partial<Layer>, recordHistory = false) => {
     const idx = store.layers.findIndex(l => l.id === id);
     if (idx === -1) return;
 
-    // Don't record history for simple UI toggles
+    if (recordHistory) pushToHistory(); // not for UI state such as `expanded`
     setStore('layers', idx, updates);
 };
 
@@ -6540,6 +6619,11 @@ export const toggleZenMode = (visible?: boolean) => {
 
 export const toggleSlideNavigator = (force?: boolean) => {
     setStore("showSlideNavigator", (prev) => force ?? !prev);
+};
+
+/** The page tab strip under the canvas (design documents). */
+export const togglePageTabs = (force?: boolean) => {
+    setStore("showPageTabs", (prev) => force ?? !prev);
 };
 
 export const toggleMainToolbar = (force?: boolean) => {

@@ -1,7 +1,9 @@
 .scene-timeline {
     position: fixed;
-    left: 0; right: 0; bottom: 0;
-    height: 190px;
+    /* Clear of the docked toolbar and above the status bar, as .keyframe-panel is. */
+    left: var(--toolbar-left, 0px);
+    right: var(--toolbar-right, 0px);
+    bottom: calc(var(--statusbar-h, 28px) + var(--toolbar-bottom, 0px));
     background: var(--bg-panel);
     border-top: 1px solid var(--border-color);
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);

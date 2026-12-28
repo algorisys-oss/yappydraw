@@ -14,6 +14,9 @@
  *   without pushing). The snapshot engine reverted them on the next undo or redo, because it
  *   restored whole documents; this engine folds them into the entry being undone or redone, so the
  *   result is the same.
+ * - Order is one key per record (order-keys.ts). A step stores the keys that changed, so moving a
+ *   shape to the front is one key and not the whole list of ids, and undoing it leaves the order
+ *   of every other shape alone.
  * - A collection with duplicate ids (old documents can have them) is stored whole for that step,
  *   as the snapshot engine stores everything. Correct, just not smaller.
  * - Undo writes changed records as NEW objects and leaves the rest untouched, so identity-keyed
@@ -23,13 +26,17 @@
  */
 import type { Engine, EngineDeps, HistoryRow } from './engine';
 import type { CollectionSpec } from './registry';
+import { compareByKey, type KeyMap } from './order-keys';
 
 const ABSENT: unique symbol = Symbol('absent');
 type Val = unknown;
 
 interface RecChange { key: string; id: string; before: Val; after: Val }
-interface OrderChange { key: string; before: string[]; after: string[] }
-interface WholeChange { key: string; before: unknown[]; after: unknown[] }
+/** A record's order key; undefined on the side where the record does not exist. */
+interface OrderChange { key: string; id: string; before: string | undefined; after: string | undefined }
+/** A whole list, with the order keys it had: undo must give back the same keys, because the steps
+ *  before it are written in terms of them. */
+interface WholeChange { key: string; before: unknown[]; after: unknown[]; keysBefore: KeyMap; keysAfter: KeyMap }
 interface Delta { recs: RecChange[]; orders: OrderChange[]; wholes: WholeChange[] }
 interface Entry {
     label: string | null;
@@ -43,8 +50,9 @@ interface Entry {
 }
 type Side = 'before' | 'after';
 
-/** The baseline's copy of one collection. `byId` is null while it has duplicate ids. */
-interface Base { ids: string[]; byId: Map<string, Val> | null; list: Val[] | null }
+/** The baseline's copy of one collection. `byId` is null while it has duplicate ids; `keys` is
+ *  then empty. */
+interface Base { ids: string[]; byId: Map<string, Val> | null; list: Val[] | null; keys: KeyMap }
 
 const hasDup = (ids: string[]) => new Set(ids).size !== ids.length;
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -52,7 +60,7 @@ const isEmpty = (d: Delta) => !d.recs.length && !d.orders.length && !d.wholes.le
 const reverse = (d: Delta): Delta => ({
     recs: d.recs.map(r => ({ ...r, before: r.after, after: r.before })),
     orders: d.orders.map(o => ({ ...o, before: o.after, after: o.before })),
-    wholes: d.wholes.map(w => ({ ...w, before: w.after, after: w.before })),
+    wholes: d.wholes.map(w => ({ ...w, before: w.after, after: w.before, keysBefore: w.keysAfter, keysAfter: w.keysBefore })),
 });
 
 export function createDiffEngine(dep: EngineDeps): Engine {
@@ -66,7 +74,9 @@ export function createDiffEngine(dep: EngineDeps): Engine {
 
     const fromList = (c: CollectionSpec, list: Val[]): Base => {
         const ids = list.map(r => c.idOf(r));
-        return hasDup(ids) ? { ids, byId: null, list } : { ids, byId: new Map(ids.map((id, i) => [id, list[i]])), list: null };
+        return hasDup(ids)
+            ? { ids, byId: null, list, keys: new Map() }
+            : { ids, byId: new Map(ids.map((id, i) => [id, list[i]])), list: null, keys: dep.orderKeys.update(c.key, ids) };
     };
     const baseList = (b: Base): Val[] => b.list ?? b.ids.map(id => b.byId!.get(id));
     const rebaseline = () => {
@@ -106,8 +116,9 @@ export function createDiffEngine(dep: EngineDeps): Engine {
                     continue;
                 }
                 const after = cur.map(r => c.clone(r));
-                d.wholes.push({ key: c.key, before, after });
-                baseline.set(c.key, fromList(c, after.map(r => c.clone(r))));
+                const next = fromList(c, after.map(r => c.clone(r)));
+                d.wholes.push({ key: c.key, before, after, keysBefore: base.keys, keysAfter: next.keys });
+                baseline.set(c.key, next);
                 if (checking()) reprint(c);
                 continue;
             }
@@ -138,7 +149,17 @@ export function createDiffEngine(dep: EngineDeps): Engine {
                 d.recs.push({ key: c.key, id, before: byId.get(id), after: ABSENT });
                 byId.delete(id);
             }
-            if (!sameIds(base.ids, curIds)) d.orders.push({ key: c.key, before: base.ids, after: curIds });
+            // Most steps move nothing: skip the key lookups for them.
+            const still = base.keys === dep.orderKeys.get(c.key) && sameIds(base.ids, curIds);
+            const keys = still ? base.keys : dep.orderKeys.update(c.key, curIds);
+            if (keys !== base.keys) {
+                for (const [id, after] of keys) {
+                    const before = base.keys.get(id);
+                    if (before !== after) d.orders.push({ key: c.key, id, before, after });
+                }
+                for (const [id, before] of base.keys) if (!keys.has(id)) d.orders.push({ key: c.key, id, before, after: undefined });
+                base.keys = keys;
+            }
             base.ids = curIds;
             if (checking()) reprint(c);
         }
@@ -154,16 +175,26 @@ export function createDiffEngine(dep: EngineDeps): Engine {
             if (whole) {
                 const list = whole[side];
                 c.write(list.map(r => c.clone(r)));
+                const keys = side === 'before' ? whole.keysBefore : whole.keysAfter;
+                if (keys.size) dep.orderKeys.set(key, keys);
                 baseline.set(key, fromList(c, list.map(r => c.clone(r))));
                 if (checking()) reprint(c);
                 continue;
             }
-            const cur = c.read();
-            const curMap = new Map(cur.map(r => [c.idOf(r), r]));
+            const curMap = new Map(c.read().map(r => [c.idOf(r), r]));
             const vals = new Map<string, Val>();
             for (const r of d.recs) if (r.key === key) vals.set(r.id, r[side]);
-            const order = d.orders.find(o => o.key === key);
-            const ids = order ? order[side] : cur.map(r => c.idOf(r));
+            const base = baseline.get(key)!;
+            const ids = [...curMap.keys()];
+            for (const id of vals.keys()) if (!curMap.has(id)) ids.push(id);
+            const moves = d.orders.filter(o => o.key === key);
+            if (moves.length) {
+                const keys = new Map(dep.orderKeys.get(key));
+                for (const m of moves) { const k = m[side]; if (k === undefined) keys.delete(m.id); else keys.set(m.id, k); }
+                dep.orderKeys.set(key, keys);
+                base.keys = keys;
+                ids.sort((a, b) => compareByKey(keys, a, b));
+            }
             const target: Val[] = [];
             const targetIds: string[] = [];
             for (const id of ids) {
@@ -174,7 +205,6 @@ export function createDiffEngine(dep: EngineDeps): Engine {
             }
             c.write(target as any[]);
             // The baseline follows: changed records get their own copy, the rest are untouched.
-            const base = baseline.get(key)!;
             if (!base.byId) { baseline.set(key, fromList(c, c.read().map(r => c.clone(r)))); continue; }
             for (const [id, v] of vals) {
                 if (v === ABSENT) base.byId.delete(id);

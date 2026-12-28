@@ -2,7 +2,7 @@ import { mindmapChromeHidden } from '../utils/mindmap-chrome';
 import { type Component, Show, createMemo, For, createSignal, createEffect, Index, batch, onCleanup, createUniqueId } from "solid-js";
 import { bumpDirtyRevision } from "../store/app-store";
 import FreeformGradientEditor from "./freeform-gradient-editor";
-import { store, moveMindmapNode, setFocusBranch, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, setDocType, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setStrokeDash, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyFreeformGradient, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement, setSymmetryMode, setRadialCount, setSymmetryAngleDeg, toggleSymmetryEditing, mirrorAcrossSymmetry, setSymmetryRings, setSymmetryRingSpacing, setWidthProfilePreset, getWidthProfilePreset, canTakeWidthProfile, setCurvedText, textPathObjectOf, applyTextPathPreset } from "../store/app-store";
+import { store, moveMindmapNode, setFocusBranch, updateElement, renameElement, deleteElements, duplicateElement, moveElementZIndex, updateDefaultStyles, updateGlobalSettings, moveElementsToLayer, setCanvasBackgroundColor, alignSelectedElements, distributeSelectedElements, distributeSpacing, toggleAlignToKey, setMaxLayers, setEraserWidth, setCanvasTexture, pushToHistory, addChildNode, addSiblingNode, reorderMindmap, applyMindmapStyling, toggleCollapse, updateSlideTransition, updateSlideBackground, setTheme, enterCropMode, resetCrop, setCropAspect, toggleVideoPlayback, isVideoPlaying, setElementTransform, setStrokeDash, setAppearance, addAppearanceFill, addAppearanceStroke, applyMeshGradient, setMeshSize, setMeshNodeColor, clearMeshGradient, toggleMeshEdit, resetMeshNodes, setMeshSmooth, applyFreeformGradient, applyPatternFill, setPatternFill, clearPatternFill, savePatternSwatchFromElement, setSymmetryMode, setRadialCount, setSymmetryAngleDeg, toggleSymmetryEditing, mirrorAcrossSymmetry, setSymmetryRings, setSymmetryRingSpacing, setWidthProfilePreset, getWidthProfilePreset, canTakeWidthProfile, setCurvedText, textPathObjectOf, applyTextPathPreset } from "../store/app-store";
 import { resolveDash, parseDashInput, dashToString } from "../utils/stroke-dash";
 import { saveMindmapOutline } from "../utils/mindmap-outline";
 import { MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS } from "../utils/symmetry";
@@ -17,7 +17,8 @@ const SYMMETRY_MODES = [
     { id: 'radial', label: '✳', title: 'Radial — N-spoke mandala' },
     { id: 'kaleidoscope', label: '❋', title: 'Kaleidoscope — N-sector mandala with every wedge mirrored' },
 ];
-import { pageNoun, setPageSize, propertyPanelTarget } from "../store/app-store";
+import { pageNoun, setPageSize, setPageOrientation, propertyPanelTarget } from "../store/app-store";
+import { changeDocType } from "../store/pages";
 import { t } from "../i18n";
 import { setTransformEffect, clearTransformEffect, expandTransformEffect, applyWarpPreset, bakeWarp, toggleEnvelopeWarp, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, canTurntable, spinTurntable360 } from "../store/app-store";
 import { WARP_PRESETS } from "../utils/envelope-warp";
@@ -67,6 +68,11 @@ import {
     pixelRevealLTR, pixelDissolve, pixelWaveCenter, pixelScanLines,
     pixelGlitch, pixelBlockReveal, pixelSpiral, pixelCurtainV, pixelRandomScatter, pixelRain
 } from "../utils/animation";
+
+/** Page size controls (design documents). They make their own undo step. */
+const PAGE_SIZE_KEYS = ['pageSizeScope', 'pageOrientation', 'pageSizePreset', 'pageWidth', 'pageHeight'];
+/** Whether those controls change every page or the current one. A panel setting, not saved. */
+const [pageSizeScope, setPageSizeScope] = createSignal<'all' | 'page'>('all');
 
 // ─── Mixed Value Sentinel (multi-select) ───────────────────────
 const MIXED_VALUE = Symbol('mixed');
@@ -1515,7 +1521,7 @@ const PropertyPanel: Component = () => {
             }
 
             // Page size controls only apply to design documents
-            if (['pageSizePreset', 'pageWidth', 'pageHeight'].includes(p.key) && store.docType !== 'design') {
+            if (PAGE_SIZE_KEYS.includes(p.key) && store.docType !== 'design') {
                 return false;
             }
 
@@ -1962,15 +1968,18 @@ const PropertyPanel: Component = () => {
             else if (key === 'connectorJumps') { updateGlobalSettings({ connectorJumps: value }); bumpDirtyRevision(); }
             else if (key === 'showPathfinderBar') updateGlobalSettings({ showPathfinderBar: value });
             else if (key === 'colorPalette') updateGlobalSettings({ colorPalette: value });
-            else if (key === 'docType') setDocType(value);
+            else if (key === 'docType') changeDocType(value);
         } else if (target.type === 'slide') {
             const slideIndex = store.activeSlideIndex;
             // A slide's background and transition are document edits: one undo step each, like an
             // element's. (Page size records its own step in setPageSize.)
-            if (history && key !== 'pageSizePreset' && key !== 'pageWidth' && key !== 'pageHeight') pushToHistory();
+            if (history && !PAGE_SIZE_KEYS.includes(key)) pushToHistory();
+            const allPages = pageSizeScope() === 'all';
+            if (key === 'pageSizeScope') { setPageSizeScope(value); return; }
+            if (key === 'pageOrientation') { if (value !== 'square') setPageOrientation(value, allPages); return; }
             if (key === 'pageSizePreset') {
                 const preset = getPagePreset(value);
-                if (preset) setPageSize(preset.width, preset.height);
+                if (preset) setPageSize(preset.width, preset.height, allPages);
                 return;
             }
             if (key === 'pageWidth' || key === 'pageHeight') {
@@ -1978,7 +1987,7 @@ const PropertyPanel: Component = () => {
                 if (!dims) return;
                 const w = key === 'pageWidth' ? Number(value) : dims.width;
                 const h = key === 'pageHeight' ? Number(value) : dims.height;
-                if (Number.isFinite(w) && Number.isFinite(h)) setPageSize(w, h);
+                if (Number.isFinite(w) && Number.isFinite(h)) setPageSize(w, h, allPages);
                 return;
             }
             if (key === 'transitionType') updateSlideTransition(slideIndex, { type: value });
@@ -2018,6 +2027,8 @@ const PropertyPanel: Component = () => {
         }
         if (target.type === 'slide') {
             const slide = target.data as Slide;
+            if (prop.key === 'pageSizeScope') return pageSizeScope();
+            if (prop.key === 'pageOrientation') return slide.dimensions.width === slide.dimensions.height ? 'square' : slide.dimensions.width > slide.dimensions.height ? 'landscape' : 'portrait';
             if (prop.key === 'pageSizePreset') return findPagePreset(slide.dimensions.width, slide.dimensions.height)?.id || 'custom';
             if (prop.key === 'pageWidth') return slide.dimensions.width;
             if (prop.key === 'pageHeight') return slide.dimensions.height;

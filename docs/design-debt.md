@@ -1,8 +1,8 @@
 # Design debt
 
 Status: **TODO.** Recorded 2026-12-18, while planning real-time collaboration
-(`docs/collaboration-technical-plan.md`, `docs/backend-plan.md`). Both plans are on hold
-until these are revisited.
+(`docs/collaboration-technical-plan.md`, `docs/backend-plan.md`). Since 2026-12-25 the client plan
+is active: items 5 and 7 are done and item 8 is partly done. The server plan is on hold.
 
 Each item says where it is (checked against the code on 2026-12-18), what goes wrong, and
 the direction of a fix. Line numbers drift, so search for the symbol if one has moved.
@@ -15,10 +15,10 @@ today. Items fixed by the collaboration plan's P0 phase are marked with a link t
 | 2 | Document collections listed three times | High | **Done** (2026-12-21, `store/history/registry.ts`) |
 | 3 | Undo correctness rests on an unenforced rule | High | **Done** (2026-12-21, dev check, `shapes.ts`) |
 | 4 | No single path for edits | High | Partly by §3.1; full fix open |
-| 5 | Ids found by counting up | High | Collab plan §3.3 |
+| 5 | Ids found by counting up | High | **Done** (2026-12-25, client tag; the scan cost remains) |
 | 6 | `app-store.ts` is 12k lines | Medium | Open |
-| 7 | Stacking order is array position | Medium | Collab plan §3.3 |
-| 8 | Images inline as data URLs | Medium | Collab plan §3.4 |
+| 7 | Stacking order is array position | Medium | **Done** (2026-12-25, order keys beside the document) |
+| 8 | Images inline as data URLs | Medium | Partly done (version history); collab plan §3.4 |
 | 9 | Command transaction is one shared variable | Low | Open |
 
 ## Done (2026-12-21): items 1–3
@@ -122,6 +122,10 @@ net. Do this after items 1–2, since the history code is the first thing to mov
 
 ## 7. Stacking order is array position
 
+**Done 2026-12-25:** `store/history/order-keys.ts` gives every record an order key, kept in a table
+beside the document. The array is still what the app reads and writes. Undo stores the keys that
+changed, not the id sequence. What follows is the original finding.
+
 **Where:** element order in `store.elements`; reorder functions in `store/layer-order.ts`.
 
 **Problem:** every reorder rewrites the array. Order cannot be expressed per element, so two
@@ -132,6 +136,10 @@ the whole id sequence.
 Collab plan §3.3.
 
 ## 8. Images are stored inline as data URLs
+
+**Partly done 2026-12-25:** version history stores each file once, by hash (`utils/doc-assets.ts`).
+Autosave and the gallery still store files inline, on purpose (collab plan §3.4). What follows is
+the original finding.
 
 **Where:** `dataURL?: string` on elements (`types.ts`).
 

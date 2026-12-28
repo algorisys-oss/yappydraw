@@ -1,5 +1,5 @@
 import { type Component, For, Show, createSignal, createMemo } from 'solid-js';
-import { store, updateElement, updateAnimation, reorderAnimation, setPathEditing } from '../store/app-store';
+import { store, updateElement, updateAnimation, reorderAnimation, setPathEditing, withCommandHistory } from '../store/app-store';
 import { sequenceAnimator } from '../utils/animation/sequence-animator';
 import { PathUtils } from '../utils/math/path-utils';
 import { calculateStaggerDelays, type StaggerConfig } from '../utils/animation';
@@ -241,13 +241,16 @@ export const AnimationPanel: Component = () => {
     const addAnimToSelection = (make: (existingCount: number, el: DrawingElement) => any) => {
         const ids = store.selection.length ? store.selection : (element() ? [element()!.id] : []);
         if (!ids.length) return;
-        for (const id of ids) {
-            const el = store.elements.find(e => e.id === id);
-            if (!el) continue;
-            const currentAnims = el.animations || [];
-            const newAnim = { id: crypto.randomUUID(), ...make(currentAnims.length, el) };
-            updateElement(id, { animations: [...currentAnims, newAnim] }, true);
-        }
+        // One undo step for the whole group, here and in the edits below.
+        withCommandHistory('Add Animation', () => {
+            for (const id of ids) {
+                const el = store.elements.find(e => e.id === id);
+                if (!el) continue;
+                const currentAnims = el.animations || [];
+                const newAnim = { id: crypto.randomUUID(), ...make(currentAnims.length, el) };
+                updateElement(id, { animations: [...currentAnims, newAnim] }, true);
+            }
+        });
         setIsAdding(false);
     };
 
@@ -320,28 +323,34 @@ export const AnimationPanel: Component = () => {
     // List edits are index-based so they fan out across every selected member (a group shares
     // the same preset sequence). For a single selection listTargetIds() is just [that id].
     const removeAnimation = (index: number) => {
-        for (const id of listTargetIds()) {
-            const el = store.elements.find(e => e.id === id);
-            if (!el?.animations) continue;
-            updateElement(id, { animations: el.animations.filter((_, i) => i !== index) }, true);
-        }
+        withCommandHistory('Remove Animation', () => {
+            for (const id of listTargetIds()) {
+                const el = store.elements.find(e => e.id === id);
+                if (!el?.animations) continue;
+                updateElement(id, { animations: el.animations.filter((_, i) => i !== index) }, true);
+            }
+        });
     };
 
     const updateAnimProperty = (index: number, updates: Partial<ElementAnimation>) => {
-        for (const id of listTargetIds()) {
-            const el = store.elements.find(e => e.id === id);
-            const anim = el?.animations?.[index];
-            if (!anim) continue;
-            updateAnimation(id, anim.id, updates, true);
-        }
+        withCommandHistory('Edit Animation', () => {
+            for (const id of listTargetIds()) {
+                const el = store.elements.find(e => e.id === id);
+                const anim = el?.animations?.[index];
+                if (!anim) continue;
+                updateAnimation(id, anim.id, updates, true);
+            }
+        });
     };
 
     const handleReorder = (index: number, direction: 'up' | 'down') => {
-        for (const id of listTargetIds()) {
-            const el = store.elements.find(e => e.id === id);
-            const anim = el?.animations?.[index];
-            if (anim) reorderAnimation(id, anim.id, direction);
-        }
+        withCommandHistory('Reorder Animations', () => {
+            for (const id of listTargetIds()) {
+                const el = store.elements.find(e => e.id === id);
+                const anim = el?.animations?.[index];
+                if (anim) reorderAnimation(id, anim.id, direction);
+            }
+        });
     };
 
     const handlePlay = () => {
@@ -407,19 +416,21 @@ export const AnimationPanel: Component = () => {
         const delays = calculateStaggerDelays(ids.length, staggerConfig);
 
         // Replace animations on each element (clears previous, adds new)
-        ids.forEach((elementId, index) => {
-            const newAnim: PresetAnimation = {
-                id: crypto.randomUUID(),
-                type: 'preset',
-                name: staggerPreset(),
-                duration: staggerDuration(),
-                delay: Math.round(delays[index]), // Use calculated stagger delay
-                easing: staggerEasing() as any,
-                trigger: 'on-load' // All start on load, delays handle sequencing
-            };
+        withCommandHistory('Stagger Animations', () => {
+            ids.forEach((elementId, index) => {
+                const newAnim: PresetAnimation = {
+                    id: crypto.randomUUID(),
+                    type: 'preset',
+                    name: staggerPreset(),
+                    duration: staggerDuration(),
+                    delay: Math.round(delays[index]), // Use calculated stagger delay
+                    easing: staggerEasing() as any,
+                    trigger: 'on-load' // All start on load, delays handle sequencing
+                };
 
-            // Replace all animations with the new stagger animation
-            updateElement(elementId, { animations: [newAnim] }, true);
+                // Replace all animations with the new stagger animation
+                updateElement(elementId, { animations: [newAnim] }, true);
+            });
         });
     };
 
@@ -428,8 +439,10 @@ export const AnimationPanel: Component = () => {
         if (!ids || ids.length < 2) return;
 
         // Remove all animations from selected elements
-        ids.forEach((elementId) => {
-            updateElement(elementId, { animations: [] }, true);
+        withCommandHistory('Clear Animations', () => {
+            ids.forEach((elementId) => {
+                updateElement(elementId, { animations: [] }, true);
+            });
         });
     };
 

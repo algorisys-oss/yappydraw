@@ -122,6 +122,15 @@ export async function idbDelete(key: string): Promise<void> {
     await withStore('readwrite', s => s.delete(key));
 }
 
+/** Every key that starts with `prefix`. */
+export async function idbKeys(prefix: string): Promise<string[]> {
+    const db = await openDb();
+    const keys = db
+        ? (await withStore<IDBValidKey[]>('readonly', s => s.getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff')))) ?? []
+        : [...memoryFallback.keys()];
+    return keys.filter((k): k is string => typeof k === 'string' && k.startsWith(prefix));
+}
+
 /**
  * One-time migration helper: if `localStorageKey` holds JSON, move it into
  * IndexedDB under `idbKey` (unless IDB already has a value) and remove the

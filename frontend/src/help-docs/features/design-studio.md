@@ -4,7 +4,7 @@ name: Design Studio
 icon: "🎨"
 category: Design
 description: "Canva-style design documents: pages & size presets, slides & presentations (slide master, data charts, slide numbers, transitions, presenting), templates, Magic Resize, brand kit, unified elements search (icons/shapes/photos), text effects, AI assists, version history, offline PWA"
-keywords: "wipe cover uncover split transition push pull barn door data chart chart data column chart bar chart line chart area chart pie chart doughnut chart scatter chart xy chart scatter plot bubble chart radar chart spider chart web chart filled radar stock chart candlestick ohlc high low close 100% stacked percent stacked combination chart combo chart column and line secondary axis right axis dual axis insert chart paste from excel google sheets stacked data labels legend gridlines insertChart updateChart getChart openChartData powerpoint chart slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration morph magic move morph transition smart animation duplicate slide move objects slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides date field ${date} footer formula hide slide hidden slide skip slide section sections auto-advance advance after timing self-running kiosk loop until esc setSlideHidden setSlideSection setSlideAdvanceAfter setSlideShowLoop new slide layout layouts title and content two columns section header comparison key numbers timeline cards closing insertSlideWithLayout getSlideLayouts equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view link hyperlink jump to slide button menu agenda quiz interactive presentation non-linear setLink getLink end show alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
+keywords: "page tabs page range export pages 1-3 page orientation portrait landscape turn page rename page resize one page this page all pages setPageOrientation renameSlide togglePageTabs add pages remove pages pages in a drawing artboards to pages multi-page drawing wipe cover uncover split transition push pull barn door data chart chart data column chart bar chart line chart area chart pie chart doughnut chart scatter chart xy chart scatter plot bubble chart radar chart spider chart web chart filled radar stock chart candlestick ohlc high low close 100% stacked percent stacked combination chart combo chart column and line secondary axis right axis dual axis insert chart paste from excel google sheets stacked data labels legend gridlines insertChart updateChart getChart openChartData powerpoint chart slides presentation new presentation slide deck slides panel add slide insert slide above below duplicate slide reorder slides slide transition fade zoom easing duration morph magic move morph transition smart animation duplicate slide move objects slide master use as slide master crown master layer logo footer watermark every slide slide number page number slideNumber totalSlides date field ${date} footer formula hide slide hidden slide skip slide section sections auto-advance advance after timing self-running kiosk loop until esc setSlideHidden setSlideSection setSlideAdvanceAfter setSlideShowLoop new slide layout layouts title and content two columns section header comparison key numbers timeline cards closing insertSlideWithLayout getSlideLayouts equals present F5 Shift+F5 present from current slide presentation mode laser pointer ink highlighter ink brush eraser exit presentation importMarkdownSlides markdown slides addSlide updateSlideTransition updateSlideBackground togglePresentationMode speaker notes notes pane presenter notes setSlideNotes getSlideNotes toggleSpeakerNotes markdown notes presenter view link hyperlink jump to slide button menu agenda quiz interactive presentation non-linear setLink getLink end show alt+f5 openPresenterView presenter window timer next slide second screen projector dual monitor canva design document page size preset instagram post story poster flyer business card template search fits badge blank page empty page start blank pasteboard off page objects outside page spare artwork overhang faded trimmed part my templates brand kit font pairing elements panel unified element search blended search icons shapes photos one box type a word alias love heart chat speech box rectangle frames photo frame heart star hexagon stock photos wikimedia orientation landscape portrait square drag drop crop aspect ratio 1:1 4:5 16:9 9:16 lock text effect shadow lift hollow splice outline echo neon glitch background highlight curved set as page background detach image background jpg jpeg png export current page only ready for social one click download for instagram story linkedin facebook cover x twitter youtube thumbnail exact size upload limit 2 mb exportForPlatform getSocialTargets magic write ai image generate remove background replace background swap backdrop thumbnail indexeddb magic resize repurpose format magic edit inpaint magic expand outpaint extend photo ai design generate brief version history snapshot restore recents grid open drawing bullet numbered list rich text pwa install offline service worker app"
 ---
 
 # Design Studio
@@ -15,7 +15,26 @@ Yappy's Canva-style mode: create **fixed-size, multi-page design documents** —
 
 **Menu → New Design…** opens the size picker: Instagram post/story, YouTube thumbnail, Facebook cover, presentation, A4/US Letter, business card, poster, flyer, or a custom width × height. A design document is paged — the **Pages panel** (left rail) adds, duplicates, reorders, and deletes pages; <kbd>Ctrl+M</kbd> adds a page. New pages inherit the document's page size.
 
-With nothing selected, the property panel shows the active page — background, and under **Page Size** a preset dropdown plus width/height fields (resizing re-lays-out all pages so they never overlap). Every page in the panel shows a **live thumbnail** that refreshes as you edit (about a second after each change).
+A plain drawing can have pages too: see **Pages in a plain drawing** below.
+
+With nothing selected, the property panel shows the active page — background, and the page's size (see **Page size and orientation** below). Every page in the panel shows a **live thumbnail** that refreshes as you edit (about a second after each change).
+
+### Page tabs
+
+The pages are also **tabs** along the bottom of the canvas:
+
+- **Click** a tab to go to that page. With a tab focused, <kbd>←</kbd> / <kbd>→</kbd> step through the pages, and <kbd>Home</kbd> / <kbd>End</kbd> go to the first and last.
+- **Double-click** a tab, or press <kbd>F2</kbd>, to rename the page. <kbd>Enter</kbd> keeps the name, <kbd>Esc</kbd> cancels.
+- **Drag** a tab to reorder the pages, and press **+** to add one.
+- **Right-click** a tab to rename, duplicate or delete the page, insert one before or after it, or turn it to portrait or landscape. <kbd>Delete</kbd> also deletes the focused tab's page.
+
+Show or hide the strip with **Page tabs** in the menu, beside **Pages Panel**, or *Show / hide page tabs* in the command palette. On a phone there is no room for it, so use the Pages panel.
+
+### Page size and orientation
+
+With nothing selected, the property panel has the page size controls. **Resize** decides what they change: **All Pages** or **This Page**. **Orientation** swaps width and height, **Page Size** picks a preset, and **Page Width** / **Page Height** take any size. A square page has no orientation to change.
+
+The pages are laid out again so they never overlap, and each page's artwork moves with it. Artwork that no longer fits stays beside its page, on the pasteboard, and a message says how many objects that is. Make the page bigger again in the same session and they are back on it, unless you moved them. To scale the artwork to the new size instead, use **Menu → Magic Resize…**.
 
 ```
 const Y = window.Yappy;
@@ -24,12 +43,53 @@ Y.newDesign({ width: 800, height: 600 }); // … or explicit size
 Y.getPageSizePresets();                  // list all presets
 Y.addSlide();                            // add a page
 Y.setPageSize(1280, 720);                // resize all pages
+Y.setPageSize(1280, 720, false, 2);      // resize page 3 only (no index: the current page)
+Y.setPageOrientation('portrait', false); // turn the current page (leave out false for all pages)
+Y.renameSlide(0, 'Cover');               // rename page 1
+Y.togglePageTabs(false);                 // hide the page tabs
 Y.exportPageToPng(0, 2);                 // export page 1 at 2x
 ```
 
-:::tip
-Export dialog → **PNG and JPG** show a **Current Page Only** option in paged documents — exact page bounds, page background included (JPG has no transparency, so any uncovered area takes the document's background colour). Leave it unchecked to export the **whole design**: every page is rendered at its full page bounds with its own background, stacked vertically (multi-page designs). PDF and PPTX export emit one file page per document page (PPTX as editable PowerPoint shapes by default — see Workspace ▸ Export ▸ PowerPoint; a page of another size is scaled to fit the first page's slide size). SVG export includes the full page area and each page's background.
-:::
+### Exporting some of the pages
+
+**Pages** in the Export dialog picks what goes in the file: **All**, **Current**, or **Range**. A range is page numbers such as `1-3, 5`; `4-` means page 4 to the end and `-2` means pages 1 and 2. It works for PNG, JPG, SVG, PDF and PPTX. Page numbers printed on the pages stay what they are in the document.
+
+- **PNG and JPG:** one page is saved at its exact bounds, under the page's name. Several pages are stacked in one picture, each with its own background. JPG has no transparency, so any uncovered area takes the document's background colour.
+- **SVG:** the picture is cropped exactly to the pages you pick, which keep their places. **All** includes every page's area and background.
+- **PDF and PPTX:** one page or slide for each page. PPTX has editable PowerPoint shapes by default (see Workspace ▸ Export ▸ PowerPoint), and a page of another size is scaled to fit the first one's.
+
+Video and GIF always export the current page.
+
+```
+await Y.exportPDF({ pages: '1-3, 5' });  // page numbers, as you would type them …
+await Y.exportPPTX({ pages: [0, 2] });   // … or page indexes, counting from 0
+Y.exportSVG(false, { pages: '2' });
+```
+
+A page the document doesn't have is an error, not a skipped page.
+
+### Pages in a plain drawing
+
+**Menu → New → Add Pages…** gives an ordinary drawing pages. <kbd>Ctrl+M</kbd> does the same while the drawing has none, and it is in the command palette.
+
+- **With artboards:** each artboard becomes a page, in the same place, with its name, size and background.
+- **Without artboards:** pick a page size, or **Fit to artwork**. The first page is centred on your artwork.
+
+Your artwork does not move. Anything outside the pages stays beside them on the pasteboard and is not exported. The drawing is now a design document, so the Pages panel, <kbd>Ctrl+M</kbd>, page export and *This page* in Find & Replace all work. Pages are white in every theme except Focus, so a drawing made in the Dark theme shows its true colours.
+
+**Menu → New → Remove Pages** turns a design document back into a plain drawing, with an artboard where each page was. Slide-master artwork is copied onto every artboard, text fields keep the page number they showed, and a gradient, pattern or picture background becomes an object at the back. Transitions are dropped. It is not offered for presentations.
+
+**Document Type** in the canvas properties (nothing selected, Select tool) does the same conversion. Changing a drawing to **Slide Presentation** turns its artboards into slides, or with no artboards makes one 1920 × 1080 slide centred on the artwork.
+
+Each is one undo step (<kbd>Ctrl+Z</kbd>).
+
+```
+Y.addPages();                            // artboards → pages, or one page fitted to the artwork
+Y.addPages('a4-portrait');               // no artboards: one page of this size (or {width, height})
+Y.removePages();                         // pages → artboards
+```
+
+Both return `false`, and change nothing, when they don't apply: `addPages` on a document that already has pages, `removePages` on anything but a design document.
 
 ### Ready for social — one-click export
 
@@ -340,7 +400,7 @@ Y.magicResize({ width: 1200, height: 628 }); // … or explicit size
 
 ## Version history & recents
 
-**Menu → Version History…** lists automatic snapshots of your document (about every 3 minutes while editing; newest 15 kept, stored locally in IndexedDB), each with a small page preview. Click one to restore it, or use **Snapshot now** before a risky change. The **Open Drawing** dialog shows saved documents as a thumbnail grid, most recently saved first.
+**Menu → Version History…** lists automatic snapshots of your document (about every 3 minutes while editing; newest 15 kept, stored locally in IndexedDB; an image or audio file used by several versions is stored only once), each with a small page preview. Click one to restore it, or use **Snapshot now** before a risky change. The **Open Drawing** dialog shows saved documents as a thumbnail grid, most recently saved first.
 
 ```
 await Y.snapshotVersion('before rebrand');
@@ -442,7 +502,7 @@ await Y.exportPageToPng(0, 2);           // export page 1 at 2×
 
 | Area | Methods |
 | --- | --- |
-| Documents & pages | `newDesign(size?)`, `getPageSizePresets()`, `addSlide()`, `setPageSize(w,h)`, `magicResize(size)`, `exportPageToPng(i?, scale?)`, `getSocialTargets(i?)`, `listSocialTargets()`, `exportForPlatform(presetId, opts?)`, `openExportDialog(open?)`, `detachBackgroundImage(i?)` |
+| Documents & pages | `newDesign(size?)`, `getPageSizePresets()`, `addSlide()`, `renameSlide(i, name)`, `setPageSize(w, h, all?, i?)`, `setPageOrientation(orientation, all?, i?)`, `togglePageTabs(show?)`, `magicResize(size)`, `exportPageToPng(i?, scale?)`, `getSocialTargets(i?)`, `listSocialTargets()`, `exportForPlatform(presetId, opts?)`, `openExportDialog(open?)`, `detachBackgroundImage(i?)` |
 | Templates | `getTemplates(cat?)`, `searchTemplates(q)`, `applyTemplate(id)`, `saveAsTemplate(name, desc?)`, `deleteUserTemplate(id)` |
 | Brand kit & fonts | `createBrandKit(opts?)`, `applyBrandKit(id, opts?)`, `applyFontPairing(id)` |
 | Elements & photos | `toggleElementsPanel(show?)`, `importSvg(text, opts?)`, `searchStockPhotos(q)`, `insertStockPhoto(photo)` |

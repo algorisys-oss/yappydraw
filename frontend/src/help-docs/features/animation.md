@@ -53,6 +53,7 @@ Beyond transform and colour, the panel keyframes **live-effect parameters**: **F
 | Scrub | Drag the ruler, or click an empty lane at the target time |
 | Duration | Edit the *dur* field in the panel header |
 | Undo / redo | <kbd>Ctrl</kbd>+<kbd>Z</kbd> — keyframe edits are in the history stack |
+| Make the panel taller | Drag its top edge (remembered); double-click the edge to reset it |
 
 ```
                     // Scripting the timeline (window.Yappy)
