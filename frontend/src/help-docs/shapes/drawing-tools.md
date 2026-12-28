@@ -175,13 +175,15 @@ Because you'll flip it on and off as you work, it's available several ways: a qu
 On a touchscreen, multi-finger gestures give you quick, keyboard-free shortcuts while you draw — inspired by Procreate. One finger draws (with palm rejection when an Apple Pencil is paired); extra fingers act as commands.
 
 - **Two-finger drag / pinch** — pan and zoom the canvas.
-- **Two-finger tap** — undo. Hold two fingers still to keep undoing.
+- **Two-finger tap** — undo, with any tool. Hold two fingers still to keep undoing. While you build a path with the Pen or Polyline, it removes the last point.
 - **Three-finger tap** — redo.
 - **Three-finger swipe down** — copy the current selection.
 - **Four-finger tap** — toggle Zen mode (hide the UI chrome).
 - **Quick pinch-in flick** — zoom to fit.
 
 A quick two-finger tap no longer nudges the canvas — panning only begins once your fingers actually move, so taps stay crisp commands.
+
+A tap or pinch never draws or moves anything, even if its first finger lands on a shape. If you have been dragging a shape for half a second or more, adding a finger ends the drag and leaves the shape where it is.
 
 ## ColorDrop — drag a colour onto a shape
 

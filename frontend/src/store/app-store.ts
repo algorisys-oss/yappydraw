@@ -6,7 +6,7 @@ import { createStore, reconcile, unwrap } from "solid-js/store";
 import {
     initHistory, pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
     getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
-    historyStep,
+    historyStep, markHistory,
 } from './history';
 import { recordRepeat } from './repeat-record';
 import { clampNudge, NUDGE_KEYS } from '../utils/nudge';
@@ -1079,7 +1079,7 @@ initHistory({
 });
 export {
     pushToHistory, undo, redo, withoutHistory, withCommandHistory, discardLastSnapshot, dropEmptyHistoryStep,
-    getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats,
+    getHistoryEntries, jumpToHistory, clearHistory, undoLabel, redoLabel, setHistoryEngine, historyEngine, historyStats, markHistory,
 };
 
 export const toggleHistoryPanel = (visible?: boolean) => setPanelOpen('history', visible);

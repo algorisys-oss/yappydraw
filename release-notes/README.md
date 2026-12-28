@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.342](0.8.342.md) — Touch: two- and three-finger taps undo and redo with every tool, and a pinch no longer moves the shape under it (#551)
 - [0.8.341](0.8.341.md) — Pages in any drawing: page tabs, size and orientation per page, page ranges in export; animation panel icons, undo and resizing (#538–#550)
 - [0.8.312](0.8.312.md) — Pro Vector (Dev Mode) on small screens: needs 1024px, greys out with the reason, falls back to Freeform and comes back when the window widens; a one-time note points at the workspace switcher
 - [0.8.311](0.8.311.md) — Pro Vector workspace (Dev Mode), freeform gradients, threaded text, calligraphic nib; fixes for an empty chart freezing the page, SVG export of curves and arrowheads, the status bar on laptops and phones, and accessibility names (#488–#507)

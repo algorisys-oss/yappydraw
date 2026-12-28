@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.342', date: '2026-12-29', items: [
+        'iPad and touch screens: a two-finger tap undoes and a three-finger tap redoes with every tool. With a drawing tool they used to leave stray marks instead.',
+        'Pinching to zoom no longer moves the shape under your fingers.',
+        'While you draw a path with the Pen or Polyline, a two-finger tap removes the last point.',
+    ] },
     { version: '0.8.341', date: '2026-12-28', items: [
         'Any drawing can now have pages: Menu → Add Pages…. If it has artboards, each becomes a page where it stands. Remove Pages turns them back.',
         'Page tabs along the bottom: click to switch, double-click to rename, drag to reorder, right-click for more.',

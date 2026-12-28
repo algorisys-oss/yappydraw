@@ -147,6 +147,25 @@ describe("stack lengths: what autosave and the doodle dialog rely on", () => {
         expect(store.undoStackLength).toBe(1);
     });
 
+    it("markHistory takes back every step opened since, and gives Redo back", () => {
+        pushToHistory(); setStore('canvasBackgroundColor', '#121212');
+        pushToHistory(); setStore('canvasBackgroundColor', '#343434');
+        const after = doc();
+        undo();
+        const before = doc();
+        const rollBack = S.markHistory();
+        expect(rollBack()).toBe(false);
+        pushToHistory(); setStore('elements', []);
+        pushToHistory(); setStore('canvasBackgroundColor', '#565656');
+        expect(store.redoStackLength).toBe(0);
+        expect(rollBack()).toBe(true);
+        expect(doc()).toEqual(before);
+        expect([store.undoStackLength, store.redoStackLength]).toEqual([1, 1]);
+        expect(rollBack()).toBe(false);
+        redo();
+        expect(doc()).toEqual(after);
+    });
+
     it("doodle Cancel contract: discardLastSnapshot undoes the top step and leaves no redo", () => {
         const before = doc();
         pushToHistory();

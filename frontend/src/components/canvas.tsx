@@ -19,7 +19,7 @@ import { renderDimensions } from "../utils/dimension-renderer";
 import { projectMasterPosition, ownerSlideIndex } from "../utils/slide-utils";
 import { animationEngine } from "../utils/animation/animation-engine";
 import rough from 'roughjs'; // Hand-drawn style
-import { store, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, enterGroupIsolation, isLayerVisible, applyEyedropperFrom, cancelEyedropper, resolveColorEyedropper, elementPickColor, setEyedropperHover, deleteElements, setPenConstrain, syncLiveSymmetry, setPenResumeHint, toggleNodeTool, exitAllToolModes, darkenElementColors, discardLastSnapshot, duplicateSelectionBy, dropEmptyHistoryStep } from "../store/app-store";
+import { store, markHistory, updateElement, setActiveLayer, zoomToFitSlide, isLayerLocked, setCursorPosition, pushToHistory, setSelectedTool, enterCropMode, exitCropMode, updateCropRect, toggleVideoPlayback, startInkCleanupIfNeeded, setViewState, setStore, undo, redo, zoomToFit, toggleZenMode, normalizeRotation, resetRotation, enterSymbolEdit, enterCompoundEdit, enterGroupIsolation, isLayerVisible, applyEyedropperFrom, cancelEyedropper, resolveColorEyedropper, elementPickColor, setEyedropperHover, deleteElements, setPenConstrain, syncLiveSymmetry, setPenResumeHint, toggleNodeTool, exitAllToolModes, darkenElementColors, discardLastSnapshot, duplicateSelectionBy, dropEmptyHistoryStep } from "../store/app-store";
 import { copyToClipboard } from "../utils/object-context-actions";
 import { normalizePoints } from "../utils/render-element";
 import { canvasViewport, publishDockVars, dockInsets } from "../utils/dock-layout";
@@ -47,7 +47,7 @@ import {
 import { drawOnDown, drawOnMove, drawOnUp, acceptsDragLabel, POINT_SNAP_TOOLS } from "../utils/tool-handlers/draw-handler";
 import { penOnMove } from "../utils/tool-handlers/pen-handler";
 import { polylineOnDown, polylineOnMove, polylineOnUp, polylineFinalize, polylineUndo } from "../utils/tool-handlers/polyline-handler";
-import { setPointUndoHandler } from "../utils/point-undo";
+import { setPointUndoHandler, tryPointUndo } from "../utils/point-undo";
 import { findPenEditTarget, applyPenEditTarget } from "../utils/tool-handlers/pen-edit-target";
 import { penCursor } from "../utils/pen-cursor";
 import { snapDrawPoint, clearDrawSnapMarker, drawSnapMarker } from "../utils/draw-snap-store";
@@ -1564,45 +1564,60 @@ const Canvas: Component = () => {
         }, UNDO_REPEAT_DELAY_MS);
     };
 
-    // Hard-cancel any in-flight pointer/touch interaction so it doesn't
-    // leak through into the gesture. Discards the in-progress draft
-    // element (typical case with a pen-drawing tool active: 1st finger's
-    // touchstart already created a stroke element via drawOnDown; 2nd
-    // finger lands ~50ms later and we want that stroke gone). Does NOT
-    // undo moves of pre-existing elements being dragged — leaving them
-    // at the current cursor position is acceptable.
-    const cancelInflightForGesture = () => {
-        // Capture the draft id BEFORE any finalize call clears it.
-        const draftId = pState.currentId;
-        const wasDrawing = pState.isDrawing || touchDrivingPenStroke;
-        const wasDragging = pState.isDragging;
+    /** What the document was when the first finger landed, in case that finger turns out to be
+     *  part of a pinch or a tap with several fingers. */
+    let touchMark: { at: number; rollBack: () => boolean; selection: string[]; anchors: number } | null = null;
+    const markFirstTouch = () => {
+        touchMark = {
+            at: performance.now(), rollBack: markHistory(), selection: [...store.selection],
+            anchors: pState.isPenBuilding ? pState.penAnchors.length : pState.isPolylineBuilding ? pState.polylinePoints.length : 0,
+        };
+    };
+    /** A drag this old was meant: a second finger ends it where it is instead of taking it back. */
+    const DRAG_MEANT_MS = 500;
 
-        if (touchDrivingPenStroke || pState.isDrawing) {
-            try { finalizeTouchStroke(); } catch { /* noop */ }
-        }
-        // Delete the just-created draft element (drawing only — not drag).
-        // No pushToHistory: the user never intended to draw.
-        if (draftId && wasDrawing && !wasDragging) {
-            setStore("elements", arr => arr.filter(el => el.id !== draftId));
+    // Hard-cancel the interaction the first finger started, as if it had never touched: the
+    // stroke, shape or move it began, the selection it changed, and its undo step (which would
+    // otherwise be what a two-finger tap undoes, and which has cleared Redo). Returns true when
+    // it ended a deliberate drag instead, which stays where it is.
+    const cancelInflightForGesture = (): boolean => {
+        const mark = touchMark;
+        let kept = pState.isDragging;
+        touchMark = null;
+        cancelShapeHold();
+        const drawing = touchDrivingPenStroke || (pState.isDrawing && !pState.isDragging);
+        touchDrivingPenStroke = false;
+        activeTouchIdentifier = -1;
+        pState.penPointsBuffer = [];
+        pState.penPressureBuffer = [];
+        if (mark && (drawing || performance.now() - mark.at < DRAG_MEANT_MS)) {
+            // The anchor this finger placed on the path being built.
+            if (pState.isPenBuilding && pState.penAnchors.length > mark.anchors) penPathUndo(pState);
+            if (pState.isPolylineBuilding && pState.polylinePoints.length > mark.anchors) polylineUndo(pState);
+            kept = false;
+            mark.rollBack();
+            const ids = new Set(store.elements.map(el => el.id));
+            setStore('selection', mark.selection.filter(id => ids.has(id)));
         }
 
         pState.isDrawing = false;
         pState.isDragging = false;
         pState.isSelecting = false;
-        pState.currentId = null;
+        if (!pState.isPenBuilding && !pState.isPolylineBuilding) pState.currentId = null; // a pinch mid-path keeps the path
         pState.draggingHandle = null;
         pState.penTapAnchor = null; // a gesture took over — don't fire tap-to-toggle on lift
         pState.draggingFromConnector = null;
         pState.hoveredConnector = null;
         pState.initialPositions.clear();
         pState.stabilizer = null;
+        return kept;
     };
 
     const beginGesture = (e: TouchEvent) => {
         const m = twoFingerMetrics(e);
         if (!m) return;
         cancelLongPress(); // a second finger landed — not a long-press
-        cancelInflightForGesture();
+        const endedDrag = cancelInflightForGesture();
         gestureLastDist = m.dist;
         gestureLastCx = m.cx;
         gestureLastCy = m.cy;
@@ -1615,7 +1630,7 @@ const Canvas: Component = () => {
         gStartT = e.timeStamp;
         gMaxFingers = fingers.length;
         gFingerCount = fingers.length;
-        gMoved = false;
+        gMoved = endedDrag; // lifting off after a drag is not a tap, which would undo it
         gCommitted = false;
         gSwipeFired = false;
         gScrubInit = false;
@@ -1688,7 +1703,7 @@ const Canvas: Component = () => {
 
     // Fire a discrete multi-finger tap command (no canvas movement).
     const fireTap = (fingers: number) => {
-        if (fingers === 2) { undo(); showToast('Undo', 'info', 900); }
+        if (fingers === 2) { if (!tryPointUndo()) undo(); showToast('Undo', 'info', 900); }
         else if (fingers === 3) { redo(); showToast('Redo', 'info', 900); }
         else if (fingers >= 4) { toggleZenMode(); }
     };
@@ -1816,6 +1831,13 @@ const Canvas: Component = () => {
     const handleTouchEndGesture = (e: TouchEvent) => {
         if (!gestureActive) {
             if (e.touches.length === 0) gestureCooldown = false;
+            // The system took the touch away (a notification, an edge swipe): take back what the
+            // finger started. A Pencil stroke is kept, since Safari also cancels those by mistake.
+            if (e.type === 'touchcancel' && !Array.from(e.changedTouches).some(t => (t as { touchType?: string }).touchType === 'stylus')) {
+                cancelLongPress();
+                cancelInflightForGesture();
+                scheduleDraw();
+            }
             // The "second finger" constrain finger lifted (stylus may still be
             // down) — drop the modifier so resize stops constraining.
             if (pState.secondaryContact && allFingerTouches(e).length === 0) {
@@ -1865,6 +1887,12 @@ const Canvas: Component = () => {
         // clear this, so the set is keyed on the raw event, not on whether a tool claimed it.
         activePointerIds.add(e.pointerId);
         if (store.appMode === 'embed') return;
+        // Only the first finger drives a tool. The next one is a gesture, but its pointerdown
+        // comes before the touchstart that says so, and it used to start a shape of its own.
+        if (e.pointerType === 'touch') {
+            if (!e.isPrimary) return;
+            markFirstTouch();
+        }
         // TouchEvent path is handling this stroke — skip pointer duplicate.
         if (touchDrivingPenStroke) return;
         // 2-finger gesture in progress (or cooling down with a finger still

@@ -12542,3 +12542,20 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Fix.** `thumbnailScene` sorts the objects into pages once, from the raw store, and the pages are
   drawn one per task. Resizing pages reads the raw store too (2.9 s to 0.9 s on that document), and
   a resized page's thumbnail is redrawn instead of keeping its old shape.
+
+### 551. A two-finger tap left marks instead of undoing, and a pinch moved the object under it
+
+- **Symptom.** On a touch screen with a drawing tool active, a two-finger tap (undo) or three-finger
+  tap (redo) added shapes and did not undo. With the Select tool, a pinch that started on an object
+  moved it.
+- **Causes.** The second finger's `pointerdown` arrives before the `touchstart` that marks a gesture,
+  so it started a shape of its own. The first finger's shape was *finished* (which can add copies or
+  change tool) and then deleted. Its undo step stayed, so the tap undid nothing visible, and starting
+  it had already cleared Redo.
+- **Fix.** Only the first finger drives a tool. `markHistory()` remembers the undo and redo history
+  when it lands, and a gesture that takes over puts document, selection and history back. A drag
+  older than half a second was meant, so it stays, and lifting off after it is not a tap.
+- A two-finger tap while building a path with the Pen or Polyline removes the last point, as
+  `Ctrl+Z` does. A finger touch the system cancels leaves nothing behind.
+- **Tests:** `tests/touch-gestures.spec.ts` (real multi-touch; five of the first seven failed on the
+  old code), `store/history.test.ts`. By hand: `docs/testing/tablet-checklist.md`.

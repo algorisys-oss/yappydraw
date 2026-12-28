@@ -72,6 +72,8 @@ export function createSnapshotEngine(d: EngineDeps): Engine {
         },
         dropRedoTop() { clearedRedo = null; redoStack.pop(); },
         clear() { undoStack = []; redoStack = []; clearedRedo = null; },
+        redoEntries: () => redoStack.slice(),
+        restoreRedo(entries) { redoStack = entries.slice() as Entry[]; },
         undoLength: () => undoStack.length,
         redoLength: () => redoStack.length,
         undoLabel: () => (undoStack.length ? undoStack[undoStack.length - 1].label : null),

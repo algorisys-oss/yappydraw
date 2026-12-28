@@ -333,6 +333,8 @@ export function createDiffEngine(dep: EngineDeps): Engine {
             undoStack = []; redoStack = []; open = null; clearedRedo = null;
             rebaseline();
         },
+        redoEntries: () => redoStack.slice(),
+        restoreRedo(entries) { redoStack = entries.slice() as Entry[]; },
         undoLength: () => undoStack.length + (open ? 1 : 0),
         redoLength: () => redoStack.length,
         undoLabel: () => (open ? open.label : undoStack.length ? undoStack[undoStack.length - 1].label : null),

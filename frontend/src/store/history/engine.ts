@@ -21,6 +21,9 @@ export interface Engine {
      * step was dropped.
      */
     dropTopIfEmpty(): boolean;
+    /** The redo entries as they are now, and putting them back (a cancelled touch, index.ts). */
+    redoEntries(): unknown[];
+    restoreRedo(entries: unknown[]): void;
     clear(): void;
     undoLength(): number;
     redoLength(): number;

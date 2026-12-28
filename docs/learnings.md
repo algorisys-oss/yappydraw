@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Touch gestures (Dec 29 2026)
+
+- **On touch, `pointerdown` comes before `touchstart`.** Code that decides in `touchstart` that two
+  fingers are a gesture is too late to stop the second finger's `pointerdown`. Filter that one by
+  `isPrimary`.
+- **Cancelling is not finishing and deleting.** Finishing runs everything a completed shape sets off.
+  Mark the history when the touch lands and roll back to it.
+- **Simulate the fingers.** `Input.dispatchTouchEvent` sends real multi-touch in Playwright. The
+  gestures had shipped and been documented for months, and the first test found them broken with
+  every drawing tool.
+
 ## Pages in any drawing (Dec 28 2026)
 
 - **Ownership by position means every page move is an artwork move.** A page owns what sits on it,

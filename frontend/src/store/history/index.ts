@@ -97,6 +97,7 @@ export const pushToHistory = () => {
     }
     engine!.push(txn?.label ?? null);
     stepSerial++;
+    netSteps++;
     sync();
 };
 
@@ -136,6 +137,7 @@ export function withCommandHistory<T>(label: string, fn: () => T): T {
     const rollback = () => {
         if (!opened.pushed) return;
         engine!.rollbackTop();
+        netSteps--;
         sync();
     };
 
@@ -165,8 +167,8 @@ export const undoLabel = (): string | null => engine!.undoLabel();
 /** The label of the step the next redo would re-apply, or null. */
 export const redoLabel = (): string | null => engine!.redoLabel();
 
-export const undo = () => { engine!.undo(); sync(); };
-export const redo = () => { engine!.redo(); sync(); };
+export const undo = () => { if (engine!.undoLength()) netSteps--; engine!.undo(); sync(); };
+export const redo = () => { if (engine!.redoLength()) netSteps++; engine!.redo(); sync(); };
 
 /**
  * Undo the most recent step and forget it — no redo entry left behind. For a live-edit
@@ -177,6 +179,7 @@ export const redo = () => { engine!.redo(); sync(); };
 export const discardLastSnapshot = () => {
     if (engine!.undoLength() === 0) return;
     engine!.undo();
+    netSteps--;
     engine!.dropRedoTop();
     sync();
 };
@@ -191,8 +194,29 @@ export const discardLastSnapshot = () => {
 export const dropEmptyHistoryStep = (): boolean => {
     if (txn || historySuspended > 0) return false;
     const dropped = engine!.dropTopIfEmpty();
+    if (dropped) netSteps--;
     sync();
     return dropped;
+};
+
+/** Steps opened minus steps taken back, for counting what was opened since a mark. */
+let netSteps = 0;
+
+/**
+ * Remember the undo history, and return a function that takes back every step opened since: the
+ * document, the selection and Redo are as they were, as if the edit had never started. For a
+ * touch that began an edit and then turned out to be a pinch or a two-finger tap. Returns
+ * whether there was anything to take back.
+ */
+export const markHistory = (): (() => boolean) => {
+    const from = netSteps, redoEntries = engine!.redoEntries();
+    return () => {
+        if (txn || netSteps <= from) return false;
+        while (netSteps > from) { engine!.rollbackTop(); netSteps--; }
+        engine!.restoreRedo(redoEntries);
+        sync();
+        return true;
+    };
 };
 
 /** History timeline for the panel: past states (oldest→newest), the current
