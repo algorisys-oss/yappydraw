@@ -511,6 +511,7 @@ export const getCommands = (): Command[] => {
         { id: 'view-trim', label: t('commands.view-trim'), category: 'View', action: () => toggleTrimView() },
         { id: 'view-print-preview', label: t('commands.view-print-preview'), category: 'View', action: () => void togglePrintPreviewWithFeedback() },
         { id: 'view-smart-shape', label: t('commands.view-smart-shape'), category: 'View', action: () => updateGlobalSettings({ smartShape: store.globalSettings.smartShape === false }), shortcut: 'Shift+Q' },
+        { id: 'view-pencil-only', label: t('commands.view-pencil-only'), category: 'View', action: () => updateGlobalSettings({ pencilOnly: !store.globalSettings.pencilOnly }) },
         { id: 'view-pen-pressure', label: t('commands.view-pen-pressure'), category: 'View', action: () => updateGlobalSettings({ penPressure: store.globalSettings.penPressure === false }) },
         { id: 'view-pen-stabilization', label: t('commands.view-pen-stabilization'), category: 'View', action: () => togglePenStabilization(), shortcut: 'Shift+S' },
         { id: 'view-properties', label: t('commands.view-properties'), category: 'View', action: () => togglePropertyPanel(), shortcut: 'Alt+Enter' },

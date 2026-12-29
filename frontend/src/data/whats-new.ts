@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.345', date: '2026-12-29', items: [
+        'Only Pencil draws: turn it on in Settings → Pen & Input and, with a drawing tool, one finger moves the canvas instead of leaving marks. Your Pencil, stylus or mouse still draws.',
+        'Hold a Pencil just above the screen and a ring shows where the stroke will land and how thick it will be, on iPads that sense hover.',
+    ] },
     { version: '0.8.344', date: '2026-12-29', items: [
         'Tablets: Shift, Alt and Ctrl on the touch bar. Hold one while your other hand draws, or tap it to keep it down. With Shift down, tap several objects to select them all.',
         'Press and hold a page tab, a page in the list or a layer for its right-click menu. Page menus can now move a page, so you need not drag it.',

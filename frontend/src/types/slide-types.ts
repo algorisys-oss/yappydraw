@@ -140,6 +140,7 @@ export interface GlobalSettings {
     keepToolActive?: boolean;   // Keep the drawing tool selected after each shape instead of snapping back to Select (default ON)
     pointerStyle?: 'crosshair' | 'circle' | 'arrow';      // Canvas cursor while a drawing tool is active (default crosshair)
     penPressure?: boolean;      // Use Apple Pencil force / pointer pressure for variable stroke width (default on)
+    pencilOnly?: boolean;       // With a drawing tool, a finger moves the canvas and only a stylus or mouse draws (default off)
     penStabilization?: number;  // Pulled-string "lazy brush" strength 0..1 for freehand inking (0 = off, default)
     fillShapeMode?: boolean;    // Alchemy-style: a freehand stroke commits as a filled silhouette instead of a line
     mindmapAutoLayout?: boolean;       // Auto-reflow mindmap trees on every add/collapse/delete/reparent (default on)

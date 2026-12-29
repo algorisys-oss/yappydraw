@@ -789,6 +789,7 @@ const initialState: AppState = {
         keepToolActive: (localStorage.getItem('keepToolActive') ?? '1') !== '0',
         pointerStyle: readPointerStyle(),
         penPressure: (localStorage.getItem('penPressure') ?? '1') !== '0',
+        pencilOnly: localStorage.getItem('pencilOnly') === '1',
         penStabilization: (() => { const v = parseFloat(localStorage.getItem('penStabilization') ?? '0'); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; })(),
         fillShapeMode: (localStorage.getItem('fillShapeMode') ?? '0') !== '0',
         // Default OFF. It used to appear on any 2+ selection, which is the most routine
@@ -2287,6 +2288,9 @@ export const updateGlobalSettings = (updates: Partial<GlobalSettings>) => {
     if (updates.smartShape !== undefined) {
         try { localStorage.setItem('smartShape', updates.smartShape ? '1' : '0'); } catch { /* ignore */ }
     }
+    if (updates.pencilOnly !== undefined) {
+        try { localStorage.setItem('pencilOnly', updates.pencilOnly ? '1' : '0'); } catch { /* ignore */ }
+    }
     if (updates.penPressure !== undefined) {
         try { localStorage.setItem('penPressure', updates.penPressure ? '1' : '0'); } catch { /* ignore */ }
     }
@@ -3553,6 +3557,7 @@ export const loadDocument = (doc: any) => {
             gs.devMode = readDevMode();
             gs.defaultTool = readDefaultTool();
             gs.pointerStyle = readPointerStyle();
+            gs.pencilOnly = localStorage.getItem('pencilOnly') === '1'; // of this device, never of the drawing
             gs.penPressure = lsBool('penPressure', gs.penPressure);
             const ps = localStorage.getItem('penStabilization'); if (ps !== null) gs.penStabilization = Number(ps);
         } catch { /* ignore */ }

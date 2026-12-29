@@ -172,7 +172,7 @@ Because you'll flip it on and off as you work, it's available several ways: a qu
 
 ## Touch Gestures (iPad & touch)
 
-On a touchscreen, multi-finger gestures give you quick, keyboard-free shortcuts while you draw — inspired by Procreate. One finger draws (with palm rejection when an Apple Pencil is paired); extra fingers act as commands.
+On a touchscreen, multi-finger gestures give you quick, keyboard-free shortcuts while you draw — inspired by Procreate. One finger draws (with palm rejection when an Apple Pencil is paired), or moves the canvas if you turn on **Only Pencil draws** (below); extra fingers act as commands.
 
 - **Two-finger drag / pinch** — pan and zoom the canvas.
 - **Two-finger tap** — undo, with any tool. Hold two fingers still to keep undoing. While you build a path with the Pen or Polyline, it removes the last point.
@@ -200,6 +200,16 @@ They work for drawing and tapping, not for keyboard shortcuts such as `Ctrl+C`.
 **Menu → Panels → Touch bar** hides or shows it, on any device, and Yappy remembers your choice in this browser. Script it with `Yappy.toggleTouchBar(true)`. Phones have their own Undo and Redo buttons above the toolbar instead.
 
 On touch screens the toolbar, page tabs, and the buttons in the Layers panel and the animation timeline are also larger, at 40 pixels. To lock, duplicate or delete a layer, swipe its row left in the Layers panel.
+
+### Only Pencil draws
+
+Turn on **Only Pencil draws** in **Settings → Pen & Input** to stop fingers from leaving marks. With a drawing tool, one finger then moves the canvas, and only a Pencil, another stylus or a mouse draws. Fingers still select objects, place text, pinch to zoom and tap to undo. It is off to begin with, and is remembered on this device. In the command palette it is *Toggle Only Pencil Draws*; in a script, `Yappy.setPencilOnly(true)`.
+
+### See the stroke before you draw
+
+On an iPad that senses a hovering Pencil, and with other hovering styluses, a ring shows where a pen, the marker or the eraser will land and how thick it will be.
+
+Double-tapping or squeezing the Pencil does nothing in Yappy: as far as we know, Safari does not pass those on to web pages.
 
 ### Panels, portrait and split view
 

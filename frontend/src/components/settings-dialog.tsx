@@ -346,6 +346,18 @@ const SettingsDialog: Component<SettingsDialogProps> = (props) => {
                         </div>
 
                         <div class="settings-row">
+                            <label title={t("settings.pencilOnlyTitle")}>{t("settings.pencilOnly")}</label>
+                            <label class="settings-toggle">
+                                <input
+                                    type="checkbox"
+                                    checked={!!store.globalSettings.pencilOnly}
+                                    onChange={(e) => updateGlobalSettings({ pencilOnly: e.currentTarget.checked })}
+                                />
+                                <span class="settings-toggle-slider" />
+                            </label>
+                        </div>
+
+                        <div class="settings-row">
                             <label title={t("settings.pressureTitle")}>{t("settings.pressure")}</label>
                             <label class="settings-toggle">
                                 <input

@@ -15,6 +15,11 @@ This document captures key lessons learned during the development of Yappy, part
 - **On-screen modifiers belong on the event.** `touch-modifiers.ts` marks pointer events in the window's
   capture phase, only while a key is down, so some 60 `e.shiftKey` checks needed no change.
 - **CDP `touchEnd` lists the fingers that lift**, not those that stay.
+- **Two paths draw a finger's stroke:** `pointerdown`, and `touchstart` for the freehand tools. A rule
+  about fingers ("Only Pencil draws") has to stand in both.
+- **Safari sends Pencil hover, not double-tap or squeeze.** Those are UIKit/SwiftUI only, as of December 2026.
+- **In a browser test, wait for the canvas, not only for `window.Yappy`.** On a busy machine the API comes
+  first, and a drag in between failed 9 times in 10 (10 of 10 passed with the wait).
 - **`innerWidth` can lie on mobile.** It is the zoomed-out width when content overflows. See bug #553.
 - **`isPhoneWidth()` is now tracked**, so a component that reads it re-renders on resize.
 - **A panel needs its own recogniser.** The canvas's is bound to the canvas. The one for panels

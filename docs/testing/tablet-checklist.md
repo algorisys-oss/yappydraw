@@ -41,3 +41,10 @@ Draw three shapes first.
 - Tap a number field low in Properties: it stays visible above the keyboard, and the page is back in
   place after the keyboard closes. Then type into a text object near the bottom of the canvas.
 - Share > Add to Home Screen: the icon and the name "Yappy", full screen, nothing under the home bar.
+
+## Pencil
+
+- Settings > Only Pencil draws. With the brush: a finger moves the canvas, the Pencil draws, and a hand
+  resting on the screen while the Pencil draws moves nothing. With Select, a finger still selects.
+- Hold the Pencil just above the screen with the brush, marker and eraser: a ring follows the tip at the
+  right size, and goes when the Pencil touches or leaves. (Needs an iPad and Pencil that support hover.)

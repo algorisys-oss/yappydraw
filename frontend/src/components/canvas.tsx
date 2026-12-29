@@ -26,6 +26,7 @@ import { canvasViewport, publishDockVars, dockInsets } from "../utils/dock-layou
 import { screenToWorld } from "../utils/viewport-transforms";
 import { isPalmTouch } from "../utils/input/palm-rejection";
 import { allFingerTouches, contactCount, pickFingerTouches, twoFingerMetrics } from "../utils/input/touch-geometry";
+import { installPencilHover } from "../utils/input/pencil-hover";
 import { recognizeStrokeShape } from "../utils/shape-recognition";
 import type { DrawingElement } from "../types";
 import ContextMenu from "./context-menu";
@@ -1168,6 +1169,13 @@ const Canvas: Component = () => {
     const activePointerIds = new Set<number>();
     /** Fingers on the canvas: only the first drives a tool. */
     const fingersDown = new Set([] as number[]);
+
+    /** "Only Pencil draws": with a drawing tool, one finger moves the canvas instead. */
+    const FINGER_TOOLS = ['selection', 'lasso', 'pan', 'laser', 'text', 'richtext'];
+    const fingerPans = () => !!store.globalSettings.pencilOnly && store.appMode === 'design'
+        && !FINGER_TOOLS.includes(store.selectedTool) && !store.eyedropper.active && !store.cropModeElementId
+        && !(store.animPegEdit && store.docType === 'animation');
+    let fingerPan: { id: number; x: number; y: number } | null = null;
     const isPenDrawingTool = (): boolean => {
         const t = store.selectedTool;
         return t === 'fineliner' || t === 'inkbrush' || t === 'marker' || t === 'ink';
@@ -1363,6 +1371,7 @@ const Canvas: Component = () => {
             t => (t as { touchType?: string }).touchType === 'stylus'
         );
         if (touchDrivingPenStroke && !hasStylus) { e.preventDefault(); return; }
+        if (!hasStylus && fingerPans()) return;
         // Self-heal: if a previous stroke is somehow still in flight (touchend
         // was missed, fired out of order, or its changedTouches didn't carry
         // our tracked identifier on iPad), finalize it before starting the
@@ -1619,6 +1628,7 @@ const Canvas: Component = () => {
         const m = twoFingerMetrics(e);
         if (!m) return;
         cancelLongPress(); // a second finger landed — not a long-press
+        fingerPan = null;
         const endedDrag = cancelInflightForGesture();
         gestureLastDist = m.dist;
         gestureLastCx = m.cx;
@@ -1896,7 +1906,16 @@ const Canvas: Component = () => {
             if (e.isPrimary) fingersDown.clear();
             fingersDown.add(e.pointerId);
             if (fingersDown.size !== 1) return;
+            if (fingerPans() && !gestureActive) {
+                // A hand resting while the Pencil draws moves nothing.
+                if (touchDrivingPenStroke || pState.activePenPointerId !== null || isPalmTouch(pState, e, Date.now())) return;
+                fingerPan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+                try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* noop */ }
+                return;
+            }
             markFirstTouch();
+        } else {
+            fingerPan = null; // the stylus landed: the canvas holds still under it
         }
         // TouchEvent path is handling this stroke — skip pointer duplicate.
         if (touchDrivingPenStroke) return;
@@ -2187,6 +2206,16 @@ const Canvas: Component = () => {
         }
         if (touchDrivingPenStroke) return;
         if (isTouchBlockedByGesture(e.pointerType)) return;
+        if (e.pointerType === 'touch' && fingerPans()) {
+            if (fingerPan?.id !== e.pointerId) return;
+            const dx = e.clientX - fingerPan.x, dy = e.clientY - fingerPan.y, a = -(store.viewState.rotation || 0);
+            fingerPan.x = e.clientX; fingerPan.y = e.clientY;
+            setViewState({
+                panX: store.viewState.panX + dx * Math.cos(a) - dy * Math.sin(a),
+                panY: store.viewState.panY + dx * Math.sin(a) + dy * Math.cos(a),
+            });
+            return;
+        }
         // A pen move with no button down is the stylus HOVERING (Apple Pencil on a recent iPad
         // reports hover as pointermoves). If we still think a pen contact is open, its release
         // never reached the canvas (pointer capture can fail on iPad, and a lift over a panel
@@ -2375,6 +2404,7 @@ const Canvas: Component = () => {
         cancelLongPress();
         pState.secondaryContact = false; // stylus drag ended — drop the constrain modifier
         if (touchDrivingPenStroke) return;
+        if (fingerPan?.id === e.pointerId) { fingerPan = null; return; }
         // Gesture path consumed this — but DO let the touch pointerup
         // through if we're still mid-gesture's cooldown, so the OS-level
         // pointer capture is released cleanly.
@@ -2661,6 +2691,7 @@ const Canvas: Component = () => {
             // Register gesture handlers FIRST so they observe 2-finger
             // touchstarts before the pen-stroke handler short-circuits on
             // touches.length >= 2.
+            onCleanup(installPencilHover(canvasRef));
             canvasRef.addEventListener('touchstart', handleTouchStartGesture, { passive: false });
             canvasRef.addEventListener('touchmove', handleTouchMoveGesture, { passive: false });
             canvasRef.addEventListener('touchend', handleTouchEndGesture, { passive: false });
@@ -2802,7 +2833,7 @@ const Canvas: Component = () => {
         window.addEventListener('pointercancel', releasePointer, true);
         // A window that loses focus mid-drag (alt-tab, a dialog stealing focus) may never
         // deliver the release at all.
-        const releaseAllPointers = () => { activePointerIds.clear(); fingersDown.clear(); };
+        const releaseAllPointers = () => { activePointerIds.clear(); fingersDown.clear(); fingerPan = null; };
         window.addEventListener('blur', releaseAllPointers);
 
         // Drag-and-drop for color/URL drops on canvas elements (image file drops handled globally in app.tsx)
