@@ -44,7 +44,7 @@ import {
     setSymmetryRings, setSymmetryRingSpacing,
     setSymmetryAngleDeg, setSymmetryCenter, noteMandalaArmedSymmetry, setSymmetryEditing, toggleSymmetryEditing,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, insertChart, replaceChart, setSlideHidden, setSlideSection, setSlideAdvanceAfter, setSlideShowLoop, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setPageOrientation, renameSlide, togglePageTabs, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
+    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, insertChart, replaceChart, setSlideHidden, setSlideSection, setSlideAdvanceAfter, setSlideShowLoop, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setPageOrientation, renameSlide, togglePageTabs, toggleTouchBar, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
@@ -4184,6 +4184,8 @@ export const YappyAPI = {
     toggleSlideNavigator(visible?: boolean) { toggleSlideNavigator(visible); },
     /** Show/hide the page tabs under the canvas (design documents). */
     togglePageTabs(visible?: boolean) { togglePageTabs(visible); },
+    /** Show or hide the touch bar (undo, redo, duplicate, delete, deselect). Remembered in this browser. */
+    toggleTouchBar(visible?: boolean) { toggleTouchBar(visible); },
     toggleMainToolbar(visible?: boolean) { toggleMainToolbar(visible); },
     toggleUtilityToolbar(visible?: boolean) { toggleUtilityToolbar(visible); },
     toggleSlideToolbar(visible?: boolean) { toggleSlideToolbar(visible); },

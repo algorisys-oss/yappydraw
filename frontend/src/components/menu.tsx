@@ -7,7 +7,7 @@ import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
     togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleComicPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleKeyframePanel, toggleSceneTimeline, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
-    toggleMainToolbar, toggleSlideNavigator, togglePageTabs, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript, updateGlobalSettings, toggleCommandPalette, toggleVectorToolsPanel, toggleShapeBuilder, togglePathfinderBar, setSelectedTool, toggleTeachingMode, isDevMode,
+    toggleMainToolbar, toggleSlideNavigator, togglePageTabs, toggleTouchBar, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript, updateGlobalSettings, toggleCommandPalette, toggleVectorToolsPanel, toggleShapeBuilder, togglePathfinderBar, setSelectedTool, toggleTeachingMode, isDevMode,
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
 import { isPanelOpen } from "../store/dock-layout"; // History/Swatches migrated to the dock (Phase D)
@@ -1279,6 +1279,13 @@ const Menu: Component = () => {
                                             </div>
                                         </div>
                                     </Show>
+                                    <div class="menu-item" onClick={() => { toggleTouchBar(); setIsMenuOpen(false); }}>
+                                        <Hand size={16} />
+                                        <span class="label">{t('touchBar.name')}</span>
+                                        <div class="menu-item-right">
+                                            <Show when={store.showTouchBar}><Check size={14} class="check-icon" /></Show>
+                                        </div>
+                                    </div>
                                     <Show when={store.docType === 'design'}>
                                         <div class="menu-item" onClick={() => { togglePageTabs(); setIsMenuOpen(false); }}>
                                             <Layout size={16} />

@@ -177,6 +177,7 @@ On a touchscreen, multi-finger gestures give you quick, keyboard-free shortcuts 
 - **Two-finger drag / pinch** — pan and zoom the canvas.
 - **Two-finger tap** — undo, with any tool. Hold two fingers still to keep undoing. While you build a path with the Pen or Polyline, it removes the last point.
 - **Three-finger tap** — redo.
+- Both taps also work over the panels, the toolbar and the animation timeline. Scrolling with your fingers is not a tap.
 - **Three-finger swipe down** — copy the current selection.
 - **Four-finger tap** — toggle Zen mode (hide the UI chrome).
 - **Quick pinch-in flick** — zoom to fit.
@@ -184,6 +185,14 @@ On a touchscreen, multi-finger gestures give you quick, keyboard-free shortcuts 
 A quick two-finger tap no longer nudges the canvas — panning only begins once your fingers actually move, so taps stay crisp commands.
 
 A tap or pinch never draws or moves anything, even if its first finger lands on a shape. If you have been dragging a shape for half a second or more, adding a finger ends the drag and leaves the shape where it is.
+
+### The touch bar
+
+On a tablet a small bar floats at the right of the canvas with **Undo**, **Redo**, **Duplicate**, **Delete** and **Deselect**, so you don't need a keyboard for them. Drag the dots at its top to move it nearer your free hand; it stays where you put it.
+
+**Menu → Panels → Touch bar** hides or shows it, on any device, and Yappy remembers your choice in this browser. Script it with `Yappy.toggleTouchBar(true)`. Phones have their own Undo and Redo buttons above the toolbar instead.
+
+On touch screens the toolbar, page tabs, and the buttons in the Layers panel and the animation timeline are also larger, at 40 pixels. To lock, duplicate or delete a layer, swipe its row left in the Layers panel.
 
 ## ColorDrop — drag a colour onto a shape
 

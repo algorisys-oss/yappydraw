@@ -124,8 +124,6 @@ export function maybeAutoStartTour(): void {
     }, 900);
 }
 
-const TOOLTIP_W = 340;
-const TOOLTIP_H = 200;
 const PAD = 16;
 
 export const OnboardingTour: Component = () => {
@@ -141,9 +139,14 @@ export const OnboardingTour: Component = () => {
     const prev = () => { if (!isFirst()) setStepIndex(i => i - 1); };
     const skip = () => endTour(true);
 
+    /** The card's real size: its height follows the step's text. */
+    let card: HTMLDivElement | undefined;
+    const cardW = () => card?.offsetWidth ?? 378;
+    const cardH = () => card?.offsetHeight ?? 244;
+
     const clampToViewport = (top: number, left: number) => ({
-        top: Math.max(PAD, Math.min(top, window.innerHeight - TOOLTIP_H - PAD)),
-        left: Math.max(PAD, Math.min(left, window.innerWidth - TOOLTIP_W - PAD)),
+        top: Math.max(PAD, Math.min(top, window.innerHeight - cardH() - PAD)),
+        left: Math.max(PAD, Math.min(left, window.innerWidth - cardW() - PAD)),
     });
 
     const updatePosition = () => {
@@ -153,19 +156,22 @@ export const OnboardingTour: Component = () => {
         if (!el || s.position === 'center') {
             setRect(el ? el.getBoundingClientRect() : null);
             setPos(clampToViewport(
-                window.innerHeight / 2 - TOOLTIP_H / 2,
-                window.innerWidth / 2 - TOOLTIP_W / 2,
+                window.innerHeight / 2 - cardH() / 2,
+                window.innerWidth / 2 - cardW() / 2,
             ));
             return;
         }
         const r = el.getBoundingClientRect();
         setRect(r);
         let top = 0, left = 0;
-        switch (s.position ?? 'bottom') {
-            case 'top': top = r.top - TOOLTIP_H - PAD; left = r.left + r.width / 2 - TOOLTIP_W / 2; break;
-            case 'bottom': top = r.bottom + PAD; left = r.left + r.width / 2 - TOOLTIP_W / 2; break;
-            case 'left': top = r.top + r.height / 2 - TOOLTIP_H / 2; left = r.left - TOOLTIP_W - PAD; break;
-            case 'right': top = r.top + r.height / 2 - TOOLTIP_H / 2; left = r.right + PAD; break;
+        // A tall target (the docked toolbar) has no room below it: sit beside it, on the roomier side.
+        const side = r.height < window.innerHeight / 2 ? s.position ?? 'bottom'
+            : r.left > window.innerWidth - r.right ? 'left' : 'right';
+        switch (side) {
+            case 'top': top = r.top - cardH() - PAD; left = r.left + r.width / 2 - cardW() / 2; break;
+            case 'bottom': top = r.bottom + PAD; left = r.left + r.width / 2 - cardW() / 2; break;
+            case 'left': top = r.top + r.height / 2 - cardH() / 2; left = r.left - cardW() - PAD; break;
+            case 'right': top = r.top + r.height / 2 - cardH() / 2; left = r.right + PAD; break;
         }
         setPos(clampToViewport(top, left));
     };
@@ -224,7 +230,7 @@ export const OnboardingTour: Component = () => {
                     }} />
                 </Show>
 
-                <div class="tour-tooltip" style={{ top: `${pos().top}px`, left: `${pos().left}px` }}>
+                <div ref={card} class="tour-tooltip" style={{ top: `${pos().top}px`, left: `${pos().left}px` }}>
                     <div class="tour-tooltip-head">
                         <span class="tour-step-count">{stepIndex() + 1} of {total()}</span>
                         <button class="tour-skip" onClick={skip}>Skip tour</button>

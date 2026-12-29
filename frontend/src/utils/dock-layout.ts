@@ -73,8 +73,11 @@ export const SPEAKER_NOTES_H = 150;
 export const speakerNotesDocked = (): boolean =>
     store.docType === 'slides' && store.showSpeakerNotes && store.appMode !== 'presentation' && !store.zenMode;
 
+/** The main pointer is a finger, so rows and tabs are made taller. Read once: it is the device. */
+export const COARSE_POINTER = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
 /** Height of the page tab strip above the status bar (design documents). */
-export const PAGE_TABS_H = 30;
+export const PAGE_TABS_H = COARSE_POINTER ? 41 : 30;
 
 /** Is the page tab strip on screen? A phone has no room for it; the Pages panel does the job there. */
 export const pageTabsShown = (): boolean =>

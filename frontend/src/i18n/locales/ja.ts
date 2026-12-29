@@ -37,6 +37,7 @@ export const ja: Dictionary = {
         'check-accessibility': 'アクセシビリティをチェック',
         'edit-alt-text': '代替テキストを編集',
         'toggle-page-tabs': 'ページタブの表示 / 非表示',
+        'toggle-touch-bar': 'タッチバーの表示 / 非表示',
         'page-portrait': 'ページを縦向きにする',
         'page-landscape': 'ページを横向きにする',
         'toggle-speaker-notes': 'スピーカーノートの表示 / 非表示',
@@ -2141,6 +2142,15 @@ export const ja: Dictionary = {
         placeholderReplace: '置換後のテキスト（空欄で削除）',
     },
     panelResize: 'ドラッグでサイズ変更、ダブルクリックで元に戻す',
+    touchBar: {
+        name: 'タッチバー',
+        undo: '元に戻す',
+        redo: 'やり直し',
+        duplicate: '複製',
+        delete: '削除',
+        deselect: '選択を解除',
+        move: 'ドラッグで移動',
+    },
     pageTabs: {
         region: 'ページタブ',
         add: 'ページを追加',

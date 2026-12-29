@@ -59,6 +59,7 @@ export const fr: Dictionary = {
         'check-accessibility': 'Vérifier l’accessibilité',
         'edit-alt-text': 'Modifier le texte de remplacement',
         'toggle-page-tabs': 'Afficher / masquer les onglets de page',
+        'toggle-touch-bar': 'Afficher / masquer la barre tactile',
         'page-portrait': 'Passer la page en portrait',
         'page-landscape': 'Passer la page en paysage',
         'toggle-speaker-notes': 'Afficher / masquer les notes de l’orateur',
@@ -2163,6 +2164,15 @@ export const fr: Dictionary = {
         placeholderReplace: 'Remplacement (vide pour supprimer)',
     },
     panelResize: 'Faites glisser pour redimensionner ; double-cliquez pour rétablir',
+    touchBar: {
+        name: 'Barre tactile',
+        undo: 'Annuler',
+        redo: 'Rétablir',
+        duplicate: 'Dupliquer',
+        delete: 'Supprimer',
+        deselect: 'Désélectionner',
+        move: 'Faites glisser pour déplacer',
+    },
     pageTabs: {
         region: 'Onglets de page',
         add: 'Ajouter une page',

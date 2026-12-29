@@ -310,6 +310,15 @@ const readPointerStyle = (): PointerStyle => {
 /** The two things a shape is painted with. `fill` is `backgroundColor`, `stroke` is `strokeColor`. */
 export type PaintChannel = 'fill' | 'stroke';
 
+/** On by default where the main pointer is a finger, unless the user chose. */
+function touchBarDefault(): boolean {
+    try {
+        const saved = localStorage.getItem('yappy:touchBar');
+        if (saved !== null) return saved === '1';
+    } catch { /* storage blocked */ }
+    return typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+}
+
 interface AppState {
     // Current Active Slide properties (for performance and compatibility)
     elements: DrawingElement[];
@@ -572,6 +581,8 @@ interface AppState {
     showSpeakerNotes: boolean;
     /** The page tab strip under the canvas (design documents). */
     showPageTabs: boolean;
+    /** The floating undo/redo/delete bar for touch screens. Remembered in this browser. */
+    showTouchBar: boolean;
     showMainToolbar: boolean;
     slideToolbarPosition: { x: number, y: number };
     showExportDialog: boolean;
@@ -933,6 +944,7 @@ const initialState: AppState = {
     showSlideToolbar: true,
     showSpeakerNotes: false,
     showPageTabs: true,
+    showTouchBar: touchBarDefault(),
     showMainToolbar: true,
     slideToolbarPosition: { x: window.innerWidth / 2 - 150, y: window.innerHeight - 80 },
     showExportDialog: false,
@@ -6624,6 +6636,12 @@ export const toggleSlideNavigator = (force?: boolean) => {
 /** The page tab strip under the canvas (design documents). */
 export const togglePageTabs = (force?: boolean) => {
     setStore("showPageTabs", (prev) => force ?? !prev);
+};
+
+/** The touch bar: undo, redo, delete, duplicate and deselect (touch screens). */
+export const toggleTouchBar = (force?: boolean) => {
+    setStore("showTouchBar", (prev) => force ?? !prev);
+    try { localStorage.setItem('yappy:touchBar', store.showTouchBar ? '1' : '0'); } catch { /* storage blocked */ }
 };
 
 export const toggleMainToolbar = (force?: boolean) => {

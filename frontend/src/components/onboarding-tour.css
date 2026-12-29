@@ -3,7 +3,7 @@
 .tour-overlay {
     position: fixed;
     inset: 0;
-    z-index: 4000; /* above panels, toolbar, welcome screen */
+    z-index: 10070; /* above the toolbar (10002), the top bar (10050) and its menus (10060) */
     pointer-events: none;
 }
 

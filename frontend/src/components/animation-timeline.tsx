@@ -25,6 +25,7 @@ import {
     setMarker, removeMarker, setMarkRange, stepCel,
     setPeg, startPegEdit, endPegEdit, resetAllPegs,
 } from '../store/anim-ops';
+import { COARSE_POINTER } from '../utils/dock-layout';
 import { playbackRange, pegAt } from '../utils/animation/frame-timeline-ops';
 import { SFX, playSfx } from '../game/sound-engine';
 import { pushToHistory } from '../store/app-store';
@@ -42,7 +43,7 @@ import './animation-timeline.css';
 /** Frame-cell widths the zoom steps through. 12 is the default (the old constant). */
 const ZOOM_STEPS = [3, 4, 6, 8, 10, 12, 16, 21, 28, 36, 48];
 const DEFAULT_CELL_W = 12;
-const ROW_H = 26;
+const ROW_H = COARSE_POINTER ? 40 : 26; // matches .atl-layer-row
 const RULER_H = 22;
 const AUDIO_H = 20; // the audio row, between the ruler and the layer rows
 

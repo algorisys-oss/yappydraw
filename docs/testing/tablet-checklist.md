@@ -18,3 +18,10 @@ Draw three shapes first.
 | 8 | Pinch with your fingers while the Pencil is lifted | The view zooms, nothing is drawn |
 | 9 | Mid-stroke, swipe in from the screen edge | No stray mark, and undo still works |
 | 10 | Turn the iPad to portrait and back | Toolbar and panels stay on screen |
+
+## Touch bar and panels
+
+- The touch bar is at the right of the canvas. Each button works; dragging the dots moves the bar.
+- Reload: the bar is where you left it. Turn the iPad: it stays on screen.
+- Two-finger tap over the Layers panel and the timeline undoes. Scrolling them does not.
+- Swipe a layer row left: Lock, Duplicate and Delete appear and work.

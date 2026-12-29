@@ -44,6 +44,7 @@ export const en = {
         'check-accessibility': 'Check accessibility',
         'edit-alt-text': 'Edit alt text',
         'toggle-page-tabs': 'Show / hide page tabs',
+        'toggle-touch-bar': 'Show / hide touch bar',
         'page-portrait': 'Turn page to portrait',
         'page-landscape': 'Turn page to landscape',
         'toggle-speaker-notes': 'Show / hide speaker notes',
@@ -2168,6 +2169,15 @@ export const en = {
         placeholderReplace: 'Replacement (empty removes it)',
     },
     panelResize: 'Drag to resize the panel; double-click to reset',
+    touchBar: {
+        name: 'Touch bar',
+        undo: 'Undo',
+        redo: 'Redo',
+        duplicate: 'Duplicate',
+        delete: 'Delete',
+        deselect: 'Deselect',
+        move: 'Drag to move',
+    },
     pageTabs: {
         region: 'Page tabs',
         add: 'Add page',

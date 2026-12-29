@@ -12559,3 +12559,11 @@ failing test first (`frontend/src/store/pages.test.ts`).
   `Ctrl+Z` does. A finger touch the system cancels leaves nothing behind.
 - **Tests:** `tests/touch-gestures.spec.ts` (real multi-touch; five of the first seven failed on the
   old code), `store/history.test.ts`. By hand: `docs/testing/tablet-checklist.md`.
+
+### 552. The welcome tour's card was partly hidden behind the toolbar
+
+- **Cause.** The tour's layer was 4000, set before the toolbar (10002) and top bar (10050) were raised.
+  Every new visitor saw the first card with its left edge cut off, on desktop and tablet.
+- **Fix.** The tour sits above both. Beside a tall target, such as the docked toolbar, the card goes
+  next to it instead of over it. Positions use the card's real size (a fixed 340 x 200 was assumed, so
+  the last step ran off the bottom of the window). **Test:** `tests/onboarding-tour-stack.spec.ts`.

@@ -9,6 +9,8 @@ This document captures key lessons learned during the development of Yappy, part
   `isPrimary`.
 - **Cancelling is not finishing and deleting.** Finishing runs everything a completed shape sets off.
   Mark the history when the touch lands and roll back to it.
+- **A panel needs its own recogniser.** The canvas's is bound to the canvas. The one for panels
+  (`utils/input/panel-taps.ts`) only listens passively, so scrolling costs nothing.
 - **Simulate the fingers.** `Input.dispatchTouchEvent` sends real multi-touch in Playwright. The
   gestures had shipped and been documented for months, and the first test found them broken with
   every drawing tool.

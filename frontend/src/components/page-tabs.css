@@ -108,3 +108,7 @@
 
 .page-tab-menu button:hover:not(:disabled) { background: var(--bg-hover, rgba(0, 0, 0, 0.05)); }
 .page-tab-menu button:disabled { opacity: 0.45; cursor: default; }
+
+@media (pointer: coarse) {
+    .page-tab, .page-tab-add { min-width: 44px; }
+}

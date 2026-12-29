@@ -5,6 +5,7 @@ import { finishPolygonLasso, abandonPolygonLasso, backPolygonLasso } from './uti
 import { mindmapChromeHidden } from './utils/mindmap-chrome';
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
+import { installPanelTaps } from './utils/input/panel-taps';
 import { isMultiPageDocType } from './types/slide-types';
 import { isPanelOpen } from './store/dock-layout';
 import {
@@ -106,6 +107,7 @@ const ChoiceDialog = lazy(() => import('./components/choice-dialog'));
 const QuickToolbar = lazy(() => import('./components/quick-toolbar').then(m => ({ default: m.QuickToolbar })));
 const SlideNavigator = lazy(() => import('./components/slide-navigator').then(m => ({ default: m.SlideNavigator })));
 const SpeakerNotesPanel = lazy(() => import('./components/speaker-notes-panel').then(m => ({ default: m.SpeakerNotesPanel })));
+const TouchBar = lazy(() => import('./components/touch-bar').then(m => ({ default: m.TouchBar })));
 const PageTabs = lazy(() => import('./components/page-tabs').then(m => ({ default: m.PageTabs })));
 const SlideControlToolbar = lazy(() => import('./components/slide-control-toolbar').then(m => ({ default: m.SlideControlToolbar })));
 const PresentationControls = lazy(() => import('./components/presentation-controls').then(m => ({ default: m.PresentationControls })));
@@ -153,6 +155,7 @@ const App: Component = () => {
   // though hover still works. We draw our own dot that follows the pen across the
   // whole editor. Mouse/touch keep the normal system cursor (dot hidden).
   const [penPos, setPenPos] = createSignal<{ x: number; y: number } | null>(null);
+  onMount(() => { onCleanup(installPanelTaps()); });
   onMount(() => {
     // Fill the command port and build the registry. Must happen before anything can run a
     // command; the port is what keeps `commands/*` free of component imports, so the registry
@@ -1745,6 +1748,7 @@ const App: Component = () => {
             <AnimationTimeline />
             <StatusBar />
             <Show when={store.docType === 'design'}><PageTabs /></Show>
+            <Show when={store.showTouchBar}><TouchBar /></Show>
             {/* The active workspace mode's strip under the canvas (Pro Vector's palette). */}
             <WorkspaceSlot name="canvasBottom" />
           </Show>

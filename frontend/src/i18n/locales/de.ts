@@ -37,6 +37,7 @@ export const de: Dictionary = {
         'check-accessibility': 'Barrierefreiheit prüfen',
         'edit-alt-text': 'Alternativtext bearbeiten',
         'toggle-page-tabs': 'Seitenregister ein-/ausblenden',
+        'toggle-touch-bar': 'Touch-Leiste ein-/ausblenden',
         'page-portrait': 'Seite ins Hochformat drehen',
         'page-landscape': 'Seite ins Querformat drehen',
         'toggle-speaker-notes': 'Sprechernotizen ein-/ausblenden',
@@ -2142,6 +2143,15 @@ export const de: Dictionary = {
         placeholderReplace: 'Ersatz (leer entfernt ihn)',
     },
     panelResize: 'Ziehen, um die Größe zu ändern; Doppelklick setzt sie zurück',
+    touchBar: {
+        name: 'Touch-Leiste',
+        undo: 'Rückgängig',
+        redo: 'Wiederholen',
+        duplicate: 'Duplizieren',
+        delete: 'Löschen',
+        deselect: 'Auswahl aufheben',
+        move: 'Ziehen zum Verschieben',
+    },
     pageTabs: {
         region: 'Seitenregister',
         add: 'Seite hinzufügen',

@@ -330,3 +330,13 @@
     background: transparent;
 }
 .atl-zoom .atl-btn + .atl-btn { border-left: 1px solid var(--border-color); }
+
+/* Fingers: taller rows (ROW_H in animation-timeline.tsx) and buttons to match. */
+@media (pointer: coarse) {
+    .atl-layer-row { height: 40px; }
+    .atl-layer-row .atl-icon { width: 40px; height: 40px; }
+    .atl-layers { flex-basis: 260px; }
+    /* These two rows stay short, to line up with the ruler and the audio row. */
+    .atl-layers-head .atl-icon, .atl-audio-head .atl-icon { width: 40px; }
+    .atl-header .atl-icon, .atl-header .atl-btn { min-width: 40px; height: 40px; justify-content: center; }
+}

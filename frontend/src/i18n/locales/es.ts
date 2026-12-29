@@ -37,6 +37,7 @@ export const es: Dictionary = {
         'check-accessibility': 'Comprobar accesibilidad',
         'edit-alt-text': 'Editar texto alternativo',
         'toggle-page-tabs': 'Mostrar / ocultar pestañas de página',
+        'toggle-touch-bar': 'Mostrar / ocultar barra táctil',
         'page-portrait': 'Poner la página en vertical',
         'page-landscape': 'Poner la página en horizontal',
         'toggle-speaker-notes': 'Mostrar / ocultar notas del orador',
@@ -2141,6 +2142,15 @@ export const es: Dictionary = {
         placeholderReplace: 'Reemplazo (vacío lo elimina)',
     },
     panelResize: 'Arrastra para cambiar el tamaño; doble clic para restablecerlo',
+    touchBar: {
+        name: 'Barra táctil',
+        undo: 'Deshacer',
+        redo: 'Rehacer',
+        duplicate: 'Duplicar',
+        delete: 'Eliminar',
+        deselect: 'Deseleccionar',
+        move: 'Arrastra para mover',
+    },
     pageTabs: {
         region: 'Pestañas de página',
         add: 'Añadir página',

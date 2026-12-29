@@ -13,6 +13,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.343', date: '2026-12-29', items: [
+        'Tablets: a touch bar with Undo, Redo, Duplicate, Delete and Deselect. Drag it where you like; hide or show it from Menu → Panels → Touch bar.',
+        'Two-finger tap (undo) and three-finger tap (redo) now also work over the panels, the toolbar and the animation timeline.',
+        'Larger buttons on touch screens in the toolbar, page tabs, Layers panel and animation timeline. Swipe a layer left to lock, duplicate or delete it.',
+        'The welcome tour is no longer partly hidden behind the toolbar.',
+    ] },
     { version: '0.8.342', date: '2026-12-29', items: [
         'iPad and touch screens: a two-finger tap undoes and a three-finger tap redoes with every tool. With a drawing tool they used to leave stray marks instead.',
         'Pinching to zoom no longer moves the shape under your fingers.',

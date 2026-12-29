@@ -395,3 +395,10 @@
     background: var(--border-color);
     border-radius: 2px;
 }
+
+/* Fingers: full-size targets on tablets too (phones have theirs above). A docked bar scrolls if
+   it runs out of room. */
+@media (pointer: coarse) and (min-width: 601px) {
+    .toolbar-container .toolbar-btn { width: 40px; height: 40px; flex-shrink: 0; touch-action: manipulation; }
+    .toolbar-container.docked { gap: 1px; }
+}

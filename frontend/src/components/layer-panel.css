@@ -678,6 +678,16 @@
    desktop), so non-swipe users still have a tap target. */
 @media (pointer: coarse) {
     .layer-item .layer-action-btn { opacity: 0.9; }
+    /* Full-size targets. Duplicate and Delete are in the swipe tray at 44px, so the row's own
+       tiny copies give their room to the rest. */
+    .layer-toolbar .icon-button { width: 40px; height: 40px; }
+    .layer-toolbar .group-mode-toggle { min-height: 40px; box-sizing: border-box; }
+    .layer-row > .layer-item { gap: 0; padding: 2px 4px 2px 12px; }
+    .layer-item .layer-visibility, .layer-item .layer-lock, .layer-item .layer-action-btn {
+        display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; margin: 0;
+    }
+    .layer-item .layer-action-btn[title="Duplicate"], .layer-item .layer-action-delete { display: none; }
+    .layer-item .drag-handle { min-width: 32px; min-height: 40px; }
 }
 
 /* Row body swipes (mouse/touch); don't let a horizontal drag select the name. */

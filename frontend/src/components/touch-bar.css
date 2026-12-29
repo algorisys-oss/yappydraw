@@ -1,0 +1,39 @@
+.touch-bar {
+    position: fixed;
+    right: calc(var(--dock-right, 0px) + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    background: var(--bg-panel, #fff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.16);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+.touch-bar.placed { right: auto; transform: none; }
+.touch-bar button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-primary, #1e293b);
+}
+.touch-bar button:active:not(:disabled) { background: var(--bg-secondary, #f1f5f9); }
+.touch-bar button:disabled { opacity: 0.3; }
+.touch-bar-grip {
+    height: 24px;
+    display: grid;
+    place-items: center;
+    color: var(--text-secondary, #64748b);
+    cursor: grab;
+}
