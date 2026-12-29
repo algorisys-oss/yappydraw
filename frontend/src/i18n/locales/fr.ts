@@ -2165,6 +2165,10 @@ export const fr: Dictionary = {
     },
     panelResize: 'Faites glisser pour redimensionner ; double-cliquez pour rétablir',
     touchBar: {
+        shift: 'Maj',
+        alt: 'Alt',
+        ctrl: 'Ctrl',
+        keyTip: 'Maintenez pendant le tracé ou le glissement, ou touchez pour la garder enfoncée',
         name: 'Barre tactile',
         undo: 'Annuler',
         redo: 'Rétablir',
@@ -2174,6 +2178,10 @@ export const fr: Dictionary = {
         move: 'Faites glisser pour déplacer',
     },
     pageTabs: {
+        moveLeft: 'Déplacer à gauche',
+        moveRight: 'Déplacer à droite',
+        moveUp: 'Monter',
+        moveDown: 'Descendre',
         region: 'Onglets de page',
         add: 'Ajouter une page',
         rename: 'Renommer',

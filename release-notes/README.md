@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.344](0.8.344.md) — Tablets: Shift/Alt/Ctrl on the touch bar, long-press menus, room for the artwork in portrait and split view (#553)
 - [0.8.343](0.8.343.md) — Touch bar for tablets, taps over panels, larger touch targets, and the welcome tour is no longer hidden (#552)
 - [0.8.342](0.8.342.md) — Touch: two- and three-finger taps undo and redo with every tool, and a pinch no longer moves the shape under it (#551)
 - [0.8.341](0.8.341.md) — Pages in any drawing: page tabs, size and orientation per page, page ranges in export; animation panel icons, undo and resizing (#538–#550)

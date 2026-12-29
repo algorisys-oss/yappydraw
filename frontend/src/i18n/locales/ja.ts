@@ -2143,6 +2143,10 @@ export const ja: Dictionary = {
     },
     panelResize: 'ドラッグでサイズ変更、ダブルクリックで元に戻す',
     touchBar: {
+        shift: 'Shift',
+        alt: 'Alt',
+        ctrl: 'Ctrl',
+        keyTip: '描画やドラッグ中に押し続けるか、タップで固定します',
         name: 'タッチバー',
         undo: '元に戻す',
         redo: 'やり直し',
@@ -2152,6 +2156,10 @@ export const ja: Dictionary = {
         move: 'ドラッグで移動',
     },
     pageTabs: {
+        moveLeft: '左へ移動',
+        moveRight: '右へ移動',
+        moveUp: '上へ移動',
+        moveDown: '下へ移動',
         region: 'ページタブ',
         add: 'ページを追加',
         rename: '名前を変更',

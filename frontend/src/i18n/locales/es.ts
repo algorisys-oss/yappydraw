@@ -2143,6 +2143,10 @@ export const es: Dictionary = {
     },
     panelResize: 'Arrastra para cambiar el tamaño; doble clic para restablecerlo',
     touchBar: {
+        shift: 'Mayús',
+        alt: 'Alt',
+        ctrl: 'Ctrl',
+        keyTip: 'Mantén pulsado al dibujar o arrastrar, o toca para dejarla pulsada',
         name: 'Barra táctil',
         undo: 'Deshacer',
         redo: 'Rehacer',
@@ -2152,6 +2156,10 @@ export const es: Dictionary = {
         move: 'Arrastra para mover',
     },
     pageTabs: {
+        moveLeft: 'Mover a la izquierda',
+        moveRight: 'Mover a la derecha',
+        moveUp: 'Mover arriba',
+        moveDown: 'Mover abajo',
         region: 'Pestañas de página',
         add: 'Añadir página',
         rename: 'Cambiar nombre',

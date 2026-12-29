@@ -6,12 +6,12 @@ import { markHistory, redo, undo } from '../../store/app-store';
 import { showToast } from '../../components/toast';
 import { t } from '../../i18n';
 import { tryPointUndo } from '../point-undo';
-import { allFingerTouches } from './touch-geometry';
+import { allFingerTouches, contactCount } from './touch-geometry';
 
 const TAP_MS = 470, SLOP = 14; // as on the canvas
 /** Chrome a tap may land on. Not dialogs, and not tool overlays, which take several fingers. */
 const PANELS = '.atl-panel, .keyframe-panel, .scene-timeline, .dock-panel, .dock-zone, .slide-navigator, '
-    + '.page-tabs, .toolbar-container, .shell-topbar, .status-bar, .touch-bar';
+    + '.page-tabs, .toolbar-container, .shell-topbar, .status-bar';
 
 export function installPanelTaps(): () => void {
     let start = 0, fingers = 0, moved = false, active = false;
@@ -34,7 +34,7 @@ export function installPanelTaps(): () => void {
         });
     };
     const onEnd = (e: TouchEvent) => {
-        if (!active || e.touches.length > 0) return;
+        if (!active || contactCount(e) > 0) return;
         active = false;
         if (e.type === 'touchcancel' || moved || fingers < 2 || fingers > 3 || e.timeStamp - start > TAP_MS) return;
         rollBack?.(); // anything the first finger's press started (a keyframe drag, say)

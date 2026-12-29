@@ -9,12 +9,18 @@
 
 const STYLUS = 'stylus';
 
+/** A finger holding a touch-bar key: the canvas and its gestures don't count it. */
+const onTouchBar = (t: Touch): boolean => !!(t.target as Element | null | undefined)?.closest?.('.touch-bar');
+
+/** Contacts still down, fingers and stylus, leaving out the touch bar's. */
+export const contactCount = (e: TouchEvent): number => Array.from(e.touches).filter(t => !onTouchBar(t)).length;
+
 /** All current finger contacts (stylus excluded), uncapped — tap/swipe need 3–4. */
 export function allFingerTouches(e: TouchEvent): Touch[] {
     const fingers: Touch[] = [];
     for (let i = 0; i < e.touches.length; i++) {
         const t = e.touches[i];
-        if ((t as { touchType?: string }).touchType !== STYLUS) fingers.push(t);
+        if ((t as { touchType?: string }).touchType !== STYLUS && !onTouchBar(t)) fingers.push(t);
     }
     return fingers;
 }
@@ -24,7 +30,7 @@ export function pickFingerTouches(e: TouchEvent, max = 2): Touch[] {
     const fingers: Touch[] = [];
     for (let i = 0; i < e.touches.length; i++) {
         const t = e.touches[i];
-        if ((t as { touchType?: string }).touchType !== STYLUS) {
+        if ((t as { touchType?: string }).touchType !== STYLUS && !onTouchBar(t)) {
             fingers.push(t);
             if (fingers.length === max) break;
         }

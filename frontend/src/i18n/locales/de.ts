@@ -2144,6 +2144,10 @@ export const de: Dictionary = {
     },
     panelResize: 'Ziehen, um die Größe zu ändern; Doppelklick setzt sie zurück',
     touchBar: {
+        shift: 'Umschalt',
+        alt: 'Alt',
+        ctrl: 'Strg',
+        keyTip: 'Beim Zeichnen oder Ziehen halten oder antippen, um sie gedrückt zu lassen',
         name: 'Touch-Leiste',
         undo: 'Rückgängig',
         redo: 'Wiederholen',
@@ -2153,6 +2157,10 @@ export const de: Dictionary = {
         move: 'Ziehen zum Verschieben',
     },
     pageTabs: {
+        moveLeft: 'Nach links',
+        moveRight: 'Nach rechts',
+        moveUp: 'Nach oben',
+        moveDown: 'Nach unten',
         region: 'Seitenregister',
         add: 'Seite hinzufügen',
         rename: 'Umbenennen',

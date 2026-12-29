@@ -63,6 +63,9 @@ export const PageTabs: Component = () => {
             { label: t('pageTabs.insertBefore'), run: () => insertNewSlide(index, 'before') },
             { label: t('pageTabs.insertAfter'), run: () => insertNewSlide(index, 'after') },
             ...(width === height ? [] : [{ label: t(`pageTabs.${turnTo}`), run: () => setPageOrientation(turnTo, false, index) }]),
+            // Dragging a tab needs a mouse; these work with a finger.
+            { label: t('pageTabs.moveLeft'), run: () => reorderSlides(index, index - 1), disabled: index === 0 },
+            { label: t('pageTabs.moveRight'), run: () => reorderSlides(index, index + 1), disabled: index === store.slides.length - 1 },
             { label: t('pageTabs.delete'), run: () => deleteSlide(index), disabled: store.slides.length < 2 },
         ];
     };
@@ -90,7 +93,7 @@ export const PageTabs: Component = () => {
                                 onDblClick={() => setRenaming(page.id)}
                                 onKeyDown={(e) => onTabKey(e, index())}
                                 onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setMenu({ x: e.clientX, index: index() }); }}
-                                onDragStart={(e) => { setDragged(index()); e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', page.name); }}
+                                onDragStart={(e) => { setMenu(null); setDragged(index()); e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', page.name); }}
                                 onDragOver={(e) => { if (dragged() === null) return; e.preventDefault(); setOver(index()); }}
                                 onDrop={(e) => { if (dragged() === null) return; e.preventDefault(); reorderSlides(dragged()!, index()); }}
                                 onDragEnd={() => { setDragged(null); setOver(null); }}

@@ -64,10 +64,19 @@ export function isPanelOpen(id: string): boolean {
 const DEFAULT_FLOAT_X = 260;
 const DEFAULT_FLOAT_Y = 120;
 
+/** On a tablet a floating panel covers the artwork and is awkward to move, so a panel that was never
+ *  placed opens docked. Phones have their own bottom sheet (dock.css). */
+const opensDocked = (): boolean => typeof window !== 'undefined' && window.innerWidth > 600
+    && !!window.matchMedia?.('(pointer: coarse)').matches;
+
 /** Show a panel (docked or floating). Toggling an already-open panel hides it. */
 export function togglePanel(id: string, mode: 'floating' | 'docked' = 'floating') {
     const cur = panelState(id);
     if (cur.mode !== 'hidden') return hidePanel(id);
+    if (mode === 'floating' && !dockLayout.panels[id] && opensDocked()) {
+        // On top of the stack: under a long Properties panel it would open out of sight.
+        return dockPanel(id, 'right', Math.min(0, ...dockedPanels('right').map(p => panelState(p).order ?? 0)) - 1);
+    }
     setDockLayout('panels', id, (p) => ({
         floatX: DEFAULT_FLOAT_X, floatY: DEFAULT_FLOAT_Y, ...(p || {}),
         mode,

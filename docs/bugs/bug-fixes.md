@@ -12567,3 +12567,12 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Fix.** The tour sits above both. Beside a tall target, such as the docked toolbar, the card goes
   next to it instead of over it. Positions use the card's real size (a fixed 340 x 200 was assumed, so
   the last step ran off the bottom of the window). **Test:** `tests/onboarding-tour-stack.spec.ts`.
+
+### 553. A narrowed window (split view) showed the whole app zoomed out
+
+- **Cause.** When the window narrows, the canvas is wider than it for a moment. A mobile browser zooms
+  the page out to fit and then reports the old width in `innerWidth`, so the app never re-laid out.
+- **Fix.** `minimum-scale=1` in the viewport tag. Zooming in is unaffected.
+- Also: the page controls kept their old position and ran off the screen or over the tools, and
+  `isPhoneWidth()` was read once by components, so the touch bar stayed beside the phone's buttons.
+- **Tests:** `tests/tablet-layout.spec.ts`.

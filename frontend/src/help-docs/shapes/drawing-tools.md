@@ -190,9 +190,27 @@ A tap or pinch never draws or moves anything, even if its first finger lands on 
 
 On a tablet a small bar floats at the right of the canvas with **Undo**, **Redo**, **Duplicate**, **Delete** and **Deselect**, so you don't need a keyboard for them. Drag the dots at its top to move it nearer your free hand; it stays where you put it.
 
+The bar also has **Shift**, **Alt** and **Ctrl**, which do what the keyboard's keys do while you draw, drag or select:
+
+- **Hold** one with your free hand while the other hand draws. Holding **Shift** while you drag out a rectangle makes a square.
+- **Tap** one to keep it down, shown in blue, and tap it again to let it go. With **Shift** kept down, tap several objects to select them all; tap one again to take it out.
+
+They work for drawing and tapping, not for keyboard shortcuts such as `Ctrl+C`.
+
 **Menu → Panels → Touch bar** hides or shows it, on any device, and Yappy remembers your choice in this browser. Script it with `Yappy.toggleTouchBar(true)`. Phones have their own Undo and Redo buttons above the toolbar instead.
 
 On touch screens the toolbar, page tabs, and the buttons in the Layers panel and the animation timeline are also larger, at 40 pixels. To lock, duplicate or delete a layer, swipe its row left in the Layers panel.
+
+### Panels, portrait and split view
+
+- On a tablet, a panel you open for the first time docks at the right, beside your artwork. Use the buttons in its title to dock it left or float it.
+- In portrait or a split view, the page list hides itself when it would leave too little room for the artwork, and comes back when there is room. **Pages Panel** in the menu shows it anyway.
+- While the on-screen keyboard is up, docked panels end above it and the field you are typing in stays in view.
+- To use Yappy full screen on an iPad, open Safari's **Share** menu and choose **Add to Home Screen**.
+
+### Long-press for the right-click menu
+
+Press and hold for half a second, without moving, to open the menu a right-click would open. It works on the canvas, page tabs, the page list, layer rows and the animation timeline. In a page's menu, **Move left** and **Move right** (**Move up** and **Move down** in the page list) reorder pages without dragging. Holding a layer's *name* renames it instead.
 
 ## ColorDrop — drag a colour onto a shape
 

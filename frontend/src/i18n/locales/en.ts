@@ -2170,6 +2170,10 @@ export const en = {
     },
     panelResize: 'Drag to resize the panel; double-click to reset',
     touchBar: {
+        shift: 'Shift',
+        alt: 'Alt',
+        ctrl: 'Ctrl',
+        keyTip: 'Hold while you draw or drag, or tap to keep it down',
         name: 'Touch bar',
         undo: 'Undo',
         redo: 'Redo',
@@ -2179,6 +2183,10 @@ export const en = {
         move: 'Drag to move',
     },
     pageTabs: {
+        moveLeft: 'Move left',
+        moveRight: 'Move right',
+        moveUp: 'Move up',
+        moveDown: 'Move down',
         region: 'Page tabs',
         add: 'Add page',
         rename: 'Rename',

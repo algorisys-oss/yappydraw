@@ -229,7 +229,7 @@ export const SlideNavigator = () => {
                     <div
                         class="slide-context-menu"
                         style={{
-                            top: `${contextMenu()!.y}px`,
+                            top: `min(${contextMenu()!.y}px, calc(100vh - 340px))`,
                             left: `${contextMenu()!.x}px`
                         }}
                     >
@@ -247,6 +247,17 @@ export const SlideNavigator = () => {
                         }}>
                             Insert {pageNoun()} Below
                         </div>
+                        <For each={[{ by: -1, label: t('pageTabs.moveUp') }, { by: 1, label: t('pageTabs.moveDown') }]}>
+                            {(m) => (
+                                <Show when={store.slides[contextMenu()!.index + m.by]}>
+                                    <div class="menu-item" onClick={(e) => {
+                                        e.stopPropagation();
+                                        reorderSlides(contextMenu()!.index, contextMenu()!.index + m.by);
+                                        closeContextMenu();
+                                    }}>{m.label}</div>
+                                </Show>
+                            )}
+                        </For>
                         {/* Show settings: slides only — a design document isn't presented. */}
                         <Show when={store.docType === 'slides'}>
                             {(() => {

@@ -6,6 +6,9 @@ import { mindmapChromeHidden } from './utils/mindmap-chrome';
 import { type Component, onMount, onCleanup, Show, lazy, Suspense, createSignal, createEffect, on, getOwner, runWithOwner } from 'solid-js';
 import { tryPointUndo } from './utils/point-undo';
 import { installPanelTaps } from './utils/input/panel-taps';
+import { installKeyboardRoom } from './utils/input/keyboard-room';
+import { installPageListRoom } from './utils/page-list-room';
+import { installLongPress } from './utils/input/long-press';
 import { isMultiPageDocType } from './types/slide-types';
 import { isPanelOpen } from './store/dock-layout';
 import {
@@ -155,7 +158,8 @@ const App: Component = () => {
   // though hover still works. We draw our own dot that follows the pen across the
   // whole editor. Mouse/touch keep the normal system cursor (dot hidden).
   const [penPos, setPenPos] = createSignal<{ x: number; y: number } | null>(null);
-  onMount(() => { onCleanup(installPanelTaps()); });
+  installPageListRoom();
+  onMount(() => { onCleanup(installPanelTaps()); onCleanup(installLongPress()); onCleanup(installKeyboardRoom()); });
   onMount(() => {
     // Fill the command port and build the registry. Must happen before anything can run a
     // command; the port is what keeps `commands/*` free of component imports, so the registry

@@ -13,6 +13,13 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.344', date: '2026-12-29', items: [
+        'Tablets: Shift, Alt and Ctrl on the touch bar. Hold one while your other hand draws, or tap it to keep it down. With Shift down, tap several objects to select them all.',
+        'Press and hold a page tab, a page in the list or a layer for its right-click menu. Page menus can now move a page, so you need not drag it.',
+        'More room for your artwork in portrait and split view: panels dock beside it, and the page list steps aside when space is short.',
+        'Split view no longer shrinks the whole app, and the field you type in stays above the on-screen keyboard.',
+        'Add Yappy to your iPad or iPhone home screen from Safari\'s Share menu; it now has its own icon and name.',
+    ] },
     { version: '0.8.343', date: '2026-12-29', items: [
         'Tablets: a touch bar with Undo, Redo, Duplicate, Delete and Deselect. Drag it where you like; hide or show it from Menu → Panels → Touch bar.',
         'Two-finger tap (undo) and three-finger tap (redo) now also work over the panels, the toolbar and the animation timeline.',

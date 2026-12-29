@@ -25,7 +25,7 @@ import { normalizePoints } from "../utils/render-element";
 import { canvasViewport, publishDockVars, dockInsets } from "../utils/dock-layout";
 import { screenToWorld } from "../utils/viewport-transforms";
 import { isPalmTouch } from "../utils/input/palm-rejection";
-import { allFingerTouches, pickFingerTouches, twoFingerMetrics } from "../utils/input/touch-geometry";
+import { allFingerTouches, contactCount, pickFingerTouches, twoFingerMetrics } from "../utils/input/touch-geometry";
 import { recognizeStrokeShape } from "../utils/shape-recognition";
 import type { DrawingElement } from "../types";
 import ContextMenu from "./context-menu";
@@ -1166,6 +1166,8 @@ const Canvas: Component = () => {
      * let go outside the window, a drag that ends over devtools).
      */
     const activePointerIds = new Set<number>();
+    /** Fingers on the canvas: only the first drives a tool. */
+    const fingersDown = new Set([] as number[]);
     const isPenDrawingTool = (): boolean => {
         const t = store.selectedTool;
         return t === 'fineliner' || t === 'inkbrush' || t === 'marker' || t === 'ink';
@@ -1830,7 +1832,7 @@ const Canvas: Component = () => {
 
     const handleTouchEndGesture = (e: TouchEvent) => {
         if (!gestureActive) {
-            if (e.touches.length === 0) gestureCooldown = false;
+            if (contactCount(e) === 0) gestureCooldown = false;
             // The system took the touch away (a notification, an edge swipe): take back what the
             // finger started. A Pencil stroke is kept, since Safari also cancels those by mistake.
             if (e.type === 'touchcancel' && !Array.from(e.changedTouches).some(t => (t as { touchType?: string }).touchType === 'stylus')) {
@@ -1851,7 +1853,7 @@ const Canvas: Component = () => {
             gStarts.delete(e.changedTouches[i].identifier);
         }
 
-        if (e.touches.length === 0) {
+        if (contactCount(e) === 0) {
             // All contacts gone — finalize. A still, quick gesture is a tap;
             // otherwise a fast pinch-in becomes zoom-to-fit.
             e.preventDefault();
@@ -1890,7 +1892,10 @@ const Canvas: Component = () => {
         // Only the first finger drives a tool. The next one is a gesture, but its pointerdown
         // comes before the touchstart that says so, and it used to start a shape of its own.
         if (e.pointerType === 'touch') {
-            if (!e.isPrimary) return;
+            // (Not isPrimary alone: a finger holding a touch-bar key may be the primary one.)
+            if (e.isPrimary) fingersDown.clear();
+            fingersDown.add(e.pointerId);
+            if (fingersDown.size !== 1) return;
             markFirstTouch();
         }
         // TouchEvent path is handling this stroke — skip pointer duplicate.
@@ -2366,7 +2371,7 @@ const Canvas: Component = () => {
     const handlePointerUp = (e: PointerEvent) => {
         // First, ahead of every early return below — this must be released even on the
         // paths that decline to finalise the gesture, or the shortcut chain stays gated.
-        activePointerIds.delete(e.pointerId);
+        activePointerIds.delete(e.pointerId); fingersDown.delete(e.pointerId);
         cancelLongPress();
         pState.secondaryContact = false; // stylus drag ended — drop the constrain modifier
         if (touchDrivingPenStroke) return;
@@ -2785,7 +2790,7 @@ const Canvas: Component = () => {
         // gesture is over, so the id must not stay in the set — it is the only thing
         // standing between a lost pointerup and a dead single-key shortcut chain.
         const releasePointer = (e: PointerEvent) => {
-            activePointerIds.delete(e.pointerId);
+            activePointerIds.delete(e.pointerId); fingersDown.delete(e.pointerId);
             // A pen lifted over something other than the canvas (a panel, a floating bar) while
             // a canvas gesture is open: the canvas never sees this release, so finish it here.
             if (e.pointerType === 'pen' && e.target !== canvasRef && pState.activePenPointerId !== null) {
@@ -2797,7 +2802,7 @@ const Canvas: Component = () => {
         window.addEventListener('pointercancel', releasePointer, true);
         // A window that loses focus mid-drag (alt-tab, a dialog stealing focus) may never
         // deliver the release at all.
-        const releaseAllPointers = () => { activePointerIds.clear(); };
+        const releaseAllPointers = () => { activePointerIds.clear(); fingersDown.clear(); };
         window.addEventListener('blur', releaseAllPointers);
 
         // Drag-and-drop for color/URL drops on canvas elements (image file drops handled globally in app.tsx)

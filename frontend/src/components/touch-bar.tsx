@@ -1,6 +1,6 @@
 /**
  * Undo, redo, delete, duplicate and deselect within reach of a thumb, for drawing without a
- * keyboard. On by default on touch screens; drag the grip to move it (remembered). Phones have
+ * keyboard, and Shift, Alt and Ctrl to hold while the other hand draws. On by default on touch screens; drag the grip to move it (remembered). Phones have
  * their own undo and redo buttons above the toolbar.
  */
 import { For, Show, createSignal, onCleanup, onMount, type Component } from 'solid-js';
@@ -8,6 +8,7 @@ import { BoxSelect, Copy, GripHorizontal, Redo2, Trash2, Undo2 } from 'lucide-so
 import { store, deleteElements, redo, setStore, smartDuplicate, undo } from '../store/app-store';
 import { isPhoneWidth } from '../utils/dock-layout';
 import { tryPointUndo } from '../utils/point-undo';
+import { MODIFIERS, modifierDown, releaseModifiers, setModifier, type Modifier } from '../utils/input/touch-modifiers';
 import { t } from '../i18n';
 import './touch-bar.css';
 
@@ -27,7 +28,7 @@ export const TouchBar: Component = () => {
     } catch { /* storage blocked, or not ours */ }
     const refit = () => setPos(p => p && clamp(p));
     onMount(() => { refit(); window.addEventListener('resize', refit); });
-    onCleanup(() => window.removeEventListener('resize', refit));
+    onCleanup(() => { window.removeEventListener('resize', refit); releaseModifiers(); });
 
     const drag = (e: PointerEvent) => {
         const r = bar!.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
@@ -42,6 +43,21 @@ export const TouchBar: Component = () => {
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
         window.addEventListener('pointercancel', up);
+    };
+
+    /** Held: down until the finger lifts. A quick tap keeps it down until the next tap. */
+    const pressKey = (e: PointerEvent, m: Modifier) => {
+        const key = e.currentTarget as HTMLElement, was = modifierDown(m), at = e.timeStamp;
+        setModifier(m, true);
+        const done = (ev: PointerEvent) => {
+            if (ev.pointerId !== e.pointerId) return;
+            key.removeEventListener('pointerup', done);
+            key.removeEventListener('pointercancel', done);
+            if (ev.type === 'pointercancel' || was || ev.timeStamp - at > 300) setModifier(m, false);
+        };
+        key.setPointerCapture(e.pointerId);
+        key.addEventListener('pointerup', done);
+        key.addEventListener('pointercancel', done);
     };
 
     const none = () => store.selection.length === 0;
@@ -60,6 +76,11 @@ export const TouchBar: Component = () => {
                 <div class="touch-bar-grip" title={t('touchBar.move')} onPointerDown={drag}><GripHorizontal size={18} /></div>
                 <For each={buttons}>{b => (
                     <button type="button" title={b.label()} aria-label={b.label()} disabled={b.off()} onClick={b.run}><b.icon size={20} /></button>
+                )}</For>
+                <For each={MODIFIERS}>{m => (
+                    <button type="button" class="touch-bar-key" classList={{ on: modifierDown(m) }} aria-pressed={modifierDown(m)}
+                        title={t('touchBar.keyTip')} onPointerDown={(e) => pressKey(e, m)}
+                        onClick={(e) => { if (e.detail === 0) setModifier(m, !modifierDown(m)); }}>{t(`touchBar.${m}`)}</button>
                 )}</For>
             </div>
         </Show>

@@ -112,3 +112,8 @@
 @media (pointer: coarse) {
     .page-tab, .page-tab-add { min-width: 44px; }
 }
+
+@media (pointer: coarse) {
+    .page-tab-menu button { min-height: 40px; }
+    .page-tab { -webkit-touch-callout: none; }
+}

@@ -29,6 +29,7 @@ import { openDoodleDialog } from './doodle-dialog';
 import { toggleTimelapse, setTimelapsePlayerOpen } from "../utils/timelapse-manager";
 import { ColorPalettePicker, isPalettePinned } from "./p3-color-picker";
 import { draggablePanel } from "../utils/draggable-panel";
+import { isPhoneWidth } from "../utils/dock-layout";
 import { ToolOptionsBar } from "./tool-options-bar";
 import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
 import { sequenceAnimator } from "../utils/animation/sequence-animator";
@@ -1709,7 +1710,7 @@ const Menu: Component = () => {
                     60px landed these two buttons on top of the tools. The var is published by
                     utils/dock-layout and is correct in both layouts — on a 601-768px tablet, where
                     the toolbar has taken a side edge instead, it is just the status bar. */}
-                <Show when={isMobile()}>
+                <Show when={isMobile() && !(store.showTouchBar && !isPhoneWidth())}>
                         <div
                             style={{
                                 position: 'fixed',

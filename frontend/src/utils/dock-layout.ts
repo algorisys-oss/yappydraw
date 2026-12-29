@@ -18,6 +18,7 @@
  * canvas's own bounding rect, and the view transforms are defined in canvas-local pixels.
  */
 
+import { createSignal } from 'solid-js';
 import { store } from '../store/app-store';
 import { layoutInsets } from '../store/dock-layout';
 import { workspaceInsets } from '../workspace-modes/session';
@@ -83,8 +84,18 @@ export const PAGE_TABS_H = COARSE_POINTER ? 41 : 30;
 export const pageTabsShown = (): boolean =>
     store.docType === 'design' && store.showPageTabs && store.appMode !== 'presentation' && !store.zenMode && !isPhoneWidth();
 
+/** The window's width, tracked: turning a tablet or opening a split view re-runs what reads it. */
+const [windowWidth, setWindowWidth] = createSignal(typeof window !== 'undefined' ? window.innerWidth : Infinity);
+if (typeof window !== 'undefined') window.addEventListener?.('resize', () => setWindowWidth(window.innerWidth));
+
+/** Less canvas than this beside the page list, and the list steps aside (utils/page-list-room.ts). */
+const MIN_CANVAS_BESIDE_LIST = 360;
+export const isPagedDocNarrow = (i: Insets): boolean =>
+    windowWidth() - i.left - i.right - SLIDE_NAVIGATOR_W < MIN_CANVAS_BESIDE_LIST;
+
 /** True on phone-width viewports (see PHONE_MAX_WIDTH). */
 export function isPhoneWidth(): boolean {
+    windowWidth(); // tracked; the live value is read below
     return typeof window !== 'undefined' && window.innerWidth <= PHONE_MAX_WIDTH;
 }
 

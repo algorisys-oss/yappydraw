@@ -9,6 +9,14 @@ This document captures key lessons learned during the development of Yappy, part
   `isPrimary`.
 - **Cancelling is not finishing and deleting.** Finishing runs everything a completed shape sets off.
   Mark the history when the touch lands and roll back to it.
+- **A finger on a held button is still a finger.** `isPrimary` and `e.touches` cover the whole screen, so
+  a finger holding Shift on the touch bar made every canvas touch "the second finger". The canvas counts
+  its own fingers, and `touch-geometry.ts` leaves out those on the bar.
+- **On-screen modifiers belong on the event.** `touch-modifiers.ts` marks pointer events in the window's
+  capture phase, only while a key is down, so some 60 `e.shiftKey` checks needed no change.
+- **CDP `touchEnd` lists the fingers that lift**, not those that stay.
+- **`innerWidth` can lie on mobile.** It is the zoomed-out width when content overflows. See bug #553.
+- **`isPhoneWidth()` is now tracked**, so a component that reads it re-renders on resize.
 - **A panel needs its own recogniser.** The canvas's is bound to the canvas. The one for panels
   (`utils/input/panel-taps.ts`) only listens passively, so scrolling costs nothing.
 - **Simulate the fingers.** `Input.dispatchTouchEvent` sends real multi-touch in Playwright. The

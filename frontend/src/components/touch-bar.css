@@ -37,3 +37,11 @@
     color: var(--text-secondary, #64748b);
     cursor: grab;
 }
+
+.touch-bar .touch-bar-key { font-size: 12px; font-weight: 600; -webkit-touch-callout: none; touch-action: none; }
+.touch-bar .touch-bar-key.on, .touch-bar .touch-bar-key.on:active { background: #2563eb; color: #fff; }
+/* A short window (a phone on its side): two columns. */
+@media (max-height: 520px) {
+    .touch-bar { display: grid; grid-template-columns: 44px 44px; }
+    .touch-bar-grip { grid-column: 1 / -1; }
+}

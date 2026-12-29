@@ -25,3 +25,19 @@ Draw three shapes first.
 - Reload: the bar is where you left it. Turn the iPad: it stays on screen.
 - Two-finger tap over the Layers panel and the timeline undoes. Scrolling them does not.
 - Swipe a layer row left: Lock, Duplicate and Delete appear and work.
+
+## Shift, Alt, Ctrl and long-press
+
+- Hold Shift on the touch bar and draw a rectangle with the other hand, then with the Pencil: a square.
+- Tap Shift (it turns blue) and tap three objects: all are selected. Tap Shift again.
+- Pinch with Shift held, lift the two fingers, then draw: it draws.
+- Hold a page tab, a page in the list and a layer row: each menu opens and stays open after you lift.
+- Hold and then drag a page tab: note whether it opens the menu, starts a drag, or both.
+
+## Layout
+
+- Turn the iPad with Properties open: in portrait the page list gives way, in landscape it returns.
+- Open a split view and drag the divider: nothing is zoomed out or off the screen.
+- Tap a number field low in Properties: it stays visible above the keyboard, and the page is back in
+  place after the keyboard closes. Then type into a text object near the bottom of the canvas.
+- Share > Add to Home Screen: the icon and the name "Yappy", full screen, nothing under the home bar.

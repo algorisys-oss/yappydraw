@@ -26,7 +26,7 @@ The pages are also **tabs** along the bottom of the canvas:
 - **Click** a tab to go to that page. With a tab focused, <kbd>←</kbd> / <kbd>→</kbd> step through the pages, and <kbd>Home</kbd> / <kbd>End</kbd> go to the first and last.
 - **Double-click** a tab, or press <kbd>F2</kbd>, to rename the page. <kbd>Enter</kbd> keeps the name, <kbd>Esc</kbd> cancels.
 - **Drag** a tab to reorder the pages, and press **+** to add one.
-- **Right-click** a tab to rename, duplicate or delete the page, insert one before or after it, or turn it to portrait or landscape. <kbd>Delete</kbd> also deletes the focused tab's page.
+- **Right-click** a tab (on a touch screen, press and hold it) to rename, duplicate, move or delete the page, insert one before or after it, or turn it to portrait or landscape. <kbd>Delete</kbd> also deletes the focused tab's page.
 
 Show or hide the strip with **Page tabs** in the menu, beside **Pages Panel**, or *Show / hide page tabs* in the command palette. On a phone there is no room for it, so use the Pages panel.
 
@@ -138,7 +138,7 @@ A presentation is a paged document like a design, with slides instead of pages. 
 
 **Slides panel.** The left rail lists every slide with a live thumbnail.
 
-- **+ Add Slide** (<kbd>Ctrl+M</kbd>) adds a blank slide at the end. The **layouts** button beside it adds a slide after the current one from a layout — **Blank**, **Title**, **Title and content**, **Two columns**, **Section header**, **Comparison**, **Quote**, **Key numbers**, **Timeline**, **Cards**, **Picture and text** or **Closing** — with placeholder text to type over. The new slide takes the current slide's background, and the layout's colours are picked to read on it (light text on a dark slide). Layout artwork is ordinary objects: there are no placeholders that stay linked to the layout. Right-click a thumbnail → **Insert Slide Above** / **Insert Slide Below** puts one exactly where you want it.
+- **+ Add Slide** (<kbd>Ctrl+M</kbd>) adds a blank slide at the end. The **layouts** button beside it adds a slide after the current one from a layout — **Blank**, **Title**, **Title and content**, **Two columns**, **Section header**, **Comparison**, **Quote**, **Key numbers**, **Timeline**, **Cards**, **Picture and text** or **Closing** — with placeholder text to type over. The new slide takes the current slide's background, and the layout's colours are picked to read on it (light text on a dark slide). Layout artwork is ordinary objects: there are no placeholders that stay linked to the layout. Right-click a thumbnail (on a touch screen, press and hold it) → **Insert Slide Above** / **Insert Slide Below** puts one exactly where you want it, and **Move up** / **Move down** reorder the slides.
 - Hover a thumbnail for its buttons: **✕** deletes the slide (after a confirm), the copy icon duplicates it, and **⚡** opens its transition.
 - Drag thumbnails to reorder. <kbd>Alt+→</kbd> / <kbd>Alt+←</kbd> move to the next or previous slide while you edit.
 

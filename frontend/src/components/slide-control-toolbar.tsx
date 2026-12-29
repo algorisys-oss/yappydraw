@@ -1,4 +1,4 @@
-import { type Component, createSignal, createEffect, Show } from 'solid-js';
+import { type Component, createSignal, createEffect, onCleanup, onMount, Show } from 'solid-js';
 import { isMultiPageDocType } from '../types/slide-types';
 import {
     store, togglePresentationMode, toggleSlideToolbar, toggleSpeakerNotes,
@@ -6,14 +6,13 @@ import {
 } from '../store/app-store';
 import { sequenceAnimator } from '../utils/animation/sequence-animator';
 import { getElementsOnSlide } from '../utils/slide-utils';
-import { PAGE_TABS_H, pageTabsShown, statusBarHeight } from '../utils/dock-layout';
 import {
     Zap, GripVertical, X,
     MonitorPlay, ChevronLeft, ChevronRight, NotebookPen
 } from 'lucide-solid';
 import { t } from '../i18n';
 
-/** Its height, for keeping it clear of the page tabs. */
+/** Its height, for keeping it clear of the bottom chrome. */
 const TOOLBAR_H = 66;
 
 export const SlideControlToolbar: Component = () => {
@@ -25,6 +24,18 @@ export const SlideControlToolbar: Component = () => {
     // Keep input in sync with active slide
     createEffect(() => {
         setSlideInput(String(store.activeSlideIndex + 1));
+    });
+
+    // It keeps its place from the bottom and the middle when the window changes (a turned tablet).
+    onMount(() => {
+        let w = window.innerWidth, h = window.innerHeight;
+        const onResize = () => {
+            const { x, y } = store.slideToolbarPosition;
+            setSlideToolbarPosition(x + (window.innerWidth - w) / 2, y + window.innerHeight - h);
+            w = window.innerWidth; h = window.innerHeight;
+        };
+        window.addEventListener('resize', onResize);
+        onCleanup(() => window.removeEventListener('resize', onResize));
     });
 
     const handlePointerDown = (e: PointerEvent) => {
@@ -99,11 +110,10 @@ export const SlideControlToolbar: Component = () => {
                 onPointerUp={handlePointerUp}
                 style={{
                     position: 'fixed',
-                    left: `${store.slideToolbarPosition.x}px`,
-                    // Never over the page tabs, which take the strip it floats in by default.
-                    top: pageTabsShown()
-                        ? `min(${store.slideToolbarPosition.y}px, calc(100vh - ${statusBarHeight() + PAGE_TABS_H + TOOLBAR_H + 8}px))`
-                        : `${store.slideToolbarPosition.y}px`,
+                    // On screen after a split view or a turn of the tablet makes the window narrower.
+                    left: `max(4px, min(${store.slideToolbarPosition.x}px, calc(100vw - 296px)))`,
+                    // Never over the bottom chrome: page tabs, notes, or the phone's tools.
+                    top: `max(56px, min(${store.slideToolbarPosition.y}px, calc(100vh - var(--dock-bottom, 28px) - ${TOOLBAR_H + 8}px)))`,
                     display: 'flex',
                     'align-items': 'center',
                     gap: '4px',
@@ -126,6 +136,7 @@ export const SlideControlToolbar: Component = () => {
                     style={{
                         padding: '8px 4px',
                         cursor: 'grab',
+                        'touch-action': 'none',
                         color: '#94a3b8',
                         display: 'flex',
                         'align-items': 'center'
