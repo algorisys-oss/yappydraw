@@ -997,6 +997,8 @@ what happened, so it can be fixed.
 
 Each drawing keeps its own entry. **File → New** starts a fresh document, so the next save creates a new entry rather than replacing the one you just made — but re-saving a drawing you have open updates it in place instead of piling up copies. Open, rename and delete entries from **File → My Drawings…**.
 
+**Opening another drawing keeps the one you have open.** If it has changes that are not in My Drawings yet, they are saved there first; a drawing you never saved is added under its current name. **New drawing** in that window does the same. If the browser cannot save it, nothing is opened and your work stays on the canvas. After you reload the page, YappyDraw still knows which drawing you had open, so the next save updates it.
+
 :::tip
 My Drawings lives in this browser's storage — convenient, but not a backup. For anything you care about keeping, also use **Export / Save…** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>) to write a ` .yappy` file, or save to the cloud.
 :::

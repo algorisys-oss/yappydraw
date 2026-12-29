@@ -19,10 +19,10 @@
 
 import { idbGet, idbSet, idbDelete, idbFailure } from './idb-kv';
 import { activeDrawingId, setActiveDrawingId } from './active-drawing';
-import { buildCurrentDocument, clearAutoSave } from './auto-save';
+import { buildCurrentDocument, clearAutoSave, hasAutoSave } from './auto-save';
 import { captureDocThumbnail } from './doc-thumbnails';
 import { requestPersistentStorage } from './persistent-storage';
-import { loadDocument } from '../store/app-store';
+import { loadDocument, store } from '../store/app-store';
 import { drawingId, setDrawingId } from '../components/menu';
 import type { SlideDocument } from '../types/slide-types';
 import { DocumentTooNewError } from '../utils/migration';
@@ -147,9 +147,9 @@ export async function saveDrawingDoc(
  * active. Returns the saved metadata.
  */
 export async function saveCurrentToGallery(opts: { name?: string; forceNew?: boolean } = {}): Promise<DrawingMeta> {
-    const doc = buildCurrentDocument();
     const name = opts.name ?? drawingId();
     if (name && name !== drawingId()) setDrawingId(name);
+    const doc = buildCurrentDocument(); // after the name: the document carries it too
     let thumb: string | undefined;
     try { thumb = captureDocThumbnail(); } catch { /* preview is best-effort */ }
     const id = opts.forceNew ? undefined : (activeDrawingId() ?? undefined);
@@ -179,7 +179,49 @@ export async function getDrawingDoc(id: string): Promise<SlideDocument | null> {
     try { return JSON.parse(json) as SlideDocument; } catch { return null; }
 }
 
-/** Load a gallery drawing into the editor and mark it the active entry. */
+/** Page previews are redrawn on load, and the save time always differs: neither is an edit. */
+function editedContent(doc: SlideDocument): string {
+    return JSON.stringify({ ...doc, metadata: undefined, slides: doc.slides?.map(s => ({ ...s, thumbnail: undefined })) });
+}
+
+/**
+ * Does the canvas hold work that My Drawings does not? `store.isDirty` alone cannot say: it is
+ * set by merely opening a drawing, and cleared by a reload that restored unsaved edits.
+ */
+async function hasUnkeptWork(): Promise<boolean> {
+    if (store.elements.length === 0) return false;
+    if (!store.isDirty && !hasAutoSave()) return false;
+    const id = activeDrawingId();
+    const saved = id ? await getDrawingDoc(id) : null;
+    return !saved || editedContent(saved) !== editedContent(buildCurrentDocument());
+}
+
+/**
+ * Save the canvas into My Drawings if it holds work that is not there yet. Call before replacing
+ * it. Throws if it could not be saved: the caller must then leave the canvas alone.
+ */
+export async function keepCurrentDrawing(): Promise<DrawingMeta | null> {
+    if (await hasUnkeptWork()) return saveCurrentToGallery();
+    // Already there as it stands: drop a stale "unsaved" mark, or File → New would ask about it.
+    if (store.elements.length > 0) clearAutoSave();
+    return null;
+}
+
+/** Open a drawing for the user: the one on the canvas is kept first. False if nothing was opened. */
+export async function switchToDrawing(d: DrawingMeta): Promise<boolean> {
+    let kept: DrawingMeta | null;
+    try {
+        kept = await keepCurrentDrawing();
+    } catch {
+        showToast('Could not save the current drawing, so it is still open. Export it to a file, then try again.', 'error', 8000);
+        return false;
+    }
+    if (!await openDrawing(d.id)) { showToast('Could not open that drawing', 'error'); return false; }
+    showToast(kept && kept.id !== d.id ? `Saved "${kept.name}" and opened "${d.name}"` : `Opened "${d.name}"`, 'success');
+    return true;
+}
+
+/** Load a gallery drawing into the editor and mark it the active entry. Replaces the canvas as it is. */
 export async function openDrawing(id: string): Promise<boolean> {
     const doc = await getDrawingDoc(id);
     if (!doc) return false;
@@ -187,7 +229,7 @@ export async function openDrawing(id: string): Promise<boolean> {
         loadDocument(doc);
         const index = await readIndex();
         const meta = index.find(d => d.id === id);
-        setDrawingId(doc.metadata?.name || meta?.name || 'Untitled');
+        setDrawingId(meta?.name || doc.metadata?.name || 'Untitled');
         setActiveDrawingId(id);
         return true;
     } catch (e) {

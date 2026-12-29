@@ -4534,7 +4534,7 @@ export const YappyAPI = {
     async saveToGalleryAsNew(name?: string) { const m = await import('./storage/drawings-store'); return m.saveCurrentToGallery({ name, forceNew: true }); },
     /** List saved-drawing metadata (newest first, no bodies loaded). */
     async listDrawings() { const m = await import('./storage/drawings-store'); return m.listDrawings(); },
-    /** Open a saved drawing into the editor by id. */
+    /** Open a saved drawing into the editor by id. Replaces the canvas as it is: call saveToGallery() first to keep it. */
     async openDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.openDrawing(id); },
     /** Rename a saved drawing. */
     async renameDrawing(id: string, name: string) { const m = await import('./storage/drawings-store'); return m.renameDrawing(id, name); },

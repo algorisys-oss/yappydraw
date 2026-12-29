@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.346', date: '2026-12-29', items: [
+        'Opening another drawing from My Drawings now saves the one you have open first. Unsaved changes used to be lost without a warning.',
+        'After you reload the page, saving updates the drawing you had open instead of adding a copy.',
+    ] },
     { version: '0.8.345', date: '2026-12-29', items: [
         'Only Pencil draws: turn it on in Settings → Pen & Input and, with a drawing tool, one finger moves the canvas instead of leaving marks. Your Pencil, stylus or mouse still draws.',
         'Hold a Pencil just above the screen and a ring shows where the stroke will land and how thick it will be, on iPads that sense hover.',

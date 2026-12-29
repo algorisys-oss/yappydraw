@@ -1,7 +1,7 @@
 import { type Component, Show, createEffect, onCleanup, onMount, createSignal, For } from 'solid-js';
 import { store, setStore, isDevMode } from '../store/app-store';
 import { YappyMascot } from './mascot';
-import { listDrawings, openDrawing, type DrawingMeta } from '../storage/drawings-store';
+import { listDrawings, switchToDrawing, type DrawingMeta } from '../storage/drawings-store';
 import { setShowDrawingsGallery } from './drawings-gallery-signal';
 import { t, type WelcomeFeatureKey } from '../i18n';
 import { activeWorkspaceModeDef } from '../workspace-modes';
@@ -40,7 +40,7 @@ export const WelcomeScreen: Component = () => {
     onMount(async () => {
         try { setRecents((await listDrawings()).slice(0, 6)); } catch { /* gallery is best-effort */ }
     });
-    const openRecent = async (d: DrawingMeta) => { await openDrawing(d.id); };
+    const openRecent = async (d: DrawingMeta) => { await switchToDrawing(d); };
 
     /**
      * Display order for the capability list; the text itself lives in the

@@ -22,6 +22,7 @@ import { buildSlideDocument } from '../utils/document-io';
 import { DocumentTooNewError } from '../utils/migration';
 import { idbGet, idbSet, idbDelete } from './idb-kv';
 import { maybeSnapshotVersion } from './version-history';
+import { activeDrawingId, setActiveDrawingId } from './active-drawing';
 
 const AUTOSAVE_KEY = 'yappy:autosave';
 const META_KEY = 'yappy:autosave:meta';
@@ -116,6 +117,11 @@ export function clearAutoSave(): void {
     setStore('isDirty', false);
 }
 
+/** Is there autosaved work that no explicit save has replaced? */
+export function hasAutoSave(): boolean {
+    try { return localStorage.getItem(META_KEY) !== null; } catch { return false; }
+}
+
 /**
  * Silently restore the last auto-saved document (like Excalidraw/tldraw).
  * Returns true if a document was restored, false otherwise.
@@ -139,6 +145,8 @@ export async function loadAutoSave(): Promise<boolean> {
 
         const doc: SlideDocument = JSON.parse(raw);
         loadDocument(doc);
+        // Loading detaches from My Drawings; this is still the same drawing, so the next save updates it.
+        if (meta.galleryId) setActiveDrawingId(meta.galleryId);
         // Update drawing name from saved metadata
         if (meta.docName && meta.docName !== 'Untitled') {
             setDrawingId(meta.docName);
@@ -178,6 +186,8 @@ interface AutoSaveMeta {
     activeSlideIndex?: number;
     docType?: import('../types/slide-types').DocType;
     slideCount?: number;
+    /** The My Drawings entry this document belongs to, if any. */
+    galleryId?: string;
 }
 
 function scheduleAutoSave(): void {
@@ -237,6 +247,7 @@ function performAutoSave(): void {
             activeSlideIndex: store.activeSlideIndex,
             docType: store.docType,
             slideCount: store.slides.length,
+            galleryId: activeDrawingId() ?? undefined,
         } satisfies AutoSaveMeta));
 
     } catch (e: any) {

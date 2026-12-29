@@ -1758,7 +1758,7 @@ frontend/src/components/dock/pathfinder-panel.tsx | typescript | 23 | Component:
 frontend/src/components/dock/select-same-panel.tsx | typescript | 66 | Component:6 SameKey:9 DockSelectSamePanel:18 toggle:20 canRun:26 run:27
 frontend/src/components/doodle-dialog.tsx | typescript | 406 | DoodleKind:23 Settings:31 freshSettings:50 selectedDoodleId:68 defaultRegion:82 openDoodleDialog:97 scheduleApply:120 applySettings:138 change:143 flushPending:148 closeDialog:160 makeVariations:182 thumbPaint:196 DoodleDialog:206 pickKind:234 setParam:238 Knob:246 v:247 ColourField:279 value:280 none:281
 frontend/src/components/drawings-gallery-dialog.css | - | 140 |
-frontend/src/components/drawings-gallery-dialog.tsx | typescript | 202 | Component:2 DrawingMeta:7 timeAgo:17 DrawingsGalleryDialog:25 isOpen:26 close:27 refresh:39 refreshHint:47 handleOpen:57 handleSaveCurrent:63 handleNewDrawing:78 startRename:91 commitRename:95 handleDuplicate:101 handleDelete:107
+frontend/src/components/drawings-gallery-dialog.tsx | typescript | 198 | Component:2 DrawingMeta:7 timeAgo:17 DrawingsGalleryDialog:25 isOpen:26 close:27 refresh:39 refreshHint:47 handleOpen:57 handleSaveCurrent:61 handleNewDrawing:76 startRename:87 commitRename:91 handleDuplicate:97 handleDelete:103
 frontend/src/components/drawings-gallery-signal.ts | typescript | 5 |
 frontend/src/components/ds-ops-panel.tsx | typescript | 397 | Component:8 DsOperation:15 DsOpsPanel:19 resetAutoHide:47 handleOperation:79 handleStop:120 handleSpeedChange:125 handleInputKeyDown:131 stopPropagation:153
 frontend/src/components/ds-tool-group.tsx | typescript | 126 | Component:1 DsToolGroup:20 handler:28 getActiveTool:38 handleToolClick:47 as:55 as:61 handleRightClick:69 toggleMenu:74 activeTool:81 isActive:82
@@ -1996,7 +1996,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1271 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1275 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 137 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:72 openPath:83 checkForUpdates:93 initDesktop:122
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2086,7 +2086,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 185 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1597 |
+frontend/src/help-docs/features/workspace.md | - | 1599 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2221,7 +2221,7 @@ frontend/src/shapes/renderers/wireframe-renderer.ts | typescript | 125 | Wirefra
 frontend/src/shapes/shape-registry.ts | typescript | 16 | ShapeRegistry:4
 frontend/src/storage/active-drawing.ts | typescript | 33 | readActive:20 setActiveDrawingId:27
 frontend/src/storage/asset-library.ts | typescript | 170 | AssetMeta:26 downscaleDataUrl:54 newId:80 readIndex:87 writeIndex:94 listAssets:99 saveAsset:107 getAssetElements:139 renameAsset:151 deleteAsset:161 countAssets:168
-frontend/src/storage/auto-save.ts | typescript | 258 | documentEditSignature:52 watchDocumentEdits:67 initAutoSave:71 forceAutoSave:99 clearAutoSave:110 loadAutoSave:123 AutoSaveMeta:171 scheduleAutoSave:183 buildCurrentDocument:189 performAutoSave:193 handleStorageEvent:249
+frontend/src/storage/auto-save.ts | typescript | 269 | documentEditSignature:53 watchDocumentEdits:68 initAutoSave:72 forceAutoSave:100 clearAutoSave:111 hasAutoSave:121 loadAutoSave:129 AutoSaveMeta:179 scheduleAutoSave:193 buildCurrentDocument:199 performAutoSave:203 handleStorageEvent:260
 frontend/src/storage/cloud/compression.ts | typescript | 27 | compressDocument:14 decompressToDocument:23
 frontend/src/storage/cloud/index.ts | typescript | 60 | initCloudStorage:22
 frontend/src/storage/cloud/provider-registry.ts | typescript | 42 | ProviderRegistry:11
@@ -2231,7 +2231,7 @@ frontend/src/storage/cloud/storage-manager.ts | typescript | 181 | StorageManage
 frontend/src/storage/cloud/token-store.ts | typescript | 60 | StoredTokens:12 saveTokens:24 loadTokens:37 clearTokens:54
 frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 FolderInfo:31 ProviderConfig:41 AuthState:54 ListOptions:65 ListResult:76 SaveOptions:85 CloudStorageProvider:103{getAuthState:113 signIn:114 signOut:115 onAuthStateChange:117 save:120 load:121 delete:122 list:123 listFolders:126 createFolder:127 listSharedDrives:130 initialize:133 dispose:134} ProviderRegistration:140
 frontend/src/storage/doc-thumbnails.ts | typescript | 59 | ThumbRecord:14 ThumbMap:15 getDocThumbnails:17 currentDocIsGame:22 captureDocThumbnail:33 setDocThumbnail:45 removeDocThumbnail:53
-frontend/src/storage/drawings-store.ts | typescript | 237 | DrawingMeta:34 newId:55 docIsGame:63 StorageUnavailableError:77{constructor:78} galleryReadable:85 readIndex:90 writeIndex:96 saveDrawingDoc:106 saveCurrentToGallery:149 listDrawings:171 getDrawingDoc:176 openDrawing:183 renameDrawing:200 duplicateDrawing:217 deleteDrawing:227 countDrawings:235
+frontend/src/storage/drawings-store.ts | typescript | 279 | DrawingMeta:34 newId:55 docIsGame:63 StorageUnavailableError:77{constructor:78} galleryReadable:85 readIndex:90 writeIndex:96 saveDrawingDoc:106 saveCurrentToGallery:149 listDrawings:171 getDrawingDoc:176 editedContent:183 hasUnkeptWork:191 keepCurrentDrawing:203 switchToDrawing:211 openDrawing:225 renameDrawing:242 duplicateDrawing:259 deleteDrawing:269 countDrawings:277
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
 frontend/src/storage/idb-kv.ts | typescript | 156 | IdbFailure:32 idbFailure:36 idbUsingMemoryFallback:40 openDb:42 withStore:81 idbGet:98 idbSet:112 idbDelete:119 idbKeys:126 idbMigrateFromLocalStorage:139
 frontend/src/storage/persistent-storage.ts | typescript | 74 | PersistResult:16 StorageEstimateResult:23 sm:30 isStoragePersisted:38 requestPersistentStorage:48 getStorageEstimate:63
@@ -3090,6 +3090,7 @@ tests/free-transform-rotated-resize.spec.ts | typescript | 111 | toClient:40
 tests/free-transform-shear.spec.ts | typescript | 86 | clickWorld:25
 tests/free-transform-warp.spec.ts | typescript | 308 | clickWorld:25
 tests/freeform-gradient.spec.ts | typescript | 116 | Page:1
+tests/gallery-keeps-work.spec.ts | typescript | 111 | Page:1
 tests/game-export.spec.ts | typescript | 70 | Window:3
 tests/game-graph.spec.ts | typescript | 181 | Window:7
 tests/game-gravity.spec.ts | typescript | 44 | Window:4

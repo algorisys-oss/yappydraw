@@ -20,6 +20,8 @@ This document captures key lessons learned during the development of Yappy, part
 - **Safari sends Pencil hover, not double-tap or squeeze.** Those are UIKit/SwiftUI only, as of December 2026.
 - **In a browser test, wait for the canvas, not only for `window.Yappy`.** On a busy machine the API comes
   first, and a drag in between failed 9 times in 10 (10 of 10 passed with the wait).
+- **`store.isDirty` does not mean "the user has unsaved work".** Opening a drawing sets it; a reload that
+  restores unsaved edits clears it. Before replacing the canvas, compare it with the saved copy.
 - **`innerWidth` can lie on mobile.** It is the zoomed-out width when content overflows. See bug #553.
 - **`isPhoneWidth()` is now tracked**, so a component that reads it re-renders on resize.
 - **A panel needs its own recogniser.** The canvas's is bound to the canvas. The one for panels

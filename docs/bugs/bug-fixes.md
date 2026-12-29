@@ -12576,3 +12576,15 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - Also: the page controls kept their old position and ran off the screen or over the tools, and
   `isPhoneWidth()` was read once by components, so the touch bar stayed beside the phone's buttons.
 - **Tests:** `tests/tablet-layout.spec.ts`.
+
+### 554. Opening a drawing from My Drawings lost the changes on the canvas
+
+- **Cause.** The gallery loaded the chosen drawing straight over the canvas: no save, no question. The
+  single autosave slot was then overwritten a second later. Version history helped only if one of its
+  three-minute snapshots had caught the edits.
+- **Fix.** The canvas is saved into My Drawings first if it differs from the saved copy
+  (`switchToDrawing` / `keepCurrentDrawing` in `storage/drawings-store.ts`). If that fails, nothing opens.
+- **Also:** a reload forgot which entry was open, so the next save made a duplicate; the autosave now
+  records it. A drawing saved under a new name through the API kept its old name inside the document.
+- `Yappy.openDrawing(id)` still replaces the canvas as it is: a script decides for itself.
+- **Tests:** `tests/gallery-keeps-work.spec.ts` (four of the first five failed on the old code).

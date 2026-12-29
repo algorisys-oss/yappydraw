@@ -3,7 +3,7 @@ import { type Component, Show, For, createSignal, createEffect } from "solid-js"
 import { Portal } from "solid-js/web";
 import { X, FolderOpen, Plus, Save, Copy, Trash2, Pencil, Check, AlertTriangle } from "lucide-solid";
 import {
-    listDrawings, openDrawing, renameDrawing, duplicateDrawing, deleteDrawing,
+    listDrawings, switchToDrawing, keepCurrentDrawing, renameDrawing, duplicateDrawing, deleteDrawing,
     saveCurrentToGallery, activeDrawingId, setActiveDrawingId, galleryReadable, StorageUnavailableError, type DrawingMeta,
 } from "../storage/drawings-store";
 import { getStorageEstimate, isStoragePersisted, requestPersistentStorage } from "../storage/persistent-storage";
@@ -55,9 +55,7 @@ const DrawingsGalleryDialog: Component = () => {
     createEffect(() => { if (isOpen()) { refresh(); refreshHint(); } });
 
     const handleOpen = async (d: DrawingMeta) => {
-        const ok = await openDrawing(d.id);
-        if (ok) { showToast(`Opened "${d.name}"`, 'success'); close(); }
-        else showToast('Could not open that drawing', 'error');
+        if (await switchToDrawing(d)) close();
     };
 
     const handleSaveCurrent = async () => {
@@ -78,10 +76,8 @@ const DrawingsGalleryDialog: Component = () => {
     const handleNewDrawing = async () => {
         // Don't lose unsaved work — snapshot the live canvas into the gallery first.
         // A failed save must not silently discard the canvas we're replacing.
-        if (store.elements.length > 0) {
-            try { await saveCurrentToGallery(); }
-            catch { showToast('Could not save the current drawing — export it to a file before starting a new one', 'error', 8000); return; }
-        }
+        try { await keepCurrentDrawing(); }
+        catch { showToast('Could not save the current drawing — export it to a file before starting a new one', 'error', 8000); return; }
         setActiveDrawingId(null);          // next save becomes a fresh entry
         handleNew('slides');
         showToast('Started a new drawing', 'success');

@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.346](0.8.346.md) — Opening another drawing from My Drawings keeps the one on the canvas (#554)
 - [0.8.345](0.8.345.md) — Apple Pencil: Only Pencil draws, and a ring that shows the stroke before it lands
 - [0.8.344](0.8.344.md) — Tablets: Shift/Alt/Ctrl on the touch bar, long-press menus, room for the artwork in portrait and split view (#553)
 - [0.8.343](0.8.343.md) — Touch bar for tablets, taps over panels, larger touch targets, and the welcome tour is no longer hidden (#552)
