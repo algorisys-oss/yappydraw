@@ -12608,3 +12608,12 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Fix.** `storage/saved-list.ts`: a change is applied to the list as stored, one at a time across tabs, and
   not before the load. Saved templates also no longer wait for a code chunk to appear after a reload.
 - **Tests:** `tests/saved-lists.spec.ts`.
+
+### 557. Dependabot: `domutils` and `minimatch` in the VS Code extension's packaging tool
+
+- **Cause.** `@vscode/vsce` 3 pulled in `cheerio`, and with it `domutils` 3 and `parse5` 7, both open to
+  denial of service from crafted HTML. It only packages the extension; none of it is in the extension or the app.
+- **Fix.** `@vscode/vsce` ^4.1.1, which no longer uses `cheerio`. `minimatch` ^11.0.25. The `glob` and `css-what`
+  overrides are gone: nothing uses them now.
+- **Check.** `npm audit` in `vscode/`: 0. The old and new packages hold the same 1,905 files, and only the
+  two manifests differ, by version.

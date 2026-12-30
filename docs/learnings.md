@@ -13160,3 +13160,6 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **A control with nothing to offer is clutter on a phone.** In Dev Mode the switcher pushed a
   phone's status bar 22px over, to offer one workspace. It now hides there unless you are in a
   non-default mode, so the way back is never hidden.
+- **Before overriding a flagged sub-dependency, try the next major of the tool that pulls it in (#557).**
+  `vsce` 4 had dropped `cheerio`, so four flagged packages and two overrides went away. An override would have
+  forced `domutils` 4 on a `cheerio` made for 3.
