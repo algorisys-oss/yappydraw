@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.349](0.8.349.md) — Security updates for the build tools and libraries (#558)
 - [0.8.348](0.8.348.md) — Security update for the tool that packages the VS Code extension (#557)
 - [0.8.347](0.8.347.md) — Every drawing is kept in My Drawings by itself, now a full page with search (#555, #556)
 - [0.8.346](0.8.346.md) — Opening another drawing from My Drawings keeps the one on the canvas (#554)

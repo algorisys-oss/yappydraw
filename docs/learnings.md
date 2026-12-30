@@ -13163,3 +13163,5 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Before overriding a flagged sub-dependency, try the next major of the tool that pulls it in (#557).**
   `vsce` 4 had dropped `cheerio`, so four flagged packages and two overrides went away. An override would have
   forced `domutils` 4 on a `cheerio` made for 3.
+- **To check a compiler-plugin update, compile every component with the old and new versions and compare (#558).**
+  It takes seconds and is stronger than tests: `parse5` 8 under Solid's compiler gave the same code for all 195.

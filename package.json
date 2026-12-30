@@ -1,6 +1,6 @@
 {
   "name": "yappy",
-  "version": "0.8.348",
+  "version": "0.8.349",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -39,18 +39,19 @@
     "marked": "^18.0.10",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
-    "vite": "^7.3.1",
+    "vite": "^7.3.8",
     "vite-plugin-pwa": "^1.3.0",
     "vite-plugin-solid": "^2.11.10"
   },
   "overrides": {
     "ejs": "^6.0.1",
     "@xmldom/xmldom": "^0.9.12",
-    "dompurify": "^3.4.15",
+    "dompurify": "^3.5.0",
     "fflate": "^0.8.3",
     "qs": "^6.16.0",
     "image-size": "^2.0.3",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.25",
+    "parse5": "^8.1.1",
     "seroval": "^1.8.2",
     "seroval-plugins": "^1.8.0",
     "workbox-build": {

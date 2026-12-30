@@ -12617,3 +12617,13 @@ failing test first (`frontend/src/store/pages.test.ts`).
   overrides are gone: nothing uses them now.
 - **Check.** `npm audit` in `vscode/`: 0. The old and new packages hold the same 1,905 files, and only the
   two manifests differ, by version.
+
+### 558. `npm audit`: eight packages in the main project, two in `backend/mcp`
+
+- **Found by** running `npm audit` in every folder with a lockfile; Dependabot showed none of them.
+- **Main project.** `vite` 7.3.8 (critical, but only for a dev server open to a network), `dompurify` 3.5.2 (in the app;
+  the flaw needs `SAFE_FOR_TEMPLATES`, which we do not set), `minimatch` 11.0.31, `terser` 5.51.4, `semver` 6.3.2,
+  and `parse5` 8.1.1 by override, because Solid's compiler still asks for 7.
+- **`backend/mcp`.** `cross-spawn` 7.1.2 (critical, Windows only) and `hono` 4.13.28. That server uses stdio and
+  opens no port.
+- **Check.** 0 advisories in all three folders. All 195 components compile to the same code as before.
