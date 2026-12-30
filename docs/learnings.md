@@ -13165,3 +13165,9 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   forced `domutils` 4 on a `cheerio` made for 3.
 - **To check a compiler-plugin update, compile every component with the old and new versions and compare (#558).**
   It takes seconds and is stronger than tests: `parse5` 8 under Solid's compiler gave the same code for all 195.
+- **`lazy()` downloads when rendered, not when shown (#559).** `<Dialog isOpen={false} />` fetches its chunk at start-up.
+  Measure what the browser requests, not only what `index.html` names. Use `loadOnOpen`, not `lazy()`, for dialogs: the
+  editor sits in one `<Suspense>`, so a dialog that suspends later blanks all of it.
+- **Chrome remembers a failed `import()` until the page reloads (#559).** Offering "try again" is a promise it can't keep.
+- **Something always mounted may be relied on for its cleanup (#559).** The closed keyframe panel was what stopped a
+  playing scene on entering Zen mode. Check `onCleanup` before deferring a component.

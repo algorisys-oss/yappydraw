@@ -8,9 +8,6 @@ import { X, Eye, EyeOff, Rocket } from "lucide-solid";
 import { loadRocketConfig, saveRocketConfig, rocketLogin, type RocketConfig } from "../ai/rocket-settings";
 import "./rocket-settings-dialog.css";
 
-// Exported signal so menu.tsx and other components can open this dialog
-export const [showRocketSettings, setShowRocketSettings] = createSignal(false);
-
 interface RocketSettingsDialogProps {
     isOpen: boolean;
     onClose: () => void;

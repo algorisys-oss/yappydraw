@@ -17,7 +17,7 @@ import {
 import { GRID_STYLES, GRID_UNITS, gridUnitToPx, pxToGridUnit, type GridUnit } from '../utils/grid-lattice';
 import MathNumberInput from './math-number-input';
 import { t } from '../i18n';
-import { openLayoutGuidesDialog } from './layout-guides-dialog';
+import { openLayoutGuidesDialog } from './on-demand-dialogs';
 
 const btn = {
     flex: '1', 'font-size': '11px', padding: '4px 2px', cursor: 'pointer',

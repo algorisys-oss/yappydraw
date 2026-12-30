@@ -12627,3 +12627,22 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **`backend/mcp`.** `cross-spawn` 7.1.2 (critical, Windows only) and `hono` 4.13.28. That server uses stdio and
   opens no port.
 - **Check.** 0 advisories in all three folders. All 195 components compile to the same code as before.
+
+### 559. Start-up downloaded dialogs and panels nobody had opened
+
+- **Symptom.** A first visit downloaded 1,078 kB of JavaScript (gzip) in 73 files. `bundle-lazy-load.spec.ts`
+  failed at 929 kB against its limit of 900, and it only counts the files named in `index.html`.
+- **Cause.** Two groups. Some dialogs, and SweetAlert, were in the main file. About twenty more were `lazy()` but
+  rendered at start-up while closed, and `lazy()` downloads when it is rendered, not when it opens.
+- **Fix.** `components/load-on-open.tsx` loads a dialog's code the first time it opens. Find & Replace and the command
+  palette stay as they were (people type into them at once), and so do the save, unsaved-changes and choice prompts.
+  Now 916 kB in 24 files; the files in `index.html` are 885 kB.
+  Escape pressed while the code is still loading cancels the opening; without that the dialog appeared after it had
+  been dismissed.
+- **Tests:** `tests/load-on-open.spec.ts`.
+
+### 560. "Reparent Node?" ran HTML found in a node's text
+
+- **Cause.** The pop-up put both nodes' text into its HTML as it was, so a drawing from someone else could run a
+  script when one of its nodes was dropped on another and the pop-up appeared.
+- **Fix.** The text is escaped. **Test:** `utils/reparent.test.ts`.

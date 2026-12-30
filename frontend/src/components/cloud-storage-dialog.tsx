@@ -19,7 +19,7 @@ import './cloud-storage-dialog.css';
 
 export type CloudDialogMode = 'save' | 'load';
 
-interface CloudStorageDialogProps {
+export interface CloudStorageDialogProps {
     isOpen: boolean;
     mode: CloudDialogMode;
     onClose: () => void;

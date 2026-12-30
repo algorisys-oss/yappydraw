@@ -19,7 +19,7 @@ import { aliasesFor } from './aliases';
 import { searchTemplates } from '../../templates/registry';
 import { templatePreviewSvg } from '../../templates/template-preview';
 import { showToast } from '../../components/toast';
-import Swal from 'sweetalert2';
+import { confirmPopup } from '../../utils/confirm-popup';
 
 export type AssetKind = 'icon' | 'illustration' | 'photo' | 'shape' | 'template';
 
@@ -192,13 +192,13 @@ function shapeHits(q: string, lucide: any): AssetHit[] {
 /** Load a whole template — a destructive action, so confirm first if the doc is dirty. */
 async function applyTemplateHit(id: string, name: string) {
     if (store.isDirty) {
-        const res = await Swal.fire({
+        const confirmed = await confirmPopup({
             title: 'Load this template?',
             text: 'Your current design has unsaved changes. Loading a template replaces the whole document.',
             icon: 'warning', showCancelButton: true,
             confirmButtonText: 'Load template', cancelButtonText: 'Cancel',
         });
-        if (!res.isConfirmed) return;
+        if (!confirmed) return;
     }
     const ok = (YappyAPI as any).applyTemplate(id);
     showToast(ok ? `“${name}” loaded` : 'Open this template from the Templates browser', ok ? 'success' : 'info');

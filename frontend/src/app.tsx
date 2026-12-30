@@ -33,7 +33,8 @@ import { toggleTimelapse } from './utils/timelapse-manager';
 import { ColorDropHud } from './components/color-drop-hud';
 import Canvas from './components/canvas';
 import { RulerOverlay } from './components/ruler-overlay';
-import { RepeatDialog } from './components/repeat-dialog';
+import { RepeatDialog, LayoutGuidesDialog, MandalaDialog, DoodleDialog, ChartDataDialog } from './components/on-demand-dialogs';
+import { loadOnOpen } from './components/load-on-open';
 import { FindReplaceDialog, openFindReplace } from './components/find-replace-dialog';
 import { runRepeatLastAction } from './store/repeat';
 import { nudgeStep } from './utils/nudge';
@@ -41,9 +42,6 @@ import { MissingFontsDialog } from './components/missing-fonts-dialog';
 import { GlyphPanel } from './components/glyph-panel';
 import { AddPagesDialog, openAddPages } from './components/add-pages-dialog';
 import { WordCountPanel } from './components/word-count-panel';
-import { LayoutGuidesDialog } from './components/layout-guides-dialog';
-import { MandalaDialog } from './components/mandala-dialog';
-import { DoodleDialog } from './components/doodle-dialog';
 import { canvasCenterClient } from './utils/dock-layout';
 import { SymmetryOverlay } from './components/symmetry-overlay';
 import { NodeToolOverlay } from './components/node-tool-overlay';
@@ -74,9 +72,7 @@ import { SliceToolOverlay } from './components/slice-tool-overlay';
 import { SymbolismOverlay } from './components/symbolism-overlay';
 import { TypeOnPathOverlay } from './components/type-on-path-overlay';
 import { ArtboardToolOverlay } from './components/artboard-tool-overlay';
-import EffectDialog from './components/effect-dialog';
 import { EyedropperHud } from './components/eyedropper-hud';
-import ArtboardDialog from './components/artboard-dialog';
 import { SymbolEditBanner } from './components/symbol-edit-banner';
 import { GroupIsolationBanner } from './components/group-isolation-banner';
 import { FocusBranchBanner } from './components/focus-branch-banner';
@@ -97,13 +93,24 @@ import { registerPaletteCommands } from './commands/adapt-palette';
 import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder } from './store/app-store';
 const CropBar = lazy(() => import('./components/crop-bar'));
 const DockContainer = lazy(() => import('./components/dock/dock-container'));
-const SceneTimeline = lazy(() => import('./components/scene-timeline'));
-const KeyframePanel = lazy(() => import('./components/keyframe-panel'));
-const GameGraph = lazy(() => import('./components/game-graph'));
-const BlueprintGraph = lazy(() => import('./components/blueprint-graph'));
+const SceneTimeline = loadOnOpen(() => import('./components/scene-timeline'),
+  () => store.showSceneTimeline, () => toggleSceneTimeline(false));
+const KeyframePanel = loadOnOpen(() => import('./components/keyframe-panel'),
+  () => store.showKeyframePanel, () => toggleKeyframePanel(false));
+const GameGraph = loadOnOpen(() => import('./components/game-graph'),
+  () => store.showGameGraph, () => toggleGameGraph(false));
+const BlueprintGraph = loadOnOpen(() => import('./components/blueprint-graph'),
+  () => store.showBlueprint, () => toggleBlueprint(false));
 const GameModeBar = lazy(() => import('./components/game-mode-bar'));
 const AnimationModeBar = lazy(() => import('./components/animation-mode-bar'));
-const AnimationTimeline = lazy(() => import('./components/animation-timeline'));
+const AnimationTimeline = loadOnOpen(() => import('./components/animation-timeline'),
+  () => store.docType === 'animation' && store.showAnimTimeline && store.appMode !== 'presentation', () => setStore('showAnimTimeline', false));
+const EffectDialog = loadOnOpen(() => import('./components/effect-dialog'),
+  () => !!store.effectDialog, () => closeDistortDialog());
+const ArtboardDialog = loadOnOpen(() => import('./components/artboard-dialog'),
+  () => store.artboardDialog.open, () => closeArtboardDialog());
+/** A playing scene stops when the editor's panels go away (Zen mode, presenting, an animation document). */
+const StopSceneOnHide: Component = () => { onCleanup(() => setStore('storyPlaying', false)); return null; };
 const CommandPalette = lazy(() => import('./components/command-palette'));
 const Toast = lazy(() => import('./components/toast'));
 const ChoiceDialog = lazy(() => import('./components/choice-dialog'));
@@ -115,7 +122,8 @@ const PageTabs = lazy(() => import('./components/page-tabs').then(m => ({ defaul
 const SlideControlToolbar = lazy(() => import('./components/slide-control-toolbar').then(m => ({ default: m.SlideControlToolbar })));
 const PresentationControls = lazy(() => import('./components/presentation-controls').then(m => ({ default: m.PresentationControls })));
 const CanvasToolbar = lazy(() => import('./components/canvas-toolbar').then(m => ({ default: m.CanvasToolbar })));
-const DsOpsPanel = lazy(() => import('./components/ds-ops-panel'));
+const DsOpsPanel = loadOnOpen(() => import('./components/ds-ops-panel'),
+  () => store.appMode === 'presentation' && !!store.activeDsOpsElementId, () => setActiveDsOpsElement(null));
 import { WelcomeScreen } from './components/welcome-screen';
 import { OnboardingTour, maybeAutoStartTour } from './components/onboarding-tour';
 import Menu, {
@@ -131,11 +139,11 @@ import { initAPI } from './api';
 import { registerShapes } from './shapes/register-shapes';
 import { addSlide } from './store/app-store';
 import { shapeRegistry } from './shapes/shape-registry';
-import { ChartDataDialog } from './components/chart-data-dialog';
 import { AltTextDialog, AccessibilityPanel } from './components/accessibility-dialogs';
 import { openPresenterView, isPresenterViewOpen } from './components/presenter-view';
 import { insertFrame, insertKeyframeAndSelect, insertBlankKeyframe, clearKeyframe, removeFrames, stepFrame, gotoFrame, copyFrames, cutFrames, pasteFrames, duplicateFrames, stepCel, stepMarker, endPegEdit } from './store/anim-ops';
 import { createSymbol, simplifyPath } from './store/app-store';
+import { toggleSceneTimeline, toggleGameGraph, toggleBlueprint, closeDistortDialog, closeArtboardDialog } from './store/app-store';
 import { toggleAnimPlayback } from './utils/animation/anim-playback';
 import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
 import { initAutoKeep } from './storage/drawings-store';
@@ -1747,6 +1755,7 @@ const App: Component = () => {
             <Show when={store.docType !== 'animation'}>
               <SceneTimeline />
               <KeyframePanel />
+              <StopSceneOnHide />
             </Show>
             <GameGraph />
             <BlueprintGraph />

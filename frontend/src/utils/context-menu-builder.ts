@@ -53,9 +53,8 @@ import {
 } from './element-transforms';
 import { shiftLaneIndicesOnRemove, hitTestPoolLane } from './pool-containment';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from './transform-pivot';
-import { openRepeatDialog } from '../components/repeat-dialog';
-import { openMandalaDialog } from '../components/mandala-dialog';
-import { openDoodleDialog, selectedDoodleId } from '../components/doodle-dialog';
+import { openRepeatDialog, openMandalaDialog, openDoodleDialog } from '../components/on-demand-dialogs';
+import { selectedDoodleId } from './doodle-selection';
 import { YappyAPI } from '../api';
 import { t } from '../i18n';
 import { repeatableAction, runRepeatLastAction } from '../store/repeat';

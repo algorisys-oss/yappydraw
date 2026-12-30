@@ -8,7 +8,7 @@ import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Presentation } fr
 import { readyToReplace } from "../storage/drawings-store";
 import { generatePresentation, type GeneratePresResult } from "../ai/slide-generator";
 import { hasAnyApiKey, loadAIConfig, PROVIDER_LABELS } from "../ai/ai-settings";
-import { setShowAISettings } from "./ai-settings-dialog";
+import { setShowAISettings } from "./ai-settings-signals";
 import "./ai-slides-dialog.css";
 
 interface AISlidesDialogProps {

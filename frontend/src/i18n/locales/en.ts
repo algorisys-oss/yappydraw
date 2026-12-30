@@ -1871,6 +1871,7 @@ export const en = {
     },
     common: {
         close: 'Close',
+        loadFailed: "Couldn't load this. Check your connection, then reload the page.",
     },
     exportDialog: {
         title: 'Export',

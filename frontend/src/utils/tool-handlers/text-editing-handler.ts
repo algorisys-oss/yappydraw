@@ -1,4 +1,4 @@
-import { openChartData } from '../../components/chart-data-dialog';
+import { openChartData } from '../../components/on-demand-dialogs';
 import { caseText } from '../text-case';
 import { threadHeadOf } from "../../store/text-threads";
 import { umlFragmentLayout } from "../uml-fragment-layout";

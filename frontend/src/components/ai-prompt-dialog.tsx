@@ -8,8 +8,7 @@ import { type Component, createSignal, createEffect, onCleanup, Show, untrack } 
 import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Rocket, ImagePlus, BrainCircuit, Box } from "lucide-solid";
 import { generateDiagram, generateDiagramFromSketch, type GenerateResult } from "../ai/drawing-engine";
 import { hasAnyApiKey, loadAIConfig, PROVIDER_LABELS } from "../ai/ai-settings";
-import { setShowAISettings } from "./ai-settings-dialog";
-import { setShowRocketSettings } from "./rocket-settings-dialog";
+import { setShowAISettings, setShowRocketSettings } from "./ai-settings-signals";
 import { features } from "../config/features";
 import "./ai-prompt-dialog.css";
 

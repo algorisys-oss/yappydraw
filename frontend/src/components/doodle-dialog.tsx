@@ -17,7 +17,7 @@
 import { createSignal, createMemo, Show, For, batch, onCleanup, untrack } from 'solid-js';
 import { store, pushToHistory, withoutHistory, discardLastSnapshot, deleteElements } from '../store/app-store';
 import { showToast } from './toast';
-import { YappyAPI, doodleKeyOf } from '../api';
+import { YappyAPI } from '../api';
 import {
     DOODLE_GENERATORS, getDoodleGenerator, defaultDoodleParams, resolveDoodleParams, buildDoodle,
     randomDoodleSeed, DEFAULT_DOODLE_PALETTE, type DoodleKind, type DoodleParams, type DoodleParamDef, type DoodleLayer,
@@ -63,20 +63,6 @@ let session = { created: false, touched: false, baseline: 0, original: null as S
 let lastUsed: Settings | null = null;
 
 export const doodleDialogOpen = isOpen;
-
-/** A member id of the doodle the whole selection belongs to, or null if it is anything else. */
-export function selectedDoodleId(): string | null {
-    const sel = store.selection;
-    if (!sel.length) return null;
-    let key: string | null = null;
-    for (const sid of sel) {
-        const el = store.elements.find(e => e.id === sid);
-        const k = el ? doodleKeyOf(el) : null;
-        if (!k || (key && k !== key)) return null;
-        key = k;
-    }
-    return sel[0];
-}
 
 /** A page-shaped region (A-series portrait) centred in the visible drawing area. */
 function defaultRegion() {

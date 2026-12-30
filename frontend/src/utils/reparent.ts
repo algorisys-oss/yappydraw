@@ -1,13 +1,16 @@
 /**
  * Reparent utility — drag-to-reparent with SweetAlert2 confirmation.
  */
-import Swal from 'sweetalert2';
 import { store, updateElement, pushToHistory, setStore, setParent } from '../store/app-store';
 import { generateId } from './id-generator';
 import { getBranchInfo } from './mindmap-layout';
 import { refreshBoundLine } from './binding-logic';
 import { getDescendants } from './hierarchy';
 import type { DrawingElement } from '../types';
+import { confirmPopup } from './confirm-popup';
+
+/** Node text can come from someone else's drawing; the pop-up takes HTML. */
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * Show a SweetAlert2 confirmation and, if accepted, reparent childId under newParentId.
@@ -22,9 +25,9 @@ export async function confirmAndReparent(childId: string, newParentId: string) {
     const childLabel = child.containerText || child.text || child.type;
     const parentLabel = newParent.containerText || newParent.text || newParent.type;
 
-    const result = await Swal.fire({
+    const confirmed = await confirmPopup({
         title: 'Reparent Node?',
-        html: `Move <b>${childLabel}</b> under <b>${parentLabel}</b>?`,
+        html: `Move <b>${escapeHtml(childLabel)}</b> under <b>${escapeHtml(parentLabel)}</b>?`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Yes, move it',
@@ -32,7 +35,7 @@ export async function confirmAndReparent(childId: string, newParentId: string) {
         confirmButtonColor: '#10b981',
     });
 
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
 
     pushToHistory();
 

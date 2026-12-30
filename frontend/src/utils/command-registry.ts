@@ -40,16 +40,12 @@ import { togglePrintPreview, printPreviewError, printPreviewActive } from './pri
 import { togglePanel, resetDockLayout } from "../store/dock-layout";
 import { flipSelected, lockSelected, unlockAllElements } from "./object-context-actions";
 import { showToast } from "../components/toast";
-import { openRepeatDialog } from "../components/repeat-dialog";
-import { openMandalaDialog } from "../components/mandala-dialog";
-import { openDoodleDialog } from "../components/doodle-dialog";
-import { openLayoutGuidesDialog } from "../components/layout-guides-dialog";
+import { openRepeatDialog, openMandalaDialog, openDoodleDialog, openLayoutGuidesDialog, openChartData } from "../components/on-demand-dialogs";
 import { setIsDSLImportOpen, quickSaveToGallery } from "../components/menu";
 import { setShowDrawingsGallery } from "../components/drawings-gallery-signal";
 import { openSupport } from "../components/support-dialog";
 import { openAbout } from "../components/about-dialog";
 import { openPresenterView } from "../components/presenter-view";
-import { openChartData } from "../components/chart-data-dialog";
 import { openAltText, openAccessibilityCheck } from "../components/accessibility-dialogs";
 import { isMultiPageDocType } from "../types/slide-types";
 import { hasSupportLinks } from "../config/support";

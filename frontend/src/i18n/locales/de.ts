@@ -1845,6 +1845,7 @@ export const de: Dictionary = {
     },
     common: {
         close: 'Schließen',
+        loadFailed: 'Konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu.',
     },
     exportDialog: {
         title: 'Exportieren',

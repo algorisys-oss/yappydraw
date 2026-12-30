@@ -62,7 +62,7 @@ import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/
 import { initEmbedBridge } from "./embed-bridge";
 import { slideLink, actionLink, normaliseLinkInput, SHOW_ACTIONS, type ShowAction } from './utils/slide-links';
 import { normalizeChart } from './utils/chart/chart-layout';
-import { openChartData } from './components/chart-data-dialog';
+import { openChartData, openLayoutGuidesDialog } from './components/on-demand-dialogs';
 import { openAltText, openAccessibilityCheck, checkDocument } from './components/accessibility-dialogs';
 import { SLIDE_LAYOUTS } from './utils/slide-layouts';
 import { openPresenterView, closePresenterView, isPresenterViewOpen } from './components/presenter-view';
@@ -71,7 +71,6 @@ import type { PageSelection } from "./utils/page-range";
 import { saveBlob } from "./utils/save-file";
 import { socialTargetsForPage, SOCIAL_TARGETS } from "./utils/social-export";
 import { GRID_STYLES, gridSnap, gridUnitToPx } from "./utils/grid-lattice";
-import { openLayoutGuidesDialog } from "./components/layout-guides-dialog";
 import { WIDTH_PROFILES } from "./utils/width-profiles";
 import {
     buildMandala, defaultMandalaSpec, ringOuterRadius, MANDALA_PRESETS, MANDALA_MOTIFS,

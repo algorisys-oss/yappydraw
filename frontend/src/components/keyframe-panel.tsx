@@ -1,5 +1,5 @@
 import { viewCentreWorld } from "../store/app-store";
-import { type Component, For, Show, createMemo, createEffect, createSignal, onCleanup } from 'solid-js';
+import { type Component, For, Show, createMemo, createEffect, createSignal } from 'solid-js';
 import { store, setStore, toggleKeyframePanel, pushToHistory, updateElement } from '../store/app-store';
 import { shortIdLabel } from '../utils/id-generator';
 import { evaluateCompositionAt } from '../utils/animation/composition-evaluator';
@@ -417,8 +417,6 @@ const KeyframePanel: Component = () => {
 
     // Deselect the keyframe if the focused element changes.
     createEffect(() => { focusId(); setSelKey(null); });
-
-    onCleanup(() => { setStore('storyPlaying', false); });
 
     return (
         <Show when={store.showKeyframePanel}>

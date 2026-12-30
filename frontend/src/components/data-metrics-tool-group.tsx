@@ -2,7 +2,7 @@ import { type Component, createSignal, Show, createEffect, onCleanup } from "sol
 import { Portal } from "solid-js/web";
 import { createFlyoutPlacement } from "../utils/tool-flyout";
 import { store, setSelectedTool, setSelectedDataMetricsType, setToolLocked, showPropertiesPanel, insertChart } from "../store/app-store";
-import { openChartData } from "./chart-data-dialog";
+import { openChartData } from "./on-demand-dialogs";
 import { t } from "../i18n";
 import type { ElementType } from "../types";
 import {

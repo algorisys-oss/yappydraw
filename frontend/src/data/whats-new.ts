@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.350', date: '2026-12-30', items: [
+        'Yappy downloads less the first time you open it, which helps most on a slow connection. Dialogs and panels are fetched when you first open them.',
+        'Security fix: text in a mind map node from someone else\'s drawing can no longer run code when you move that node under another one.',
+    ] },
     { version: '0.8.347', date: '2026-12-30', items: [
         'Every drawing you work on is now kept in My Drawings by itself, and brought up to date while you draw. Ctrl+S names it and saves at once.',
         'My Drawings fills the page, with search and sorting by date or name.',

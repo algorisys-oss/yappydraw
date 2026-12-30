@@ -1844,6 +1844,7 @@ export const ja: Dictionary = {
     },
     common: {
         close: '閉じる',
+        loadFailed: '読み込めませんでした。接続を確認して、ページを再読み込みしてください。',
     },
     exportDialog: {
         title: 'エクスポート',

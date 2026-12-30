@@ -14,7 +14,7 @@ import {
     Frame, Grid3x3, SprayCan, Sparkles, Crop, Wand2,
     Type, AlignVerticalJustifyCenter, TextCursor, Tornado, Grid2x2, Target, Sun, Waves, PlusCircle, Flower,
     Grip, CloudDrizzle, Move3d, Slash} from 'lucide-solid';
-import { openMandalaDialog } from './mandala-dialog';
+import { openMandalaDialog } from './on-demand-dialogs';
 import './vector-tools-panel.css';
 import { t } from '../i18n';
 import type { CornerStyle } from '../types';

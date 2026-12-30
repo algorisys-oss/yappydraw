@@ -11,9 +11,6 @@ import {
 } from "../ai/ai-settings";
 import "./ai-settings-dialog.css";
 
-// Exported signal so menu.tsx and other components can open this dialog
-export const [showAISettings, setShowAISettings] = createSignal(false);
-
 const ALL_PROVIDERS: AIProvider[] = ['openai', 'gemini', 'anthropic'];
 
 interface AISettingsDialogProps {
