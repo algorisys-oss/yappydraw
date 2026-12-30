@@ -2232,6 +2232,17 @@ export const ja: Dictionary = {
         catLatin: "アクセント付き文字",
         catScripts: "上付き・下付き",
     },
+    drawings: {
+        search: "図面を検索",
+        noMatch: "「{{name}}」に一致する図面はありません。",
+        sortBy: "並べ替え",
+        byDate: "最終更新",
+        byName: "名前",
+        intro: "作業中の図面はすべてここに保存されます。Ctrl+S で名前を付けられます。",
+        savedAsCopy: "図面が別のタブで変更されたため、こちらは「{{name}}」として保存しました。",
+        keepFailed: "この図面をマイドローイングに保存できませんでした。ファイルに書き出して保管してください。",
+        cannotReplace: "現在の図面を保存できなかったため、開いたままにしています。ファイルに書き出してから、もう一度お試しください。",
+    },
     missingFonts: {
         objectsOne: "1 個のオブジェクト",
         title: "見つからないフォント",

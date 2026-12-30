@@ -31,3 +31,16 @@ export function setActiveDrawingId(id: string | null): void {
         else localStorage.removeItem(ACTIVE_KEY);
     } catch { /* ignore */ }
 }
+
+// ── which document is on the canvas ─────────────────────────────────────────
+let epoch = 0;
+const replacedListeners = new Set<() => void>();
+
+/** Changes each time another document is loaded. A save that started before must not claim the new one. */
+export const documentEpoch = (): number => epoch;
+/** `loadDocument` calls this last, once its own store writes are done. */
+export function documentReplaced(): void {
+    epoch++;
+    for (const fn of replacedListeners) fn();
+}
+export function onDocumentReplaced(fn: () => void): void { replacedListeners.add(fn); }

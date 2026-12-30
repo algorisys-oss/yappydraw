@@ -119,7 +119,7 @@ const DsOpsPanel = lazy(() => import('./components/ds-ops-panel'));
 import { WelcomeScreen } from './components/welcome-screen';
 import { OnboardingTour, maybeAutoStartTour } from './components/onboarding-tour';
 import Menu, {
-  handleNew, setShowHelp,
+  handleNew, replaceCanvas, setShowHelp,
   isDialogOpen, isSaveOpen, isLoadExportOpen, showHelp,
   setIsLoadExportOpen, setLoadExportInitialTab,
   isAIPromptOpen, setIsAIPromptOpen, quickSaveToGallery, setDrawingId
@@ -138,6 +138,7 @@ import { insertFrame, insertKeyframeAndSelect, insertBlankKeyframe, clearKeyfram
 import { createSymbol, simplifyPath } from './store/app-store';
 import { toggleAnimPlayback } from './utils/animation/anim-playback';
 import { initAutoSave, forceAutoSave, loadAutoSave } from './storage/auto-save';
+import { initAutoKeep } from './storage/drawings-store';
 import { initCloudStorage } from './storage/cloud';
 import { initWorkspaceMode, WorkspaceSlot, handleWorkspaceKey } from './workspace-modes';
 import { activeWorkspaceMode } from './workspace-modes/session';
@@ -240,7 +241,7 @@ const App: Component = () => {
     // callback, after onMount had returned, they had no owner: never disposed, and Solid
     // warned "computations created outside a createRoot" on every boot.
     const owner = getOwner();
-    if (!isVSCode()) loadAutoSave().finally(() => runWithOwner(owner, () => initAutoSave()));
+    if (!isVSCode()) loadAutoSave().finally(() => runWithOwner(owner, () => { initAutoSave(); initAutoKeep(); }));
 
     // Cloud storage: register providers and restore config
     initCloudStorage();
@@ -1522,7 +1523,9 @@ const App: Component = () => {
       const pptx = allDroppedFiles.find(f => /\.(pptx|potx|ppsx)$/i.test(f.name));
       if (pptx) {
         const { openPptxFile } = await import('./utils/pptx/import');
-        if (await openPptxFile(pptx)) setDrawingId(pptx.name.replace(/\.(pptx|potx|ppsx)$/i, ''));
+        await replaceCanvas(async () => {
+          if (await openPptxFile(pptx)) setDrawingId(pptx.name.replace(/\.(pptx|potx|ppsx)$/i, ''));
+        });
         return true;
       }
 

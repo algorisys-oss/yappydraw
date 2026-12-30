@@ -63,6 +63,8 @@ async function saveDocument(saveAs: boolean): Promise<void> {
 
 async function loadFromBytes(path: string, dataArr: number[]): Promise<void> {
     const doc = await decodeDocumentBytes(new Uint8Array(dataArr));
+    const { readyToReplace } = await import('../storage/drawings-store');
+    if (!await readyToReplace()) return;
     loadDocument(doc);
     currentPath = path;
     pushRecent(path);

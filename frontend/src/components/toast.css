@@ -14,7 +14,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    z-index: 10010;
+    z-index: 10080; /* above everything, the full-page gallery and dialogs included */
     user-select: none;
     font-size: 14px;
     font-weight: 500;

@@ -2259,6 +2259,17 @@ export const en = {
         catLatin: "Accented letters",
         catScripts: "Superscript & subscript",
     },
+    drawings: {
+        search: "Search drawings",
+        noMatch: "No drawing matches \"{{name}}\".",
+        sortBy: "Sort by",
+        byDate: "Last changed",
+        byName: "Name",
+        intro: "Every drawing is kept here as you work. Ctrl+S gives it a name.",
+        savedAsCopy: "The drawing was changed in another tab, so this one was saved as \"{{name}}\".",
+        keepFailed: "This drawing could not be saved to My Drawings. Export it to a file to keep it safe.",
+        cannotReplace: "Could not save the current drawing, so it is still open. Export it to a file, then try again.",
+    },
     missingFonts: {
         objectsOne: "1 object",
         title: "Missing fonts",

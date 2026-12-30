@@ -98,6 +98,7 @@ const Router = () => {
 
                         if (data) {
                             const doc = isSlideDocument(data) ? data : migrateToSlideFormat(data)
+                            await (await import('./storage/drawings-store')).readyToReplace()
                             loadDocument(doc)
                             setStore('welcomeDismissed', true)
                         }

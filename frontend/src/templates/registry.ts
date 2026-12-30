@@ -4,7 +4,7 @@ import * as dslExamples from './data/dsl-examples';
 import * as presentations from './data/presentations';
 import { allDesignTemplates } from './data/designs';
 import { allAnimationTemplates } from './data/animations';
-import { listUserTemplates } from './user-templates';
+import { listUserTemplates, userTemplatesReady } from './user-templates';
 import { isDevMode } from '../store/app-store';
 
 /**
@@ -152,12 +152,12 @@ class TemplateRegistry {
             this.registerTemplate(design as unknown as Template);
         }
 
-        // Register user-saved templates from localStorage
+        // Register user-saved templates
         this.refreshUserTemplates();
     }
 
     /**
-     * (Re)load user-saved templates from localStorage. Call after a save or
+     * (Re)load user-saved templates. Call after a save or
      * delete so the browser reflects the current set.
      */
     refreshUserTemplates(): void {
@@ -259,3 +259,5 @@ export const getActiveCategories = () => templateRegistry.getActiveCategories();
 export const searchTemplates = (query: string) => templateRegistry.searchTemplates(query);
 export const registerTemplate = (template: Template) => templateRegistry.registerTemplate(template);
 export const refreshUserTemplates = () => templateRegistry.refreshUserTemplates();
+// The registry is built before the saved ones are loaded.
+void userTemplatesReady.then(refreshUserTemplates);

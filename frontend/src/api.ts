@@ -4522,7 +4522,7 @@ export const YappyAPI = {
             pageCount: store.slides.length,
         }, label);
     },
-    /** Restore a version snapshot by id (replaces the current document; undoable via reload of prior autosave). */
+    /** Restore a version snapshot by id. What is on the canvas becomes a version of its own first. */
     async restoreVersion(id: string) { const m = await import('./storage/version-history'); return m.restoreVersion(id); },
     /** Delete a version snapshot by id. */
     async deleteVersion(id: string) { const m = await import('./storage/version-history'); return m.deleteVersion(id); },

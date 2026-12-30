@@ -37,6 +37,10 @@ let _isSaving = false;
  *  service worker, say). This build cannot open it, and must not overwrite it either:
  *  the next autosave would replace the newer drawing with whatever is on screen. */
 let heldForNewerBuild = false;
+
+/** My Drawings: told of each autosave, and asked whether it still lacks these edits. */
+let gallery: { onSaved(doc: SlideDocument, json: string): void; pending(): boolean } | null = null;
+export function connectGallery(g: typeof gallery): void { gallery = g; }
 const tabId = crypto.randomUUID();
 
 // ── Public API ──────────────────────────────────────────────
@@ -117,6 +121,19 @@ export function clearAutoSave(): void {
     setStore('isDirty', false);
 }
 
+/** Record that My Drawings now has the autosaved document, and under which entry. Null: it was deleted there. */
+export function markAutoSaveKept(galleryId: string | null): void {
+    try {
+        const raw = localStorage.getItem(META_KEY);
+        if (raw) localStorage.setItem(META_KEY, JSON.stringify({ ...JSON.parse(raw), galleryId: galleryId ?? undefined, unkept: false }));
+    } catch { /* ignore */ }
+}
+
+/** Did the last session end before My Drawings had the edits? Undefined: too old to say. */
+export function autoSaveUnkept(): boolean | undefined {
+    try { return JSON.parse(localStorage.getItem(META_KEY) ?? '{}').unkept; } catch { return undefined; }
+}
+
 /** Is there autosaved work that no explicit save has replaced? */
 export function hasAutoSave(): boolean {
     try { return localStorage.getItem(META_KEY) !== null; } catch { return false; }
@@ -188,6 +205,8 @@ interface AutoSaveMeta {
     slideCount?: number;
     /** The My Drawings entry this document belongs to, if any. */
     galleryId?: string;
+    /** True while My Drawings does not have these edits yet. Absent in autosaves from before v0.8.347. */
+    unkept?: boolean;
 }
 
 function scheduleAutoSave(): void {
@@ -248,7 +267,9 @@ function performAutoSave(): void {
             docType: store.docType,
             slideCount: store.slides.length,
             galleryId: activeDrawingId() ?? undefined,
+            unkept: gallery?.pending(),
         } satisfies AutoSaveMeta));
+        gallery?.onSaved(slideDoc, json);
 
     } catch (e: any) {
         console.error('[auto-save] save failed:', e);

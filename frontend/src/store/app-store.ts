@@ -27,7 +27,7 @@ import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } fro
 import type { Slide, GlobalSettings, SlideTransition, DocType } from '../types/slide-types';
 import { isPagedDocType, isMultiPageDocType } from '../types/slide-types';
 import { idbDelete } from '../storage/idb-kv';
-import { setActiveDrawingId } from '../storage/active-drawing';
+import { setActiveDrawingId, documentReplaced } from '../storage/active-drawing';
 import type { ElementAnimation, DisplayState, PropertyTrack, BezierEase, TinyflyClip } from "../types/motion-types";
 import type { AnimTimeline, OnionSettings } from "../types/anim-types";
 import { createDefaultAnimTimeline } from "../types/anim-types";
@@ -3659,6 +3659,7 @@ export const loadDocument = (doc: any) => {
 
     // Clear history on new document load
     clearHistory();
+    documentReplaced();
     // After the store settles: listeners such as the Missing Fonts check read the new document.
     queueMicrotask(() => { for (const fn of documentLoadedListeners) { try { fn(); } catch (e) { console.error(e); } } });
 };

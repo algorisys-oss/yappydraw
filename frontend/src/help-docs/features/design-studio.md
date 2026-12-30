@@ -402,6 +402,8 @@ Y.magicResize({ width: 1200, height: 628 }); // … or explicit size
 
 **Menu → Version History…** lists automatic snapshots of your document (about every 3 minutes while editing; newest 15 kept, stored locally in IndexedDB; an image or audio file used by several versions is stored only once), each with a small page preview. Click one to restore it, or use **Snapshot now** before a risky change. The **Open Drawing** dialog shows saved documents as a thumbnail grid, most recently saved first.
 
+Restoring keeps what is on the canvas as a version of its own first (*before restore*). An earlier state of the drawing you have open stays that drawing in **My Drawings**; a version of another drawing opens as a new one.
+
 ```
 await Y.snapshotVersion('before rebrand');
 await Y.listVersions();

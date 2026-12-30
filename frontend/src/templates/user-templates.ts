@@ -1,7 +1,7 @@
 /**
  * User templates — "Save as Template" persistence.
  *
- * Each user template is a full document snapshot stored in localStorage
+ * Each user template is a full document snapshot stored in IndexedDB
  * (works offline / without the backend). Loading one restores the snapshot
  * as a new document of its original docType.
  */
@@ -12,39 +12,16 @@ import { buildSlideDocument } from '../utils/document-io';
 import { exportPageToPng } from '../utils/export';
 import { templatePreviewDataUrl } from './template-preview';
 import { isPagedDocType } from '../types/slide-types';
-import { idbSet, idbMigrateFromLocalStorage } from '../storage/idb-kv';
+import { createSavedList } from '../storage/saved-list';
 
-const STORAGE_KEY = 'yappy:user-templates';
 
-const deep = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+const saved = createSavedList<UserTemplate>('yappy:user-templates', t => t.metadata.id);
 
-// In-memory cache backed by IndexedDB (localStorage would cap the library at
-// ~5 MB — a few thumbnailed templates). Hydrates once at startup, migrating
-// any legacy localStorage data; sync reads serve the cache.
-let cache: UserTemplate[] = [];
-
-export const userTemplatesReady: Promise<void> = (async () => {
-    try {
-        const stored = await idbMigrateFromLocalStorage<UserTemplate[]>(STORAGE_KEY, STORAGE_KEY);
-        cache = Array.isArray(stored) ? stored : [];
-        if (cache.length > 0) {
-            // Registry is built before hydration completes — refresh it
-            const { refreshUserTemplates } = await import('./registry');
-            refreshUserTemplates();
-        }
-    } catch (e) {
-        console.error('[user-templates] hydration failed:', e);
-    }
-})();
+/** `registry.ts` waits for this to list them. */
+export const userTemplatesReady: Promise<void> = saved.ready;
 
 export function listUserTemplates(): UserTemplate[] {
-    return cache;
-}
-
-function persist(templates: UserTemplate[]): boolean {
-    cache = templates;
-    void idbSet(STORAGE_KEY, deep(templates));
-    return true;
+    return saved.all();
 }
 
 /** Snapshot the current document into a saved user template. */
@@ -88,15 +65,10 @@ export function saveCurrentAsTemplate(name: string, description = ''): UserTempl
         data: { elements: [], layers: [] },
     };
 
-    const all = [...listUserTemplates()];
-    all.push(template);
-    if (!persist(all)) return null;
+    saved.put(template);
     return template;
 }
 
 export function deleteUserTemplate(id: string): boolean {
-    const all = listUserTemplates();
-    const next = all.filter(t => t.metadata.id !== id);
-    if (next.length === all.length) return false;
-    return persist(next);
+    return saved.remove(id);
 }

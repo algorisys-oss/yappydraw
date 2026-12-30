@@ -13,6 +13,13 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.347', date: '2026-12-30', items: [
+        'Every drawing you work on is now kept in My Drawings by itself, and brought up to date while you draw. Ctrl+S names it and saves at once.',
+        'My Drawings fills the page, with search and sorting by date or name.',
+        'Opening a file, a template, a cloud drawing or pasted JSON keeps the drawing you have open first. It used to be replaced without a warning.',
+        'Restoring an earlier version first keeps what is on the canvas as a version of its own.',
+        'Saved templates and brand kits are no longer lost when you use Yappy in two tabs, or save one right after opening the app.',
+    ] },
     { version: '0.8.346', date: '2026-12-29', items: [
         'Opening another drawing from My Drawings now saves the one you have open first. Unsaved changes used to be lost without a warning.',
         'After you reload the page, saving updates the drawing you had open instead of adding a copy.',

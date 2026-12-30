@@ -1,7 +1,7 @@
 import { t } from '../i18n';
-import { type Component, Show, For, createSignal, createEffect } from "solid-js";
+import { type Component, Show, For, createSignal, createEffect, createMemo } from "solid-js";
 import { Portal } from "solid-js/web";
-import { X, FolderOpen, Plus, Save, Copy, Trash2, Pencil, Check, AlertTriangle } from "lucide-solid";
+import { X, FolderOpen, Plus, Save, Copy, Trash2, Pencil, Check, AlertTriangle, Search } from "lucide-solid";
 import {
     listDrawings, switchToDrawing, keepCurrentDrawing, renameDrawing, duplicateDrawing, deleteDrawing,
     saveCurrentToGallery, activeDrawingId, setActiveDrawingId, galleryReadable, StorageUnavailableError, type DrawingMeta,
@@ -22,12 +22,25 @@ const timeAgo = (iso: string): string => {
     return `${Math.floor(s / 86400)} d ago`;
 };
 
+type SortBy = 'date' | 'name';
+const SORT_KEY = 'yappy:gallery:sort';
+const readSort = (): SortBy => { try { return localStorage.getItem(SORT_KEY) === 'name' ? 'name' : 'date'; } catch { return 'date'; } };
+
 const DrawingsGalleryDialog: Component = () => {
     const isOpen = () => showDrawingsGallery();
     const close = () => setShowDrawingsGallery(false);
     onEscapeKey(isOpen, close);
 
     const [items, setItems] = createSignal<DrawingMeta[]>([]);
+    const [query, setQuery] = createSignal('');
+    const [sortBy, setSortBy] = createSignal<SortBy>(readSort());
+    const chooseSort = (v: SortBy) => { setSortBy(v); try { localStorage.setItem(SORT_KEY, v); } catch { /* ignore */ } };
+    /** The list comes newest first. */
+    const shown = createMemo(() => {
+        const q = query().trim().toLocaleLowerCase();
+        const found = q ? items().filter(d => d.name.toLocaleLowerCase().includes(q)) : items();
+        return sortBy() === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })) : found;
+    });
     const [loading, setLoading] = createSignal(false);
     const [editId, setEditId] = createSignal<string | null>(null);
     const [editName, setEditName] = createSignal('');
@@ -52,7 +65,7 @@ const DrawingsGalleryDialog: Component = () => {
             : `Stored locally (IndexedDB)${used}. Install the app or export your work to keep it safe.`);
     };
 
-    createEffect(() => { if (isOpen()) { refresh(); refreshHint(); } });
+    createEffect(() => { if (isOpen()) { setQuery(''); refresh(); refreshHint(); } });
 
     const handleOpen = async (d: DrawingMeta) => {
         if (await switchToDrawing(d)) close();
@@ -110,12 +123,30 @@ const DrawingsGalleryDialog: Component = () => {
     return (
         <Show when={isOpen()}>
             <Portal>
-                <div class="dg-overlay" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-                    <div role="dialog" aria-modal="true" class="dg-modal" onClick={(e) => e.stopPropagation()}>
+                <div class="dg-overlay">
+                    <div role="dialog" aria-modal="true" aria-labelledby="dg-heading" class="dg-modal">
                         <div class="dg-header">
-                            <div class="dg-title"><FolderOpen size={16} /><h2>My Drawings</h2>
+                            <div class="dg-title"><FolderOpen size={16} /><h2 id="dg-heading">My Drawings</h2>
                                 <Show when={items().length > 0}><span class="dg-count">{items().length}</span></Show>
                             </div>
+                            <Show when={items().length > 0}>
+                                <label class="dg-search">
+                                    <Search size={15} />
+                                    <input type="search" placeholder={t('drawings.search')} aria-label={t('drawings.search')}
+                                        value={query()} onInput={(e) => setQuery(e.currentTarget.value)}
+                                        onKeyDown={(e) => {
+                                            e.stopPropagation(); // typing here is not a canvas shortcut
+                                            if (e.key === 'Escape') { if (query()) setQuery(''); else close(); }
+                                            const first = shown()[0];
+                                            if (e.key === 'Enter' && query().trim() && first) void handleOpen(first);
+                                        }} />
+                                </label>
+                                <select class="dg-sort" aria-label={t('drawings.sortBy')} title={t('drawings.sortBy')}
+                                    value={sortBy()} onChange={(e) => chooseSort(e.currentTarget.value as SortBy)}>
+                                    <option value="date">{t('drawings.byDate')}</option>
+                                    <option value="name">{t('drawings.byName')}</option>
+                                </select>
+                            </Show>
                             <div class="dg-header-actions">
                                 <button class="dg-btn" type="button" onClick={handleSaveCurrent} title="Save the current canvas into the gallery">
                                     <Save size={14} /> Save current
@@ -144,14 +175,19 @@ const DrawingsGalleryDialog: Component = () => {
                                         <div class="dg-empty">
                                             <FolderOpen size={40} style={{ opacity: '0.4' }} />
                                             <p>No saved drawings yet.</p>
-                                            <p class="dg-empty-sub">Draw something, then <strong>Save current</strong> — it'll appear here to reopen anytime.</p>
+                                            <p class="dg-empty-sub">{t('drawings.intro')}</p>
                                         </div>
                                     </Show>
                                 }>
+                                    <Show when={shown().length === 0}>
+                                        <div class="dg-empty"><p>{t('drawings.noMatch', { name: query().trim() })}</p></div>
+                                    </Show>
                                     <div class="dg-grid">
-                                        <For each={items()}>
+                                        <For each={shown()}>
                                             {(d) => (
                                                 <div class="dg-card" classList={{ 'dg-active': activeDrawingId() === d.id }}
+                                                    role="button" tabindex="0"
+                                                    onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) void handleOpen(d); }}
                                                     onClick={() => handleOpen(d)} title={`Open "${d.name}"`}>
                                                     <div class="dg-thumb">
                                                         <Show when={d.thumb} fallback={<div class="dg-thumb-empty"><FolderOpen size={22} /></div>}>

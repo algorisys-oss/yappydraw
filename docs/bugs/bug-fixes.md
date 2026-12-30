@@ -12588,3 +12588,23 @@ failing test first (`frontend/src/store/pages.test.ts`).
   records it. A drawing saved under a new name through the API kept its old name inside the document.
 - `Yappy.openDrawing(id)` still replaces the canvas as it is: a script decides for itself.
 - **Tests:** `tests/gallery-keeps-work.spec.ts` (four of the first five failed on the old code).
+
+### 555. Opening a file, a cloud or workspace drawing, or pasted JSON lost the canvas
+
+- **Cause.** The same as #554 on every other way in: each called `loadDocument` straight over the canvas.
+  Also a dropped or opened PowerPoint file, an editable image, Markdown slides, AI slides, My Games, the
+  `#load=` links and the desktop app's Open.
+- **Fix.** They go through `replaceCanvas` (`menu.tsx`) or `readyToReplace` (`drawings-store.ts`), which keep
+  the canvas in My Drawings first. File → New and templates too: they ask only if that save fails.
+- Restoring a version cut the drawing loose from its My Drawings entry, and lost what it replaced.
+- `Yappy.loadDocument` and the other API calls still replace the canvas as it is.
+- **Tests:** `tests/gallery-keeps-work.spec.ts`.
+
+### 556. Saved templates and brand kits could be lost
+
+- **Cause.** Both lists were loaded into memory at start-up and written back whole on each change. A save before
+  the load had finished stored a list of one, and then the load hid it. With two tabs, each wrote its own list
+  over the other's.
+- **Fix.** `storage/saved-list.ts`: a change is applied to the list as stored, one at a time across tabs, and
+  not before the load. Saved templates also no longer wait for a code chunk to appear after a reload.
+- **Tests:** `tests/saved-lists.spec.ts`.

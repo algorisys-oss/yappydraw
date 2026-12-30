@@ -1,5 +1,5 @@
 /**
- * Brand Kits — persistence (localStorage, app-level), extraction from the
+ * Brand Kits — persistence (IndexedDB, app-level), extraction from the
  * current document, and "Apply Brand" (recolor + refont the document).
  *
  * Apply strategy: every solid color in the document is mapped to the
@@ -15,48 +15,26 @@ import { isSolidColor } from '../utils/color-adjust';
 import { showToast } from '../components/toast';
 import { batch } from 'solid-js';
 import type { DrawingElement } from '../types';
-import { idbSet, idbMigrateFromLocalStorage } from '../storage/idb-kv';
-
-const STORAGE_KEY = 'yappy:brand-kits';
+import { createSavedList } from '../storage/saved-list';
 
 // ─── Persistence ────────────────────────────────────────────
-// In-memory cache backed by IndexedDB (logos are data URLs and would blow
-// the localStorage quota fast). Hydrates once at startup, migrating any
-// legacy localStorage data; sync reads serve the cache.
+// Logos are data URLs and would blow the localStorage quota, so kits live in IndexedDB.
 
-let cache: BrandKit[] = [];
+const saved = createSavedList<BrandKit>('yappy:brand-kits', k => k.id);
 
-export const brandKitsReady: Promise<void> = (async () => {
-    try {
-        const stored = await idbMigrateFromLocalStorage<BrandKit[]>(STORAGE_KEY, STORAGE_KEY);
-        cache = Array.isArray(stored) ? stored : [];
-    } catch (e) {
-        console.error('[brand-kits] hydration failed:', e);
-    }
-})();
+export const brandKitsReady: Promise<void> = saved.ready;
 
 export function listBrandKits(): BrandKit[] {
-    return cache;
-}
-
-function persist(kits: BrandKit[]): boolean {
-    cache = kits;
-    void idbSet(STORAGE_KEY, JSON.parse(JSON.stringify(kits)));
-    return true;
+    return saved.all();
 }
 
 export function saveBrandKit(kit: BrandKit): boolean {
-    const kits = [...listBrandKits()];
-    const idx = kits.findIndex(k => k.id === kit.id);
-    if (idx >= 0) kits[idx] = kit; else kits.push(kit);
-    return persist(kits);
+    saved.put(kit);
+    return true;
 }
 
 export function deleteBrandKit(id: string): boolean {
-    const kits = listBrandKits();
-    const next = kits.filter(k => k.id !== id);
-    if (next.length === kits.length) return false;
-    return persist(next);
+    return saved.remove(id);
 }
 
 export function createBrandKit(partial?: Partial<BrandKit>): BrandKit {

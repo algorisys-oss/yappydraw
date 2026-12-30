@@ -11,6 +11,7 @@ import { parseDSL, detectDSLFormat, renderDiagram } from "../dsl";
 import type { ParseResult, DSLLayoutStrategy } from "../dsl";
 import { isMarkdownSlideContent, parseMarkdownToSlides } from "../utils/markdown-to-slides";
 import { store, loadDocument } from "../store/app-store";
+import { readyToReplace } from '../storage/drawings-store';
 import { showToast } from "./toast";
 import { viewportCenter } from "../utils/image-actions";
 import "./dsl-import-dialog.css";
@@ -92,11 +93,12 @@ const DSLImportDialog: Component<DSLImportDialogProps> = (props) => {
         setParseResult(result);
     });
 
-    const handleImport = () => {
+    const handleImport = async () => {
         // Markdown → slides import
         if (detectedFormat() === 'markdown') {
             try {
                 const doc = parseMarkdownToSlides(inputText());
+                if (!await readyToReplace()) return;
                 loadDocument(doc);
                 const slideCount = doc.slides?.length || 0;
                 showToast(`Markdown imported — ${slideCount} slides`, 'success');

@@ -2232,6 +2232,17 @@ export const es: Dictionary = {
         catLatin: "Letras acentuadas",
         catScripts: "Superíndice y subíndice",
     },
+    drawings: {
+        search: "Buscar dibujos",
+        noMatch: "Ningún dibujo coincide con «{{name}}».",
+        sortBy: "Ordenar por",
+        byDate: "Último cambio",
+        byName: "Nombre",
+        intro: "Cada dibujo se guarda aquí mientras trabajas. Ctrl+S le da un nombre.",
+        savedAsCopy: "El dibujo se cambió en otra pestaña, así que este se guardó como «{{name}}».",
+        keepFailed: "Este dibujo no se pudo guardar en Mis dibujos. Expórtalo a un archivo para no perderlo.",
+        cannotReplace: "No se pudo guardar el dibujo actual, así que sigue abierto. Expórtalo a un archivo e inténtalo de nuevo.",
+    },
     missingFonts: {
         objectsOne: "1 objeto",
         title: "Fuentes que faltan",

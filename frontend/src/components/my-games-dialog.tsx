@@ -18,6 +18,7 @@ import { startGame } from '../game/game-runtime';
 import { setDrawingId } from './menu';
 import { showMyGames, setShowMyGames } from './my-games-signal';
 import { setShowNewGame } from './new-game-signal';
+import { readyToReplace } from '../storage/drawings-store';
 import { showToast } from './toast';
 import { onEscapeKey } from '../utils/use-escape';
 import './my-games-dialog.css';
@@ -48,6 +49,7 @@ const MyGamesDialog: Component = () => {
         const data = await storage.loadDrawing(id);
         if (!data) { showToast('Game not found', 'error'); return false; }
         const doc = isSlideDocument(data) ? data : migrateToSlideFormat(data as any);
+        if (!await readyToReplace()) return false;
         loadDocument(doc);
         setDrawingId(doc.metadata?.name || id);
         return true;

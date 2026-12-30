@@ -22,6 +22,19 @@ This document captures key lessons learned during the development of Yappy, part
   first, and a drag in between failed 9 times in 10 (10 of 10 passed with the wait).
 - **`store.isDirty` does not mean "the user has unsaved work".** Opening a drawing sets it; a reload that
   restores unsaved edits clears it. Before replacing the canvas, compare it with the saved copy.
+- **A save that waits must know which document it began with.** Between building the document and the write
+  finishing, another can be opened; the save then has to finish without claiming the new one (`documentEpoch`).
+- **A background save should reuse what the autosave built.** On 3,000 shapes, building the document again
+  cost about 140 ms and drawing a preview about 280 ms. Reusing both left no pause over 50 ms.
+- **A list in storage that tabs change together needs a lock** (`storage/exclusive.ts`), or one tab's entry is lost.
+- **A lock around the write is not enough when the decision was made before it.** A background save picked its
+  entry, waited for a delete to release the lock, then wrote the deleted drawing back. Save, rename and delete
+  now take turns as whole steps (`inTurn`). It failed once in 653 tests; trying 24 timings showed it every run.
+- **Change a stored list where it is stored; never write a copy from memory over it.** The copy may be from
+  before the list was loaded, or from before another tab's change (#556).
+- **One fixed cause is not proof of the only cause.** "Templates survive a reload" kept failing after a needless
+  chunk load was removed. Logging each read and write showed the data was safe and the read took 0.6 to 1.0 s
+  at start-up, against a fixed 0.8 s wait. It now waits for the data itself.
 - **`innerWidth` can lie on mobile.** It is the zoomed-out width when content overflows. See bug #553.
 - **`isPhoneWidth()` is now tracked**, so a component that reads it re-renders on resize.
 - **A panel needs its own recogniser.** The canvas's is bound to the canvas. The one for panels

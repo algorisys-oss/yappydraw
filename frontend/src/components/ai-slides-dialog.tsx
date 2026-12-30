@@ -5,6 +5,7 @@
 import { t } from '../i18n';
 import { type Component, createSignal, createEffect, onCleanup, Show } from "solid-js";
 import { X, Sparkles, Loader2, AlertTriangle, Check, Settings, Presentation } from "lucide-solid";
+import { readyToReplace } from "../storage/drawings-store";
 import { generatePresentation, type GeneratePresResult } from "../ai/slide-generator";
 import { hasAnyApiKey, loadAIConfig, PROVIDER_LABELS } from "../ai/ai-settings";
 import { setShowAISettings } from "./ai-settings-dialog";
@@ -89,6 +90,7 @@ const AISlidesDialog: Component<AISlidesDialogProps> = (props) => {
             return;
         }
 
+        if (!await readyToReplace()) return;
         setIsGenerating(true);
         setResult(null);
         setProgressStage('');

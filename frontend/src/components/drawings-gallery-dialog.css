@@ -1,32 +1,24 @@
 .dg-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2200;
+    z-index: 10064; /* a full page: over the toolbar (10002) and the top bar (10050) */
 }
 
 .dg-modal {
-    width: min(880px, 94vw);
-    max-height: 82vh;
+    height: 100%;
     display: flex;
     flex-direction: column;
     background: var(--bg-panel);
     color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    box-shadow: var(--shadow-lg);
     overflow: hidden;
 }
 
 .dg-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px 16px;
+    gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 12px max(20px, env(safe-area-inset-left));
     border-bottom: 1px solid var(--border-color);
 }
 .dg-title { display: flex; align-items: center; gap: 8px; }
@@ -36,7 +28,24 @@
     padding: 1px 8px; border-radius: 10px;
     background: var(--bg-secondary); color: var(--text-secondary);
 }
-.dg-header-actions { display: flex; align-items: center; gap: 8px; }
+.dg-header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.dg-search {
+    display: flex; align-items: center; gap: 6px;
+    flex: 1 1 200px; max-width: 420px; min-width: 0;
+    height: 34px; padding: 0 10px; box-sizing: border-box;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-secondary); color: var(--text-secondary);
+}
+.dg-search:focus-within { border-color: var(--accent-color, #6366f1); }
+.dg-search input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+    color: var(--text-primary); font-size: 13px;
+}
+.dg-sort {
+    height: 34px; padding: 0 8px;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-secondary); color: var(--text-primary); font-size: 12px;
+}
 .dg-btn {
     display: flex; align-items: center; gap: 6px;
     padding: 6px 12px;
@@ -53,10 +62,10 @@
 .dg-close { border: none; background: transparent; cursor: pointer; color: var(--text-secondary); padding: 2px; }
 .dg-close:hover { color: var(--text-primary); }
 
-.dg-body { overflow-y: auto; padding: 14px; }
+.dg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
 .dg-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 14px;
 }
 
@@ -69,7 +78,11 @@
     cursor: pointer;
     background: var(--bg-secondary);
     transition: border-color 0.12s, transform 0.12s;
+    /* Cards scrolled out of view cost nothing to lay out or paint. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 250px;
 }
+.dg-card:focus-visible { outline: 2px solid var(--accent-color, #6366f1); outline-offset: 2px; }
 .dg-card:hover { border-color: var(--accent-color, #6366f1); transform: translateY(-2px); }
 .dg-active { outline: 2px solid var(--accent-color, #6366f1); outline-offset: -1px; }
 
@@ -105,7 +118,7 @@
     padding: 0 8px 8px;
     opacity: 0; transition: opacity 0.12s;
 }
-.dg-card:hover .dg-actions { opacity: 1; }
+.dg-card:hover .dg-actions, .dg-card:focus-within .dg-actions { opacity: 1; }
 .dg-icon {
     border: 1px solid var(--border-color);
     background: var(--bg-panel);
@@ -127,7 +140,7 @@
 .dg-empty-sub { font-size: 12px; opacity: 0.85; max-width: 340px; }
 
 .dg-footer {
-    padding: 9px 14px;
+    padding: 9px 14px max(9px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--border-color);
     font-size: 11px;
     color: var(--text-secondary);
@@ -137,4 +150,14 @@
 /* Touch/coarse pointers: actions can't hover — always show them. */
 @media (hover: none) {
     .dg-actions { opacity: 1; }
+}
+@media (pointer: coarse) {
+    .dg-icon, .dg-close { min-width: 40px; min-height: 40px; justify-content: center; }
+    .dg-btn, .dg-search, .dg-sort { height: 40px; }
+    .dg-search input { font-size: 16px; } /* smaller, and Safari zooms the page on focus */
+}
+@media (max-width: 600px) {
+    .dg-body { padding: 12px; }
+    .dg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dg-actions { flex-wrap: wrap; }
 }

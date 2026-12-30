@@ -2254,6 +2254,17 @@ export const fr: Dictionary = {
         catLatin: "Lettres accentuées",
         catScripts: "Exposant et indice",
     },
+    drawings: {
+        search: "Rechercher des dessins",
+        noMatch: "Aucun dessin ne correspond à « {{name}} ».",
+        sortBy: "Trier par",
+        byDate: "Dernière modification",
+        byName: "Nom",
+        intro: "Chaque dessin est conservé ici pendant que vous travaillez. Ctrl+S lui donne un nom.",
+        savedAsCopy: "Le dessin a été modifié dans un autre onglet ; celui-ci a été enregistré sous « {{name}} ».",
+        keepFailed: "Ce dessin n’a pas pu être enregistré dans Mes dessins. Exportez-le dans un fichier pour le garder.",
+        cannotReplace: "Le dessin actuel n’a pas pu être enregistré ; il reste ouvert. Exportez-le dans un fichier, puis réessayez.",
+    },
     missingFonts: {
         objectsOne: "1 objet",
         title: "Polices manquantes",

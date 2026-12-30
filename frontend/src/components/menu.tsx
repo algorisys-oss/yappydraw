@@ -10,6 +10,7 @@ import {
     toggleMainToolbar, toggleSlideNavigator, togglePageTabs, toggleTouchBar, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript, updateGlobalSettings, toggleCommandPalette, toggleVectorToolsPanel, toggleShapeBuilder, togglePathfinderBar, setSelectedTool, toggleTeachingMode, isDevMode,
 } from "../store/app-store";
 import { clearAutoSave } from "../storage/auto-save";
+import { keepCurrentDrawing } from "../storage/drawings-store";
 import { isPanelOpen } from "../store/dock-layout"; // History/Swatches migrated to the dock (Phase D)
 import { t } from "../i18n";
 import { pickTinyflyFile } from "../utils/tinyfly-import";
@@ -145,6 +146,23 @@ export const quickSaveToGallery = async () => {
     }
 };
 
+/**
+ * Do something that replaces the document. The one on the canvas is kept in My Drawings first;
+ * only if that fails is the user asked what to do with it.
+ */
+export const replaceCanvas = async (action: () => unknown) => {
+    try {
+        // In VS Code the file is the document, and there is no My Drawings.
+        if (!isVSCode()) await keepCurrentDrawing();
+        else if (store.isDirty) throw new Error('unsaved');
+    } catch {
+        pendingUnsavedAction = () => { void action(); };
+        setIsUnsavedDialogOpen(true);
+        return;
+    }
+    await action();
+};
+
 export const handleNew = (docType: import('../types/slide-types').DocType = 'slides', pageSize?: { width: number, height: number }, after?: () => void, anim?: { fps?: number, frameCount?: number }) => {
     const proceed = () => {
         resetToNewDocument(docType, pageSize, anim);
@@ -152,13 +170,7 @@ export const handleNew = (docType: import('../types/slide-types').DocType = 'sli
         after?.();
     };
 
-    if (!store.isDirty) {
-        proceed();
-        return;
-    }
-
-    pendingUnsavedAction = proceed;
-    setIsUnsavedDialogOpen(true);
+    void replaceCanvas(proceed);
 };
 
 const Menu: Component = () => {
@@ -345,9 +357,11 @@ const Menu: Component = () => {
             if (data) {
                 // Ensure data is in SlideDocument format (migrate if v2)
                 const doc = isSlideDocument(data) ? data : migrateToSlideFormat(data);
-                loadDocument(doc);
-                setDrawingId(doc.metadata?.name || targetId);
-                showToast('Drawing loaded successfully', 'success');
+                await replaceCanvas(() => {
+                    loadDocument(doc);
+                    setDrawingId(doc.metadata?.name || targetId);
+                    showToast('Drawing loaded successfully', 'success');
+                });
             } else {
                 showToast('Drawing not found', 'error');
             }
@@ -403,12 +417,7 @@ const Menu: Component = () => {
     };
 
     const handleTemplateSelect = (template: Template) => {
-        if (store.isDirty) {
-            pendingUnsavedAction = () => loadTemplateAction(template);
-            setIsUnsavedDialogOpen(true);
-            return;
-        }
-        loadTemplateAction(template);
+        void replaceCanvas(() => loadTemplateAction(template));
     };
 
     const handleOpenJson = async (e: Event) => {
@@ -418,7 +427,9 @@ const Menu: Component = () => {
         // PowerPoint: opens as a new slides document.
         if (/\.(pptx|potx|ppsx)$/i.test(file.name)) {
             const { openPptxFile } = await import('../utils/pptx/import');
-            if (await openPptxFile(file)) setDrawingId(file.name.replace(/\.(pptx|potx|ppsx)$/i, ''));
+            await replaceCanvas(async () => {
+                if (await openPptxFile(file)) setDrawingId(file.name.replace(/\.(pptx|potx|ppsx)$/i, ''));
+            });
             setIsMenuOpen(false);
             (e.target as HTMLInputElement).value = '';
             return;
@@ -427,9 +438,10 @@ const Menu: Component = () => {
         // Editable image (`.yappy.svg` / `.yappy.png`, or any SVG/PNG saved with the drawing
         // inside): open the drawing it carries. A plain image has none — say where it goes instead.
         if (/\.(svg|png)$/i.test(file.name)) {
-            try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            await replaceCanvas(async () => { try {
                 const { openEditableImage } = await import('../utils/editable-image');
-                if (!await openEditableImage(new Uint8Array(await file.arrayBuffer()))) {
+                if (!await openEditableImage(bytes)) {
                     showToast('That image has no YappyDraw drawing inside. To place it on the canvas, use the Insert Image tool.', 'error');
                 } else {
                     setDrawingId(file.name.replace(/(\.yappy)?\.(svg|png)$/i, ''));
@@ -438,7 +450,7 @@ const Menu: Component = () => {
             } catch (err) {
                 console.error(err);
                 showToast(err instanceof DocumentTooNewError ? err.message : 'Failed to load file. It might be corrupted or invalid format.', 'error');
-            }
+            } });
             setIsMenuOpen(false);
             (e.target as HTMLInputElement).value = '';
             return;
@@ -476,11 +488,11 @@ const Menu: Component = () => {
 
             // Ensure data is in SlideDocument format (migrate if v2)
             const doc = isSlideDocument(json) ? json : migrateToSlideFormat(json);
-            loadDocument(doc);
-
-            const name = file.name.replace(/\.(json|yappy)$/i, '');
-            setDrawingId(name);
-            showToast('File loaded successfully', 'success');
+            await replaceCanvas(() => {
+                loadDocument(doc);
+                setDrawingId(file.name.replace(/\.(json|yappy)$/i, ''));
+                showToast('File loaded successfully', 'success');
+            });
         } catch (err) {
             console.error(err);
             showToast(err instanceof DocumentTooNewError ? err.message : 'Failed to load file. It might be corrupted or invalid format.', 'error');
@@ -491,14 +503,16 @@ const Menu: Component = () => {
         (e.target as HTMLInputElement).value = '';
     };
 
-    const handleLoadJsonText = (jsonString: string) => {
+    const handleLoadJsonText = async (jsonString: string) => {
         try {
             showToast('Loading JSON...', 'loading', 0);
             const json = JSON.parse(jsonString);
             const doc = isSlideDocument(json) ? json : migrateToSlideFormat(json);
-            loadDocument(doc);
-            setDrawingId(doc.metadata?.name || 'Pasted Sketch');
-            showToast('JSON loaded successfully', 'success');
+            await replaceCanvas(() => {
+                loadDocument(doc);
+                setDrawingId(doc.metadata?.name || 'Pasted Sketch');
+                showToast('JSON loaded successfully', 'success');
+            });
         } catch (err) {
             console.error(err);
             showToast(err instanceof DocumentTooNewError ? err.message : 'Failed to load JSON. The data may be corrupted or in an invalid format.', 'error');
@@ -709,9 +723,11 @@ const Menu: Component = () => {
                         showToast('Loading from Google Drive...', 'loading', 0);
                         try {
                             const doc = await cloudStorageManager.load(fileId);
-                            loadDocument(doc);
-                            setDrawingId(doc.metadata?.name || 'Untitled');
-                            showToast('Loaded from Google Drive', 'success');
+                            await replaceCanvas(() => {
+                                loadDocument(doc);
+                                setDrawingId(doc.metadata?.name || 'Untitled');
+                                showToast('Loaded from Google Drive', 'success');
+                            });
                         } catch (e: any) {
                             showToast(e.message || 'Failed to load from Google Drive', 'error');
                         }

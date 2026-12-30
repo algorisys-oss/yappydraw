@@ -15,8 +15,12 @@
 import { idbGet, idbSet, idbDelete, idbKeys } from './idb-kv';
 import { attachAssets, detachAssets } from '../utils/doc-assets';
 import { showToast } from '../components/toast';
-import { loadDocument } from '../store/app-store';
+import { loadDocument, store } from '../store/app-store';
+import { buildSlideDocument } from '../utils/document-io';
+import { drawingId } from '../components/menu';
 import { captureDocThumbnail } from './doc-thumbnails';
+import { createExclusive } from './exclusive';
+import { activeDrawingId, documentEpoch, setActiveDrawingId } from './active-drawing';
 
 const INDEX_KEY = 'yappy:versions:index';
 const VERSION_KEY = (id: string) => `yappy:version:${id}`;
@@ -38,6 +42,8 @@ export interface VersionMeta {
     thumb?: string;
     /** Hashes of the files this version uses. Absent when they are inline. */
     assets?: string[];
+    /** The My Drawings entry the document belonged to, if it had one yet. */
+    galleryId?: string;
 }
 
 /**
@@ -47,18 +53,7 @@ export interface VersionMeta {
  */
 type VersionBody = string | { json: string };
 
-/**
- * Run one change to the stored versions at a time, across tabs too. Otherwise one tab could clear
- * out a file as unused while another is saving a version that needs it.
- */
-let queue: Promise<unknown> = Promise.resolve();
-function exclusive<T>(fn: () => Promise<T>): Promise<T> {
-    const locks = globalThis.navigator?.locks;
-    const run = () => (locks ? locks.request('yappy:versions', fn) as Promise<T> : fn());
-    const result = queue.then(run, run);
-    queue = result.catch(() => { });
-    return result;
-}
+const exclusive = createExclusive('yappy:versions');
 
 /** Store a document's files and return its body, or null to store it whole. */
 async function storeSplit(json: string): Promise<{ body: VersionBody; assets: string[] } | null> {
@@ -90,12 +85,13 @@ async function writeIndex(index: VersionMeta[]): Promise<void> {
     await idbSet(INDEX_KEY, index);
 }
 
-async function saveSnapshot(json: string, meta: Omit<VersionMeta, 'id' | 'timestamp' | 'sizeBytes' | 'assets'>): Promise<VersionMeta> {
+async function saveSnapshot(json: string, meta: Omit<VersionMeta, 'id' | 'timestamp' | 'sizeBytes' | 'assets'>, keep?: string): Promise<VersionMeta> {
     let thumb: string | undefined;
     try { thumb = captureDocThumbnail(); } catch { /* preview is best-effort */ }
     const entry: VersionMeta = {
         ...meta,
         thumb,
+        galleryId: activeDrawingId() ?? undefined,
         id: `v-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
         timestamp: new Date().toISOString(),
         sizeBytes: json.length,
@@ -106,6 +102,9 @@ async function saveSnapshot(json: string, meta: Omit<VersionMeta, 'id' | 'timest
         const index = await readIndex();
         index.unshift(entry);
         const pruned = index.splice(MAX_VERSIONS);
+        // Never drop the version that is being restored to make room.
+        const kept = pruned.findIndex(v => v.id === keep);
+        if (kept >= 0) { index.push(...pruned.splice(kept, 1)); }
         await idbSet(VERSION_KEY(entry.id), split?.body ?? json);
         await writeIndex(index);
         for (const old of pruned) await idbDelete(VERSION_KEY(old.id));
@@ -139,10 +138,11 @@ export async function snapshotVersionNow(
     json: string,
     meta: { name: string; docType?: string; elementCount: number; pageCount: number },
     label?: string,
+    keep?: string,
 ): Promise<VersionMeta> {
     lastSnapshotAt = Date.now();
     lastSnapshotSize = json.length;
-    return saveSnapshot(json, { ...meta, label });
+    return saveSnapshot(json, { ...meta, label }, keep);
 }
 
 /** Version metadata, newest first. */
@@ -150,9 +150,25 @@ export async function listVersions(): Promise<VersionMeta[]> {
     return readIndex();
 }
 
-/** Load a version's document back into the editor. */
+/** Is this version an earlier state of the drawing that is open? */
+function isOfOpenDrawing(version: VersionMeta | undefined, doc: { slides?: { id: string }[] }): boolean {
+    if (version?.galleryId) return version.galleryId === activeDrawingId();
+    // Taken before the drawing had an entry: its first page still has the same id.
+    const page = doc.slides?.[0]?.id;
+    return !!page && store.slides.some(s => s.id === page);
+}
+
+/** The version on the canvas, and what the document looked like right after it was restored. */
+let restored: { id: string; state: string } | null = null;
+const canvasState = () => JSON.stringify([documentEpoch(), store.undoStackLength, store.dirtyRevision, store.elements.length, store.slides.length, drawingId()]);
+
+/**
+ * Load a version's document back into the editor. What is on the canvas is kept as a version
+ * first, unless it is itself a version, unchanged: looking through the history must not fill it. An earlier state of the open drawing stays that drawing; any other opens as a new one.
+ */
 export async function restoreVersion(id: string): Promise<boolean> {
     try {
+        const version = (await readIndex()).find(v => v.id === id);
         const read = await exclusive(async () => {
             const body = await idbGet<VersionBody>(VERSION_KEY(id));
             if (!body) return null;
@@ -168,7 +184,16 @@ export async function restoreVersion(id: string): Promise<boolean> {
             return { doc: attachAssets(body.json, files), missing };
         });
         if (!read) return false;
+        const entry = isOfOpenDrawing(version, read.doc) ? activeDrawingId() : null;
+        const unchanged = restored?.state === canvasState() && (await readIndex()).some(v => v.id === restored?.id);
+        if (store.elements.length > 0 && !unchanged) {
+            await snapshotVersionNow(JSON.stringify(buildSlideDocument(drawingId())), {
+                name: drawingId(), docType: store.docType, elementCount: store.elements.length, pageCount: store.slides.length,
+            }, 'before restore', id);
+        }
         loadDocument(read.doc);
+        if (entry) setActiveDrawingId(entry);
+        restored = { id, state: canvasState() };
         // Should not happen, but the rest of the version is still worth having.
         if (read.missing) showToast(`${read.missing} image or audio file(s) in this version could not be found.`, 'error', 10000);
         return true;

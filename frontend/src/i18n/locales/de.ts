@@ -2233,6 +2233,17 @@ export const de: Dictionary = {
         catLatin: "Buchstaben mit Akzent",
         catScripts: "Hoch- & tiefgestellt",
     },
+    drawings: {
+        search: "Zeichnungen suchen",
+        noMatch: "Keine Zeichnung passt zu „{{name}}“.",
+        sortBy: "Sortieren nach",
+        byDate: "Zuletzt geändert",
+        byName: "Name",
+        intro: "Jede Zeichnung wird hier beim Arbeiten aufbewahrt. Mit Strg+S geben Sie ihr einen Namen.",
+        savedAsCopy: "Die Zeichnung wurde in einem anderen Tab geändert, daher wurde diese als „{{name}}“ gespeichert.",
+        keepFailed: "Diese Zeichnung konnte nicht in Meine Zeichnungen gespeichert werden. Exportieren Sie sie zur Sicherheit in eine Datei.",
+        cannotReplace: "Die aktuelle Zeichnung konnte nicht gespeichert werden und bleibt geöffnet. Exportieren Sie sie in eine Datei und versuchen Sie es erneut.",
+    },
     missingFonts: {
         objectsOne: "1 Objekt",
         title: "Fehlende Schriften",

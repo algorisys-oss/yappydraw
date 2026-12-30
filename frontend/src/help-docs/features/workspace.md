@@ -993,11 +993,22 @@ what happened, so it can be fixed.
 
 ## Saving to My Drawings
 
-<kbd>Ctrl</kbd>+<kbd>S</kbd> saves the current drawing to **My Drawings**, the local library in your browser. The first time you save an untitled drawing you're asked for a **name**; after that the same shortcut saves silently over that name, so you can hit it as often as you like while you work.
+**Every drawing you work on is kept in My Drawings by itself.** This is the library in your browser. A drawing appears there a moment after your first change and is brought up to date about every 10 seconds while you draw, and when you leave the tab. A file or template you only open is not added until you change it.
 
-Each drawing keeps its own entry. **File → New** starts a fresh document, so the next save creates a new entry rather than replacing the one you just made — but re-saving a drawing you have open updates it in place instead of piling up copies. Open, rename and delete entries from **File → My Drawings…**.
+<kbd>Ctrl</kbd>+<kbd>S</kbd> saves at once. The first time, it asks for a **name**; until then the drawing is listed as *Untitled*.
 
-**Opening another drawing keeps the one you have open.** If it has changes that are not in My Drawings yet, they are saved there first; a drawing you never saved is added under its current name. **New drawing** in that window does the same. If the browser cannot save it, nothing is opened and your work stays on the canvas. After you reload the page, YappyDraw still knows which drawing you had open, so the next save updates it.
+Open the library with **Menu → My Drawings…**. It fills the page:
+
+- **Click** a drawing to open it.
+- **Search** by name. <kbd>Enter</kbd> opens the first match.
+- **Sort** by *Last changed* or *Name*.
+- **Rename**, **duplicate** or **delete** with the buttons on the drawing.
+
+**Starting or opening something else keeps the drawing you have open.** This covers a new drawing, another drawing, a file, a template, a cloud drawing and pasted JSON. You are only asked what to do if the browser could not save it.
+
+**To go back to an earlier state**, undo, or use **Menu → Version History…**: the saved drawing follows your changes, experiments included. Clearing the whole canvas does not clear the saved drawing.
+
+**The same drawing in two tabs:** if both change it, the second is saved as a *copy*, so neither replaces the other.
 
 :::tip
 My Drawings lives in this browser's storage — convenient, but not a backup. For anything you care about keeping, also use **Export / Save…** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>) to write a ` .yappy` file, or save to the cloud.

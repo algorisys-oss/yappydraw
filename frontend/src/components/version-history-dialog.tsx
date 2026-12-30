@@ -48,7 +48,7 @@ const VersionHistoryDialog: Component<VersionHistoryDialogProps> = (props) => {
     };
 
     const handleRestore = async (v: VersionMeta) => {
-        if (!confirm(`Restore "${v.name}" from ${timeAgo(v.timestamp)}? The current document is replaced (undo works).`)) return;
+        if (!confirm(`Restore "${v.name}" from ${timeAgo(v.timestamp)}? What is on the canvas is kept as a version first.`)) return;
         const ok = await restoreVersion(v.id);
         showToast(ok ? 'Version restored' : 'Could not restore that version', ok ? 'success' : 'error');
         if (ok) props.onClose();
