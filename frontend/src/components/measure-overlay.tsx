@@ -3,7 +3,7 @@ import { store, toggleMeasure } from '../store/app-store';
 import { windowToWorld, worldToWindow } from '../utils/overlay-transform';
 import { measureLine } from '../utils/measure-readout';
 import { measureElement } from '../utils/outline-metrics';
-import { measureUnit, measureScale } from '../utils/measure-settings';
+import { measureUnit, scaleAt } from '../utils/measure-settings';
 import { constrainToAngle } from '../utils/angle-constrain';
 import { formatValue, formatLength, formatArea, pxToUnit, unitDecimals } from '../utils/units';
 import './measure-overlay.css';
@@ -73,10 +73,15 @@ export const MeasureOverlay = () => {
         const el = store.elements.find(e => e.id === store.selection[0]);
         if (!el) return null;
         const p = worldToWindow(el.x, el.y);
-        return { m: measureElement(el), sx: p.x, sy: p.y };
+        return { m: measureElement(el), scale: scaleAt(el), sx: p.x, sy: p.y };
     };
 
-    const unit = measureUnit, scale = measureScale;
+    const unit = measureUnit;
+    /** The scale of the page the line is on. */
+    const scale = () => {
+        const v = m();
+        return scaleAt(v ? { x: Math.min(v.x1, v.x2), y: Math.min(v.y1, v.y2), width: Math.abs(v.x2 - v.x1), height: Math.abs(v.y2 - v.y1) } : { x: 0, y: 0 });
+    };
     // The measuring line keeps ≥1 decimal (it's the precision readout) even for px.
     const distLabel = (px: number) => {
         const u = unit();
@@ -116,9 +121,9 @@ export const MeasureOverlay = () => {
                 <Show when={metrics()}>
                     {(mm) => (
                         <div class="measure-metrics" style={{ left: `${mm().sx}px`, top: `${mm().sy}px` }}>
-                            <div><span>W</span> {formatValue(mm().m.width, unit(), scale())} <span>H</span> {formatValue(mm().m.height, unit(), scale())} {unit()}</div>
-                            <div><span>Area</span> {formatArea(mm().m.area, unit(), scale())}</div>
-                            <div><span>Perimeter</span> {formatLength(mm().m.perimeter, unit(), scale())}</div>
+                            <div><span>W</span> {formatValue(mm().m.width, unit(), mm().scale)} <span>H</span> {formatValue(mm().m.height, unit(), mm().scale)} {unit()}</div>
+                            <div><span>Area</span> {formatArea(mm().m.area, unit(), mm().scale)}</div>
+                            <div><span>Perimeter</span> {formatLength(mm().m.perimeter, unit(), mm().scale)}</div>
                         </div>
                     )}
                 </Show>

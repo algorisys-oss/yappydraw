@@ -1,6 +1,6 @@
 import { type Component, Show, For, createEffect, onCleanup, createSignal } from "solid-js";
 import { X, Search, SlidersHorizontal, PenLine, Palette, Network, Clapperboard, Cloud } from "lucide-solid";
-import { store, updateDefaultStyles, resetDefaultStyles, updateGlobalSettings, setDrawingScale, setMeasurementUnit, setDefaultTool, DEFAULT_TOOL_FALLBACK, HISTORY_DEPTH_MIN, HISTORY_DEPTH_MAX, HISTORY_DEPTH_DEFAULT } from "../store/app-store";
+import { store, updateDefaultStyles, resetDefaultStyles, updateGlobalSettings, setDrawingScale, setPageScale, setMeasurementUnit, setDefaultTool, DEFAULT_TOOL_FALLBACK, HISTORY_DEPTH_MIN, HISTORY_DEPTH_MAX, HISTORY_DEPTH_DEFAULT } from "../store/app-store";
 import { features } from "../config/features";
 import { cloudStorageManager } from "../storage/cloud";
 import type { AuthState } from "../storage/cloud/types";
@@ -8,10 +8,12 @@ import { showToast } from "./toast";
 import {
     t, currentLocale, setLocale, readyLocales, pseudoLocaleAvailable, PSEUDO_LOCALE,
 } from "../i18n";
+import { ScalePicker } from "./scale-picker";
+import { isMultiPageDocType } from "../types/slide-types";
 import "./settings-dialog.css";
 import { nudgeStep, NUDGE_KEYS, type NudgeKind } from "../utils/nudge";
 import { measureUnit } from "../utils/measure-settings";
-import { formatScale, normalizeDrawingScale, parseScale, pxToUnit, SCALE_PRESETS, unitToPx, type MeasurementUnit } from "../utils/units";
+import { formatScale, normalizeDrawingScale, pxToUnit, unitToPx, type MeasurementUnit } from "../utils/units";
 
 const NUDGE_ROWS: ReadonlyArray<{ kind: NudgeKind; label: 'settings.nudge' | 'settings.nudgeLarge' | 'settings.nudgeFine'; title: 'settings.nudgeTitle' | 'settings.nudgeLargeTitle' | 'settings.nudgeFineTitle' }> = [
     { kind: 'normal', label: 'settings.nudge', title: 'settings.nudgeTitle' },
@@ -20,9 +22,6 @@ const NUDGE_ROWS: ReadonlyArray<{ kind: NudgeKind; label: 'settings.nudge' | 'se
 ];
 const unit = measureUnit;
 const drawingScale = () => normalizeDrawingScale(store.globalSettings.drawingScale);
-/** Custom was picked, or the scale is one the list does not have. */
-const [customScale, setCustomScale] = createSignal(false);
-const scalePreset = () => (customScale() || !SCALE_PRESETS.some(p => p.scale === drawingScale()) ? 'custom' : String(drawingScale()));
 /** A nudge step in the measurement unit, without float noise (0.1 px stays "0.1", 1 px is "0.2646" mm). */
 const nudgeShown = (kind: NudgeKind): string => String(+pxToUnit(nudgeStep(store.globalSettings, kind), unit()).toFixed(4));
 
@@ -235,36 +234,21 @@ const SettingsDialog: Component<SettingsDialogProps> = (props) => {
 
                         <div class="settings-row">
                             <label title={t("settings.drawingScaleTitle")}>{t("settings.drawingScale")}</label>
-                            <span class="settings-scale">
-                                <select
-                                    data-testid="drawing-scale"
-                                    aria-label={t("settings.drawingScale")}
-                                    value={scalePreset()}
-                                    onChange={(e) => {
-                                        const v = e.currentTarget.value;
-                                        if (v === 'custom') setCustomScale(true);
-                                        else { setCustomScale(false); setDrawingScale(Number(v)); }
-                                    }}
-                                >
-                                    <For each={SCALE_PRESETS}>{(p) => <option value={String(p.scale)}>{p.label}</option>}</For>
-                                    <option value="custom">{t("settings.scaleCustom")}</option>
-                                </select>
-                                <Show when={scalePreset() === 'custom'}>
-                                    <input
-                                        type="text"
-                                        class="settings-scale-input"
-                                        data-testid="drawing-scale-custom"
-                                        aria-label={t("settings.scaleCustom")}
-                                        value={formatScale(drawingScale())}
-                                        onChange={(e) => {
-                                            const v = parseScale(e.currentTarget.value);
-                                            if (v !== null) setDrawingScale(v);
-                                            e.currentTarget.value = formatScale(drawingScale());
-                                        }}
-                                    />
-                                </Show>
-                            </span>
+                            <ScalePicker value={drawingScale()} label={t("settings.drawingScale")} testid="drawing-scale"
+                                onPick={(v) => setDrawingScale(v ?? 1)} />
                         </div>
+
+                        <Show when={isMultiPageDocType(store.docType) && store.slides[store.activeSlideIndex]}>
+                            {(page) => (
+                                <div class="settings-row">
+                                    <label title={t("settings.pageScaleTitle")}>{t("settings.pageScale", { page: page().name })}</label>
+                                    <ScalePicker value={page().drawingScale ?? null} subject={page().id} testid="settings-page-scale"
+                                        label={t("settings.pageScale", { page: page().name })}
+                                        inherit={t("settings.scaleOfDrawing", { scale: formatScale(drawingScale()) })}
+                                        onPick={(v) => setPageScale(store.activeSlideIndex, v)} />
+                                </div>
+                            )}
+                        </Show>
 
                         <div class="settings-row">
                             <label title={t("settings.includeDimensionsTitle")}>{t("settings.includeDimensions")}</label>

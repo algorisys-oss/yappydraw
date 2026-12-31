@@ -7,7 +7,7 @@
 
 import type { DrawingElement } from '../types';
 import { dimensionLabel, type DimensionAnnotation, type Pt } from './dimension-geometry';
-import { resolveDimension } from './dimension-ends';
+import { dimensionScale, resolveDimension, type ScaleFor } from './dimension-ends';
 import type { MeasurementUnit } from './units';
 
 const ACCENT = '#6366f1';
@@ -45,7 +45,7 @@ export function renderDimensions(
     scale: number,
     isDarkMode: boolean,
     unit: MeasurementUnit = 'px',
-    drawingScale = 1,
+    drawingScale: ScaleFor = 1,
 ) {
     if (!dimensions || dimensions.length === 0) return;
     const byId = new Map(elements.map(e => [e.id, e]));
@@ -63,7 +63,8 @@ export function renderDimensions(
     ctx.font = `${fontPx}px system-ui, -apple-system, sans-serif`;
 
     for (const dim of dimensions) {
-        const g = resolveDimension(dim, id => effective(byId.get(id), animatedStates.get(id)));
+        const find = (id: string) => effective(byId.get(id), animatedStates.get(id));
+        const g = resolveDimension(dim, find);
         if (!g) continue; // a shape it belongs to is gone — skip silently
         const color = dim.color || ACCENT;
         ctx.strokeStyle = color;
@@ -102,7 +103,7 @@ export function renderDimensions(
         }
 
         // Label with a readable background chip at the midpoint.
-        const text = dimensionLabel(dim, g, unit, drawingScale);
+        const text = dimensionLabel(dim, g, unit, dimensionScale(dim, g, find, drawingScale));
         const tw = ctx.measureText(text).width;
         const bw = tw + pad * 2;
         const bh = fontPx + pad * 2;

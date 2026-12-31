@@ -6,11 +6,11 @@ import {
     autoDirection, dimensionLabel, offsetThrough, pointsGeometry,
     type DimensionDirection, type DimensionEnd, type DimensionGeometry, type Pt,
 } from '../utils/dimension-geometry';
-import { attachEnd, resolveDimension } from '../utils/dimension-ends';
+import { attachEnd, dimensionScale, resolveDimension } from '../utils/dimension-ends';
 import { clearDrawSnapMarker, snapDrawPoint } from '../utils/draw-snap-store';
 import { constrainToAngle } from '../utils/angle-constrain';
 import { windowToWorld, worldToWindow } from '../utils/overlay-transform';
-import { measureScale, measureUnit } from '../utils/measure-settings';
+import { measureUnit, scaleAt } from '../utils/measure-settings';
 import { t } from '../i18n';
 import './cut-overlay.css';
 import './dimension-tool-overlay.css';
@@ -188,7 +188,8 @@ const DimensionToolOverlay = () => {
         if (!a || !p) return null;
         const b = second() ?? p, dir = second() ? direction(a, b, p) : 'aligned';
         const g = pointsGeometry(a, b, dir, second() ? offsetAt(a, b, dir, p) : 0);
-        return { g, label: dimensionLabel({ id: '', targetId: '', measure: 'points', offset: 0 }, g, measureUnit(), measureScale()) };
+        const dim = { id: '', targetId: '', measure: 'points' as const, offset: 0 };
+        return { g, label: dimensionLabel(dim, g, measureUnit(), dimensionScale(dim, g, () => undefined, scaleAt)) };
     };
     const line = (p: Pt, q: Pt, cls: string) => {
         const a = worldToWindow(p.x, p.y), b = worldToWindow(q.x, q.y);

@@ -34,6 +34,8 @@ Show or hide the strip with **Page tabs** in the menu, beside **Pages Panel**, o
 
 With nothing selected, the property panel has the page size controls. **Resize** decides what they change: **All Pages** or **This Page**. **Orientation** swaps width and height, **Page Size** picks a preset, and **Page Width** / **Page Height** take any size. A square page has no orientation to change.
 
+For plans, **Drawing scale → This page** gives one page its own scale, such as a 1:10 detail beside a 1:50 plan. See *A scale for each page* under Illustrator Tools.
+
 The pages are laid out again so they never overlap, and each page's artwork moves with it. Artwork that no longer fits stays beside its page, on the pasteboard, and a message says how many objects that is. Make the page bigger again in the same session and they are back on it, unless you moved them. To scale the artwork to the new size instead, use **Menu → Magic Resize…**.
 
 ```
@@ -504,7 +506,7 @@ await Y.exportPageToPng(0, 2);           // export page 1 at 2×
 
 | Area | Methods |
 | --- | --- |
-| Documents & pages | `newDesign(size?)`, `getPageSizePresets()`, `addSlide()`, `renameSlide(i, name)`, `setPageSize(w, h, all?, i?)`, `setPageOrientation(orientation, all?, i?)`, `togglePageTabs(show?)`, `magicResize(size)`, `exportPageToPng(i?, scale?)`, `getSocialTargets(i?)`, `listSocialTargets()`, `exportForPlatform(presetId, opts?)`, `openExportDialog(open?)`, `detachBackgroundImage(i?)` |
+| Documents & pages | `newDesign(size?)`, `getPageSizePresets()`, `addSlide()`, `renameSlide(i, name)`, `setPageSize(w, h, all?, i?)`, `setPageOrientation(orientation, all?, i?)`, `setPageScale(i, scale)`, `togglePageTabs(show?)`, `magicResize(size)`, `exportPageToPng(i?, scale?)`, `getSocialTargets(i?)`, `listSocialTargets()`, `exportForPlatform(presetId, opts?)`, `openExportDialog(open?)`, `detachBackgroundImage(i?)` |
 | Templates | `getTemplates(cat?)`, `searchTemplates(q)`, `applyTemplate(id)`, `saveAsTemplate(name, desc?)`, `deleteUserTemplate(id)` |
 | Brand kit & fonts | `createBrandKit(opts?)`, `applyBrandKit(id, opts?)`, `applyFontPairing(id)` |
 | Elements & photos | `toggleElementsPanel(show?)`, `importSvg(text, opts?)`, `searchStockPhotos(q)`, `insertStockPhoto(photo)` |

@@ -3,7 +3,8 @@ id: masks-appearance-trace
 name: Masks, Appearance & Trace
 icon: "✂"
 category: Design
-description: Clipping/opacity masks, appearance stack, gradient mesh, freeform gradient, graphic styles, eyedropper, and image trace
+description: Clipping/opacity masks, appearance stack, gradient mesh, freeform gradient, pattern fills and material hatches, graphic styles, eyedropper, and image trace
+keywords: "hatch hatching hatches material section lines steel brick herringbone stone concrete gravel sand earth insulation foam wood architectural floor plan pattern fill"
 ---
 
 # Masks, Appearance & Image Trace
@@ -143,7 +144,7 @@ Each fill/stroke takes `color`, `opacity` (0–1) and, for strokes, `width` and 
 
 ### Pattern fills in the stack
 
-A stacked fill can be a **pattern**, not just a solid colour. In the **APPEARANCE** section of the Properties panel, each fill row has a type dropdown: pick a built-in motif (Stripes, Grid, Dots, Checker, Crosshatch) or a saved **★ library pattern** to paint that fill with a clipped, tiling pattern. Layer a pattern over a base gradient, or stack two patterns, for richer textures — on a single object. The fill's colour doubles as the pattern's foreground. Pattern stack-fills render on canvas in both styles and export to SVG as real tiling `<pattern>`s in Architectural style (Sketch SVG approximates them with the foreground colour).
+A stacked fill can be a **pattern**, not just a solid colour. In the **APPEARANCE** section of the Properties panel, each fill row has a type dropdown: pick a built-in motif (Stripes, Grid, Dots, Checker, Crosshatch), a **material hatch** (Brick, Concrete…) or a saved **★ library pattern** to paint that fill with a clipped, tiling pattern. Layer a pattern over a base gradient, or stack two patterns, for richer textures — on a single object. The fill's colour doubles as the pattern's foreground. Pattern stack-fills render on canvas in both styles and export to SVG as real tiling `<pattern>`s, in both styles.
 
 ### Gradient on the stroke
 
@@ -312,13 +313,35 @@ Select a shape and set **Fill → Pattern** in the Properties panel. A **PATTERN
 ```
 const Y = window.Yappy; Y.clear();
 const id = Y.createRectangle(160, 140, 280, 200, { strokeColor:'#222', backgroundColor:'#fff' });
-Y.applyPatternFill('crosshatch', [id]);   // stripes | grid | dots | checker | crosshatch | noise | grunge
+Y.applyPatternFill('crosshatch', [id]);   // stripes | grid | dots | checker | crosshatch | noise | grunge, or a material hatch
 Y.setPatternFill({ color:'#1d4ed8', scale:1.4, angle:30 }, [id]);
 ```
 
 :::tip
 `applyPatternFill(type)`, `setPatternFill({ type, color, background, scale, spacing, strokeWidth, angle, seed })` and `clearPatternFill()` all default to the current selection. Patterns are stored on the element (`patternFill`) and survive save/load.
 :::
+
+### Material hatches
+
+Plans and sections show what an area is made of with a hatch. There are twelve: **Section lines**, **Steel**, **Brick**, **Herringbone**, **Stone**, **Concrete**, **Gravel**, **Sand**, **Earth**, **Insulation**, **Rigid foam** and **Wood**.
+
+1. Select a closed shape and set **Fill → Pattern** in the Properties panel.
+2. In the **PATTERN** editor, click one of the small pictures under *Motif*, or pick it in the list under *Material hatches*.
+3. Set *Spacing* for the size of the bricks or the gap between the lines, *Thick* for the line, and *Angle* to turn it.
+
+Quicker: select the shapes, press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>K</kbd> and type `hatch brick`. The names are `section`, `steel`, `brick`, `herringbone`, `stone`, `concrete`, `gravel`, `sand`, `earth`, `insulation`, `foam` and `wood`; type them in English whatever language the app is in. Applied this way, a hatch takes the colour of the shape's outline and keeps the fill it had as its background.
+
+- Lines stay sharp at any zoom, and are real lines in **SVG** and **vector PDF**.
+- In **DXF** they are real CAD hatches on a layer called *Hatching*. See *Export → DXF* under Workspace.
+- Sizes are those on the page: at 1:50 and at 1:10 a hatch has the same spacing on paper.
+- **PowerPoint** export does not have them: the shape gets its plain fill.
+
+```
+const Y = window.Yappy; Y.clear();
+const wall = Y.createRectangle(100, 100, 400, 60, { strokeColor:'#222', backgroundColor:'#fbe9d7', fillStyle:'solid' });
+Y.applyPatternFill('brick', [wall]);
+Y.setPatternFill({ spacing: 8 }, [wall]);
+```
 
 ### Texture overlays (noise & grunge)
 

@@ -9,9 +9,13 @@ import type { DrawingElement, PatternFill } from "../types";
 import { rasterizeMesh } from "./mesh-gradient";
 import { rasterizeFreeform } from "./freeform-gradient";
 import { makePatternTile } from "./pattern-fill";
+import { hatchSvg, isHatch } from "./hatch";
 import { hasInflate, rasterizeInflate } from "./inflate";
 
 const SVGNS = 'http://www.w3.org/2000/svg';
+
+/** What each `<pattern>` was made from, for the DXF export, which reads the SVG. */
+export const patternSource = new WeakMap<Element, PatternFill>();
 
 /**
  * Emit a real tiling `<pattern>` (a rasterized motif tile) into `defs` and return
@@ -19,6 +23,16 @@ const SVGNS = 'http://www.w3.org/2000/svg';
  * appearance-stack pattern fills so both export as true vectors.
  */
 export function svgPatternDef(pf: PatternFill, defs: SVGElement, uid: string): string | null {
+    if (isHatch(pf.type)) {
+        const pat = document.createElementNS(SVGNS, 'pattern');
+        pat.setAttribute('id', `yd-pattern-${uid}`);
+        pat.setAttribute('patternUnits', 'userSpaceOnUse');
+        if (pf.angle) pat.setAttribute('patternTransform', `rotate(${pf.angle})`);
+        hatchSvg(pf, pat);
+        patternSource.set(pat, pf);
+        defs.appendChild(pat);
+        return `url(#yd-pattern-${uid})`;
+    }
     const ss = 2; // supersample the tile so it stays crisp when the viewer scales it
     const tile = makePatternTile(pf, ss);
     if (!tile || tile.width <= 0 || tile.height <= 0) return null;
@@ -38,8 +52,26 @@ export function svgPatternDef(pf: PatternFill, defs: SVGElement, uid: string): s
     img.setAttribute('width', `${cssW}`); img.setAttribute('height', `${cssH}`);
     img.setAttribute('preserveAspectRatio', 'none');
     pat.appendChild(img);
+    patternSource.set(pat, pf);
     defs.appendChild(pat);
     return `url(#${id})`;
+}
+
+/**
+ * Puts each hatch's background under it as one plain fill. Inside the tile it would show hairlines
+ * where the tiles meet, in PDF readers above all.
+ */
+export function layHatchGrounds(svg: Element, defs: Element): void {
+    for (const def of Array.from(defs.children)) {
+        const pf = patternSource.get(def);
+        if (!pf || !isHatch(pf.type) || !pf.background || pf.background === 'transparent') continue;
+        for (const node of Array.from(svg.querySelectorAll(`[fill="url(#${CSS.escape(def.id)})"]`))) {
+            const ground = node.cloneNode(false) as Element;
+            ground.setAttribute('fill', pf.background);
+            ground.setAttribute('stroke', 'none');
+            node.before(ground);
+        }
+    }
 }
 
 /** Split a colour into { color, opacity }, pulling alpha out of rgba()/#rrggbbaa

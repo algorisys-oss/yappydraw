@@ -152,7 +152,9 @@ export interface FreeformGradient { points: FreeformPoint[] }
 
 /** Pattern-fill motifs (active when fillStyle === 'pattern'). The built-ins are
  *  procedural; 'custom' tiles a captured raster of selected artwork (see `tile`). */
-export type PatternType = 'stripes' | 'grid' | 'dots' | 'checker' | 'crosshatch' | 'noise' | 'grunge' | 'custom';
+export type PatternType = 'stripes' | 'grid' | 'dots' | 'checker' | 'crosshatch' | 'noise' | 'grunge' | 'custom' | HatchType;
+/** Material hatches, drawn as lines at any zoom and written to DXF as real hatches (see `utils/hatch.ts`). */
+export type HatchType = 'section' | 'steel' | 'brick' | 'herringbone' | 'stone' | 'concrete' | 'gravel' | 'sand' | 'earth' | 'insulation' | 'foam' | 'wood';
 
 /**
  * Vector pattern fill (active when fillStyle === 'pattern') — a parameterised,

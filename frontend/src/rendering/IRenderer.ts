@@ -9,6 +9,8 @@
  * and all Canvas calls map 1:1 to interface methods.
  */
 
+import type { PatternFill } from '../types';
+
 // ── Supporting Types ──
 
 export interface ICanvasGradient {
@@ -111,6 +113,8 @@ export interface IRenderer {
     createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): ICanvasGradient;
     createConicGradient(startAngle: number, x: number, y: number): ICanvasGradient;
     createPattern(image: any, repetition: string): ICanvasPattern | null;
+    /** A material hatch as a fill, about the current origin. Null when it can't be made. */
+    createHatch(fill: PatternFill): ICanvasPattern | null;
 
     // ── Images ──
     drawImage(image: any, dx: number, dy: number, dw?: number, dh?: number): void;

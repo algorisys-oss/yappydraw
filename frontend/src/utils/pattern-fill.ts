@@ -13,6 +13,7 @@
 
 import type { PatternFill, PatternType } from "../types";
 import { getImage } from "./image-cache";
+import { isHatch } from "./hatch";
 
 /** Presets surfaced in the fill UI (order = display order). 'custom' is created
  *  via "Make Pattern from Selection", not picked here. */
@@ -33,7 +34,7 @@ const isTextureType = (t: PatternType) => t === 'noise' || t === 'grunge';
 /** A fresh pattern fill seeded from a colour. Procedural textures get a random
  *  seed once, at creation — after that the motif is stable forever. */
 export function defaultPatternFill(color = '#000000', type: PatternType = 'stripes'): PatternFill {
-    const base: PatternFill = { type, color, background: 'transparent', scale: 1, spacing: 12, strokeWidth: 2, angle: 0 };
+    const base: PatternFill = { type, color, background: 'transparent', scale: 1, spacing: 12, strokeWidth: isHatch(type) ? 1 : 2, angle: 0 };
     if (isTextureType(type)) base.seed = Math.floor(Math.random() * 100000);
     return base;
 }

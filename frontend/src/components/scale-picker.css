@@ -1,0 +1,16 @@
+/* A drawing scale: a list, and a field beside it for one of your own. */
+.scale-picker { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.scale-picker select { min-width: 0; }
+.scale-picker-input {
+    width: 72px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-panel);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+}
+.control-row .scale-picker { flex: 0 0 176px; }
+.control-row .scale-picker select { flex: 1 1 0; width: 0; }
+.control-row .scale-picker-input { flex: 0 0 64px; width: 64px; min-width: 0; padding: 4px 6px; }
+.settings-row .scale-picker-input { width: 72px; min-width: 0; flex: none; }

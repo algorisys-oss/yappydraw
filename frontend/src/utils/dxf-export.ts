@@ -3,18 +3,22 @@
  *
  * It reads the SVG export, drawn without the sketchy look, so everything that export draws is
  * here too: connectors with their heads, class boxes, labels, wrapped text and dimensions.
- * Outlines only: fills, stroke widths and dashes have no place in the file, and pictures are
+ * Outlines, and pattern fills that are made of lines (`hatch.ts`), as real hatches on a layer of
+ * their own. Other fills, stroke widths and dashes have no place in the file, and pictures are
  * left out and counted. `dxf.ts` writes the file. Loaded when first used.
  */
 import type { DrawingElement } from '../types';
 import { store } from '../store/app-store';
 import { buildExportSvg } from './export';
+import { hatchFamilies } from './hatch';
+import { patternSource } from './svg-paint';
 import { saveBlob } from './save-file';
 import { snapContours } from './draw-snap';
 import { applyMatrix, mulMatrix, nodeToSubs, parseTransform, styleOf, type Matrix, type SvgStyle } from './svg-import';
 import { lineSeg, type Pt, type Seg } from './exact-boolean/cubic';
 import { straight, writeDxf, type DxfContour, type DxfItem, type DxfUnit } from './dxf';
-import { measureScale, measureUnit } from './measure-settings';
+import { dimensionPlace, resolveDimension } from './dimension-ends';
+import { documentScale, measureUnit, pageAt, pageScale } from './measure-settings';
 import { pxToUnit } from './units';
 import type { PageSelection } from './page-range';
 
@@ -39,9 +43,11 @@ export interface DxfResult {
 const PEN = new Set(['fineliner', 'inkbrush', 'marker', 'ink', 'freedraw', 'highlighter']);
 const SKIP = new Set(['defs', 'style', 'title', 'desc', 'clippath', 'mask', 'filter', 'metadata']);
 const DIMENSIONS_LAYER = 'Dimensions';
+const HATCH_LAYER = 'Hatching';
 
 const plain = (el: DrawingElement): DrawingElement => ({
-    ...el, renderStyle: 'architectural', roughness: 0, fillStyle: 'solid', strokeStyle: 'solid', strokeDashArray: undefined,
+    ...el, renderStyle: 'architectural', roughness: 0, fillStyle: el.fillStyle === 'pattern' ? 'pattern' : 'solid', strokeStyle: 'solid', strokeDashArray: undefined,
+    patternFill: el.patternFill && { ...el.patternFill, background: undefined },
     strokeAlign: 'center', shadowEnabled: false, glowEnabled: false, featherRadius: 0, clipMaskId: null,
 } as DrawingElement);
 
@@ -159,6 +165,14 @@ function collect(root: Element, base: Matrix, layer: string, textOnly: boolean, 
         if (!textOnly) {
             const contours = contoursOf(node, m).flatMap(c => gap ? cutOut(c, gap) : [c]);
             const color = contours.length ? (style.strokeWidth > 0 ? painted(style.stroke, probe) : null) ?? painted(style.fill, probe) : null;
+            const pattern = /^url\(["']?#(.+?)["']?\)$/.exec(style.fill ?? '');
+            const source = pattern && contours.length ? patternSource.get(root.closest('svg')?.querySelector(`[id="${CSS.escape(pattern[1])}"]`) as Element) : undefined;
+            const families = source ? hatchFamilies(source).map(f => {
+                const o = applyMatrix(m, f.x, f.y), v = (x: number, y: number) => { const p = applyMatrix(m, x, y), z = applyMatrix(m, 0, 0); return { x: p.x - z.x, y: p.y - z.y }; };
+                const d = v(f.dx, f.dy), s = v(f.sx, f.sy), k = Math.hypot(d.x, d.y) / (Math.hypot(f.dx, f.dy) || 1);
+                return { x: o.x, y: o.y, dx: d.x, dy: d.y, dash: f.dash * k, gap: f.gap * k, sx: s.x, sy: s.y };
+            }) : [];
+            if (source && families.length) out.push({ kind: 'hatch', layer: HATCH_LAYER, color: painted(source.color, probe) ?? '#000000', name: source.type, contours, families });
             // A fill and its stroke are often two nodes with one outline. A cutter would cut it twice.
             const fresh = color ? contours.filter(c => { const k = contourKey(c); return !seen.has(k) && !!seen.add(k); }) : [];
             if (fresh.length) out.push({ kind: 'path', layer, color: color!, contours: fresh });
@@ -167,6 +181,41 @@ function collect(root: Element, base: Matrix, layer: string, textOnly: boolean, 
     };
     walk(root, base, { fill: '#000000', stroke: 'none', strokeWidth: 1, opacity: 1 });
     return { drawn: out.length - before, images };
+}
+
+const isText = (i: DxfItem): i is Extract<DxfItem, { kind: 'text' }> => i.kind === 'text';
+
+function moveItem(i: DxfItem, k: number, to: (p: Pt) => Pt): DxfItem {
+    if (isText(i)) return { ...i, at: to(i.at), size: i.size * k, width: i.width === undefined ? undefined : i.width * k };
+    const contours = i.contours.map(c => ({ ...c, segs: c.segs.map(s => ({ ...s, p0: to(s.p0), p1: to(s.p1), p2: to(s.p2), p3: to(s.p3) })) }));
+    if (i.kind === 'path') return { ...i, contours };
+    return { ...i, contours, families: i.families.map(f => ({ ...to(f), dx: f.dx * k, dy: f.dy * k, dash: f.dash * k, gap: f.gap * k, sx: f.sx * k, sy: f.sy * k })) };
+}
+
+/**
+ * Real sizes for pages at different scales. A 1:50 page is five times the real width of a 1:10
+ * one, so enlarging them where they stand would lay one over the other: they go side by side
+ * instead, in page order, with their tops in line. Result in px at the scale `base`.
+ */
+function pagesSideBySide(byPage: Map<number, DxfItem[]>, base: number): DxfItem[] {
+    const out: DxfItem[] = [];
+    const pages = [...byPage.keys()].sort((a, b) => a - b);
+    const gap = 80 * Math.max(...pages.map(pageScale)) / base;
+    let x = 0;
+    for (const p of pages) {
+        const items = byPage.get(p)!, k = pageScale(p) / base, { spatialPosition: at, dimensions: size } = store.slides[p];
+        // Artwork can stand beside its page.
+        let minX = at.x, maxX = at.x + size.width;
+        for (const i of items) {
+            for (const q of isText(i) ? [i.at] : i.contours.flatMap(c => c.segs.flatMap(s => [s.p0, s.p1, s.p2, s.p3]))) {
+                minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x);
+            }
+        }
+        const left = x;
+        for (const i of items) out.push(moveItem(i, k, q => ({ x: left + (q.x - minX) * k, y: (q.y - at.y) * k })));
+        x += (maxX - minX) * k + gap;
+    }
+    return out;
 }
 
 /** Build the DXF without saving it. Undefined when there is nothing to export. */
@@ -179,17 +228,23 @@ export function renderDxf(onlySelected = false, options: DxfExportOptions = {}):
     const probe = document.createElement('canvas').getContext('2d');
     const world: Matrix = [1, 0, 0, 1, 0, 0]; // inside the host group, coordinates are the document's
 
-    const items: DxfItem[] = [];
+    const byPage = new Map<number, DxfItem[]>();
+    const itemsOf = (page: number) => byPage.get(page) ?? byPage.set(page, []).get(page)!;
+    const dimensionPage = (id: string | null): number => {
+        const d = store.dimensionAnnotations.find(v => v.id === id), find = (v: string) => store.elements.find(e => e.id === v);
+        const g = d && resolveDimension(d, find);
+        return g ? pageAt(dimensionPlace(d, g, find)) : store.activeSlideIndex;
+    };
     let pictures = 0;
     for (const node of Array.from(host?.children ?? [])) {
         if (node.hasAttribute('data-yappy-page-bg')) continue;
         const tag = node.matches('[data-yappy-id]') ? node : node.querySelector('[data-yappy-id]');
         const el = tag ? byId.get(tag.getAttribute('data-yappy-id')!) : undefined;
         if (!el) {
-            if (node.hasAttribute('data-yappy-dimension')) collect(node, world, DIMENSIONS_LAYER, false, probe, items);
+            if (node.hasAttribute('data-yappy-dimension')) collect(node, world, DIMENSIONS_LAYER, false, probe, itemsOf(dimensionPage(node.getAttribute('data-yappy-dimension'))));
             continue;
         }
-        const layer = layers.get(el.layerId) ?? '0';
+        const layer = layers.get(el.layerId) ?? '0', items = itemsOf(pageAt(el));
         const pen = PEN.has(el.type);
         const { drawn, images } = collect(node, world, layer, pen || el.type === 'text' || el.type === 'richtext', probe, items);
         if (!images && !pen) continue;
@@ -204,7 +259,11 @@ export function renderDxf(onlySelected = false, options: DxfExportOptions = {}):
     }
 
     const unit = options.unit ?? defaultDxfUnit();
-    const perPx = pxToUnit(1, unit, options.size === 'page' ? 1 : measureScale());
+    // One scale for all, or for each page its own.
+    const pages = [...byPage.keys()], first = pages[0] === undefined || pages[0] < 0 ? documentScale() : pageScale(pages[0]);
+    const mixed = options.size !== 'page' && pages.some(p => pageScale(p) !== first);
+    const items = mixed ? pagesSideBySide(byPage, first) : [...byPage.values()].flat();
+    const perPx = pxToUnit(1, unit, options.size === 'page' ? 1 : first);
     // `prepare` dropped the masks, so ask the document which objects had one.
     const clipped = store.elements.filter(e => e.clipMaskId && byId.has(e.id)).length;
     return { dxf: writeDxf(items, { unit, perPx }), pictures, clipped };

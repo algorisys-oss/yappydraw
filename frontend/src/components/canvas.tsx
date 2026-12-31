@@ -76,7 +76,7 @@ import PathEditorOverlay from "./path-editor-overlay";
 import PenOptionsBar from "./pen-options-bar";
 import { commitText as commitTextHandler, commitRichText as commitRichTextHandler, handleDoubleClick as handleDoubleClickHandler, type TextEditingContext } from "../utils/tool-handlers/text-editing-handler";
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, measureColumnOptimalWidth, getNextCell } from "../utils/table-utils";
-import { measureUnit, measureScale } from "../utils/measure-settings";
+import { measureUnit, measureScale, scaleAt } from "../utils/measure-settings";
 import { handleDragOver, handleDrop as handleDropHandler, handleWheel, applyAssetAtClientPoint, type CanvasEventContext, type WheelContext } from "../utils/tool-handlers/canvas-event-handlers";
 import { registerColorDropCommit } from "../utils/color-drop";
 import { pushStabilizedSample } from "../utils/stroke-stabilizer";
@@ -713,7 +713,7 @@ const Canvas: Component = () => {
         // Persistent dimension annotations (Phase 5): a world-space overlay that reads
         // each target's current (animated) bounds, so it auto-updates on move/resize/anim.
         if (store.dimensionAnnotations.length > 0) {
-            renderDimensions(ctx, store.dimensionAnnotations, store.elements, animatedStates, scale, elementsDark, measureUnit(), measureScale());
+            renderDimensions(ctx, store.dimensionAnnotations, store.elements, animatedStates, scale, elementsDark, measureUnit(), scaleAt);
         }
 
         // Grid over the artwork (GridSettings.onTop) — above every element, below the
@@ -855,7 +855,7 @@ const Canvas: Component = () => {
         // Track slide background changes for real-time updates
         store.slides.forEach(s => {
             s.backgroundColor; s.fillStyle; s.gradientStops; s.gradientDirection;
-            s.backgroundImage; s.backgroundOpacity;
+            s.backgroundImage; s.backgroundOpacity; s.drawingScale;
         });
         store.viewState.scale;
         store.viewState.panX;

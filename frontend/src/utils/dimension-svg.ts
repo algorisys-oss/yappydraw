@@ -8,7 +8,7 @@
 
 import type { DrawingElement } from '../types';
 import { dimensionLabel, type DimensionAnnotation, type Pt } from './dimension-geometry';
-import { resolveDimension } from './dimension-ends';
+import { dimensionScale, resolveDimension, type ScaleFor } from './dimension-ends';
 import type { MeasurementUnit } from './units';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -39,16 +39,17 @@ export function appendDimensionSvg(
     dimensions: DimensionAnnotation[] | undefined,
     elements: DrawingElement[],
     unit: MeasurementUnit = 'px',
-    drawingScale = 1,
+    drawingScale: ScaleFor = 1,
 ) {
     if (!dimensions || dimensions.length === 0) return;
     const byId = new Map(elements.map(e => [e.id, e]));
+    const find = (id: string) => byId.get(id);
 
     for (const dim of dimensions) {
-        const g = resolveDimension(dim, id => byId.get(id));
+        const g = resolveDimension(dim, find);
         if (!g) continue;
         const color = dim.color || ACCENT;
-        const wrap = el('g', { 'data-yappy-dimension': '' });
+        const wrap = el('g', { 'data-yappy-dimension': dim.id });
 
         if (g.kind === 'angular') {
             const c = g.center!, r = g.radius!, a0 = g.startAngle!, a1 = g.endAngle!;
@@ -72,7 +73,7 @@ export function appendDimensionSvg(
         }
 
         // Label chip + text.
-        const text = dimensionLabel(dim, g, unit, drawingScale);
+        const text = dimensionLabel(dim, g, unit, dimensionScale(dim, g, find, drawingScale));
         const bw = text.length * FONT * 0.6 + 6, bh = FONT + 6;
         wrap.appendChild(el('rect', { 'data-yappy-backing': '', x: g.mid.x - bw / 2, y: g.mid.y - bh / 2, width: bw, height: bh, rx: 3, fill: '#ffffff', 'fill-opacity': 0.92 }));
         const txt = el('text', { x: g.mid.x, y: g.mid.y, fill: color, 'font-size': FONT, 'font-family': 'system-ui, -apple-system, sans-serif', 'text-anchor': 'middle', 'dominant-baseline': 'central' });

@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.353', date: '2026-12-31', items: [
+        'Material hatches: fill a shape with brick, concrete, insulation, wood and eight more. Choose Fill → Pattern, or press Ctrl+K and type hatch brick. They stay sharp lines in SVG and PDF, and are real hatches in DXF.',
+        'Each page can have its own drawing scale, for example a plan at 1:50 and a detail at 1:10. Sizes, rulers and dimensions follow the page.',
+        'Sketch-style shapes keep their gradient, mesh, picture or pattern fill in SVG and PDF files.',
+    ] },
     { version: '0.8.352', date: '2026-12-31', items: [
         'Export to DXF for CAD, laser and CNC software. Pick the unit and, for a drawing at a scale, real size or page size. Layers, text and dimensions come along.',
         'SVG and PDF files now show all of a shape: charts keep their bars, cylinders their rims and UML boxes their inner lines.',

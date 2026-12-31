@@ -96,9 +96,25 @@ export function withoutShapes(list: readonly DimensionAnnotation[], deleted: Rea
     });
 }
 
+interface Place { x: number; y: number; width: number; height: number }
+/** One scale for everything, or the scale at a place (pages can have scales of their own). */
+export type ScaleFor = number | ((at: Place) => number);
+
+/** Where the thing a dimension measures is. Its line may have been put elsewhere, even on another page. */
+export function dimensionPlace(d: DimensionAnnotation, g: DimensionGeometry, find: (id: string) => DrawingElement | undefined): Place {
+    const el = d.measure === 'points' ? undefined : find(d.targetId);
+    if (el) return el;
+    const a = g.e1 ?? g.mid, b = g.e2 ?? g.mid;
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
+}
+
+/** The scale a dimension is read at. */
+export const dimensionScale = (d: DimensionAnnotation, g: DimensionGeometry, find: (id: string) => DrawingElement | undefined, scale: ScaleFor): number =>
+    typeof scale === 'number' ? scale : scale(dimensionPlace(d, g, find));
+
 /** The box these dimensions are drawn in at page size, lines, arrowheads and labels included. Null for none. */
 export function dimensionsBounds(
-    list: readonly DimensionAnnotation[], elements: readonly DrawingElement[], unit: MeasurementUnit, scale: number,
+    list: readonly DimensionAnnotation[], elements: readonly DrawingElement[], unit: MeasurementUnit, scale: ScaleFor,
 ): { minX: number; minY: number; maxX: number; maxY: number } | null {
     if (!list.length) return null;
     const byId = new Map(elements.map(e => [e.id, e]));
@@ -108,11 +124,12 @@ export function dimensionsBounds(
         b.minY = Math.min(b.minY, p.y - ry); b.maxY = Math.max(b.maxY, p.y + ry);
     };
     for (const d of list) {
-        const g = resolveDimension(d, id => byId.get(id));
+        const find = (id: string) => byId.get(id);
+        const g = resolveDimension(d, find);
         if (!g) continue;
         for (const p of [g.d1, g.d2]) if (p) add(p, 6);
         if (g.center) add(g.center, g.radius ?? 0);
-        add(g.mid, dimensionLabel(d, g, unit, scale).length * 11 * 0.3 + 4, 10);
+        add(g.mid, dimensionLabel(d, g, unit, dimensionScale(d, g, find, scale)).length * 11 * 0.3 + 4, 10);
     }
     return b.minX <= b.maxX ? b : null;
 }

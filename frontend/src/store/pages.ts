@@ -11,11 +11,13 @@ import { DEFAULT_DESIGN_PAGE_SIZE } from '../config/page-size-presets';
 import { elementsBounds } from '../utils/element-bounds';
 import { hasFields, resolveFieldText } from '../utils/slide-fields';
 import { ownerSlideIndex, projectMasterPosition } from '../utils/slide-utils';
+import { documentScale, scalesInUse } from '../utils/measure-settings';
+import { formatScale } from '../utils/units';
 import { idBatch } from '../utils/id-generator';
 import { t } from '../i18n';
 import { showToast } from '../components/toast';
 import {
-    store, setStore, pushToHistory, bumpDirtyRevision, enterSlide, zoomToFitSlide, cloneElementsAt, setDocType,
+    store, setStore, pushToHistory, bumpDirtyRevision, enterSlide, zoomToFitSlide, cloneElementsAt, setDocType, setDrawingScale,
 } from './app-store';
 
 export interface PageSize { width: number; height: number }
@@ -148,6 +150,8 @@ export const removePages = (): boolean => {
         background: !p.backgroundColor || p.backgroundColor === 'transparent' ? '#ffffff' : p.backgroundColor,
     }));
     const active = Math.max(0, Math.min(store.activeSlideIndex, pages.length - 1));
+    // Artboards have no scale of their own: one that every page shares becomes the drawing's.
+    const scales = scalesInUse();
 
     pushToHistory();
     batch(() => {
@@ -164,7 +168,9 @@ export const removePages = (): boolean => {
     });
     // The view stays put: the artboard is exactly where the page was.
     bumpDirtyRevision();
+    if (scales.length === 1 && scales[0] !== documentScale()) setDrawingScale(scales[0]);
     showToast(t('pages.removed', { n: artboards.length }), 'success');
+    if (scales.length > 1) showToast(t('pages.oneScale', { scale: formatScale(documentScale()) }), 'info', 6000);
     return true;
 };
 

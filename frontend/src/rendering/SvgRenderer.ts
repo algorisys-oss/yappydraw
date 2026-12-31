@@ -16,8 +16,14 @@
 import type { RoughSVG } from 'roughjs/bin/svg';
 import type { IRenderer, ICanvasGradient, ICanvasPattern, FillStyle, TextMetrics } from './IRenderer';
 
+import type { PatternFill } from '../types';
+import { svgPatternDef } from '../utils/svg-paint';
+
 const NS = 'http://www.w3.org/2000/svg';
 type Mat = [number, number, number, number, number, number]; // a,b,c,d,e,f
+
+/** Several renderers share one `<defs>`, so ids count across them. */
+let hatchId = 0;
 
 const IDENT: Mat = [1, 0, 0, 1, 0, 0];
 const mul = (A: Mat, B: Mat): Mat => [
@@ -37,6 +43,11 @@ class SvgGradient implements ICanvasGradient {
     coords: number[];
     constructor(kind: 'linear' | 'radial', coords: number[]) { this.kind = kind; this.coords = coords; }
     addColorStop(offset: number, color: string): void { this.stops.push({ offset, color }); }
+}
+
+class SvgHatch implements ICanvasPattern {
+    fill: PatternFill;
+    constructor(fill: PatternFill) { this.fill = fill; }
 }
 
 export class SvgRenderer implements IRenderer {
@@ -213,6 +224,7 @@ export class SvgRenderer implements IRenderer {
             this.defs.appendChild(grad);
             return `url(#${id})`;
         }
+        if (value instanceof SvgHatch) return svgPatternDef(value.fill, this.defs, `r${++hatchId}`) ?? 'none';
         this.failed = true; // pattern → can't represent reliably
         return 'none';
     }
@@ -374,6 +386,7 @@ export class SvgRenderer implements IRenderer {
     createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): ICanvasGradient { return new SvgGradient('radial', [x0, y0, r0, x1, y1, r1]); }
     createConicGradient(_a: number, x: number, y: number): ICanvasGradient { return new SvgGradient('radial', [x, y, 0, x, y, 50]); }
     createPattern(): ICanvasPattern | null { this.failed = true; return null; }
+    createHatch(fill: PatternFill): ICanvasPattern | null { return new SvgHatch(fill); }
 
     // ── Styling accessors ──
     get fillStyle(): FillStyle { return this.fillStyleVal; }

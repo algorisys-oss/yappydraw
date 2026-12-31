@@ -44,7 +44,7 @@ import {
     setSymmetryRings, setSymmetryRingSpacing,
     setSymmetryAngleDeg, setSymmetryCenter, noteMandalaArmedSymmetry, setSymmetryEditing, toggleSymmetryEditing,
     addSlide, deleteSlide, duplicateSlide, setActiveSlide, reorderSlides,
-    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, insertChart, replaceChart, setSlideHidden, setSlideSection, setSlideAdvanceAfter, setSlideShowLoop, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setPageOrientation, renameSlide, togglePageTabs, toggleTouchBar, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
+    updateSlideTransition, updateSlideBackground, updateSlideNotes, toggleSpeakerNotes, followLink, insertSlideWithLayout, insertChart, replaceChart, setSlideHidden, setSlideSection, setSlideAdvanceAfter, setSlideShowLoop, detachSlideBackgroundImage, setDocType, loadDocument, resetToNewDocument, setPageSize, setPageOrientation, setPageScale, renameSlide, togglePageTabs, toggleTouchBar, setGameScript, setSceneBehaviors, setGameVars, toggleBehaviorsPanel, toggleGameGraph,
     setBlueprint, toggleBlueprint, blueprintFor,
     advancePresentation, retreatPresentation,
     bringToFront, sendToBack, moveElementZIndex, moveSelectionZIndex,
@@ -2557,7 +2557,7 @@ export const YappyAPI = {
     },
 
     /**
-     * Save the outlines and text as a DXF file, for CAD, laser and CNC software. Resolves to the
+     * Save the outlines, hatches and text as a DXF file, for CAD, laser and CNC software. Resolves to the
      * file's text, or undefined when there is nothing to export.
      *
      *   await Yappy.exportDXF();                                   // the whole drawing, at real size
@@ -2565,7 +2565,8 @@ export const YappyAPI = {
      *
      * `unit` is 'mm', 'cm', 'm', 'in' or 'ft': the drawing's own by default, mm when that is px.
      * `size: 'real'` (the default) applies the drawing scale; `'page'` keeps the size on the page.
-     * `pages` works as in `exportSVG`. Fills, stroke widths, dashes and pictures are not in the file.
+     * `pages` works as in `exportSVG`. Material hatches, and stripes, grid, dots and crosshatch patterns,
+     * are real hatches on the layer Hatching. Other fills, stroke widths, dashes and pictures are not in the file.
      */
     async exportDXF(onlySelected = false, options: DxfExportOptions & { download?: boolean } = {}): Promise<string | undefined> {
         const { download = true, ...rest } = options;
@@ -2945,8 +2946,10 @@ export const YappyAPI = {
     toggleMeshEdit(active?: boolean) { toggleMeshEdit(active); },
 
     /** Pattern fill: apply a seamless vector pattern motif (stripes/grid/dots/
-     *  checker/crosshatch/noise/grunge), seeded from the element's colour. Both render styles. */
-    applyPatternFill(type?: import("./types").PatternType, ids?: string[]) { applyPatternFill(ids ?? store.selection, type ?? 'stripes'); },
+     *  checker/crosshatch/noise/grunge), seeded from the element's colour, or a material hatch
+     *  (section/steel/brick/herringbone/stone/concrete/gravel/sand/earth/insulation/foam/wood),
+     *  drawn in the outline's colour over the fill. Without a type: the motif it had, or stripes. */
+    applyPatternFill(type?: import("./types").PatternType, ids?: string[]) { applyPatternFill(ids ?? store.selection, type); },
     /** Update pattern-fill props (type, color, background, scale, spacing, strokeWidth, angle, seed). */
     setPatternFill(patch: Partial<import("./types").PatternFill>, ids?: string[]) { setPatternFill(ids ?? store.selection, patch); },
     /** Remove the pattern fill (revert to a solid fill). */
@@ -3519,6 +3522,14 @@ export const YappyAPI = {
      */
     setDrawingScale(scale: number) { setDrawingScale(scale); },
     getDrawingScale(): number { return normalizeDrawingScale(store.globalSettings.drawingScale); },
+    /**
+     * Give one page of a design document or presentation its own scale: `setPageScale(1, 10)` puts
+     * the second page at 1:10. `null` makes it follow `setDrawingScale` again. Sizes, rulers,
+     * dimensions and DXF exports use the scale of the page they are on. One undo step.
+     */
+    setPageScale(pageIndex: number, scale: number | null) { setPageScale(pageIndex, scale); },
+    /** The scale a page is drawn at: its own, or the drawing's when it has none (or is not there). */
+    getPageScale(pageIndex: number = store.activeSlideIndex): number { return normalizeDrawingScale(store.slides[pageIndex]?.drawingScale ?? store.globalSettings.drawingScale); },
     /**
      * Arrow-key nudge distances, in world px (Settings → Input): `normal` for an arrow
      * (default 1), `large` for Shift+arrow (10), `fine` for Ctrl/Cmd+arrow (0.1). Pass only the

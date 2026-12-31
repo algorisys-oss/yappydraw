@@ -4,7 +4,7 @@ name: Illustrator-class Tools
 icon: "🪄"
 category: Design
 description: Combine shapes (Unite/Subtract/Intersect/Exclude), Shape Builder, Magic Wand, Liquify, Knife & Scissors, Segment Delete, generative shapes, and the Symbol Sprayer — with API examples
-keywords: dimension tool dimension line two points drawing scale 1:50 floor plan architect feet inches metres centimetres area label length label true size svg laser cutter plotter cricut addPointDimension setDrawingScale segment delete delete between crossings trim line trim overshoot remove stretch virtual segment intersections segmentDelete toggleSegmentDelete pathfinder panel docked pathfinder panel-pathfinder exact curves keeps curves no polygon unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife freehand knife straight knife alt drag scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
+keywords: dimension tool dimension line two points drawing scale 1:50 scale for each page page scale setPageScale floor plan architect feet inches metres centimetres area label length label true size svg laser cutter plotter cricut addPointDimension setDrawingScale segment delete delete between crossings trim line trim overshoot remove stretch virtual segment intersections segmentDelete toggleSegmentDelete pathfinder panel docked pathfinder panel-pathfinder exact curves keeps curves no polygon unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife freehand knife straight knife alt drag scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
 ---
 
 # Illustrator-class Tools
@@ -675,10 +675,28 @@ Set *Settings → Drawing scale* when the real thing is larger than the page, su
 - Pick a common scale, or an architect's one such as **1/4″ = 1′-0″**. For another, choose **Custom…** and type `1:75`, `75`, or `2:1` for something drawn larger than life.
 - Nothing on the page changes size; only the numbers do. Sizes, dimensions, areas, the Measure tool and rulers show real lengths, and you **type** real lengths too: `w 3.6` makes a wall 3.6 m long.
 - **Stroke widths, corner sizes, the grid and arrow-key nudges stay page lengths.**
-- The scale is saved with the drawing. Drawings without one open at 1:1. It covers the whole document; pages cannot have scales of their own.
+- The scale is saved with the drawing. Drawings without one open at 1:1. A page can have a scale of its own; see below.
 - A scale means nothing in pixels, so setting one while in **px** switches the unit to **mm**.
 
 Scripting: `Yappy.setDrawingScale(50)`, `Yappy.getDrawingScale()`.
+
+### A scale for each page
+
+In a design document or a presentation, each page can have its own scale: a floor plan at 1:50 on page 1, and a window detail at 1:10 on page 2.
+
+1. Go to the page and select nothing.
+2. In the Properties panel, under **Drawing scale**, set **This page**. *Settings → Scale of (page name)* does the same.
+3. To undo the choice, pick **Same as drawing**. That page then follows *Settings → Drawing scale* again.
+
+- **Dimensions** use the scale of the page their shape or points are on. So does the Measure tool.
+- **Size fields, rulers and typed values** use the scale of the selection's page, or of the current page when nothing is selected. Artwork beside the pages uses the nearest page's scale.
+- The **page tab** shows the scale, such as `1:10`, on pages that have their own.
+- A copied page keeps its scale. A new page follows the drawing's.
+- **DXF at real size** puts every page at its own scale, with the pages side by side.
+- Artboards have no scale of their own. **Remove Pages** keeps the scale when all pages share one; otherwise the drawing's scale is used, and a message says so.
+- In a presentation the control appears in the Properties panel once the unit is not **px**.
+
+Scripting: `Yappy.setPageScale(1, 10)` puts the second page at 1:10, `Yappy.setPageScale(1, null)` makes it follow the drawing, and `Yappy.getPageScale(1)` reads it.
 
 ### SVG at true size, for cutters and plotters
 

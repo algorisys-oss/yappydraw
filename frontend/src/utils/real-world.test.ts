@@ -4,7 +4,7 @@ import {
     formatArea, formatFeetInches, formatLength, formatScale, normalizeDrawingScale, parseScale, pxToUnit, unitToPx, MEASUREMENT_UNITS,
 } from './units';
 import { evaluateNumericExpression } from './eval-expr';
-import { attachEnd, dimensionsBounds, endPoint, resolveDimension, withoutShapes } from './dimension-ends';
+import { attachEnd, dimensionPlace, dimensionScale, dimensionsBounds, endPoint, resolveDimension, withoutShapes } from './dimension-ends';
 import { autoDirection, dimensionLabel, offsetThrough, pointsGeometry } from './dimension-geometry';
 import { measureElement, outlineMetrics } from './outline-metrics';
 import { parseQuickCommand, quickColor } from './quick-command';
@@ -157,5 +157,21 @@ describe('quick commands', () => {
     it('knows a colour from other text', () => {
         expect(quickColor('oklch(0.7 0.1 200)')).toBe('oklch(0.7 0.1 200)');
         expect(quickColor('#12')).toBeNull();
+    });
+});
+
+describe('a scale at a place', () => {
+    const pages = (at: { x: number }) => (at.x < 1000 ? 50 : 10);
+    it('is taken where the measured thing is, not where the line was put', () => {
+        const dim = { id: 'd', targetId: '', measure: 'points' as const, a: { x: 900, y: 0 }, b: { x: 900, y: 100 }, direction: 'vertical' as const, offset: 400 };
+        const g = resolveDimension(dim, () => undefined)!;
+        expect(g.mid.x).toBeGreaterThan(1000);
+        expect(dimensionPlace(dim, g, () => undefined)).toEqual({ x: 900, y: 0, width: 0, height: 100 });
+        expect(dimensionScale(dim, g, () => undefined, pages)).toBe(50);
+        expect(dimensionScale(dim, g, () => undefined, 7)).toBe(7);
+    });
+    it('follows the shape a dimension belongs to', () => {
+        const el = shape({ x: 1200 }), dim = { id: 'd', targetId: 'r', measure: 'width' as const };
+        expect(dimensionScale(dim, resolveDimension(dim, () => el)!, () => el, pages)).toBe(10);
     });
 });

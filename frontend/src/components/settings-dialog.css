@@ -354,15 +354,3 @@
 .settings-toggle input:checked + .settings-toggle-slider::before {
     transform: translateX(18px);
 }
-
-/* The drawing scale: a list, and a field beside it for one of your own. */
-.settings-scale { display: inline-flex; gap: 6px; align-items: center; }
-.settings-scale-input {
-    width: 72px;
-    padding: 6px 8px;
-    border: 1px solid var(--border-color);
-    border-radius: 6px;
-    background: var(--bg-panel);
-    color: var(--text-primary);
-    font-size: 0.85rem;
-}

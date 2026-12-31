@@ -1,0 +1,23 @@
+.hatch-picker {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.hatch-picker button {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    line-height: 0;
+    cursor: pointer;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.hatch-picker button[aria-pressed="true"] {
+    border-color: var(--primary-color, #3b82f6);
+    box-shadow: 0 0 0 1px var(--primary-color, #3b82f6);
+}

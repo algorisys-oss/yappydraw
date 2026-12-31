@@ -2,6 +2,26 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## A scale for each page (Dec 31 2026)
+
+- **Ask for a scale at a place, not for "the" scale.** `scaleAt(box)` serves whatever belongs to a spot on the canvas
+  (dimensions, Measure, exports); `measureScale()` serves the fields and rulers, which follow the page being worked on.
+  An export that asked for "the" scale would change with the selection.
+- **Pages at different scales can overlap at real size.** They share one canvas, so DXF places them side by side.
+- **An override needs "absent", not a default value.** 1:1 on one page of a 1:50 drawing is a choice; no value means
+  "follow the drawing".
+
+## Material hatches (Dec 31 2026)
+
+- **One list of lines, four outputs.** Each hatch is a few lines on a tile of whole steps. The canvas tile, the SVG
+  `<pattern>` and the DXF hatch all come from it. Whole numbers let the DXF line families (dash, gap, offset) be found
+  exactly; `hatch.test.ts` checks both ways, that every line is covered and that no extra ink is drawn.
+- **A repeating fill needs one tile, not a buffer the size of the shape.** `createPattern` with a tile drawn at the
+  current zoom is sharp and kept in a cache. 40 shapes while zooming, software rendering: 18 ms a frame, against 97 ms
+  for the stripes motif, which still builds a buffer per shape per frame.
+- **Never put a background in a repeating tile.** PDF readers show a hairline at every join. It is a separate fill below.
+- **Compare ink, not markup.** Comparing the canvas with the SVG in both styles found #568, which had shipped for long.
+
 ## DXF export (Dec 31 2026)
 
 - **Derive a new export from an existing one.** Reading the SVG build gave DXF every connector, label, table and

@@ -17,7 +17,7 @@ const SYMMETRY_MODES = [
     { id: 'radial', label: '✳', title: 'Radial — N-spoke mandala' },
     { id: 'kaleidoscope', label: '❋', title: 'Kaleidoscope — N-sector mandala with every wedge mirrored' },
 ];
-import { pageNoun, setPageSize, setPageOrientation, propertyPanelTarget } from "../store/app-store";
+import { pageNoun, setPageScale, setPageSize, setPageOrientation, propertyPanelTarget } from "../store/app-store";
 import { changeDocType } from "../store/pages";
 import { t } from "../i18n";
 import { setTransformEffect, clearTransformEffect, expandTransformEffect, applyWarpPreset, bakeWarp, toggleEnvelopeWarp, setExtrude, clearExtrude, expandExtrude, setInflate, clearInflate, setTurntable, clearTurntable, bakeTurntable, canTurntable, spinTurntable360 } from "../store/app-store";
@@ -51,9 +51,14 @@ import { getOpenBoxPreset } from "../config/openbox-presets";
 import { detectVideoProvider, getEmbedURL, getPosterURL, fetchPoster } from "../utils/video-utils";
 import { getImage } from "../utils/image-cache";
 import { PATTERN_PRESETS, defaultPatternFill } from "../utils/pattern-fill";
+import { HATCH_TYPES, isHatch } from "../utils/hatch";
+import { HatchPicker } from "./hatch-picker";
 import { showToast } from "./toast";
 import MathNumberInput from "./math-number-input";
-import { lengthPerPx, measureUnit } from "../utils/measure-settings";
+import { isMultiPageDocType } from "../types/slide-types";
+import { formatScale } from "../utils/units";
+import { ScalePicker } from "./scale-picker";
+import { documentScale, lengthPerPx, measureUnit } from "../utils/measure-settings";
 import type { MeasurementUnit } from "../utils/units";
 import { GridSettingsSection } from "./grid-settings-section";
 import { ColorPickerPro } from "./color-picker-pro";
@@ -348,6 +353,25 @@ const VideoActions: Component<{ elementId: string }> = (props) => {
                         {el()!.videoURL!.length > 60 ? el()!.videoURL!.slice(0, 57) + '...' : el()!.videoURL}
                     </div>
                 </Show>
+            </div>
+        </Show>
+    );
+};
+
+/** The current page's own drawing scale. In a presentation, only once the drawing uses real units. */
+const PageScale: Component = () => {
+    const page = () => store.slides[store.activeSlideIndex];
+    return (
+        <Show when={isMultiPageDocType(store.docType) && page() && (store.docType === 'design' || measureUnit() !== 'px')}>
+            <div class="property-group">
+                <div class="group-title">{t('settings.drawingScale')}</div>
+                <div class="control-row" title={t('settings.pageScaleTitle')}>
+                    <label>{t('settings.thisPage')}</label>
+                    <ScalePicker value={page().drawingScale ?? null} subject={page().id} testid="page-scale"
+                        label={t('settings.pageScale', { page: page().name })}
+                        inherit={t('settings.scaleOfDrawing', { scale: formatScale(documentScale()) })}
+                        onPick={(v) => setPageScale(store.activeSlideIndex, v)} />
+                </div>
             </div>
         </Show>
     );
@@ -746,6 +770,9 @@ const AppearanceEditor: Component<{ el: () => any }> = (props) => {
                             <option value={PAT_NONE}>Solid</option>
                             <Show when={f().pattern?.type === 'custom'}><option value="__custom__">Custom tile</option></Show>
                             <For each={PATTERN_PRESETS}>{(p) => <option value={`motif:${p.type}`}>{p.label}</option>}</For>
+                            <optgroup label={t('hatch.title')}>
+                                <For each={HATCH_TYPES}>{(h) => <option value={`motif:${h}`}>{t(`hatch.${h}`)}</option>}</For>
+                            </optgroup>
                             <Show when={store.patterns.length > 0}>
                                 <For each={store.patterns}>{(p) => <option value={p.id}>★ {p.name}</option>}</For>
                             </Show>
@@ -871,6 +898,11 @@ const PatternEditor: Component<{ el: () => any }> = (props) => {
     const sw = { width: '100%', height: '24px', padding: '0', border: '1px solid var(--border-color)', 'border-radius': '3px', cursor: 'pointer' } as any;
     const btn = { padding: '2px 8px', cursor: 'pointer', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', 'border-radius': '4px', 'font-size': '11px' } as any;
     const set = (patch: Partial<import("../types").PatternFill>, history = true) => setPatternFill(ids(), patch, history);
+    /** Hatch lines are half as thick as the other motifs, unless the thickness was set by hand. */
+    const setMotif = (type: import("../types").PatternType) => {
+        const usual = (k: string) => isHatch(k) ? 1 : 2, now = pat()!;
+        set({ type, ...((now.strokeWidth ?? usual(now.type)) === usual(now.type) && { strokeWidth: usual(type) }) });
+    };
     const transparentBg = () => !pat()?.background || pat()?.background === 'transparent';
     const isCustom = () => pat()?.type === 'custom';
     // Procedural grain: sizes its own tile, so Spacing is meaningless and
@@ -896,10 +928,14 @@ const PatternEditor: Component<{ el: () => any }> = (props) => {
                     <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
                         <span style={{ 'font-size': '11px', 'min-width': '42px' }}>Motif</span>
                         <select style={{ 'font-size': '11px', flex: '1' }} value={pat()!.type}
-                            onChange={e => set({ type: e.currentTarget.value as any })} title="Pattern motif">
+                            onChange={e => setMotif(e.currentTarget.value as any)} title="Pattern motif">
                             <For each={PATTERN_PRESETS}>{(p) => <option value={p.type}>{p.label}</option>}</For>
+                            <optgroup label={t('hatch.title')}>
+                                <For each={HATCH_TYPES}>{(h) => <option value={h}>{t(`hatch.${h}`)}</option>}</For>
+                            </optgroup>
                         </select>
                     </div>
+                    <HatchPicker value={pat()!.type} onPick={setMotif} />
 
                     {/* Colours */}
                     <div class="control-row" style={{ gap: '6px', 'align-items': 'center', 'margin-bottom': '6px' }}>
@@ -2682,6 +2718,7 @@ const PropertyPanel: Component = () => {
                                 </Show>
                                 <Show when={targetType() === 'slide'}>
                                     <SlideActions />
+                                    <PageScale />
                                 </Show>
 
                                 {/* Element ID (Read-only) */}

@@ -85,6 +85,9 @@ export interface Slide {
     /** While presenting, move on by itself this many ms after the slide (or its last build step)
      *  appears. Absent: wait for a click. PPTX `advTm`. */
     advanceAfter?: number;
+    /** This page's own drawing scale (10 for 1:10). Absent: the drawing's, from
+     *  `GlobalSettings.drawingScale`. Read it with `pageScale()` / `scaleAt()`. */
+    drawingScale?: number;
 }
 
 /**

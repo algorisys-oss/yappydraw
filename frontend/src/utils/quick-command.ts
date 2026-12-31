@@ -7,12 +7,15 @@
  */
 import { evaluateNumericExpression, type LengthUnit } from './eval-expr';
 import { cssColorToHex } from './color-utils';
+import { isHatch } from './hatch';
+import type { HatchType } from '../types';
 
 export type QuickCommand =
     | { kind: 'width' | 'height' | 'x' | 'y' | 'strokeWidth'; expr: string }
     | { kind: 'size'; expr: string; expr2: string }
     | { kind: 'rotate' | 'opacity' | 'zoom'; expr: string }
     | { kind: 'fill' | 'stroke'; color: string }
+    | { kind: 'hatch'; hatch: HatchType }
     | { kind: 'rename'; name: string };
 
 const LENGTHS: Record<string, 'width' | 'height' | 'x' | 'y'> = { w: 'width', width: 'width', h: 'height', height: 'height', x: 'x', y: 'y' };
@@ -58,6 +61,7 @@ export function parseQuickCommand(text: string, unit: LengthUnit): QuickCommand 
         if (color) return { kind: word, color };
         return word === 'stroke' && isLength(rest) ? { kind: 'strokeWidth', expr: rest } : null;
     }
+    if (word === 'hatch') { const hatch = rest.toLowerCase(); return isHatch(hatch) ? { kind: 'hatch', hatch } : null; }
     if (word === 'rename' || word === 'name') return { kind: 'rename', name: rest };
     return null;
 }

@@ -10,6 +10,7 @@
  * Input is in world px with y down; the file is in real units with y up.
  */
 import { at, deriv, dist, type Pt, type Seg } from './exact-boolean/cubic';
+import type { HatchFamily } from './hatch';
 
 export type DxfUnit = 'mm' | 'cm' | 'm' | 'in' | 'ft';
 /** $INSUNITS codes. */
@@ -26,7 +27,9 @@ export interface DxfText {
     /** Its length in world px, for programs that place every text by its left end. */
     width?: number;
 }
-export type DxfItem = DxfShape | DxfText;
+/** An area filled with lines. */
+export interface DxfHatch { kind: 'hatch'; layer: string; color: string; name: string; contours: DxfContour[]; families: HatchFamily[] }
+export type DxfItem = DxfShape | DxfText | DxfHatch;
 
 export interface DxfOptions {
     unit: DxfUnit;
@@ -244,6 +247,26 @@ export function writeDxf(items: readonly DxfItem[], opts: DxfOptions): string {
             put(100, 'AcDbText', 10, X(item.at.x - Math.cos(item.angle) * back), 20, Y(item.at.y - Math.sin(item.angle) * back), 30, 0, 40, num(item.size * CAP_HEIGHT * k), 1, text, 50, num(deg), 7, 'Standard');
             if (item.align !== 'left') put(72, item.align === 'center' ? 1 : 2, 11, X(item.at.x), 21, Y(item.at.y), 31, 0);
             put(100, 'AcDbText');
+            return;
+        }
+        if (item.kind === 'hatch') {
+            const rings = shapes[i]!.filter(r => r.vertices.length >= 2);
+            if (!rings.length || !item.families.length) return;
+            entity('HATCH', item);
+            // Elevation, direction, name; not solid; no link to the outline; then the edges.
+            put(100, 'AcDbHatch', 10, 0, 20, 0, 30, 0, 210, 0, 220, 0, 230, 1, 2, ascii(item.name.toUpperCase()), 70, 0, 71, 0, 91, rings.length);
+            for (const { vertices } of rings) {
+                put(92, 3, 72, 1, 73, 1, 93, vertices.length);
+                for (const v of vertices) put(10, X(v.x), 20, Y(v.y), 42, num(-v.bulge));
+                put(97, 0);
+            }
+            // The line families hold their final size and turn, so angle and scale stay 0 and 1.
+            put(75, 0, 76, 2, 52, 0, 41, 1, 77, 0, 78, item.families.length);
+            for (const f of item.families) {
+                put(53, num(((-Math.atan2(f.dy, f.dx) * 180 / Math.PI) % 360 + 360) % 360), 43, X(f.x), 44, Y(f.y), 45, num(f.sx * k), 46, num(-f.sy * k));
+                if (f.gap) put(79, 2, 49, num(f.dash * k), 49, num(-f.gap * k)); else put(79, 0);
+            }
+            put(98, 0);
             return;
         }
         for (const { vertices, closed, circle } of shapes[i]!) {

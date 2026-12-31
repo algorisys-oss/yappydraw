@@ -17,6 +17,7 @@ const quickLabel = (q: QuickCommand): string => {
     switch (q.kind) {
         case 'fill': case 'stroke':
             return t(q.color === 'transparent' ? `quickCommand.${q.kind}None` : `quickCommand.${q.kind}`, { value: q.color });
+        case 'hatch': return t('quickCommand.hatch', { value: t(`hatch.${q.hatch}`) });
         case 'rename': return t('quickCommand.rename', { value: q.name });
         case 'rotate': return t('quickCommand.rotate', { value: q.expr.replace(/\s*(°|deg)$/i, '') });
         case 'opacity': case 'zoom': return t(`quickCommand.${q.kind}`, { value: q.expr });

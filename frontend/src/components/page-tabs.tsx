@@ -9,6 +9,9 @@ import {
     store, addSlide, deleteSlide, duplicateSlide, insertNewSlide, renameSlide, reorderSlides, setActiveSlide, setPageOrientation,
 } from '../store/app-store';
 import { pageTabsShown } from '../utils/dock-layout';
+import { measureUnit } from '../utils/measure-settings';
+import { formatScale, normalizeDrawingScale } from '../utils/units';
+import type { Slide } from '../types/slide-types';
 import { t } from '../i18n';
 import './page-tabs.css';
 
@@ -54,6 +57,9 @@ export const PageTabs: Component = () => {
         e.stopPropagation();
     };
 
+    /** `1:10` on a page with a scale of its own. */
+    const ownScale = (page: Slide) => (page.drawingScale !== undefined && measureUnit() !== 'px' ? formatScale(normalizeDrawingScale(page.drawingScale)) : '');
+
     const items = (index: number) => {
         const { width, height } = store.slides[index]?.dimensions ?? { width: 1, height: 1 };
         const turnTo = width > height ? 'portrait' as const : 'landscape' as const;
@@ -86,7 +92,7 @@ export const PageTabs: Component = () => {
                                 role="tab"
                                 tabIndex={index() === store.activeSlideIndex ? 0 : -1}
                                 aria-selected={index() === store.activeSlideIndex}
-                                title={`${page.name} · ${page.dimensions.width} × ${page.dimensions.height}`}
+                                title={`${page.name} · ${page.dimensions.width} × ${page.dimensions.height}${ownScale(page) ? ` · ${ownScale(page)}` : ''}`}
                                 draggable={renaming() !== page.id}
                                 data-internal-drag
                                 onClick={() => { if (index() !== store.activeSlideIndex) void setActiveSlide(index()); }}
@@ -98,7 +104,10 @@ export const PageTabs: Component = () => {
                                 onDrop={(e) => { if (dragged() === null) return; e.preventDefault(); reorderSlides(dragged()!, index()); }}
                                 onDragEnd={() => { setDragged(null); setOver(null); }}
                             >
-                                <Show when={renaming() === page.id} fallback={<span class="page-tab-name">{page.name}</span>}>
+                                <Show when={renaming() === page.id} fallback={<>
+                                    <span class="page-tab-name">{page.name}</span>
+                                    <Show when={ownScale(page)}><span class="page-tab-scale">{ownScale(page)}</span></Show>
+                                </>}>
                                     <input
                                         class="page-tab-input"
                                         aria-label={t('pageTabs.rename')}

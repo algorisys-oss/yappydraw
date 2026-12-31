@@ -4,7 +4,7 @@
  * page lengths, as everywhere else.
  */
 import {
-    store, isLayerLocked, moveSelectedElements, pushToHistory, setElementName, setPaintColor, setViewState,
+    store, applyPatternFill, isLayerLocked, moveSelectedElements, pushToHistory, setElementName, setPaintColor, setViewState,
     updateElement, viewCentreLocal, viewCentreWorld,
 } from '../store/app-store';
 import { showToast } from '../components/toast';
@@ -39,6 +39,7 @@ export function runQuickCommand(c: QuickCommand): boolean {
         setElementName(ids[0], c.name);
         return true;
     }
+    if (c.kind === 'hatch') { applyPatternFill(ids, c.hatch); return true; }
     if ('color' in c) { setPaintColor(c.kind, c.color, ids); return true; }
     if (c.kind === 'opacity' || c.kind === 'strokeWidth') {
         const isWidth = c.kind === 'strokeWidth', k = isWidth ? pagePerPx() : 1;

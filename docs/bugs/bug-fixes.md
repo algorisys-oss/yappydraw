@@ -12694,3 +12694,17 @@ failing test first (`frontend/src/store/pages.test.ts`).
 
 - **Cause.** `inkbrush` was missing from `OPEN_STROKE` in `draw-snap.ts`, which added a line from its end to its start.
 - **Test:** `tests/dxf-export.spec.ts`.
+
+### 568. Sketch shapes lost gradients, meshes, pictures and patterns in SVG and vector PDF
+
+- **Symptom.** A sketch-style shape with any of these fills exported as rough hachure in its plain fill colour. The
+  canvas was right. In v0.8.352 and before.
+- **Cause.** `export.ts` handed the fill to rough.js, which only has flat colours and its own hatching. Rectangles,
+  circles and diamonds took a shortcut that never asked `svgFillPaint`.
+- **Fix.** Such a fill is one plain path under the sketchy outline, as on the canvas. The appearance stack's patterns
+  too. **Test:** `tests/hatch.spec.ts`.
+
+### 569. `Yappy.applyPatternFill(type)` ignored the type on a shape that already had a pattern
+
+- **Cause.** The old motif won over the one asked for; that is right only when none is given (Fill → Pattern).
+- **Test:** `tests/hatch.spec.ts`.

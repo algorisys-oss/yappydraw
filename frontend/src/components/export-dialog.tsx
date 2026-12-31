@@ -8,7 +8,7 @@ import { t, currentLocale } from "../i18n";
 import { parsePageRange, resolvePages, type PageSelection } from "../utils/page-range";
 import type { PrintProfileId } from "../utils/color-management";
 import { formatFileSize } from "../i18n/format";
-import { measureScale, measureUnit } from "../utils/measure-settings";
+import { measureUnit, scalesInUse } from "../utils/measure-settings";
 import { formatScale } from "../utils/units";
 import type { DxfUnit } from "../utils/dxf";
 import { showToast } from "./toast";
@@ -352,7 +352,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                 </div>
                                 <span class="hint">{t('dxfExport.hint')}</span>
                             </div>
-                            <Show when={measureScale() !== 1}>
+                            <Show when={scalesInUse().some(s => s !== 1)}>
                                 <div class="option-group">
                                     <label>{t('dxfExport.size')}</label>
                                     <div class="scale-group">
@@ -361,7 +361,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                         <button class={`scale-btn ${dxfSize() === 'page' ? 'active' : ''}`} aria-pressed={dxfSize() === 'page'}
                                             data-testid="dxf-size-page" onClick={() => setDxfSize('page')}>{t('dxfExport.page')}</button>
                                     </div>
-                                    <span class="hint">{t(dxfSize() === 'real' ? 'dxfExport.realHint' : 'dxfExport.pageHint', { scale: formatScale(measureScale()) })}</span>
+                                    <span class="hint">{t(dxfSize() === 'page' ? 'dxfExport.pageHint' : scalesInUse().length > 1 ? 'dxfExport.realHintPages' : 'dxfExport.realHint', { scale: scalesInUse().map(formatScale).join(', ') })}</span>
                                 </div>
                             </Show>
                         </Show>

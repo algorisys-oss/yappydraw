@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.353](0.8.353.md) — Material hatches, a drawing scale for each page, and complete sketch-style exports (#568, #569)
 - [0.8.352](0.8.352.md) — DXF export, and complete SVG and PDF exports of shapes (#565–#567)
 - [0.8.351](0.8.351.md) — Drawing scale, Dimension tool, typed commands and true-size SVG (#561–#564)
 - [0.8.350](0.8.350.md) — A smaller first download, and a fix for HTML in node text (#559, #560)

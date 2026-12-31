@@ -351,6 +351,7 @@ Some commands take a value. Type it after the command and press <kbd>Enter</kbd>
 | `size 200 x 100` | Sets both |
 | `x 40`, `y 0` | Moves it there |
 | `rotate 15` | Turns it by 15°. `rotate -15` turns it back. |
+| `hatch brick` | Fills it with a material hatch: `section`, `steel`, `brick`, `herringbone`, `stone`, `concrete`, `gravel`, `sand`, `earth`, `insulation`, `foam` or `wood`. |
 | `opacity 50` | Sets the opacity, in percent |
 | `fill #FF6A00`, `fill orange`, `fill none` | Sets or removes the fill |
 | `stroke #333`, `stroke 3`, `stroke none` | Sets the stroke's colour or width, or removes it |
@@ -805,7 +806,7 @@ Appearance-stack strokes (Appearance panel) have their own compact *dash* field,
 
 The top strip measures **X**, the left strip measures **Y**. Tick spacing follows the zoom automatically — it picks a round **1 / 2 / 5 × 10ⁿ** step so major ticks stay roughly evenly spaced and the labels stay readable whether you're at 10% or 800%. The strips start at the *canvas* origin (not the window), so zero on the ruler is zero on the canvas no matter which edge the toolbar is docked to. Rulers read the **un-rotated** grid — they're always axis-aligned.
 
-The numbers are in your **measurement unit**, at the **drawing scale**, and the marks fall on round values of it. Both are in Settings; see *Drawing scale* under Illustrator Tools.
+The numbers are in your **measurement unit**, at the **drawing scale** (the current page's, if it has its own), and the marks fall on round values of it. Both are in Settings; see *Drawing scale* under Illustrator Tools.
 
 ### Pulling out guides
 
@@ -1318,7 +1319,7 @@ Choose **SVG** for logos, icons and anything you'll scale or re-edit; **DXF** fo
 Pick **DXF** in the Export dialog to open a drawing in AutoCAD, LibreCAD, FreeCAD, LightBurn and other CAD and cutting software.
 
 1. Choose the **Unit**: mm, cm, m, in or ft. It starts at the drawing's own unit, or mm when that is pixels. The file names its unit, so most programs open it at the correct size without asking.
-2. If the drawing has a scale such as 1:50, choose the **Size**. **Real size** is the size of the real thing, as CAD drawings have it: a 3 m wall is 3 m long. **Page size** is the size on the page, for cutting a scale model.
+2. If the drawing has a scale such as 1:50, choose the **Size**. **Real size** is the size of the real thing, as CAD drawings have it: a 3 m wall is 3 m long. **Page size** is the size on the page, for cutting a scale model. When pages have scales of their own, real size draws each page at its own scale and places the pages side by side, in page order.
 3. Press **Export**.
 
 What is in the file:
@@ -1328,9 +1329,10 @@ What is in the file:
 - **Colours** become the nearest of AutoCAD's 255 numbered colours. Black is number 7, which CAD programs show as black or white, against their background.
 - **Text** stays text, in a standard font. To cut letters, use **Create Outlines** on them first.
 - **Dimensions** are included when *Settings → Include Dimensions in Exports* is on, on a layer of their own, as lines and text.
+- **Hatches.** Material hatches (brick, concrete…; see *Masks, Appearance & Trace*) and the Stripes, Grid, Dots and Crosshatch patterns are real CAD hatches, on a layer called *Hatching* that you can switch off before cutting. Noise, Grunge, Checker and custom patterns are left out.
 - **Pen strokes** become the line you drew, without its thickness.
 
-What is not: fills, stroke widths, dashes, shadows and pictures. A message says how many pictures were left out. Objects inside a mask are exported whole, and a message counts those too.
+What is not: other fills, stroke widths, dashes, shadows and pictures. A message says how many pictures were left out. Objects inside a mask are exported whole, and a message counts those too.
 
 Scripting: `await Yappy.exportDXF()` saves the file. `await Yappy.exportDXF(false, { download: false, unit: 'mm', size: 'page' })` returns its text instead; the first argument is *only the selection*, and `pages: '1-3'` picks pages.
 

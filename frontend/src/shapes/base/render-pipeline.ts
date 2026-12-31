@@ -1,5 +1,5 @@
 import type { Options } from "roughjs/bin/core";
-import type { DrawingElement } from "../../types";
+import type { DrawingElement, PatternFill } from "../../types";
 import { getShapeGeometry } from "../../utils/shape-geometry";
 import { geometryToDs } from "../../utils/geometry-to-ds";
 import { resolveDash } from "../../utils/stroke-dash";
@@ -15,6 +15,7 @@ import { getImage } from "../../utils/image-cache";
 import { rasterizeMesh } from "../../utils/mesh-gradient";
 import { rasterizeFreeform } from "../../utils/freeform-gradient";
 import { rasterizePatternBuffer } from "../../utils/pattern-fill";
+import { isHatch } from "../../utils/hatch";
 import { hasInflate, rasterizeInflate } from "../../utils/inflate";
 import { fillBufferRect } from "../../utils/geometry-extent";
 import type { IRenderer } from "../../rendering/IRenderer";
@@ -654,6 +655,15 @@ export class RenderPipeline {
         const geometry = getShapeGeometry(el);
         if (!geometry) return;
 
+        if (isHatch(pf.type)) {
+            renderer.save();
+            const opacity = el.backgroundOpacity ?? 1;
+            if (opacity !== 1) renderer.globalAlpha = renderer.globalAlpha * opacity;
+            this.fillHatch(renderer, geometry, pf);
+            renderer.restore();
+            return;
+        }
+
         // Sized to what the shape DRAWS, not to what it declares. A few shapes are outside
         // their box on purpose (a puzzle piece's tabs have to reach into the next piece), and
         // a box-sized buffer leaves those parts unfilled — bug #322 in miniature. For a shape
@@ -674,6 +684,20 @@ export class RenderPipeline {
         if (opacity !== 1) renderer.globalAlpha = renderer.globalAlpha * opacity;
         renderer.drawImage(buf, rect.x, rect.y, rect.w, rect.h);
         renderer.restore();
+    }
+
+    /** Fills an outline with a material hatch: one repeating tile, so no buffer the size of the shape. */
+    private static fillHatch(renderer: IRenderer, geometry: any, pf: PatternFill) {
+        const paint = renderer.createHatch(pf);
+        if (!paint) return;
+        renderer.fillStyle = paint;
+        if (geometry.type === 'path') {
+            renderer.fillPath(geometry.path, geometryToDs(geometry).evenOdd ? 'evenodd' : undefined);
+            return;
+        }
+        renderer.beginPath();
+        this.renderGeometry(renderer, geometry);
+        renderer.fill();
     }
 
     private static applyGradient(renderer: IRenderer, el: DrawingElement) {
@@ -793,7 +817,9 @@ export class RenderPipeline {
         for (const f of fills) {
             renderer.save();
             renderer.globalAlpha = renderer.globalAlpha * (f.opacity ?? 1);
-            if (f.pattern) {
+            if (f.pattern && isHatch(f.pattern.type)) {
+                this.fillHatch(renderer, geo, f.pattern);
+            } else if (f.pattern) {
                 // Pattern appearance fill: rasterize + clip to the shape outline (both
                 // render styles identical, like the base pattern fill).
                 // Sized to what the shape draws, as the base pattern fill is — a shape whose

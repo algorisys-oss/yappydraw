@@ -55,6 +55,9 @@
 
 .page-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* The scale of a page that does not follow the drawing's. */
+.page-tab-scale { margin-left: 6px; font-size: 10px; opacity: 0.7; white-space: nowrap; flex: none; }
+
 .page-tab-input {
     width: 110px;
     padding: 1px 4px;

@@ -7,6 +7,8 @@
  */
 
 import type { IRenderer, ICanvasGradient, ICanvasPattern, FillStyle, TextMetrics } from './IRenderer';
+import type { PatternFill } from '../types';
+import { hatchPaint } from '../utils/hatch';
 
 /**
  * Parsed `Path2D`s for recently drawn path strings. Parsing a big path every frame showed up
@@ -186,6 +188,9 @@ export class CanvasRenderer implements IRenderer {
     }
     createPattern(image: any, repetition: string): ICanvasPattern | null {
         return this.ctx.createPattern(image, repetition);
+    }
+    createHatch(fill: PatternFill): ICanvasPattern | null {
+        return hatchPaint(fill, this.getScale());
     }
 
     // ── Images ──

@@ -57,7 +57,8 @@ import { spanDrawSize, layoutRichText, listMarkerText, listMarkerX, alignedLineX
 import { getShapeGeometry, getCentredShapeGeometry, type ShapeGeometry } from "./shape-geometry";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { connectorGeometry } from "./connector-geometry";
-import { svgFillPaint, svgPatternDef } from "./svg-paint";
+import { layHatchGrounds, svgFillPaint, svgPatternDef } from "./svg-paint";
+import { hasInflate } from "./inflate";
 import { SvgRenderer } from "../rendering/SvgRenderer";
 import { getImage, preloadImages } from "./image-cache";
 import { rasterizeWarpedImage } from "./image-warp";
@@ -73,7 +74,7 @@ import type { PrintProfileId } from "./color-management";
 import { renderDimensions } from "./dimension-renderer";
 import { dimensionShapeIds, dimensionsBounds } from "./dimension-ends";
 import type { DimensionAnnotation } from "./dimension-geometry";
-import { measureUnit, measureScale } from "./measure-settings";
+import { measureUnit, scaleAt } from "./measure-settings";
 import { pxToUnit } from "./units";
 import { appendDimensionSvg } from "./dimension-svg";
 
@@ -126,13 +127,13 @@ function exportedDimensions(elements: DrawingElement[], onlySelected = false): D
  * SVG has them: they used to keep their size on screen, so a 2× picture had half-size labels.
  */
 function paintDimensions(ctx: CanvasRenderingContext2D, elements: DrawingElement[], onlySelected = false) {
-    renderDimensions(ctx, exportedDimensions(elements, onlySelected), elements, new Map(), 1, false, measureUnit(), measureScale());
+    renderDimensions(ctx, exportedDimensions(elements, onlySelected), elements, new Map(), 1, false, measureUnit(), scaleAt);
 }
 
 /** The area an export covers: the shapes, and the dimension lines and labels beside them. */
 function exportBounds(elements: DrawingElement[], onlySelected = false): Bounds {
     const b = elementsBounds(elements);
-    const d = dimensionsBounds(exportedDimensions(elements, onlySelected), elements, measureUnit(), measureScale());
+    const d = dimensionsBounds(exportedDimensions(elements, onlySelected), elements, measureUnit(), scaleAt);
     return d ? {
         minX: Math.min(b.minX, d.minX), minY: Math.min(b.minY, d.minY),
         maxX: Math.max(b.maxX, d.maxX), maxY: Math.max(b.maxY, d.maxY),
@@ -311,6 +312,9 @@ function pagedScene(posed: DrawingElement[]): DrawingElement[] {
     return out;
 }
 
+/** The fills rough.js draws itself; `svgFillPaint` makes the others. */
+const ROUGH_FILLS = new Set<string>(['solid', 'hachure', 'cross-hatch', 'zigzag', 'dots', 'dashed', 'zigzag-line']);
+
 /** Build an SVG <g> of the element's appearance-stack extras (centred frame), or null. */
 function buildAppearanceSvgGroup(el: any, rc: any, options: any, defs: SVGElement): SVGGElement | null {
     const ap = el.appearance;
@@ -325,12 +329,11 @@ function buildAppearanceSvgGroup(el: any, rc: any, options: any, defs: SVGElemen
     const g = document.createElementNS(SVGNS, 'g');
     g.setAttribute('transform', `translate(${el.x + el.width / 2}, ${el.y + el.height / 2})`);
     fills.forEach((f: any, fi: number) => {
-        // Architectural pattern fills export as a real tiling <pattern>; sketch (rough.js)
-        // can't reference a pattern, so it approximates with the foreground colour.
-        const patUrl = f.pattern && !sketch ? svgPatternDef(f.pattern, defs, `${el.id}-ap${fi}`) : null;
+        // A pattern is a real tiling <pattern>, filled plainly in both styles, as on the canvas.
+        const patUrl = f.pattern ? svgPatternDef(f.pattern, defs, `${el.id}-ap${fi}`) : null;
         const fillColor = f.pattern ? (f.pattern.color || f.color) : f.color;
         for (const d of ds) {
-            if (sketch) {
+            if (sketch && !patUrl) {
                 g.appendChild(rc.path(d, { ...options, fill: fillColor, fillStyle: 'solid', stroke: 'none' }));
             } else {
                 const p = document.createElementNS(SVGNS, 'path');
@@ -1431,18 +1434,20 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
 
         // Architectural rect/circle/diamond fall through to the clean-path branch below
         // (leave node null) so they export as crisp vectors instead of rough/sketchy SVG.
-        const archClean = (el.renderStyle ?? 'sketch') === 'architectural';
+        // So do sketchy ones whose fill rough.js doesn't have: a gradient, mesh, picture or pattern.
+        const viaPath = (el.renderStyle ?? 'sketch') === 'architectural' || !ROUGH_FILLS.has(el.fillStyle ?? 'solid')
+            || hasInflate(el) || (!!el.gradientType && (el.gradientType as string) !== 'none');
 
         if (el.type === 'umlClass' || el.type === 'umlInterface') {
             // Full UML box: header + attribute/method compartments + dividers.
             // Owns its own header-name text, so the generic containerText block
             // below is skipped for these types (see the `el.type !==` guards there).
             node = buildUmlClassNode(el);
-        } else if (el.type === 'rectangle' && !archClean) {
+        } else if (el.type === 'rectangle' && !viaPath) {
             node = rc.rectangle(el.x, el.y, el.width, el.height, options);
-        } else if (el.type === 'circle' && !archClean && !isArcKind(el)) {
+        } else if (el.type === 'circle' && !viaPath && !isArcKind(el)) {
             node = rc.ellipse(el.x + el.width / 2, el.y + el.height / 2, Math.abs(el.width), Math.abs(el.height), options);
-        } else if (el.type === 'diamond' && !archClean) {
+        } else if (el.type === 'diamond' && !viaPath) {
             const dcx = el.x + el.width / 2;
             const dcy = el.y + el.height / 2;
             node = rc.polygon([
@@ -1804,7 +1809,18 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 for (const d of ds) {
                     if (isSketch) {
                         // rough.js produces a vector (sketchy) <g> from the path data.
-                        const rNode = rc.path(d, { ...options, fillStyle: el.fillStyle, ...(noFill ? { fill: undefined } : {}) });
+                        // It has only flat colours and its own hatching, so a gradient, mesh, picture or
+                        // pattern is filled plainly under the sketchy line, as on the canvas.
+                        const painted = fill.startsWith('url(');
+                        if (painted) {
+                            const under = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                            under.setAttribute('d', d);
+                            under.setAttribute('fill', fill);
+                            under.setAttribute('stroke', 'none');
+                            if (evenOdd) under.setAttribute('fill-rule', 'evenodd');
+                            inner.appendChild(under);
+                        }
+                        const rNode = rc.path(d, { ...options, fillStyle: el.fillStyle, ...(noFill || painted ? { fill: undefined } : {}) });
                         inner.appendChild(rNode);
                     } else {
                         const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -2135,7 +2151,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
 
     // Bake dimension annotations into the vector output (opt-in).
     if (store.globalSettings.exportIncludeDimensions) {
-        appendDimensionSvg(g, exportedDimensions(elements, onlySelected), elements, measureUnit(), measureScale());
+        appendDimensionSvg(g, exportedDimensions(elements, onlySelected), elements, measureUnit(), scaleAt);
     }
 
     if (themed && usedSwatches.size > 0) {
@@ -2144,6 +2160,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
         defs.appendChild(themeStyle);
     }
 
+    layHatchGrounds(svg, defs);
     return { svg, originX: minX - padding, originY: minY - padding, elements };
 };
 

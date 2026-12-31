@@ -34,6 +34,7 @@ import { createDefaultAnimTimeline } from "../types/anim-types";
 import { evaluateTimelineAt } from "../utils/animation/frame-timeline-evaluator";
 import type { DimensionAnnotation, DimensionDirection, DimensionEnd, DimensionMeasure } from "../utils/dimension-geometry";
 import { dimensionsBounds, dimensionShapeIds, withoutShapes } from "../utils/dimension-ends";
+import { measureUnit, scaleAt } from "../utils/measure-settings";
 import { isMeasurementUnit, normalizeDrawingScale, type MeasurementUnit } from "../utils/units";
 import { showToast } from "../components/toast";
 import { t } from "../i18n";
@@ -68,6 +69,7 @@ import { elementPathSample, sampleAt } from "../library/stick-figures/anim/path-
 import { defaultMesh, resizeMesh, meshIndex, meshPoints, constrainNodePos, parseHex, rgbToHex } from "../utils/mesh-gradient";
 import { defaultFreeform, isValidFreeform, cleanPoint, freeformColorAt, MAX_FREEFORM_POINTS } from "../utils/freeform-gradient";
 import { defaultPatternFill } from "../utils/pattern-fill";
+import { isHatch } from "../utils/hatch";
 import { DEFAULT_INFLATE, clearInflateCache } from "../utils/inflate";
 import { captureElementsToDataURL } from "../utils/pattern-capture";
 import { saveAsset, downscaleDataUrl, type AssetMeta } from "../storage/asset-library";
@@ -5067,19 +5069,19 @@ export const applyMeshGradient = (ids: string[], rows = 3, cols = 3) => {
 };
 
 /** Apply a vector pattern fill to the given elements (seeded from each element's
- *  current fill/stroke colour). Sets fillStyle = 'pattern' and a default motif. */
-export const applyPatternFill = (ids: string[], type: PatternType = 'stripes') => {
+ *  current fill/stroke colour). Sets fillStyle = 'pattern'. Without a type, the motif the
+ *  element last had, or stripes. */
+export const applyPatternFill = (ids: string[], wanted?: PatternType) => {
     if (ids.length === 0) { showToast('Pattern: select an object', 'info'); return; }
     pushToHistory();
-    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => ({
-        fillStyle: 'pattern' as const,
-        patternFill: defaultPatternFill(
-            e.patternFill?.color
-            || (e.backgroundColor && e.backgroundColor !== 'transparent' ? e.backgroundColor : (e.strokeColor || '#000000')),
-            (e.patternFill?.type ?? type),
-        ),
-        patternSwatchId: undefined,
-    }));
+    const solid = (c?: string) => c && c !== 'transparent' ? c : undefined;
+    setStore('elements', (e: DrawingElement) => ids.includes(e.id), (e: DrawingElement) => {
+        const type = wanted ?? e.patternFill?.type ?? 'stripes', ground = solid(e.backgroundColor), had = e.fillStyle === 'pattern' ? e.patternFill : undefined;
+        const patternFill = defaultPatternFill(e.patternFill?.color || (isHatch(type) ? solid(e.strokeColor) ?? '#000000' : ground ?? (e.strokeColor || '#000000')), type);
+        // A hatch is drawn over the area's own colour, in the colour of its outline.
+        if (isHatch(type)) patternFill.background = had ? had.background : ground ?? 'transparent';
+        return { fillStyle: 'pattern' as const, patternFill, patternSwatchId: undefined };
+    });
     bumpDirtyRevision();
     showToast('Pattern fill applied', 'success');
 };
@@ -5617,8 +5619,7 @@ export const zoomToFit = (ids?: readonly string[]) => {
 
     if (!ids) {
         // Fitting the whole drawing shows its dimension lines too, which stand outside the shapes.
-        const unit = store.globalSettings.measurementUnit ?? 'px';
-        const d = dimensionsBounds(store.dimensionAnnotations, subject, unit, unit === 'px' ? 1 : normalizeDrawingScale(store.globalSettings.drawingScale));
+        const d = dimensionsBounds(store.dimensionAnnotations, subject, measureUnit(), scaleAt);
         if (d) { minX = Math.min(minX, d.minX); minY = Math.min(minY, d.minY); maxX = Math.max(maxX, d.maxX); maxY = Math.max(maxY, d.maxY); }
     }
 
@@ -7324,6 +7325,21 @@ export const setDrawingScale = (scale: number) => {
     if (next === normalizeDrawingScale(store.globalSettings.drawingScale)) return;
     setStore('globalSettings', 'drawingScale', next === 1 ? undefined : next);
     if (next !== 1 && (store.globalSettings.measurementUnit ?? 'px') === 'px') setMeasurementUnit('mm');
+    bumpDirtyRevision();
+};
+
+/**
+ * Give one page a scale of its own (10 for 1:10), or with null let it follow the drawing's again.
+ * One undo step. Like the drawing's scale it changes what sizes read, never the artwork, and in
+ * pixels it switches the unit to millimetres.
+ */
+export const setPageScale = (index: number, scale: number | null) => {
+    if (!isMultiPageDocType(store.docType) || !store.slides[index]) return;
+    const next = scale === null ? undefined : normalizeDrawingScale(scale);
+    if (store.slides[index].drawingScale === next) return;
+    pushToHistory();
+    setStore('slides', index, 'drawingScale', next);
+    if (next !== undefined && next !== 1 && measureUnit() === 'px') setMeasurementUnit('mm');
     bumpDirtyRevision();
 };
 
