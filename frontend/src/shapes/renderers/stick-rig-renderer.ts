@@ -272,7 +272,7 @@ export class StickRigRenderer extends ShapeRenderer {
     protected renderSketch(context: RenderContext, _cx: number, _cy: number): void {
         const { rc, element: el, isDarkMode } = context;
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
-        const strokeOpts = { ...options, fill: 'none' };
+        const strokeOpts = { ...options, fill: undefined };
         const { bones, head, garments, hair, face } = this.computePose(el);
         const strokeCol = (options as any).stroke || el.strokeColor || '#1f2937';
         this.drawPrimsSketch(rc, garments, strokeOpts, strokeCol);

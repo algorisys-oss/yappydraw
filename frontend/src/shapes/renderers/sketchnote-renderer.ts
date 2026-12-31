@@ -313,7 +313,7 @@ export class SketchnoteRenderer extends ShapeRenderer {
                 const boardH = h * 0.3;
                 const boardW = w * 0.9;
                 const boardY = y + h * 0.1;
-                rc.rectangle(x + w / 2 - poleW / 2, y, poleW, h, { ...options, fill: 'none' });
+                rc.rectangle(x + w / 2 - poleW / 2, y, poleW, h, { ...options, fill: undefined });
                 rc.rectangle(x + w / 2 - boardW / 2, boardY, boardW, boardH, options);
                 break;
             }
@@ -345,8 +345,8 @@ export class SketchnoteRenderer extends ShapeRenderer {
                 const ccx = x + w / 2, ccy = y + h / 2;
                 rc.circle(ccx, ccy, r * 2, options);
                 // Hands
-                rc.line(ccx, ccy, ccx, ccy - r * 0.55, { ...options, fill: 'none' });
-                rc.line(ccx, ccy, ccx + r * 0.35, ccy + r * 0.1, { ...options, fill: 'none' });
+                rc.line(ccx, ccy, ccx, ccy - r * 0.55, { ...options, fill: undefined });
+                rc.line(ccx, ccy, ccx + r * 0.35, ccy + r * 0.1, { ...options, fill: undefined });
                 break;
             }
             case 'gear': {
@@ -372,7 +372,7 @@ export class SketchnoteRenderer extends ShapeRenderer {
                 const poleW = Math.max(3, w * 0.04);
                 const poleX = x + w * 0.15 - poleW / 2;
                 rc.path(this.getFlagPath(x, y, w, h), options);
-                rc.rectangle(poleX, y, poleW, h, { ...options, fill: 'none' });
+                rc.rectangle(poleX, y, poleW, h, { ...options, fill: undefined });
                 break;
             }
             case 'key': {

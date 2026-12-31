@@ -8,7 +8,9 @@ import { t, currentLocale } from "../i18n";
 import { parsePageRange, resolvePages, type PageSelection } from "../utils/page-range";
 import type { PrintProfileId } from "../utils/color-management";
 import { formatFileSize } from "../i18n/format";
-import { measureUnit } from "../utils/measure-settings";
+import { measureScale, measureUnit } from "../utils/measure-settings";
+import { formatScale } from "../utils/units";
+import type { DxfUnit } from "../utils/dxf";
 import { showToast } from "./toast";
 import { drawingId } from "./menu";
 import { setRequestRecording } from "./canvas";
@@ -20,7 +22,7 @@ interface ExportDialogProps {
 }
 
 const ExportDialog: Component<ExportDialogProps> = (props) => {
-    const [format, setFormat] = createSignal<'png' | 'jpg' | 'svg' | 'pdf' | 'pptx' | 'webm' | 'mp4' | 'gif'>('png');
+    const [format, setFormat] = createSignal<'png' | 'jpg' | 'svg' | 'dxf' | 'pdf' | 'pptx' | 'webm' | 'mp4' | 'gif'>('png');
     // Vector by default: sharp, with selectable text. "Image" makes one picture per page.
     const [pdfVector, setPdfVector] = createSignal(true);
     // Print colour (vector PDF only): RGB for screens, CMYK separated through a press profile.
@@ -33,6 +35,9 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     const [scale, setScale] = createSignal<number>(2);
     // The unit an SVG says its size in: the document's own where the file can carry it.
     const [svgUnit, setSvgUnit] = createSignal<'px' | 'mm' | 'cm' | 'in'>('px');
+    // DXF: the unit its numbers are in, and whether the drawing scale is applied to them.
+    const [dxfUnit, setDxfUnit] = createSignal('mm' as DxfUnit);
+    const [dxfSize, setDxfSize] = createSignal<'real' | 'page'>('real');
     const [hasBackground, setHasBackground] = createSignal(true);
     const [onlySelected, setOnlySelected] = createSignal(store.selection.length > 0);
     const [pageScope, setPageScope] = createSignal<'all' | 'current' | 'range'>('all');
@@ -87,6 +92,8 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
             setPageScope('all');
             setRangeText('');
             setSvgUnit(untrack(() => ({ px: 'px', mm: 'mm', cm: 'cm', m: 'cm', in: 'in', ft: 'in' } as const)[measureUnit()]));
+            setDxfUnit(untrack(() => { const u = measureUnit(); return u === 'px' ? 'mm' : u; }));
+            setDxfSize('real');
             // Animation docs: default to GIF at the timeline's own length and rate
             // (frameCount/fps), so "Export" means "export my animation" verbatim.
             untrack(() => {
@@ -136,6 +143,18 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
             }
         } else if (format() === 'svg') {
             exportToSvg(onlySelected(), { pages, unit: svgUnit() });
+        } else if (format() === 'dxf') {
+            try {
+                const { exportToDxf } = await import('../utils/dxf-export');
+                const r = await exportToDxf(onlySelected(), { pages, unit: dxfUnit(), size: dxfSize() });
+                const left = [
+                    r?.pictures ? t('dxfExport.pictures', { n: r.pictures }) : '',
+                    r?.clipped ? t('dxfExport.clipped', { n: r.clipped }) : '',
+                ].filter(Boolean).join(' ');
+                if (left) showToast(left, 'info', 8000);
+            } catch (err) {
+                showToast(t('dxfExport.failed', { message: err instanceof Error ? err.message : String(err) }), 'error', 10000);
+            }
         } else if (format() === 'pdf') {
             try {
                 await exportToPdf(scale(), hasBackground(), onlySelected(), {
@@ -244,6 +263,10 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                     SVG
                                 </label>
                                 <label class="radio-label">
+                                    <input type="radio" name="format" checked={format() === 'dxf'} onChange={() => setFormat('dxf')} />
+                                    DXF
+                                </label>
+                                <label class="radio-label">
                                     <input type="radio" name="format" checked={format() === 'pdf'} onChange={() => setFormat('pdf')} />
                                     PDF
                                 </label>
@@ -314,6 +337,33 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                 </div>
                                 <span class="hint">{t(svgUnit() === 'px' ? 'svgExport.hintPx' : 'svgExport.hintReal')}</span>
                             </div>
+                        </Show>
+
+                        <Show when={format() === 'dxf'}>
+                            <div class="option-group">
+                                <label>{t('dxfExport.unit')}</label>
+                                <div class="scale-group">
+                                    <For each={['mm', 'cm', 'm', 'in', 'ft'] as const}>
+                                        {(u) => (
+                                            <button class={`scale-btn ${dxfUnit() === u ? 'active' : ''}`} aria-pressed={dxfUnit() === u}
+                                                data-testid={`dxf-unit-${u}`} onClick={() => setDxfUnit(u)}>{u}</button>
+                                        )}
+                                    </For>
+                                </div>
+                                <span class="hint">{t('dxfExport.hint')}</span>
+                            </div>
+                            <Show when={measureScale() !== 1}>
+                                <div class="option-group">
+                                    <label>{t('dxfExport.size')}</label>
+                                    <div class="scale-group">
+                                        <button class={`scale-btn ${dxfSize() === 'real' ? 'active' : ''}`} aria-pressed={dxfSize() === 'real'}
+                                            data-testid="dxf-size-real" onClick={() => setDxfSize('real')}>{t('dxfExport.real')}</button>
+                                        <button class={`scale-btn ${dxfSize() === 'page' ? 'active' : ''}`} aria-pressed={dxfSize() === 'page'}
+                                            data-testid="dxf-size-page" onClick={() => setDxfSize('page')}>{t('dxfExport.page')}</button>
+                                    </div>
+                                    <span class="hint">{t(dxfSize() === 'real' ? 'dxfExport.realHint' : 'dxfExport.pageHint', { scale: formatScale(measureScale()) })}</span>
+                                </div>
+                            </Show>
                         </Show>
 
                         <Show when={isVideo()}>

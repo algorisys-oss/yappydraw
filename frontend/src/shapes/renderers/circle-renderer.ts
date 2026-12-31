@@ -53,7 +53,7 @@ export class CircleRenderer extends ShapeRenderer {
         if (el.drawInnerBorder) {
             const dist = el.innerBorderDistance || 5;
             if (el.width > dist * 2 && el.height > dist * 2) {
-                const innerOpts = { ...options, stroke: el.innerBorderColor || options.stroke, fill: 'none' };
+                const innerOpts = { ...options, stroke: el.innerBorderColor || options.stroke, fill: undefined };
                 rc.ellipse(el.x + el.width / 2, el.y + el.height / 2, Math.abs(el.width) - dist * 2, Math.abs(el.height) - dist * 2, innerOpts);
             }
         }

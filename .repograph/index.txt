@@ -1672,7 +1672,7 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 7203 | RepeatResult:6 SelectVariant:9 Theme:24 PaintChannel:41 ShowAction:63 SvgExportOptions:69 MandalaRing:77 DoodleKind:81 DoodleLayer:81 DoodleParams:81 DoodleRole:81 DoodleSpec:81 FrameRegion:109 FrameRegionInfo:109 as:109 HarmonyType:121 PlayOptions:126 PlaySpec:126 PlayTargets:126 TexPart:128 AxesOptions:135 AxesSpec:135 PlotFn:135 VectorFieldOptions:135 VectorFn:135 DrawOp:137 TinyflyShape:141 MeasurementUnit:152 ElementOptions:237 normalizeElementType:530 plotRuns:561 addTinyflyClip:577 createTinyflyShape:600 DoodleOptions:627 normalizeDoodleSubpaths:638 doodleLayers:653 doodleRoleStyle:666 doodleKeyOf:687 doodleMembers:693 ElementType:946 Window:7192
+frontend/src/api.ts | typescript | 7221 | RepeatResult:6 SelectVariant:9 Theme:24 PaintChannel:41 ShowAction:63 SvgExportOptions:70 MandalaRing:78 DoodleKind:82 DoodleLayer:82 DoodleParams:82 DoodleRole:82 DoodleSpec:82 FrameRegion:110 FrameRegionInfo:110 as:110 HarmonyType:122 PlayOptions:127 PlaySpec:127 PlayTargets:127 TexPart:129 AxesOptions:136 AxesSpec:136 PlotFn:136 VectorFieldOptions:136 VectorFn:136 DrawOp:138 TinyflyShape:142 MeasurementUnit:153 ElementOptions:238 normalizeElementType:531 plotRuns:562 addTinyflyClip:578 createTinyflyShape:601 DoodleOptions:628 normalizeDoodleSubpaths:639 doodleLayers:654 doodleRoleStyle:667 doodleKeyOf:688 doodleMembers:694 ElementType:947 Window:7210
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1884 | Component:6 StopSceneOnHide:115 App:158 moves:212 onPenMove:213 hidePen:217 handleKeyUp:264 handleKeyDown:274 along:800 as:1040 the:1097 handleFullscreenChange:1221 handleBeforeUnload:1230 handlePaste:1234 of:1348 isInternalPanelDrag:1351 handleGlobalDragEnter:1354 handleGlobalDragOver:1368 showDropFallbackPrompt:1386 cleanup:1416 outsideClick:1444 isImageFile:1456 first:1457 must:1470 extractDropData:1472 processExtractedDrop:1527 handleGlobalDrop:1659 handleDocumentDrop:1705
 frontend/src/assets/solid.svg | - | 1 |
@@ -1775,7 +1775,7 @@ frontend/src/components/ellipse-arc-widget.tsx | typescript | 164 | EllipseKind:
 frontend/src/components/embed-viewer.css | - | 81 |
 frontend/src/components/embed-viewer.tsx | typescript | 171 | EmbedOptions:13 parseEmbedOptions:21 EmbedViewer:37 fitToView:42 handleResize:124 openUrl:130
 frontend/src/components/export-dialog.css | - | 214 |
-frontend/src/components/export-dialog.tsx | typescript | 440 | Component:1 PptxMode:5 SocialTarget:6 PageSelection:8 ExportDialogProps:17 ExportDialog:22 hasPageChoice:40 rangeInvalid:41 chosenPages:43 isPaged:48 isVideo:49 activePage:52 socialTargets:53 exportForSocial:58 handleKeyDown:106 handleExport:117
+frontend/src/components/export-dialog.tsx | typescript | 490 | Component:1 PptxMode:5 SocialTarget:6 PageSelection:8 ExportDialogProps:19 ExportDialog:24 hasPageChoice:45 rangeInvalid:46 chosenPages:48 isPaged:53 isVideo:54 activePage:57 socialTargets:58 exportForSocial:63 handleKeyDown:113 handleExport:124
 frontend/src/components/eyedropper-hud.css | - | 13 |
 frontend/src/components/eyedropper-hud.tsx | typescript | 40 | EyedropperHud:12 h:13 isColor:14 pos:15
 frontend/src/components/file-open-dialog.css | - | 158 |
@@ -2001,7 +2001,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1293 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1298 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 139 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:74 openPath:85 checkForUpdates:95 initDesktop:124
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2082,7 +2082,7 @@ frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
 frontend/src/help-docs/features/embedding.md | - | 247 |
-frontend/src/help-docs/features/illustrator-tools.md | - | 719 |
+frontend/src/help-docs/features/illustrator-tools.md | - | 721 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 363 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 404 |
 frontend/src/help-docs/features/plotting.md | - | 200 |
@@ -2091,7 +2091,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 185 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1630 |
+frontend/src/help-docs/features/workspace.md | - | 1651 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2123,11 +2123,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 2320 |
-frontend/src/i18n/locales/en.ts | typescript | 2352 | Dictionary:2352
-frontend/src/i18n/locales/es.ts | typescript | 2319 |
-frontend/src/i18n/locales/fr.ts | typescript | 2341 | de:133
-frontend/src/i18n/locales/ja.ts | typescript | 2319 |
+frontend/src/i18n/locales/de.ts | typescript | 2332 |
+frontend/src/i18n/locales/en.ts | typescript | 2364 | Dictionary:2364
+frontend/src/i18n/locales/es.ts | typescript | 2331 |
+frontend/src/i18n/locales/fr.ts | typescript | 2353 | de:133
+frontend/src/i18n/locales/ja.ts | typescript | 2331 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 627 |
@@ -2175,7 +2175,7 @@ frontend/src/prerender/render.ts | typescript | 563 | DocMeta:22 NavItem:25 Page
 frontend/src/prerender/vite-plugin-prerender-dev.ts | typescript | 94 | Plugin:22
 frontend/src/rendering/CanvasRenderer.ts | typescript | 203 | parsedPath:21 CanvasRenderer:31{constructor:33 save:38 restore:39 translate:42 rotate:43 scale:44 transform:45 beginPath:48 closePath:49 moveTo:50 lineTo:51 arc:52 ellipse:55 rect:58 roundRect:59 quadraticCurveTo:62 bezierCurveTo:65 arcTo:68 fill:73 stroke:77 fillRect:78 strokeRect:79 clip:80 fillPath:85 strokePath:89 clipPath:92 fillStyle:97 strokeStyle:100 lineWidth:103 lineCap:106 lineJoin:109 setLineDash:112 lineDashOffset:114 globalAlpha:118 globalCompositeOperation:121 shadowColor:125 getScale:128 shadowBlur:132 shadowOffsetX:135 shadowOffsetY:138 filter:142 font:146 letterSpacing:151 fontKerning:154 textAlign:157 textBaseline:160 fillText:163 strokeText:168 measureText:173 createLinearGradient:178 createRadialGradient:181 createConicGradient:184 createPattern:187 drawImage:192 drawImageCropped:200}
 frontend/src/rendering/IRenderer.ts | typescript | 119 | ICanvasGradient:14{addColorStop:15} ICanvasPattern:18 FillStyle:20 TextMetrics:22 IRenderer:28{save:30 restore:31 translate:34 rotate:35 scale:36 transform:38 beginPath:41 closePath:42 moveTo:43 lineTo:44 arc:45 ellipse:46 rect:47 roundRect:48 quadraticCurveTo:49 bezierCurveTo:50 arcTo:51 fill:54 stroke:55 fillRect:56 strokeRect:57 clip:58 fillPath:62 strokePath:64 clipPath:66 setLineDash:74 getScale:88 fillText:105 strokeText:106 measureText:107 createLinearGradient:110 createRadialGradient:111 createConicGradient:112 createPattern:113 drawImage:116 drawImageCropped:118}
-frontend/src/rendering/SvgRenderer.ts | typescript | 378 | Mat:19 SvgGradient:33{constructor:37 addColorStop:38} SvgRenderer:41{letterSpacing:64 fontKerning:67 constructor:72 save:81 restore:82 translate:85 rotate:86 scale:87 transform:88 matrixAttr:90 beginPath:93 closePath:94 moveTo:95 lineTo:96 quadraticCurveTo:97 bezierCurveTo:98 rect:99 roundRect:103 arc:125 ellipse:145 arcTo:173 paint:194 applyStroke:219 emit:228 pathNode:242 fill:244 stroke:245 fillRect:246 strokeRect:247 clip:249 clipPath:250 clipCurrent:251 fillPath:261 strokePath:262 fillText:265 strokeText:286 typeFeatures:311 parseFont:315 measureText:329 drawImage:332 drawImageCropped:346 createLinearGradient:351 createRadialGradient:352 createConicGradient:353 createPattern:354 fillStyle:357 strokeStyle:359 setLineDash:361 font:362 globalCompositeOperation:366 shadowColor:368 shadowBlur:370 shadowOffsetX:372 shadowOffsetY:374 filter:376}
+frontend/src/rendering/SvgRenderer.ts | typescript | 400 | Mat:20 SvgGradient:34{constructor:38 addColorStop:39} SvgRenderer:42{letterSpacing:65 fontKerning:68 constructor:73 save:82 restore:83 translate:86 rotate:87 scale:88 transform:89 matrixAttr:91 beginPath:94 closePath:95 moveTo:96 lineTo:97 quadraticCurveTo:98 bezierCurveTo:99 rect:100 roundRect:104 arc:126 ellipse:146 arcTo:174 paint:195 applyStroke:220 emit:229 roughCanvas:247 pathNode:264 fill:266 stroke:267 fillRect:268 strokeRect:269 clip:271 clipPath:272 clipCurrent:273 fillPath:283 strokePath:284 fillText:287 strokeText:308 typeFeatures:333 parseFont:337 measureText:351 drawImage:354 drawImageCropped:368 createLinearGradient:373 createRadialGradient:374 createConicGradient:375 createPattern:376 fillStyle:379 strokeStyle:381 setLineDash:383 font:384 globalCompositeOperation:388 shadowColor:390 shadowBlur:392 shadowOffsetX:394 shadowOffsetY:396 filter:398}
 frontend/src/rendering/index.ts | typescript | 2 |
 frontend/src/rendering/pen-construction.ts | typescript | 103 | PenPathLike:23 renderPenConstruction:39
 frontend/src/routes.test.ts | typescript | 103 |
@@ -2454,6 +2454,9 @@ frontend/src/utils/draw-snap-store.ts | typescript | 75 | DrawSnap:15 DrawSnapSc
 frontend/src/utils/draw-snap.test.ts | typescript | 238 | offOutline:8
 frontend/src/utils/draw-snap.ts | typescript | 241 | Affine:21 Pt:22 Seg:22 DrawSnapKind:27 DrawSnap:29 SnapGuide:41 Box:43 DrawSnapScene:52 openPolyline:72 contoursOfGeometry:79 snapContours:93 SceneOptions:113 buildDrawSnapScene:121 roots:138 findDrawSnap:161
 frontend/src/utils/ds-operations.ts | typescript | 975 | DsOperation:12 DsOperationParams:23 getOperationsForType:79 parseValues:87 bstInsert:99 bstRemove:138 nodeAt:154 bstDeleteAt:159 moveSubtreeUp:192 collectRelative:211 clearSubtree:219 relToAbs:227 simpleHash:247 hashTablePut:259 hashTableRemove:270 animateDsOperation:287 executeDsOperation:350 abortDsAlgorithm:544 isDsAlgorithmRunning:551 setDsAnimationSpeed:555 getDsAnimationSpeed:559 clearDsHighlights:563 animateDsStep:580 compareValues:604 bubbleSort:613 selectionSort:662 insertionSort:714 linearSearch:765 binarySearch:796 bfsTraversal:853 dfsInorderTraversal:882 dfsPreorderTraversal:912 executeDsSortSearch:944
+frontend/src/utils/dxf-export.ts | typescript | 218 | Matrix:14 SvgStyle:14 Pt:15 Seg:15 DxfContour:16 DxfItem:16 DxfUnit:16 DxfExportOptions:22 DxfResult:30 painted:51 contoursOf:66 contourKey:87 Box:97 cutOut:100 collect:120 renderDxf:173 exportToDxf:214
+frontend/src/utils/dxf.test.ts | typescript | 130 | DxfContour:2 DxfItem:2 Pt:3 Seg:3 worstGap:36
+frontend/src/utils/dxf.ts | typescript | 345 | Pt:12 Seg:12 DxfUnit:14 DxfContour:18 DxfShape:19 DxfText:20 DxfItem:29 DxfOptions:31 Vertex:47 tangent:55 arcOf:68 offArc:75 biarc:85 curveToArcs:97 straight:125 contourVertices:134 wholeCircle:148 nearestAci:175 writeDxf:206
 frontend/src/utils/editable-image.ts | typescript | 46 | currentDrawingBytes:12 renderEditableImage:21 openEditableImage:41
 frontend/src/utils/element-bounds.ts | typescript | 76 | Bounds:12 elementAABB:19 elementsBounds:62
 frontend/src/utils/element-matrix.ts | typescript | 52 | Mat:7 Transformable:9 elementMatrix:15 isIdentityTransform:30 toDrawn:36 fromDrawn:46
@@ -2477,7 +2480,7 @@ frontend/src/utils/exact-boolean/trace.ts | typescript | 135 | Pt:11 Seg:11 Ring
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
 frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
-frontend/src/utils/export.ts | typescript | 2459 | FlowLine:3 Slide:14 PageSelection:18 svgTypeFeatures:42 SvgThemeOptions:53 RichTextSegment:56 ShapeGeometry:57 exportedDimensions:115 paintDimensions:128 exportBounds:133 Bounds:142 ensureExportImages:147 renderElWithEffects:165 renderElUnmasked:178 exportScene:229 pageScene:261 pagedScene:279 buildAppearanceSvgGroup:315 buildUmlClassNode:374 umlArrowheadGlyph:467 connectorPathEl:495 geometryToDs:512 renderPagedDocToCanvas:584 svgRunDecorations:734 PlatformExportResult:940 SvgExportOptions:1078 BuiltExportSvg:1131 effectBounds:1149 rasterImageNode:1161 effectFilter:1187 haloImage:1233 clipPathFor:1256 opacityMaskFor:1286 PdfExportOptions:2146 PptxMode:2350 PageInput:2368 DeckSlide:2369
+frontend/src/utils/export.ts | typescript | 2483 | FlowLine:3 Slide:14 PageSelection:18 svgTypeFeatures:42 SvgThemeOptions:53 RichTextSegment:56 ShapeGeometry:57 exportedDimensions:115 paintDimensions:128 exportBounds:133 Bounds:142 ensureExportImages:147 renderElWithEffects:165 renderElUnmasked:178 exportScene:229 pageScene:261 pagedScene:279 buildAppearanceSvgGroup:315 buildUmlClassNode:374 umlArrowheadGlyph:487 connectorPathEl:515 geometryToDs:532 renderPagedDocToCanvas:604 svgRunDecorations:754 PlatformExportResult:960 SvgExportOptions:1098 BuiltExportSvg:1153 effectBounds:1171 rasterImageNode:1183 effectFilter:1209 haloImage:1255 clipPathFor:1278 opacityMaskFor:1308 PdfExportOptions:2170 PptxMode:2374 PageInput:2392 DeckSlide:2393
 frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 hasExtrude:19 isExtrudeTilted:25 extrudeOwnsFront:31 tilted:36 darken:44 lighten:59 insetRing:68 baseColor:80 extrudeGeometry:89 drawBody:106 tracePolys:132 drawImageFront:148 drawFront:171 drawBevelFront:185 renderExtrudeBody:221
 frontend/src/utils/find-replace.test.ts | typescript | 56 |
 frontend/src/utils/find-replace.ts | typescript | 96 | FindOptions:11 TextMatch:18 findMatches:27 replaceInText:48 replaceInSpans:63
@@ -3077,6 +3080,7 @@ tests/dsl-deterministic-seed.spec.ts | typescript | 91 | S:15 seedsFor:28 S:67
 tests/dsl-palette.spec.ts | typescript | 103 | S:16 byLabel:34 S:87
 tests/dsl-width-aware.spec.ts | typescript | 197 | grid:26
 tests/dsl.spec.ts | typescript | 905 |
+tests/dxf-export.spec.ts | typescript | 105 | Page:1 Entity:8 read:9
 tests/effect-dialog.spec.ts | typescript | 73 | Page:1
 tests/element-management.spec.ts | typescript | 420 |
 tests/element-search-illustrations.spec.ts | typescript | 125 | Window:6
@@ -3311,6 +3315,7 @@ tests/svg-connectors.spec.ts | typescript | 43 | count:34
 tests/svg-element-ids.spec.ts | typescript | 56 |
 tests/svg-export-theme.spec.ts | typescript | 109 |
 tests/svg-import-elements.spec.ts | typescript | 98 | Window:6
+tests/svg-shape-detail.spec.ts | typescript | 62 | ElementType:9 ink:24 missing:30
 tests/svg-vector-fallback.spec.ts | typescript | 27 |
 tests/svg-vector.spec.ts | typescript | 34 |
 tests/swatch-bleed-batch.spec.ts | typescript | 69 | countBleedGreen:50

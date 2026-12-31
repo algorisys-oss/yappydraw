@@ -153,8 +153,8 @@ export class StatusRenderer extends ShapeRenderer {
             }
             case 'checkboxChecked': {
                 rc.rectangle(x, y, w, h, options);
-                rc.line(x + w * 0.2, y + h * 0.5, x + w * 0.42, y + h * 0.75, { ...options, fill: 'none' });
-                rc.line(x + w * 0.42, y + h * 0.75, x + w * 0.8, y + h * 0.25, { ...options, fill: 'none' });
+                rc.line(x + w * 0.2, y + h * 0.5, x + w * 0.42, y + h * 0.75, { ...options, fill: undefined });
+                rc.line(x + w * 0.42, y + h * 0.75, x + w * 0.8, y + h * 0.25, { ...options, fill: undefined });
                 break;
             }
             case 'numberedBadge': {
@@ -178,7 +178,7 @@ export class StatusRenderer extends ShapeRenderer {
             case 'tag': {
                 rc.path(this.getTagPath(x, y, w, h), options);
                 const holeR = Math.min(w, h) * 0.06;
-                rc.circle(x + w * 0.15, y + h / 2, holeR * 2, { ...options, fill: 'none' });
+                rc.circle(x + w * 0.15, y + h / 2, holeR * 2, { ...options, fill: undefined });
                 break;
             }
             case 'pin': {
@@ -191,7 +191,7 @@ export class StatusRenderer extends ShapeRenderer {
             case 'stamp': {
                 rc.path(this.getStampPath(x, y, w, h), options);
                 const innerR = Math.min(w, h) * 0.32;
-                rc.circle(x + w / 2, y + h / 2, innerR * 2, { ...options, fill: 'none' });
+                rc.circle(x + w / 2, y + h / 2, innerR * 2, { ...options, fill: undefined });
                 break;
             }
         }

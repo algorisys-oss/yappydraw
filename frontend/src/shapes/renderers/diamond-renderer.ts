@@ -46,7 +46,7 @@ export class DiamondRenderer extends ShapeRenderer {
             const dist = el.innerBorderDistance || 5;
             if (el.width > dist * 2 && el.height > dist * 2) {
                 const innerR = Math.max(0, radius - dist);
-                const innerOpts = { ...options, stroke: el.innerBorderColor || options.stroke, fill: 'none' };
+                const innerOpts = { ...options, stroke: el.innerBorderColor || options.stroke, fill: undefined };
                 if (innerR > 0) {
                     const innerPath = this.getRoundedDiamondPath(el.x + dist, el.y + dist, el.width - dist * 2, el.height - dist * 2, innerR);
                     rc.path(innerPath, innerOpts);

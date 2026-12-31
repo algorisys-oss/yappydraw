@@ -310,7 +310,7 @@ export class CloudInfraRenderer extends ShapeRenderer {
                 const rows = 3;
                 for (let i = 1; i <= rows; i++) {
                     const ly = y + (h * i) / (rows + 1);
-                    rc.line(x + w * 0.08, ly, x + w * 0.92, ly, { ...options, fill: 'none' });
+                    rc.line(x + w * 0.08, ly, x + w * 0.92, ly, { ...options, fill: undefined });
                 }
                 break;
             }
@@ -323,7 +323,7 @@ export class CloudInfraRenderer extends ShapeRenderer {
                 const arrowL = x + w * 0.2;
                 const arrowR = x + w * 0.8;
                 const arrowH = h * 0.12;
-                rc.line(arrowL, arrowY, arrowR - w * 0.1, arrowY, { ...options, fill: 'none' });
+                rc.line(arrowL, arrowY, arrowR - w * 0.1, arrowY, { ...options, fill: undefined });
                 rc.polygon([
                     [arrowR, arrowY],
                     [arrowR - w * 0.1, arrowY - arrowH],
@@ -335,11 +335,11 @@ export class CloudInfraRenderer extends ShapeRenderer {
                 const ccx = x + w / 2, ccy = y + h / 2;
                 const rx = w / 2, ry = h / 2;
                 rc.ellipse(ccx, ccy, rx * 2, ry * 2, options);
-                rc.ellipse(ccx, ccy, rx * 0.8, ry * 2, { ...options, fill: 'none' });
-                rc.line(x, ccy, x + w, ccy, { ...options, fill: 'none' });
+                rc.ellipse(ccx, ccy, rx * 0.8, ry * 2, { ...options, fill: undefined });
+                rc.line(x, ccy, x + w, ccy, { ...options, fill: undefined });
                 // Latitude lines (architectural draws these too)
-                rc.ellipse(ccx, ccy - ry * 0.45, rx * 1.76, ry * 0.3, { ...options, fill: 'none' });
-                rc.ellipse(ccx, ccy + ry * 0.45, rx * 1.76, ry * 0.3, { ...options, fill: 'none' });
+                rc.ellipse(ccx, ccy - ry * 0.45, rx * 1.76, ry * 0.3, { ...options, fill: undefined });
+                rc.ellipse(ccx, ccy + ry * 0.45, rx * 1.76, ry * 0.3, { ...options, fill: undefined });
                 break;
             }
             case 'storageBlob': {
@@ -353,9 +353,9 @@ export class CloudInfraRenderer extends ShapeRenderer {
                     rc.path(`M ${x} ${bodyTop} L ${x} ${bodyBot} A ${w / 2} ${ry} 0 0 0 ${x + w} ${bodyBot} L ${x + w} ${bodyTop} Z`, { ...options, stroke: 'none', strokeWidth: 0 });
                 }
                 rc.ellipse(x + w / 2, bodyTop, w, ry * 2, options);
-                rc.line(x, bodyTop, x, bodyBot, { ...options, fill: 'none' });
-                rc.line(x + w, bodyTop, x + w, bodyBot, { ...options, fill: 'none' });
-                rc.arc(x + w / 2, bodyBot, w, ry * 2, 0, Math.PI, false, { ...options, fill: 'none' });
+                rc.line(x, bodyTop, x, bodyBot, { ...options, fill: undefined });
+                rc.line(x + w, bodyTop, x + w, bodyBot, { ...options, fill: undefined });
+                rc.arc(x + w / 2, bodyBot, w, ry * 2, 0, Math.PI, false, { ...options, fill: undefined });
                 break;
             }
             case 'eventBus': {
@@ -365,11 +365,11 @@ export class CloudInfraRenderer extends ShapeRenderer {
                 const taps = 3;
                 for (let i = 0; i < taps; i++) {
                     const tapX = x + w * (0.25 + i * 0.25);
-                    rc.line(tapX, y, tapX, barY, { ...options, fill: 'none' });
-                    rc.line(tapX, barY + barH, tapX, y + h, { ...options, fill: 'none' });
+                    rc.line(tapX, y, tapX, barY, { ...options, fill: undefined });
+                    rc.line(tapX, barY + barH, tapX, y + h, { ...options, fill: undefined });
                     const dotR = Math.min(w, h) * 0.03;
-                    rc.circle(tapX, y, dotR * 2, { ...options, fill: 'none' });
-                    rc.circle(tapX, y + h, dotR * 2, { ...options, fill: 'none' });
+                    rc.circle(tapX, y, dotR * 2, { ...options, fill: undefined });
+                    rc.circle(tapX, y + h, dotR * 2, { ...options, fill: undefined });
                 }
                 break;
             }
@@ -394,7 +394,7 @@ export class CloudInfraRenderer extends ShapeRenderer {
                     gp += ` L ${ccx + Math.cos(nextA) * innerGR} ${ccy + Math.sin(nextA) * innerGR}`;
                 }
                 gp += ' Z';
-                rc.path(gp, { ...options, fill: 'none' });
+                rc.path(gp, { ...options, fill: undefined });
                 break;
             }
             case 'shield': {
@@ -402,8 +402,8 @@ export class CloudInfraRenderer extends ShapeRenderer {
                 const checkSize = Math.min(w, h) * 0.2;
                 const checkCx = x + w / 2;
                 const checkCy = y + h * 0.42;
-                rc.line(checkCx - checkSize, checkCy, checkCx - checkSize * 0.3, checkCy + checkSize * 0.7, { ...options, fill: 'none' });
-                rc.line(checkCx - checkSize * 0.3, checkCy + checkSize * 0.7, checkCx + checkSize, checkCy - checkSize * 0.5, { ...options, fill: 'none' });
+                rc.line(checkCx - checkSize, checkCy, checkCx - checkSize * 0.3, checkCy + checkSize * 0.7, { ...options, fill: undefined });
+                rc.line(checkCx - checkSize * 0.3, checkCy + checkSize * 0.7, checkCx + checkSize, checkCy - checkSize * 0.5, { ...options, fill: undefined });
                 break;
             }
         }

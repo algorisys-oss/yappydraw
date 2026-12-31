@@ -48,7 +48,7 @@ export function appendDimensionSvg(
         const g = resolveDimension(dim, id => byId.get(id));
         if (!g) continue;
         const color = dim.color || ACCENT;
-        const wrap = el('g', {});
+        const wrap = el('g', { 'data-yappy-dimension': '' });
 
         if (g.kind === 'angular') {
             const c = g.center!, r = g.radius!, a0 = g.startAngle!, a1 = g.endAngle!;
@@ -74,7 +74,7 @@ export function appendDimensionSvg(
         // Label chip + text.
         const text = dimensionLabel(dim, g, unit, drawingScale);
         const bw = text.length * FONT * 0.6 + 6, bh = FONT + 6;
-        wrap.appendChild(el('rect', { x: g.mid.x - bw / 2, y: g.mid.y - bh / 2, width: bw, height: bh, rx: 3, fill: '#ffffff', 'fill-opacity': 0.92 }));
+        wrap.appendChild(el('rect', { 'data-yappy-backing': '', x: g.mid.x - bw / 2, y: g.mid.y - bh / 2, width: bw, height: bh, rx: 3, fill: '#ffffff', 'fill-opacity': 0.92 }));
         const txt = el('text', { x: g.mid.x, y: g.mid.y, fill: color, 'font-size': FONT, 'font-family': 'system-ui, -apple-system, sans-serif', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
         txt.textContent = text;
         wrap.appendChild(txt);

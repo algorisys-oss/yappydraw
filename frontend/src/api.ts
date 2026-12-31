@@ -66,6 +66,7 @@ import { openChartData, openLayoutGuidesDialog } from './components/on-demand-di
 import { openAltText, openAccessibilityCheck, checkDocument } from './components/accessibility-dialogs';
 import { SLIDE_LAYOUTS } from './utils/slide-layouts';
 import { openPresenterView, closePresenterView, isPresenterViewOpen } from './components/presenter-view';
+import type { DxfExportOptions } from "./utils/dxf-export";
 import { exportToSvg, exportToPdf, exportToPptx, type SvgExportOptions, exportArtboard, exportRegion, exportPageToPng, exportPageForPlatform } from "./utils/export";
 import type { PageSelection } from "./utils/page-range";
 import { saveBlob } from "./utils/save-file";
@@ -2553,6 +2554,23 @@ export const YappyAPI = {
      */
     exportSVG(onlySelected = false, options?: SvgExportOptions): string | undefined {
         return exportToSvg(onlySelected, options);
+    },
+
+    /**
+     * Save the outlines and text as a DXF file, for CAD, laser and CNC software. Resolves to the
+     * file's text, or undefined when there is nothing to export.
+     *
+     *   await Yappy.exportDXF();                                   // the whole drawing, at real size
+     *   const dxf = await Yappy.exportDXF(true, { download: false, unit: 'in', size: 'page' });
+     *
+     * `unit` is 'mm', 'cm', 'm', 'in' or 'ft': the drawing's own by default, mm when that is px.
+     * `size: 'real'` (the default) applies the drawing scale; `'page'` keeps the size on the page.
+     * `pages` works as in `exportSVG`. Fills, stroke widths, dashes and pictures are not in the file.
+     */
+    async exportDXF(onlySelected = false, options: DxfExportOptions & { download?: boolean } = {}): Promise<string | undefined> {
+        const { download = true, ...rest } = options;
+        const { exportToDxf, renderDxf } = await import('./utils/dxf-export');
+        return (download ? await exportToDxf(onlySelected, rest) : renderDxf(onlySelected, rest))?.dxf;
     },
 
     /**

@@ -822,7 +822,7 @@ export class RenderPipeline {
             renderer.save();
             renderer.globalAlpha = renderer.globalAlpha * (s.opacity ?? 1);
             if (sketch) {
-                for (const d of ds) rc.path(d, { stroke: s.color, strokeWidth: s.width, fill: 'none', roughness: el.roughness ?? 1, seed: el.seed || 1, strokeLineDash: dash(s), preserveVertices: true });
+                for (const d of ds) rc.path(d, { stroke: s.color, strokeWidth: s.width, fill: undefined, roughness: el.roughness ?? 1, seed: el.seed || 1, strokeLineDash: dash(s), preserveVertices: true });
             } else {
                 renderer.strokeStyle = s.color;
                 renderer.lineWidth = s.width;

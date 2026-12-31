@@ -1969,6 +1969,18 @@ export const en = {
         renameOne: 'Select one object to rename',
         badSize: 'A size must be more than zero',
     },
+    dxfExport: {
+        unit: 'Unit',
+        hint: 'For CAD, laser and CNC software. Outlines and text only: no fills, stroke widths or pictures',
+        size: 'Size',
+        real: 'Real size',
+        page: 'Page size',
+        realHint: 'Sizes are of the real thing; the page is {{ scale }}',
+        pageHint: 'Sizes are those on the page, as you would print or cut it',
+        pictures: 'Pictures left out of the DXF: {{ n }}.',
+        clipped: 'Clipped objects exported whole: {{ n }}.',
+        failed: 'DXF export failed: {{ message }}',
+    },
     svgExport: {
         size: 'Size unit',
         hintPx: 'Sized in pixels, for screens and the web',

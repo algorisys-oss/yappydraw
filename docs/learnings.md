@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## DXF export (Dec 31 2026)
+
+- **Derive a new export from an existing one.** Reading the SVG build gave DXF every connector, label, table and
+  dimension, and showed at once where the SVG itself was wrong (#565).
+- **Compare every shape with the canvas by its pixels, not by its markup.** One sweep of 170 shapes in two styles found
+  76 incomplete exports and a canvas bug that no test of single shapes had.
+- **Fit curves with arcs for machines.** Biarcs keep one closed polyline per outline and give rounded corners back as
+  the true arcs they were. Splines are exact, but not every cutter reads them.
+- **Check a file format with someone else's reader.** `ezdxf` audits a DXF and draws it; our own parser would share our
+  mistakes.
+- **`fillStyle = 'none'` does nothing on a canvas** (#566). To mean "no fill" to rough.js, leave `fill` undefined.
+
 ## Real-world drawing (Dec 30 2026)
 
 - **A drawing scale changes numbers, never artwork.** World px stay the only stored length. `lengthPerPx()` is for real

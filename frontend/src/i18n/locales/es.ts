@@ -1942,6 +1942,18 @@ export const es: Dictionary = {
         renameOne: 'Selecciona un solo objeto para cambiarle el nombre',
         badSize: 'El tamaño debe ser mayor que cero',
     },
+    dxfExport: {
+        unit: 'Unidad',
+        hint: 'Para programas de CAD, láser y CNC. Solo contornos y texto: sin rellenos, grosores ni imágenes',
+        size: 'Tamaño',
+        real: 'Tamaño real',
+        page: 'Tamaño de página',
+        realHint: 'Medidas del objeto real; la página está a {{ scale }}',
+        pageHint: 'Medidas de la página, tal como se imprime o corta',
+        pictures: 'Imágenes que no están en el DXF: {{ n }}.',
+        clipped: 'Objetos recortados exportados enteros: {{ n }}.',
+        failed: 'Error al exportar a DXF: {{ message }}',
+    },
     svgExport: {
         size: 'Unidad de tamaño',
         hintPx: 'Tamaño en píxeles, para pantallas y la web',

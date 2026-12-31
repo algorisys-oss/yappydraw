@@ -228,7 +228,7 @@ export class UmlGeneralRenderer extends ShapeRenderer {
             const boxH = Math.min(60, Math.max(30, h * 0.2));
             rc.rectangle(x, y, w, boxH, options);
             // Dashed line
-            const dashOptions = { ...options, strokeLineDash: [8, 6], fill: 'none' };
+            const dashOptions = { ...options, strokeLineDash: [8, 6], fill: undefined };
             rc.line(x + w / 2, y + boxH, x + w / 2, y + h, dashOptions);
         } else if (el.type === 'umlFragment') {
             rc.rectangle(x, y, w, h, options);
@@ -269,7 +269,7 @@ export class UmlGeneralRenderer extends ShapeRenderer {
             const ctx = getMeasurementContext(); ctx.font = getFontString(el);
             const tw = ctx.measureText(el.containerText).width;
             const uy = cy + (el.fontSize || 16) * 0.55;
-            rc.line(cx - tw / 2, uy, cx + tw / 2, uy, { ...options, fill: 'none' });
+            rc.line(cx - tw / 2, uy, cx + tw / 2, uy, { ...options, fill: undefined });
         }
 
         // Text: lifeline renders text in top box only; node centres on its front face.

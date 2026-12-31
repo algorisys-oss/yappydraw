@@ -1964,6 +1964,18 @@ export const fr: Dictionary = {
         renameOne: 'Sélectionnez un seul objet à renommer',
         badSize: 'Une taille doit être supérieure à zéro',
     },
+    dxfExport: {
+        unit: 'Unité',
+        hint: 'Pour les logiciels de CAO, laser et CNC. Contours et texte seulement : ni fonds, ni épaisseurs, ni images',
+        size: 'Taille',
+        real: 'Taille réelle',
+        page: 'Taille de la page',
+        realHint: 'Dimensions de l’objet réel ; la page est à {{ scale }}',
+        pageHint: 'Dimensions sur la page, comme à l’impression ou à la découpe',
+        pictures: 'Images absentes du DXF : {{ n }}.',
+        clipped: 'Objets masqués exportés en entier : {{ n }}.',
+        failed: 'Échec de l’export DXF : {{ message }}',
+    },
     svgExport: {
         size: 'Unité de taille',
         hintPx: 'Taille en pixels, pour les écrans et le web',

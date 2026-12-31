@@ -1942,6 +1942,18 @@ export const ja: Dictionary = {
         renameOne: '名前を変更するオブジェクトを 1 つ選択してください',
         badSize: 'サイズは 0 より大きくしてください',
     },
+    dxfExport: {
+        unit: '単位',
+        hint: 'CAD・レーザー・CNC ソフト用。輪郭と文字のみで、塗り・線幅・画像は含みません',
+        size: 'サイズ',
+        real: '実寸',
+        page: 'ページ上のサイズ',
+        realHint: '実物の寸法です（ページは {{ scale }}）',
+        pageHint: 'ページ上の寸法です。印刷やカットのサイズになります',
+        pictures: 'DXF に含まれない画像: {{ n }}',
+        clipped: 'クリップせず全体を書き出したオブジェクト: {{ n }}',
+        failed: 'DXF の書き出しに失敗しました: {{ message }}',
+    },
     svgExport: {
         size: 'サイズの単位',
         hintPx: '画面と Web 用のピクセル単位',

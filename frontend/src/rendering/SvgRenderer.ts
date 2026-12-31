@@ -13,6 +13,7 @@
  * (path/text coords are pre-transform; stroke-width scales with the CTM).
  */
 
+import type { RoughSVG } from 'roughjs/bin/svg';
 import type { IRenderer, ICanvasGradient, ICanvasPattern, FillStyle, TextMetrics } from './IRenderer';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -237,6 +238,27 @@ export class SvgRenderer implements IRenderer {
             this.applyStroke(node);
         }
         this.group.appendChild(node);
+    }
+
+    /**
+     * Stands in for `rough.canvas`, for the sketch style: each call's drawing goes into the
+     * recording, under the transform in force, in the order it was made.
+     */
+    roughCanvas(rs: RoughSVG): RoughSVG {
+        return new Proxy(rs, {
+            get: (target, name) => {
+                const v = (target as any)[name];
+                if (typeof v !== 'function') return v;
+                return (...args: unknown[]) => {
+                    const node = v.apply(target, args);
+                    if (!(node instanceof SVGElement)) return node;
+                    node.setAttribute('transform', this.matrixAttr());
+                    if (this.globalAlpha < 1) node.setAttribute('opacity', `${this.globalAlpha}`);
+                    this.group.appendChild(node);
+                    return node;
+                };
+            },
+        });
     }
 
     private pathNode(): SVGPathElement { const p = document.createElementNS(NS, 'path') as SVGPathElement; p.setAttribute('d', this.d.trim()); return p; }

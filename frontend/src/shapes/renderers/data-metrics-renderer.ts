@@ -351,8 +351,8 @@ export class DataMetricsRenderer extends ShapeRenderer {
                     rc.rectangle(bx, baseY - bh, barW, bh, options);
                 }
                 // Axes
-                rc.line(x + gap * 0.5, y + h * 0.05, x + gap * 0.5, baseY, { ...options, fill: 'none' });
-                rc.line(x + gap * 0.5, baseY, x + w - gap * 0.5, baseY, { ...options, fill: 'none' });
+                rc.line(x + gap * 0.5, y + h * 0.05, x + gap * 0.5, baseY, { ...options, fill: undefined });
+                rc.line(x + gap * 0.5, baseY, x + w - gap * 0.5, baseY, { ...options, fill: undefined });
                 break;
             }
             case 'pieChart': {
@@ -369,7 +369,7 @@ export class DataMetricsRenderer extends ShapeRenderer {
                     const placeholderSlices = [0, 0.3, 0.55, 0.8];
                     for (const s of placeholderSlices) {
                         const angle = s * Math.PI * 2 - Math.PI / 2;
-                        rc.line(ccx, ccy, ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r, { ...options, fill: 'none' });
+                        rc.line(ccx, ccy, ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r, { ...options, fill: undefined });
                     }
                 }
                 break;
@@ -389,7 +389,7 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 const angle = Math.atan2(lastPt[1] - prevPt[1], lastPt[0] - prevPt[0]);
                 const tipX = lastPt[0] + Math.cos(angle) * arrowSize;
                 const tipY = lastPt[1] + Math.sin(angle) * arrowSize;
-                rc.linearPath([...pts, [tipX, tipY]], { ...options, fill: 'none' });
+                rc.linearPath([...pts, [tipX, tipY]], { ...options, fill: undefined });
                 // Arrowhead
                 const a1 = angle + Math.PI * 0.82;
                 const a2 = angle - Math.PI * 0.82;
@@ -402,7 +402,7 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 const dotR = Math.min(w, h) * 0.025;
                 for (const p of pts) rc.circle(p[0], p[1], dotR * 2, options);
                 // Baseline
-                rc.line(x + margin * 0.5, baseY, x + w - margin * 0.5, baseY, { ...options, fill: 'none' });
+                rc.line(x + margin * 0.5, baseY, x + w - margin * 0.5, baseY, { ...options, fill: undefined });
                 break;
             }
             case 'trendDown': {
@@ -420,7 +420,7 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 const angle = Math.atan2(lastPt[1] - prevPt[1], lastPt[0] - prevPt[0]);
                 const tipX = lastPt[0] + Math.cos(angle) * arrowSize;
                 const tipY = lastPt[1] + Math.sin(angle) * arrowSize;
-                rc.linearPath([...pts, [tipX, tipY]], { ...options, fill: 'none' });
+                rc.linearPath([...pts, [tipX, tipY]], { ...options, fill: undefined });
                 // Arrowhead
                 const a1 = angle + Math.PI * 0.82;
                 const a2 = angle - Math.PI * 0.82;
@@ -433,7 +433,7 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 const dotR = Math.min(w, h) * 0.025;
                 for (const p of pts) rc.circle(p[0], p[1], dotR * 2, options);
                 // Baseline
-                rc.line(x + margin * 0.5, baseY, x + w - margin * 0.5, baseY, { ...options, fill: 'none' });
+                rc.line(x + margin * 0.5, baseY, x + w - margin * 0.5, baseY, { ...options, fill: undefined });
                 break;
             }
             case 'funnel': {
@@ -447,8 +447,8 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 const midL1 = x + w * 0.1, midR1 = x + w * 0.9;
                 const midY2 = y + h * 0.65;
                 const midL2 = x + w * 0.22, midR2 = x + w * 0.78;
-                rc.line(midL1, midY1, midR1, midY1, { ...options, fill: 'none' });
-                rc.line(midL2, midY2, midR2, midY2, { ...options, fill: 'none' });
+                rc.line(midL1, midY1, midR1, midY1, { ...options, fill: undefined });
+                rc.line(midL2, midY2, midR2, midY2, { ...options, fill: undefined });
                 break;
             }
             case 'gauge': {
@@ -461,21 +461,21 @@ export class DataMetricsRenderer extends ShapeRenderer {
                 if (options.fill && options.fill !== 'none') {
                     rc.arc(ccx, ccy, r * 2, r * 2, Math.PI, Math.PI * 2, true, { ...options, stroke: 'none', strokeWidth: 0 });
                 }
-                rc.arc(ccx, ccy, r * 2, r * 2, Math.PI, Math.PI * 2, false, { ...options, fill: 'none' });
-                rc.arc(ccx, ccy, innerR * 2, innerR * 2, Math.PI, Math.PI * 2, false, { ...options, fill: 'none' });
+                rc.arc(ccx, ccy, r * 2, r * 2, Math.PI, Math.PI * 2, false, { ...options, fill: undefined });
+                rc.arc(ccx, ccy, innerR * 2, innerR * 2, Math.PI, Math.PI * 2, false, { ...options, fill: undefined });
                 // Tick marks
                 for (let i = 0; i <= 5; i++) {
                     const angle = Math.PI + (Math.PI * i) / 5;
                     rc.line(
                         ccx + Math.cos(angle) * innerR, ccy + Math.sin(angle) * innerR,
                         ccx + Math.cos(angle) * r, ccy + Math.sin(angle) * r,
-                        { ...options, fill: 'none' }
+                        { ...options, fill: undefined }
                     );
                 }
                 // Needle
                 const needleAngle = Math.PI + Math.PI * 0.7;
                 const needleLen = r * 0.65;
-                rc.line(ccx, ccy, ccx + Math.cos(needleAngle) * needleLen, ccy + Math.sin(needleAngle) * needleLen, { ...options, fill: 'none', strokeWidth: Math.max(2, Math.min(w, h) * 0.03) });
+                rc.line(ccx, ccy, ccx + Math.cos(needleAngle) * needleLen, ccy + Math.sin(needleAngle) * needleLen, { ...options, fill: undefined, strokeWidth: Math.max(2, Math.min(w, h) * 0.03) });
                 // Center dot
                 const dotR = Math.min(w, h) * 0.04;
                 rc.circle(ccx, ccy, dotR * 2, { ...options });

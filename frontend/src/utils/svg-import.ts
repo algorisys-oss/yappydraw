@@ -14,11 +14,11 @@ import { batch } from 'solid-js';
 import { showToast } from '../components/toast';
 import { canvasCenterWorld } from './dock-layout';
 
-type Matrix = [number, number, number, number, number, number]; // a b c d e f
+export type Matrix = [number, number, number, number, number, number]; // a b c d e f
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
-const mul = (m: Matrix, n: Matrix): Matrix => [
+export const mulMatrix = (m: Matrix, n: Matrix): Matrix => [
     m[0] * n[0] + m[2] * n[1],
     m[1] * n[0] + m[3] * n[1],
     m[0] * n[2] + m[2] * n[3],
@@ -27,7 +27,7 @@ const mul = (m: Matrix, n: Matrix): Matrix => [
     m[1] * n[4] + m[3] * n[5] + m[5],
 ];
 
-const apply = (m: Matrix, x: number, y: number): { x: number, y: number } => ({
+export const applyMatrix = (m: Matrix, x: number, y: number): { x: number, y: number } => ({
     x: m[0] * x + m[2] * y + m[4],
     y: m[1] * x + m[3] * y + m[5],
 });
@@ -42,19 +42,19 @@ export function parseTransform(str: string | null): Matrix {
         const args = match[2].split(/[\s,]+/).filter(Boolean).map(Number);
         const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = args;
         switch (match[1]) {
-            case 'matrix': m = mul(m, [a, b, c, d, e, f]); break;
-            case 'translate': m = mul(m, [1, 0, 0, 1, a, args.length > 1 ? b : 0]); break;
-            case 'scale': m = mul(m, [a, 0, 0, args.length > 1 ? b : a, 0, 0]); break;
+            case 'matrix': m = mulMatrix(m, [a, b, c, d, e, f]); break;
+            case 'translate': m = mulMatrix(m, [1, 0, 0, 1, a, args.length > 1 ? b : 0]); break;
+            case 'scale': m = mulMatrix(m, [a, 0, 0, args.length > 1 ? b : a, 0, 0]); break;
             case 'rotate': {
                 const rad = a * Math.PI / 180;
                 const cos = Math.cos(rad), sin = Math.sin(rad);
-                if (args.length > 2) m = mul(m, [1, 0, 0, 1, b, c]);
-                m = mul(m, [cos, sin, -sin, cos, 0, 0]);
-                if (args.length > 2) m = mul(m, [1, 0, 0, 1, -b, -c]);
+                if (args.length > 2) m = mulMatrix(m, [1, 0, 0, 1, b, c]);
+                m = mulMatrix(m, [cos, sin, -sin, cos, 0, 0]);
+                if (args.length > 2) m = mulMatrix(m, [1, 0, 0, 1, -b, -c]);
                 break;
             }
-            case 'skewX': m = mul(m, [1, 0, Math.tan(a * Math.PI / 180), 1, 0, 0]); break;
-            case 'skewY': m = mul(m, [1, Math.tan(a * Math.PI / 180), 0, 1, 0, 0]); break;
+            case 'skewX': m = mulMatrix(m, [1, 0, Math.tan(a * Math.PI / 180), 1, 0, 0]); break;
+            case 'skewY': m = mulMatrix(m, [1, Math.tan(a * Math.PI / 180), 0, 1, 0, 0]); break;
         }
     }
     return m;
@@ -62,7 +62,7 @@ export function parseTransform(str: string | null): Matrix {
 
 // ─── Path data parsing (cubic-only subpaths) ────────────────
 
-interface Sub { anchors: PathAnchor[]; closed: boolean }
+export interface Sub { anchors: PathAnchor[]; closed: boolean }
 
 /** Convert quadratic control point to cubic pair. */
 const q2c = (px: number, py: number, qx: number, qy: number, x: number, y: number) => ({
@@ -255,7 +255,7 @@ function ellipseSubs(cx: number, cy: number, rx: number, ry: number): Sub[] {
     return [{ anchors, closed: true }];
 }
 
-function nodeToSubs(node: Element): Sub[] {
+export function nodeToSubs(node: Element): Sub[] {
     const attr = (n: string) => parseFloat(node.getAttribute(n) || '0') || 0;
     switch (node.tagName.toLowerCase()) {
         case 'path': {
@@ -300,9 +300,9 @@ function nodeToSubs(node: Element): Sub[] {
 
 // ─── Style resolution ───────────────────────────────────────
 
-interface SvgStyle { fill: string; stroke: string; strokeWidth: number; opacity: number }
+export interface SvgStyle { fill: string; stroke: string; strokeWidth: number; opacity: number }
 
-function styleOf(node: Element, parent: SvgStyle): SvgStyle {
+export function styleOf(node: Element, parent: SvgStyle): SvgStyle {
     const out = { ...parent };
     const styleAttr = node.getAttribute('style') || '';
     const styleMap = new Map<string, string>();
@@ -363,7 +363,7 @@ function collectDrawables(node: Element, matrix: Matrix, style: SvgStyle, out: D
     if (SKIP_TAGS.has(tag)) return;
     if (node.getAttribute('display') === 'none') return;
 
-    const m = mul(matrix, parseTransform(node.getAttribute('transform')));
+    const m = mulMatrix(matrix, parseTransform(node.getAttribute('transform')));
     const s = styleOf(node, style);
     // Semantic part role (used by the stick-figure library for per-part recolour);
     // inherits down the tree so a `<g data-sf-role>` tags all its children.
@@ -380,7 +380,7 @@ function collectDrawables(node: Element, matrix: Matrix, style: SvgStyle, out: D
         if (!target || ctx.expanding.has(target.id)) return;   // missing or cyclic
         const ux = parseFloat(node.getAttribute('x') ?? '0') || 0;
         const uy = parseFloat(node.getAttribute('y') ?? '0') || 0;
-        const um = mul(m, [1, 0, 0, 1, ux, uy] as Matrix);
+        const um = mulMatrix(m, [1, 0, 0, 1, ux, uy] as Matrix);
         ctx.expanding.add(target.id);
         ctx.depth++;
         // A `<symbol>`/`<svg>` target acts as a group; anything else renders directly.
@@ -388,7 +388,7 @@ function collectDrawables(node: Element, matrix: Matrix, style: SvgStyle, out: D
         // whole point — so descend into its children rather than calling on itself.
         const targetTag = target.el.tagName.toLowerCase();
         if (targetTag === 'symbol' || targetTag === 'svg') {
-            const tm = mul(um, parseTransform(target.el.getAttribute('transform')));
+            const tm = mulMatrix(um, parseTransform(target.el.getAttribute('transform')));
             const ts = styleOf(target.el, s);
             for (const child of Array.from(target.el.children)) {
                 collectDrawables(child, tm, ts, out, ctx, r, pt, tp);
@@ -407,14 +407,14 @@ function collectDrawables(node: Element, matrix: Matrix, style: SvgStyle, out: D
         const txSubs = subs.map(sp => ({
             closed: sp.closed,
             anchors: sp.anchors.map(a => {
-                const p = apply(m, a.x, a.y);
+                const p = applyMatrix(m, a.x, a.y);
                 const na: PathAnchor = { x: p.x, y: p.y, kind: a.kind };
                 if (a.inX !== undefined || a.inY !== undefined) {
-                    const h = apply(m, a.x + (a.inX ?? 0), a.y + (a.inY ?? 0));
+                    const h = applyMatrix(m, a.x + (a.inX ?? 0), a.y + (a.inY ?? 0));
                     na.inX = h.x - p.x; na.inY = h.y - p.y;
                 }
                 if (a.outX !== undefined || a.outY !== undefined) {
-                    const h = apply(m, a.x + (a.outX ?? 0), a.y + (a.outY ?? 0));
+                    const h = applyMatrix(m, a.x + (a.outX ?? 0), a.y + (a.outY ?? 0));
                     na.outX = h.x - p.x; na.outY = h.y - p.y;
                 }
                 return na;

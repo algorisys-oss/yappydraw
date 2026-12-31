@@ -12672,3 +12672,25 @@ failing test first (`frontend/src/store/pages.test.ts`).
 
 - **Cause.** The field committed its rounded text. 0.8467 m shown as 0.85 became 0.85.
 - **Fix.** `math-number-input.tsx` commits only text that was edited. **Test:** `tests/real-world-drawing.spec.ts`.
+
+### 565. SVG and vector PDF exports lost the inside of 76 shapes
+
+- **Symptom.** A chart exported as an empty box, a cylinder without its rim, a face without eyes. Some shapes
+  (scroll, lightbulb, burst) had a different outline from the canvas.
+- **Cause.** The exporter drew `getShapeGeometry`, which is the plain outline used for hit testing and clipping.
+- **Fix.** Those shapes are recorded from the renderer through `SvgRenderer`, and now in sketch style too
+  (`SvgRenderer.roughCanvas`), so shapes that were embedded as bitmaps in sketch style are vectors as well. Recorded
+  shapes keep their shadow and glow, which the recording used to drop.
+- **Test:** `tests/svg-shape-detail.spec.ts` compares every shape with the canvas, in both styles.
+
+### 566. Sketch shapes painted lines with a stray fill
+
+- **Symptom.** The flag's pole, the CDN globe's rings and some inner borders were filled with whatever colour was
+  used last.
+- **Cause.** They passed `fill: 'none'` to rough.js. A canvas ignores `fillStyle = 'none'` and keeps the old colour.
+- **Fix.** `fill: undefined`, which rough.js skips. **Test:** `tests/svg-shape-detail.spec.ts`.
+
+### 567. An Ink Brush stroke was snapped to and measured as if it were closed
+
+- **Cause.** `inkbrush` was missing from `OPEN_STROKE` in `draw-snap.ts`, which added a line from its end to its start.
+- **Test:** `tests/dxf-export.spec.ts`.

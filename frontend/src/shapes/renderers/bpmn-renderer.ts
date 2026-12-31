@@ -251,7 +251,7 @@ export class BpmnRenderer extends ShapeRenderer {
                 const innerR = outerR * 0.82;
                 const eventOpts = el.bpmnNonInterrupting ? { ...options, strokeLineDash: [6, 4] } : options;
                 rc.circle(cx, cy, outerR * 2, eventOpts);
-                rc.circle(cx, cy, innerR * 2, { ...eventOpts, fill: 'none' });
+                rc.circle(cx, cy, innerR * 2, { ...eventOpts, fill: undefined });
                 this.renderEventIcon(renderer, el, cx, cy, innerR * 0.55, isDarkMode);
                 break;
             }
@@ -293,7 +293,7 @@ export class BpmnRenderer extends ShapeRenderer {
                 const pagePath = `M ${x} ${y} L ${x + w - fold} ${y} L ${x + w} ${y + fold} L ${x + w} ${y + h} L ${x} ${y + h} Z`;
                 rc.path(pagePath, options);
                 const foldPath = `M ${x + w - fold} ${y} L ${x + w - fold} ${y + fold} L ${x + w} ${y + fold}`;
-                rc.path(foldPath, { ...options, fill: 'none' });
+                rc.path(foldPath, { ...options, fill: undefined });
                 break;
             }
 
@@ -303,7 +303,7 @@ export class BpmnRenderer extends ShapeRenderer {
                 }
                 const bracketW = Math.min(w * 0.12, 15);
                 const bracketPath = `M ${x + bracketW} ${y} L ${x} ${y} L ${x} ${y + h} L ${x + bracketW} ${y + h}`;
-                rc.path(bracketPath, { ...options, fill: 'none' });
+                rc.path(bracketPath, { ...options, fill: undefined });
                 break;
             }
 
@@ -316,9 +316,9 @@ export class BpmnRenderer extends ShapeRenderer {
                 // Cylinder using rough arcs + lines
                 const ellipseH = Math.min(h * 0.18, 20);
                 rc.ellipse(cx, y + ellipseH, w, ellipseH * 2, options);
-                rc.line(x, y + ellipseH, x, y + h - ellipseH, { ...options, fill: 'none' });
-                rc.line(x + w, y + ellipseH, x + w, y + h - ellipseH, { ...options, fill: 'none' });
-                rc.arc(cx, y + h - ellipseH, w, ellipseH * 2, 0, Math.PI, false, { ...options, fill: 'none' });
+                rc.line(x, y + ellipseH, x, y + h - ellipseH, { ...options, fill: undefined });
+                rc.line(x + w, y + ellipseH, x + w, y + h - ellipseH, { ...options, fill: undefined });
+                rc.arc(cx, y + h - ellipseH, w, ellipseH * 2, 0, Math.PI, false, { ...options, fill: undefined });
                 break;
             }
 

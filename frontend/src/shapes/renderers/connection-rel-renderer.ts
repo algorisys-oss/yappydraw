@@ -400,16 +400,16 @@ export class ConnectionRelRenderer extends ShapeRenderer {
                 const deckH = h * 0.12;
                 // Arch
                 const archPath = `M ${x} ${archY} Q ${x + w / 2} ${y} ${x + w} ${archY}`;
-                rc.path(archPath, { ...options, fill: 'none' });
+                rc.path(archPath, { ...options, fill: undefined });
                 // Deck
-                rc.line(x, archY + deckH, x + w, archY + deckH, { ...options, fill: 'none' });
+                rc.line(x, archY + deckH, x + w, archY + deckH, { ...options, fill: undefined });
                 // Pillars
                 for (let i = 0; i < 3; i++) {
                     const px = x + w * (0.2 + i * 0.3);
-                    rc.line(px, archY + deckH, px, y + h, { ...options, fill: 'none' });
+                    rc.line(px, archY + deckH, px, y + h, { ...options, fill: undefined });
                 }
                 // Ground
-                rc.line(x, y + h, x + w, y + h, { ...options, fill: 'none' });
+                rc.line(x, y + h, x + w, y + h, { ...options, fill: undefined });
                 break;
             }
             case 'magnet': {
@@ -419,8 +419,8 @@ export class ConnectionRelRenderer extends ShapeRenderer {
                 const armW = w * 0.28;
                 const barH = h * 0.35;
                 const bandY = y + barH * 0.5;
-                rc.line(x, bandY, x + armW, bandY, { ...options, fill: 'none' });
-                rc.line(x + w - armW, bandY, x + w, bandY, { ...options, fill: 'none' });
+                rc.line(x, bandY, x + armW, bandY, { ...options, fill: undefined });
+                rc.line(x + w - armW, bandY, x + w, bandY, { ...options, fill: undefined });
                 break;
             }
             case 'scale': {
@@ -432,19 +432,19 @@ export class ConnectionRelRenderer extends ShapeRenderer {
                 // Base
                 rc.rectangle(poleX - baseW / 2, y + h - baseH, baseW, baseH, options);
                 // Pole
-                rc.line(poleX, y + h - baseH, poleX, beamY, { ...options, fill: 'none' });
+                rc.line(poleX, y + h - baseH, poleX, beamY, { ...options, fill: undefined });
                 // Beam
-                rc.line(x + w * 0.08, beamY, x + w * 0.92, beamY, { ...options, fill: 'none' });
+                rc.line(x + w * 0.08, beamY, x + w * 0.92, beamY, { ...options, fill: undefined });
                 // Left pan strings + arc
                 const lpx = x + w * 0.08;
-                rc.line(lpx, beamY, lpx - panR * 0.3, panY, { ...options, fill: 'none' });
-                rc.line(lpx, beamY, lpx + panR * 0.3, panY, { ...options, fill: 'none' });
-                rc.arc(lpx, panY + panR * 0.15, panR * 2, panR * 2, Math.PI, Math.PI * 2, false, { ...options, fill: 'none' });
+                rc.line(lpx, beamY, lpx - panR * 0.3, panY, { ...options, fill: undefined });
+                rc.line(lpx, beamY, lpx + panR * 0.3, panY, { ...options, fill: undefined });
+                rc.arc(lpx, panY + panR * 0.15, panR * 2, panR * 2, Math.PI, Math.PI * 2, false, { ...options, fill: undefined });
                 // Right pan strings + arc
                 const rpx = x + w * 0.92;
-                rc.line(rpx, beamY, rpx - panR * 0.3, panY, { ...options, fill: 'none' });
-                rc.line(rpx, beamY, rpx + panR * 0.3, panY, { ...options, fill: 'none' });
-                rc.arc(rpx, panY + panR * 0.15, panR * 2, panR * 2, Math.PI, Math.PI * 2, false, { ...options, fill: 'none' });
+                rc.line(rpx, beamY, rpx - panR * 0.3, panY, { ...options, fill: undefined });
+                rc.line(rpx, beamY, rpx + panR * 0.3, panY, { ...options, fill: undefined });
+                rc.arc(rpx, panY + panR * 0.15, panR * 2, panR * 2, Math.PI, Math.PI * 2, false, { ...options, fill: undefined });
                 break;
             }
             case 'seedling': {
@@ -453,7 +453,7 @@ export class ConnectionRelRenderer extends ShapeRenderer {
                 const stemTop = y + h * 0.25;
                 const leafW = w * 0.3, leafH = h * 0.25;
                 // Stem
-                rc.path(`M ${stemX} ${stemBot} Q ${stemX - w * 0.05} ${(stemBot + stemTop) / 2} ${stemX} ${stemTop}`, { ...options, fill: 'none' });
+                rc.path(`M ${stemX} ${stemBot} Q ${stemX - w * 0.05} ${(stemBot + stemTop) / 2} ${stemX} ${stemTop}`, { ...options, fill: undefined });
                 // Left leaf
                 rc.path(`M ${stemX} ${stemTop + leafH * 0.5} Q ${stemX - leafW} ${stemTop - leafH * 0.5} ${stemX - leafW * 0.3} ${stemTop - leafH * 0.3} Q ${stemX - leafW * 0.1} ${stemTop} ${stemX} ${stemTop + leafH * 0.5}`, options);
                 // Right leaf
@@ -461,7 +461,7 @@ export class ConnectionRelRenderer extends ShapeRenderer {
                 // Ground arc
                 // RoughJS needs stop > start — (π, 0) drew nothing; π → 2π is the upper half the
                 // architectural canvas arc(π, 0) draws. Same fix on the scale pans above.
-                rc.arc(stemX, stemBot, w * 0.5, w * 0.5, Math.PI, Math.PI * 2, false, { ...options, fill: 'none' });
+                rc.arc(stemX, stemBot, w * 0.5, w * 0.5, Math.PI, Math.PI * 2, false, { ...options, fill: undefined });
                 break;
             }
             case 'tree': {

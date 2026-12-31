@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.352', date: '2026-12-31', items: [
+        'Export to DXF for CAD, laser and CNC software. Pick the unit and, for a drawing at a scale, real size or page size. Layers, text and dimensions come along.',
+        'SVG and PDF files now show all of a shape: charts keep their bars, cylinders their rims and UML boxes their inner lines.',
+        'Sketch-style shapes no longer have lines filled with a stray colour.',
+    ] },
     { version: '0.8.351', date: '2026-12-31', items: [
         'Draw to scale: pick 1:50, 1/4″ = 1′-0″ or your own in Settings → Drawing scale. Sizes, rulers and dimensions show real lengths, and you type real lengths too. Centimetres, metres and feet are new.',
         'Dimension tool (Menu → Panels): click two points and place the line. It follows the shapes it is attached to. Right-click a shape → Dimensions to label its length or area.',

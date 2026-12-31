@@ -688,6 +688,8 @@ The size is that of the **page**, so a 1:50 plan comes out as a 1:50 plan. For c
 
 Scripting: `Yappy.exportSVG(false, { unit: 'mm' })`. Without `unit`, the size is in pixels.
 
+For CAD and CNC software, or when the cutter should follow single lines, export **DXF** instead: it can also use the real size of a scaled plan. See *Export → DXF* under Workspace.
+
 ## Where these map in Illustrator
 
 | Illustrator tool | In Yappy |

@@ -40,7 +40,7 @@ export class PolygonRenderer extends ShapeRenderer {
         const points = this.getPoints(el, x, y, w, h);
         const options = RenderPipeline.buildRenderOptions(el, isDarkMode);
         const strokeColor = RenderPipeline.adjustColor(el.strokeColor, isDarkMode);
-        const opts = isInner ? { ...options, stroke: el.innerBorderColor || strokeColor, fill: 'none' } : options;
+        const opts = isInner ? { ...options, stroke: el.innerBorderColor || strokeColor, fill: undefined } : options;
 
         // Rounded corners (`cornerRoundness`): the filleted outline, as a Path2D in both
         // styles (CLAUDE.md render parity: a path is filled and stroked through the path calls).

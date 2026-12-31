@@ -264,14 +264,14 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
             });
 
             // Second pass: stroke with RoughJS (no fill)
-            const strokeOnlyOptions = { ...options, fill: 'none' };
+            const strokeOnlyOptions = { ...options, fill: undefined };
             this.renderSketchGeometry(rc, geometry, strokeOnlyOptions, lidColor, lidStrokeColor, backfaceStrokeColor);
         } else if (el.type === 'dfdDataStore' && options.fill && options.fill !== 'none') {
             // The data store is drawn from OPEN polylines (its right side is open), and
             // RoughJS linearPath never fills — so a solid fill silently vanished in sketch
             // mode. Fill the body as a stroke-less rectangle, then draw the open outline.
             rc.rectangle(-el.width / 2, -el.height / 2, el.width, el.height, { ...options, stroke: 'none', strokeWidth: 0 });
-            this.renderSketchGeometry(rc, geometry, { ...options, fill: 'none' }, lidColor, lidStrokeColor, backfaceStrokeColor);
+            this.renderSketchGeometry(rc, geometry, { ...options, fill: undefined }, lidColor, lidStrokeColor, backfaceStrokeColor);
         } else {
             // Standard sketch rendering
             this.renderSketchGeometry(rc, geometry, options, lidColor, lidStrokeColor, backfaceStrokeColor);
@@ -282,7 +282,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
             const sx = (el.width - dist * 2) / el.width;
             const sy = (el.height - dist * 2) / el.height;
             if (sx > 0 && sy > 0) {
-                const innerOptions = { ...options, stroke: el.innerBorderColor || options.stroke, fill: 'none' };
+                const innerOptions = { ...options, stroke: el.innerBorderColor || options.stroke, fill: undefined };
                 renderer.save();
                 renderer.scale(sx, sy);
                 this.renderSketchGeometry(rc, geometry, innerOptions, lidColor, lidStrokeColor, backfaceStrokeColor);
@@ -322,7 +322,7 @@ export class SpecialtyShapeRenderer extends ShapeRenderer {
         // For noFill faces, only render stroke — these are hidden-line arcs and
         // silhouette edges, whose "interior" is not a face of the solid.
         if (geo.noFill) {
-            localOptions = { ...localOptions, fill: 'none' };
+            localOptions = { ...localOptions, fill: undefined };
         }
 
         if (geo.type === 'rect') {

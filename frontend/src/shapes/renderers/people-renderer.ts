@@ -183,11 +183,11 @@ export class PeopleRenderer extends ShapeRenderer {
                 const armY = bodyTop + (bodyBottom - bodyTop) * 0.2;
 
                 rc.circle(hx, hy, headR * 2, options);
-                rc.line(hx, bodyTop, hx, bodyBottom, { ...options, fill: 'none' });
-                rc.line(x + w * 0.15, armY - h * 0.05, hx, armY, { ...options, fill: 'none' });
-                rc.line(hx, armY, x + w * 0.85, armY - h * 0.05, { ...options, fill: 'none' });
-                rc.line(x + w * 0.2, y + h, hx, bodyBottom, { ...options, fill: 'none' });
-                rc.line(hx, bodyBottom, x + w * 0.8, y + h, { ...options, fill: 'none' });
+                rc.line(hx, bodyTop, hx, bodyBottom, { ...options, fill: undefined });
+                rc.line(x + w * 0.15, armY - h * 0.05, hx, armY, { ...options, fill: undefined });
+                rc.line(hx, armY, x + w * 0.85, armY - h * 0.05, { ...options, fill: undefined });
+                rc.line(x + w * 0.2, y + h, hx, bodyBottom, { ...options, fill: undefined });
+                rc.line(hx, bodyBottom, x + w * 0.8, y + h, { ...options, fill: undefined });
                 break;
             }
             case 'sittingPerson': {
@@ -198,11 +198,11 @@ export class PeopleRenderer extends ShapeRenderer {
                 const armY = bodyTop + (seatY - bodyTop) * 0.25;
 
                 rc.circle(hx, hy, headR * 2, options);
-                rc.line(hx, bodyTop, hx, seatY, { ...options, fill: 'none' });
-                rc.line(x + w * 0.2, armY + h * 0.05, hx, armY, { ...options, fill: 'none' });
-                rc.line(hx, armY, x + w * 0.8, armY + h * 0.05, { ...options, fill: 'none' });
-                rc.line(hx, seatY, x + w * 0.8, seatY, { ...options, fill: 'none' });
-                rc.line(x + w * 0.8, seatY, x + w * 0.8, y + h, { ...options, fill: 'none' });
+                rc.line(hx, bodyTop, hx, seatY, { ...options, fill: undefined });
+                rc.line(x + w * 0.2, armY + h * 0.05, hx, armY, { ...options, fill: undefined });
+                rc.line(hx, armY, x + w * 0.8, armY + h * 0.05, { ...options, fill: undefined });
+                rc.line(hx, seatY, x + w * 0.8, seatY, { ...options, fill: undefined });
+                rc.line(x + w * 0.8, seatY, x + w * 0.8, y + h, { ...options, fill: undefined });
                 break;
             }
             case 'presentingPerson': {
@@ -213,11 +213,11 @@ export class PeopleRenderer extends ShapeRenderer {
                 const armY = bodyTop + (bodyBottom - bodyTop) * 0.15;
 
                 rc.circle(hx, hy, headR * 2, options);
-                rc.line(hx, bodyTop, hx, bodyBottom, { ...options, fill: 'none' });
-                rc.line(hx, armY, x + w * 0.1, bodyBottom, { ...options, fill: 'none' });
-                rc.line(hx, armY, x + w * 0.75, y + h * 0.1, { ...options, fill: 'none' });
-                rc.line(x + w * 0.15, y + h, hx, bodyBottom, { ...options, fill: 'none' });
-                rc.line(hx, bodyBottom, x + w * 0.45, y + h, { ...options, fill: 'none' });
+                rc.line(hx, bodyTop, hx, bodyBottom, { ...options, fill: undefined });
+                rc.line(hx, armY, x + w * 0.1, bodyBottom, { ...options, fill: undefined });
+                rc.line(hx, armY, x + w * 0.75, y + h * 0.1, { ...options, fill: undefined });
+                rc.line(x + w * 0.15, y + h, hx, bodyBottom, { ...options, fill: undefined });
+                rc.line(hx, bodyBottom, x + w * 0.45, y + h, { ...options, fill: undefined });
                 rc.rectangle(x + w * 0.55, y, w * 0.45, h * 0.5, options);
                 break;
             }
@@ -337,13 +337,13 @@ export class PeopleRenderer extends ShapeRenderer {
         const mouthY = fcy + r * 0.25;
         const mouthW = r * 0.4;
         if (mood === 'happy') {
-            rc.arc(fcx, mouthY - r * 0.05, mouthW * 2, mouthW * 2, 0.1, Math.PI - 0.1, false, { ...options, fill: 'none' });
+            rc.arc(fcx, mouthY - r * 0.05, mouthW * 2, mouthW * 2, 0.1, Math.PI - 0.1, false, { ...options, fill: undefined });
         } else if (mood === 'sad') {
-            rc.arc(fcx, mouthY + r * 0.2, mouthW * 2, mouthW * 2, Math.PI + 0.1, Math.PI * 2 - 0.1, false, { ...options, fill: 'none' });
+            rc.arc(fcx, mouthY + r * 0.2, mouthW * 2, mouthW * 2, Math.PI + 0.1, Math.PI * 2 - 0.1, false, { ...options, fill: undefined });
         } else {
             // Confused wavy mouth
             const mPath = `M ${fcx - mouthW} ${mouthY} Q ${fcx - mouthW * 0.3} ${mouthY - r * 0.1} ${fcx} ${mouthY} Q ${fcx + mouthW * 0.3} ${mouthY + r * 0.1} ${fcx + mouthW} ${mouthY}`;
-            rc.path(mPath, { ...options, fill: 'none' });
+            rc.path(mPath, { ...options, fill: undefined });
         }
 
         // Confused eyebrow
@@ -351,7 +351,7 @@ export class PeopleRenderer extends ShapeRenderer {
             rc.line(
                 fcx + eyeSpacing - eyeR * 2, eyeY - r * 0.15,
                 fcx + eyeSpacing + eyeR * 2, eyeY - r * 0.22,
-                { ...options, fill: 'none' }
+                { ...options, fill: undefined }
             );
         }
     }

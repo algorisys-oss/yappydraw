@@ -415,7 +415,7 @@ brings them all back in one step. Scripted: `Yappy.cleanUp()` returns the number
 
 ## Exporting as Vector
 
-Export to **SVG** (Export dialog → SVG) writes every shape and path as a real, scalable *&lt;path>* — including compound holes (even-odd), rotation, and flips. Sketch-style shapes export as vector rough strokes; architectural shapes export as clean paths. The result opens losslessly in Illustrator, Inkscape, or any browser, with no pixelation.
+Export to **SVG** (Export dialog → SVG) writes every shape and path as a real, scalable *&lt;path>* — including compound holes (even-odd), rotation, and flips. Shapes with lines inside them, such as charts, cylinders and UML boxes, keep those lines. Sketch-style shapes export as vector rough strokes; architectural shapes export as clean paths. The result opens losslessly in Illustrator, Inkscape, or any browser, with no pixelation.
 
 ## Holes & Compound Paths
 

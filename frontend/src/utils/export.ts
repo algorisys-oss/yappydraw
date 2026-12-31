@@ -455,6 +455,26 @@ function buildUmlClassNode(el: DrawingElement): SVGGElement {
     return g;
 }
 
+/**
+ * Shapes that draw more than their outline (a chart's bars, a cylinder's rim, a face's eyes) or
+ * draw it differently. `getShapeGeometry` has a plain outline (it is for hit testing and
+ * clipping), so exporting that lost the rest. These are recorded from the renderer instead.
+ * `tests/svg-shape-detail.spec.ts` compares every shape with the canvas and fails if one is missing here.
+ */
+const DRAWS_MORE_THAN_OUTLINE = new Set<string>([
+    'stickyNote', 'database', 'predefinedProcess', 'internalStorage', 'umlActor', 'umlNote', 'umlPackage',
+    'umlComponent', 'umlState', 'umlLifeline', 'umlFragment', 'umlNode', 'umlArtifact', 'trophy', 'clock',
+    'gear', 'target', 'rocket', 'key', 'book', 'eye', 'thoughtBubble', 'stickFigure', 'sittingPerson',
+    'presentingPerson', 'thumbsUp', 'faceHappy', 'faceSad', 'faceConfused', 'checkboxChecked', 'tag', 'pin',
+    'stamp', 'kubernetes', 'container', 'apiGateway', 'cdn', 'storageBlob', 'eventBus', 'microservice',
+    'shield', 'barChart', 'pieChart', 'trendUp', 'trendDown', 'funnel', 'gauge', 'table', 'chart', 'bridge',
+    'magnet', 'scale', 'seedling', 'mountain', 'bpmnExclusiveGateway', 'bpmnParallelGateway',
+    'bpmnInclusiveGateway', 'bpmnSubProcess', 'bpmnDataObject', 'bpmnPool', 'bpmnEventGateway',
+    'bpmnDataStore',
+    'scroll', 'wavyDivider', 'doubleBanner', 'lightbulb', 'burstBlob', 'cylinder', 'umlHistory', 'flag',
+    'handPointRight', 'questionMark', 'exclamationMark', 'checkbox', 'chainLink', 'bpmnAnnotation',
+]);
+
 /** UML arrowheads that export as a filled/hollow glyph rather than an open-V. */
 const UML_ARROWHEADS = new Set(['triangle', 'diamond', 'diamondFilled']);
 
@@ -1100,6 +1120,8 @@ export interface SvgExportOptions extends SvgThemeOptions {
      * shape; only feathered and opacity-masked objects are rasterised whole.
      */
     rasterEffects?: boolean;
+    /** Internal (DXF): draw each element as this returns it, for example without the sketchy look. */
+    prepare?: (el: DrawingElement) => DrawingElement;
 }
 
 /** A length for the SVG's own width/height: bare pixels, or a real unit to a thousandth of a millimetre. */
@@ -1325,6 +1347,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
         elements = elements.filter(el => kept.has(el));
     }
     if (elements.length === 0 && !paged) return;
+    if (themeOpts?.prepare) elements = elements.map(themeOpts.prepare);
 
     // Calculate Bounds
     const cropToPages = paged && themeOpts?.pages !== undefined;
@@ -1393,6 +1416,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
     elements.forEach(el => {
         let node: SVGElement | null = null;
         let isCanvasFallback = false;
+        let isPicture = false; // the raster kind of fallback, which has shadow, glow and feather baked in
 
         // Options
         const options: any = {
@@ -1713,7 +1737,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
         // specialty shapes that previously fell back to a raster image). Emits real SVG
         // <path>s — sketch style uses rough.js (still vector), architectural uses a clean
         // path — wrapped in a <g> that places/rotates/flips the centred geometry.
-        if (!node && el.type !== 'text') {
+        if (!node && el.type !== 'text' && !DRAWS_MORE_THAN_OUTLINE.has(el.type)) {
             const geo = getShapeGeometry(el);
             const { ds, evenOdd } = geo ? geometryToDs(geo) : { ds: [], evenOdd: false };
             if (ds.length > 0) {
@@ -1804,16 +1828,15 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             }
         }
 
-        // Vector fallback for architectural shapes without geometry coverage
-        // (data-structures, BPMN, tables): record the clean render pipeline's
-        // draw calls as real SVG via SvgRenderer. Safe — discards on anything it
-        // can't represent, letting the raster fallback below take over.
-        // A QR code draws identically in both styles, so it takes the vector path in sketch too.
-        if (!node && el.type !== 'text' && ((el.renderStyle ?? 'sketch') === 'architectural' || el.type === 'qrCode')) {
+        // Vector fallback for shapes without geometry coverage (data-structures, BPMN, tables)
+        // or with more than an outline: record the renderer's draw calls as real SVG via
+        // SvgRenderer, the sketchy ones too. Safe — discards on anything it can't represent,
+        // letting the raster fallback below take over.
+        if (!node && el.type !== 'text') {
             try {
                 const svgR = new SvgRenderer(defs);
                 const tmpC = document.createElement('canvas');
-                renderElement(rough.canvas(tmpC) as any, tmpC.getContext('2d') as any, el, false, 1, svgR as any);
+                renderElement(svgR.roughCanvas(rough.svg(svg)) as any, tmpC.getContext('2d') as any, el, false, 1, svgR as any);
                 if (!svgR.failed && svgR.root.childNodes.length > 0) {
                     node = svgR.root;
                     isCanvasFallback = true; // transform/opacity baked into the emitted matrix attrs
@@ -1828,6 +1851,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
             const absH = Math.abs(el.height);
             if (absW > 0 && absH > 0) {
                 isCanvasFallback = true;
+                isPicture = true;
                 const fbScale = 2; // 2x for crisp rendering
                 let pad = Math.max(30, (el.strokeWidth || 2) * 3);
                 // Extra padding for rotation (rotated shapes extend beyond original bounds)
@@ -2054,7 +2078,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 }
             }
             // ── Effects (shadow / glow / feather) and masks ────────────────────────────
-            // Canvas-fallback bitmaps already have their effects baked in, but not their mask.
+            // Fallback bitmaps already have their effects baked in, but not their mask.
             const rasterFx = !!themeOpts?.rasterEffects;
             const mask = maskFor(el);
             if (mask && el.maskType === 'opacity' && rasterFx) {
@@ -2062,7 +2086,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
                 const img = rasterImageNode(effectBounds(el), (ctx) => renderOpacityMasked(ctx, el, mask, false, 1));
                 if (img) node = img;
             } else {
-                if (!isCanvasFallback && hasEffect(el)) {
+                if (!isPicture && hasEffect(el)) {
                     if (!rasterFx) {
                         node = wrapG(node, { filter: effectFilter(el, defs) });
                     } else if ((el.featherRadius ?? 0) > 0) {

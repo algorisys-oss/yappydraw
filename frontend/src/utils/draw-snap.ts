@@ -66,7 +66,7 @@ const RANK: Record<DrawSnapKind, number> = {
  * them closed), which for snapping would add an edge nobody can see: a node-to-node line across
  * an open curve, with its own midpoint and crossings.
  */
-const OPEN_STROKE = new Set(['line', 'arrow', 'fineliner', 'ink', 'freedraw', 'marker', 'highlighter',
+const OPEN_STROKE = new Set(['line', 'arrow', 'fineliner', 'inkbrush', 'ink', 'freedraw', 'marker', 'highlighter',
     'polyline', 'bezier', 'elbow']);
 
 function openPolyline(pts: Pt[], A: Affine): Seg[] {
