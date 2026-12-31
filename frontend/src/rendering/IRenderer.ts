@@ -115,6 +115,9 @@ export interface IRenderer {
     createPattern(image: any, repetition: string): ICanvasPattern | null;
     /** A material hatch as a fill, about the current origin. Null when it can't be made. */
     createHatch(fill: PatternFill): ICanvasPattern | null;
+    /** Any other pattern fill, placed for a shape whose fill covers `rect`. Fill with it at once: it is
+     *  shared. Null when this renderer has no repeating paint; draw the pattern as a picture then. */
+    createPatternPaint(fill: PatternFill, rect: { x: number; y: number; w: number; h: number }): ICanvasPattern | null;
 
     // ── Images ──
     drawImage(image: any, dx: number, dy: number, dw?: number, dh?: number): void;

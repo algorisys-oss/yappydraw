@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.354', date: '2026-12-31', items: [
+        'Drawings with pattern fills (stripes, grid, dots, noise, grunge and the rest) are much faster to move around and zoom. Many shapes with Grunge used to freeze the canvas.',
+    ] },
     { version: '0.8.353', date: '2026-12-31', items: [
         'Material hatches: fill a shape with brick, concrete, insulation, wood and eight more. Choose Fill → Pattern, or press Ctrl+K and type hatch brick. They stay sharp lines in SVG and PDF, and are real hatches in DXF.',
         'Each page can have its own drawing scale, for example a plan at 1:50 and a detail at 1:10. Sizes, rulers and dimensions follow the page.',

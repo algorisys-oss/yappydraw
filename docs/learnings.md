@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Pattern fills keep one tile (Dec 31 2026)
+
+- Stripes, dots, noise and the rest built an image as large as the shape on every draw. `patternPaint` keeps one tile per
+  pattern and repeats it. 40 shapes while zooming, median ms a frame: stripes 28 → 17, noise 405 → 17, grunge about 6,300 → 17
+  (17 is the refresh limit).
+- A kept `CanvasPattern` can be shared by many shapes: `setTransform` before each fill places it. Straight patterns start at
+  the corner of the fill rect, turned ones at its centre, as the old image did.
+- **Size a cache for the case that repeats.** At 8M pixels, 40 grunge tiles did not fit, each frame evicted what the next one
+  needed, and the cache gained nothing. It holds 16M, and the tile is about 3 times quicker to build.
+- A turned tile drawn at half its size is jagged with the default smoothing. `imageSmoothingQuality = 'medium'` fixes that and
+  costs about 8 ms a frame for 40 shapes, so only turned patterns use it.
+
 ## A scale for each page (Dec 31 2026)
 
 - **Ask for a scale at a place, not for "the" scale.** `scaleAt(box)` serves whatever belongs to a spot on the canvas
@@ -18,7 +30,7 @@ This document captures key lessons learned during the development of Yappy, part
   exactly; `hatch.test.ts` checks both ways, that every line is covered and that no extra ink is drawn.
 - **A repeating fill needs one tile, not a buffer the size of the shape.** `createPattern` with a tile drawn at the
   current zoom is sharp and kept in a cache. 40 shapes while zooming, software rendering: 18 ms a frame, against 97 ms
-  for the stripes motif, which still builds a buffer per shape per frame.
+  for the stripes motif, which then built a buffer per shape per frame.
 - **Never put a background in a repeating tile.** PDF readers show a hairline at every join. It is a separate fill below.
 - **Compare ink, not markup.** Comparing the canvas with the SVG in both styles found #568, which had shipped for long.
 

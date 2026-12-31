@@ -655,41 +655,32 @@ export class RenderPipeline {
         const geometry = getShapeGeometry(el);
         if (!geometry) return;
 
-        if (isHatch(pf.type)) {
-            renderer.save();
-            const opacity = el.backgroundOpacity ?? 1;
-            if (opacity !== 1) renderer.globalAlpha = renderer.globalAlpha * opacity;
-            this.fillHatch(renderer, geometry, pf);
-            renderer.restore();
-            return;
-        }
-
-        // Sized to what the shape DRAWS, not to what it declares. A few shapes are outside
-        // their box on purpose (a puzzle piece's tabs have to reach into the next piece), and
-        // a box-sized buffer leaves those parts unfilled — bug #322 in miniature. For a shape
-        // that fits, this is exactly the element's box.
-        const rect = fillBufferRect(geometry, w, h);
-        const buf = rasterizePatternBuffer(pf, rect.w, rect.h);
-        if (!buf) return;
-
         renderer.save();
-        if (geometry.type === 'path') {
-            renderer.clipPath(geometry.path);
-        } else {
-            renderer.beginPath();
-            this.renderGeometry(renderer, geometry);
-            renderer.clip();
-        }
         const opacity = el.backgroundOpacity ?? 1;
         if (opacity !== 1) renderer.globalAlpha = renderer.globalAlpha * opacity;
-        renderer.drawImage(buf, rect.x, rect.y, rect.w, rect.h);
+        this.fillPattern(renderer, geometry, pf, w, h);
         renderer.restore();
     }
 
-    /** Fills an outline with a material hatch: one repeating tile, so no buffer the size of the shape. */
-    private static fillHatch(renderer: IRenderer, geometry: any, pf: PatternFill) {
-        const paint = renderer.createHatch(pf);
-        if (!paint) return;
+    /** Fills an outline with a pattern: one repeating tile, or a picture where the renderer has none. */
+    private static fillPattern(renderer: IRenderer, geometry: any, pf: PatternFill, w: number, h: number) {
+        // Placed by what the shape DRAWS, not by what it declares: a puzzle piece's tabs reach
+        // outside its box (#322). For a shape that fits, this is exactly the element's box.
+        const rect = fillBufferRect(geometry, w, h);
+        const paint = isHatch(pf.type) ? renderer.createHatch(pf) : renderer.createPatternPaint(pf, rect);
+        if (!paint) {
+            const buf = isHatch(pf.type) ? null : rasterizePatternBuffer(pf, rect.w, rect.h);
+            if (!buf) return;
+            if (geometry.type === 'path') {
+                renderer.clipPath(geometry.path);
+            } else {
+                renderer.beginPath();
+                this.renderGeometry(renderer, geometry);
+                renderer.clip();
+            }
+            renderer.drawImage(buf, rect.x, rect.y, rect.w, rect.h);
+            return;
+        }
         renderer.fillStyle = paint;
         if (geometry.type === 'path') {
             renderer.fillPath(geometry.path, geometryToDs(geometry).evenOdd ? 'evenodd' : undefined);
@@ -817,25 +808,8 @@ export class RenderPipeline {
         for (const f of fills) {
             renderer.save();
             renderer.globalAlpha = renderer.globalAlpha * (f.opacity ?? 1);
-            if (f.pattern && isHatch(f.pattern.type)) {
-                this.fillHatch(renderer, geo, f.pattern);
-            } else if (f.pattern) {
-                // Pattern appearance fill: rasterize + clip to the shape outline (both
-                // render styles identical, like the base pattern fill).
-                // Sized to what the shape draws, as the base pattern fill is — a shape whose
-                // outline reaches past its box would otherwise lose that part of the fill.
-                const rect = fillBufferRect(geo, el.width, el.height);
-                const buf = rasterizePatternBuffer(f.pattern, rect.w, rect.h);
-                if (buf) {
-                    if (geo.type === 'path') {
-                        renderer.clipPath(geo.path);
-                    } else {
-                        renderer.beginPath();
-                        this.renderGeometry(renderer, geo);
-                        renderer.clip();
-                    }
-                    renderer.drawImage(buf, rect.x, rect.y, rect.w, rect.h);
-                }
+            if (f.pattern) {
+                this.fillPattern(renderer, geo, f.pattern, el.width, el.height);
             } else if (sketch) {
                 for (const d of ds) rc.path(d, { fill: f.color, fillStyle: 'solid', stroke: 'none', roughness: el.roughness ?? 1, seed: el.seed || 1, preserveVertices: true });
             } else {

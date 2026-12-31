@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.354](0.8.354.md) — Faster pattern fills (#570)
 - [0.8.353](0.8.353.md) — Material hatches, a drawing scale for each page, and complete sketch-style exports (#568, #569)
 - [0.8.352](0.8.352.md) — DXF export, and complete SVG and PDF exports of shapes (#565–#567)
 - [0.8.351](0.8.351.md) — Drawing scale, Dimension tool, typed commands and true-size SVG (#561–#564)

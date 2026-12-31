@@ -3,12 +3,11 @@
  *
  * A `PatternFill` is a small, parameterised, *seamless* repeating motif (stripes,
  * grid, dots, checker, crosshatch) painted in a foreground colour over an optional
- * background. Rendering mirrors the mesh/image fill strategy: we rasterize the
- * motif to an offscreen canvas tile, repeat it into an element-sized buffer, and
- * the render pipeline draws that buffer clipped to the shape outline — so both the
- * `sketch` and `architectural` styles get the fill for free (parity is automatic),
- * and any `IRenderer` that supports `drawImage` (canvas *and* the SVG exporter)
- * works. True-vector SVG export emits a real `<pattern>` (see `svg-paint.ts`).
+ * background. The motif is drawn once to a small offscreen tile, which is kept, and
+ * the render pipeline fills the shape's outline with it repeated (`patternPaint`), in
+ * both the `sketch` and `architectural` styles. A renderer that has no repeating paint
+ * gets an element-sized image instead (`rasterizePatternBuffer`). True-vector SVG
+ * export emits a real `<pattern>` (see `svg-paint.ts`).
  */
 
 import type { PatternFill, PatternType } from "../types";
@@ -67,18 +66,33 @@ function hash2(x: number, y: number, seed: number): number {
 const fade = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Value noise on a lattice that wraps every `period` cells → the tile is seamless. */
-function valueNoise(x: number, y: number, period: number, seed: number): number {
-    const xi = Math.floor(x), yi = Math.floor(y);
-    const xf = x - xi, yf = y - yi;
-    const w = (v: number) => ((v % period) + period) % period;
-    const x0 = w(xi), x1 = w(xi + 1), y0 = w(yi), y1 = w(yi + 1);
-    const u = fade(xf), v = fade(yf);
-    return lerp(
-        lerp(hash2(x0, y0, seed), hash2(x1, y0, seed), u),
-        lerp(hash2(x0, y1, seed), hash2(x1, y1, seed), u),
-        v,
-    );
+/**
+ * Three octaves of value noise for every pixel of a `side`-wide square, 0 to 1. Each octave's
+ * lattice wraps on its own period, so the tile is seamless. Lattice values and column positions
+ * are worked out once: a tile has a quarter of a million pixels.
+ */
+export function grungeField(side: number, cells: number, seed: number): Float64Array {
+    const out = new Float64Array(side * side);
+    let amp = 0.5, tot = 0;
+    for (let o = 0; o < 3; o++) {
+        const period = cells << o, s = seed + o * 101;
+        const lattice = new Float64Array(period * period);
+        for (let y = 0, i = 0; y < period; y++) for (let x = 0; x < period; x++) lattice[i++] = hash2(x, y, s);
+        const at = Array.from({ length: side }, (_, i) => {
+            const v = (i / side) * cells * (1 << o), a = Math.floor(v);
+            return { a: a % period, b: (a + 1) % period, t: fade(v - a) };
+        });
+        for (let y = 0, i = 0; y < side; y++) {
+            const r0 = at[y].a * period, r1 = at[y].b * period, v = at[y].t;
+            for (let x = 0; x < side; x++, i++) {
+                const c = at[x];
+                out[i] += lerp(lerp(lattice[r0 + c.a], lattice[r0 + c.b], c.t), lerp(lattice[r1 + c.a], lattice[r1 + c.b], c.t), v) * amp;
+            }
+        }
+        tot += amp; amp *= 0.5;
+    }
+    for (let i = 0; i < out.length; i++) out[i] /= tot;
+    return out;
 }
 
 /** Resolve any CSS colour to [r,g,b]. Fast path for hex; canvas fallback otherwise. */
@@ -139,20 +153,13 @@ function makeTextureTile(p: PatternFill, ss: number): HTMLCanvasElement | null {
     const img = ctx.getImageData(0, 0, side, side);
     const px = img.data;
 
+    const field = p.type === 'grunge' ? grungeField(side, cells, seed) : null;
     for (let y = 0; y < side; y++) {
         for (let x = 0; x < side; x++) {
             let a: number;
-            if (p.type === 'grunge') {
-                // fBm: 3 octaves, each wrapping on its own period so the tile still seams.
-                const u = (x / side) * cells, v = (y / side) * cells;
-                let n = 0, amp = 0.5, tot = 0, per = Math.max(1, Math.round(cells));
-                for (let o = 0; o < 3; o++) {
-                    n += valueNoise(u * (1 << o), v * (1 << o), per * (1 << o), seed + o * 101) * amp;
-                    tot += amp; amp *= 0.5;
-                }
-                n /= tot || 1;
+            if (field) {
                 // Threshold into blotches; gamma keeps the mid-tones from muddying.
-                a = Math.pow(clamp((n - 0.34) / 0.44, 0, 1), 1.4);
+                a = Math.pow(clamp((field[y * side + x] - 0.34) / 0.44, 0, 1), 1.4);
             } else {
                 a = hash2(Math.floor(x / cell), Math.floor(y / cell), seed);
             }
@@ -244,6 +251,54 @@ export function makePatternTile(p: PatternFill, ss = 1): HTMLCanvasElement | nul
             break;
     }
     return cv;
+}
+
+const SS = 2;
+/** 64 MB. A grunge tile is a quarter of a million pixels, and each shape can have its own. */
+const MAX_PIXELS = 16e6;
+const tiles = new Map<string, { pattern: CanvasPattern; pixels: number }>();
+let kept = 0;
+/** A custom motif's picture can be megabytes of text, so the key holds a number for it. */
+const pictureIds = new WeakMap<object, number>();
+let lastPicture = 0;
+
+/**
+ * The motif as a repeating canvas fill for a shape whose fill covers `rect`. The tile does not
+ * depend on the shape's size and it is kept, so drawing it again costs one fill. The paint is
+ * shared: its position is set here for each use, so fill with it before asking for the next one.
+ */
+export function patternPaint(p: PatternFill, rect: { x: number; y: number; w: number; h: number }): CanvasPattern | null {
+    let picture = 0;
+    if (p.type === 'custom') {
+        const img = p.tile ? getImage(p.tile) : null;
+        if (!img) return null;
+        picture = pictureIds.get(img) ?? 0;
+        if (!picture) pictureIds.set(img, picture = ++lastPicture);
+    }
+    const key = `${p.type}|${p.color}|${p.background}|${p.scale}|${p.spacing}|${p.strokeWidth}|${p.seed}|${picture}|${p.tileWidth}|${p.tileHeight}`;
+    let tile = tiles.get(key);
+    if (tile) {
+        tiles.delete(key);
+        tiles.set(key, tile);
+    } else {
+        const cv = makePatternTile(p, SS);
+        const pattern = cv?.getContext('2d')?.createPattern(cv, 'repeat');
+        if (!cv || !pattern) return null;
+        tile = { pattern, pixels: cv.width * cv.height };
+        tiles.set(key, tile);
+        kept += tile.pixels;
+        for (const [k, v] of tiles) {
+            if (kept <= MAX_PIXELS || k === key) break;
+            tiles.delete(k);
+            kept -= v.pixels;
+        }
+    }
+    // Straight patterns start at the corner of the fill, turned ones at its centre.
+    const at = p.angle
+        ? new DOMMatrix().translate(rect.x + rect.w / 2, rect.y + rect.h / 2).rotate(p.angle)
+        : new DOMMatrix().translate(rect.x, rect.y);
+    tile.pattern.setTransform(at.scale(1 / SS));
+    return tile.pattern;
 }
 
 /**

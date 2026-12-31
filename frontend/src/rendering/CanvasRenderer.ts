@@ -9,6 +9,7 @@
 import type { IRenderer, ICanvasGradient, ICanvasPattern, FillStyle, TextMetrics } from './IRenderer';
 import type { PatternFill } from '../types';
 import { hatchPaint } from '../utils/hatch';
+import { patternPaint } from '../utils/pattern-fill';
 
 /**
  * Parsed `Path2D`s for recently drawn path strings. Parsing a big path every frame showed up
@@ -191,6 +192,11 @@ export class CanvasRenderer implements IRenderer {
     }
     createHatch(fill: PatternFill): ICanvasPattern | null {
         return hatchPaint(fill, this.getScale());
+    }
+    createPatternPaint(fill: PatternFill, rect: { x: number; y: number; w: number; h: number }): ICanvasPattern | null {
+        // The tile is twice its size on the page, and jagged when turned without this. The caller restores it.
+        if (fill.angle) this.ctx.imageSmoothingQuality = 'medium';
+        return patternPaint(fill, rect);
     }
 
     // ── Images ──

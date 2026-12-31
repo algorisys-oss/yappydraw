@@ -387,6 +387,7 @@ export class SvgRenderer implements IRenderer {
     createConicGradient(_a: number, x: number, y: number): ICanvasGradient { return new SvgGradient('radial', [x, y, 0, x, y, 50]); }
     createPattern(): ICanvasPattern | null { this.failed = true; return null; }
     createHatch(fill: PatternFill): ICanvasPattern | null { return new SvgHatch(fill); }
+    createPatternPaint(): ICanvasPattern | null { return null; }
 
     // ── Styling accessors ──
     get fillStyle(): FillStyle { return this.fillStyleVal; }

@@ -12708,3 +12708,9 @@ failing test first (`frontend/src/store/pages.test.ts`).
 
 - **Cause.** The old motif won over the one asked for; that is right only when none is given (Fill → Pattern).
 - **Test:** `tests/hatch.spec.ts`.
+
+### 570. Pattern fills were slow to draw, and Noise and Grunge could freeze the canvas
+
+- **Symptom.** 40 shapes with Grunge took several seconds a frame. In v0.8.353 and before.
+- **Cause.** Each draw of each shape built the motif again and copied it into an image the size of the shape.
+- **Fix.** `patternPaint` in `pattern-fill.ts` keeps one tile and repeats it. **Test:** `tests/pattern-tiles.spec.ts`.
