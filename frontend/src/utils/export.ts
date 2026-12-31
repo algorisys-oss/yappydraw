@@ -71,6 +71,10 @@ import { t } from "../i18n";
 import type { PdfPageRegion } from "./pdf-vector";
 import type { PrintProfileId } from "./color-management";
 import { renderDimensions } from "./dimension-renderer";
+import { dimensionShapeIds, dimensionsBounds } from "./dimension-ends";
+import type { DimensionAnnotation } from "./dimension-geometry";
+import { measureUnit, measureScale } from "./measure-settings";
+import { pxToUnit } from "./units";
 import { appendDimensionSvg } from "./dimension-svg";
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -103,10 +107,36 @@ const listMarkerTspan = (
     return tspan;
 };
 
-/** Bake dimension annotations onto a world-space export ctx — opt-in via Settings. */
-function paintDimensions(ctx: CanvasRenderingContext2D, elements: DrawingElement[], scale: number) {
-    if (!store.globalSettings.exportIncludeDimensions) return;
-    renderDimensions(ctx, store.dimensionAnnotations, elements, new Map(), scale, false, store.globalSettings.measurementUnit ?? 'px');
+/**
+ * The dimension annotations an export of `elements` carries — opt-in via Settings. One that
+ * belongs to a shape left out is left out too, and so, when exporting a selection, is one with
+ * no shape at all.
+ */
+function exportedDimensions(elements: DrawingElement[], onlySelected = false): DimensionAnnotation[] {
+    if (!store.globalSettings.exportIncludeDimensions) return [];
+    const ids = new Set(elements.map(e => e.id));
+    return store.dimensionAnnotations.filter(d => {
+        const needs = dimensionShapeIds(d);
+        return needs.every(id => ids.has(id)) && (needs.length > 0 || !onlySelected);
+    });
+}
+
+/**
+ * Bake dimension annotations onto a world-space export ctx. Drawn at page size (scale 1), as the
+ * SVG has them: they used to keep their size on screen, so a 2× picture had half-size labels.
+ */
+function paintDimensions(ctx: CanvasRenderingContext2D, elements: DrawingElement[], onlySelected = false) {
+    renderDimensions(ctx, exportedDimensions(elements, onlySelected), elements, new Map(), 1, false, measureUnit(), measureScale());
+}
+
+/** The area an export covers: the shapes, and the dimension lines and labels beside them. */
+function exportBounds(elements: DrawingElement[], onlySelected = false): Bounds {
+    const b = elementsBounds(elements);
+    const d = dimensionsBounds(exportedDimensions(elements, onlySelected), elements, measureUnit(), measureScale());
+    return d ? {
+        minX: Math.min(b.minX, d.minX), minY: Math.min(b.minY, d.minY),
+        maxX: Math.max(b.maxX, d.maxX), maxY: Math.max(b.maxY, d.maxY),
+    } : b;
 }
 
 interface Bounds { minX: number; minY: number; maxX: number; maxY: number; }
@@ -587,6 +617,7 @@ function renderPagedDocToCanvas(scale: number, whiteBackground: boolean, selecti
         for (const el of elements) {
             try { renderElWithEffects(rc, ctx, el); } catch { /* skip */ }
         }
+        paintDimensions(ctx, elements);
         ctx.restore();
         destY += sH + PAGED_EXPORT_GAP;
     }
@@ -641,7 +672,7 @@ export const renderPngCanvas = async (scale: number, background: boolean, onlySe
 
     // Visual bounds — rotation / stroke / shadow / extrude / transform-effect aware, so nothing
     // is cropped off the export (the raw x/y/w/h box misses all of those).
-    const { minX, minY, maxX, maxY } = elementsBounds(elements);
+    const { minX, minY, maxX, maxY } = exportBounds(elements, onlySelected);
 
     // Padding
     const padding = 2;   // tight crop — avoid a transparent border (visual bounds already include stroke/effects)
@@ -669,7 +700,7 @@ export const renderPngCanvas = async (scale: number, background: boolean, onlySe
     elements.forEach(el => {
         renderElWithEffects(rc, ctx, el);
     });
-    paintDimensions(ctx, elements, scale);
+    paintDimensions(ctx, elements, onlySelected);
     return canvas;
 };
 
@@ -815,6 +846,7 @@ export const exportRegion = (x: number, y: number, w: number, h: number, name = 
         if (el.x + el.width < x || el.x > x + w || el.y + el.height < y || el.y > y + h) continue;
         try { renderElWithEffects(rc, ctx, el); } catch { /* skip */ }
     }
+    paintDimensions(ctx, exportScene());
     const url = canvas.toDataURL('image/png');
     if (download) { const link = document.createElement('a'); link.download = `${name}.png`; link.href = url; link.click(); }
     return url;
@@ -841,6 +873,7 @@ export const exportArtboard = (artboardId: string, scale = 1, download = true): 
         if (el.x + el.width < ab.x || el.x > ab.x + ab.width || el.y + el.height < ab.y || el.y > ab.y + ab.height) continue; // outside the artboard
         try { renderElWithEffects(rc, ctx, el); } catch { /* skip */ }
     }
+    paintDimensions(ctx, exportScene());
     const url = canvas.toDataURL('image/png');
     if (download) { const link = document.createElement('a'); link.download = `${ab.name}.png`; link.href = url; link.click(); }
     return url;
@@ -883,6 +916,7 @@ export const renderPageAtSize = (pageIndex: number, width: number, height: numbe
         if (ownerSlideIndex(el, store.slides) !== pageIndex) continue;
         try { renderElWithEffects(rc, ctx, el); } catch { /* skip */ }
     }
+    paintDimensions(ctx, exportScene().filter(el => ownerSlideIndex(el, store.slides) === pageIndex));
     return canvas;
 };
 
@@ -967,7 +1001,7 @@ export const exportToJpg = async (scale: number, onlySelected: boolean, pages?: 
     }
     if (elements.length === 0) return;
 
-    const __eb = elementsBounds(elements);
+    const __eb = exportBounds(elements, onlySelected);
     let minX = __eb.minX, minY = __eb.minY, maxX = __eb.maxX, maxY = __eb.maxY;
 
     const padding = 2;   // tight crop — avoid a transparent border (visual bounds already include stroke/effects)
@@ -993,7 +1027,7 @@ export const exportToJpg = async (scale: number, onlySelected: boolean, pages?: 
     elements.forEach(el => {
         renderElWithEffects(rc, ctx, el);
     });
-    paintDimensions(ctx, elements, scale);
+    paintDimensions(ctx, elements, onlySelected);
 
     await saveCanvas(canvas, 'yappy_drawing.jpg', 'image/jpeg', 0.92);
 };
@@ -1003,7 +1037,7 @@ export const copyCanvasAsPng = async (scale: number) => {
     const elements = exportScene().filter(isExportable);
     if (elements.length === 0) return;
 
-    const __eb = elementsBounds(elements);
+    const __eb = exportBounds(elements);
     let minX = __eb.minX, minY = __eb.minY, maxX = __eb.maxX, maxY = __eb.maxY;
 
     const padding = 2;   // tight crop — avoid a transparent border (visual bounds already include stroke/effects)
@@ -1027,7 +1061,7 @@ export const copyCanvasAsPng = async (scale: number) => {
     elements.forEach(el => {
         renderElWithEffects(rc, ctx, el);
     });
-    paintDimensions(ctx, elements, scale);
+    paintDimensions(ctx, elements);
 
     canvas.toBlob(async (blob) => {
         if (!blob) return;
@@ -1053,6 +1087,13 @@ export interface SvgExportOptions extends SvgThemeOptions {
      */
     elementIds?: boolean;
     /**
+     * The unit the file's width and height are written in. `'mm'`, `'cm'` and `'in'` say how big
+     * the drawing is on paper, so another app opens it at its true size; `'px'` (the default)
+     * writes plain numbers, which some apps read at a different density. The size is the page's:
+     * a drawing scale is not applied.
+     */
+    unit?: 'px' | 'mm' | 'cm' | 'in';
+    /**
      * Internal (vector PDF): emit what svg2pdf can't render — SVG filters (shadow, glow,
      * feather) and `<mask>` (opacity masks) — as per-object bitmaps instead. The shape itself
      * stays vector wherever it can: a shadow/glow becomes a bitmap halo *under* the vector
@@ -1060,6 +1101,10 @@ export interface SvgExportOptions extends SvgThemeOptions {
      */
     rasterEffects?: boolean;
 }
+
+/** A length for the SVG's own width/height: bare pixels, or a real unit to a thousandth of a millimetre. */
+const svgLength = (px: number, unit: NonNullable<SvgExportOptions['unit']>): string =>
+    unit === 'px' ? `${px}` : `${+pxToUnit(px, unit).toFixed(unit === 'mm' ? 3 : 4)}${unit}`;
 
 /** Export as a file: builds the SVG, saves it, and returns the markup. */
 export const exportToSvg = (onlySelected: boolean, themeOpts?: SvgExportOptions) => {
@@ -1283,7 +1328,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
 
     // Calculate Bounds
     const cropToPages = paged && themeOpts?.pages !== undefined;
-    const __eb = cropToPages ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity } : elementsBounds(elements);
+    const __eb = cropToPages ? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity } : exportBounds(elements, onlySelected);
     let minX = __eb.minX, minY = __eb.minY, maxX = __eb.maxX, maxY = __eb.maxY;
     if (paged) {
         pages.forEach(({ slide: s }) => {
@@ -1306,8 +1351,9 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
     const usedSwatches = new Map<string, Swatch>();
 
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg') as SVGSVGElement;
-    svg.setAttribute('width', `${width}`);
-    svg.setAttribute('height', `${height}`);
+    const unit = themeOpts?.unit ?? 'px';
+    svg.setAttribute('width', svgLength(width, unit));
+    svg.setAttribute('height', svgLength(height, unit));
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     // A themed export stays transparent: the page it is embedded in owns the
     // background, and a baked white one defeats the point of theming.
@@ -2065,7 +2111,7 @@ export const buildExportSvg = (onlySelected: boolean, themeOpts?: SvgExportOptio
 
     // Bake dimension annotations into the vector output (opt-in).
     if (store.globalSettings.exportIncludeDimensions) {
-        appendDimensionSvg(g, store.dimensionAnnotations, elements, store.globalSettings.measurementUnit ?? 'px');
+        appendDimensionSvg(g, exportedDimensions(elements, onlySelected), elements, measureUnit(), measureScale());
     }
 
     if (themed && usedSwatches.size > 0) {
@@ -2234,6 +2280,7 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
             slideElements.forEach(el => {
                 renderElWithEffects(rc, ctx, el);
             });
+            paintDimensions(ctx, slideElements);
 
             // Add page (first page already exists)
             if (i > 0) {
@@ -2257,7 +2304,7 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
         if (elements.length === 0) return;
 
         // Calculate bounds
-        const __eb = elementsBounds(elements);
+        const __eb = exportBounds(elements, onlySelected);
         let minX = __eb.minX, minY = __eb.minY, maxX = __eb.maxX, maxY = __eb.maxY;
 
         const padding = 20;
@@ -2283,7 +2330,7 @@ export const exportToPdf = async (scale: number, background: boolean, onlySelect
         elements.forEach(el => {
             renderElWithEffects(rc, ctx, el);
         });
-        paintDimensions(ctx, elements, scale);
+        paintDimensions(ctx, elements, onlySelected);
 
         const orientation = width >= height ? 'landscape' : 'portrait';
         const pdf = new jsPDF({

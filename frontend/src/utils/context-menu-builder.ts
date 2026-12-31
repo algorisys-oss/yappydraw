@@ -36,7 +36,7 @@ import {
     toggleGrid, toggleSnapToGrid, toggleZenMode,
     setViewState, setShowCanvasProperties, deleteElements, moveElementsToLayer,
     togglePropertyPanel, toggleCollapse, setParent, clearParent,
-    addChildNode, addSiblingNode, reorderMindmap, moveMindmapNode, applyMindmapStyling, setFocusBranch, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, addDimension, removeDimensionsForTarget,
+    addChildNode, addSiblingNode, reorderMindmap, moveMindmapNode, applyMindmapStyling, setFocusBranch, applyPathfinder, applyPathfinderRegion, makeCompoundShape, setCompoundShapeOp, releaseCompoundShape, expandCompoundShape, enterCompoundEdit, convertToPath, convertTextToOutlines, outlineStroke, offsetPath, simplifyPath, smoothPath, makeCompoundPath, releaseCompoundPath, joinPaths, reversePathDirection, cutPathAtSelectedAnchors, joinSelectedAnchors, toggleEnvelopeWarp, applyMeshWarp, applyWarpPreset, envelopeWithTopObject, toggleMeshSmooth, bakeWarp, addDimension, removeDimensionsForTarget, exitAllToolModes, toggleDimensionTool,
     zoomToFit, zoomToFitSlide, updateGlobalSettings, detachSlideBackgroundImage, updateSlideBackground,
     toggleVideoPlayback, isVideoPlaying, bumpDirtyRevision, followLink
 } from '../store/app-store';
@@ -57,6 +57,8 @@ import { openRepeatDialog, openMandalaDialog, openDoodleDialog } from '../compon
 import { selectedDoodleId } from './doodle-selection';
 import { YappyAPI } from '../api';
 import { t } from '../i18n';
+import { dimensionShapeIds } from './dimension-ends';
+import { outlineMetrics } from './outline-metrics';
 import { repeatableAction, runRepeatLastAction } from '../store/repeat';
 import { openAltText } from '../components/accessibility-dialogs';
 import { refreshConnectors } from './binding-logic';
@@ -1426,7 +1428,7 @@ function buildContextMenuItems(
             const tId = store.selection[0];
             const tEl = store.elements.find(e => e.id === tId);
             const isRound = tEl?.type === 'circle';
-            const hasDims = store.dimensionAnnotations.some(d => d.targetId === tId);
+            const hasDims = store.dimensionAnnotations.some(d => dimensionShapeIds(d).includes(tId));
             items.push({
                 label: 'Dimensions', icon: '↔',
                 submenu: [
@@ -1437,6 +1439,9 @@ function buildContextMenuItems(
                         { label: 'Add Diameter', icon: '○', onClick: () => addDimension(tId, 'diameter') },
                     ] : []),
                     { label: 'Add Angle', icon: '∠', onClick: () => addDimension(tId, 'angle') },
+                    { label: t('dimensionTool.addLength'), icon: '〰', onClick: () => addDimension(tId, 'length') },
+                    ...(tEl && outlineMetrics(tEl).closed ? [{ label: t('dimensionTool.addArea'), icon: '▨', onClick: () => addDimension(tId, 'area') }] : []),
+                    { label: t('dimensionTool.betweenPoints'), icon: '⟷', onClick: () => { exitAllToolModes(); toggleDimensionTool(true); } },
                     ...(hasDims ? [{ label: 'Remove Dimensions', icon: '✕', onClick: () => removeDimensionsForTarget(tId) }] : []),
                 ],
             });

@@ -4,10 +4,11 @@ import {
     ArrowUpToLine, ArrowDownToLine, SquareSquare, MoreHorizontal,
 } from "lucide-solid";
 import {
-    store, moveSelectedElements, updateGlobalSettings, bringToFront, sendToBack,
+    store, moveSelectedElements, setMeasurementUnit, bringToFront, sendToBack,
 } from "../../store/app-store";
 import { flipSelected } from "../../utils/object-context-actions";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import { MEASUREMENT_UNITS, type MeasurementUnit } from "../../utils/units";
+import { measureUnit, lengthPerPx } from "../../utils/measure-settings";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
 import { selectionBounds, scalePatches, hasFreeRotation, refPointAt, displayAngle, angleDelta, rotatePatches } from "./selection-math";
@@ -17,7 +18,6 @@ import RefPointPicker from "./ref-point-picker";
 import NodeBar from "./node-bar";
 import { applyPatches, rotateSelection90 } from "./actions";
 
-const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 
 /**
  * Pro Vector's selection controls — the top bar's contextual middle while something is
@@ -42,12 +42,9 @@ export const SelectionControls: Component = () => {
     const ratioOn = () => lockRatio() || forcedRatio();
     const visible = () => !store.nodeToolActive && store.selectedTool === 'selection' && !!bounds();
 
-    const unit = (): MeasurementUnit => {
-        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
-        return u && UNITS.includes(u) ? u : 'px';
-    };
-    const perPx = () => pxToUnit(1, unit());
-    const show = (px: number) => Math.round(pxToUnit(px, unit()) * 100) / 100;
+    const unit = measureUnit;
+    const perPx = lengthPerPx;
+    const show = (px: number) => +(px * perPx()).toFixed(unit() === 'm' || unit() === 'ft' ? 4 : 2);
     const toPx = (v: number) => v / perPx();
 
     /** The reference point of the selection — what X/Y show and set. */
@@ -109,12 +106,10 @@ export const SelectionControls: Component = () => {
                 onChange={(e) => {
                     // Same as Settings ▸ Measurement Units, which this mirrors: the store
                     // value plus its own localStorage key, so it survives a reload.
-                    const u = e.currentTarget.value as MeasurementUnit;
-                    updateGlobalSettings({ measurementUnit: u });
-                    try { localStorage.setItem('measurementUnit', u); } catch { /* ignore */ }
+                    setMeasurementUnit(e.currentTarget.value as MeasurementUnit);
                 }}
             >
-                {UNITS.map(u => <option value={u}>{u}</option>)}
+                {MEASUREMENT_UNITS.map(u => <option value={u}>{u}</option>)}
             </select>
             <button
                 class="pv-icon"

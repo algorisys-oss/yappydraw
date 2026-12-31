@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Real-world drawing (Dec 30 2026)
+
+- **A drawing scale changes numbers, never artwork.** World px stay the only stored length. `lengthPerPx()` is for real
+  lengths and `pagePerPx()` for strokes, corners and the grid; every readout uses one of the two.
+- **Store an attached point in the shape's own frame** (fractions of its size from its centre). It then follows move,
+  resize, turn and flip with no code in any of those operations.
+- **Anything drawn as an overlay needs a place in every export path.** There were six, and dimensions were in two.
+- **An optional document setting must be written on every load,** also when the file has none, or the last document's
+  value stays.
+- **TypeScript does not narrow `{ kind: 'a' | 'b' }` out of a union by comparing `kind` twice.** Test for a property
+  (`'color' in c`).
+
 ## Touch gestures (Dec 29 2026)
 
 - **On touch, `pointerdown` comes before `touchstart`.** Code that decides in `touchstart` that two

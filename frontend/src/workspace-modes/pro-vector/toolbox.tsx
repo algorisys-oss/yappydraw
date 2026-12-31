@@ -2,10 +2,10 @@ import { For, Show, type Component } from "solid-js";
 import SelectToolGroup from "../../components/select-tool-group";
 import {
     MousePointer2, Spline, PenTool, Pencil, Minus, Square, Circle, Hexagon, Star, Type, Eraser,
-    Ruler, Crop, Frame, Scissors, PenLine, Combine, Slash,
+    Ruler, RulerDimensionLine, Crop, Frame, Scissors, PenLine, Combine, Slash,
 } from "lucide-solid";
 import {
-    store, setSelectedTool, toggleNodeTool, toggleMeasure, toggleArtboardTool,
+    store, setSelectedTool, toggleNodeTool, toggleMeasure, toggleDimensionTool, toggleArtboardTool,
     toggleCutTool, toggleSegmentDelete, toggleWidthTool, toggleShapeBuilder,
 } from "../../store/app-store";
 import { toggleSelectMode } from "./actions";
@@ -33,7 +33,7 @@ interface ToolboxEntry {
 }
 
 /** No overlay mode (node, measure, artboard…) is layered on top of the tool. */
-const plain = () => !store.nodeToolActive && !store.measureActive && !store.artboardToolActive
+const plain = () => !store.nodeToolActive && !store.measureActive && !store.dimensionToolActive && !store.artboardToolActive
     && !store.cutToolActive && !store.segmentDeleteActive && !store.widthToolActive && !store.shapeBuilderActive;
 
 const tool = (type: ToolType, icon: ToolboxEntry['icon'], title: () => string, hotkey?: string): ToolboxEntry => ({
@@ -70,6 +70,7 @@ export const PRO_VECTOR_TOOLS: ToolboxEntry[] = [
     mode('width', PenLine, () => withKey(t('workspace.tools.width'), 'Shift+W'), () => store.widthToolActive, (on) => toggleWidthTool(on)),
     mode('shapeBuilder', Combine, () => withKey(t('workspace.tools.shapeBuilder'), 'Shift+M'), () => store.shapeBuilderActive, (on) => toggleShapeBuilder(on)),
     mode('measure', Ruler, () => t('workspace.tools.measure'), () => store.measureActive, (on) => toggleMeasure(on)),
+    mode('dimension', RulerDimensionLine, () => t('workspace.tools.dimension'), () => store.dimensionToolActive, (on) => toggleDimensionTool(on)),
     tool('crop', Crop, () => withKey(t('toolbarTool.crop'), 'Shift+C')),
     mode('artboard', Frame, () => withKey(t('toolbarTool.artboard'), 'Shift+O'), () => store.artboardToolActive, (on) => toggleArtboardTool(on)),
 ];

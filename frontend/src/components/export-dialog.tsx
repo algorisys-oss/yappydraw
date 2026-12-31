@@ -8,6 +8,7 @@ import { t, currentLocale } from "../i18n";
 import { parsePageRange, resolvePages, type PageSelection } from "../utils/page-range";
 import type { PrintProfileId } from "../utils/color-management";
 import { formatFileSize } from "../i18n/format";
+import { measureUnit } from "../utils/measure-settings";
 import { showToast } from "./toast";
 import { drawingId } from "./menu";
 import { setRequestRecording } from "./canvas";
@@ -30,6 +31,8 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
     // Editable by default: real PowerPoint shapes and text. "Pictures" makes one image per slide.
     const [pptxMode, setPptxMode] = createSignal('editable' as PptxMode);
     const [scale, setScale] = createSignal<number>(2);
+    // The unit an SVG says its size in: the document's own where the file can carry it.
+    const [svgUnit, setSvgUnit] = createSignal<'px' | 'mm' | 'cm' | 'in'>('px');
     const [hasBackground, setHasBackground] = createSignal(true);
     const [onlySelected, setOnlySelected] = createSignal(store.selection.length > 0);
     const [pageScope, setPageScope] = createSignal<'all' | 'current' | 'range'>('all');
@@ -83,6 +86,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
             setOnlySelected(untrack(() => store.selection.length) > 0);
             setPageScope('all');
             setRangeText('');
+            setSvgUnit(untrack(() => ({ px: 'px', mm: 'mm', cm: 'cm', m: 'cm', in: 'in', ft: 'in' } as const)[measureUnit()]));
             // Animation docs: default to GIF at the timeline's own length and rate
             // (frameCount/fps), so "Export" means "export my animation" verbatim.
             untrack(() => {
@@ -131,7 +135,7 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                 exportToJpg(scale(), onlySelected(), pages);
             }
         } else if (format() === 'svg') {
-            exportToSvg(onlySelected(), { pages });
+            exportToSvg(onlySelected(), { pages, unit: svgUnit() });
         } else if (format() === 'pdf') {
             try {
                 await exportToPdf(scale(), hasBackground(), onlySelected(), {
@@ -294,6 +298,21 @@ const ExportDialog: Component<ExportDialogProps> = (props) => {
                                     <span class="hint">{rangeText().trim() && rangeInvalid()
                                         ? t('pageExport.invalid', { n: store.slides.length }) : t('pageExport.hint')}</span>
                                 </Show>
+                            </div>
+                        </Show>
+
+                        <Show when={format() === 'svg'}>
+                            <div class="option-group">
+                                <label>{t('svgExport.size')}</label>
+                                <div class="scale-group">
+                                    <For each={['px', 'mm', 'cm', 'in'] as const}>
+                                        {(u) => (
+                                            <button class={`scale-btn ${svgUnit() === u ? 'active' : ''}`} aria-pressed={svgUnit() === u}
+                                                data-testid={`svg-unit-${u}`} onClick={() => setSvgUnit(u)}>{u}</button>
+                                        )}
+                                    </For>
+                                </div>
+                                <span class="hint">{t(svgUnit() === 'px' ? 'svgExport.hintPx' : 'svgExport.hintReal')}</span>
                             </div>
                         </Show>
 

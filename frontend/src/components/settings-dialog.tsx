@@ -1,6 +1,6 @@
 import { type Component, Show, For, createEffect, onCleanup, createSignal } from "solid-js";
 import { X, Search, SlidersHorizontal, PenLine, Palette, Network, Clapperboard, Cloud } from "lucide-solid";
-import { store, updateDefaultStyles, resetDefaultStyles, updateGlobalSettings, setDefaultTool, DEFAULT_TOOL_FALLBACK, HISTORY_DEPTH_MIN, HISTORY_DEPTH_MAX, HISTORY_DEPTH_DEFAULT } from "../store/app-store";
+import { store, updateDefaultStyles, resetDefaultStyles, updateGlobalSettings, setDrawingScale, setMeasurementUnit, setDefaultTool, DEFAULT_TOOL_FALLBACK, HISTORY_DEPTH_MIN, HISTORY_DEPTH_MAX, HISTORY_DEPTH_DEFAULT } from "../store/app-store";
 import { features } from "../config/features";
 import { cloudStorageManager } from "../storage/cloud";
 import type { AuthState } from "../storage/cloud/types";
@@ -10,14 +10,19 @@ import {
 } from "../i18n";
 import "./settings-dialog.css";
 import { nudgeStep, NUDGE_KEYS, type NudgeKind } from "../utils/nudge";
-import { pxToUnit, unitToPx, type MeasurementUnit } from "../utils/units";
+import { measureUnit } from "../utils/measure-settings";
+import { formatScale, normalizeDrawingScale, parseScale, pxToUnit, SCALE_PRESETS, unitToPx, type MeasurementUnit } from "../utils/units";
 
 const NUDGE_ROWS: ReadonlyArray<{ kind: NudgeKind; label: 'settings.nudge' | 'settings.nudgeLarge' | 'settings.nudgeFine'; title: 'settings.nudgeTitle' | 'settings.nudgeLargeTitle' | 'settings.nudgeFineTitle' }> = [
     { kind: 'normal', label: 'settings.nudge', title: 'settings.nudgeTitle' },
     { kind: 'large', label: 'settings.nudgeLarge', title: 'settings.nudgeLargeTitle' },
     { kind: 'fine', label: 'settings.nudgeFine', title: 'settings.nudgeFineTitle' },
 ];
-const unit = (): MeasurementUnit => (store.globalSettings.measurementUnit ?? 'px') as MeasurementUnit;
+const unit = measureUnit;
+const drawingScale = () => normalizeDrawingScale(store.globalSettings.drawingScale);
+/** Custom was picked, or the scale is one the list does not have. */
+const [customScale, setCustomScale] = createSignal(false);
+const scalePreset = () => (customScale() || !SCALE_PRESETS.some(p => p.scale === drawingScale()) ? 'custom' : String(drawingScale()));
 /** A nudge step in the measurement unit, without float noise (0.1 px stays "0.1", 1 px is "0.2646" mm). */
 const nudgeShown = (kind: NudgeKind): string => String(+pxToUnit(nudgeStep(store.globalSettings, kind), unit()).toFixed(4));
 
@@ -216,17 +221,49 @@ const SettingsDialog: Component<SettingsDialogProps> = (props) => {
                         <div class="settings-row">
                             <label title={t("settings.measurementUnitsTitle")}>{t("settings.measurementUnits")}</label>
                             <select
-                                value={store.globalSettings.measurementUnit ?? 'px'}
-                                onChange={(e) => {
-                                    const u = e.currentTarget.value as 'px' | 'mm' | 'in';
-                                    updateGlobalSettings({ measurementUnit: u });
-                                    try { localStorage.setItem('measurementUnit', u); } catch { /* ignore */ }
-                                }}
+                                value={unit()}
+                                onChange={(e) => setMeasurementUnit(e.currentTarget.value as MeasurementUnit)}
                             >
                                 <option value="px">{t("settings.unitPx")}</option>
                                 <option value="mm">{t("settings.unitMm")}</option>
+                                <option value="cm">{t("settings.unitCm")}</option>
+                                <option value="m">{t("settings.unitM")}</option>
                                 <option value="in">{t("settings.unitIn")}</option>
+                                <option value="ft">{t("settings.unitFt")}</option>
                             </select>
+                        </div>
+
+                        <div class="settings-row">
+                            <label title={t("settings.drawingScaleTitle")}>{t("settings.drawingScale")}</label>
+                            <span class="settings-scale">
+                                <select
+                                    data-testid="drawing-scale"
+                                    aria-label={t("settings.drawingScale")}
+                                    value={scalePreset()}
+                                    onChange={(e) => {
+                                        const v = e.currentTarget.value;
+                                        if (v === 'custom') setCustomScale(true);
+                                        else { setCustomScale(false); setDrawingScale(Number(v)); }
+                                    }}
+                                >
+                                    <For each={SCALE_PRESETS}>{(p) => <option value={String(p.scale)}>{p.label}</option>}</For>
+                                    <option value="custom">{t("settings.scaleCustom")}</option>
+                                </select>
+                                <Show when={scalePreset() === 'custom'}>
+                                    <input
+                                        type="text"
+                                        class="settings-scale-input"
+                                        data-testid="drawing-scale-custom"
+                                        aria-label={t("settings.scaleCustom")}
+                                        value={formatScale(drawingScale())}
+                                        onChange={(e) => {
+                                            const v = parseScale(e.currentTarget.value);
+                                            if (v !== null) setDrawingScale(v);
+                                            e.currentTarget.value = formatScale(drawingScale());
+                                        }}
+                                    />
+                                </Show>
+                            </span>
                         </div>
 
                         <div class="settings-row">

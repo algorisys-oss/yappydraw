@@ -8,12 +8,11 @@ import {
 import {
     store, distributeSpacing, distributeSelectedElements, toggleAlignToKey, toggleAlignToArtboard,
 } from "../../store/app-store";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import { measureUnit, lengthPerPx } from "../../utils/measure-settings";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
 import { spacingGap, setSpacingGap } from "./spacing-gap";
 
-const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 
 type AlignTarget = 'selection' | 'key' | 'artboard';
 
@@ -24,11 +23,8 @@ type AlignTarget = 'selection' | 'key' | 'artboard';
  * from the first one. The gap is in the document's measurement unit, like the X/Y/W/H bar.
  */
 export const AlignSpacing: Component = () => {
-    const unit = (): MeasurementUnit => {
-        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
-        return u && UNITS.includes(u) ? u : 'px';
-    };
-    const perPx = () => pxToUnit(1, unit());
+    const unit = measureUnit;
+    const perPx = lengthPerPx;
     const shown = () => Math.round(spacingGap() * perPx() * 1000) / 1000;
     const commit = (v: number) => { if (Number.isFinite(v) && v >= 0) setSpacingGap(v / perPx()); };
 

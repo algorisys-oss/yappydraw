@@ -1,24 +1,19 @@
 import { Show, type Component } from "solid-js";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
-import { store } from "../../store/app-store";
+import { measureUnit, pagePerPx } from "../../utils/measure-settings";
 import {
     joinKind, setJoinKind, joinRadius, setJoinRadius, joinDistance, setJoinDistance, type JoinKind,
 } from "../../utils/join-style";
 
-const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 
 /**
  * How Join meets two ends: Straight, Extend, Fillet (with a radius) or Chamfer (with a
  * distance). One setting for every Join command; see `utils/join-style.ts`.
  */
 export const JoinStylePicker: Component<{ testId: string }> = (props) => {
-    const unit = (): MeasurementUnit => {
-        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
-        return u && UNITS.includes(u) ? u : 'px';
-    };
-    const perPx = () => pxToUnit(1, unit());
+    const unit = measureUnit;
+    const perPx = pagePerPx;
     const size = () => joinKind() === 'fillet' ? joinRadius() : joinDistance();
     const setSize = (px: number) => joinKind() === 'fillet' ? setJoinRadius(px) : setJoinDistance(px);
     return (

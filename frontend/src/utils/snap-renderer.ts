@@ -164,7 +164,8 @@ export function renderMeasureGaps(
     ctx: CanvasRenderingContext2D,
     segments: MeasureSegment[],
     scale: number,
-    unit: MeasurementUnit = 'px'
+    unit: MeasurementUnit = 'px',
+    drawingScale = 1
 ): void {
     if (segments.length === 0) return;
 
@@ -181,7 +182,7 @@ export function renderMeasureGaps(
     const pad = 2 / scale;
 
     segments.forEach(seg => {
-        const label = formatValue(seg.distance, unit);
+        const label = formatValue(seg.distance, unit, drawingScale);
         const textW = ctx.measureText(label).width + pad * 4;
 
         if (seg.orientation === 'horizontal') {
@@ -233,9 +234,10 @@ export function renderSizeReadout(
     box: { x: number; y: number; width: number; height: number },
     angle: number,
     scale: number,
-    unit: MeasurementUnit = 'px'
+    unit: MeasurementUnit = 'px',
+    drawingScale = 1
 ): void {
-    const label = `${formatValue(Math.abs(box.width), unit)} × ${formatValue(Math.abs(box.height), unit)}`;
+    const label = `${formatValue(Math.abs(box.width), unit, drawingScale)} × ${formatValue(Math.abs(box.height), unit, drawingScale)}`;
 
     ctx.save();
     ctx.font = `${Math.floor(11 / scale)}px sans-serif`;

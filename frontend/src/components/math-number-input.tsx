@@ -47,6 +47,8 @@ const MathNumberInput: Component<{
     };
 
     const commit = () => {
+        // Untouched: the text is the value rounded for show, and committing it would nudge the real one.
+        if (text() === display()) { setEditing(false); return; }
         const base = props.value ?? 0;
         const result = evaluateNumericExpression(text(), base, { unit: props.unit });
         if (result !== null) props.onCommit(clamp(result));

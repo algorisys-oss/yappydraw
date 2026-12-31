@@ -76,6 +76,7 @@ import PathEditorOverlay from "./path-editor-overlay";
 import PenOptionsBar from "./pen-options-bar";
 import { commitText as commitTextHandler, commitRichText as commitRichTextHandler, handleDoubleClick as handleDoubleClickHandler, type TextEditingContext } from "../utils/tool-handlers/text-editing-handler";
 import { computeCellRects, defaultColWidths, defaultRowHeights, defaultTableData, hitTestColEdge, measureColumnOptimalWidth, getNextCell } from "../utils/table-utils";
+import { measureUnit, measureScale } from "../utils/measure-settings";
 import { handleDragOver, handleDrop as handleDropHandler, handleWheel, applyAssetAtClientPoint, type CanvasEventContext, type WheelContext } from "../utils/tool-handlers/canvas-event-handlers";
 import { registerColorDropCommit } from "../utils/color-drop";
 import { pushStabilizedSample } from "../utils/stroke-stabilizer";
@@ -712,7 +713,7 @@ const Canvas: Component = () => {
         // Persistent dimension annotations (Phase 5): a world-space overlay that reads
         // each target's current (animated) bounds, so it auto-updates on move/resize/anim.
         if (store.dimensionAnnotations.length > 0) {
-            renderDimensions(ctx, store.dimensionAnnotations, store.elements, animatedStates, scale, elementsDark, store.globalSettings.measurementUnit ?? 'px');
+            renderDimensions(ctx, store.dimensionAnnotations, store.elements, animatedStates, scale, elementsDark, measureUnit(), measureScale());
         }
 
         // Grid over the artwork (GridSettings.onTop) — above every element, below the
@@ -752,7 +753,7 @@ const Canvas: Component = () => {
             snappingGuides: snappingGuides(), spacingGuides: spacingGuides(),
             pointSnap: pointSnap() ?? drawSnapMarker(),
             measureGuides: measureGuides(),
-            measureUnit: store.globalSettings.measurementUnit ?? 'px',
+            measureUnit: measureUnit(), measureScale: measureScale(),
             tableCellSelection: tableCellSelectionSignal(),
             isDarkMode, appMode: store.appMode,
             reparentDropTarget: reparentDropTarget(),
@@ -879,6 +880,10 @@ const Canvas: Component = () => {
         store.outlineView;
         store.trimView;
         store.globalSettings.bleed;
+        // Dimension labels are part of the picture: a new unit or scale redraws them.
+        store.globalSettings.measurementUnit;
+        store.globalSettings.drawingScale;
+        store.dimensionAnnotations;
         // Track grid settings changes
         store.gridSettings.enabled;
         store.gridSettings.gridSize;

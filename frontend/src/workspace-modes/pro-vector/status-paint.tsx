@@ -1,7 +1,7 @@
 import { Show, type Component } from "solid-js";
 import { store, currentPaintColor, paintColorIsMixed, isNoPaint } from "../../store/app-store";
 import { t } from "../../i18n";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import { measureUnit, pagePerPx } from "../../utils/measure-settings";
 import { commonNumber, formatWidth } from "./selection-math";
 
 /**
@@ -42,8 +42,7 @@ export const StatusPaint: Component = () => {
             : (store.defaultElementStyles.strokeWidth ?? 1);
         if (v === null) return null;
         if (v === 'mixed') return t('workspace.status.mixed');
-        const unit = (store.globalSettings.measurementUnit as MeasurementUnit | undefined) ?? 'px';
-        return `${formatWidth(pxToUnit(v, unit))} ${unit}`;
+        return `${formatWidth(v * pagePerPx())} ${measureUnit()}`;
     };
 
     const layerName = () => store.layers.find(l => l.id === store.activeLayerId)?.name ?? '';

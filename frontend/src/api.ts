@@ -146,10 +146,12 @@ import { playbackRange, pegAt } from "./utils/animation/frame-timeline-ops";
 import * as animOps from "./store/anim-ops";
 import * as animPlayback from "./utils/animation/anim-playback";
 import { buildSlideDocument } from "./utils/document-io";
-import { dimensionGeometry, type DimensionMeasure } from "./utils/dimension-geometry";
-import { addDimension as storeAddDimension, removeDimension as storeRemoveDimension, removeDimensionsForTarget as storeRemoveDimensionsForTarget } from "./store/app-store";
+import type { DimensionDirection, DimensionMeasure } from "./utils/dimension-geometry";
+import { attachEnd, resolveDimension } from "./utils/dimension-ends";
+import { measureElement } from "./utils/outline-metrics";
+import { normalizeDrawingScale, type MeasurementUnit } from "./utils/units";
+import { addPointDimension as storeAddPointDimension, updateDimension as storeUpdateDimension, toggleDimensionTool, setDrawingScale, setMeasurementUnit, isLayerVisible as layerVisible, addDimension as storeAddDimension, removeDimension as storeRemoveDimension, removeDimensionsForTarget as storeRemoveDimensionsForTarget } from "./store/app-store";
 import { getMeasureSegments } from "./utils/measure-gap";
-import { shapeMetrics } from "./utils/measure-readout";
 import { isPagedDocType } from "./types/slide-types";
 import type { AlignmentType, DistributionType } from "./utils/alignment";
 import type { LayoutDirection } from "./utils/mindmap-layout";
@@ -2544,6 +2546,8 @@ export const YappyAPI = {
      * transform of its own, so animating it composes with the shape's rotation.
      * Pass `{ pages: '1-3, 5' }` (page numbers) or `{ pages: [0, 2] }` (indexes) to export only
      * those pages of a paged document, cropped exactly to them. A page that isn't there throws.
+     * `{ unit: 'mm' }` (or 'cm', 'in') gives the file its real size, so it opens at true size in
+     * cutting and print software. The default is pixels.
      *
      * For SVG without the download, use the CDN SDK's `toSVG()`.
      */
@@ -3486,9 +3490,17 @@ export const YappyAPI = {
     /** The undo engine in use: `'diff'` or `'snapshot'`. */
     getHistoryEngine() { return historyEngine(); },
 
-    /** Display unit for all measurement readouts (HUD / Measure / dimensions): 'px' | 'mm' | 'in'. */
-    setMeasurementUnit(unit: 'px' | 'mm' | 'in') { updateGlobalSettings({ measurementUnit: unit }); try { localStorage.setItem('measurementUnit', unit); } catch { /* ignore */ } },
-    getMeasurementUnit() { return store.globalSettings.measurementUnit ?? 'px'; },
+    /** The unit sizes are shown and typed in (fields, HUD, Measure, dimensions, rulers):
+     *  'px' | 'mm' | 'cm' | 'm' | 'in' | 'ft'. Anything else is ignored. */
+    setMeasurementUnit(unit: MeasurementUnit) { setMeasurementUnit(unit); },
+    getMeasurementUnit(): MeasurementUnit { return store.globalSettings.measurementUnit ?? 'px'; },
+    /**
+     * The drawing scale: how many times larger the real thing is. `50` is 1:50, `1` is actual
+     * size, `0.5` is 2:1. Sizes, dimensions and rulers then show real lengths; nothing on the
+     * page changes. Saved with the document. Needs a real unit, so in pixels it switches to mm.
+     */
+    setDrawingScale(scale: number) { setDrawingScale(scale); },
+    getDrawingScale(): number { return normalizeDrawingScale(store.globalSettings.drawingScale); },
     /**
      * Arrow-key nudge distances, in world px (Settings → Input): `normal` for an arrow
      * (default 1), `large` for Shift+arrow (10), `fine` for Ctrl/Cmd+arrow (0.1). Pass only the
@@ -5766,11 +5778,40 @@ export const YappyAPI = {
     // --- Dimension annotations (precision-measurement Phase 5) ---
     // Persistent CAD-style dimension lines that attach to an element and auto-update
     // as it moves/resizes. Rendered as a world-space overlay; saved with the document.
-    /** Add a dimension ('width' | 'height' | 'radius' | 'diameter' | 'angle') to an element
-     *  (default the selection). Radius and diameter are for circles. Returns its id. */
-    addDimension(targetId?: string, measure: DimensionMeasure = 'width', offset = 24) {
+    /** Add a dimension ('width' | 'height' | 'radius' | 'diameter' | 'angle' | 'length' | 'area')
+     *  to an element (default the selection). Radius and diameter are for circles; 'length' and
+     *  'area' label the outline's length and the area inside it. Returns its id. For a dimension
+     *  between two points, use `addPointDimension`. */
+    addDimension(targetId?: string, measure: DimensionMeasure = 'width', offset?: number) {
         const id = targetId ?? store.selection[0];
         return id ? storeAddDimension(id, measure, offset) : null;
+    },
+    /**
+     * Add a dimension between two points of the drawing. A point on a shape's corner, edge or
+     * centre stays attached to that shape as it moves, resizes and turns; pass `attach: false`
+     * to keep both points where they are. `direction` is 'aligned' (straight between them,
+     * the default), 'horizontal' or 'vertical'. `offset` is the gap to the dimension line in
+     * world px; negative is the other side. Returns its id, or null when the points are the same.
+     *
+     *   Yappy.addPointDimension({ x: 0, y: 0 }, { x: 400, y: 0 }, { offset: -30 });
+     */
+    addPointDimension(a: { x: number; y: number }, b: { x: number; y: number },
+        options: { direction?: DimensionDirection; offset?: number; attach?: boolean } = {}): string | null {
+        const shapes = options.attach === false ? [] : store.elements.filter(e => layerVisible(e.layerId));
+        return storeAddPointDimension(attachEnd({ x: a.x, y: a.y }, shapes), attachEnd({ x: b.x, y: b.y }, shapes),
+            options.direction ?? 'aligned', options.offset ?? 24);
+    },
+    /** Move a dimension's line (`offset`, world px) or change how a two-point one measures
+     *  (`direction`). One undo step. False when there is no such dimension. */
+    updateDimension(id: string, patch: { offset?: number; direction?: DimensionDirection }): boolean {
+        if (!store.dimensionAnnotations.some(d => d.id === id)) return false;
+        const p: typeof patch = {};
+        if (Number.isFinite(patch.offset)) p.offset = patch.offset;
+        if (patch.direction) p.direction = patch.direction;
+        if (!Object.keys(p).length) return false;
+        pushToHistory();
+        storeUpdateDimension(id, p);
+        return true;
     },
     /** Remove a dimension annotation by id. */
     removeDimension(id: string) { storeRemoveDimension(id); },
@@ -5781,13 +5822,12 @@ export const YappyAPI = {
     },
     /** List all dimension annotations. */
     listDimensions() { return store.dimensionAnnotations; },
-    /** Current measured value (px) of a dimension, from its target's live bounds — for inspection/testing. */
+    /** What a dimension measures now: world px (px² for an area, degrees for an angle), before the
+     *  drawing scale. Null when there is no such dimension. */
     getDimensionValue(id: string): number | null {
         const dim = store.dimensionAnnotations.find(d => d.id === id);
         if (!dim) return null;
-        const el = store.elements.find(e => e.id === dim.targetId);
-        if (!el) return null;
-        return dimensionGeometry(dim, { x: el.x, y: el.y, width: el.width, height: el.height, angle: el.angle ?? 0 }).value;
+        return resolveDimension(dim, i => store.elements.find(e => e.id === i))?.value ?? null;
     },
     /**
      * Measure-to-neighbor (the scripted form of Alt-hover). Returns the pixel-gap
@@ -5816,14 +5856,14 @@ export const YappyAPI = {
     },
     /**
      * Shape metrics (the Measure tool's single-selection readout, scripted):
-     * `{ width, height, area, perimeter }` for one element. Shape-aware for
-     * circles/ellipses (πab area, Ramanujan circumference) and lines/arrows
-     * (zero area, segment length); rectangle bbox otherwise. Read-only.
+     * `{ width, height, area, perimeter }` for one element, in world px, before the drawing
+     * scale. Area and perimeter follow the real outline: rounded corners, curves, holes. An
+     * open line has no area, and its perimeter is its length. Read-only.
      */
     measureShape(id: string) {
         const el = this.getElement(id);
         if (!el) return null;
-        return shapeMetrics({ type: el.type, width: el.width, height: el.height });
+        return measureElement(el);
     },
     /** Export the current scene as a self-contained HTML file (animated figures play in it). */
     async exportHtml(name = 'animation') { const m = await import('./utils/export-game'); return m.exportSceneAsHtml(name); },
@@ -6051,6 +6091,8 @@ export const YappyAPI = {
     adjustSelectionColors(opts: { hue?: number; lightness?: number; saturation?: number }, ids?: string[]) { adjustSelectionColors(opts, ids); },
     /** Toggle the Measure tool (drag on canvas to read distance & angle). */
     toggleMeasure(active?: boolean) { toggleMeasure(active); },
+    /** Toggle the Dimension tool (click two points, then where the line goes). */
+    toggleDimensionTool(active?: boolean) { toggleDimensionTool(active); },
     /** Toggle the Shape Builder (drag across ≥2 selected shapes to merge / Alt-drag to delete). */
     toggleShapeBuilder(active?: boolean) { toggleShapeBuilder(active); },
     /**

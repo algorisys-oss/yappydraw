@@ -1,0 +1,35 @@
+.dim-overlay.is-over { cursor: move; }
+
+.dim-line { stroke: #6366f1; stroke-width: 1.5; }
+.dim-ext { stroke: #6366f1; stroke-width: 1; opacity: 0.7; }
+.dim-marked { stroke: #6366f1; stroke-width: 5; stroke-linecap: round; opacity: 0.35; fill: none; }
+
+.dim-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #fff;
+    background: #6366f1;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.dim-hint .cut-done { color: #6366f1; border-color: #6366f1; }
+.dim-hint .cut-done:hover { background: rgba(99, 102, 241, 0.1); }
+
+.dim-mode {
+    pointer-events: auto;
+    font-size: 12px;
+    padding: 2px 4px;
+    color: var(--text-primary, #111);
+    background: var(--bg-panel, #fff);
+    border: 1px solid var(--border-color, #ddd);
+    border-radius: 6px;
+}
+
+@media (pointer: coarse) {
+    .dim-mode, .dim-hint .cut-done { min-height: 40px; padding-inline: 12px; }
+}

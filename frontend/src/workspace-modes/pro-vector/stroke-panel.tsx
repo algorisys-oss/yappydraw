@@ -1,6 +1,6 @@
 import { For, Show, createMemo, type Component } from "solid-js";
 import { store, setStrokeDash } from "../../store/app-store";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import { measureUnit, pagePerPx } from "../../utils/measure-settings";
 import { parseDashInput, dashToString } from "../../utils/stroke-dash";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
@@ -8,7 +8,6 @@ import type { DrawingElement } from "../../types";
 import { selectedElements, setStrokeProperty } from "./actions";
 import { sharedValue, supporting } from "./stroke-props";
 
-const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 const ARROWS = ['none', 'arrow', 'triangle', 'diamond', 'diamondFilled', 'crowsfoot', 'circle', 'dot', 'bar'] as const;
 
 /**
@@ -19,11 +18,8 @@ const ARROWS = ['none', 'arrow', 'triangle', 'diamond', 'diamondFilled', 'crowsf
  */
 export const StrokePanel: Component = () => {
     const els = createMemo(() => { void store.elements; void store.selection; return selectedElements() as DrawingElement[]; });
-    const unit = (): MeasurementUnit => {
-        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
-        return u && UNITS.includes(u) ? u : 'px';
-    };
-    const perPx = () => pxToUnit(1, unit());
+    const unit = measureUnit;
+    const perPx = pagePerPx;
     const val = <T,>(key: string, fallback: T, supportKey = key) => sharedValue<T>(els(), key, fallback, supportKey);
 
     const seg = (key: string, fallback: string, options: { v: string; label: string }[]) => (

@@ -76,7 +76,7 @@ export const RectCornerWidget = () => {
      */
     const target = createMemo((): DrawingElement | null => {
         if (store.nodeToolActive || store.appMode === 'presentation') return null;
-        if (store.blobBrushActive || store.pathEraserActive || store.puppetWarpActive || store.measureActive) return null;
+        if (store.blobBrushActive || store.pathEraserActive || store.puppetWarpActive || store.measureActive || store.dimensionToolActive) return null;
         if (store.selection.length !== 1) return null;
         const el = store.elements.find(e => e.id === store.selection[0]);
         if (!el || el.locked || isLayerLocked(el.layerId)) return null;

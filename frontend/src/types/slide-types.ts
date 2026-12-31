@@ -158,7 +158,10 @@ export interface GlobalSettings {
     nudgeStepLarge?: number;           // Shift+arrow nudge, world px (default 10)
     nudgeStepFine?: number;            // Ctrl/Cmd+arrow nudge, world px (default 0.1)
     bleed?: number;                    // Print bleed margin (px) drawn around artboards; >0 also shows crop marks
-    measurementUnit?: 'px' | 'mm' | 'in'; // Display unit for measurement readouts (HUD/Measure/dimensions). Default px.
+    measurementUnit?: import('../utils/units').MeasurementUnit; // Display unit for measurement readouts (HUD/Measure/dimensions). Default px.
+    /** Drawing scale: real lengths per length on the page (50 for 1:50; absent = 1:1). Saved with
+     *  the document. Changes what readouts and size fields say, never the artwork. Ignored in px. */
+    drawingScale?: number;
     exportIncludeDimensions?: boolean;    // Opt-in: bake dimension annotations into PNG/JPG/SVG/PDF exports. Default off.
     showPathfinderBar?: boolean;          // Opt-in: floating Pathfinder strip on multi-selection. Default OFF — selecting
                                           // two objects is routine, combining them is rare and destructive.

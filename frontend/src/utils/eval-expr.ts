@@ -14,18 +14,18 @@
  * A leading `*` or `/` is treated as relative to base (`*2` → base×2).
  *
  * Units (TraceDraw's #1495): in a field that holds a LENGTH (`opts.unit` set), each number
- * may carry its own unit — `px pt pc mm cm in` or `"` — and is converted to the field's
+ * may carry its own unit — `px pt pc mm cm m in ft`, `"` or `'` — and is converted to the field's
  * unit, so `24mm + 1in` in a mm field is 49.4, and `1in` in a px field is 96. A number with
- * no unit is in the field's unit. In a field with no unit (an angle, a count) a typed unit
+ * no unit is in the field's unit. Feet may be followed straight away by inches (`12'6"`). In a field with no unit (an angle, a count) a typed unit
  * is refused rather than guessed at. A decimal comma is read like a point (`3,5`), and a
  * degree mark after a number is read past (`45°`).
  *
  * Returns the evaluated number, or null when the text isn't a valid expression
  * (caller should then keep the previous value).
  */
-export type LengthUnit = 'px' | 'pt' | 'pc' | 'mm' | 'cm' | 'in';
+export type LengthUnit = 'px' | 'pt' | 'pc' | 'mm' | 'cm' | 'm' | 'in' | 'ft';
 /** World px in one of each unit (CSS reference: 96 px = 1 in). */
-export const PX_PER: Record<LengthUnit, number> = { px: 1, pt: 96 / 72, pc: 16, mm: 96 / 25.4, cm: 960 / 25.4, in: 96 };
+export const PX_PER: Record<LengthUnit, number> = { px: 1, pt: 96 / 72, pc: 16, mm: 96 / 25.4, cm: 960 / 25.4, m: 96000 / 25.4, in: 96, ft: 1152 };
 
 export function evaluateNumericExpression(
     text: string | number | null | undefined, base = 0, opts: { unit?: LengthUnit } = {},
@@ -51,14 +51,19 @@ export function evaluateNumericExpression(
     const readUnit = (v: number): number => {
         skipWs();
         const rest = src.slice(pos);
-        const m = /^(px|pt|pc|mm|cm|in|"|°|deg)(?![a-z])/i.exec(rest);
+        const m = /^(px|pt|pc|mm|cm|m|in|ft|"|″|'|′|°|deg)(?![a-z])/i.exec(rest);
         if (!m) return v;
         pos += m[1].length;
         const u = m[1].toLowerCase();
         if (u === '°' || u === 'deg') return v;
         if (!opts.unit) throw new Error('no unit in this field');
-        const from: LengthUnit = u === '"' ? 'in' : u as LengthUnit;
-        return v * PX_PER[from] / PX_PER[opts.unit];
+        const from: LengthUnit = u === '"' || u === '″' ? 'in' : u === "'" || u === '′' ? 'ft' : u as LengthUnit;
+        const value = v * PX_PER[from] / PX_PER[opts.unit];
+        // 12'6" and 12' 6": inches written straight after feet belong to the same length.
+        const inches = from === 'ft' ? /^\s*-?\s*(\d+(?:\.\d+)?)\s*(?:"|″|in(?![a-z]))/i.exec(src.slice(pos)) : null;
+        if (!inches || /^\s*-\s/.test(src.slice(pos))) return value;
+        pos += inches[0].length;
+        return value + parseFloat(inches[1]) * PX_PER.in / PX_PER[opts.unit];
     };
 
     const parseFactor = (): number => {

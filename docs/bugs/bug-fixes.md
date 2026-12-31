@@ -12646,3 +12646,29 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Cause.** The pop-up put both nodes' text into its HTML as it was, so a drawing from someone else could run a
   script when one of its nodes was dropped on another and the pop-up appeared.
 - **Fix.** The text is escaped. **Test:** `utils/reparent.test.ts`.
+
+### 561. Exports cropped or left out dimension lines
+
+- **Symptom.** With *Include Dimensions in Exports* on, a dimension line outside the artwork was cut off. PNG, JPG and
+  raster PDF of a paged document, a page, a region or an artboard had no dimensions at all, and a 2× picture had
+  labels at half their size.
+- **Cause.** The export box counted only shapes; the page, region and artboard paths never drew dimensions; labels were
+  sized for the screen's zoom.
+- **Fix.** `exportBounds` includes `dimensionsBounds`, and every picture path calls `paintDimensions` at scale 1.
+  **Test:** `tests/real-world-drawing.spec.ts`.
+
+### 562. Changing the measurement unit left dimension labels in the old one
+
+- **Cause.** The canvas redraw effect did not read the unit, so labels changed only at the next redraw.
+- **Fix.** It reads the unit, the drawing scale and the dimensions.
+
+### 563. Measure gave the area and perimeter of a shape's box
+
+- **Symptom.** A triangle read twice its real area; `Yappy.measureShape` did the same.
+- **Fix.** `utils/outline-metrics.ts` measures the real outline, holes and curves included.
+  **Test:** `utils/real-world.test.ts`.
+
+### 564. Pressing Enter in an untouched size field changed the size
+
+- **Cause.** The field committed its rounded text. 0.8467 m shown as 0.85 became 0.85.
+- **Fix.** `math-number-input.tsx` commits only text that was edited. **Test:** `tests/real-world-drawing.spec.ts`.

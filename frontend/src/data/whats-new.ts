@@ -13,6 +13,13 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.351', date: '2026-12-31', items: [
+        'Draw to scale: pick 1:50, 1/4″ = 1′-0″ or your own in Settings → Drawing scale. Sizes, rulers and dimensions show real lengths, and you type real lengths too. Centimetres, metres and feet are new.',
+        'Dimension tool (Menu → Panels): click two points and place the line. It follows the shapes it is attached to. Right-click a shape → Dimensions to label its length or area.',
+        'Type values in Ctrl+K: w 280, rotate 15, fill orange, rename Cover.',
+        'SVG files can be exported at true size in mm, cm or inches, for cutting and print software.',
+        'Exported pictures no longer cut off or leave out dimension lines, and Measure gives the real area of a shape rather than of its box.',
+    ] },
     { version: '0.8.350', date: '2026-12-30', items: [
         'Yappy downloads less the first time you open it, which helps most on a slow connection. Dialogs and panels are fetched when you first open them.',
         'Security fix: text in a mind map node from someone else\'s drawing can no longer run code when you move that node under another one.',

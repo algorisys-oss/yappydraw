@@ -9,6 +9,7 @@ import {
     worldToWindowAxisX, worldToWindowAxisY, windowToWorldAxisX, windowToWorldAxisY,
 } from '../utils/overlay-transform';
 import { getHandleAtPosition } from '../utils/handle-detection';
+import { lengthPerPx, measureUnit } from '../utils/measure-settings';
 
 // Thickness of each ruler strip in CSS pixels.
 export const RULER_SIZE = 22;
@@ -101,7 +102,9 @@ export const RulerOverlay = () => {
         else { ctx.moveTo(RULER_SIZE - 0.5, 0); ctx.lineTo(RULER_SIZE - 0.5, lengthCss); }
         ctx.stroke();
 
-        const major = niceStep(scale);
+        // Ticks fall on round numbers of the document's unit, at its drawing scale.
+        const perPx = lengthPerPx();
+        const major = niceStep(scale / perPx) / perPx;
         const minor = major / 5;
 
         const worldStart = horizontal ? screenToWorldX(0) : screenToWorldY(0);
@@ -127,7 +130,7 @@ export const RulerOverlay = () => {
 
             if (isMajor) {
                 ctx.fillStyle = p.text;
-                const label = String(Math.round(w));
+                const label = measureUnit() === 'px' ? String(Math.round(w)) : String(+(w * perPx).toPrecision(6) || 0);
                 if (horizontal) {
                     ctx.fillText(label, s + 2, 2);
                 } else {
@@ -147,6 +150,7 @@ export const RulerOverlay = () => {
         // touch reactive deps
         store.viewState.scale; store.viewState.panX; store.viewState.panY;
         store.resolvedTheme; size();
+        lengthPerPx();
         if (hRef) drawRuler(hRef, true);
         if (vRef) drawRuler(vRef, false);
     });

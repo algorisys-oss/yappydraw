@@ -5,7 +5,8 @@ import { store } from '../store/app-store';
 // chrome's inset, which put the badge 46px left and 52px above the selection it labels.
 import { worldToWindow } from '../utils/overlay-transform';
 import { getSelectionBoundingBox } from '../utils/handle-detection';
-import { pxToUnit } from '../utils/units';
+import { pxToUnit, unitDecimals } from '../utils/units';
+import { measureUnit, measureScale } from '../utils/measure-settings';
 import './transform-hud.css';
 
 /**
@@ -22,11 +23,8 @@ import './transform-hud.css';
  * Also hidden in presentation mode and while the Measure tool is active (avoids overlap).
  */
 
-/** Compact number format: at most 1 decimal, trailing `.0` dropped. */
-const fmt = (n: number) => {
-    const r = Math.round(n * 10) / 10;
-    return Number.isInteger(r) ? String(r) : r.toFixed(1);
-};
+/** Compact number format: at most `d` decimals, trailing zeros dropped. */
+const fmt = (n: number, d = 1) => String(+n.toFixed(d));
 
 export const TransformHud = () => {
     const info = () => {
@@ -74,8 +72,9 @@ export const TransformHud = () => {
         const y = single ? single.y : bbox.y;
         const angle = single ? (single.angle ?? 0) : null;
 
-        const unit = store.globalSettings.measurementUnit ?? 'px';
-        const conv = (n: number) => pxToUnit(n, unit);
+        const unit = measureUnit(), scale = measureScale();
+        const d = Math.max(1, unitDecimals(unit, scale));
+        const conv = (n: number) => fmt(pxToUnit(n, unit, scale), d);
         return { cx, bottom, w: conv(w), h: conv(h), x: conv(x), y: conv(y), angle, unit };
     };
 
@@ -84,9 +83,9 @@ export const TransformHud = () => {
             {(i) => (
                 <div class="transform-hud-layer">
                     <div class="transform-hud" style={{ left: `${i().cx}px`, top: `${i().bottom}px` }}>
-                        <span class="thud-dim">{fmt(i().w)} × {fmt(i().h)}{i().unit !== 'px' ? ` ${i().unit}` : ''}</span>
+                        <span class="thud-dim">{i().w} × {i().h}{i().unit !== 'px' ? ` ${i().unit}` : ''}</span>
                         <span class="thud-sub">
-                            {fmt(i().x)}, {fmt(i().y)}
+                            {i().x}, {i().y}
                             <Show when={i().angle != null && Math.abs(i().angle as number) > 0.05}>
                                 {' · '}{fmt(i().angle as number)}°
                             </Show>

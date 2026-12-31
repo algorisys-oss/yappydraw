@@ -5,7 +5,7 @@ import { showToast } from "./toast";
 import { storage } from "../storage/file-system-storage";
 import {
     store, deleteElements, toggleTheme, zoomToFit, zoomToFitSlide,
-    togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleComicPanel, togglePatternsPanel, toggleMeasure, toggleMinimap, toggleRulers, toggleKeyframePanel, toggleSceneTimeline, toggleStatePanel, toggleSlideToolbar,
+    togglePropertyPanel, toggleLayerPanel, toggleSymbolsPanel, toggleHistoryPanel, toggleGraphicStylesPanel, toggleSwatchesPanel, toggleBrandKitPanel, toggleElementsPanel, toggleStickFigurePanel, toggleComicPanel, togglePatternsPanel, toggleMeasure, toggleDimensionTool, toggleMinimap, toggleRulers, toggleKeyframePanel, toggleSceneTimeline, toggleStatePanel, toggleSlideToolbar,
     toggleUtilityToolbar, loadTemplate, loadDocument, loadPresentationTemplate, loadDesignTemplate, resetToNewDocument, saveActiveSlide, setIsExportOpen,
     toggleMainToolbar, toggleSlideNavigator, togglePageTabs, toggleTouchBar, toggleCanvasToolbar, undo, redo, setShowCanvasProperties, setStore, toggleBehaviorsPanel, toggleGameGraph, toggleBlueprint, toggleGameScript, updateGlobalSettings, toggleCommandPalette, toggleVectorToolsPanel, toggleShapeBuilder, togglePathfinderBar, setSelectedTool, toggleTeachingMode, isDevMode,
 } from "../store/app-store";
@@ -23,7 +23,7 @@ import {
     Menu as MenuIcon, FolderOpen, FilePlus, Trash2, Maximize,
     Moon, Sun, Focus, Monitor, Download, Layout, Settings,
     Layers, Check, Play, Pause, Square, Camera, Video, Palette, Undo2, Redo2, MoreVertical, FileText, Files,
-    Sparkles, Key, Ruler, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes, PersonStanding, Gamepad2, Workflow, ChevronDown, Code, Network
+    Sparkles, Key, Ruler, RulerDimensionLine, Component as ComponentIcon, History, Film, CirclePlay, Grid2x2, Shapes, PersonStanding, Gamepad2, Workflow, ChevronDown, Code, Network
 , Clapperboard, SlidersHorizontal, HelpCircle, Proportions, Command, Combine, Hand, Blend, GraduationCap, Heart, Info, Waves
 } from "lucide-solid";
 import { openDoodleDialog } from './on-demand-dialogs';
@@ -1177,6 +1177,13 @@ const Menu: Component = () => {
                                         <span class="label">{t('menu.measureTool')}</span>
                                         <div class="menu-item-right">
                                             <Show when={store.measureActive}><Check size={14} class="check-icon" /></Show>
+                                        </div>
+                                    </div>
+                                    <div class="menu-item" data-testid="menu-dimension-tool" onClick={() => { toggleDimensionTool(); setIsMenuOpen(false); }}>
+                                        <RulerDimensionLine size={16} />
+                                        <span class="label">{t('dimensionTool.name')}</span>
+                                        <div class="menu-item-right">
+                                            <Show when={store.dimensionToolActive}><Check size={14} class="check-icon" /></Show>
                                         </div>
                                     </div>
                                     <div class="menu-item" onClick={() => { toggleStatePanel(); setIsMenuOpen(false); }}>

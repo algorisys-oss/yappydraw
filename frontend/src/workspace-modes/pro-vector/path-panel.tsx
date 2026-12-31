@@ -4,14 +4,13 @@ import {
     makeCompoundPath, releaseCompoundPath, convertToPath, convertTextToOutlines,
 } from "../../store/app-store";
 import { shapeToPath } from "../../utils/shape-to-path";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import { measureUnit, lengthPerPx } from "../../utils/measure-settings";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
 import { currentJoinStyle } from "../../utils/join-style";
 import JoinStylePicker from "./join-style-picker";
 import type { DrawingElement } from "../../types";
 
-const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 /** Offset distance in px, kept for the session. Negative insets. */
 const [offsetPx, setOffsetPx] = createSignal(10);
 /** Simplify tolerance in px, kept for the session. Null: automatic (scales with the path). */
@@ -37,11 +36,8 @@ export const PathPanel: Component = () => {
     const compound = () => paths().some(e => (e.pathSubpaths?.length ?? 0) > 1);
     const hasText = () => els().some(e => e.type === 'text');
 
-    const unit = (): MeasurementUnit => {
-        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
-        return u && UNITS.includes(u) ? u : 'px';
-    };
-    const perPx = () => pxToUnit(1, unit());
+    const unit = measureUnit;
+    const perPx = lengthPerPx;
 
     const btn = (label: string, testId: string, on: () => unknown) => (
         <button class="pv-each-btn" data-testid={testId} onClick={() => { void on(); }}>{label}</button>

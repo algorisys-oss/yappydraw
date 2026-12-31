@@ -10,30 +10,51 @@
  *  - `width` / `height` — linear, now **rotation-aware** (measured along the rotated
  *    element's edge, dimension line offset along that edge's outward normal),
  *  - `radius` / `diameter` — radial, for circle/ellipse-like elements,
- *  - `angle` — angular, the element's rotation drawn as an arc from the +x axis.
+ *  - `angle` — angular, the element's rotation drawn as an arc from the +x axis,
+ *  - `points` — linear, between two points (`a`, `b`) that are free or attached to shapes,
+ *  - `length` / `area` — a label only: the outline's length, or the area inside it.
  */
 
-import { formatLength, type MeasurementUnit } from './units';
+import { formatArea, formatLength, type MeasurementUnit } from './units';
 
-export type DimensionMeasure = 'width' | 'height' | 'radius' | 'diameter' | 'angle';
+export type DimensionMeasure = 'width' | 'height' | 'radius' | 'diameter' | 'angle' | 'points' | 'length' | 'area';
+
+/** How a two-point dimension measures: straight between the points, or one direction only. */
+export type DimensionDirection = 'aligned' | 'horizontal' | 'vertical';
+
+/**
+ * One end of a two-point dimension. With `el` it is attached: `u`, `v` place it in that
+ * shape's own frame, as fractions of its size from the centre, so it follows every move,
+ * resize, turn and flip. `x`, `y` is where it was last, used when it is free.
+ */
+export interface DimensionEnd { x: number; y: number; el?: string; u?: number; v?: number }
 
 export interface DimensionAnnotation {
     id: string;
-    targetId: string;
+    targetId: string;          // '' for a two-point dimension, whose ends name their shapes
     measure: DimensionMeasure;
     offset: number;            // gap (world px) from the element edge to the dimension line
     color?: string;
     label?: string;            // optional label override (else the measured value)
+    a?: DimensionEnd;          // `points` only
+    b?: DimensionEnd;
+    direction?: DimensionDirection; // `points` only; default 'aligned'
 }
 
 /** Minimal element shape the geometry needs. `angle` (radians) makes it rotation-aware. */
-export interface DimBox { x: number; y: number; width: number; height: number; angle?: number }
+export interface DimBox {
+    x: number; y: number; width: number; height: number; angle?: number;
+    /** For `length` and `area` labels: the outline's own measurements. */
+    outline?: { area: number; length: number };
+    /** The shape has text in its middle, which an area label must not cover. */
+    hasText?: boolean;
+}
 
 export interface Pt { x: number; y: number }
 
 export interface DimensionGeometry {
-    kind: 'linear' | 'radial' | 'angular';
-    /** Measured value: world px for linear/radial, degrees for angular. */
+    kind: 'linear' | 'radial' | 'angular' | 'label';
+    /** Measured value: world px for linear/radial/length, px² for area, degrees for angular. */
     value: number;
     mid: Pt;                    // label anchor
     // linear / radial:
@@ -56,6 +77,17 @@ export function dimensionGeometry(dim: DimensionAnnotation, box: DimBox): Dimens
     const off = dim.offset ?? 24;
     const a = box.angle ?? 0;
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+
+    // ── Labels: outline length above the shape, area in its middle ──
+    if (dim.measure === 'length' || dim.measure === 'area') {
+        const m = box.outline ?? { area: 0, length: 0 };
+        if (dim.measure === 'length') {
+            // Above the drawn top, whichever way the shape is turned.
+            const top = Math.abs(box.width / 2 * Math.sin(a)) + Math.abs(box.height / 2 * Math.cos(a));
+            return { kind: 'label', value: m.length, mid: { x: cx, y: cy - top - off } };
+        }
+        return { kind: 'label', value: m.area, mid: box.hasText ? rot(cx, box.y + box.height * 0.85, cx, cy, a) : { x: cx, y: cy } };
+    }
 
     // ── Radial ──
     if (dim.measure === 'radius' || dim.measure === 'diameter') {
@@ -104,8 +136,57 @@ export function dimensionGeometry(dim: DimensionAnnotation, box: DimBox): Dimens
 }
 
 /** The text drawn on a dimension: the override, or the value in the active unit. */
-export function dimensionLabel(dim: DimensionAnnotation, geo: DimensionGeometry, unit: MeasurementUnit = 'px'): string {
+export function dimensionLabel(dim: DimensionAnnotation, geo: DimensionGeometry, unit: MeasurementUnit = 'px', scale = 1): string {
     if (dim.label) return dim.label;
     if (geo.kind === 'angular') return `${Math.round(geo.value)}°`;
-    return formatLength(geo.value, unit);
+    if (dim.measure === 'area') return formatArea(geo.value, unit, scale);
+    return formatLength(geo.value, unit, scale);
+}
+
+/**
+ * The geometry of a dimension between two points. `offset` moves the line: along its normal
+ * when aligned, down (horizontal) or right (vertical) from halfway between the points.
+ */
+export function pointsGeometry(e1: Pt, e2: Pt, direction: DimensionDirection, offset: number): DimensionGeometry {
+    let d1: Pt, d2: Pt, value: number;
+    if (direction === 'horizontal') {
+        const y = (e1.y + e2.y) / 2 + offset;
+        d1 = { x: e1.x, y }; d2 = { x: e2.x, y };
+        value = Math.abs(e2.x - e1.x);
+    } else if (direction === 'vertical') {
+        const x = (e1.x + e2.x) / 2 + offset;
+        d1 = { x, y: e1.y }; d2 = { x, y: e2.y };
+        value = Math.abs(e2.y - e1.y);
+    } else {
+        value = Math.hypot(e2.x - e1.x, e2.y - e1.y);
+        const n = value ? { x: -(e2.y - e1.y) / value, y: (e2.x - e1.x) / value } : { x: 0, y: 1 };
+        d1 = { x: e1.x + n.x * offset, y: e1.y + n.y * offset };
+        d2 = { x: e2.x + n.x * offset, y: e2.y + n.y * offset };
+    }
+    return {
+        kind: 'linear', value, e1, e2, d1, d2, extension: true, arrowsBothEnds: true,
+        orientation: direction === 'vertical' ? 'vertical' : 'horizontal',
+        mid: { x: (d1.x + d2.x) / 2, y: (d1.y + d2.y) / 2 },
+    };
+}
+
+/** The offset that puts a two-point dimension's line under point `p` (the inverse of the above). */
+export function offsetThrough(e1: Pt, e2: Pt, direction: DimensionDirection, p: Pt): number {
+    if (direction === 'horizontal') return p.y - (e1.y + e2.y) / 2;
+    if (direction === 'vertical') return p.x - (e1.x + e2.x) / 2;
+    const len = Math.hypot(e2.x - e1.x, e2.y - e1.y);
+    if (!len) return p.y - e1.y;
+    return ((p.x - e1.x) * -(e2.y - e1.y) + (p.y - e1.y) * (e2.x - e1.x)) / len;
+}
+
+/**
+ * What Automatic measures, from where the line is being put: beside the points measures the
+ * height between them, above or below them the width, and anywhere between them the distance.
+ */
+export function autoDirection(e1: Pt, e2: Pt, p: Pt): DimensionDirection {
+    if (Math.abs(e1.x - e2.x) < 0.5 || Math.abs(e1.y - e2.y) < 0.5) return 'aligned';
+    const outX = Math.max(Math.min(e1.x, e2.x) - p.x, p.x - Math.max(e1.x, e2.x));
+    const outY = Math.max(Math.min(e1.y, e2.y) - p.y, p.y - Math.max(e1.y, e2.y));
+    if (outX <= 0 && outY <= 0) return 'aligned';
+    return outY >= outX ? 'horizontal' : 'vertical';
 }

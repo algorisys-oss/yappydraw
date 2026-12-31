@@ -45,7 +45,7 @@ function isMindmapNode(el: any): boolean {
  * Artboard). `selectedTool` stays 'selection' while one is on, so the status bar has to ask
  * for it separately, or it names "Select" and lists Select's keys.
  */
-export type OverlayTool = 'node' | 'cut' | 'segmentDelete' | 'width' | 'shapeBuilder' | 'measure' | 'artboard';
+export type OverlayTool = 'node' | 'cut' | 'segmentDelete' | 'width' | 'shapeBuilder' | 'measure' | 'dimension' | 'artboard';
 export function activeOverlayTool(): OverlayTool | null {
     if (store.nodeToolActive) return 'node';
     if (store.cutToolActive) return 'cut';
@@ -53,6 +53,7 @@ export function activeOverlayTool(): OverlayTool | null {
     if (store.widthToolActive) return 'width';
     if (store.shapeBuilderActive) return 'shapeBuilder';
     if (store.measureActive) return 'measure';
+    if (store.dimensionToolActive) return 'dimension';
     if (store.artboardToolActive) return 'artboard';
     return null;
 }
@@ -86,6 +87,12 @@ function overlayHints(mode: OverlayTool): Hint[] {
             exit,
         ];
         case 'measure': return [{ key: 'Drag', action: t('hintAction.measure') }, exit];
+        case 'dimension': return [
+            { key: 'Click', action: t('hintAction.dimensionPoints') },
+            { key: 'Shift', action: t('hintAction.constrainAngle') },
+            { key: 'Del', action: t('hintAction.delete') },
+            exit,
+        ];
         case 'artboard': return [
             { key: 'Drag', action: t('hintAction.drawArtboard') },
             { key: 'Shift', action: t('hintAction.constrain') },

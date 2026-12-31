@@ -7,7 +7,8 @@
  */
 
 import type { DrawingElement } from '../types';
-import { dimensionGeometry, dimensionLabel, type DimensionAnnotation, type Pt } from './dimension-geometry';
+import { dimensionLabel, type DimensionAnnotation, type Pt } from './dimension-geometry';
+import { resolveDimension } from './dimension-ends';
 import type { MeasurementUnit } from './units';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -38,15 +39,14 @@ export function appendDimensionSvg(
     dimensions: DimensionAnnotation[] | undefined,
     elements: DrawingElement[],
     unit: MeasurementUnit = 'px',
+    drawingScale = 1,
 ) {
     if (!dimensions || dimensions.length === 0) return;
     const byId = new Map(elements.map(e => [e.id, e]));
 
     for (const dim of dimensions) {
-        const t = byId.get(dim.targetId);
-        if (!t) continue;
-        const box = { x: t.x, y: t.y, width: t.width, height: t.height, angle: t.angle ?? 0 };
-        const g = dimensionGeometry(dim, box);
+        const g = resolveDimension(dim, id => byId.get(id));
+        if (!g) continue;
         const color = dim.color || ACCENT;
         const wrap = el('g', {});
 
@@ -59,7 +59,7 @@ export function appendDimensionSvg(
             wrap.appendChild(el('path', { d: `M ${sx} ${sy} A ${r} ${r} 0 ${large} ${sweep} ${ex} ${ey}`, fill: 'none', stroke: color, 'stroke-width': 1 }));
             wrap.appendChild(el('line', { x1: c.x, y1: c.y, x2: sx, y2: sy, stroke: color, 'stroke-width': 1 }));
             wrap.appendChild(el('line', { x1: c.x, y1: c.y, x2: ex, y2: ey, stroke: color, 'stroke-width': 1 }));
-        } else {
+        } else if (g.kind !== 'label') {
             if (g.extension) {
                 for (const [e, d] of [[g.e1!, g.d1!], [g.e2!, g.d2!]] as [Pt, Pt][]) {
                     const u = dir(e, d);
@@ -72,7 +72,7 @@ export function appendDimensionSvg(
         }
 
         // Label chip + text.
-        const text = dimensionLabel(dim, g, unit);
+        const text = dimensionLabel(dim, g, unit, drawingScale);
         const bw = text.length * FONT * 0.6 + 6, bh = FONT + 6;
         wrap.appendChild(el('rect', { x: g.mid.x - bw / 2, y: g.mid.y - bh / 2, width: bw, height: bh, rx: 3, fill: '#ffffff', 'fill-opacity': 0.92 }));
         const txt = el('text', { x: g.mid.x, y: g.mid.y, fill: color, 'font-size': FONT, 'font-family': 'system-ui, -apple-system, sans-serif', 'text-anchor': 'middle', 'dominant-baseline': 'central' });

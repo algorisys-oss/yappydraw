@@ -6,19 +6,22 @@
  */
 
 import type { DrawingElement } from '../types';
-import { dimensionGeometry, dimensionLabel, type DimensionAnnotation, type DimBox, type Pt } from './dimension-geometry';
+import { dimensionLabel, type DimensionAnnotation, type Pt } from './dimension-geometry';
+import { resolveDimension } from './dimension-ends';
 import type { MeasurementUnit } from './units';
 
 const ACCENT = '#6366f1';
 
-/** Effective (possibly animated) bounding box + rotation for a dimension's target. */
-function effectiveBox(el: DrawingElement, anim: any): DimBox {
+/** The shape as it stands now, with any animated position, size and turn. */
+function effective(el: DrawingElement | undefined, anim: any): DrawingElement | undefined {
+    if (!el || !anim) return el;
     return {
-        x: (anim?.x ?? el.x),
-        y: (anim?.y ?? el.y),
-        width: (anim?.width ?? el.width),
-        height: (anim?.height ?? el.height),
-        angle: (anim?.angle ?? el.angle ?? 0),
+        ...el,
+        x: (anim.x ?? el.x),
+        y: (anim.y ?? el.y),
+        width: (anim.width ?? el.width),
+        height: (anim.height ?? el.height),
+        angle: (anim.angle ?? el.angle ?? 0),
     };
 }
 
@@ -42,6 +45,7 @@ export function renderDimensions(
     scale: number,
     isDarkMode: boolean,
     unit: MeasurementUnit = 'px',
+    drawingScale = 1,
 ) {
     if (!dimensions || dimensions.length === 0) return;
     const byId = new Map(elements.map(e => [e.id, e]));
@@ -59,10 +63,8 @@ export function renderDimensions(
     ctx.font = `${fontPx}px system-ui, -apple-system, sans-serif`;
 
     for (const dim of dimensions) {
-        const el = byId.get(dim.targetId);
-        if (!el) continue; // orphaned dimension (target deleted) — skip silently
-        const box = effectiveBox(el, animatedStates.get(dim.targetId));
-        const g = dimensionGeometry(dim, box);
+        const g = resolveDimension(dim, id => effective(byId.get(id), animatedStates.get(id)));
+        if (!g) continue; // a shape it belongs to is gone — skip silently
         const color = dim.color || ACCENT;
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
@@ -80,7 +82,7 @@ export function renderDimensions(
                 ctx.lineTo(c.x + Math.cos(ang) * r, c.y + Math.sin(ang) * r);
                 ctx.stroke();
             }
-        } else {
+        } else if (g.kind !== 'label') {
             // Linear/radial share a straight dimension line d1→d2.
             if (g.extension) {
                 for (const [e, d] of [[g.e1!, g.d1!], [g.e2!, g.d2!]] as [Pt, Pt][]) {
@@ -100,7 +102,7 @@ export function renderDimensions(
         }
 
         // Label with a readable background chip at the midpoint.
-        const text = dimensionLabel(dim, g, unit);
+        const text = dimensionLabel(dim, g, unit, drawingScale);
         const tw = ctx.measureText(text).width;
         const bw = tw + pad * 2;
         const bh = fontPx + pad * 2;

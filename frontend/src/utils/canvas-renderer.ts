@@ -207,6 +207,8 @@ export interface SelectionOverlayParams {
     pointSnap?: { x: number; y: number; kind?: string; from?: { x: number; y: number } } | null;
     measureGuides?: MeasureSegment[];
     measureUnit?: import('./units').MeasurementUnit;
+    /** The drawing scale (50 for 1:50) for the same readouts. */
+    measureScale?: number;
     tableCellSelection?: { startRow: number; startCol: number; endRow: number; endCol: number } | null;
     isDarkMode?: boolean;
     appMode?: string;
@@ -1315,7 +1317,7 @@ export function renderSelectionOverlays(
     renderSnappingGuides(ctx, snappingGuides, scale);
     renderSpacingGuides(ctx, spacingGuides, scale);
     if (pointSnap) renderPointSnapMarker(ctx, pointSnap, scale);
-    if (measureGuides && measureGuides.length) renderMeasureGaps(ctx, measureGuides, scale, measureUnit ?? 'px');
+    if (measureGuides && measureGuides.length) renderMeasureGaps(ctx, measureGuides, scale, measureUnit ?? 'px', params.measureScale);
 
     // Table cell selection highlight
     if (tableCellSelection && selection.length === 1) {
@@ -1329,7 +1331,7 @@ export function renderSelectionOverlays(
     // buried under a guide or a handle.
     if (params.sizeReadout) {
         const r = params.sizeReadout;
-        renderSizeReadout(ctx, r, r.angle, scale, measureUnit ?? 'px');
+        renderSizeReadout(ctx, r, r.angle, scale, measureUnit ?? 'px', params.measureScale);
     }
 
     // Mindmap collapse/expand toggles — rendered last so they're always on top

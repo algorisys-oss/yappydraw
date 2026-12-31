@@ -32,7 +32,9 @@ import type { ElementAnimation, DisplayState, PropertyTrack, BezierEase, Tinyfly
 import type { AnimTimeline, OnionSettings } from "../types/anim-types";
 import { createDefaultAnimTimeline } from "../types/anim-types";
 import { evaluateTimelineAt } from "../utils/animation/frame-timeline-evaluator";
-import type { DimensionAnnotation, DimensionMeasure } from "../utils/dimension-geometry";
+import type { DimensionAnnotation, DimensionDirection, DimensionEnd, DimensionMeasure } from "../utils/dimension-geometry";
+import { dimensionsBounds, dimensionShapeIds, withoutShapes } from "../utils/dimension-ends";
+import { isMeasurementUnit, normalizeDrawingScale, type MeasurementUnit } from "../utils/units";
 import { showToast } from "../components/toast";
 import { t } from "../i18n";
 import { MindmapLayoutEngine, type LayoutDirection, type OutlineNode, getBranchInfo, mindmapChildren } from "../utils/mindmap-layout";
@@ -407,6 +409,8 @@ interface AppState {
     showVectorToolsPanel: boolean;
     /** Measure-tool mode: drag on canvas to read distance + angle (transient). */
     measureActive: boolean;
+    /** The Dimension tool: click two points to measure between them, and keep the measurement. */
+    dimensionToolActive: boolean;
     /** Shape Builder mode: drag across selected shapes to merge / Alt-drag to delete (transient). */
     shapeBuilderActive: boolean;
     /** Knife/Scissors cut mode: drag a line to slice shapes, click a path to split it (transient). */
@@ -824,7 +828,7 @@ const initialState: AppState = {
         nudgeStepLarge: clampNudge(localStorage.getItem('nudgeStepLarge'), 'large'),
         nudgeStepFine: clampNudge(localStorage.getItem('nudgeStepFine'), 'fine'),
         bleed: parseFloat(localStorage.getItem('bleed') ?? '0') || 0,
-        measurementUnit: ((localStorage.getItem('measurementUnit') as 'px' | 'mm' | 'in') || 'px'),
+        measurementUnit: ((u): MeasurementUnit => isMeasurementUnit(u) ? u : 'px')(localStorage.getItem('measurementUnit')),
         exportIncludeDimensions: (localStorage.getItem('exportIncludeDimensions') ?? '0') !== '0',
     },
     showCanvasProperties: false,
@@ -854,6 +858,7 @@ const initialState: AppState = {
     showRecolorPanel: false, // dead flag — Recolor panel state now lives in the persisted dock layout (use isPanelOpen('recolor'))
     showVectorToolsPanel: false, // dead flag — Vector Tools panel state now lives in the persisted dock layout
     measureActive: false,
+    dimensionToolActive: false,
     shapeBuilderActive: false,
     cutToolActive: false,
     segmentDeleteActive: false,
@@ -1473,6 +1478,7 @@ export const toggleTeachingMode = (on?: boolean) => {
         setStore('cutToolActive', false);
         setStore('segmentDeleteActive', false);
         setStore('measureActive', false);
+        setStore('dimensionToolActive', false);
         if (!isToolAllowed(store.selectedTool)) setSelectedTool('selection');
     } else {
         let restore: { showDimensions?: boolean; showPathfinderBar?: boolean } = {};
@@ -1584,12 +1590,13 @@ export const deleteElements = (rawIds: string[]) => {
     // property panel, the selection overlay — sees a selection it cannot resolve. That gap
     // is what crashed the editor on Delete (see `paintColorIsMixed`).
     batch(() => {
+        // Drop the dimension annotations of deleted elements, and free an end that was attached to
+        // one. Before the elements go: a freed end stays where the shape had it.
+        if (store.dimensionAnnotations.some(d => dimensionShapeIds(d).some(id => deletedSet.has(id)))) {
+            setStore("dimensionAnnotations", (list) => withoutShapes(list, deletedSet, id => store.elements.find(e => e.id === id)));
+        }
         setStore("elements", (els) => els.filter(el => !ids.includes(el.id)));
         setStore("selection", []); // Clear selection
-        // Drop dimension annotations and transform-parent links that referenced deleted elements.
-        if (store.dimensionAnnotations.some(d => deletedSet.has(d.targetId))) {
-            setStore("dimensionAnnotations", (list) => list.filter(d => !deletedSet.has(d.targetId)));
-        }
     });
 
     // A focus id pointing at something just deleted: `focusBranchSet` already treats it as
@@ -3199,7 +3206,14 @@ export const deleteSlide = (index: number) => {
             setStore("elements", el => masterIds.has(el.id), el => movedBy(el, masterDx, masterDy));
         }
         if (orphanIds.size > 0) {
+            setStore("dimensionAnnotations", list => withoutShapes(list, orphanIds, id => store.elements.find(e => e.id === id)));
             setStore("elements", els => els.filter(el => !orphanIds.has(el.id)));
+        }
+        // A dimension between two free points belongs to the page it was drawn on.
+        const { x: pX, y: pY } = deletedSlide.spatialPosition, { width: pW, height: pH } = deletedSlide.dimensions;
+        const onPage = (e: DimensionEnd) => !e.el && e.x >= pX && e.x <= pX + pW && e.y >= pY && e.y <= pY + pH;
+        if (store.dimensionAnnotations.some(d => d.a && d.b && onPage(d.a) && onPage(d.b))) {
+            setStore("dimensionAnnotations", list => list.filter(d => !(d.a && d.b && onPage(d.a) && onPage(d.b))));
         }
         setStore("slides", newSlides);
         if (deletingActive) {
@@ -3561,6 +3575,10 @@ export const loadDocument = (doc: any) => {
             gs.penPressure = lsBool('penPressure', gs.penPressure);
             const ps = localStorage.getItem('penStabilization'); if (ps !== null) gs.penStabilization = Number(ps);
         } catch { /* ignore */ }
+        // The scale belongs to the drawing. Set even when absent: settings are merged, so the
+        // last document's scale would otherwise carry over into this one.
+        const drawingScale = normalizeDrawingScale(gs.drawingScale);
+        gs.drawingScale = drawingScale === 1 ? undefined : drawingScale;
         setStore("globalSettings", gs);
 
         // Reset canvas background to default before theme applies
@@ -5597,6 +5615,13 @@ export const zoomToFit = (ids?: readonly string[]) => {
         maxY = Math.max(maxY, el.y + el.height);
     });
 
+    if (!ids) {
+        // Fitting the whole drawing shows its dimension lines too, which stand outside the shapes.
+        const unit = store.globalSettings.measurementUnit ?? 'px';
+        const d = dimensionsBounds(store.dimensionAnnotations, subject, unit, unit === 'px' ? 1 : normalizeDrawingScale(store.globalSettings.drawingScale));
+        if (d) { minX = Math.min(minX, d.minX); minY = Math.min(minY, d.minY); maxX = Math.max(maxX, d.maxX); maxY = Math.max(maxY, d.maxY); }
+    }
+
     const contentW = maxX - minX;
     const contentH = maxY - minY;
 
@@ -7260,14 +7285,53 @@ export const toggleSceneTimeline = (visible?: boolean) => {
  * Add a persistent dimension annotation to an element (measures its width or height).
  * Auto-updates as the element moves/resizes. Returns the new dimension id.
  */
-export const addDimension = (targetId: string, measure: DimensionMeasure = 'width', offset = 24): string | null => {
+export const addDimension = (targetId: string, measure: DimensionMeasure = 'width', offset?: number): string | null => {
     const el = store.elements.find(e => e.id === targetId);
-    if (!el) return null;
+    if (!el || measure === 'points') return null; // two-point ones have no single shape: addPointDimension
+    offset ??= measure === 'length' ? 16 : 24;
     const id = generateId('dimension' as any);
     pushToHistory();
     setStore('dimensionAnnotations', list => [...list, { id, targetId, measure, offset }]);
     bumpDirtyRevision();
     return id;
+};
+
+/**
+ * Add a dimension between two points. An end with `el` stays attached to that shape (see
+ * `attachEnd`); a plain point stays where it is. Returns the new dimension's id, or null when the
+ * two ends are the same point.
+ */
+export const addPointDimension = (a: DimensionEnd, b: DimensionEnd, direction: DimensionDirection = 'aligned', offset = 24): string | null => {
+    if (![a.x, a.y, b.x, b.y, offset].every(Number.isFinite) || Math.hypot(a.x - b.x, a.y - b.y) < 1e-6) return null;
+    const id = generateId('dimension' as any);
+    pushToHistory();
+    setStore('dimensionAnnotations', list => [...list, { id, targetId: '', measure: 'points' as const, a: { ...a }, b: { ...b }, direction, offset }]);
+    bumpDirtyRevision();
+    return id;
+};
+
+/** Move a dimension's line or change how it measures. The caller makes the undo step. */
+export const updateDimension = (id: string, patch: Partial<Pick<DimensionAnnotation, 'offset' | 'direction'>>) => {
+    // A new object, never an edit in place: undo keeps the old one.
+    setStore('dimensionAnnotations', list => list.map(d => (d.id === id ? { ...d, ...patch } : d)));
+    bumpDirtyRevision();
+};
+
+/** The drawing's scale: 50 for 1:50. Saved with the document. A scale means nothing in pixels,
+ *  so setting one there switches the unit to millimetres. */
+export const setDrawingScale = (scale: number) => {
+    const next = normalizeDrawingScale(scale);
+    if (next === normalizeDrawingScale(store.globalSettings.drawingScale)) return;
+    setStore('globalSettings', 'drawingScale', next === 1 ? undefined : next);
+    if (next !== 1 && (store.globalSettings.measurementUnit ?? 'px') === 'px') setMeasurementUnit('mm');
+    bumpDirtyRevision();
+};
+
+/** The unit sizes are shown and typed in. Also this browser's default for new drawings. */
+export const setMeasurementUnit = (unit: MeasurementUnit) => {
+    if (!isMeasurementUnit(unit)) return;
+    updateGlobalSettings({ measurementUnit: unit });
+    try { localStorage.setItem('measurementUnit', unit); } catch { /* ignore */ }
 };
 
 /** Remove a dimension annotation by id. */
@@ -7280,9 +7344,10 @@ export const removeDimension = (id: string) => {
 
 /** Remove all dimensions attached to a given target element. */
 export const removeDimensionsForTarget = (targetId: string) => {
-    if (!store.dimensionAnnotations.some(d => d.targetId === targetId)) return;
+    const on = (d: DimensionAnnotation) => dimensionShapeIds(d).includes(targetId);
+    if (!store.dimensionAnnotations.some(on)) return;
     pushToHistory();
-    setStore('dimensionAnnotations', list => list.filter(d => d.targetId !== targetId));
+    setStore('dimensionAnnotations', list => list.filter(d => !on(d)));
     bumpDirtyRevision();
 };
 
@@ -7733,7 +7798,16 @@ export const toggleVectorToolsPanel = (visible?: boolean) => {
     setPanelOpen('vectorTools', visible);
 };
 
-export const toggleMeasure = (active?: boolean) => setStore('measureActive', v => active ?? !v);
+export const toggleMeasure = (active?: boolean) => {
+    setStore('measureActive', v => active ?? !v);
+    if (store.measureActive) setStore('dimensionToolActive', false); // two overlays, one pointer
+};
+
+export const toggleDimensionTool = (active?: boolean) => {
+    if (store.globalSettings.teachingMode && active !== false) return; // hidden there, like Measure
+    setStore('dimensionToolActive', v => active ?? !v);
+    if (store.dimensionToolActive) setStore('measureActive', false);
+};
 
 export const toggleShapeBuilder = (active?: boolean) => {
     // Same reasoning as setSelectedTool: Shift+M is bound app-wide, so hiding the button
@@ -7775,7 +7849,7 @@ export const exitAllToolModes = () => {
     const flags = ['cutToolActive', 'segmentDeleteActive', 'shapeBuilderActive', 'livePaintActive', 'widthToolActive', 'curveToolActive',
         'touchTypeActive', 'typeOnPathActive', 'artboardToolActive', 'sliceToolActive', 'symbolismActive', 'reshapeToolActive',
         'nodeToolActive',
-        'blobBrushActive', 'pathEraserActive', 'puppetWarpActive', 'measureActive'] as const;
+        'blobBrushActive', 'pathEraserActive', 'puppetWarpActive', 'measureActive', 'dimensionToolActive'] as const;
     for (const f of flags) if ((store as any)[f]) setStore(f as any, false);
     if (store.sprayerActive) { setStore('sprayerActive', false); setStore('sprayerSymbolId', null); }
     // Group isolation is a selection mode, not a tool — but "get me out of

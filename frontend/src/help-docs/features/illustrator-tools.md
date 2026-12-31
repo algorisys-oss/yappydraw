@@ -4,7 +4,7 @@ name: Illustrator-class Tools
 icon: "🪄"
 category: Design
 description: Combine shapes (Unite/Subtract/Intersect/Exclude), Shape Builder, Magic Wand, Liquify, Knife & Scissors, Segment Delete, generative shapes, and the Symbol Sprayer — with API examples
-keywords: segment delete delete between crossings trim line trim overshoot remove stretch virtual segment intersections segmentDelete toggleSegmentDelete pathfinder panel docked pathfinder panel-pathfinder exact curves keeps curves no polygon unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife freehand knife straight knife alt drag scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
+keywords: dimension tool dimension line two points drawing scale 1:50 floor plan architect feet inches metres centimetres area label length label true size svg laser cutter plotter cricut addPointDimension setDrawingScale segment delete delete between crossings trim line trim overshoot remove stretch virtual segment intersections segmentDelete toggleSegmentDelete pathfinder panel docked pathfinder panel-pathfinder exact curves keeps curves no polygon unite union subtract minus front intersect exclude boolean combine merge shapes pathfinder compound shape non-destructive keep editable contextual toolbar pathfinder strip show hide pathfinder strip turn off pathfinder toolbar in the way obstructing floating panel appears on selection pin open lens flare spiral arc rectangular grid polar grid magic wand select similar distort transform pucker bloat twirl zigzag crystallize roughen liquify knife freehand knife straight knife alt drag scissors scissors snap snap to anchor cut marker compound path cut keep holes curvature reshape blob brush path eraser puppet warp perspective grid vanishing point horizon 1-point 2-point 3-point soft snap to perspective lines snap tolerance snap strength grid density touch type vertical type slice graph chart symbolism sprayer width tool width profile width profiles stroke profile variable width uniform bulge waist taper out taper in chisel oval leaf calligraphic nib brush stroke expressive line setWidthProfile widthProfiles live paint shape builder pathfinder offset stroke outline type on path warp preset make with warp arc arch flag wave rise bulge bend slider how much it bends curve amount bend text arc text properties panel bake warp remove warp vector tools palette google fonts font picker variable font variable fonts weight axis wght thin black single file hover preview font preview add font custom font ttf otf woff letter spacing preview applied single line font single-line stroke font hershey engraving centreline pen plotter plotter axidraw cnc laser engrave handwriting write on writes itself draw on strokeText stroke text drawIn drawOut script blackletter gothic simplex duplex command palette stroke text command insert hershey text
 ---
 
 # Illustrator-class Tools
@@ -614,7 +614,7 @@ const { value, max, count, style } = Yappy.getPathCornerRadius();
 
 **Transform HUD.** Select anything and a small badge rides just below it showing its live **W × H** and position **X, Y** — plus the **rotation ∠** when a single object is turned. It updates as you drag, resize, or rotate, so you always know the exact size and placement without opening a panel. A multi-selection reports its combined bounding box. (The badge is passive — it never blocks the canvas — and hides in Presentation mode.)
 
-**Measure tool** (View menu → *Measure*): drag a line across the canvas to read its **distance** and **angle**. For a diagonal drag it also draws the **right triangle** with its **Δx** and **Δy** legs labelled, so you can read the horizontal and vertical spans at a glance. If you *select a single shape first*, the tool shows a card with that shape's **W/H, area, and perimeter** (circles/ellipses use true πab area and circumference; lines report their length). Pair it with **Rulers & Guides** (<kbd>Alt</kbd>+<kbd>R</kbd>), **Snap to Grid** (<kbd>Shift</kbd>+<kbd>;</kbd>), and the alignment/equal-spacing guides that appear while you drag for precise layout. Scripting: `Yappy.measureShape(id)` returns `{ width, height, area, perimeter }`. <kbd>Esc</kbd> exits.
+**Measure tool** (☰ → **Panels** → **Measure Tool**): drag a line across the canvas to read its **distance** and **angle**. For a diagonal drag it also draws the **right triangle** with its **Δx** and **Δy** legs labelled, so you can read the horizontal and vertical spans at a glance. If you *select a single shape first*, the tool shows a card with that shape's **W/H, area, and perimeter**, measured on its real outline (lines report their length). Pair it with **Rulers & Guides** (<kbd>Alt</kbd>+<kbd>R</kbd>), **Snap to Grid** (<kbd>Shift</kbd>+<kbd>;</kbd>), and the alignment/equal-spacing guides that appear while you drag for precise layout. Scripting: `Yappy.measureShape(id)` returns `{ width, height, area, perimeter }`. <kbd>Esc</kbd> exits.
 
 **Snap to point.** With object snapping on, dragging an element makes its corners, edge midpoints, centre — and the anchor points of vector paths — **snap onto another element's matching points** when they line up on both axes. A small magenta diamond marks where it locked, so you can butt shapes corner-to-corner (or onto a path anchor) exactly, not just align a single edge. It also snaps to **path intersections** — the points where two other objects' outlines cross — so you can drop a corner right where two lines or edges meet. Hold <kbd>Shift</kbd> while dragging to suspend snapping. The **Pen** and the **Node tool** snap too, to other shapes' nodes, crossings, midpoints, centres, perpendicular and tangent points and outlines, each with its own marker: see *Vector Paths → Snapping while you draw*.
 
@@ -622,9 +622,71 @@ const { value, max, count, style } = Yappy.getPathCornerRadius();
 
 **Measure to a neighbour** (<kbd>Alt</kbd>-hover). With one or more objects selected, hold <kbd>Alt</kbd> and hover another object: red dimension lines show the exact **pixel gaps** between your selection and that object, plus the distance from the selection to each edge of its **artboard** (or page). It's a read-only inspection — nothing moves — and the lines vanish the moment you release <kbd>Alt</kbd> or move off. This is the Illustrator/Figma "measure-the-gap" gesture. Scripting: `Yappy.measureBetween(idA, idB, includeArtboardEdges?)` returns the same gap segments (distance, orientation, kind). *(v1: axis-aligned bounding boxes.)*
 
-**Dimension annotations.** Right-click a shape → **Dimensions ▸ Add Width**, **Add Height**, **Add Angle**, or on a circle **Add Radius** / **Add Diameter**, to attach a persistent, CAD-style dimension line (extension lines, arrowheads, and a px label). Unlike the Measure tool (a transient readout), a dimension *stays on the drawing* and **auto-updates** as you move, resize, or animate the shape — width dimensions sit below, height dimensions to the right. Remove them via **Dimensions ▸ Remove Dimensions**. Dimensions are now **rotation-aware** (they follow a rotated element's edges), and beyond width/height you can add **Radius** / **Diameter** (on circles/ellipses) and an **Angle** dimension that draws the element's rotation as an arc. Scripting: `Yappy.addDimension(id, 'width'|'height'|'radius'|'diameter'|'angle')`. They're saved with the document. Turn on **Settings → Include Dimensions in Exports** (opt-in) to bake them into exported **PNG / JPG / SVG / PDF** — SVG keeps them as real vector lines and text. Scripting: `Yappy.setExportIncludeDimensions(true)`.
+**Dimensions on a shape.** Right-click a shape → **Dimensions** and pick one. It is a permanent, CAD-style line or label that updates as the shape moves, resizes, turns or animates, and it is saved with the drawing.
 
-**Measurement units.** Settings → *Measurement Units* switches every readout — the transform badge, the Measure tool, gap measuring, and dimension annotations — between **px**, **mm**, and **in** (96 px = 1 in). Scripting: `Yappy.setMeasurementUnit('px'|'mm'|'in')`.
+| Choice | What it shows |
+| --- | --- |
+| **Add Width**, **Add Height** | A line along that side, also when the shape is turned |
+| **Add Radius**, **Add Diameter** | For circles |
+| **Add Angle** | How far the shape is turned |
+| **Add Length** | How long the outline or the line is |
+| **Add Area** | The area inside a closed shape |
+| **Between Two Points…** | Starts the Dimension tool, below |
+
+Length and area follow the real outline: curves, rounded corners and holes count. For shapes made of several parts, such as icons, the area is approximate. **Remove Dimensions** takes them all off the shape.
+
+### Dimension tool — between any two points
+
+Start it from ☰ → **Panels** → **Dimension Tool**, the Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>, "dimension tool"), or the Pro Vector toolbox.
+
+1. Click the first point.
+2. Click the second point. You can also drag from the first to the second.
+3. Click where the dimension line should go.
+
+- **Points snap** to corners, midpoints, centres and crossings. A point on a shape **stays on that shape** when it moves, resizes, turns or flips. A point on empty canvas stays where it is.
+- **Direction** is in the bar at the top. *Automatic* chooses from where you put the line: above or below measures across, left or right measures up and down, and near the points measures straight between them. *Aligned*, *Horizontal* and *Vertical* fix it.
+- Hold <kbd>Shift</kbd> to keep the second point to **15° steps** from the first.
+- **Move a dimension's line** by dragging it while no point is placed. This works on two-point dimensions.
+- **Remove one:** click it, then press <kbd>Delete</kbd>.
+- <kbd>Esc</kbd> goes back one step at a time, and then leaves the tool. Scrolling and zooming work throughout.
+
+If you delete a shape that one end is on, that end stays where it was. If both ends lose their shapes, the dimension goes too. Undo brings it all back. A point on a curve follows the shape as a whole; it does not follow a single anchor you drag with the Node tool.
+
+**In exports.** Turn on *Settings → Include Dimensions in Exports* to put dimensions in PNG, JPG, SVG and PDF files. The picture grows to fit lines that stand outside the artwork.
+
+```
+Yappy.addDimension(id, 'width');            // 'height' | 'radius' | 'diameter' | 'angle' | 'length' | 'area'
+const d = Yappy.addPointDimension({ x: 0, y: 0 }, { x: 400, y: 0 }, { offset: 40, direction: 'horizontal' });
+Yappy.updateDimension(d, { offset: 60 });   // move its line
+Yappy.getDimensionValue(d);                 // 400: world px, before the drawing scale
+Yappy.listDimensions();
+Yappy.removeDimension(d);
+Yappy.toggleDimensionTool(true);
+```
+
+Points given to `addPointDimension` attach to a shape when they are on its outline or centre. Pass `attach: false` to keep them free.
+
+**Measurement units.** *Settings → Measurement Units* sets the unit for every readout and size field: the transform badge, the Measure tool, gap measuring, dimensions, rulers, and X, Y, W and H. Choose **px**, **mm**, **cm**, **m**, **in** or **ft** (96 px = 1 in). Feet show as feet and inches, to the nearest eighth: `12′ 6″`. Scripting: `Yappy.setMeasurementUnit('m')`.
+
+### Drawing scale — plans at 1:50
+
+Set *Settings → Drawing scale* when the real thing is larger than the page, such as a room, a garden or a machine. At **1:50**, a line 2 cm long on the page reads **1.00 m**.
+
+- Pick a common scale, or an architect's one such as **1/4″ = 1′-0″**. For another, choose **Custom…** and type `1:75`, `75`, or `2:1` for something drawn larger than life.
+- Nothing on the page changes size; only the numbers do. Sizes, dimensions, areas, the Measure tool and rulers show real lengths, and you **type** real lengths too: `w 3.6` makes a wall 3.6 m long.
+- **Stroke widths, corner sizes, the grid and arrow-key nudges stay page lengths.**
+- The scale is saved with the drawing. Drawings without one open at 1:1. It covers the whole document; pages cannot have scales of their own.
+- A scale means nothing in pixels, so setting one while in **px** switches the unit to **mm**.
+
+Scripting: `Yappy.setDrawingScale(50)`, `Yappy.getDrawingScale()`.
+
+### SVG at true size, for cutters and plotters
+
+In **Export**, choose **SVG** and then a **Size unit**. In **mm**, **cm** or **in**, cutting and print software opens the file at its real size, with no resizing by hand. The choice starts at the drawing's own unit; **px** is for screens and the web.
+
+The size is that of the **page**, so a 1:50 plan comes out as a 1:50 plan. For cutting, use the **Architectural** drawing style: Sketch draws lines twice, and a cutter would cut them twice.
+
+Scripting: `Yappy.exportSVG(false, { unit: 'mm' })`. Without `unit`, the size is in pixels.
 
 ## Where these map in Illustrator
 

@@ -53,6 +53,8 @@ import { getImage } from "../utils/image-cache";
 import { PATTERN_PRESETS, defaultPatternFill } from "../utils/pattern-fill";
 import { showToast } from "./toast";
 import MathNumberInput from "./math-number-input";
+import { lengthPerPx, measureUnit } from "../utils/measure-settings";
+import type { MeasurementUnit } from "../utils/units";
 import { GridSettingsSection } from "./grid-settings-section";
 import { ColorPickerPro } from "./color-picker-pro";
 import { CANVAS_THEMES, matchCanvasTheme } from "../config/canvas-themes";
@@ -434,7 +436,10 @@ const AlignmentControls: Component = () => {
  *  live value, which still updates the field when the element is moved on-canvas. */
 const TransformControls: Component<{ elementId: string }> = (props) => {
     const el = () => store.elements.find(e => e.id === props.elementId);
-    const r2 = (n: number) => Math.round(n * 100) / 100;
+    // Real lengths: in the document's unit, at its drawing scale.
+    const shown = (px: number) => +(px * lengthPerPx()).toFixed(measureUnit() === 'm' || measureUnit() === 'ft' ? 4 : 2);
+    const toPx = (v: number) => v / lengthPerPx();
+    const len = (name: string) => (measureUnit() === 'px' ? name : `${name} (${measureUnit()})`);
     const apply = (patch: { x?: number; y?: number; width?: number; height?: number; angle?: number }) => {
         pushToHistory();
         setElementTransform(props.elementId, patch);
@@ -445,7 +450,7 @@ const TransformControls: Component<{ elementId: string }> = (props) => {
     };
     // Math in fields like the rest of the panel (`*2`, `200-50%`, `+10`), committed on
     // Enter/Tab/blur only: was a plain <input type=number>, which can't take an expression.
-    const num = (get: () => number, set: (v: number) => void, title: string, step = 1, unit?: 'px') => (
+    const num = (get: () => number, set: (v: number) => void, title: string, step = 1, unit?: MeasurementUnit) => (
         <MathNumberInput value={get()} onCommit={set} step={step} title={title} live={false} unit={unit} />
     );
     const lbl = { 'min-width': '12px', 'font-size': '11px', color: 'var(--text-secondary)' } as any;
@@ -455,15 +460,15 @@ const TransformControls: Component<{ elementId: string }> = (props) => {
                 <div class="group-title">TRANSFORM</div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl}>X</label>
-                    {num(() => r2(el()!.x), v => apply({ x: v }), 'X position', 1, 'px')}
+                    {num(() => shown(el()!.x), v => apply({ x: toPx(v) }), len('X position'), 1, measureUnit())}
                     <label style={lbl}>Y</label>
-                    {num(() => r2(el()!.y), v => apply({ y: v }), 'Y position', 1, 'px')}
+                    {num(() => shown(el()!.y), v => apply({ y: toPx(v) }), len('Y position'), 1, measureUnit())}
                 </div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl}>W</label>
-                    {num(() => r2(Math.abs(el()!.width)), v => apply({ width: Math.max(1, v) }), 'Width', 1, 'px')}
+                    {num(() => shown(Math.abs(el()!.width)), v => apply({ width: Math.max(1, toPx(v)) }), len('Width'), 1, measureUnit())}
                     <label style={lbl}>H</label>
-                    {num(() => r2(Math.abs(el()!.height)), v => apply({ height: Math.max(1, v) }), 'Height', 1, 'px')}
+                    {num(() => shown(Math.abs(el()!.height)), v => apply({ height: Math.max(1, toPx(v)) }), len('Height'), 1, measureUnit())}
                 </div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl} title="Rotation">∠</label>

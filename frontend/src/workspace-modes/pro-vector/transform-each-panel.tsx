@@ -1,13 +1,12 @@
 import { createSignal, type Component, type JSX } from "solid-js";
 import { store } from "../../store/app-store";
-import { pxToUnit, type MeasurementUnit } from "../../utils/units";
+import { measureUnit, lengthPerPx } from "../../utils/measure-settings";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
 import RefPointPicker from "./ref-point-picker";
 import { transformEachSelection } from "./actions";
 import type { EachSpec } from "./selection-math";
 
-const UNITS: MeasurementUnit[] = ['px', 'mm', 'in'];
 
 /**
  * Transform Each (dock tab) — Illustrator's Object ▸ Transform ▸ Transform Each, Inkscape's
@@ -25,11 +24,8 @@ const [reflectY, setReflectY] = createSignal(false);
 const [random, setRandom] = createSignal(false);
 
 export const TransformEachPanel: Component = () => {
-    const unit = (): MeasurementUnit => {
-        const u = store.globalSettings.measurementUnit as MeasurementUnit | undefined;
-        return u && UNITS.includes(u) ? u : 'px';
-    };
-    const perPx = () => pxToUnit(1, unit());
+    const unit = measureUnit;
+    const perPx = lengthPerPx;
     const shown = (px: number) => Math.round(px * perPx() * 1000) / 1000;
 
     const spec = (): EachSpec => ({

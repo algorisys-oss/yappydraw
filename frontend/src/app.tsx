@@ -90,7 +90,7 @@ import { nextMindmapNode, isMindmapNode, mindmapSiblingInDirection } from './uti
 import { currentLocale, t } from './i18n';
 import { setCommandUiPort } from './commands/ui-port';
 import { registerPaletteCommands } from './commands/adapt-palette';
-import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder } from './store/app-store';
+import { updateElement, deleteArtboard, swapFillStroke, selectAll, toggleShapeBuilder, toggleDimensionTool } from './store/app-store';
 const CropBar = lazy(() => import('./components/crop-bar'));
 const DockContainer = lazy(() => import('./components/dock/dock-container'));
 const SceneTimeline = loadOnOpen(() => import('./components/scene-timeline'),
@@ -107,6 +107,8 @@ const AnimationTimeline = loadOnOpen(() => import('./components/animation-timeli
   () => store.docType === 'animation' && store.showAnimTimeline && store.appMode !== 'presentation', () => setStore('showAnimTimeline', false));
 const EffectDialog = loadOnOpen(() => import('./components/effect-dialog'),
   () => !!store.effectDialog, () => closeDistortDialog());
+const DimensionTool = loadOnOpen(() => import('./components/dimension-tool-overlay'),
+  () => store.dimensionToolActive, () => toggleDimensionTool(false));
 const ArtboardDialog = loadOnOpen(() => import('./components/artboard-dialog'),
   () => store.artboardDialog.open, () => closeArtboardDialog());
 /** A playing scene stops when the editor's panels go away (Zen mode, presenting, an animation document). */
@@ -1809,6 +1811,7 @@ const App: Component = () => {
         <FreeformOverlay />
         <ArtboardOverlay />
         <MeasureOverlay />
+        <Show when={store.dimensionToolActive}><DimensionTool /></Show>
         <BooleanOpsToolbar />
         <TransformHud />
         <ShapeBuilderOverlay />
