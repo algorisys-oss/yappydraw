@@ -58,7 +58,7 @@ import MathNumberInput from "./math-number-input";
 import { isMultiPageDocType } from "../types/slide-types";
 import { formatScale } from "../utils/units";
 import { ScalePicker } from "./scale-picker";
-import { documentScale, lengthPerPx, measureUnit } from "../utils/measure-settings";
+import { documentScale, lengthPerPx, measureOrigin, measureUnit } from "../utils/measure-settings";
 import type { MeasurementUnit } from "../utils/units";
 import { GridSettingsSection } from "./grid-settings-section";
 import { ColorPickerPro } from "./color-picker-pro";
@@ -484,9 +484,9 @@ const TransformControls: Component<{ elementId: string }> = (props) => {
                 <div class="group-title">TRANSFORM</div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl}>X</label>
-                    {num(() => shown(el()!.x), v => apply({ x: toPx(v) }), len('X position'), 1, measureUnit())}
+                    {num(() => shown(el()!.x - measureOrigin().x), v => apply({ x: toPx(v) + measureOrigin().x }), len('X position'), 1, measureUnit())}
                     <label style={lbl}>Y</label>
-                    {num(() => shown(el()!.y), v => apply({ y: toPx(v) }), len('Y position'), 1, measureUnit())}
+                    {num(() => shown(el()!.y - measureOrigin().y), v => apply({ y: toPx(v) + measureOrigin().y }), len('Y position'), 1, measureUnit())}
                 </div>
                 <div class="control-row" style={{ gap: '6px', 'align-items': 'center' }}>
                     <label style={lbl}>W</label>
@@ -2566,7 +2566,12 @@ const PropertyPanel: Component = () => {
                 );
             }
             case 'number': {
-                const numVal = () => getPropertyValue(prop);
+                // X and Y count from the page's corner.
+                const from = () => (prop.key === 'x' || prop.key === 'y' ? measureOrigin()[prop.key] : 0);
+                const numVal = () => {
+                    const v = getPropertyValue(prop);
+                    return typeof v === 'number' ? v - from() : v;
+                };
                 return (
                     <div class="control-row">
                         <label>{prop.label}</label>
@@ -2577,7 +2582,7 @@ const PropertyPanel: Component = () => {
                             step={prop.step}
                             unit={prop.unit}
                             onEditStart={() => pushToHistory()}
-                            onCommit={(n) => handleChange(prop.key, n, activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false)}
+                            onCommit={(n) => handleChange(prop.key, n + from(), activeTarget()?.type, activeTarget()?.type === 'element' ? activeTarget()?.data?.id : undefined, false)}
                         />
                     </div>
                 );

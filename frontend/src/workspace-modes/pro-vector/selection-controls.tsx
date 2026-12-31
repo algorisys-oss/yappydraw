@@ -8,7 +8,7 @@ import {
 } from "../../store/app-store";
 import { flipSelected } from "../../utils/object-context-actions";
 import { MEASUREMENT_UNITS, type MeasurementUnit } from "../../utils/units";
-import { measureUnit, lengthPerPx } from "../../utils/measure-settings";
+import { measureUnit, measureOrigin, lengthPerPx } from "../../utils/measure-settings";
 import MathNumberInput from "../../components/math-number-input";
 import { t } from "../../i18n";
 import { selectionBounds, scalePatches, hasFreeRotation, refPointAt, displayAngle, angleDelta, rotatePatches } from "./selection-math";
@@ -53,7 +53,7 @@ export const SelectionControls: Component = () => {
     const setPos = (axis: 'x' | 'y', v: number) => {
         const b = bounds();
         if (!b || !Number.isFinite(v)) return;
-        const d = toPx(v) - ref()[axis];
+        const d = toPx(v) + measureOrigin()[axis] - ref()[axis];
         if (Math.abs(d) < 1e-9) return;
         moveSelectedElements(axis === 'x' ? d : 0, axis === 'y' ? d : 0, true);
     };
@@ -187,8 +187,8 @@ export const SelectionControls: Component = () => {
             <div class="pv-selection-controls" classList={{ 'is-tight': tight() }} data-testid="pv-selection-controls" ref={barRef}>
                 <div class="pv-core" ref={coreRef}>
                 <RefPointPicker />
-                {field('X', t('workspace.selection.x'), () => show(ref().x), v => setPos('x', v), 'pv-x')}
-                {field('Y', t('workspace.selection.y'), () => show(ref().y), v => setPos('y', v), 'pv-y')}
+                {field('X', t('workspace.selection.x'), () => show(ref().x - measureOrigin().x), v => setPos('x', v), 'pv-x')}
+                {field('Y', t('workspace.selection.y'), () => show(ref().y - measureOrigin().y), v => setPos('y', v), 'pv-y')}
                 {field('W', t('workspace.selection.width'), () => show(bounds()!.width), v => setSize('width', v), 'pv-w')}
                 <button
                     class="pv-icon"

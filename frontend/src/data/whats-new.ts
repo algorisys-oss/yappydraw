@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.355', date: '2027-01-01', items: [
+        'In designs and presentations, X and Y count from the top left corner of the page you are working on, and so do the rulers. The same place on two pages reads the same.',
+        'Ruler marks line up with the drawing. They stood a little too far right and too low.',
+    ] },
     { version: '0.8.354', date: '2026-12-31', items: [
         'Drawings with pattern fills (stripes, grid, dots, noise, grunge and the rest) are much faster to move around and zoom. Many shapes with Grunge used to freeze the canvas.',
     ] },

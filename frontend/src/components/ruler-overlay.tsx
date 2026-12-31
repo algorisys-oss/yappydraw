@@ -1,4 +1,4 @@
-import { createEffect, For, onCleanup, onMount } from 'solid-js';
+import { createEffect, createMemo, For, onCleanup, onMount } from 'solid-js';
 import {
     store, addGuide, updateGuide, removeGuide,
     selectGuide, setSelectedGuides, clearGuideSelection, selectAllGuides,
@@ -9,7 +9,7 @@ import {
     worldToWindowAxisX, worldToWindowAxisY, windowToWorldAxisX, windowToWorldAxisY,
 } from '../utils/overlay-transform';
 import { getHandleAtPosition } from '../utils/handle-detection';
-import { lengthPerPx, measureUnit } from '../utils/measure-settings';
+import { lengthPerPx, measureUnit, rulerOrigin } from '../utils/measure-settings';
 
 // Thickness of each ruler strip in CSS pixels.
 export const RULER_SIZE = 22;
@@ -69,6 +69,15 @@ export const RulerOverlay = () => {
     const screenToWorldX = (sx: number) => windowToWorldAxisX(sx);
     const screenToWorldY = (sy: number) => windowToWorldAxisY(sy);
 
+    // Kept, so dragging a shape redraws the strips only when it reaches another page.
+    const origin = createMemo(() => { const o = rulerOrigin(); return { x: o.x, y: o.y }; }, undefined, { equals: (a, b) => a.x === b.x && a.y === b.y });
+    const perPx = createMemo(lengthPerPx);
+    /** A place on the ruler as its number, in the document's unit. */
+    const reading = (w: number, axis: 'x' | 'y') => {
+        const d = w - origin()[axis];
+        return measureUnit() === 'px' ? String(Math.round(d) || 0) : String(+(d * perPx()).toPrecision(6) || 0);
+    };
+
     const drawRuler = (canvas: HTMLCanvasElement, horizontal: boolean) => {
         const dpr = window.devicePixelRatio || 1;
         const lengthCss = horizontal ? size().w : size().h;
@@ -103,22 +112,24 @@ export const RulerOverlay = () => {
         ctx.stroke();
 
         // Ticks fall on round numbers of the document's unit, at its drawing scale.
-        const perPx = lengthPerPx();
-        const major = niceStep(scale / perPx) / perPx;
+        const axis = horizontal ? 'x' : 'y', zero = origin()[axis];
+        const major = niceStep(scale / perPx()) / perPx();
         const minor = major / 5;
 
-        const worldStart = horizontal ? screenToWorldX(0) : screenToWorldY(0);
-        const worldEnd = horizontal ? screenToWorldX(lengthCss) : screenToWorldY(lengthCss);
-        const first = Math.floor(worldStart / minor) * minor;
+        // The strip starts where the canvas does, so a mark's place on it is its window place less that.
+        const start = canvasOrigin()[axis];
+        const worldStart = horizontal ? screenToWorldX(start) : screenToWorldY(start);
+        const worldEnd = horizontal ? screenToWorldX(start + lengthCss) : screenToWorldY(start + lengthCss);
+        const first = Math.floor((worldStart - zero) / minor) * minor;
 
         ctx.font = '9px system-ui, sans-serif';
         ctx.textBaseline = horizontal ? 'top' : 'middle';
         ctx.textAlign = horizontal ? 'left' : 'center';
 
-        for (let w = first; w <= worldEnd; w += minor) {
+        for (let r = first; r <= worldEnd - zero; r += minor) {
             // Guard FP drift so the major test stays exact.
-            const isMajor = Math.abs(Math.round(w / major) * major - w) < minor / 2;
-            const s = horizontal ? worldToScreenX(w) : worldToScreenY(w);
+            const isMajor = Math.abs(Math.round(r / major) * major - r) < minor / 2;
+            const s = (horizontal ? worldToScreenX(r + zero) : worldToScreenY(r + zero)) - start;
             if (s < 0 || s > lengthCss) continue;
 
             const tickLen = isMajor ? RULER_SIZE * 0.55 : RULER_SIZE * 0.3;
@@ -130,7 +141,7 @@ export const RulerOverlay = () => {
 
             if (isMajor) {
                 ctx.fillStyle = p.text;
-                const label = measureUnit() === 'px' ? String(Math.round(w)) : String(+(w * perPx).toPrecision(6) || 0);
+                const label = reading(r + zero, axis);
                 if (horizontal) {
                     ctx.fillText(label, s + 2, 2);
                 } else {
@@ -150,7 +161,7 @@ export const RulerOverlay = () => {
         // touch reactive deps
         store.viewState.scale; store.viewState.panX; store.viewState.panY;
         store.resolvedTheme; size();
-        lengthPerPx();
+        origin(); perPx(); measureUnit();
         if (hRef) drawRuler(hRef, true);
         if (vRef) drawRuler(vRef, false);
     });
@@ -310,7 +321,7 @@ export const RulerOverlay = () => {
                         const grab = () => (store.selectedTool === 'selection' ? 'auto' : 'none');
                         return (
                             <div
-                                title={`${g.axis === 'h' ? 'Y' : 'X'} = ${g.pos}\nClick to select · Shift+click to add · Delete to remove\n(drag to ruler to remove)`}
+                                title={`${g.axis === 'h' ? 'Y' : 'X'} = ${reading(g.pos, g.axis === 'h' ? 'y' : 'x')}\nClick to select · Shift+click to add · Delete to remove\n(drag to ruler to remove)`}
                                 onPointerDown={(e) => startMove(g.id, g.axis, e)}
                                 onDblClick={(e) => { e.stopPropagation(); if (!store.guidesLocked) removeGuide(g.id); }}
                                 style={g.axis === 'h' ? {

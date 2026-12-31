@@ -1,6 +1,6 @@
 {
   "name": "yappy",
-  "version": "0.8.354",
+  "version": "0.8.355",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -55,10 +55,10 @@
     "seroval": "^1.8.2",
     "seroval-plugins": "^1.8.0",
     "workbox-build": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     },
     "tape": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     }
   }
 }

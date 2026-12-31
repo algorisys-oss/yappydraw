@@ -10,7 +10,7 @@ import {
 import { showToast } from '../components/toast';
 import { t } from '../i18n';
 import { evaluateNumericExpression } from './eval-expr';
-import { lengthPerPx, measureUnit, pagePerPx } from './measure-settings';
+import { lengthPerPx, measureOrigin, measureUnit, pagePerPx } from './measure-settings';
 import type { QuickCommand } from './quick-command';
 import { refPointOf, rotatePatches, scalePatches, selectionBounds } from '../workspace-modes/pro-vector/selection-math';
 import { applyPatches } from '../workspace-modes/pro-vector/actions';
@@ -62,9 +62,9 @@ export function runQuickCommand(c: QuickCommand): boolean {
         return v === null ? null : v / lengthPerPx();
     };
     if (c.kind === 'x' || c.kind === 'y') {
-        const v = px(c.expr, b[c.kind]);
-        if (v === null || Math.abs(v - b[c.kind]) < 1e-9) return false;
-        moveSelectedElements(c.kind === 'x' ? v - b.x : 0, c.kind === 'y' ? v - b.y : 0, true);
+        const now = b[c.kind] - measureOrigin()[c.kind], v = px(c.expr, now);
+        if (v === null || Math.abs(v - now) < 1e-9) return false;
+        moveSelectedElements(c.kind === 'x' ? v - now : 0, c.kind === 'y' ? v - now : 0, true);
         return true;
     }
     const width = c.kind === 'height' ? undefined : px(c.expr, b.width);

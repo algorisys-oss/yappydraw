@@ -2,6 +2,15 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Positions count from the page (Dec 31 2026)
+
+- **Store one coordinate system, show another.** Elements keep canvas coordinates. Only what is shown or typed goes through
+  `measureOrigin()`, so files, exports and scripts did not change.
+- **Two origins, because of masters.** A master object is measured on the page it is kept on, but the rulers must follow the
+  page being looked at.
+- **An npm override does not move a nested package that the lockfile already pins.** `npm install` and `npm update` both left
+  the old `glob` under `workbox-build` and exited 0. `npm ls glob` showed it as invalid. Remove that lockfile entry, then install.
+
 ## Pattern fills keep one tile (Dec 31 2026)
 
 - Stripes, dots, noise and the rest built an image as large as the shape on every draw. `patternPaint` keeps one tile per

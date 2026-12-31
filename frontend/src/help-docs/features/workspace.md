@@ -349,7 +349,7 @@ Some commands take a value. Type it after the command and press <kbd>Enter</kbd>
 | --- | --- |
 | `w 280`, `h 120` | Sets the width or height. The top left corner stays put. |
 | `size 200 x 100` | Sets both |
-| `x 40`, `y 0` | Moves it there |
+| `x 40`, `y 0` | Moves it there, counted from the page's top left corner |
 | `rotate 15` | Turns it by 15°. `rotate -15` turns it back. |
 | `hatch brick` | Fills it with a material hatch: `section`, `steel`, `brick`, `herringbone`, `stone`, `concrete`, `gravel`, `sand`, `earth`, `insulation`, `foam` or `wood`. |
 | `opacity 50` | Sets the opacity, in percent |
@@ -705,10 +705,10 @@ Rasterizing is one-way — the vectors are gone once you convert (undo aside), s
 
 ## Transform — numeric position, size & rotation
 
-Select a single object → the **Transform** group in the Properties panel shows editable **X**/**Y** (position), **W**/**H** (size), and **∠** (rotation, in degrees). Position and size are in your measurement unit, at the drawing scale. Type a value and press **Enter** (or click away) to apply — each edit is a single undo step, and the fields track the object live as you drag or rotate it on canvas. Resizing rescales the object's geometry (pen points, path anchors, text size) exactly like a handle drag. A line drawn right-to-left (or bottom-to-top) keeps its direction when you type a new width or height — it grows from where it starts, instead of flipping to the other side.
+Select a single object → the **Transform** group in the Properties panel shows editable **X**/**Y** (position), **W**/**H** (size), and **∠** (rotation, in degrees). In a document with pages, X and Y count from the top left corner of the page the object is on, so an object at the same place on two pages reads the same. Position and size are in your measurement unit, at the drawing scale. Type a value and press **Enter** (or click away) to apply — each edit is a single undo step, and the fields track the object live as you drag or rotate it on canvas. Resizing rescales the object's geometry (pen points, path anchors, text size) exactly like a handle drag. A line drawn right-to-left (or bottom-to-top) keeps its direction when you type a new width or height — it grows from where it starts, instead of flipping to the other side.
 
 ```
-Yappy.setElementTransform(id, { x: 120, y: 80 });      // move
+Yappy.setElementTransform(id, { x: 120, y: 80 });      // move (scripts count from the canvas's origin, not the page's corner)
 Yappy.setElementTransform(id, { width: 240, height: 160 }); // resize
 Yappy.setElementTransform(id, { angle: Math.PI / 4 });      // rotate 45° (radians)
 ```
@@ -804,7 +804,7 @@ Appearance-stack strokes (Appearance panel) have their own compact *dash* field,
 
 ### Reading the rulers
 
-The top strip measures **X**, the left strip measures **Y**. Tick spacing follows the zoom automatically — it picks a round **1 / 2 / 5 × 10ⁿ** step so major ticks stay roughly evenly spaced and the labels stay readable whether you're at 10% or 800%. The strips start at the *canvas* origin (not the window), so zero on the ruler is zero on the canvas no matter which edge the toolbar is docked to. Rulers read the **un-rotated** grid — they're always axis-aligned.
+The top strip measures **X**, the left strip measures **Y**. Tick spacing follows the zoom automatically — it picks a round **1 / 2 / 5 × 10ⁿ** step so major ticks stay roughly evenly spaced and the labels stay readable whether you're at 10% or 800%. In a design document or a presentation, **zero is the top left corner of the page** you are working on: the selection's page, or the current page when nothing is selected. On an infinite canvas, zero is the canvas's own origin. Rulers read the **un-rotated** grid — they're always axis-aligned.
 
 The numbers are in your **measurement unit**, at the **drawing scale** (the current page's, if it has its own), and the marks fall on round values of it. Both are in Settings; see *Drawing scale* under Illustrator Tools.
 

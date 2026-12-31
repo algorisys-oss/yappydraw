@@ -6,7 +6,7 @@ import { store } from '../store/app-store';
 import { worldToWindow } from '../utils/overlay-transform';
 import { getSelectionBoundingBox } from '../utils/handle-detection';
 import { pxToUnit, unitDecimals } from '../utils/units';
-import { measureUnit, measureScale } from '../utils/measure-settings';
+import { measureUnit, measureOrigin, measureScale } from '../utils/measure-settings';
 import './transform-hud.css';
 
 /**
@@ -72,10 +72,10 @@ export const TransformHud = () => {
         const y = single ? single.y : bbox.y;
         const angle = single ? (single.angle ?? 0) : null;
 
-        const unit = measureUnit(), scale = measureScale();
+        const unit = measureUnit(), scale = measureScale(), from = measureOrigin();
         const d = Math.max(1, unitDecimals(unit, scale));
         const conv = (n: number) => fmt(pxToUnit(n, unit, scale), d);
-        return { cx, bottom, w: conv(w), h: conv(h), x: conv(x), y: conv(y), angle, unit };
+        return { cx, bottom, w: conv(w), h: conv(h), x: conv(x - from.x), y: conv(y - from.y), angle, unit };
     };
 
     return (

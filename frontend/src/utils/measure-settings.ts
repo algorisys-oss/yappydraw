@@ -8,6 +8,9 @@
  * A page can have a scale of its own (`Slide.drawingScale`); one without follows the drawing's.
  * What belongs to a place on the canvas, such as a dimension, asks `scaleAt()`. The fields,
  * rulers and readouts follow the page being worked on: `measureScale()`.
+ *
+ * Positions are stored from the canvas's origin and shown from the page's corner. Take
+ * `measureOrigin()` off before showing one, and add it to one that was typed.
  */
 import { store } from '../store/app-store';
 import { isMultiPageDocType, type Slide } from '../types/slide-types';
@@ -52,6 +55,27 @@ export const measureScale = (): number => {
     // Master artwork shows on every page, wherever it is kept.
     const onPage = el && !store.layers.find(l => l.id === el.layerId)?.isMaster;
     return onPage ? scaleAt(el) : pageScale(store.activeSlideIndex);
+};
+
+const CANVAS_ORIGIN = { x: 0, y: 0 };
+
+/** The corner of a page, or the canvas's origin where there are no pages. */
+const pageCorner = (index: number): { x: number; y: number } =>
+    isMultiPageDocType(store.docType) ? store.slides[index]?.spatialPosition ?? CANVAS_ORIGIN : CANVAS_ORIGIN;
+
+/** Where X and Y count from: the corner of the selection's page, or with nothing selected the current page's. */
+export const measureOrigin = (): { x: number; y: number } => {
+    if (!isMultiPageDocType(store.docType)) return CANVAS_ORIGIN;
+    const id = store.selection[0], el = id ? store.elements.find(e => e.id === id) : undefined;
+    // Master artwork is measured on the page it is kept on: its place is the same on every page.
+    return pageCorner(el ? pageAt(el) : store.activeSlideIndex);
+};
+
+/** Where the rulers start: as `measureOrigin()`, but master artwork is seen on the current page. */
+export const rulerOrigin = (): { x: number; y: number } => {
+    if (!isMultiPageDocType(store.docType)) return CANVAS_ORIGIN;
+    const id = store.selection[0], el = id ? store.elements.find(e => e.id === id) : undefined;
+    return el && store.layers.find(l => l.id === el.layerId)?.isMaster ? pageCorner(store.activeSlideIndex) : measureOrigin();
 };
 
 /** Every scale the drawing uses, page by page. */

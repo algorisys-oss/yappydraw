@@ -12714,3 +12714,18 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Symptom.** 40 shapes with Grunge took several seconds a frame. In v0.8.353 and before.
 - **Cause.** Each draw of each shape built the motif again and copied it into an image the size of the shape.
 - **Fix.** `patternPaint` in `pattern-fill.ts` keeps one tile and repeats it. **Test:** `tests/pattern-tiles.spec.ts`.
+
+### 571. X and Y counted from the canvas's origin in documents with pages
+
+- **Symptom.** An object 100 px from the left of page 2 read X 1140. Ruler zero was the first page's corner on every page.
+- **Fix.** `measureOrigin()` and `rulerOrigin()` in `measure-settings.ts` give the corner of the page being worked on. Fields,
+  the size badge, rulers, guide tooltips, the status bar and typed `x`/`y` use them. Stored positions and the API are unchanged.
+- **Test:** `tests/page-scale.spec.ts`.
+
+### 572. Ruler marks stood 46 px right of and 52 px below the place they named
+
+- **Cause.** The ruler strips begin at the canvas's corner, but marks were placed on them in window coordinates, so the
+  toolbar's and top bar's size counted twice. Guides were right, which hid it. In v0.8.354 and before.
+- **Fix.** A mark's place on the strip is its window place less the strip's start (`ruler-overlay.tsx`).
+- **Test:** `tests/page-scale.spec.ts` reads the drawn marks. It was found by looking at a screenshot: the guide tooltips and
+  number fields that the first tests read were all correct.

@@ -612,7 +612,7 @@ const { value, max, count, style } = Yappy.getPathCornerRadius();
 
 ## 📐 On-canvas measurement
 
-**Transform HUD.** Select anything and a small badge rides just below it showing its live **W × H** and position **X, Y** — plus the **rotation ∠** when a single object is turned. It updates as you drag, resize, or rotate, so you always know the exact size and placement without opening a panel. A multi-selection reports its combined bounding box. (The badge is passive — it never blocks the canvas — and hides in Presentation mode.)
+**Transform HUD.** Select anything and a small badge rides just below it showing its live **W × H** and position **X, Y** (from the page's top left corner, in a document with pages) — plus the **rotation ∠** when a single object is turned. It updates as you drag, resize, or rotate, so you always know the exact size and placement without opening a panel. A multi-selection reports its combined bounding box. (The badge is passive — it never blocks the canvas — and hides in Presentation mode.)
 
 **Measure tool** (☰ → **Panels** → **Measure Tool**): drag a line across the canvas to read its **distance** and **angle**. For a diagonal drag it also draws the **right triangle** with its **Δx** and **Δy** legs labelled, so you can read the horizontal and vertical spans at a glance. If you *select a single shape first*, the tool shows a card with that shape's **W/H, area, and perimeter**, measured on its real outline (lines report their length). Pair it with **Rulers & Guides** (<kbd>Alt</kbd>+<kbd>R</kbd>), **Snap to Grid** (<kbd>Shift</kbd>+<kbd>;</kbd>), and the alignment/equal-spacing guides that appear while you drag for precise layout. Scripting: `Yappy.measureShape(id)` returns `{ width, height, area, perimeter }`. <kbd>Esc</kbd> exits.
 
@@ -690,6 +690,7 @@ In a design document or a presentation, each page can have its own scale: a floo
 
 - **Dimensions** use the scale of the page their shape or points are on. So does the Measure tool.
 - **Size fields, rulers and typed values** use the scale of the selection's page, or of the current page when nothing is selected. Artwork beside the pages uses the nearest page's scale.
+- **X, Y and ruler zero** count from the top left corner of that same page.
 - The **page tab** shows the scale, such as `1:10`, on pages that have their own.
 - A copied page keeps its scale. A new page follows the drawing's.
 - **DXF at real size** puts every page at its own scale, with the pages side by side.

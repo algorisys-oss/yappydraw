@@ -2,7 +2,7 @@ import { threePointMode, THREE_POINT_TOOLS } from '../store/three-point-mode';
 import { threePointStage } from '../utils/tool-handlers/three-point-handler';
 import { viewCentreLocal } from "../store/app-store";
 import { mindmapChromeHidden } from '../utils/mindmap-chrome';
-import { type Component, Show, For, createSignal, lazy } from "solid-js";
+import { createMemo, type Component, Show, For, createSignal, lazy } from "solid-js";
 import { isMultiPageDocType } from '../types/slide-types';
 import { t, plural } from '../i18n';
 import { store, setViewState, undo, redo, togglePresentationMode, resetRotation, pageNoun, toggleSymmetryAxis, toggleSymmetryEditing, setSymmetryMode, updateGlobalSettings } from "../store/app-store";
@@ -18,6 +18,7 @@ import { openAbout } from "./about-dialog";
 import { WorkspaceSlot } from "../workspace-modes/workspace-slot";
 import { WorkspaceSwitcher } from "../workspace-modes/workspace-switcher";
 import "./status-bar.css";
+import { rulerOrigin } from "../utils/measure-settings";
 import { textStatsIn } from "../store/find-replace";
 import { openWordCount } from "./word-count-panel";
 
@@ -197,6 +198,7 @@ type ToolLabelKey = (typeof TOOL_LABEL_KEYS)[number];
 const isToolLabelKey = (v: string): v is ToolLabelKey => (TOOL_LABEL_KEYS as readonly string[]).includes(v);
 
 const StatusBar: Component = () => {
+    const origin = createMemo(rulerOrigin);
     const [hasNews, setHasNews] = createSignal(hasUnseenWhatsNew(pkg.version));
 
     const handleZoomIn = () => {
@@ -274,10 +276,10 @@ const StatusBar: Component = () => {
             {/* Cursor Position */}
             <div class="status-section status-coords-section">
                 <span class="status-coords">
-                    X: {store.cursorPosition.x}
+                    X: {Math.round(store.cursorPosition.x - origin().x)}
                 </span>
                 <span class="status-coords">
-                    Y: {store.cursorPosition.y}
+                    Y: {Math.round(store.cursorPosition.y - origin().y)}
                 </span>
             </div>
 
