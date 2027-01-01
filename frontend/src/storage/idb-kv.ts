@@ -122,6 +122,44 @@ export async function idbDelete(key: string): Promise<void> {
     await withStore('readwrite', s => s.delete(key));
 }
 
+/** Several values, read in one go. In the order of `keys`; undefined where there is none. */
+export async function idbGetMany<T>(keys: string[]): Promise<(T | undefined)[]> {
+    if (!keys.length) return [];
+    const db = await openDb();
+    if (!db) return keys.map(k => memoryFallback.get(k) as T | undefined);
+    return new Promise(resolve => {
+        const out: (T | undefined)[] = keys.map(() => undefined);
+        try {
+            const tx = db.transaction(STORE, 'readonly'), s = tx.objectStore(STORE);
+            keys.forEach((k, i) => { const r = s.get(k); r.onsuccess = () => { out[i] = r.result as T | undefined; }; });
+            tx.oncomplete = tx.onabort = () => resolve(out);
+        } catch (e) { console.warn('[idb-kv] read failed:', e); resolve(out); }
+    });
+}
+
+/**
+ * Write several values, all or none of them. False when nothing reached disk. Unlike `idbSet`
+ * there is no in-memory fallback, so a failed write leaves everything as it was.
+ */
+export async function idbSetMany(entries: [key: string, value: unknown][]): Promise<boolean> {
+    const db = await openDb();
+    if (!db) return false;
+    return new Promise(resolve => {
+        let tx: IDBTransaction | undefined;
+        try {
+            tx = db.transaction(STORE, 'readwrite');
+            tx.oncomplete = () => resolve(true);
+            tx.onabort = () => { console.warn('[idb-kv] write failed:', tx?.error); resolve(false); };
+            const s = tx.objectStore(STORE);
+            for (const [k, v] of entries) s.put(v, k);
+        } catch (e) {
+            console.warn('[idb-kv] write failed:', e);
+            try { tx?.abort(); } catch { /* it never began */ }
+            resolve(false);
+        }
+    });
+}
+
 /** Every key that starts with `prefix`. */
 export async function idbKeys(prefix: string): Promise<string[]> {
     const db = await openDb();

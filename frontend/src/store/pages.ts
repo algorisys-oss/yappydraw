@@ -8,7 +8,7 @@ import { batch } from 'solid-js';
 import type { Artboard, DrawingElement } from '../types';
 import { createDefaultSlide, type DocType, type Slide } from '../types/slide-types';
 import { DEFAULT_DESIGN_PAGE_SIZE } from '../config/page-size-presets';
-import { elementsBounds } from '../utils/element-bounds';
+import { artworkBox } from '../utils/element-bounds';
 import { hasFields, resolveFieldText } from '../utils/slide-fields';
 import { ownerSlideIndex, projectMasterPosition } from '../utils/slide-utils';
 import { documentScale, scalesInUse } from '../utils/measure-settings';
@@ -32,7 +32,7 @@ const newPage = (name: string, x: number, y: number, size: PageSize, backgroundC
 /** The drawing's artwork as a frame, on whole pixels, or null when there is nothing to frame. */
 const artworkFrame = () => {
     if (!store.elements.length) return null;
-    const b = elementsBounds(store.elements);
+    const b = artworkBox(store.elements);
     const x = Math.floor(b.minX), y = Math.floor(b.minY);
     const width = Math.ceil(b.maxX) - x, height = Math.ceil(b.maxY) - y;
     return [x, y, width, height].every(Number.isFinite) && (width > 0 || height > 0)

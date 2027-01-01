@@ -79,6 +79,26 @@
     transition: background 0.2s;
 }
 
+.toast-action {
+    pointer-events: auto; /* as .toast-close */
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--accent-color, #6366f1);
+    font: inherit;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.toast-action:hover {
+    background: var(--bg-hover);
+}
+
+@media (pointer: coarse) {
+    .toast-action { min-height: 40px; }
+}
+
 .toast-close:hover {
     background: var(--bg-hover);
     color: var(--text-primary);

@@ -9,6 +9,15 @@ import type { DrawingElement } from "../types";
 import { effectiveStrokeAlign } from "./stroke-align";
 import { transformEffectRenderCopies } from "./transform-effect";
 
+/**
+ * The box of everything `elements` paint, parts outside their own boxes included. Measuring that
+ * takes the renderers, which import the store, so export.ts hands its measure in here and the store
+ * can use it. Without a browser it is the calculated box.
+ */
+let measure: ((elements: DrawingElement[]) => Bounds) | null = null;
+export const setPaintedBounds = (fn: (elements: DrawingElement[]) => Bounds): void => { measure = fn; };
+export const artworkBox = (elements: DrawingElement[]): Bounds => (measure ?? elementsBounds)(elements);
+
 export interface Bounds { minX: number; minY: number; maxX: number; maxY: number; }
 
 /**

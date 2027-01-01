@@ -4573,15 +4573,29 @@ export const YappyAPI = {
     /** Save the live editor as a NEW gallery drawing (never overwrites the open one). */
     async saveToGalleryAsNew(name?: string) { const m = await import('./storage/drawings-store'); return m.saveCurrentToGallery({ name, forceNew: true }); },
     /** List saved-drawing metadata (newest first, no bodies loaded). */
-    async listDrawings() { const m = await import('./storage/drawings-store'); return m.listDrawings(); },
+    async listDrawings() {
+        const m = await import('./storage/drawings-store');
+        const list = await m.listDrawings(), thumbs = await m.drawingThumbs(list);
+        return list.map(d => ({ ...d, thumb: thumbs.get(d.id) }));
+    },
     /** Open a saved drawing into the editor by id. Replaces the canvas as it is: call saveToGallery() first to keep it. */
     async openDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.openDrawing(id); },
     /** Rename a saved drawing. */
     async renameDrawing(id: string, name: string) { const m = await import('./storage/drawings-store'); return m.renameDrawing(id, name); },
     /** Duplicate a saved drawing; returns the new entry's metadata. */
     async duplicateDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.duplicateDrawing(id); },
-    /** Delete a saved drawing by id. */
+    /** Delete a saved drawing by id. It goes to the bin, and can be restored for 30 days. */
     async deleteDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.deleteDrawing(id); },
+    /** Drawings in the bin, last deleted first (each with `deletedAt`). */
+    async listDeletedDrawings() { const m = await import('./storage/drawings-store'); return m.listDeletedDrawings(); },
+    /** Take a drawing out of the bin; returns its metadata, or null if it is not there. */
+    async restoreDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.restoreDrawing(id); },
+    /** Delete drawings in the bin for good: the given ids, or all of them. This can't be undone. */
+    async emptyBin(ids?: string[]) { const m = await import('./storage/drawings-store'); return m.deleteForever(ids); },
+    /** Every saved drawing in one zip file (a Blob). Saves the live canvas first. */
+    async backupDrawings() { const m = await import('./storage/drawings-backup'); return m.backupDrawings(); },
+    /** Add the drawings in a backup made by `backupDrawings`. Never replaces one. Returns `{ added, already, failed }`. */
+    async restoreDrawingsBackup(file: Blob) { const m = await import('./storage/drawings-backup'); return m.restoreBackup(file); },
     /** Ask the browser to make local storage durable (dodges best-effort/ITP eviction). */
     async requestPersistentStorage() { const m = await import('./storage/persistent-storage'); return m.requestPersistentStorage(); },
     /** Best-effort local storage usage/quota estimate (null if unsupported). */

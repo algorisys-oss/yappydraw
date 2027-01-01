@@ -8,8 +8,11 @@
  * This is the offline-first gallery. Every drawing the user edits goes in by itself (see
  * `initAutoKeep`); Ctrl+S names it and saves at once.
  * Layout mirrors version-history so listing never loads document bodies:
- *   IndexedDB `yappy:drawings:index`  — DrawingMeta[] (id, name, thumb, counts…)
+ *   IndexedDB `yappy:drawings:index`  — DrawingMeta[] (id, name, counts…), no previews
  *   IndexedDB `yappy:drawing:<id>`    — full SlideDocument JSON, one key each
+ *   IndexedDB `yappy:drawing-thumb:<id>` — its preview. The index is rewritten on every save, so
+ *     previews inside it (as before v0.8.357) cost more with every drawing there is
+ *   IndexedDB `yappy:drawings:bin`    — DeletedDrawing[]; body and preview stay under their own keys
  *   localStorage `yappy:drawings:active` — id of the gallery entry currently open
  *
  * The gallery is convenience, NOT the source of truth: pair it with .yappy
@@ -18,7 +21,7 @@
  * 7-day-ITP eviction.
  */
 
-import { idbGet, idbSet, idbDelete, idbFailure } from './idb-kv';
+import { idbGet, idbGetMany, idbSet, idbSetMany, idbDelete, idbFailure } from './idb-kv';
 import { activeDrawingId, setActiveDrawingId, documentEpoch, onDocumentReplaced } from './active-drawing';
 import { autoSaveUnkept, buildCurrentDocument, clearAutoSave, connectGallery, forceAutoSave, hasAutoSave, markAutoSaveKept, watchDocumentEdits } from './auto-save';
 import { createExclusive } from './exclusive';
@@ -32,7 +35,12 @@ import { showToast } from '../components/toast';
 import { t } from '../i18n';
 
 const INDEX_KEY = 'yappy:drawings:index';
+const BIN_KEY = 'yappy:drawings:bin';
 const DRAWING_KEY = (id: string) => `yappy:drawing:${id}`;
+const THUMB_KEY = (id: string) => `yappy:drawing-thumb:${id}`;
+
+/** A deleted drawing can be brought back for this long. */
+export const BIN_DAYS = 30;
 
 export interface DrawingMeta {
     id: string;
@@ -43,10 +51,12 @@ export interface DrawingMeta {
     elementCount: number;
     pageCount: number;
     sizeBytes: number;
-    /** Small JPEG data-URL preview of the first page. */
+    /** Small JPEG data-URL preview. Listed entries lack it (see `drawingThumbs`), unless an older Yappy wrote them. */
     thumb?: string;
     isGame?: boolean;
 }
+
+export interface DeletedDrawing extends DrawingMeta { deletedAt: string }
 
 // ── active-entry tracking (which gallery drawing is live) ───────────────────
 // Lives in its own leaf module so app-store can clear it on load/new without
@@ -58,7 +68,7 @@ export { activeDrawingId, setActiveDrawingId };
 const exclusive = createExclusive('yappy:drawings');
 
 // ── helpers ─────────────────────────────────────────────────────────────────
-function newId(): string {
+export function newId(): string {
     const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
@@ -99,8 +109,50 @@ async function readIndex(): Promise<DrawingMeta[]> {
     return idx.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
 }
 
-async function writeIndex(index: DrawingMeta[]): Promise<void> {
-    await idbSet(INDEX_KEY, index);
+async function readBin(): Promise<DeletedDrawing[]> {
+    return (await idbGet<DeletedDrawing[]>(BIN_KEY)) ?? [];
+}
+
+const without = <T extends { id: string }>(list: T[], id: string): T[] => list.filter(d => d.id !== id);
+/** An index entry, and its preview to be stored beside it. */
+const split = ({ thumb, ...entry }: DrawingMeta): { entry: DrawingMeta; thumb: [string, unknown][] } =>
+    ({ entry, thumb: thumb ? [[THUMB_KEY(entry.id), thumb]] : [] });
+
+async function setAll(entries: [string, unknown][]): Promise<void> {
+    if (!await idbSetMany(entries)) throw new StorageUnavailableError();
+}
+
+/** Previews of these drawings, by id. */
+export async function drawingThumbs(list: DrawingMeta[]): Promise<Map<string, string>> {
+    // A preview inside the entry was put there by an older Yappy since, so it is the newer one.
+    const rest = list.filter(d => !d.thumb), found = await idbGetMany<string>(rest.map(d => THUMB_KEY(d.id)));
+    const out = new Map(list.filter(d => d.thumb).map(d => [d.id, d.thumb!]));
+    rest.forEach((d, i) => { if (found[i]) out.set(d.id, found[i]!); });
+    return out;
+}
+
+/** Move previews that an older Yappy put in the index to keys of their own, all at once or not at all. */
+async function moveThumbsOut(): Promise<void> {
+    if (!(await readIndex()).some(d => d.thumb)) return;
+    await exclusive(async () => {
+        const parts = (await readIndex()).map(split);
+        await idbSetMany([...parts.flatMap(p => p.thumb), [INDEX_KEY, parts.map(p => p.entry)]]);
+    });
+}
+
+/** What the index says about a document. */
+export function describeDrawing(doc: SlideDocument, json: string, known: Pick<DrawingMeta, 'id' | 'name' | 'createdAt' | 'updatedAt'> & { docType?: string }): DrawingMeta {
+    return {
+        id: known.id,
+        name: known.name,
+        createdAt: known.createdAt,
+        updatedAt: known.updatedAt,
+        docType: doc.metadata?.docType ?? known.docType,
+        elementCount: Array.isArray(doc.elements) ? doc.elements.length : 0,
+        pageCount: Array.isArray(doc.slides) ? doc.slides.length : 0,
+        sizeBytes: json.length,
+        isGame: docIsGame(doc),
+    };
 }
 
 // ── CRUD ─────────────────────────────────────────────────────────────────────
@@ -129,29 +181,20 @@ export async function saveDrawingDoc(
     const wanted = (opts.name ?? doc.metadata?.name ?? existing?.name ?? 'Untitled').trim() || 'Untitled';
     const name = conflict ? `${wanted} copy` : wanted;
 
-    const meta: DrawingMeta = {
-        id,
-        name,
-        createdAt: existing?.createdAt ?? now,
-        updatedAt: now,
-        docType: doc.metadata?.docType ?? existing?.docType,
-        elementCount: Array.isArray(doc.elements) ? doc.elements.length : 0,
-        pageCount: Array.isArray(doc.slides) ? doc.slides.length : 0,
-        sizeBytes: json.length,
-        thumb: opts.thumb ?? existing?.thumb,
-        isGame: docIsGame(doc),
-    };
+    const meta = describeDrawing(doc, json, { id, name, createdAt: existing?.createdAt ?? now, updatedAt: now, docType: existing?.docType });
+    const thumb = opts.thumb ?? existing?.thumb;
+    // Deleted in another tab while it was open in this one, and saved again here: it is back.
+    const bin = existing || !opts.id ? [] : await readBin();
 
-    // Both writes must actually reach disk. `idbSet` returns false when the
-    // database could not be opened and the value went to the non-durable memory
-    // fallback — reporting that as a successful save is how a drawing can appear
-    // in the gallery for one session and be gone on reload.
-    const bodyOk = await idbSet(DRAWING_KEY(id), json);
-    // Before the index: a failed save must leave the entry as it was, or the retry would take
-    // this one for another tab's work.
-    if (!bodyOk) throw new StorageUnavailableError();
-    await writeIndex([meta, ...index.filter(d => d.id !== id)]);
-    return meta;
+    // All of it reaches disk or none of it does, and then this throws: a failed save must leave
+    // the entry as it was, or the retry would take this one for another tab's work.
+    await setAll([
+        [DRAWING_KEY(id), json],
+        ...(thumb ? [[THUMB_KEY(id), thumb] as [string, unknown]] : []),
+        [INDEX_KEY, [meta, ...without(index, id)]],
+        ...(bin.some(d => d.id === id) ? [[BIN_KEY, without(bin, id)] as [string, unknown]] : []),
+    ]);
+    return { ...meta, thumb: thumb ?? (await drawingThumbs([meta])).get(id) };
     });
 }
 
@@ -291,6 +334,8 @@ export function initAutoKeep(): void {
         forceAutoSave();
         void keepQuietly();
     });
+    // Once the app is up and quiet.
+    window.setTimeout(() => whenIdle(() => void moveThumbsOut().then(emptyOldFromBin).catch(e => console.warn('[drawings-store] tidying up failed:', e))), 5000);
     // The last session may have ended in between.
     if (!isBlank() && hasAutoSave() && autoSaveUnkept() !== false) {
         touched = true;
@@ -303,7 +348,7 @@ export function initAutoKeep(): void {
     }
 }
 
-/** Gallery metadata, newest first (no document bodies loaded). */
+/** Gallery metadata, newest first (no document bodies or previews loaded). */
 export async function listDrawings(): Promise<DrawingMeta[]> {
     return readIndex();
 }
@@ -398,7 +443,7 @@ async function renameNow(id: string, name: string): Promise<void> {
         if (activeDrawingId() === id && (!entryStamp || entryStamp === meta.updatedAt)) entryStamp = updatedAt;
         meta.name = clean;
         meta.updatedAt = updatedAt;
-        await writeIndex(index);
+        await idbSet(INDEX_KEY, index);
         // keep the stored document's own metadata name in sync
         const doc = await getDrawingDoc(id);
         if (doc) {
@@ -417,23 +462,116 @@ export async function duplicateDrawing(id: string): Promise<DrawingMeta | null> 
     const src = index.find(d => d.id === id);
     const name = `${src?.name ?? doc.metadata?.name ?? 'Untitled'} copy`;
     const copy: SlideDocument = { ...doc, metadata: { ...doc.metadata, name } };
-    return saveDrawingDoc(copy, { name, thumb: src?.thumb });
+    return saveDrawingDoc(copy, { name, thumb: src && (await drawingThumbs([src])).get(id) });
 }
 
+// ── deleting, and the bin ────────────────────────────────────────────────────
+
+/** The open drawing that was deleted: undoing that makes the canvas its drawing again. */
+let detached: { id: string; epoch: number } | null = null;
+
+/** Move a drawing to the bin. Throws if that did not reach disk. */
 export function deleteDrawing(id: string): Promise<void> {
     return inTurn(() => deleteNow(id));
 }
 async function deleteNow(id: string): Promise<void> {
+    // What is brought back must have the last edits too.
+    if (activeDrawingId() === id && edited && !isBlank()) {
+        try { await writeCurrent(buildCurrentDocument(), undefined, undefined); } catch { /* the saved state goes to the bin */ }
+    }
     await exclusive(async () => {
-        await writeIndex((await readIndex()).filter(d => d.id !== id));
-        await idbDelete(DRAWING_KEY(id));
+        const index = await readIndex(), found = index.find(d => d.id === id);
+        if (!found) return;
+        const { entry, thumb } = split(found);
+        await setAll([
+            ...thumb,
+            [BIN_KEY, [{ ...entry, deletedAt: new Date().toISOString() }, ...without(await readBin(), id)]],
+            [INDEX_KEY, without(index, id)],
+        ]);
     });
     if (activeDrawingId() === id) {
         setActiveDrawingId(null);
+        detached = { id, epoch: documentEpoch() };
         // Still on the canvas, but it must not come back by itself: only a new edit keeps it again.
         edited = touched = false;
         markAutoSaveKept(null); // nor after a reload
     }
+}
+
+/** Drawings in the bin, last deleted first. */
+export async function listDeletedDrawings(): Promise<DeletedDrawing[]> {
+    return (await readBin()).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
+}
+
+/** Take a drawing out of the bin. Null if it is not in there. */
+export function restoreDrawing(id: string): Promise<DrawingMeta | null> {
+    return inTurn(async () => {
+        const back = await exclusive(async () => {
+            const bin = await readBin(), index = await readIndex();
+            const found = bin.find(d => d.id === id);
+            if (!found) return null;
+            const { deletedAt: _, ...entry } = found;
+            await setAll([[INDEX_KEY, [entry, ...without(index, id)]], [BIN_KEY, without(bin, id)]]);
+            return entry as DrawingMeta;
+        });
+        if (back && detached?.id === id && detached.epoch === documentEpoch() && !touched && !activeDrawingId()) {
+            setActiveDrawingId(id);
+            entryStamp = back.updatedAt;
+            markAutoSaveKept(id);
+        }
+        return back;
+    });
+}
+
+/** Delete drawings in the bin for good: these, or all of them. */
+export function deleteForever(ids?: string[]): Promise<void> {
+    return emptyBin(d => !ids || ids.includes(d.id));
+}
+
+const emptyOldFromBin = (): Promise<void> => {
+    const before = Date.now() - BIN_DAYS * 86_400_000;
+    return emptyBin(d => Date.parse(d.deletedAt) < before);
+};
+
+function emptyBin(goes: (d: DeletedDrawing) => boolean): Promise<void> {
+    return exclusive(async () => {
+        const bin = await readBin(), gone = bin.filter(goes);
+        if (!gone.length) return;
+        await setAll([[BIN_KEY, bin.filter(d => !goes(d))]]);
+        const live = new Set((await readIndex()).map(d => d.id));
+        for (const d of gone) if (!live.has(d.id)) { await idbDelete(DRAWING_KEY(d.id)); await idbDelete(THUMB_KEY(d.id)); }
+    });
+}
+
+// ── for backups ──────────────────────────────────────────────────────────────
+
+/** One drawing as it is stored, its entry and body from the same moment. */
+export function readStored(id: string): Promise<{ meta: DrawingMeta; json: string; thumb?: string } | null> {
+    return exclusive(async () => {
+        const meta = (await readIndex()).find(d => d.id === id), json = await idbGet<string>(DRAWING_KEY(id));
+        return meta && json ? { meta, json, thumb: (await drawingThumbs([meta])).get(id) } : null;
+    });
+}
+
+/**
+ * Add drawings beside the ones there are, never in place of one. `meta.id` is a wish: one that
+ * is taken gets another. Returns how many were added; the rest are here already, unchanged.
+ */
+export function addStored(items: { meta: DrawingMeta; json: string; thumb?: string }[]): Promise<number> {
+    return exclusive(async () => {
+        const index = await readIndex(), all = new Map<string, DrawingMeta>([...await readBin(), ...index].map(d => [d.id, d]));
+        const live = new Set(index.map(d => d.id)), writes: [string, unknown][] = [], added: DrawingMeta[] = [];
+        for (const { meta, json, thumb } of items) {
+            // The second id is the same each time, so restoring a backup twice adds nothing twice.
+            const wanted = [meta.id, `${meta.id}-${Date.parse(meta.updatedAt)}`];
+            if (wanted.some(id => live.has(id) && all.get(id)!.updatedAt === meta.updatedAt)) continue;
+            const id = wanted.find(w => !all.has(w)) ?? newId(), { entry } = split({ ...meta, id });
+            all.set(id, entry); live.add(id); added.push(entry);
+            writes.push([DRAWING_KEY(id), json], ...(thumb ? [[THUMB_KEY(id), thumb] as [string, unknown]] : []));
+        }
+        if (added.length) await setAll([...writes, [INDEX_KEY, [...added, ...index]]]);
+        return added.length;
+    });
 }
 
 /** Count of saved drawings (cheap — index only). */

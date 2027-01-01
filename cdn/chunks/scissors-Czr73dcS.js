@@ -1,0 +1,27 @@
+import { at as a, b1 as e, b2 as s } from "./index-Bx14QkhY.js";
+var c = [["circle", {
+  cx: "6",
+  cy: "6",
+  r: "3",
+  key: "1lh9wr"
+}], ["path", {
+  d: "M8.12 8.12 12 12",
+  key: "1alkpv"
+}], ["path", {
+  d: "M20 4 8.12 15.88",
+  key: "xgtan2"
+}], ["circle", {
+  cx: "6",
+  cy: "18",
+  r: "3",
+  key: "fqmcym"
+}], ["path", {
+  d: "M14.8 14.8 20 20",
+  key: "ptml3r"
+}]], o = (r) => a(s, e(r, {
+  iconNode: c,
+  name: "scissors"
+})), p = o;
+export {
+  p as s
+};

@@ -21,7 +21,7 @@ import { assertReadableVersion, setDocumentExtras } from "../utils/migration";
 import { setPanelOpen, isPanelOpen, panelState, toggleCollapse as toggleDockCollapse } from "./dock-layout";
 import type { DrawingElement, ViewState, ToolType, Layer, BlendMode, GridSettings, AppMode, ElementType, Guide } from "../types";
 import { registerLayerBlendResolver } from "../utils/layer-blend";
-import { elementsBounds } from "../utils/element-bounds";
+import { artworkBox } from "../utils/element-bounds";
 import { normalizedLayers, subtreeCopyOrders, keepContentsSurvivor } from "./layer-order";
 import { createDefaultSlide, createSlideDocument, DEFAULT_SLIDE_TRANSITION } from '../types/slide-types';
 import type { Slide, GlobalSettings, SlideTransition, DocType } from '../types/slide-types';
@@ -4226,7 +4226,7 @@ export const duplicateArtboard = (id?: string, gap = 40, count = 1): string | nu
  */
 const artworkBounds = (els: DrawingElement[]) => {
     if (els.length === 0) return null;
-    const b = elementsBounds(els);
+    const b = artworkBox(els);
     return b.maxX > b.minX || b.maxY > b.minY ? b : null;
 };
 

@@ -12750,7 +12750,9 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Fix.** `growToInk` (`utils/ink-bounds.ts`) paints the surroundings of the crop box and grows the box to the paint it finds.
   `paintedBounds` in `export.ts` uses it for every format. A drawing that fits its box keeps exactly the crop it had.
 - **Cost.** 15 ms for 20 shapes, 45 ms for 400, about a tenth of the PNG export of 400.
-- **Not changed.** Fit Artboard to Artwork, Add Pages and video framing still use the calculated box.
+- **Also** Fit Artboard to Artwork or Selection, Artboard from Selection, Add Pages and video framing. The store cannot import the
+  renderers, so export.ts hands its measure to `element-bounds.ts` (`artworkBox`). Video framing looks at every sampled moment but
+  paints only the shapes that changed since the last one: about 0.3 s more for 200 shapes and 5 s.
 - **Test:** `tests/export-crop.spec.ts`, `utils/ink-bounds.test.ts`.
 
 ### 575. Words meant for the author were part of exported pictures

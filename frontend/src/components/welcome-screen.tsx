@@ -1,7 +1,7 @@
 import { type Component, Show, createEffect, onCleanup, onMount, createSignal, For } from 'solid-js';
 import { store, setStore, isDevMode } from '../store/app-store';
 import { YappyMascot } from './mascot';
-import { listDrawings, switchToDrawing, type DrawingMeta } from '../storage/drawings-store';
+import { drawingThumbs, listDrawings, switchToDrawing, type DrawingMeta } from '../storage/drawings-store';
 import { setShowDrawingsGallery } from './drawings-gallery-signal';
 import { t, type WelcomeFeatureKey } from '../i18n';
 import { activeWorkspaceModeDef } from '../workspace-modes';
@@ -38,7 +38,10 @@ export const WelcomeScreen: Component = () => {
     // "Jump back in" — recent saved drawings (returning users land on their library).
     const [recents, setRecents] = createSignal<DrawingMeta[]>([]);
     onMount(async () => {
-        try { setRecents((await listDrawings()).slice(0, 6)); } catch { /* gallery is best-effort */ }
+        try {
+            const list = (await listDrawings()).slice(0, 6), thumbs = await drawingThumbs(list);
+            setRecents(list.map(d => ({ ...d, thumb: thumbs.get(d.id) })));
+        } catch { /* gallery is best-effort */ }
     });
     const openRecent = async (d: DrawingMeta) => { await switchToDrawing(d); };
 

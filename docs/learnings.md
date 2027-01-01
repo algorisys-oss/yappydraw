@@ -2,6 +2,17 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## My Drawings with a thousand drawings (Jan 1 2027)
+
+- **Keep big values out of a list that is rewritten often.** Previews sat in the one index, so each save of one drawing, up to
+  every 10 seconds, wrote every preview again. They now have keys of their own, and the index is names, dates and counts.
+- **Write what belongs together in one transaction** (`idbSetMany`). Body, preview, list and bin change together or not at
+  all, so there is no half-deleted drawing to repair. It has no in-memory fallback: a failed write must leave things as they were.
+- An older tab can still write the old form. A preview found in the index is therefore the newer one, and is moved out again.
+- **A bin is the same data on another list.** Nothing is copied, so deleting is as quick as before. Before the body is removed
+  for good, check the live list: another tab may have saved that drawing again.
+- Restoring a backup twice must add nothing twice, so the second id is made from the first id and the save time.
+
 ## Export crop measured from the paint (Jan 1 2027)
 
 - **Measure before fixing "some shapes".** An audit that painted all 193 types found about 20 that were cut off, by different

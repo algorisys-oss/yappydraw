@@ -13,6 +13,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.357', date: '2027-01-01', items: [
+        'Deleted a drawing by mistake? Press Undo, or open Bin in My Drawings. Deleted drawings stay there for 30 days.',
+        'Back up all your drawings to one file, and restore it here or in another browser.',
+        'My Drawings opens quickly, even with a thousand drawings.',
+        'Fitting an artboard, Add Pages and video framing no longer cut off shapes at the edge.',
+    ] },
     { version: '0.8.356', date: '2027-01-01', items: [
         'Exported pictures no longer cut off shapes at the edge, such as a puzzle piece\'s tabs, a 3D block\'s depth or a long label.',
         'Hints like "Double-click to add values" no longer appear in exported pictures or presentations.',

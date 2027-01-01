@@ -63,7 +63,7 @@ import { SvgRenderer } from "../rendering/SvgRenderer";
 import { getImage, preloadImages } from "./image-cache";
 import { rasterizeWarpedImage } from "./image-warp";
 import { transformEffectRenderCopies, hasTransformEffect } from "./transform-effect";
-import { elementsBounds } from "./element-bounds";
+import { elementsBounds, setPaintedBounds } from "./element-bounds";
 import { growToInk } from "./ink-bounds";
 export { elementsBounds };
 import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from "./extrude";
@@ -132,11 +132,20 @@ function paintDimensions(ctx: CanvasRenderingContext2D, elements: DrawingElement
 }
 
 /** The box of everything `elements` paint, parts that lie outside their own boxes included. */
-const paintedBounds = (elements: DrawingElement[]): Bounds =>
-    growToInk(elementsBounds(elements), elements, (ctx, near) => {
+const paintedBounds = (elements: DrawingElement[], from = elementsBounds(elements)): Bounds =>
+    growToInk(from, elements, (ctx, near) => {
         const rc = rough.canvas(ctx.canvas);
         for (const el of near) { try { renderElWithEffects(rc, ctx, el); } catch { /* the export skips or reports it */ } }
     });
+
+setPaintedBounds(elements => paintedBounds(elements.filter(isExportable), elementsBounds(elements)));
+
+/** `b`, grown to what `elements` of this posed scene paint past it: a video is framed to all of its moments. */
+export function growToScene(b: Bounds, scene: DrawingElement[], elements = scene): Bounds {
+    const before = scenePose;
+    scenePose = new Map(scene.map(el => [el.id, el]));
+    try { return paintedBounds(elements, b); } finally { scenePose = before; }
+}
 
 /** The area an export covers: the shapes, and the dimension lines and labels beside them. */
 function exportBounds(elements: DrawingElement[], onlySelected = false): Bounds {

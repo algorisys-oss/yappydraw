@@ -7,7 +7,7 @@
 import { createSignal, createEffect, untrack } from "solid-js";
 import { unwrap } from "solid-js/store";
 import { store, setStore, isLayerVisible, updateSlideThumbnail } from "../store/app-store";
-import { isExportable, elementsBounds, ensureExportImages } from "./export";
+import { isExportable, elementsBounds, ensureExportImages, growToScene } from "./export";
 import { VideoRecorder, type VideoFormat } from "./video-recorder";
 import { showToast } from "../components/toast";
 import rough from 'roughjs';
@@ -303,6 +303,14 @@ function poseAt(exportMs: number, slide: Slide | null): { el: DrawingElement; la
     return out;
 }
 
+/** Drawn from the clock, or from another object's artwork: its own fields do not show a change. */
+const posesFromClock = (el: DrawingElement) => el.type === 'stickRig' || el.type === 'symbolInstance';
+
+const sameFields = (a: DrawingElement, b: DrawingElement): boolean => {
+    const keys = Object.keys(b) as (keyof DrawingElement)[];
+    return Object.keys(a).length === keys.length && keys.every(k => Object.is(a[k], b[k]));
+};
+
 /**
  * Union of the posed scene's bounds over `seconds` (sampled `samples` times), so a
  * video of something that moves is framed to where it GOES, not only where it starts.
@@ -311,15 +319,26 @@ function poseAt(exportMs: number, slide: Slide | null): { el: DrawingElement; la
 export function animatedContentBounds(seconds: number, samples = 24): { x: number; y: number; width: number; height: number } | null {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     const n = seconds > 0 ? Math.max(1, Math.floor(samples)) : 0;
+    const moments: { t: number; posed: DrawingElement[] }[] = [];
     for (let i = 0; i <= n; i++) {
-        const posed = poseAt(n ? (seconds * 1000 * i) / n : 0, null).map(p => p.el);
+        const ms = n ? (seconds * 1000 * i) / n : 0;
+        const posed = poseAt(ms, null).map(p => p.el);
         if (!posed.length) continue;
+        moments.push({ t: ms / 1000, posed });
         const b = elementsBounds(posed);
         if (b.maxX - b.minX <= 0 && b.maxY - b.minY <= 0) continue;
         minX = Math.min(minX, b.minX); minY = Math.min(minY, b.minY);
         maxX = Math.max(maxX, b.maxX); maxY = Math.max(maxY, b.maxY);
     }
     if (!isFinite(minX)) return null;
+    // Then what the shapes paint outside their boxes, looked for only round the box so far.
+    // A shape is painted again only when it has changed since the moment before.
+    let last = new Map<string, DrawingElement>();
+    for (const { t, posed } of moments) {
+        const moved = posed.filter(el => { const was = last.get(el.id); return !was || posesFromClock(el) || !sameFields(was, el); });
+        ({ minX, minY, maxX, maxY } = withExportTime(t, () => growToScene({ minX, minY, maxX, maxY }, posed, moved)));
+        last = new Map(posed.map(el => [el.id, el]));
+    }
     return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
