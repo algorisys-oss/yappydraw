@@ -77,7 +77,7 @@ import DesignSizeDialog from "./design-size-dialog";
 import { openAddPages } from "./add-pages-dialog";
 import { removePages } from "../store/pages";
 import type { Template } from "../types/template-types";
-import { YappyAPI } from "../api";
+import { loadAPI, withAPI } from "../api-loader";
 import { loadRocketConfig, hasRocketConfig, rocketLogin, rocketEnsureApp, rocketImportSchema } from "../ai/rocket-settings";
 import "./menu.css";
 
@@ -480,7 +480,7 @@ const Menu: Component = () => {
 
             // Excalidraw file → import its elements onto the current drawing (doesn't replace the doc).
             if (json?.type === 'excalidraw' || file.name.endsWith('.excalidraw')) {
-                const ids = YappyAPI.importExcalidraw(json);
+                const ids = (await loadAPI()).importExcalidraw(json);
                 showToast(ids.length ? `Imported ${ids.length} element${ids.length > 1 ? 's' : ''} from Excalidraw` : 'No importable elements in that Excalidraw file', ids.length ? 'success' : 'error');
                 setIsMenuOpen(false);
                 (e.target as HTMLInputElement).value = '';
@@ -538,9 +538,9 @@ const Menu: Component = () => {
         }
     };
 
-    const handleExportExcalidraw = () => {
+    const handleExportExcalidraw = async () => {
         try {
-            const { json, downgraded } = YappyAPI.exportExcalidraw();
+            const { json, downgraded } = (await loadAPI()).exportExcalidraw();
             const blob = new Blob([json], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -559,12 +559,12 @@ const Menu: Component = () => {
         }
     };
 
-    const handleExportRocket = () => {
+    const handleExportRocket = async () => {
         try {
             showToast('Generating Rocket schema...', 'loading', 0);
             saveActiveSlide();
 
-            const result = YappyAPI.exportToRocket();
+            const result = (await loadAPI()).exportToRocket();
 
             if (!result.success) {
                 const msg = result.errors?.map((e: any) => e.message).join(', ') || 'Export failed';
@@ -604,7 +604,7 @@ const Menu: Component = () => {
             showToast('Deploying to Rocket...', 'loading', 0);
             saveActiveSlide();
 
-            const result = YappyAPI.exportToRocket();
+            const result = (await loadAPI()).exportToRocket();
             if (!result.success) {
                 const msg = result.errors?.map((e: any) => e.message).join(', ') || 'Export failed';
                 showToast(msg, 'error');
@@ -861,12 +861,12 @@ const Menu: Component = () => {
                                         <Clapperboard size={16} />
                                         <span class="label">{t('menu.newAnimation')}</span>
                                     </button>
-                                    <button class="menu-item" onClick={() => { YappyAPI.createMindMap(); setIsMenuOpen(false); }}>
+                                    <button class="menu-item" onClick={() => { withAPI(api => api.createMindMap()); setIsMenuOpen(false); }}>
                                         <Network size={16} />
                                         <span class="label">{t('menu.newMindMap')}</span>
                                     </button>
                                     <button class="menu-item menu-sub" onClick={() => {
-                                        YappyAPI.createMindMap({
+                                        withAPI(api => api.createMindMap({
                                             title: 'Home', direction: 'vertical-down',
                                             branches: [
                                                 { label: 'About' },
@@ -874,20 +874,20 @@ const Menu: Component = () => {
                                                 { label: 'Blog', children: ['Posts'] },
                                                 { label: 'Contact' },
                                             ],
-                                        });
+                                        }));
                                         setIsMenuOpen(false);
                                     }}>
                                         <Network size={15} />
                                         <span class="label">{t('menu.sitemap')}</span>
                                     </button>
                                     <button class="menu-item menu-sub" onClick={() => {
-                                        YappyAPI.createMindMap({
+                                        withAPI(api => api.createMindMap({
                                             title: 'Brainstorm', direction: 'radial',
                                             branches: [
                                                 { label: 'Ocean' }, { label: 'Mountain' }, { label: 'Journey' },
                                                 { label: 'Spark' }, { label: 'Rhythm' }, { label: 'Garden' },
                                             ],
-                                        });
+                                        }));
                                         setIsMenuOpen(false);
                                     }}>
                                         <Sparkles size={15} />
@@ -1291,7 +1291,7 @@ const Menu: Component = () => {
                                         </div>
                                     </div>
                                     </Show>
-                                    <div class="menu-item" onClick={() => { (window as any).Yappy?.createAdjustmentLayer(); setIsMenuOpen(false); }}>
+                                    <div class="menu-item" onClick={() => { withAPI(api => api.createAdjustmentLayer()); setIsMenuOpen(false); }}>
                                         <Layers size={16} />
                                         <span class="label">{t('menu.addAdjustmentLayer')}</span>
                                     </div>

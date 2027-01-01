@@ -13,6 +13,9 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.358', date: '2027-01-02', items: [
+        'The editor appears sooner when you open it, most of all on slow connections and devices.',
+    ] },
     { version: '0.8.357', date: '2027-01-01', items: [
         'Deleted a drawing by mistake? Press Undo, or open Bin in My Drawings. Deleted drawings stay there for 30 days.',
         'Back up all your drawings to one file, and restore it here or in another browser.',

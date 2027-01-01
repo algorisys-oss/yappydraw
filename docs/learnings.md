@@ -13259,3 +13259,16 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
 - **Chrome remembers a failed `import()` until the page reloads (#559).** Offering "try again" is a promise it can't keep.
 - **Something always mounted may be relied on for its cleanup (#559).** The closed keyframe panel was what stopped a
   playing scene on entering Zen mode. Check `onCleanup` before deferring a component.
+
+## The script API loads after the first screen (2027-01-01)
+
+- **Ask what one import holds, not what one file weighs.** Removing each module from the import graph in turn and adding up
+  what becomes unreachable showed that `api.ts` held 100 modules (templates, diagram languages, doodles). Only three
+  start-up files used it, each for a few menu actions. Start-up went from 899 to 776 kB gzip.
+- **Files compressed one at a time add up to far more than the bundle.** The estimate was 250 kB and the saving 122 kB.
+  Build it and measure before quoting a number.
+- **`import()` does not hold back the `load` event; a module script in the document does.** Embedding pages and automation use
+  `window.Yappy` from `load` on. `startAPI` adds the chunk as a script with the same URL as the import, so it runs once and
+  the promise is kept.
+- **Start-up code must reach the API through `api-loader.ts`.** A static import of `api.ts` puts it all back. The build fails
+  only if `api-boot.ts` itself loses its chunk; the size test in `tests/bundle-lazy-load.spec.ts` catches the rest.

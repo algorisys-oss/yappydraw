@@ -55,7 +55,7 @@ import { shiftLaneIndicesOnRemove, hitTestPoolLane } from './pool-containment';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from './transform-pivot';
 import { openRepeatDialog, openMandalaDialog, openDoodleDialog } from '../components/on-demand-dialogs';
 import { selectedDoodleId } from './doodle-selection';
-import { YappyAPI } from '../api';
+import { withAPI } from '../api-loader';
 import { t } from '../i18n';
 import { dimensionShapeIds } from './dimension-ends';
 import { outlineMetrics } from './outline-metrics';
@@ -1707,7 +1707,7 @@ function buildContextMenuItems(
                         const input = window.prompt('Chart values (comma-separated):', cur);
                         if (input == null) return;
                         const vals = input.split(',').map(s => parseFloat(s.trim())).filter(v => !isNaN(v));
-                        if (vals.length) YappyAPI.setChartData(chartEl.id, vals);
+                        if (vals.length) withAPI(api => api.setChartData(chartEl.id, vals));
                     },
                 });
             }
@@ -1730,12 +1730,12 @@ function buildContextMenuItems(
         if (selectionCount === 1) {
             const tEl = store.elements.find(e => e.id === store.selection[0]);
             if (tEl && (tEl.type === 'text' || tEl.type === 'richtext')) {
-                items.push({ label: 'Vertical Type', icon: '↕', checked: !!tEl.verticalText, onClick: () => YappyAPI.setTextVertical(tEl.id) });
-                if (!(tEl.text || '').includes('\n')) items.push({ label: 'Touch Type (per-letter)', icon: '🅰', onClick: () => YappyAPI.toggleTouchType(true) });
+                items.push({ label: 'Vertical Type', icon: '↕', checked: !!tEl.verticalText, onClick: () => withAPI(api => api.setTextVertical(tEl.id)) });
+                if (!(tEl.text || '').includes('\n')) items.push({ label: 'Touch Type (per-letter)', icon: '🅰', onClick: () => withAPI(api => api.toggleTouchType(true)) });
             } else if (tEl && tEl.containerText && !tEl.containerText.includes('\n')
                 && !['line', 'arrow', 'organicBranch', 'bezier'].includes(tEl.type)) {
                 // Shape label → Touch Type per-letter on the containerText.
-                items.push({ label: 'Touch Type (per-letter)', icon: '🅰', onClick: () => YappyAPI.toggleTouchType(true) });
+                items.push({ label: 'Touch Type (per-letter)', icon: '🅰', onClick: () => withAPI(api => api.toggleTouchType(true)) });
             }
         }
         // Curved text still welded to a shape (older documents) → its own Type-on-Path object.
@@ -1866,13 +1866,13 @@ function buildContextMenuItems(
                 label: 'Insert', icon: '➕', submenu: (() => {
                     const cx = worldX ?? 0, cy = worldY ?? 0;
                     return [
-                        { label: 'Spiral', onClick: () => YappyAPI.createSpiral(cx, cy, 100, 3, 0.1) },
-                        { label: 'Arc', onClick: () => YappyAPI.createArc(cx, cy, 100, 0, 270) },
-                        { label: 'Rectangular Grid', onClick: () => YappyAPI.createRectGrid(cx - 100, cy - 80, 200, 160, 4, 4) },
-                        { label: 'Polar Grid', onClick: () => YappyAPI.createPolarGrid(cx, cy, 100, 3, 8) },
+                        { label: 'Spiral', onClick: () => withAPI(api => api.createSpiral(cx, cy, 100, 3, 0.1)) },
+                        { label: 'Arc', onClick: () => withAPI(api => api.createArc(cx, cy, 100, 0, 270)) },
+                        { label: 'Rectangular Grid', onClick: () => withAPI(api => api.createRectGrid(cx - 100, cy - 80, 200, 160, 4, 4)) },
+                        { label: 'Polar Grid', onClick: () => withAPI(api => api.createPolarGrid(cx, cy, 100, 3, 8)) },
                         { label: 'Mandala…', onClick: () => openMandalaDialog() },
                         ...(isDevMode() ? [{ label: 'Doodle…', onClick: () => openDoodleDialog() }] : []),
-                        { label: 'Lens Flare', onClick: () => { const ds = store.defaultElementStyles; YappyAPI.createFlare(cx, cy, 90, 12, 4, { strokeColor: ds.strokeColor || undefined, backgroundColor: (ds.backgroundColor && ds.backgroundColor !== 'transparent') ? ds.backgroundColor : undefined }); } },
+                        { label: 'Lens Flare', onClick: () => { const ds = store.defaultElementStyles; withAPI(api => api.createFlare(cx, cy, 90, 12, 4, { strokeColor: ds.strokeColor || undefined, backgroundColor: (ds.backgroundColor && ds.backgroundColor !== 'transparent') ? ds.backgroundColor : undefined })); } },
                     ];
                 })(),
             },

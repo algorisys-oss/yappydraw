@@ -3,9 +3,10 @@
  * through `Yappy.tinyfly.import`, reporting what it did in a toast. An Animation
  * Document or Project brings its own shapes; a timeline binds to shapes already here.
  *
- * Goes through `window.Yappy` (as other menu actions do) rather than importing api.ts,
- * which would pull the whole API into the menu's module graph.
+ * Goes through the API loader (as other menu actions do) rather than importing api.ts,
+ * which would put the whole API into the start-up code.
  */
+import { loadAPI } from '../api-loader';
 import { showToast } from '../components/toast';
 import { t } from '../i18n';
 
@@ -15,8 +16,8 @@ type ImportResult = {
 };
 
 export async function importTinyflyText(text: string): Promise<ImportResult | null> {
-    const Y = (window as any).Yappy;
     try {
+        const Y = await loadAPI();
         // The clip takes the animation's own name (or id) from the JSON, not the file name.
         const r: ImportResult = await Y.tinyfly.import(text);
         if (r.created.length === 0 && r.bound === 0) {

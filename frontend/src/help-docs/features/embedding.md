@@ -85,7 +85,7 @@ The `#/embed/` route above is a *read-only* viewer. To embed the **full, editabl
 
 ### Same-origin — no setup
 
-If your page and Yappy are served from the same origin, the whole API is already on the iframe's window. Nothing to configure:
+If your page and Yappy are served from the same origin, the whole API is on the iframe's window once the iframe's `load` event has fired. Nothing to configure:
 
 ```
 const y = document.querySelector('#yappy').contentWindow.Yappy;

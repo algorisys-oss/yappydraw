@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import solid from 'vite-plugin-solid'
 import { VitePWA } from 'vite-plugin-pwa'
 import { assemblyScriptPlugin } from './frontend/src/wasm/vite-plugin-as'
@@ -10,10 +10,23 @@ import { createRequire } from 'node:module'
 // define below can't drift from the installed package (see the comment on `define`).
 const mathjaxVersion: string = createRequire(import.meta.url)('mathjax-full/package.json').version
 
+// Tells api-loader.ts where the script API's chunk is (see startAPI there).
+const apiUrlPlugin = (): Plugin => ({
+  name: 'yappy-api-url',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, { bundle }) {
+      const chunk = bundle && Object.values(bundle).find(c => c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/api-boot.ts'))
+      if (bundle && !chunk) throw new Error('api-boot.ts has no chunk of its own: something in the start-up code imports it')
+      return [{ tag: 'meta', injectTo: 'head', attrs: { name: 'yappy-api', content: chunk ? `./${chunk.fileName}` : '/src/api-boot.ts' } }]
+    },
+  },
+})
+
 export default defineConfig({
   root: 'frontend',
   envDir: '..',  // .env files are in the project root, not in frontend/
-  plugins: [solid(), assemblyScriptPlugin(), helpMarkdownPlugin(), prerenderDevPlugin(), VitePWA({
+  plugins: [solid(), apiUrlPlugin(), assemblyScriptPlugin(), helpMarkdownPlugin(), prerenderDevPlugin(), VitePWA({
     // 'prompt' (NOT 'autoUpdate'): autoUpdate emits skipWaiting()+clientsClaim()
     // in the SW, so a freshly-deployed SW activates and evicts the old precache
     // *while the previous page is still fetching its old content-hashed chunks*.

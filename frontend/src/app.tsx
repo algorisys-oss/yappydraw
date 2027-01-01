@@ -137,7 +137,7 @@ import Menu, {
 import StatusBar from './components/status-bar';
 import SupportDialog from './components/support-dialog';
 import AboutDialog from './components/about-dialog';
-import { initAPI } from './api';
+import { startAPI } from './api-loader';
 import { registerShapes } from './shapes/register-shapes';
 import { addSlide } from './store/app-store';
 import { shapeRegistry } from './shapes/shape-registry';
@@ -241,7 +241,7 @@ const App: Component = () => {
   onMount(() => {
     console.log('App: Registering shapes...');
     registerShapes();
-    initAPI();
+    startAPI();
 
     // Auto-save: silently restore last session (async — large docs come from
     // IndexedDB), then start the watchers

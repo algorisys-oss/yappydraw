@@ -60,6 +60,7 @@ import {
 import { setPrintPreview, printPreviewActive } from './utils/print-preview';
 import { setTransformPivot, clearTransformPivot, getCustomPivot } from "./utils/transform-pivot";
 import { initEmbedBridge } from "./embed-bridge";
+import { doodleKeyOf } from "./utils/doodle-selection";
 import { slideLink, actionLink, normaliseLinkInput, SHOW_ACTIONS, type ShowAction } from './utils/slide-links';
 import { normalizeChart } from './utils/chart/chart-layout';
 import { openChartData, openLayoutGuidesDialog } from './components/on-demand-dialogs';
@@ -677,18 +678,6 @@ function doodleRoleStyle(role: DoodleRole, palette: DoodlePalette, lineWeight: n
 const DOODLE_ROLE_LABEL: Record<DoodleRole, string> = {
     paper: 'paper', fill1: 'fill 1', fill2: 'fill 2', ink: 'ink', inkBold: 'bold ink',
 };
-
-/**
- * Which doodle an element belongs to. The stamp id alone is not enough: duplicate, paste
- * and every other copy path clone the stamp verbatim, so a copy would share its source's
- * id and editing one would rebuild both as one. Those paths all remap `groupIds`, though,
- * so stamp id + group chain separates a copy from its source with no copy path having
- * to know doodles exist. An ungrouped doodle (one role) is just its element.
- */
-export function doodleKeyOf(el: DrawingElement): string | null {
-    if (!el.doodle) return null;
-    return `${el.doodle.id}|${el.groupIds?.length ? el.groupIds.join('/') : el.id}`;
-}
 
 /** Members of the doodle that element `memberId` belongs to, in document (z) order. */
 function doodleMembers(memberId: string): DrawingElement[] {

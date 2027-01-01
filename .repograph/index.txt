@@ -1672,7 +1672,9 @@ frontend/src/ai/slide-system-prompt.ts | typescript | 99 | buildSlideUserPrompt:
 frontend/src/ai/slide-visual-prompt.ts | typescript | 81 |
 frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildVisionSystemPrompt:191 build3DStyleSystemPrompt:279 build3DVisionSystemPrompt:286 buildRocketSystemPrompt:393
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
-frontend/src/api.ts | typescript | 7246 | RepeatResult:6 SelectVariant:9 Theme:24 PaintChannel:41 ShowAction:63 SvgExportOptions:70 MandalaRing:78 DoodleKind:82 DoodleLayer:82 DoodleParams:82 DoodleRole:82 DoodleSpec:82 FrameRegion:110 FrameRegionInfo:110 as:110 HarmonyType:122 PlayOptions:127 PlaySpec:127 PlayTargets:127 TexPart:129 AxesOptions:136 AxesSpec:136 PlotFn:136 VectorFieldOptions:136 VectorFn:136 DrawOp:138 TinyflyShape:142 MeasurementUnit:153 ElementOptions:238 normalizeElementType:531 plotRuns:562 addTinyflyClip:578 createTinyflyShape:601 DoodleOptions:628 normalizeDoodleSubpaths:639 doodleLayers:654 doodleRoleStyle:667 doodleKeyOf:688 doodleMembers:694 ElementType:947 Window:7235
+frontend/src/api-boot.ts | typescript | 11 |
+frontend/src/api-loader.ts | typescript | 45 | API:9 loadAPI:14 withAPI:19 startAPI:35
+frontend/src/api.ts | typescript | 7235 | RepeatResult:6 SelectVariant:9 Theme:24 PaintChannel:41 ShowAction:64 SvgExportOptions:71 MandalaRing:79 DoodleKind:83 DoodleLayer:83 DoodleParams:83 DoodleRole:83 DoodleSpec:83 FrameRegion:111 FrameRegionInfo:111 as:111 HarmonyType:123 PlayOptions:128 PlaySpec:128 PlayTargets:128 TexPart:130 AxesOptions:137 AxesSpec:137 PlotFn:137 VectorFieldOptions:137 VectorFn:137 DrawOp:139 TinyflyShape:143 MeasurementUnit:154 ElementOptions:239 normalizeElementType:532 plotRuns:563 addTinyflyClip:579 createTinyflyShape:602 DoodleOptions:629 normalizeDoodleSubpaths:640 doodleLayers:655 doodleRoleStyle:668 doodleMembers:683 ElementType:936 Window:7224
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1884 | Component:6 StopSceneOnHide:115 App:158 moves:212 onPenMove:213 hidePen:217 handleKeyUp:264 handleKeyDown:274 along:800 as:1040 the:1097 handleFullscreenChange:1221 handleBeforeUnload:1230 handlePaste:1234 of:1348 isInternalPanelDrag:1351 handleGlobalDragEnter:1354 handleGlobalDragOver:1368 showDropFallbackPrompt:1386 cleanup:1416 outsideClick:1444 isImageFile:1456 first:1457 must:1470 extractDropData:1472 processExtractedDrop:1527 handleGlobalDrop:1659 handleDocumentDrop:1705
 frontend/src/assets/solid.svg | - | 1 |
@@ -2005,7 +2007,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1322 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1325 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 139 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:74 openPath:85 checkForUpdates:95 initDesktop:124
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2444,7 +2446,7 @@ frontend/src/utils/doc-assets.ts | typescript | 63 | DetachedDocument:22 sha256:
 frontend/src/utils/dock-layout.ts | typescript | 272 | toolbarInset:57 isPhoneWidth:104 statusBarHeight:110 Insets:115 Rect:116 dockInsets:119 canvasViewport:189 canvasCenterClient:206 canvasCenterWorld:225 publishDockVars:241
 frontend/src/utils/document-io.test.ts | typescript | 159 | fullDoc:44 tooNew:111 walk:142
 frontend/src/utils/document-io.ts | typescript | 88 | buildSlideDocument:22 normalizeDocument:67 gzipString:72 gunzipBytes:78 decodeDocumentBytes:84
-frontend/src/utils/doodle-selection.ts | typescript | 16 | selectedDoodleId:5
+frontend/src/utils/doodle-selection.ts | typescript | 28 | doodleKeyOf:11 selectedDoodleId:17
 frontend/src/utils/doodles/curves.ts | typescript | 150 | Pt:11 smoothThrough:20
 frontend/src/utils/doodles/doodles.test.ts | typescript | 250 | DoodleLayer:4 DoodleSpec:4
 frontend/src/utils/doodles/flow-field.ts | typescript | 135 | Pt:10 Rng:11 Occupancy:15 circle:39 buildFlowField:50
@@ -2798,7 +2800,7 @@ frontend/src/utils/three-point.ts | typescript | 58 | Pt:10 Box:11 constrainBase
 frontend/src/utils/tiff.test.ts | typescript | 149 | tiff:20
 frontend/src/utils/tiff.ts | typescript | 319 | TiffImage:17 isTiff:29 decodeTiff:34 tiffToPngImage:43 decode:49 readSample:188 unpredict:201 decompress:217 unpackBits:236 lzw:259
 frontend/src/utils/timelapse-manager.ts | typescript | 297 | TimelapseManifest:28 VideoFormat:30 newRecordingId:48 toBlobAsync:53 exportTimelapse:65 renderFrame:120 setupTimelapse:166
-frontend/src/utils/tinyfly-import.ts | typescript | 54 | ImportResult:12 importTinyflyText:17 pickTinyflyFile:45
+frontend/src/utils/tinyfly-import.ts | typescript | 55 | ImportResult:13 importTinyflyText:18 pickTinyflyFile:46
 frontend/src/utils/tool-flyout.ts | typescript | 87 | FlyoutStyle:36 FlyoutPlacement:43 createFlyoutPlacement:50
 frontend/src/utils/tool-handlers/canvas-event-handlers.ts | typescript | 317 | StockPhoto:15 CanvasEventContext:22 handleDragOver:30 handleDrop:39 applyAssetAtClientPoint:96 any:154 as:154 WheelContext:192 handleUmlSectionScroll:199 handleWheel:270
 frontend/src/utils/tool-handlers/draw-handler.ts | typescript | 797 | acceptsDragLabel:104 drawOnDown:110 drawOnMove:368 drawOnUp:550 normalizeOrganicBranch:772
@@ -3043,7 +3045,7 @@ tests/boot-resilience.spec.ts | typescript | 174 | splashVisible:13
 tests/bpmn.spec.ts | typescript | 328 | markers:153
 tests/brand-kit.spec.ts | typescript | 98 | Window:6
 tests/builtin-panel-drag.spec.ts | typescript | 47 | drag:17
-tests/bundle-lazy-load.spec.ts | typescript | 155 | boot:21
+tests/bundle-lazy-load.spec.ts | typescript | 183 | boot:21
 tests/canva-ai.spec.ts | typescript | 159 | Window:6
 tests/canva-next.spec.ts | typescript | 275 | Window:6
 tests/change-case.spec.ts | typescript | 88 | boot:8 el:17 screenOf:18 run:29
