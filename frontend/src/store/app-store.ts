@@ -90,7 +90,7 @@ import { layoutElements, paletteFor, isSlideLayout, type SlideLayoutId, type Lay
 import { firstShowIndex, nextShowIndex, prevShowIndex } from '../utils/show-order';
 import { normalizeChart, defaultChartSpec, type ChartSpec } from '../utils/chart/chart-layout';
 import { parseLink, targetSlideIndex } from '../utils/slide-links';
-import { canvasCenterClient, canvasViewport, SPEAKER_NOTES_H, slideNavigatorRight, statusBarHeight } from "../utils/dock-layout";
+import { canvasCenterClient, canvasViewport, SPEAKER_NOTES_H, slideNavigatorCover, statusBarHeight } from "../utils/dock-layout";
 import {
     buildSymmetryOps, defaultSymmetryState, MIN_RADIAL_COUNT, MAX_RADIAL_COUNT, MAX_RINGS,
     type SymmetryMode, type SymmetryOp,
@@ -6702,9 +6702,7 @@ export const fitSlideViewState = (slide: Slide): { scale: number; panX: number; 
     // fit starts to its right while it is showing. Fitting the window put the slide's left
     // edge under the navigator and its bottom under the status bar (bug #462).
     const vp = canvasViewport();
-    const navigatorShown = isMultiPageDocType(store.docType) && store.showSlideNavigator
-        && store.appMode !== 'presentation' && !store.zenMode;
-    const left = navigatorShown ? Math.max(0, Math.min(slideNavigatorRight() - vp.x, vp.width / 2)) : 0;
+    const left = Math.min(slideNavigatorCover(vp.x), vp.width / 2);
     const areaW = vp.width - left;
     const areaH = vp.height;
 

@@ -9,6 +9,7 @@ import {
     worldToWindowAxisX, worldToWindowAxisY, windowToWorldAxisX, windowToWorldAxisY,
 } from '../utils/overlay-transform';
 import { getHandleAtPosition } from '../utils/handle-detection';
+import { slideNavigatorCover } from '../utils/dock-layout';
 import { lengthPerPx, measureUnit, rulerOrigin } from '../utils/measure-settings';
 
 // Thickness of each ruler strip in CSS pixels.
@@ -52,7 +53,9 @@ export const RulerOverlay = () => {
 
     // The strips span the CANVAS, not the window — a ruler that measures the canvas has to start
     // where the canvas starts, or its zero is somewhere under the toolbar.
-    const size = () => { const s = canvasSize(); return { w: s.w, h: s.h }; };
+    // The Pages panel lies over the canvas's left side, so the strips start beside it.
+    const corner = () => { const o = canvasOrigin(); return { x: o.x + slideNavigatorCover(o.x), y: o.y }; };
+    const size = () => { const s = canvasSize(); return { w: Math.max(0, s.w - (corner().x - canvasOrigin().x)), h: s.h }; };
     let drag: DragState | null = null;
 
     const theme = () => (store.resolvedTheme === 'dark' || store.resolvedTheme === 'focus' ? 'dark' : 'light');
@@ -116,8 +119,8 @@ export const RulerOverlay = () => {
         const major = niceStep(scale / perPx()) / perPx();
         const minor = major / 5;
 
-        // The strip starts where the canvas does, so a mark's place on it is its window place less that.
-        const start = canvasOrigin()[axis];
+        // A mark's place on the strip is its window place less where the strip starts.
+        const start = corner()[axis];
         const worldStart = horizontal ? screenToWorldX(start) : screenToWorldY(start);
         const worldEnd = horizontal ? screenToWorldX(start + lengthCss) : screenToWorldY(start + lengthCss);
         const first = Math.floor((worldStart - zero) / minor) * minor;
@@ -188,10 +191,10 @@ export const RulerOverlay = () => {
         const d = drag;
         drag = null;
         // Released back onto the originating ruler strip → cancel/delete.
-        // The strips sit at the canvas origin, so "back onto the ruler" is measured from there.
+        // "Back onto the ruler" is measured from where the strips start.
         // Group drags are exempt: dropping a multi-selection near the ruler should not wipe it.
         if (d.group) return;
-        const o = canvasOrigin();
+        const o = corner();
         const onRuler = d.axis === 'h' ? e.clientY - o.y < RULER_SIZE : e.clientX - o.x < RULER_SIZE;
         if (onRuler) removeGuide(d.id);
     };
@@ -326,7 +329,7 @@ export const RulerOverlay = () => {
                                 onDblClick={(e) => { e.stopPropagation(); if (!store.guidesLocked) removeGuide(g.id); }}
                                 style={g.axis === 'h' ? {
                                     position: 'fixed',
-                                    left: `${canvasOrigin().x + RULER_SIZE}px`,
+                                    left: `${corner().x + RULER_SIZE}px`,
                                     width: `${Math.max(0, size().w - RULER_SIZE)}px`,
                                     top: `${screen() - 3}px`, height: '7px',
                                     cursor: store.guidesLocked ? 'default' : 'row-resize',
@@ -334,7 +337,7 @@ export const RulerOverlay = () => {
                                     display: 'flex', 'align-items': 'center',
                                 } : {
                                     position: 'fixed',
-                                    top: `${canvasOrigin().y + RULER_SIZE}px`,
+                                    top: `${corner().y + RULER_SIZE}px`,
                                     height: `${Math.max(0, size().h - RULER_SIZE)}px`,
                                     left: `${screen() - 3}px`, width: '7px',
                                     cursor: store.guidesLocked ? 'default' : 'col-resize',
@@ -359,7 +362,7 @@ export const RulerOverlay = () => {
                 ref={hRef}
                 onPointerDown={(e) => startCreate('h', e)}
                 style={{
-                    position: 'fixed', top: `${canvasOrigin().y}px`, left: `${canvasOrigin().x}px`,
+                    position: 'fixed', top: `${corner().y}px`, left: `${corner().x}px`,
                     'z-index': 39, cursor: 'row-resize', 'touch-action': 'none',
                 }}
             />
@@ -368,13 +371,13 @@ export const RulerOverlay = () => {
                 ref={vRef}
                 onPointerDown={(e) => startCreate('v', e)}
                 style={{
-                    position: 'fixed', top: `${canvasOrigin().y}px`, left: `${canvasOrigin().x}px`,
+                    position: 'fixed', top: `${corner().y}px`, left: `${corner().x}px`,
                     'z-index': 39, cursor: 'col-resize', 'touch-action': 'none',
                 }}
             />
             {/* Corner box */}
             <div style={{
-                position: 'fixed', top: `${canvasOrigin().y}px`, left: `${canvasOrigin().x}px`,
+                position: 'fixed', top: `${corner().y}px`, left: `${corner().x}px`,
                 width: `${RULER_SIZE}px`, height: `${RULER_SIZE}px`,
                 background: palette().bg,
                 'border-right': `1px solid ${palette().border}`,

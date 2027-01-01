@@ -20,6 +20,7 @@
 
 import { createSignal } from 'solid-js';
 import { store } from '../store/app-store';
+import { isMultiPageDocType } from '../types/slide-types';
 import { layoutInsets } from '../store/dock-layout';
 import { workspaceInsets } from '../workspace-modes/session';
 
@@ -65,7 +66,13 @@ export function toolbarInset(edge: 'left' | 'right' | 'top' | 'bottom'): number 
 export const SLIDE_NAVIGATOR_W = 240;
 
 /** Right edge of the slide navigator, in window px. */
-export const slideNavigatorRight = (): number => toolbarInset('left') + SLIDE_NAVIGATOR_W;
+const slideNavigatorRight = (): number => toolbarInset('left') + SLIDE_NAVIGATOR_W;
+
+/** How much of the canvas's left the slide navigator lies over: 0 while it is hidden (app.tsx
+ *  mounts it under these guards). `canvasX` is the canvas's left edge in window px. */
+export const slideNavigatorCover = (canvasX: number): number =>
+    isMultiPageDocType(store.docType) && store.showSlideNavigator && store.appMode !== 'presentation' && !store.zenMode
+        ? Math.max(0, slideNavigatorRight() - canvasX) : 0;
 
 /** Height of the speaker-notes pane docked above the status bar (slides documents). */
 export const SPEAKER_NOTES_H = 150;

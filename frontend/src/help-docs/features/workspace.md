@@ -800,7 +800,7 @@ Appearance-stack strokes (Appearance panel) have their own compact *dash* field,
 
 ## Rulers & guides
 
-**Show them with <kbd>Alt</kbd>+<kbd>R</kbd>** — or ☰ → **View** → **Rulers & Guides** (a tick shows when they're on), or the Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) → *Toggle Rulers & Guides*. Two strips appear along the **top** and **left** edges of the canvas, plus a small corner box. The setting is remembered per browser, so they come back next time you open Yappy.
+**Show them with <kbd>Alt</kbd>+<kbd>R</kbd>** — or ☰ → **View** → **Rulers & Guides** (a tick shows when they're on), or the Command Palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) → *Toggle Rulers & Guides*. Two strips appear along the **top** and **left** edges of the canvas, plus a small corner box. While the **Pages** or **Slides** panel is open they start beside it. The setting is remembered per browser, so they come back next time you open Yappy.
 
 ### Reading the rulers
 
@@ -1187,6 +1187,7 @@ match it.
 
 On the infinite canvas the export is a **tight crop of your artwork** — the box is the visual
 bounds of everything exported (rotation, stroke width, shadows, glow and 3D depth included),
+and of anything a shape draws outside its own frame, such as a puzzle piece's tabs or a long label,
 with 2px of padding, so the drawing fills the image rather than sitting in a corner of it.
 Paged documents (Design, Slides, Game, Animation) export at their page bounds instead, and **Pages** in the Export dialog picks all pages, the
 current one or a range such as `1-3, 5` (see Design Studio ▸ *Exporting some of the pages*).
@@ -1196,7 +1197,9 @@ What is *excluded* is what the canvas is not showing you:
 - objects hidden with the eye toggle in the object tree, **and**
 - everything on a **hidden layer**.
 
-That second one matters for framing, not just for content: anything included stretches the
+Hints for you, such as *Double-click to add values* on an empty data structure, are left out too.
+
+A hidden layer matters for framing, not just for content: anything included stretches the
 crop box. If an export comes out much larger than your drawing, with the artwork pushed into
 one corner, look for an object sitting far out on the canvas — turning its layer's eye off is
 now enough to keep it out of both the pixels *and* the box.

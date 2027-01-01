@@ -2196,6 +2196,14 @@ const getBaseShapeGeometry = (el: DrawingElement): ShapeGeometry | null => {
         // ─── Connection & Relationship shapes ─────────────────────────
 
         case 'puzzlePiece': {
+            // The clean style draws its tabs on short necks (connection-rel-renderer.ts).
+            if (el.renderStyle === 'architectural' && w > 0 && h > 0) {
+                const top = y - h * 0.15, side = x + w * 1.15, rx = w * 0.15, ry = h * 0.15;
+                return {
+                    type: 'path', path: `M ${x} ${y} H ${x + w * 0.35} V ${top} A ${rx} ${rx} 0 0 1 ${x + w * 0.65} ${top} V ${y} H ${x + w}`
+                        + ` V ${y + h * 0.35} H ${side} A ${ry} ${ry} 0 0 1 ${side} ${y + h * 0.65} H ${x + w} V ${y + h} H ${x} Z`,
+                };
+            }
             const tabR = w * 0.15;
             const slotR = h * 0.15;
             let pp = `M ${x} ${y}`;

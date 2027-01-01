@@ -2,6 +2,18 @@
 
 This document captures key lessons learned during the development of Yappy, particularly from implementing complex features like the mindmap action toolbar.
 
+## Export crop measured from the paint (Jan 1 2027)
+
+- **Measure before fixing "some shapes".** An audit that painted all 193 types found about 20 that were cut off, by different
+  amounts in sketch and clean style. A list of shapes or a formula would have missed some. Looking at the paint does not.
+- Only the margin round the box has to be painted, in four strips of limited size, so the cost does not grow with the drawing.
+- Editor-only words should be off unless the editor asks for them. There are about ten painters, and only one is the editor.
+
+## Rulers beside the Pages panel (Jan 1 2027)
+
+- **A panel that lies over the canvas needs one shared answer to "what does it cover?".** The page fit knew about the Pages
+  panel and the rulers did not. Both now ask `slideNavigatorCover()`.
+
 ## Positions count from the page (Dec 31 2026)
 
 - **Store one coordinate system, show another.** Elements keep canvas coordinates. Only what is shown or typed goes through

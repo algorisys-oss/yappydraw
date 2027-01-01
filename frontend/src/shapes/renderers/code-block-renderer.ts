@@ -1,3 +1,4 @@
+import { editingHintsShown } from "../../utils/editing-hints";
 import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
@@ -94,7 +95,7 @@ export class CodeBlockRenderer extends ShapeRenderer {
             renderer.fillStyle = RenderPipeline.adjustColor('#64748b', isDarkMode);
             renderer.textAlign = 'left';
             renderer.textBaseline = 'top';
-            renderer.fillText('// Double-click to edit code', codeLeft, codeTop);
+            if (editingHintsShown()) renderer.fillText('// Double-click to edit code', codeLeft, codeTop);
             renderer.restore(); // clip
             renderer.restore(); // outer save
             return;

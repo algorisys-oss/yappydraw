@@ -12729,3 +12729,43 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Fix.** A mark's place on the strip is its window place less the strip's start (`ruler-overlay.tsx`).
 - **Test:** `tests/page-scale.spec.ts` reads the drawn marks. It was found by looking at a screenshot: the guide tooltips and
   number fields that the first tests read were all correct.
+
+### 573. The Pages panel hid the left ruler
+
+- **Symptom.** In a design document or a presentation with the Pages panel open, the left ruler and the corner box were under
+  the panel. Their numbers could not be read, and no vertical guide could be pulled out.
+- **Cause.** The panel lies over the canvas's left 240 px instead of taking space from it, and the rulers began at the canvas.
+- **Fix.** `slideNavigatorCover()` in `utils/dock-layout.ts` says how much of the canvas the panel covers. The rulers begin
+  there, and the page fit (`fitSlideViewState`), which had its own copy of the rule, uses it too. The panel's border made it
+  241 px wide; it is now the 240 px that the layout counts on.
+- **Test:** `tests/page-scale.spec.ts`.
+
+### 574. Exports cut off what shapes draw outside their box
+
+- **Symptom.** About 20 shape types lost up to 88 px at the edge of a PNG, JPG, SVG, PDF or PowerPoint picture: Scroll,
+  Lightbulb, Magnet, Scale, Flag, Puzzle Piece, the 3D blocks, UML Component, Event Bus, the data structures, a tall Toggle or
+  Slider, and any shape whose text is wider than the shape.
+- **Cause.** The crop box was each element's width and height plus stroke and effects. How much a shape draws beyond that
+  depends on its type, size and render style.
+- **Fix.** `growToInk` (`utils/ink-bounds.ts`) paints the surroundings of the crop box and grows the box to the paint it finds.
+  `paintedBounds` in `export.ts` uses it for every format. A drawing that fits its box keeps exactly the crop it had.
+- **Cost.** 15 ms for 20 shapes, 45 ms for 400, about a tenth of the PNG export of 400.
+- **Not changed.** Fit Artboard to Artwork, Add Pages and video framing still use the calculated box.
+- **Test:** `tests/export-crop.spec.ts`, `utils/ink-bounds.test.ts`.
+
+### 575. Words meant for the author were part of exported pictures
+
+- **Symptom.** An empty data structure exported "Double-click to add values", an empty Code Block "// Double-click to edit
+  code" and an empty picture frame "Click to add image". A running presentation showed them too.
+- **Fix.** `utils/editing-hints.ts`: hints are drawn only inside `withEditingHints(true, …)`, which only the editor's own paint
+  (`canvas.tsx`, not while presenting) uses. Every other painter leaves them out by default.
+- **Test:** `tests/export-crop.spec.ts`.
+
+### 576. SVG: 3D blocks lost the shade of their sides, and Puzzle Piece had other tabs than the canvas
+
+- **Cause.** The SVG drew `getShapeGeometry`'s outline. For Solid Block, Perspective Block, Open Box and Isometric Cube that
+  has one fill for all faces. For Puzzle Piece in the clean style the canvas draws tabs on necks, and the outline had none, so
+  clicking, pattern fills and Pathfinder missed part of the tabs too.
+- **Fix.** The four blocks are recorded from the renderer (`DRAWS_MORE_THAN_OUTLINE`). Puzzle Piece's outline follows the style.
+- **Test:** `tests/export-crop.spec.ts`. `tests/svg-shape-detail.spec.ts` now compares the data structures as well. It had
+  missed these two: its shapes have no fill, and the crop of #574 cut the longer tabs off both pictures.

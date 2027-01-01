@@ -64,6 +64,7 @@ import { getImage, preloadImages } from "./image-cache";
 import { rasterizeWarpedImage } from "./image-warp";
 import { transformEffectRenderCopies, hasTransformEffect } from "./transform-effect";
 import { elementsBounds } from "./element-bounds";
+import { growToInk } from "./ink-bounds";
 export { elementsBounds };
 import { hasExtrude, extrudeOwnsFront, renderExtrudeBody } from "./extrude";
 import { hasRevolve, renderRevolve } from "./revolve";
@@ -130,9 +131,16 @@ function paintDimensions(ctx: CanvasRenderingContext2D, elements: DrawingElement
     renderDimensions(ctx, exportedDimensions(elements, onlySelected), elements, new Map(), 1, false, measureUnit(), scaleAt);
 }
 
+/** The box of everything `elements` paint, parts that lie outside their own boxes included. */
+const paintedBounds = (elements: DrawingElement[]): Bounds =>
+    growToInk(elementsBounds(elements), elements, (ctx, near) => {
+        const rc = rough.canvas(ctx.canvas);
+        for (const el of near) { try { renderElWithEffects(rc, ctx, el); } catch { /* the export skips or reports it */ } }
+    });
+
 /** The area an export covers: the shapes, and the dimension lines and labels beside them. */
 function exportBounds(elements: DrawingElement[], onlySelected = false): Bounds {
-    const b = elementsBounds(elements);
+    const b = paintedBounds(elements);
     const d = dimensionsBounds(exportedDimensions(elements, onlySelected), elements, measureUnit(), scaleAt);
     return d ? {
         minX: Math.min(b.minX, d.minX), minY: Math.min(b.minY, d.minY),
@@ -476,6 +484,7 @@ const DRAWS_MORE_THAN_OUTLINE = new Set<string>([
     'bpmnDataStore',
     'scroll', 'wavyDivider', 'doubleBanner', 'lightbulb', 'burstBlob', 'cylinder', 'umlHistory', 'flag',
     'handPointRight', 'questionMark', 'exclamationMark', 'checkbox', 'chainLink', 'bpmnAnnotation',
+    'solidBlock', 'perspectiveBlock', 'openBox', 'isometricCube',   // each face has its own shade
 ]);
 
 /** UML arrowheads that export as a filled/hollow glyph rather than an open-V. */
@@ -815,7 +824,7 @@ const rasterizePosed = (
 ): { dataURL: string; x: number; y: number; width: number; height: number; pixelWidth: number; pixelHeight: number } | null => {
     if (elements.length === 0) return null;
 
-    const { minX, minY, maxX, maxY } = elementsBounds(elements);
+    const { minX, minY, maxX, maxY } = paintedBounds(elements);
     const padding = 2;                       // matches exportToPng's tight crop
     const width = maxX - minX + padding * 2;
     const height = maxY - minY + padding * 2;
@@ -1172,7 +1181,7 @@ const hasEffect = (el: DrawingElement) => !!el.shadowEnabled || !!el.glowEnabled
  * actually drawn, plus the Gaussian's tail (it extends ~2σ past the nominal radius).
  */
 function effectBounds(el: DrawingElement): Bounds {
-    const b = elementsBounds([el]);
+    const b = paintedBounds([el]);
     const blur = Math.max(el.shadowEnabled ? (el.shadowBlur || 10) : 0, el.glowEnabled ? (el.glowBlur ?? 12) : 0, el.featherRadius || 0);
     const off = el.shadowEnabled ? Math.max(Math.abs(el.shadowOffsetX || 5), Math.abs(el.shadowOffsetY || 5)) : 0;
     const pad = blur + off + 4;
@@ -1311,8 +1320,9 @@ function clipPathFor(mask: DrawingElement, defs: SVGElement): string | null {
 function opacityMaskFor(mask: DrawingElement, defs: SVGElement): string | null {
     const id = `yd-mask-${mask.id}`;
     if (!defs.querySelector(`#${CSS.escape(id)}`)) {
-        const b = elementsBounds([mask]);
-        const img = rasterImageNode(b, (ctx, rc) => renderElement(rc, ctx, { ...mask, isClipMask: false, clipMaskId: null } as DrawingElement));
+        const shown = { ...mask, isClipMask: false, clipMaskId: null } as DrawingElement;
+        const b = paintedBounds([shown]);
+        const img = rasterImageNode(b, (ctx, rc) => renderElement(rc, ctx, shown));
         if (!img) return null;
         const m = document.createElementNS(SVGNS, 'mask');
         m.setAttribute('id', id);
@@ -2427,7 +2437,7 @@ export const exportToPptx = async (
             elements = elements.filter(el => store.selection.includes(el.id));
         }
         if (elements.length === 0) return;
-        const b = elementsBounds(elements);
+        const b = paintedBounds(elements);
         const padding = 20;
         pages.push({
             x: b.minX - padding, y: b.minY - padding, w: b.maxX - b.minX + padding * 2, h: b.maxY - b.minY + padding * 2,

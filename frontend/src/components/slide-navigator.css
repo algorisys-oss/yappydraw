@@ -6,6 +6,7 @@
     left: var(--toolbar-left, 0px);
     height: calc(100vh - 28px);
     width: 240px;
+    box-sizing: border-box;
     z-index: 1000;
     pointer-events: none;
     display: flex;

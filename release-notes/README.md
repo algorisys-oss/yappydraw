@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.356](0.8.356.md) — Exports hold everything a shape paints, rulers beside the Pages panel (#573–#576)
 - [0.8.355](0.8.355.md) — Positions count from the page, and rulers line up (#571, #572)
 - [0.8.354](0.8.354.md) — Faster pattern fills (#570)
 - [0.8.353](0.8.353.md) — Material hatches, a drawing scale for each page, and complete sketch-style exports (#568, #569)

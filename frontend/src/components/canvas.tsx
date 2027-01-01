@@ -1,3 +1,4 @@
+import { withEditingHints } from '../utils/editing-hints';
 import { threePointOnDown, threePointOnMove, threePointOnUp, cancelThreePoint } from '../utils/tool-handlers/three-point-handler';
 import { threePointMode } from '../store/three-point-mode';
 import { type Component, onMount, createEffect, onCleanup, createSignal, Show, untrack, batch, on } from "solid-js";
@@ -695,7 +696,7 @@ const Canvas: Component = () => {
         }
 
         // Render layers & elements
-        const totalRendered = renderLayersAndElements(ctx, rc, {
+        const totalRendered = withEditingHints(store.appMode !== 'presentation', () => renderLayersAndElements(ctx, rc, {
             elements: sceneElements, layers: store.layers, slides: store.slides,
             docType: store.docType, activeSlideIndex: store.activeSlideIndex,
             selection: store.selection, selectedTool: store.selectedTool,
@@ -708,7 +709,7 @@ const Canvas: Component = () => {
             appMode: store.appMode,
             focusBranchIds,
             nodeToolActive: store.nodeToolActive,
-        });
+        }));
 
         // Persistent dimension annotations (Phase 5): a world-space overlay that reads
         // each target's current (animated) bounds, so it auto-updates on move/resize/anim.

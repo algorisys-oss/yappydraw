@@ -1,3 +1,4 @@
+import { editingHintsShown } from "../../utils/editing-hints";
 import { ShapeRenderer } from "../base/shape-renderer";
 import { RenderPipeline } from "../base/render-pipeline";
 import type { RenderContext } from "../base/types";
@@ -249,6 +250,7 @@ export class DataStructureRenderer extends ShapeRenderer {
         }
 
         if (values.length === 0) {
+            if (!editingHintsShown()) return;
             renderer.font = `${fontSize}px ${font}`;
             renderer.fillStyle = colors.label;
             renderer.textAlign = 'center';
@@ -370,6 +372,7 @@ export class DataStructureRenderer extends ShapeRenderer {
         }
 
         if (values.length === 0) {
+            if (!editingHintsShown()) return;
             renderer.font = `${fontSize}px ${font}`;
             renderer.fillStyle = colors.label;
             renderer.textAlign = 'center';
@@ -502,6 +505,7 @@ export class DataStructureRenderer extends ShapeRenderer {
         }
 
         if (values.length === 0) {
+            if (!editingHintsShown()) return;
             renderer.font = `${fontSize}px ${font}`;
             renderer.fillStyle = colors.label;
             renderer.textAlign = 'center';
@@ -628,6 +632,7 @@ export class DataStructureRenderer extends ShapeRenderer {
         }
 
         if (values.length === 0) {
+            if (!editingHintsShown()) return;
             renderer.font = `${fontSize}px ${font}`;
             renderer.fillStyle = colors.label;
             renderer.textAlign = 'center';
@@ -841,6 +846,7 @@ export class DataStructureRenderer extends ShapeRenderer {
         }
 
         if (values.length === 0) {
+            if (!editingHintsShown()) return;
             renderer.font = `${fontSize}px ${font}`;
             renderer.fillStyle = colors.label;
             renderer.textAlign = 'center';

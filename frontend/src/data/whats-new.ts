@@ -13,6 +13,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.356', date: '2027-01-01', items: [
+        'Exported pictures no longer cut off shapes at the edge, such as a puzzle piece\'s tabs, a 3D block\'s depth or a long label.',
+        'Hints like "Double-click to add values" no longer appear in exported pictures or presentations.',
+        'The rulers stay in view beside the Pages panel.',
+        'SVG files keep the shading on the sides of 3D blocks.',
+    ] },
     { version: '0.8.355', date: '2027-01-01', items: [
         'In designs and presentations, X and Y count from the top left corner of the page you are working on, and so do the rulers. The same place on two pages reads the same.',
         'Ruler marks line up with the drawing. They stood a little too far right and too low.',

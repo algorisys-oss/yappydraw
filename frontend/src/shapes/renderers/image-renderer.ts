@@ -1,3 +1,4 @@
+import { editingHintsShown } from "../../utils/editing-hints";
 import { ShapeRenderer } from "../base/shape-renderer";
 import type { RenderContext } from "../base/types";
 import type { IRenderer } from "../../rendering/IRenderer";
@@ -46,7 +47,7 @@ export class ImageRenderer extends ShapeRenderer {
         renderer.lineTo(cx + s * 0.95, cy + s * 0.7);
         renderer.closePath();
         renderer.fill();
-        if (ah > 64 && aw > 96) {
+        if (ah > 64 && aw > 96 && editingHintsShown()) {
             renderer.fillStyle = 'rgba(100,116,139,0.95)';
             renderer.font = '12px system-ui, sans-serif';
             renderer.textAlign = 'center';
