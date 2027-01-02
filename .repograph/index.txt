@@ -43,7 +43,7 @@ examples/dsl/README.md | - | 65 |
 examples/ganesh-chaturthi.js | javascript | 903 | composition:18 random:56 mul:64 chain:69 T:70 S:71 R:72 apply:76 applyVec:77 scaleOf:78 parsePathData:85 num:89 toAnchors:152 styleFor:173 path:181 ellipse:194 circle:201 roundRect:204 text:213 nullAt:220 artPoint:228 adopt:230 newLayer:232 key:240 easeInOutQuad:251 oscillate:258 valueAt:260 wiggle:277 scaleKey:287 modak:299 marigold:305 drawBackdrop:311 drawRangoliAndHalo:319 polar:320 P:324 drawLotus:376 drawEar:387 limb:393 drawGanesh:398 diya:535 drawOfferings:560 drawMooshak:567 drawToran:616 drawGreeting:650 glyphRuns:653 drawPetals:682 animate:702 el:703 haloGlow:721 yAt:814 rise:830 build:855 play:893
 examples/manim-gradient-descent.js | javascript | 80 | f:21 grad:22 build:25 play:69
 examples/pixel-effects-demo.html | - | 208 |
-frontend/index.html | - | 295 |
+frontend/index.html | - | 298 |
 frontend/public/.htaccess | - | 127 |
 frontend/public/404.html | - | 72 |
 frontend/public/contact.html | - | 130 |
@@ -2007,7 +2007,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1325 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1329 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 139 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:74 openPath:85 checkForUpdates:95 initDesktop:124
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2087,7 +2087,7 @@ frontend/src/help-docs/features/doodles.md | - | 98 |
 frontend/src/help-docs/features/draw-api.md | - | 102 |
 frontend/src/help-docs/features/effects.md | - | 241 |
 frontend/src/help-docs/features/elements-search.md | - | 73 |
-frontend/src/help-docs/features/embedding.md | - | 247 |
+frontend/src/help-docs/features/embedding.md | - | 249 |
 frontend/src/help-docs/features/illustrator-tools.md | - | 740 |
 frontend/src/help-docs/features/logo-toolkit.md | - | 363 |
 frontend/src/help-docs/features/masks-appearance-trace.md | - | 427 |
@@ -2487,14 +2487,14 @@ frontend/src/utils/exact-boolean/source.ts | typescript | 166 | PathCommand:14 M
 frontend/src/utils/exact-boolean/trace.ts | typescript | 135 | Pt:11 Seg:11 Ring:13 BackRef:19 Chord:20 VertexIndex:23 Trace:56 Cut:63 flattenContours:69 segExtent:110 flattenRange:116
 frontend/src/utils/excalidraw-io.ts | typescript | 269 | ExcalidrawFile:23 pointPairs:52 anchorsToPairs:64 baseExc:70 ToExcalidrawResult:101 toExcalidraw:103 FromExcalidrawResult:177 fromExcalidraw:189
 frontend/src/utils/export-game.ts | typescript | 25 | exportSceneAsHtml:22
-frontend/src/utils/export-to-html.ts | typescript | 130 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
+frontend/src/utils/export-to-html.ts | typescript | 131 | blobUrlToBase64:8 embedImages:27 exportToHtml:48
 frontend/src/utils/export.ts | typescript | 2519 | FlowLine:3 Slide:14 PageSelection:18 svgTypeFeatures:42 SvgThemeOptions:53 RichTextSegment:56 ShapeGeometry:57 exportedDimensions:117 paintDimensions:130 growToScene:144 exportBounds:151 Bounds:160 ensureExportImages:165 renderElWithEffects:183 renderElUnmasked:196 exportScene:247 pageScene:279 pagedScene:297 buildAppearanceSvgGroup:336 buildUmlClassNode:394 umlArrowheadGlyph:508 connectorPathEl:536 geometryToDs:553 renderPagedDocToCanvas:625 svgRunDecorations:775 PlatformExportResult:981 SvgExportOptions:1119 BuiltExportSvg:1174 effectBounds:1192 rasterImageNode:1204 effectFilter:1230 haloImage:1276 clipPathFor:1299 opacityMaskFor:1329 PdfExportOptions:2206 PptxMode:2410 PageInput:2428 DeckSlide:2429
 frontend/src/utils/extrude.ts | typescript | 231 | Poly:12 Ring:12 MultiPoly:17 hasExtrude:19 isExtrudeTilted:25 extrudeOwnsFront:31 tilted:36 darken:44 lighten:59 insetRing:68 baseColor:80 extrudeGeometry:89 drawBody:106 tracePolys:132 drawImageFront:148 drawFront:171 drawBevelFront:185 renderExtrudeBody:221
 frontend/src/utils/find-replace.test.ts | typescript | 56 |
 frontend/src/utils/find-replace.ts | typescript | 96 | FindOptions:11 TextMatch:18 findMatches:27 replaceInText:48 replaceInSpans:63
 frontend/src/utils/font-axes.test.ts | typescript | 101 | ttfToWoff:12
 frontend/src/utils/font-axes.ts | typescript | 176 | WeightAxis:27 readAxis:30 inflate:47 readFontWeightRange:61 readFontDefaultWeight:70 readFontWidthRange:79 detectWidthRange:86 readFontAxis:93 nameSaysVariableWeight:137 stripVariableMarkers:147 dataUrlToBuffer:155 detectWeightRange:172
-frontend/src/utils/font-loading.ts | typescript | 81 | primaryFamily:34 preloadAppFonts:44 fontsReady:70 fontsAreLoaded:75
+frontend/src/utils/font-loading.ts | typescript | 113 | stylesheet:45 primaryFamily:58 preloadAppFonts:68 loadFaces:82 fontsReady:101 fontsAreLoaded:106
 frontend/src/utils/font-variants.test.ts | typescript | 272 | menus:69
 frontend/src/utils/font-variants.ts | typescript | 353 | FontStyleName:22 normalizeFontWeight:62 clampWeight:75 normalizeFontStyle:80 styleLabel:87 fontShorthand:101 FontStretch:121 parseFontVariant:141 FontVariantOption:202 FontFamilyGroup:211 RawFontOption:219 FontCaps:232 groupFontFamilies:248 pickVariant:325 resolveActiveVariant:346
 frontend/src/utils/freeform-gradient.test.ts | typescript | 48 |
@@ -2792,7 +2792,7 @@ frontend/src/utils/text-stats.ts | typescript | 44 | TextStats:9 Seg:18 countTex
 frontend/src/utils/text-thread.test.ts | typescript | 52 | wrap:5
 frontend/src/utils/text-thread.ts | typescript | 66 | ThreadFrame:18 frameCapacity:21 flowThread:33
 frontend/src/utils/text-to-outlines.ts | typescript | 436 | FamilyFiles:42 ResolvedFace:89 resolveFace:104 pdfFontFile:123 FontOutlineUnavailableError:136{constructor:137} dataUrlToArrayBuffer:141 isWoff2:156 parseFontBuffer:162 LoadedFace:175 shearCommands:261 OutlineResult:320 smallCapsRuns:340
-frontend/src/utils/text-utils.ts | typescript | 390 | TextMetrics:8 VerticalTextLayout:224
+frontend/src/utils/text-utils.ts | typescript | 395 | TextMetrics:8 VerticalTextLayout:229
 frontend/src/utils/text-wrap.test.ts | typescript | 99 | box:4 measure:9
 frontend/src/utils/text-wrap.ts | typescript | 288 | TextWrapMode:22 Pt:25 M2:27 WrapFlow:30{slots:31 next:33} receivesTextWrap:37 frameMatrix:52 invert:65 boxRing:72 contourRings:83 xExtentInBand:97 Obstacle:111 textWrapFlow:118 LineBox:187 lineBoxPlacer:194 FlowLine:224 flowPlainLines:230 alignedTextTop:255 wrapTextBox:268
 frontend/src/utils/three-point.test.ts | typescript | 45 | near:4 hasCorner:5
@@ -3247,7 +3247,7 @@ tests/pptx-export.spec.ts | typescript | 142 | Window:17
 tests/pptx-import.spec.ts | typescript | 184 | Window:14
 tests/pptx-tables.spec.ts | typescript | 67 | Window:11
 tests/presentation-build-back.spec.ts | typescript | 267 | deck:25 op:51 wait:52 wait:88 wait:107 scene:132 settle:215 sample:223 contrastAt:232
-tests/presenter-view.spec.ts | typescript | 71 | Window:10
+tests/presenter-view.spec.ts | typescript | 72 | Window:10
 tests/print-preview.spec.ts | typescript | 79 | Page:1
 tests/pro-vector-defaults.spec.ts | typescript | 73 | boot:8 openIn:44
 tests/pro-vector-no-mindmap.spec.ts | typescript | 71 | boot:10 count:19 children:21 clickPlusOf:24
@@ -3320,6 +3320,7 @@ tests/social-export.spec.ts | typescript | 133 | Page:1 Window:6 exportAndSample
 tests/solid-block.spec.ts | typescript | 38 |
 tests/spacing-guides.spec.ts | typescript | 106 | w2v:16
 tests/speaker-notes.spec.ts | typescript | 74 | Window:10
+tests/start-without-fonts.spec.ts | typescript | 85 | Page:1
 tests/status-bar-fits.spec.ts | typescript | 49 |
 tests/stick-anim-demo-check.spec.ts | typescript | 46 | Window:6
 tests/stick-animation-speed.spec.ts | typescript | 140 | Window:10 Region:20

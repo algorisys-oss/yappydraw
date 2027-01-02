@@ -86,7 +86,7 @@ const head = (meta: PageMeta): string =>
         `<meta name="twitter:image" content="${OG_IMAGE}" />`,
         '<link rel="preconnect" href="https://fonts.googleapis.com" />',
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
-        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" />',
+        '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" media="print" onload="this.media=\'all\'" />',
         ...meta.jsonLd.map(jsonLdBlock),
     ]
         .filter(Boolean)

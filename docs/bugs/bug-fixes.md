@@ -5158,7 +5158,9 @@ assertions would be vacuous. The load-bearing one compares a built-in family aga
 font version the machine fetched. Reducing `preloadAppFonts()` back to `document.fonts.ready`
 fails 3 of the 4, at exactly 180.39 vs 187.00.
 
-### OPEN — a cold measurement is not recoverable by re-importing
+### FIXED by #577 — a cold measurement is not recoverable by re-importing
+
+*(Root cause: `_textMetricsCache` in `text-utils.ts`. Its key has the font's name, which stays the same when the font arrives.)*
 
 Found while verifying the above, **not fixed** (the preload makes it unreachable on the normal
 path, but the underlying defect stands). On a page whose first import ran cold, calling
@@ -12771,3 +12773,16 @@ failing test first (`frontend/src/store/pages.test.ts`).
 - **Fix.** The four blocks are recorded from the renderer (`DRAWS_MORE_THAN_OUTLINE`). Puzzle Piece's outline follows the style.
 - **Test:** `tests/export-crop.spec.ts`. `tests/svg-shape-detail.spec.ts` now compares the data structures as well. It had
   missed these two: its shapes have no fill, and the crop of #574 cut the longer tabs off both pictures.
+
+## 2027-01-02 — Starting without Google Fonts
+
+### 577. The editor did not start while Google Fonts was not answering
+- **Symptom.** On a network where the request hangs, the page stayed on the splash, without even the "taking longer" message.
+  Every start waited for the stylesheet: 4.9 s to the first screen when it took 3 s, now 2.1 s.
+- **Cause.** A stylesheet link in `<head>` holds back every script after it, inline ones included.
+- **Fix.** The link has `media="print"`, which does not block, and `font-loading.ts` switches it on when it arrives.
+  `fontsReady()` waits for it, for 10 s at most. Exported presentations and the help pages had the same link.
+- **Also.** Measurements cached in the fallback font were used after the real font arrived (the open item under #242). The cache
+  is now emptied when fonts load.
+- **Not changed.** Text created before the fonts arrive keeps the size it got.
+- **Test:** `tests/start-without-fonts.spec.ts`.

@@ -105,6 +105,8 @@ y.importDSL(source);         // now every auto-sized box is sized correctly
 y.fontsLoaded();             // → boolean, the same state without waiting
 ```
 
+If Google Fonts doesn't answer, `fontsReady()` stops waiting after 10 seconds so that your page can go on. Check `fontsLoaded()` if the sizes matter.
+
 :::tip
 Do **not** substitute `document.fonts.ready`. It resolves — and `document.fonts.status` reads `"loaded"` — while a font that has never been rendered is still unavailable, because `ready` only settles the faces that were actually *requested*. `fontsReady()` requests them first, then waits.
 :::

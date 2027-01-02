@@ -13,6 +13,10 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.359', date: '2027-01-02', items: [
+        'The editor, exported presentations and help pages open even when Google Fonts is slow or blocked on your network.',
+        'Text boxes get the right size when a font arrives late.',
+    ] },
     { version: '0.8.358', date: '2027-01-02', items: [
         'The editor appears sooner when you open it, most of all on slow connections and devices.',
     ] },

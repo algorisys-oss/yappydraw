@@ -13272,3 +13272,12 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   the promise is kept.
 - **Start-up code must reach the API through `api-loader.ts`.** A static import of `api.ts` puts it all back. The build fails
   only if `api-boot.ts` itself loses its chunk; the size test in `tests/bundle-lazy-load.spec.ts` catches the rest.
+
+## Starting without web fonts (2027-01-02)
+
+- **A stylesheet from another server is a start-up dependency.** It holds back all later scripts, and a request that hangs is
+  worse than one that fails. `media="print"`, switched on from JS, loads it without blocking and still delays `load`.
+- **`document.fonts.load()` of a family that no stylesheet has declared yet succeeds at once with nothing**, and
+  `document.fonts.ready` hangs while a stylesheet is pending. Wait for the link first, and ask for neither after giving up.
+- **A cache keyed by a font's name must be emptied when fonts load.** The name stays the same and the widths do not.
+- A test that presses a key which closes its own window can fail on the key's *release* ("page has been closed"). Holding the key (`press(key, { delay: 300 })`) makes that race fail every time, on any build, which tells it apart from a regression.

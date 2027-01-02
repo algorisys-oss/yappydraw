@@ -123,6 +123,11 @@ export const wrapText = (
 const _textMetricsCache = new Map<string, TextMetrics>();
 const TEXT_METRICS_CACHE_MAX = 500;
 
+/** Forget every measurement. A font that arrives changes the width of text already measured in its
+ *  fallback, and the cache key (the font's name) stays the same. */
+export const clearTextMetricsCache = (): void => _textMetricsCache.clear();
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', clearTextMetricsCache);
+
 /**
  * Fraction of the available width a shape can actually put text in. Shapes that are
  * inefficient with space (a circle's inscribed rectangle, a banner's front panel) wrap

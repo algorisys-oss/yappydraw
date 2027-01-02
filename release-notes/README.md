@@ -27,6 +27,7 @@ never skipped. Newest at the top of the index below.
 
 ## Index
 
+- [0.8.359](0.8.359.md) — The editor starts when Google Fonts is slow or does not answer
 - [0.8.358](0.8.358.md) — The editor appears sooner: 120 kB less code before the first screen
 - [0.8.357](0.8.357.md) — Bin, backup and a faster My Drawings; artboard fit, Add Pages and video framing keep whole shapes
 - [0.8.356](0.8.356.md) — Exports hold everything a shape paints, rulers beside the Pages panel (#573–#576)

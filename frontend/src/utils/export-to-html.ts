@@ -74,7 +74,8 @@ export const exportToHtml = async (doc: SlideDocument, filename: string) => {
     <title>${processedDoc.metadata.name || 'Presentation'} - Yappy</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="${BUILTIN_FONTS_CSS_URL}" rel="stylesheet">
+    <!-- Does not hold back the presentation when Google Fonts cannot be reached. -->
+    <link href="${BUILTIN_FONTS_CSS_URL}" rel="stylesheet" media="print" onload="this.media='all'">
     <style>
         /* Reset and Base Styles */
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
