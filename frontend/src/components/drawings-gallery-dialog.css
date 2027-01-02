@@ -22,7 +22,9 @@
     border-bottom: 1px solid var(--border-color);
 }
 .dg-title { display: flex; align-items: center; gap: 8px; }
-.dg-title h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.dg-title { min-width: 0; }
+.dg-title svg { flex: none; }
+.dg-title h2 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .dg-count {
     font-size: 11px; font-weight: 600;
     padding: 1px 8px; border-radius: 10px;
@@ -153,16 +155,67 @@
 .dg-binned:hover { transform: none; }
 .dg-binned .dg-actions { opacity: 1; }
 
+/* ── folders ── */
+.dg-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.dg-folder {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; min-width: 0; min-height: 44px; box-sizing: border-box;
+    border: 1px solid var(--border-color); border-radius: 10px;
+    background: var(--bg-secondary); cursor: pointer;
+    content-visibility: auto; contain-intrinsic-size: auto 50px;
+}
+.dg-folder > svg { flex: none; color: var(--accent-color, #6366f1); }
+.dg-folder .dg-name, .dg-folder .dg-rename { flex: 1; min-width: 0; }
+.dg-folder .dg-count { background: var(--bg-panel); }
+.dg-folder .dg-icon { opacity: 0; }
+.dg-folder:hover .dg-icon, .dg-folder:focus-within .dg-icon { opacity: 1; }
+.dg-folder:hover { border-color: var(--accent-color, #6366f1); }
+.dg-folder:focus-visible { outline: 2px solid var(--accent-color, #6366f1); outline-offset: 2px; }
+/* A list drawn over its icon, so that it opens like any other list, on a touch screen too. */
+.dg-move { position: relative; }
+.dg-move select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dg-move:focus-within { outline: 2px solid var(--accent-color, #6366f1); }
+.dg-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--text-secondary); }
+.dg-crumbs > * { max-width: 100%; }
+.dg-here { font-size: 13px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.dg-over { outline: 2px dashed var(--accent-color, #6366f1); outline-offset: 2px; }
+
+/* ── selecting ── */
+.dg-modal:focus { outline: none; }
+.dg-selected { font-size: 13px; font-weight: 600; }
+.dg-pick {
+    position: absolute; top: 0; left: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; cursor: pointer;
+    opacity: 0; transition: opacity 0.12s;
+}
+.dg-pick input { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: var(--accent-color, #6366f1); border-color: var(--text-secondary); }
+.dg-card:hover .dg-pick, .dg-card:focus-within .dg-pick, .dg-picked .dg-pick { opacity: 1; }
+.dg-picked { outline: 3px solid var(--accent-color, #6366f1); outline-offset: -1px; }
+.dg-btn.dg-danger:hover { color: #ef4444; border-color: #ef4444; }
+
 /* Touch/coarse pointers: actions can't hover — always show them. */
 @media (hover: none) {
-    .dg-actions { opacity: 1; }
+    .dg-actions, .dg-pick, .dg-folder .dg-icon { opacity: 1; }
 }
 @media (pointer: coarse) {
-    .dg-icon, .dg-close { min-width: 40px; min-height: 40px; justify-content: center; }
+    .dg-icon, .dg-close { box-sizing: border-box; min-width: 40px; min-height: 40px; justify-content: center; }
     .dg-btn, .dg-search, .dg-sort { height: 40px; }
+    .dg-pick { width: 44px; height: 44px; }
+    .dg-pick input { width: 22px; height: 22px; }
     .dg-search input { font-size: 16px; } /* smaller, and Safari zooms the page on focus */
 }
+@media (max-width: 1000px) {
+    /* The close button stays in the corner, and the buttons get a row of their own. */
+    .dg-close { order: 1; margin-left: auto; }
+    .dg-header-actions { order: 2; flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-end; }
+}
 @media (max-width: 600px) {
+    .dg-title { flex: 1 1 55%; } /* so that only the close button fits beside it */
+    .dg-search, .dg-sort { order: 2; }
+    .dg-header-actions { justify-content: flex-start; }
+    .dg-header-actions .dg-sort { order: 0; }
+    .dg-btn { white-space: nowrap; }
     .dg-body { padding: 12px; }
     .dg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .dg-actions { flex-wrap: wrap; }

@@ -1674,7 +1674,7 @@ frontend/src/ai/system-prompt.ts | typescript | 395 | buildSystemPrompt:6 buildV
 frontend/src/ai/turntable-ai.ts | typescript | 199 | LLMResponse:12 ReconstructResult:21 buildTurntableSvgPrompt:24 extractSvg:44 reconstructTurntableAI:56 postImageEdit:136 reconstructTurntableAIImage:160
 frontend/src/api-boot.ts | typescript | 11 |
 frontend/src/api-loader.ts | typescript | 45 | API:9 loadAPI:14 withAPI:19 startAPI:35
-frontend/src/api.ts | typescript | 7235 | RepeatResult:6 SelectVariant:9 Theme:24 PaintChannel:41 ShowAction:64 SvgExportOptions:71 MandalaRing:79 DoodleKind:83 DoodleLayer:83 DoodleParams:83 DoodleRole:83 DoodleSpec:83 FrameRegion:111 FrameRegionInfo:111 as:111 HarmonyType:123 PlayOptions:128 PlaySpec:128 PlayTargets:128 TexPart:130 AxesOptions:137 AxesSpec:137 PlotFn:137 VectorFieldOptions:137 VectorFn:137 DrawOp:139 TinyflyShape:143 MeasurementUnit:154 ElementOptions:239 normalizeElementType:532 plotRuns:563 addTinyflyClip:579 createTinyflyShape:602 DoodleOptions:629 normalizeDoodleSubpaths:640 doodleLayers:655 doodleRoleStyle:668 doodleMembers:683 ElementType:936 Window:7224
+frontend/src/api.ts | typescript | 7250 | RepeatResult:6 SelectVariant:9 Theme:24 PaintChannel:41 ShowAction:64 SvgExportOptions:71 MandalaRing:79 DoodleKind:83 DoodleLayer:83 DoodleParams:83 DoodleRole:83 DoodleSpec:83 FrameRegion:111 FrameRegionInfo:111 as:111 HarmonyType:123 PlayOptions:128 PlaySpec:128 PlayTargets:128 TexPart:130 AxesOptions:137 AxesSpec:137 PlotFn:137 VectorFieldOptions:137 VectorFn:137 DrawOp:139 TinyflyShape:143 MeasurementUnit:154 ElementOptions:239 normalizeElementType:532 plotRuns:563 addTinyflyClip:579 createTinyflyShape:602 DoodleOptions:629 normalizeDoodleSubpaths:640 doodleLayers:655 doodleRoleStyle:668 doodleMembers:683 ElementType:936 Window:7239
 frontend/src/app.css | - | 27 |
 frontend/src/app.tsx | typescript | 1884 | Component:6 StopSceneOnHide:115 App:158 moves:212 onPenMove:213 hidePen:217 handleKeyUp:264 handleKeyDown:274 along:800 as:1040 the:1097 handleFullscreenChange:1221 handleBeforeUnload:1230 handlePaste:1234 of:1348 isInternalPanelDrag:1351 handleGlobalDragEnter:1354 handleGlobalDragOver:1368 showDropFallbackPrompt:1386 cleanup:1416 outsideClick:1444 isImageFile:1456 first:1457 must:1470 extractDropData:1472 processExtractedDrop:1527 handleGlobalDrop:1659 handleDocumentDrop:1705
 frontend/src/assets/solid.svg | - | 1 |
@@ -1762,8 +1762,8 @@ frontend/src/components/dock/panel-registry.ts | typescript | 70 | PanelDef:35 p
 frontend/src/components/dock/pathfinder-panel.tsx | typescript | 23 | Component:7 DockPathfinderPanel:13
 frontend/src/components/dock/select-same-panel.tsx | typescript | 66 | Component:6 SameKey:9 DockSelectSamePanel:18 toggle:20 canRun:26 run:27
 frontend/src/components/doodle-dialog.tsx | typescript | 392 | DoodleKind:23 Settings:31 freshSettings:50 defaultRegion:68 openDoodleDialog:83 scheduleApply:106 applySettings:124 change:129 flushPending:134 closeDialog:146 makeVariations:168 thumbPaint:182 DoodleDialog:192 pickKind:220 setParam:224 Knob:232 v:233 ColourField:265 value:266 none:267
-frontend/src/components/drawings-gallery-dialog.css | - | 169 |
-frontend/src/components/drawings-gallery-dialog.tsx | typescript | 352 | Component:2 DrawingMeta:7 DeletedDrawing:8 timeAgo:19 SortBy:30 daysLeft:31 readSort:33 DrawingsGalleryDialog:35 isOpen:36 close:37 chooseSort:45 thumbKey:60 more:71 refresh:85 refreshHint:97 noRoom:110 handleOpen:113 handleSaveCurrent:117 handleNewDrawing:132 startRename:143 commitRename:147 handleDuplicate:153 handleDelete:159 handleRestore:166 handleDeleteForever:171 handleBackup:181 handleRestoreBackup:198
+frontend/src/components/drawings-gallery-dialog.css | - | 222 |
+frontend/src/components/drawings-gallery-dialog.tsx | typescript | 603 | Component:2 DrawingMeta:7 DeletedDrawing:8 DrawingFolder:10 timeAgo:20 SortBy:31 daysLeft:32 readSort:34 byName:37 keepSame:40 DrawingsGalleryDialog:48 isOpen:49 close:50 chooseSort:58 pathOf:61 folder:65 here:66 folderOf:67 pathName:68 toggle:97 selectAll:105 onKey:107 thumbKey:119 more:130 refresh:144 keepFocus:164 refreshPlaces:165 refreshHint:171 noRoom:184 handleOpen:187 handleSaveCurrent:191 handleNewDrawing:207 startRename:219 commitRename:223 handleDuplicate:229 named:235 handleDelete:237 handleRestore:245 handleDeleteForever:253 handleMove:261 its:270 handleNewFolder:271 commitFolderName:284 handleDeleteFolder:293 handleMoveFolder:301 endDrag:316 dropHere:318 fits:321 startDrag:332 openFolder:339 focusText:340 handleBackup:346 handleRestoreBackup:363
 frontend/src/components/drawings-gallery-signal.ts | typescript | 5 |
 frontend/src/components/ds-ops-panel.tsx | typescript | 397 | Component:8 DsOperation:15 DsOpsPanel:19 resetAutoHide:47 handleOperation:79 handleStop:120 handleSpeedChange:125 handleInputKeyDown:131 stopPropagation:153
 frontend/src/components/ds-tool-group.tsx | typescript | 126 | Component:1 DsToolGroup:20 handler:28 getActiveTool:38 handleToolClick:47 as:55 as:61 handleRightClick:69 toggleMenu:74 activeTool:81 isActive:82
@@ -2007,7 +2007,7 @@ frontend/src/config/support.ts | typescript | 184 | SupportLink:42 isSafeSupport
 frontend/src/config/text-effect-presets.ts | typescript | 125 | TextEffectPreset:7
 frontend/src/config/ui-shape-defs.tsx | typescript | 754 | UIShapeCategory:11 UIShapeBounds:13 UIRenderHelpers:18 UIShapeDef:27 getUIShapeDef:750
 frontend/src/data/founders.ts | typescript | 148 | Tier:46 ContributionData:67
-frontend/src/data/whats-new.ts | typescript | 1329 | WhatsNewEntry:9
+frontend/src/data/whats-new.ts | typescript | 1334 | WhatsNewEntry:9
 frontend/src/desktop/desktop-bridge.ts | typescript | 139 | TauriGlobal:12 isTauri:17 tauri:21 Recent:32 getRecents:34 pushRecent:37 docName:44 saveDocument:48 loadFromBytes:64 openDocument:74 openPath:85 checkForUpdates:95 initDesktop:124
 frontend/src/dsl/adapters/adapter-interface.ts | typescript | 25 | AdapterResult:9 DSLAdapter:16{canParse:21 parse:24}
 frontend/src/dsl/adapters/adapter-registry.ts | typescript | 40 | AdapterRegistry:8{register:12 get:20 autoParse:25 list:35}
@@ -2097,7 +2097,7 @@ frontend/src/help-docs/features/stick-animation.md | - | 185 |
 frontend/src/help-docs/features/stick-library.md | - | 242 |
 frontend/src/help-docs/features/symbols.md | - | 159 |
 frontend/src/help-docs/features/vscode.md | - | 100 |
-frontend/src/help-docs/features/workspace.md | - | 1672 |
+frontend/src/help-docs/features/workspace.md | - | 1695 |
 frontend/src/help-docs/features/ysl-tutorial.md | - | 581 |
 frontend/src/help-docs/help-md.d.ts | typescript | 28 |
 frontend/src/help-docs/help-page.css | - | 587 |
@@ -2129,11 +2129,11 @@ frontend/src/i18n/index.ts | typescript | 219 | Dictionary:23 FlatDictionary:34 
 frontend/src/i18n/locale-registry.test.ts | typescript | 69 |
 frontend/src/i18n/locale-resolution.test.ts | typescript | 165 |
 frontend/src/i18n/locale-resolution.ts | typescript | 110 | TextDirection:13 LocaleMeta:15
-frontend/src/i18n/locales/de.ts | typescript | 2379 |
-frontend/src/i18n/locales/en.ts | typescript | 2411 | Dictionary:2411
-frontend/src/i18n/locales/es.ts | typescript | 2378 |
-frontend/src/i18n/locales/fr.ts | typescript | 2400 | de:133
-frontend/src/i18n/locales/ja.ts | typescript | 2378 |
+frontend/src/i18n/locales/de.ts | typescript | 2401 |
+frontend/src/i18n/locales/en.ts | typescript | 2433 | Dictionary:2433
+frontend/src/i18n/locales/es.ts | typescript | 2400 |
+frontend/src/i18n/locales/fr.ts | typescript | 2422 | de:133
+frontend/src/i18n/locales/ja.ts | typescript | 2400 |
 frontend/src/i18n/pseudo.ts | typescript | 75 | name:10 accent:41 pseudoize:52 pseudoizeDictionary:66
 frontend/src/i18n/runtime.test.ts | typescript | 229 |
 frontend/src/index.css | - | 627 |
@@ -2242,10 +2242,12 @@ frontend/src/storage/cloud/storage-manager.ts | typescript | 181 | StorageManage
 frontend/src/storage/cloud/token-store.ts | typescript | 60 | StoredTokens:12 saveTokens:24 loadTokens:37 clearTokens:54
 frontend/src/storage/cloud/types.ts | typescript | 146 | CloudFileInfo:16 FolderInfo:31 ProviderConfig:41 AuthState:54 ListOptions:65 ListResult:76 SaveOptions:85 CloudStorageProvider:103{getAuthState:113 signIn:114 signOut:115 onAuthStateChange:117 save:120 load:121 delete:122 list:123 listFolders:126 createFolder:127 listSharedDrives:130 initialize:133 dispose:134} ProviderRegistration:140
 frontend/src/storage/doc-thumbnails.ts | typescript | 59 | ThumbRecord:14 ThumbMap:15 getDocThumbnails:17 currentDocIsGame:22 captureDocThumbnail:33 setDocThumbnail:45 removeDocThumbnail:53
-frontend/src/storage/drawings-backup.ts | typescript | 92 | DrawingMeta:11 Entry:18 Progress:19 NotABackupError:21 backupAll:26 restoreBackup:58
-frontend/src/storage/drawings-store.ts | typescript | 580 | DrawingMeta:45 DeletedDrawing:59 newId:71 docIsGame:79 StorageUnavailableError:93{constructor:94} galleryReadable:101 readIndex:106 readBin:112 setAll:121 drawingThumbs:126 moveThumbsOut:135 describeDrawing:144 saveDrawingDoc:166 saveCurrentToGallery:218 inTurn:234 takeThumb:240 writeCurrent:244 keepQuietly:281 initAutoKeep:306 listDrawings:352 getDrawingDoc:357 editedContent:364 hasUnkeptWork:372 keepCurrentDrawing:386 readyToReplace:394 switchToDrawing:405 openDrawing:414 renameDrawing:432 renameNow:435 duplicateDrawing:458 deleteDrawing:474 deleteNow:477 listDeletedDrawings:502 restoreDrawing:507 deleteForever:527 emptyBin:536 readStored:549 addStored:560 countDrawings:578
+frontend/src/storage/drawings-backup.ts | typescript | 96 | Entry:19 Progress:20 NotABackupError:22 backupAll:27 restoreBackup:61
+frontend/src/storage/drawings-folders.ts | typescript | 143 | DrawingFolder:11 Places:17 readPlaces:26 folderPath:32 folderNamed:48 folderAt:57 change:61 createFolder:70 renameFolder:75 moveFolder:88 DeletedFolder:99 deleteFolder:102 restoreFolder:120 placeDrawings:133
+frontend/src/storage/drawings-store.ts | typescript | 587 | DrawingMeta:47 DeletedDrawing:61 newId:71 docIsGame:79 galleryReadable:89 readIndex:94 readBin:100 drawingThumbs:110 moveThumbsOut:119 describeDrawing:128 saveDrawingDoc:151 saveCurrentToGallery:208 inTurn:224 takeThumb:230 startedInFolder:237 writeCurrent:241 keepQuietly:279 initAutoKeep:304 listDrawings:350 getDrawingDoc:355 editedContent:362 hasUnkeptWork:370 keepCurrentDrawing:384 readyToReplace:392 switchToDrawing:403 openDrawing:412 renameDrawing:430 renameNow:433 duplicateDrawing:456 deleteDrawings:475 deleteNow:478 listDeletedDrawings:504 restoreDrawings:512 deleteForever:531 emptyBin:540 readStored:554 addStored:565 countDrawings:585
 frontend/src/storage/exclusive.ts | typescript | 14 | createExclusive:5
 frontend/src/storage/file-system-storage.ts | typescript | 134 | FileSystemStorage:5{saveDrawing:8}
+frontend/src/storage/gallery-write.ts | typescript | 23 | StorageUnavailableError:13{constructor:14} setAll:21
 frontend/src/storage/idb-kv.ts | typescript | 194 | IdbFailure:32 idbFailure:36 idbUsingMemoryFallback:40 openDb:42 withStore:81 idbGet:98 idbSet:112 idbDelete:119 idbGetMany:126 idbSetMany:144 idbKeys:164 idbMigrateFromLocalStorage:177
 frontend/src/storage/persistent-storage.ts | typescript | 74 | PersistResult:16 StorageEstimateResult:23 sm:30 isStoragePersisted:38 requestPersistentStorage:48 getStorageEstimate:63
 frontend/src/storage/saved-list.ts | typescript | 63 | Change:11 SavedList:13{all:16 put:18 remove:20} createSavedList:23
@@ -3125,6 +3127,7 @@ tests/free-transform-shear.spec.ts | typescript | 86 | clickWorld:25
 tests/free-transform-warp.spec.ts | typescript | 308 | clickWorld:25
 tests/freeform-gradient.spec.ts | typescript | 116 | Page:1
 tests/gallery-bin-backup.spec.ts | typescript | 203 | Page:1
+tests/gallery-folders.spec.ts | typescript | 324 | Page:1
 tests/gallery-keeps-work.spec.ts | typescript | 322 | Page:1
 tests/game-export.spec.ts | typescript | 70 | Window:3
 tests/game-graph.spec.ts | typescript | 181 | Window:7

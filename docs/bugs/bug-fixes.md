@@ -12786,3 +12786,12 @@ failing test first (`frontend/src/store/pages.test.ts`).
   is now emptied when fonts load.
 - **Not changed.** Text created before the fonts arrive keeps the size it got.
 - **Test:** `tests/start-without-fonts.spec.ts`.
+
+### 578. My Drawings: keys reached the canvas behind it, and Escape while renaming closed the page
+
+- **Symptom.** Ctrl+A and Delete right after opening My Drawings deleted every shape on the canvas, out of sight. Escape
+  in the name field closed the whole page.
+- **Cause.** The app's shortcuts leave a dialog alone only while the focus is inside it, and opening this page did not
+  move the focus. The field's Escape went on to the page's own Escape handler.
+- **Fix.** The page takes the focus when it opens, and again when the focused card goes away. Ctrl+A and Delete now act on the drawings. The
+  field stops its Escape. Seen on the v0.8.358 build; covered in `tests/gallery-folders.spec.ts`.

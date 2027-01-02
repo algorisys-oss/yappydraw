@@ -13,6 +13,7 @@
  *   IndexedDB `yappy:drawing-thumb:<id>` — its preview. The index is rewritten on every save, so
  *     previews inside it (as before v0.8.357) cost more with every drawing there is
  *   IndexedDB `yappy:drawings:bin`    — DeletedDrawing[]; body and preview stay under their own keys
+ *   IndexedDB `yappy:drawings:folders` — which drawing is in which folder (see drawings-folders.ts)
  *   localStorage `yappy:drawings:active` — id of the gallery entry currently open
  *
  * The gallery is convenience, NOT the source of truth: pair it with .yappy
@@ -24,7 +25,8 @@
 import { idbGet, idbGetMany, idbSet, idbSetMany, idbDelete, idbFailure } from './idb-kv';
 import { activeDrawingId, setActiveDrawingId, documentEpoch, onDocumentReplaced } from './active-drawing';
 import { autoSaveUnkept, buildCurrentDocument, clearAutoSave, connectGallery, forceAutoSave, hasAutoSave, markAutoSaveKept, watchDocumentEdits } from './auto-save';
-import { createExclusive } from './exclusive';
+import { exclusive, setAll, StorageUnavailableError } from './gallery-write';
+import { FOLDERS_KEY, folderAt, readPlaces } from './drawings-folders';
 import { captureDocThumbnail } from './doc-thumbnails';
 import { requestPersistentStorage } from './persistent-storage';
 import { loadDocument, setStore, store } from '../store/app-store';
@@ -63,9 +65,7 @@ export interface DeletedDrawing extends DrawingMeta { deletedAt: string }
 // importing this one (which imports app-store). Re-exported here so existing
 // callers are unaffected.
 export { activeDrawingId, setActiveDrawingId };
-
-/** The index holds every entry, so changing it is a read-change-write that tabs must take in turn. */
-const exclusive = createExclusive('yappy:drawings');
+export { StorageUnavailableError };
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 export function newId(): string {
@@ -85,18 +85,6 @@ function docIsGame(doc: SlideDocument): boolean {
         || (Array.isArray(doc.elements) && doc.elements.some((e: any) => (e.behaviors?.length ?? 0) > 0));
 }
 
-/**
- * Thrown when a save could not be written to disk because IndexedDB was
- * unavailable. Callers MUST surface this: the alternative is telling someone
- * their work is saved when it is sitting in a map that dies with the tab.
- */
-export class StorageUnavailableError extends Error {
-    constructor() {
-        super('Local storage is unavailable — the drawing was not saved to disk.');
-        this.name = 'StorageUnavailableError';
-    }
-}
-
 /** Could the gallery index be READ? False means "cannot read", not "empty". */
 export async function galleryReadable(): Promise<boolean> {
     await idbGet<DrawingMeta[]>(INDEX_KEY);
@@ -113,14 +101,10 @@ async function readBin(): Promise<DeletedDrawing[]> {
     return (await idbGet<DeletedDrawing[]>(BIN_KEY)) ?? [];
 }
 
-const without = <T extends { id: string }>(list: T[], id: string): T[] => list.filter(d => d.id !== id);
+const without = <T extends { id: string }>(list: T[], ...ids: string[]): T[] => { const gone = new Set(ids); return list.filter(d => !gone.has(d.id)); };
 /** An index entry, and its preview to be stored beside it. */
 const split = ({ thumb, ...entry }: DrawingMeta): { entry: DrawingMeta; thumb: [string, unknown][] } =>
     ({ entry, thumb: thumb ? [[THUMB_KEY(entry.id), thumb]] : [] });
-
-async function setAll(entries: [string, unknown][]): Promise<void> {
-    if (!await idbSetMany(entries)) throw new StorageUnavailableError();
-}
 
 /** Previews of these drawings, by id. */
 export async function drawingThumbs(list: DrawingMeta[]): Promise<Map<string, string>> {
@@ -161,11 +145,12 @@ export function describeDrawing(doc: SlideDocument, json: string, known: Pick<Dr
  * Upsert a document into the gallery. When `id` matches an existing entry it is
  * updated in place (keeps createdAt); otherwise a new entry is created. `expect` is the
  * `updatedAt` the caller last saw: if another tab has saved the entry since, this document
- * becomes a copy instead of replacing that work.
+ * becomes a copy instead of replacing that work. A new entry goes into `folder`, or into the
+ * folder that the drawing `beside` is in.
  */
 export async function saveDrawingDoc(
     doc: SlideDocument,
-    opts: { id?: string; name?: string; thumb?: string; json?: string; expect?: string | null } = {},
+    opts: { id?: string; name?: string; thumb?: string; json?: string; expect?: string | null; folder?: string; beside?: string } = {},
 ): Promise<DrawingMeta> {
     // First save in a session: try to make storage durable (best-effort).
     void requestPersistentStorage();
@@ -186,6 +171,10 @@ export async function saveDrawingDoc(
     // Deleted in another tab while it was open in this one, and saved again here: it is back.
     const bin = existing || !opts.id ? [] : await readBin();
 
+    const beside = conflict ? opts.id : opts.beside;
+    const places = !existing && (opts.folder || beside) ? await readPlaces() : null;
+    const folder = places && (opts.folder ?? places.in[beside!]);
+
     // All of it reaches disk or none of it does, and then this throws: a failed save must leave
     // the entry as it was, or the retry would take this one for another tab's work.
     await setAll([
@@ -193,6 +182,7 @@ export async function saveDrawingDoc(
         ...(thumb ? [[THUMB_KEY(id), thumb] as [string, unknown]] : []),
         [INDEX_KEY, [meta, ...without(index, id)]],
         ...(bin.some(d => d.id === id) ? [[BIN_KEY, without(bin, id)] as [string, unknown]] : []),
+        ...(places?.folders.some(f => f.id === folder) ? [[FOLDERS_KEY, { ...places, in: { ...places.in, [id]: folder } }] as [string, unknown]] : []),
     ]);
     return { ...meta, thumb: thumb ?? (await drawingThumbs([meta])).get(id) };
     });
@@ -241,11 +231,19 @@ function takeThumb(): string | undefined {
     try { return captureDocThumbnail(); } catch { return undefined; /* preview is best-effort */ }
 }
 
+/** Where the document on the canvas goes when it is first kept. */
+let nextFolder: { id: string; epoch: number } | null = null;
+/** The drawing just started was started in this folder. */
+export function startedInFolder(id: string | null): void {
+    nextFolder = id ? { id, epoch: documentEpoch() } : null;
+}
+
 async function writeCurrent(doc: SlideDocument, json: string | undefined, thumb: string | undefined, forceNew = false, at = edits): Promise<DrawingMeta> {
     const epoch = documentEpoch(), name = drawingId();
     const id = forceNew ? undefined : activeDrawingId() ?? undefined;
     // Throws if it did not reach disk: everything below, which calls the work saved, is skipped.
-    const meta = await saveDrawingDoc(doc, { id, name, thumb, json, expect: id ? entryStamp : null });
+    const meta = await saveDrawingDoc(doc, { id, name, thumb, json, expect: id ? entryStamp : null,
+        folder: !id && nextFolder?.epoch === epoch ? nextFolder.id : undefined, beside: id ? undefined : activeDrawingId() ?? undefined });
     if (epoch !== documentEpoch()) return meta; // another document is open by now
     setActiveDrawingId(meta.id);
     entryStamp = meta.updatedAt;
@@ -462,7 +460,7 @@ export async function duplicateDrawing(id: string): Promise<DrawingMeta | null> 
     const src = index.find(d => d.id === id);
     const name = `${src?.name ?? doc.metadata?.name ?? 'Untitled'} copy`;
     const copy: SlideDocument = { ...doc, metadata: { ...doc.metadata, name } };
-    return saveDrawingDoc(copy, { name, thumb: src && (await drawingThumbs([src])).get(id) });
+    return saveDrawingDoc(copy, { name, thumb: src && (await drawingThumbs([src])).get(id), beside: id });
 }
 
 // ── deleting, and the bin ────────────────────────────────────────────────────
@@ -471,27 +469,31 @@ export async function duplicateDrawing(id: string): Promise<DrawingMeta | null> 
 let detached: { id: string; epoch: number } | null = null;
 
 /** Move a drawing to the bin. Throws if that did not reach disk. */
-export function deleteDrawing(id: string): Promise<void> {
-    return inTurn(() => deleteNow(id));
+export const deleteDrawing = (id: string): Promise<void> => deleteDrawings([id]);
+
+/** Move drawings to the bin, all of them or, if that throws, none. */
+export function deleteDrawings(ids: string[]): Promise<void> {
+    return inTurn(() => deleteNow(ids));
 }
-async function deleteNow(id: string): Promise<void> {
+async function deleteNow(ids: string[]): Promise<void> {
+    const open = ids.find(id => id === activeDrawingId());
     // What is brought back must have the last edits too.
-    if (activeDrawingId() === id && edited && !isBlank()) {
+    if (open && edited && !isBlank()) {
         try { await writeCurrent(buildCurrentDocument(), undefined, undefined); } catch { /* the saved state goes to the bin */ }
     }
     await exclusive(async () => {
-        const index = await readIndex(), found = index.find(d => d.id === id);
-        if (!found) return;
-        const { entry, thumb } = split(found);
+        const index = await readIndex(), goes = new Set(ids), found = index.filter(d => goes.has(d.id)).map(split);
+        if (!found.length) return;
+        const deletedAt = new Date().toISOString();
         await setAll([
-            ...thumb,
-            [BIN_KEY, [{ ...entry, deletedAt: new Date().toISOString() }, ...without(await readBin(), id)]],
-            [INDEX_KEY, without(index, id)],
+            ...found.flatMap(f => f.thumb),
+            [BIN_KEY, [...found.map(f => ({ ...f.entry, deletedAt })), ...without(await readBin(), ...ids)]],
+            [INDEX_KEY, without(index, ...ids)],
         ]);
     });
-    if (activeDrawingId() === id) {
+    if (open && activeDrawingId() === open) {
         setActiveDrawingId(null);
-        detached = { id, epoch: documentEpoch() };
+        detached = { id: open, epoch: documentEpoch() };
         // Still on the canvas, but it must not come back by itself: only a new edit keeps it again.
         edited = touched = false;
         markAutoSaveKept(null); // nor after a reload
@@ -504,20 +506,22 @@ export async function listDeletedDrawings(): Promise<DeletedDrawing[]> {
 }
 
 /** Take a drawing out of the bin. Null if it is not in there. */
-export function restoreDrawing(id: string): Promise<DrawingMeta | null> {
+export const restoreDrawing = async (id: string): Promise<DrawingMeta | null> => (await restoreDrawings([id]))[0] ?? null;
+
+/** Take drawings out of the bin, back to the folders they were in. Returns the ones that were there. */
+export function restoreDrawings(ids: string[]): Promise<DrawingMeta[]> {
     return inTurn(async () => {
         const back = await exclusive(async () => {
-            const bin = await readBin(), index = await readIndex();
-            const found = bin.find(d => d.id === id);
-            if (!found) return null;
-            const { deletedAt: _, ...entry } = found;
-            await setAll([[INDEX_KEY, [entry, ...without(index, id)]], [BIN_KEY, without(bin, id)]]);
-            return entry as DrawingMeta;
+            const bin = await readBin(), index = await readIndex(), wanted = new Set(ids);
+            const found = bin.filter(d => wanted.has(d.id)).map(({ deletedAt: _, ...entry }): DrawingMeta => entry);
+            if (found.length) await setAll([[INDEX_KEY, [...found, ...without(index, ...ids)]], [BIN_KEY, without(bin, ...ids)]]);
+            return found;
         });
-        if (back && detached?.id === id && detached.epoch === documentEpoch() && !touched && !activeDrawingId()) {
-            setActiveDrawingId(id);
-            entryStamp = back.updatedAt;
-            markAutoSaveKept(id);
+        const open = back.find(d => d.id === detached?.id);
+        if (open && detached?.epoch === documentEpoch() && !touched && !activeDrawingId()) {
+            setActiveDrawingId(open.id);
+            entryStamp = open.updatedAt;
+            markAutoSaveKept(open.id);
         }
         return back;
     });
@@ -537,8 +541,9 @@ function emptyBin(goes: (d: DeletedDrawing) => boolean): Promise<void> {
     return exclusive(async () => {
         const bin = await readBin(), gone = bin.filter(goes);
         if (!gone.length) return;
-        await setAll([[BIN_KEY, bin.filter(d => !goes(d))]]);
-        const live = new Set((await readIndex()).map(d => d.id));
+        const live = new Set((await readIndex()).map(d => d.id)), places = await readPlaces();
+        for (const d of gone) if (!live.has(d.id)) delete places.in[d.id];
+        await setAll([[BIN_KEY, bin.filter(d => !goes(d))], [FOLDERS_KEY, places]]);
         for (const d of gone) if (!live.has(d.id)) { await idbDelete(DRAWING_KEY(d.id)); await idbDelete(THUMB_KEY(d.id)); }
     });
 }
@@ -555,21 +560,23 @@ export function readStored(id: string): Promise<{ meta: DrawingMeta; json: strin
 
 /**
  * Add drawings beside the ones there are, never in place of one. `meta.id` is a wish: one that
- * is taken gets another. Returns how many were added; the rest are here already, unchanged.
+ * is taken gets another. `folder` is the names of the folders it is in, outermost first: missing ones are made. Returns how many were added; the rest are here already, unchanged.
  */
-export function addStored(items: { meta: DrawingMeta; json: string; thumb?: string }[]): Promise<number> {
+export function addStored(items: { meta: DrawingMeta; json: string; thumb?: string; folder?: string[] }[]): Promise<number> {
     return exclusive(async () => {
         const index = await readIndex(), all = new Map<string, DrawingMeta>([...await readBin(), ...index].map(d => [d.id, d]));
-        const live = new Set(index.map(d => d.id)), writes: [string, unknown][] = [], added: DrawingMeta[] = [];
-        for (const { meta, json, thumb } of items) {
+        const live = new Set(index.map(d => d.id)), writes: [string, unknown][] = [], added: DrawingMeta[] = [], places = await readPlaces();
+        for (const { meta, json, thumb, folder } of items) {
             // The second id is the same each time, so restoring a backup twice adds nothing twice.
             const wanted = [meta.id, `${meta.id}-${Date.parse(meta.updatedAt)}`];
             if (wanted.some(id => live.has(id) && all.get(id)!.updatedAt === meta.updatedAt)) continue;
             const id = wanted.find(w => !all.has(w)) ?? newId(), { entry } = split({ ...meta, id });
             all.set(id, entry); live.add(id); added.push(entry);
+            const at = folder && folderAt(places, folder);
+            if (at) places.in[id] = at;
             writes.push([DRAWING_KEY(id), json], ...(thumb ? [[THUMB_KEY(id), thumb] as [string, unknown]] : []));
         }
-        if (added.length) await setAll([...writes, [INDEX_KEY, [...added, ...index]]]);
+        if (added.length) await setAll([...writes, [INDEX_KEY, [...added, ...index]], [FOLDERS_KEY, places]]);
         return added.length;
     });
 }

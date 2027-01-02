@@ -13,6 +13,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+    { version: '0.8.360', date: '2027-01-02', items: [
+        'Folders in My Drawings, with folders inside them: press New folder, then drag drawings or other folders onto it.',
+        'Select several drawings to move, back up or delete them together. Tick one, then click the others.',
+        'Pressing Delete right after opening My Drawings no longer deletes shapes on the canvas behind it.',
+    ] },
     { version: '0.8.359', date: '2027-01-02', items: [
         'The editor, exported presentations and help pages open even when Google Fonts is slow or blocked on your network.',
         'Text boxes get the right size when a font arrives late.',

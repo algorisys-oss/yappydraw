@@ -4561,11 +4561,12 @@ export const YappyAPI = {
     async saveToGallery(name?: string) { const m = await import('./storage/drawings-store'); return m.saveCurrentToGallery(name ? { name } : {}); },
     /** Save the live editor as a NEW gallery drawing (never overwrites the open one). */
     async saveToGalleryAsNew(name?: string) { const m = await import('./storage/drawings-store'); return m.saveCurrentToGallery({ name, forceNew: true }); },
-    /** List saved-drawing metadata (newest first, no bodies loaded). */
+    /** List saved-drawing metadata (newest first, no bodies loaded). `folder` is the id of the folder it is in, if any. */
     async listDrawings() {
         const m = await import('./storage/drawings-store');
         const list = await m.listDrawings(), thumbs = await m.drawingThumbs(list);
-        return list.map(d => ({ ...d, thumb: thumbs.get(d.id) }));
+        const places = await (await import('./storage/drawings-folders')).readPlaces();
+        return list.map(d => ({ ...d, thumb: thumbs.get(d.id), folder: places.in[d.id] as string | undefined }));
     },
     /** Open a saved drawing into the editor by id. Replaces the canvas as it is: call saveToGallery() first to keep it. */
     async openDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.openDrawing(id); },
@@ -4575,14 +4576,28 @@ export const YappyAPI = {
     async duplicateDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.duplicateDrawing(id); },
     /** Delete a saved drawing by id. It goes to the bin, and can be restored for 30 days. */
     async deleteDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.deleteDrawing(id); },
+    /** Delete several saved drawings. All of them go to the bin, or none if it could not be stored. */
+    async deleteDrawings(ids: string[]) { const m = await import('./storage/drawings-store'); return m.deleteDrawings(ids); },
+    /** Folders in My Drawings: `{ id, name, parent? }` each. `parent` is the id of the folder it is in. */
+    async listDrawingFolders() { const m = await import('./storage/drawings-folders'); return (await m.readPlaces()).folders; },
+    /** Make a folder in My Drawings, inside `parent` (a folder id) if given, and return it. If one has this name there already, that one is returned. */
+    async createDrawingFolder(name: string, parent?: string | null) { const m = await import('./storage/drawings-folders'); return m.createFolder(name, parent); },
+    /** Put a folder, with all that is in it, into another one, or at the top with null. False if it can't go there: it is the folder itself or inside it, or a folder there has the same name. */
+    async moveDrawingFolder(id: string, parent: string | null) { const m = await import('./storage/drawings-folders'); return m.moveFolder(id, parent); },
+    /** Rename a folder. False if there is no such folder, or another one beside it has the name. */
+    async renameDrawingFolder(id: string, name: string) { const m = await import('./storage/drawings-folders'); return m.renameFolder(id, name); },
+    /** Delete a folder. The drawings and folders in it are kept, and move up to where it was. False if there is no such folder. */
+    async deleteDrawingFolder(id: string) { const m = await import('./storage/drawings-folders'); return !!(await m.deleteFolder(id)); },
+    /** Move drawings into a folder, or out of any folder with null. */
+    async moveDrawings(ids: string[], folder: string | null) { const m = await import('./storage/drawings-folders'); await m.placeDrawings(ids.map(id => [id, folder])); },
     /** Drawings in the bin, last deleted first (each with `deletedAt`). */
     async listDeletedDrawings() { const m = await import('./storage/drawings-store'); return m.listDeletedDrawings(); },
     /** Take a drawing out of the bin; returns its metadata, or null if it is not there. */
     async restoreDrawing(id: string) { const m = await import('./storage/drawings-store'); return m.restoreDrawing(id); },
     /** Delete drawings in the bin for good: the given ids, or all of them. This can't be undone. */
     async emptyBin(ids?: string[]) { const m = await import('./storage/drawings-store'); return m.deleteForever(ids); },
-    /** Every saved drawing in one zip file (a Blob). Saves the live canvas first. */
-    async backupDrawings() { const m = await import('./storage/drawings-backup'); return m.backupDrawings(); },
+    /** Every saved drawing, or the given ones, in one zip file (a Blob). Saves the live canvas first. */
+    async backupDrawings(ids?: string[]) { const m = await import('./storage/drawings-backup'); return m.backupDrawings(ids); },
     /** Add the drawings in a backup made by `backupDrawings`. Never replaces one. Returns `{ added, already, failed }`. */
     async restoreDrawingsBackup(file: Blob) { const m = await import('./storage/drawings-backup'); return m.restoreBackup(file); },
     /** Ask the browser to make local storage durable (dodges best-effort/ITP eviction). */

@@ -1,21 +1,22 @@
 /**
- * All of My Drawings as one zip file, and back.
+ * My Drawings, or some of them, as one zip file, and back.
  *
- *   drawings.json            the list: names, dates, and which files belong to each drawing
+ *   drawings.json            the list: names, dates, folders, and which files belong to each drawing
  *   drawings/001 Name.yappy  a normal Yappy file, so one drawing can be opened without a restore
  *   previews/001.txt         its preview, a data URL
  */
 import { Zip, ZipPassThrough, strFromU8, strToU8, unzipSync } from 'fflate';
 import type { SlideDocument } from '../types/slide-types';
 import { gunzipBytes, gzipString } from '../utils/document-io';
-import { addStored, describeDrawing, keepCurrentDrawing, listDrawings, newId, readStored, type DrawingMeta } from './drawings-store';
+import { folderPath, readPlaces } from './drawings-folders';
+import { addStored, describeDrawing, keepCurrentDrawing, listDrawings, newId, readStored } from './drawings-store';
 
 const FORMAT = 'yappy-drawings-backup';
 const LIST = 'drawings.json';
 /** A zip file of this kind cannot hold 4 GB. */
 const MAX_BYTES = 3.9 * 2 ** 30;
 
-interface Entry { id: string; name: string; createdAt: string; updatedAt: string; file: string; preview?: string }
+interface Entry { id: string; name: string; createdAt: string; updatedAt: string; file: string; preview?: string; folder?: string[] }
 type Progress = (done: number, total: number) => void;
 
 export class NotABackupError extends Error { }
@@ -23,9 +24,9 @@ export class NotABackupError extends Error { }
 const fileName = (name: string) => name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 80) || 'Untitled';
 
 /** `skipped`: drawings that could not be read. Throws if the canvas could not be saved first. */
-export async function backupAll(progress?: Progress): Promise<{ blob: Blob; saved: number; skipped: number }> {
+export async function backupAll(progress?: Progress, ids?: string[]): Promise<{ blob: Blob; saved: number; skipped: number }> {
     await keepCurrentDrawing();
-    const list = await listDrawings(), parts: BlobPart[] = [], entries: Entry[] = [];
+    const wanted = ids && new Set(ids), list = (await listDrawings()).filter(d => !wanted || wanted.has(d.id)), places = await readPlaces(), parts: BlobPart[] = [], entries: Entry[] = [];
     let bytes = 0, failed: Error | null = null;
     const zip = new Zip((err, chunk) => { if (err) failed = err; else { parts.push(chunk as BlobPart); bytes += chunk.length; } });
     // The drawings are compressed already.
@@ -36,6 +37,8 @@ export async function backupAll(progress?: Progress): Promise<{ blob: Blob; save
         if (!item) continue;
         const n = String(i + 1).padStart(3, '0'), { id, name, createdAt, updatedAt } = item.meta;
         const entry: Entry = { id, name, createdAt, updatedAt, file: `drawings/${n} ${fileName(name)}.yappy` };
+        const folder = folderPath(places, places.in[id]).map(f => f.name);
+        if (folder.length) entry.folder = folder;
         add(entry.file, await gzipString(item.json));
         if (item.thumb) add(entry.preview = `previews/${n}.txt`, strToU8(item.thumb));
         entries.push(entry);
@@ -47,7 +50,7 @@ export async function backupAll(progress?: Progress): Promise<{ blob: Blob; save
     return { blob: new Blob(parts, { type: 'application/zip' }), saved: entries.length, skipped: list.length - entries.length };
 }
 
-export const backupDrawings = async (): Promise<Blob> => (await backupAll()).blob;
+export const backupDrawings = async (ids?: string[]): Promise<Blob> => (await backupAll(undefined, ids)).blob;
 
 const date = (v: unknown, other: string) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : other);
 
@@ -67,7 +70,7 @@ export async function restoreBackup(file: Blob, progress?: Progress): Promise<{ 
     const result = { added: 0, already: 0, failed: 0 }, now = new Date().toISOString();
     for (let i = 0; i < entries.length; i += 20) {
         progress?.(i, entries.length);
-        const ready: { meta: DrawingMeta; json: string; thumb?: string }[] = [];
+        const ready: Parameters<typeof addStored>[0] = [];
         for (const e of entries.slice(i, i + 20)) {
             try {
                 const json = await gunzipBytes(files[e.file]), doc = JSON.parse(json) as SlideDocument;
@@ -75,6 +78,7 @@ export async function restoreBackup(file: Blob, progress?: Progress): Promise<{ 
                 const thumb = e.preview && files[e.preview] ? strFromU8(files[e.preview]) : '';
                 ready.push({
                     json,
+                    folder: Array.isArray(e.folder) ? e.folder.slice(0, 50).map(String) : undefined,
                     thumb: thumb.startsWith('data:image/') ? thumb : undefined,
                     meta: describeDrawing(doc, json, {
                         id: /^d-[\w-]{1,120}$/.test(e.id) ? e.id : newId(),

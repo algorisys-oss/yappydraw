@@ -1,6 +1,6 @@
 # My Drawings: what is left
 
-Status (2027-01-01): parts 1 and 2 are built, not released. Part 3 is not started.
+Status (2027-01-02): parts 1 and 2 were released in v0.8.357, part 3 in v0.8.360.
 
 ## What exists (v0.8.346, v0.8.347)
 
@@ -47,10 +47,11 @@ After part 1, measured the same way, previews showing:
   clear this storage, and each drawing had to be exported by hand.
 - Restore adds copies. It never replaces a drawing.
 
-## 3. Organising
+## 3. Organising (done)
 
 - Select several drawings to delete, back up or move.
-- Folders, one level deep. A drawing is in one folder or none. Search covers all folders.
+- Folders, and folders in folders (asked for on 2027-01-02; the plan was one level). A drawing is in one folder or none. Search covers all folders.
+- Which drawing is where is one small record of its own, so moving writes only that, and saves while you draw cost nothing more.
 
 ## Checks
 
@@ -60,4 +61,4 @@ After part 1, measured the same way, previews showing:
 
 ## Not included
 
-Opening the app on the gallery (decided against), sync between devices, folders inside folders.
+Opening the app on the gallery (decided against), sync between devices.

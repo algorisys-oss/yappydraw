@@ -13281,3 +13281,16 @@ or Project scene as Yappy shapes and attaches its timeline. Decisions worth keep
   `document.fonts.ready` hangs while a stylesheet is pending. Wait for the link first, and ask for neither after giving up.
 - **A cache keyed by a font's name must be emptied when fonts load.** The name stays the same and the widths do not.
 - A test that presses a key which closes its own window can fail on the key's *release* ("page has been closed"). Holding the key (`press(key, { delay: 300 })`) makes that race fail every time, on any build, which tells it apart from a regression.
+
+## Folders and selecting in My Drawings (2027-01-02)
+
+- **Keep what the user arranges apart from what a save rewrites.** Folder membership is its own record, not a field of the
+  drawing's entry: an entry is rebuilt on every save, also by a tab still running an older version, which would drop a
+  field it does not know.
+- **A dialog must take the focus when it opens.** Shortcuts are held back by where the focus is, not by what is on screen.
+- **An HTML5 drag inside the app needs `data-internal-drag` on an ancestor of the target.** Without it the global file-drop
+  handler sets `dropEffect = 'copy'`, and the browser refuses a drag that allows only `move`. This is the third time (#323).
+  Set it only during the drag where files may be dropped too.
+- **A list of every folder inside every folder's tile is quadratic.** Fill it in for the tile under the pointer or the focus.
+- **A refresh that replaces every object rebuilds every card**, also when nothing changed: `<For>` goes by identity. Keep the
+  old object where its fields are equal.
